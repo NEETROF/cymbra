@@ -22,6 +22,7 @@
 //!
 //! To the play screen it is a keyboard like any other: it appears (plugged in while
 //! the app runs), sends note-on and note-off bytes, and disappears when it ends.
+//! It plays the right hand, which is what the play screen waits for by default.
 //! Arguments: the score (`ode`, `minuet`, `arabesque`), how many steps to play (all
 //! by default), and a speed factor (1 by default; 4 plays four times faster).
 
@@ -32,7 +33,7 @@ fn main() {
 
     use coremidi::{Client, PacketBuffer};
     use music_ui_paint::samples;
-    use music_ui_play::Score;
+    use music_ui_play::{Hands, Score};
 
     let mut args = std::env::args().skip(1);
     let bytes = match args.next().as_deref() {
@@ -44,7 +45,10 @@ fn main() {
             std::process::exit(2);
         }
     };
-    let score = Score::parse(bytes).expect("the sample parses");
+    // The right hand, as the play screen asks for by default.
+    let score = Score::parse(bytes)
+        .expect("the sample parses")
+        .for_hands(Hands::Right);
     let count = args
         .next()
         .and_then(|count| count.parse().ok())

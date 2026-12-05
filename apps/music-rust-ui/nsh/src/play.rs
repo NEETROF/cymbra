@@ -34,7 +34,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use music_ui_paint::Tone;
-use music_ui_play::{Engraving, KeyEvent, Score, WaitMode, note_name};
+use music_ui_play::{Engraving, Hands, KeyEvent, Score, WaitMode, note_name};
 use nsh_core::canvas::{CanvasTextAlign, CanvasTextBaseline};
 use nsh_core::element::desktop::window as app_window;
 use nsh_core::prelude::*;
@@ -73,17 +73,20 @@ pub struct Play {
     pub title: &'static str,
     pub mode: GlyphMode,
     pub keys: Keys,
+    /// Which hand the score waits for at first; a button changes it.
+    pub hands: Hands,
     pub shot: Option<Shot>,
 }
 
 impl Default for Play {
-    /// Ode to Joy, waiting for a MIDI keyboard.
+    /// Ode to Joy, waiting for the right hand of a MIDI keyboard.
     fn default() -> Self {
         Self {
             score: music_ui_paint::samples::ODE_TO_JOY,
             title: "Ode to Joy",
             mode: GlyphMode::Text,
             keys: Keys::Midi,
+            hands: Hands::Right,
             shot: None,
         }
     }
@@ -99,6 +102,8 @@ pub const PROGRESS_TEST_ID: &str = "play-progress";
 pub const RESTART_TEST_ID: &str = "play-restart";
 /// The `testID` of the button that starts and stops the demo.
 pub const DEMO_TEST_ID: &str = "play-demo";
+/// The `testID` of the button that chooses the hand to play.
+pub const HANDS_TEST_ID: &str = "play-hands";
 
 /// What is known about the keyboards.
 #[derive(Clone, PartialEq, Debug)]
@@ -150,6 +155,31 @@ enum Page {
     Message(String),
 }
 
+/// The score as each choice of hands plays it: the same page, different steps.
+struct Parts {
+    both: Score,
+    right: Score,
+    left: Score,
+}
+
+impl Parts {
+    fn of(both: Score) -> Self {
+        Self {
+            right: both.for_hands(Hands::Right),
+            left: both.for_hands(Hands::Left),
+            both,
+        }
+    }
+
+    fn played_by(&self, hands: Hands) -> &Score {
+        match hands {
+            Hands::Both => &self.both,
+            Hands::Right => &self.right,
+            Hands::Left => &self.left,
+        }
+    }
+}
+
 /// The window, as an app declares it.
 pub fn play_window(play: Play) -> impl IntoElement {
     app_window()
@@ -164,10 +194,11 @@ pub fn play_view(play: Play) -> AnyElement {
         title,
         mode,
         keys,
+        hands,
         shot,
     } = play;
-    let score = match Score::parse(score) {
-        Ok(score) => Rc::new(score),
+    let parts = match Score::parse(score) {
+        Ok(score) => Rc::new(Parts::of(score)),
         Err(reason) => {
             return view()
                 .flex_1()
@@ -184,8 +215,20 @@ pub fn play_view(play: Play) -> AnyElement {
     let width = signal(0.0_f32);
     let viewport = signal(0.0_f32);
     let font = bravura(mode);
-    let game = signal(WaitMode::new(score.steps()));
+    let hands = signal(hands);
+    let game = signal(WaitMode::new(
+        parts.played_by(hands.get_untracked()).steps(),
+    ));
     let keyboards = signal(Keyboards::Searching);
+    // Another hand is another list of steps: the game begins again.
+    let change_hands = {
+        let parts = parts.clone();
+        move || {
+            let next = hands.get_untracked().next();
+            hands.set(next);
+            game.set(WaitMode::new(parts.played_by(next).steps()));
+        }
+    };
 
     let demo_on = signal(matches!(keys, Keys::Demo));
 
@@ -200,10 +243,10 @@ pub fn play_view(play: Play) -> AnyElement {
     // The demo is a task of this effect: turning it off re-runs the effect, which
     // ends the task.
     effect({
-        let (score, inbox) = (score.clone(), inbox.clone());
+        let (parts, inbox) = (parts.clone(), inbox.clone());
         move || {
             if demo_on.get() {
-                let _demo = spawn(demo(score.clone(), game, inbox.clone()));
+                let _demo = spawn(demo(parts.clone(), hands, game, inbox.clone()));
             }
         }
     });
@@ -225,7 +268,7 @@ pub fn play_view(play: Play) -> AnyElement {
     });
 
     let page = computed({
-        let score = score.clone();
+        let parts = parts.clone();
         move || {
             let width = width.get();
             if width <= 0.0 {
@@ -238,7 +281,7 @@ pub fn play_view(play: Play) -> AnyElement {
                 }
                 FontState::NotNeeded | FontState::Ready => {}
             }
-            match score.engrave(f64::from(width)) {
+            match parts.played_by(hands.get()).engrave(f64::from(width)) {
                 Ok(engraving) => Page::Ready(Rc::new(match mode {
                     GlyphMode::Text => engraving,
                     GlyphMode::Outline => engraving.with_outlined_glyphs(),
@@ -299,7 +342,14 @@ pub fn play_view(play: Play) -> AnyElement {
         .flex_col()
         .bg(white())
         .pt_safe_area()
-        .child(status_bar(title, keyboards, game, demo_on))
+        .child(status_bar(
+            title,
+            keyboards,
+            game,
+            demo_on,
+            hands,
+            change_hands,
+        ))
         .child(
             view()
                 .flex_1()
@@ -391,6 +441,8 @@ fn status_bar(
     keyboards: Signal<Keyboards>,
     game: Signal<WaitMode>,
     demo_on: Signal<bool>,
+    hands: Signal<Hands>,
+    change_hands: impl Fn() + 'static,
 ) -> impl IntoElement {
     let muted = ink(Tone::Muted, 1.0);
     view()
@@ -428,6 +480,10 @@ fn status_bar(
                 .flex_1(),
         )
         .child(
+            button(move || hands.get().label(), HANDS_TEST_ID)
+                .on_press(move |_: &()| change_hands()),
+        )
+        .child(
             button(
                 move || if demo_on.get() { "Stop demo" } else { "Demo" },
                 DEMO_TEST_ID,
@@ -444,7 +500,7 @@ fn status_bar(
 /// strike what the game waits for, wait for the next step's time, start again at
 /// the end. It reads the game instead of counting on its own, so it picks up from
 /// wherever the player was, and Restart works during a demo too.
-async fn demo(score: Rc<Score>, game: Signal<WaitMode>, inbox: Inbox) {
+async fn demo(parts: Rc<Parts>, hands: Signal<Hands>, game: Signal<WaitMode>, inbox: Inbox) {
     const BEFORE_STARTING: Duration = Duration::from_millis(800);
     const AFTER_THE_END: Duration = Duration::from_millis(2500);
     /// A grace note's step is a few milliseconds long; give the eye a chance.
@@ -452,16 +508,17 @@ async fn demo(score: Rc<Score>, game: Signal<WaitMode>, inbox: Inbox) {
     /// How long the last step lasts on screen.
     const LAST: u32 = 800;
 
-    let steps = score.steps();
     timer(BEFORE_STARTING).await;
     loop {
-        let Some(current) = game.with_untracked(WaitMode::current) else {
+        // Read again at every step: the hand may have changed meanwhile.
+        let steps = parts.played_by(hands.get_untracked()).steps();
+        let current = game.with_untracked(WaitMode::current);
+        let Some((current, step)) = current.and_then(|at| Some((at, steps.get(at)?))) else {
             timer(AFTER_THE_END).await;
             game.update(WaitMode::restart);
             timer(BEFORE_STARTING).await;
             continue;
         };
-        let step = &steps[current];
         inbox.extend(step.pitches.iter().map(|&pitch| {
             Message::Key(KeyEvent::Down {
                 pitch,

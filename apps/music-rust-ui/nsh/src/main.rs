@@ -13,8 +13,9 @@
 // limitations under the License.
 
 //! `cargo run [-- ode|minuet|arabesque|glyph-proof [text|outline]]` — show a score.
-//! `cargo run -- play [ode|minuet|arabesque] [midi|demo]` — play it: the score
-//! waits for a MIDI keyboard (`midi`, the default) or plays itself (`demo`).
+//! `cargo run -- play [ode|minuet|arabesque] [midi|demo] [right|left|both]` — play
+//! it: the score waits for a MIDI keyboard (`midi`, the default) or plays itself
+//! (`demo`), for the right hand (the default), the left one, or both.
 //!
 //! Runs the Rust application directly on the machine's native backend.
 //! `SCORE_PNG=<file>` also writes nsh's own render of the canvas to that file
@@ -70,12 +71,13 @@ fn main() -> std::process::ExitCode {
     run(title)
 }
 
-/// `play [score] [midi|demo]`.
+/// `play [score] [midi|demo] [right|left|both]`.
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn play(png: Option<&'static str>) -> std::process::ExitCode {
     use music_ui_nsh::play::{Keys, Play, Shot};
     use music_ui_nsh::{GlyphMode, launch_play};
     use music_ui_paint::samples;
+    use music_ui_play::Hands;
 
     let (score, title) = match std::env::args().nth(2).as_deref() {
         None | Some("ode") => (samples::ODE_TO_JOY, "Ode to Joy"),
@@ -94,6 +96,15 @@ fn play(png: Option<&'static str>) -> std::process::ExitCode {
             std::process::exit(2);
         }
     };
+    let hands = match std::env::args().nth(4).as_deref() {
+        None | Some("right") => Hands::Right,
+        Some("left") => Hands::Left,
+        Some("both") => Hands::Both,
+        Some(other) => {
+            eprintln!("unknown hands {other:?}: expected right, left or both");
+            std::process::exit(2);
+        }
+    };
     let at_step = std::env::var("SCORE_PNG_STEP")
         .ok()
         .and_then(|step| step.parse().ok())
@@ -103,6 +114,7 @@ fn play(png: Option<&'static str>) -> std::process::ExitCode {
         title,
         mode: GlyphMode::Text,
         keys,
+        hands,
         shot: png.map(|path| Shot { path, at_step }),
     });
     run(title)

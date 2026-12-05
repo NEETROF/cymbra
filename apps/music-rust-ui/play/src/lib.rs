@@ -59,26 +59,84 @@ struct StepNote {
     pitch: u8,
 }
 
+/// Which hand's notes the score waits for. The other hand's notes stay on the
+/// page, in black, and are never asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Hands {
+    #[default]
+    Both,
+    /// The upper staff of a grand staff — and everything on a single-staff score.
+    Right,
+    /// The lower staff.
+    Left,
+}
+
+impl Hands {
+    /// Whether a note written on `staff` (1 is the upper one) is this hand's.
+    fn plays(self, staff: u32) -> bool {
+        match self {
+            Self::Both => true,
+            Self::Right => staff <= 1,
+            Self::Left => staff >= 2,
+        }
+    }
+
+    /// The next choice, for a button that cycles through them.
+    pub fn next(self) -> Self {
+        match self {
+            Self::Right => Self::Left,
+            Self::Left => Self::Both,
+            Self::Both => Self::Right,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Both => "Both hands",
+            Self::Right => "Right hand",
+            Self::Left => "Left hand",
+        }
+    }
+}
+
 /// A parsed score and the steps to play it.
 #[derive(Debug, Clone)]
 pub struct Score {
     document: ScoreDocument,
+    hands: Hands,
     steps: Vec<Step>,
     bpm: u16,
 }
 
 impl Score {
-    /// Parse `bytes` and derive the steps. Timing comes from the shared engine's
-    /// playback schedule, so repeats are unrolled and grace notes come just before
-    /// their principal, exactly as the app plays them.
+    /// Parse `bytes` and derive the steps for both hands. Timing comes from the
+    /// shared engine's playback schedule, so repeats are unrolled and grace notes
+    /// come just before their principal, exactly as the app plays them.
     pub fn parse(bytes: &[u8]) -> Result<Self, PaintError> {
         let document = decode_and_parse(bytes).map_err(PaintError::Rejected)?;
         if music_ui_paint::is_percussion(&document) {
             return Err(PaintError::Percussion);
         }
+        Ok(Self::of(document, Hands::Both))
+    }
+
+    /// The same score, waiting for `hands` only: a step is then what that hand
+    /// strikes at one instant, and an instant where it strikes nothing is no step.
+    pub fn for_hands(&self, hands: Hands) -> Self {
+        Self::of(self.document.clone(), hands)
+    }
+
+    pub fn hands(&self) -> Hands {
+        self.hands
+    }
+
+    fn of(document: ScoreDocument, hands: Hands) -> Self {
         let schedule = schedule(&document);
         let mut steps: Vec<Step> = Vec::new();
         for timed in &schedule.notes {
+            if !hands.plays(timed.staff) {
+                continue;
+            }
             let Ok(pitch) = u8::try_from(timed.midi) else {
                 continue;
             };
@@ -114,11 +172,12 @@ impl Score {
         for step in &mut steps {
             step.pitches.sort_unstable();
         }
-        Ok(Self {
+        Self {
             document,
+            hands,
             steps,
             bpm: schedule.bpm,
-        })
+        }
     }
 
     pub fn steps(&self) -> &[Step] {
@@ -271,6 +330,52 @@ mod tests {
             .collect();
         assert_eq!(tune, [64, 64, 65, 67, 67, 65, 64, 62]);
         assert_eq!(steps[1].pitches, [64], "the left hand holds its whole note");
+    }
+
+    /// Right hand alone: the tune, one note at a time, and no step where only the
+    /// left hand moves. Left hand alone: its chords. Together they are the piece.
+    #[test]
+    fn one_hand_is_asked_for_its_own_notes_only() {
+        let both = ode();
+        let right = both.for_hands(Hands::Right);
+        let left = both.for_hands(Hands::Left);
+        assert_eq!(right.hands(), Hands::Right);
+
+        let tune: Vec<&[u8]> = right.steps()[..8]
+            .iter()
+            .map(|step| step.pitches.as_slice())
+            .collect();
+        assert_eq!(
+            tune,
+            [[64], [64], [65], [67], [67], [65], [64], [62]].map(|p: [u8; 1]| p.to_vec())
+        );
+        assert_eq!(left.steps()[0].pitches, [48, 55], "C3 + G3, a whole note");
+        assert_eq!(
+            left.steps()[1].pitches,
+            [47, 55],
+            "B2 + G3, a measure later"
+        );
+        assert!(left.steps()[1].onset_ms > right.steps()[3].onset_ms);
+
+        // Every key of the piece belongs to exactly one hand.
+        let keys = |score: &Score| -> usize { score.steps().iter().map(|s| s.notes.len()).sum() };
+        assert_eq!(keys(&right) + keys(&left), keys(&both));
+        assert!(right.steps().len() <= both.steps().len());
+        assert!(left.steps().len() < right.steps().len());
+
+        // The marks follow: a right-hand step lights one head, on the upper staff.
+        let engraving = right.engrave(900.0).expect("engraves");
+        assert_eq!(engraving.marks.len(), right.steps().len());
+        assert_eq!(engraving.highlight(0, &[64]).len(), 1);
+    }
+
+    #[test]
+    fn the_hands_button_cycles_through_the_three_choices() {
+        assert_eq!(Hands::default(), Hands::Both);
+        assert_eq!(Hands::Right.next(), Hands::Left);
+        assert_eq!(Hands::Left.next(), Hands::Both);
+        assert_eq!(Hands::Both.next(), Hands::Right);
+        assert_eq!(Hands::Right.label(), "Right hand");
     }
 
     #[test]

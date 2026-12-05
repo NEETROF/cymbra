@@ -25,12 +25,12 @@ use std::sync::OnceLock;
 
 use music_ui_nsh::inbox::{Inbox, Message};
 use music_ui_nsh::play::{
-    DEMO_TEST_ID, KEYBOARD_TEST_ID, Keys, OVERLAY_TEST_ID, PROGRESS_TEST_ID, Play, RESTART_TEST_ID,
-    play_window,
+    DEMO_TEST_ID, HANDS_TEST_ID, KEYBOARD_TEST_ID, Keys, OVERLAY_TEST_ID, PROGRESS_TEST_ID, Play,
+    RESTART_TEST_ID, play_window,
 };
 use music_ui_nsh::{CANVAS_TEST_ID, GlyphMode};
 use music_ui_paint::samples;
-use music_ui_play::{KeyEvent, Score};
+use music_ui_play::{Hands, KeyEvent, Score};
 use nsh_core::element::Root;
 use nsh_core::prelude::*;
 use nsh_engine::EngineConfig;
@@ -40,6 +40,9 @@ use nsh_testing::Headless;
 /// process, and a root is mounted by type, with no arguments.
 macro_rules! screen {
     ($root:ident, $inbox:ident, $score:expr) => {
+        screen!($root, $inbox, $score, Hands::Both);
+    };
+    ($root:ident, $inbox:ident, $score:expr, $hands:expr) => {
         static $inbox: OnceLock<Inbox> = OnceLock::new();
 
         #[component]
@@ -49,6 +52,7 @@ macro_rules! screen {
                 title: "Test piece",
                 mode: GlyphMode::Outline,
                 keys: Keys::From($inbox.get_or_init(Inbox::new).clone()),
+                hands: $hands,
                 shot: None,
             })
         }
@@ -60,6 +64,7 @@ screen!(Geometry, GEOMETRY, samples::ODE_TO_JOY);
 screen!(Following, FOLLOWING, samples::ODE_TO_JOY);
 screen!(Names, NAMES, samples::ODE_TO_JOY);
 screen!(Demo, DEMO, samples::ODE_TO_JOY);
+screen!(RightHand, RIGHT_HAND, samples::ODE_TO_JOY, Hands::Right);
 screen!(Drums, DRUMS, samples::ROCK_BASIQUE);
 
 fn start<C: Component>() -> Headless
@@ -175,6 +180,39 @@ fn the_keyboard_line_follows_what_is_plugged_in() {
         .expect("the reason is shown");
     assert_eq!(app.screen().count(&format!("id:{KEYBOARD_TEST_ID}")), Ok(1));
     assert_eq!(app.screen().count(&format!("id:{PROGRESS_TEST_ID}")), Ok(1));
+}
+
+/// Right hand only: the tune alone moves the game, the left hand's keys are wrong
+/// notes, and the button goes round the three choices, starting the game again.
+#[test]
+fn one_hand_is_asked_for_and_the_button_changes_which() {
+    let mut app = start::<RightHand>();
+    app.wait_for("text:Right hand").expect("the button says so");
+    app.wait_for("text:/Step 1 of \\d+ · play E4$/")
+        .expect("only the tune's note is asked for");
+
+    // The left hand's chord is not asked for…
+    strike(&RIGHT_HAND, &[48]);
+    app.wait_for("text:/Step 1 of \\d+ · play E4 · 1 wrong note$/")
+        .expect("a left-hand key is a wrong note");
+    // …and the tune moves on without it.
+    strike(&RIGHT_HAND, &[64, 64, 65]);
+    app.wait_for("text:/Step 4 of \\d+ · play G4 · 1 wrong note$/")
+        .expect("three notes of the tune");
+
+    app.press(&format!("id:{HANDS_TEST_ID}"))
+        .expect("the hands button is pressed");
+    app.wait_for("text:Left hand").expect("the left hand");
+    app.wait_for("text:/Step 1 of \\d+ · play C3 G3$/")
+        .expect("the game begins again with the left hand's chord");
+
+    app.press(&format!("id:{HANDS_TEST_ID}"))
+        .expect("the hands button is pressed");
+    app.wait_for("text:Both hands").expect("both hands");
+    app.wait_for("text:/Step 1 of \\d+ · play C3 G3 E4$/")
+        .expect("the whole first chord");
+    // The cursor's canvas was rebuilt with the page and still covers it.
+    assert_eq!(bounds(&app, OVERLAY_TEST_ID), bounds(&app, CANVAS_TEST_ID));
 }
 
 /// The demo strikes the keys itself, through the same inbox, and stops when told.

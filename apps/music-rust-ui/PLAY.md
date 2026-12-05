@@ -22,6 +22,11 @@ key is struck; a key the step did not ask for is counted as a wrong note and cha
 nothing else. The page scrolls to keep the system being played in view. This is the
 app's Wait Mode reduced to its core.
 
+It waits for **one hand** — the right one unless told otherwise. The other hand's
+notes stay on the page but are not asked for (playing them counts as wrong notes).
+The first button in the status bar goes round *Right hand → Left hand → Both hands*
+and starts the piece again; a hand is a staff, the upper one being the right hand.
+
 Every MIDI keyboard connected to the machine is listened to, including one plugged in
 after the app started. There is no sound output: a digital piano makes its own.
 
@@ -51,7 +56,8 @@ notes are expected, where the cursor goes and what a key does are computed in
 
 ```bash
 # from apps/music-rust-ui/nsh — macOS, with a keyboard plugged in
-cargo run -- play                    # Ode to Joy; or: play minuet, play arabesque
+cargo run -- play                    # Ode to Joy, right hand; or: play minuet, play arabesque
+cargo run -- play ode midi both      # both hands (or: left) — the button in the window does the same
 ```
 
 ```bash
@@ -60,7 +66,7 @@ cargo run -- play ode demo
 ```
 
 ```bash
-# or a virtual CoreMIDI keyboard, in a second terminal: appears, plays 20 steps, leaves
+# or a virtual CoreMIDI keyboard, in a second terminal: appears, plays 20 steps of the right hand, leaves
 cargo run --example virtual_keyboard -- ode 20
 ```
 
@@ -95,12 +101,13 @@ USB-C cable (or a Lightning camera adapter); the status line names it.
 
 | What | How | Result |
 |---|---|---|
-| The game: chords, wrong notes, repeated notes, ties, restart | 21 unit tests in `play/` | pass |
+| The game: chords, wrong notes, repeated notes, ties, restart, one hand at a time | 23 unit tests in `play/` | pass |
 | MIDI bytes → key events (running status, velocity-0 note-off, real-time bytes inside a message, SysEx) | unit tests in `play/src/midi.rs` | pass |
 | A key reaches the game and the game reaches the screen | `nsh/tests/play.rs`: keys pushed from the test's thread through the same inbox CoreMIDI fills, on nsh's headless driver | pass |
 | The cursor's canvas lies exactly over the score's, also after a resize, and the game survives the resize | same | pass |
+| One hand is asked for, the other hand's keys are wrong notes, and the button changes hands and starts again | same; and the button tapped in the iPad simulator | pass |
 | Cursor band and blue heads are drawn where the notes are | nsh's own offscreen render of the two canvases at steps 0 and 9 | correct |
-| **Real CoreMIDI on macOS, hot-plug included** | the virtual keyboard started 4 s *after* the app: it was noticed, connected, and its 13 steps moved the game past step 12 | works |
+| **Real CoreMIDI on macOS, hot-plug included** | the virtual keyboard started 4 s *after* the app: it was noticed, connected, and its steps (the right hand's) moved the game past step 12 | works |
 | The same crate on iOS | built for the simulator, launched on an iPad Air (iOS 17.2): score in Bravura, status line, CoreMIDI answering "no keyboard" ([picture](docs/nsh-play-ipad-waiting.png)) | works |
 | Demo, cursor and auto-scroll on iOS | Demo pressed in the simulator; screenshot at step 20 ([above](docs/nsh-play-ipad-demo.png)) | works |
 | A signed device build | `ios/bundle.sh device` (release), installed on an iPhone 15 Pro Max with `devicectl` | installed; not launched (the phone was locked) |
@@ -140,8 +147,9 @@ Numbers, on the same machine as the evaluation (M2 Max, Xcode 27.2, rustc 1.99):
 
 ## What only a person can check
 
-1. **A real piano on macOS.** `cargo run -- play`, plug the piano in, play the first
-   chord (C3 + G3 + E4). The status line should name the piano; unplugging and
+1. **A real piano on macOS.** `cargo run -- play`, plug the piano in, play the tune
+   with the right hand (it starts on E4); the *Right hand* button switches to the
+   left hand or to both. The status line should name the piano; unplugging and
    plugging it back should be noticed without restarting.
 2. **The iPhone.** The prototype is installed as "Score Spike". Open it (a first
    launch of a development build may ask to trust the developer, and needs the
@@ -154,8 +162,7 @@ Numbers, on the same machine as the evaluation (M2 Max, Xcode 27.2, rustc 1.99):
 
 ## What this prototype is not
 
-No sound, no tempo-following mode, no scoring, no hands-separate practice, no
-fingering, no repeats UI, no MIDI device picker, no Android, no drums. Its engraving
-is the render spike's (a port of the back office's painter), not the Flutter app's.
+No sound, no tempo-following mode, no scoring, no fingering, no repeats UI, no MIDI
+device picker, no Android, no drums. Its engraving is the render spike's (a port of the back office's painter), not the Flutter app's.
 It is a way to judge nsh on the hard part of the app, not the beginning of a rewrite:
 whether to go further is still a separate decision.
