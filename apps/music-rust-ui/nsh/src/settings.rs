@@ -16,7 +16,7 @@
 //! (`apps/music/lib/state/player_preferences.dart`), less the choice of a piano
 //! sound and of an audio output. They are the app's for as long as it runs — nothing is saved.
 
-use music_ui_play::{Hands, KeyboardSize};
+use music_ui_play::{Aid, Hands, KeyboardSize};
 
 use crate::Inks;
 use crate::theme;
@@ -27,18 +27,45 @@ pub enum Mode {
     /// Notes falling onto an on-screen keyboard: the app's default.
     #[default]
     Cascade,
-    /// The engraved page, scrolling down.
+    /// One staff the music scrolls along, from right to left.
+    Staff,
+    /// The engraved page, scrolling down. Not on a phone: a page needs room.
     Partition,
 }
 
+/// Under this the shortest side of the window is a phone's: the app's rule.
+pub const PHONE_BELOW: f32 = 600.0;
+
 impl Mode {
-    pub const ALL: [Self; 2] = [Self::Cascade, Self::Partition];
+    pub const ALL: [Self; 3] = [Self::Cascade, Self::Staff, Self::Partition];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::Cascade => "Cascade",
+            Self::Staff => "Staff",
             Self::Partition => "Partition",
         }
+    }
+
+    /// Whether the view can be chosen on a window of that kind.
+    pub fn offered(self, phone: bool) -> bool {
+        self != Self::Partition || !phone
+    }
+
+    /// The view actually shown: the page falls back to the staff on a phone, as
+    /// in the app, and comes back when the window is large again.
+    pub fn shown(self, phone: bool) -> Self {
+        if self.offered(phone) {
+            self
+        } else {
+            Self::Staff
+        }
+    }
+
+    /// Whether the view is written music: what a long press explains, and what
+    /// the score's size and theme apply to.
+    pub fn is_notation(self) -> bool {
+        self != Self::Cascade
     }
 }
 
@@ -120,6 +147,23 @@ impl NotationTheme {
             Self::Paper => (0x1D5FD6, 0xA85E00),
         }
     }
+
+    /// The colour of a note whose key is down when it should be.
+    pub(crate) fn correct(self) -> u32 {
+        match self {
+            Self::Dark => theme::TERTIARY,
+            Self::Paper => 0x0E7D52,
+        }
+    }
+
+    /// What a colour is mixed with to stand out: lighter on a dark page,
+    /// darker on paper.
+    pub(crate) fn emphasis(self) -> u32 {
+        match self {
+            Self::Dark => theme::WHITE,
+            Self::Paper => 0x000000,
+        }
+    }
 }
 
 /// Every setting of the player.
@@ -135,14 +179,19 @@ pub struct Settings {
     /// The keyboard is a piano with its own sound: the app does not double the
     /// notes played on it.
     pub instrument_sounds_itself: bool,
-    /// Name the keys the score is waiting for.
-    pub note_names: bool,
+    /// What the score says about the notes it is waiting for.
+    pub aid: Aid,
     pub keyboard: KeyboardSize,
+    /// Whether the Staff view has the keyboard under it (the cascade always
+    /// has, the page never).
+    pub keyboard_visible: bool,
     pub score_size: ScoreSize,
     pub theme: NotationTheme,
     pub mode: Mode,
     /// Stop at each note until it is played.
     pub wait: bool,
+    /// The tip about pressing and holding a symbol was read: it is shown once.
+    pub help_tip_read: bool,
 }
 
 impl Default for Settings {
@@ -155,12 +204,46 @@ impl Default for Settings {
             metronome: false,
             score_muted: false,
             instrument_sounds_itself: false,
-            note_names: true,
+            aid: Aid::Name,
             keyboard: KeyboardSize::Auto,
+            keyboard_visible: true,
             score_size: ScoreSize::Medium,
             theme: NotationTheme::Dark,
             mode: Mode::Cascade,
             wait: true,
+            help_tip_read: false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_page_is_not_offered_on_a_phone_and_falls_back_to_the_staff() {
+        assert_eq!(Mode::ALL.map(|mode| mode.offered(false)), [true; 3]);
+        assert_eq!(
+            Mode::ALL.map(|mode| mode.offered(true)),
+            [true, true, false]
+        );
+        assert_eq!(Mode::Partition.shown(true), Mode::Staff);
+        assert_eq!(Mode::Partition.shown(false), Mode::Partition);
+        assert_eq!(Mode::Cascade.shown(true), Mode::Cascade);
+        assert_eq!(Mode::ALL.map(Mode::is_notation), [false, true, true]);
+        let labels: std::collections::HashSet<_> = Mode::ALL.map(Mode::label).into();
+        assert_eq!(labels.len(), 3);
+    }
+
+    #[test]
+    fn each_theme_has_its_own_colours() {
+        for theme in NotationTheme::ALL {
+            let (right, left) = theme.hands();
+            assert_ne!(right, left);
+            assert_ne!(theme.correct(), theme.inks().ink);
+            assert_ne!(theme.emphasis(), theme.page());
+        }
+        assert_eq!(Settings::default().aid, Aid::Name);
+        assert!(Settings::default().keyboard_visible);
     }
 }

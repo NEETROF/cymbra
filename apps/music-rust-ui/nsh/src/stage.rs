@@ -12,17 +12,21 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! What the player draws on canvases: the falling notes of the cascade, the piano
-//! they fall onto, and the small pictures on its buttons. Where things go is
+//! What the player draws on canvases: the falling notes of the cascade, the staff
+//! the music scrolls along, the piano under them, and the small pictures on its
+//! buttons. Where things go is
 //! decided in `music-ui-play` ([`Piano`], [`Session`]); how they look is the app's
-//! (`synthesia_painter.dart`, `piano_keyboard_painter.dart`).
+//! (`synthesia_painter.dart`, `staff_painter.dart`, `piano_keyboard_painter.dart`).
 
-use std::f32::consts::TAU;
+use std::f32::consts::{FRAC_PI_2, TAU};
 
-use music_ui_play::{Hand, Piano, Session, note_name};
+use music_ui_paint::FONT_FAMILY;
+use music_ui_play::roll::{Ink, Op, Picture};
+use music_ui_play::{Hand, Hint, Piano, Session, note_name};
 use nsh_core::canvas::{CanvasTextAlign, CanvasTextBaseline, LineCap, LineJoin};
 use nsh_core::prelude::*;
 
+use crate::settings::NotationTheme;
 use crate::theme::{self, c, ca};
 
 /// How much of the score the cascade shows above the keyboard.
@@ -99,16 +103,148 @@ pub(crate) fn cascade(piano: &Piano, (w, h): (f32, f32), session: &Session) -> P
     p
 }
 
-/// The piano: every key in the colour of what it is doing.
+/// A frame of the Staff view: the staff and its head, then the music, which
+/// slides under the clef rather than over it.
+pub(crate) fn staff(picture: &Picture, (w, h): (f32, f32), look: NotationTheme) -> Painter {
+    let mut p = Painter::new()
+        .fill_color(c(look.page()))
+        .fill_rect(0.0, 0.0, w, h)
+        .text_align(CanvasTextAlign::Left)
+        .text_baseline(CanvasTextBaseline::Alphabetic);
+    for op in &picture.fixed {
+        p = roll_op(p, op, look);
+    }
+    let left = picture.clip_left as f32;
+    p = p
+        .save()
+        .begin_path()
+        .rect(area(left, 0.0, (w - left).max(0.0), h))
+        .clip();
+    for op in &picture.moving {
+        p = roll_op(p, op, look);
+    }
+    p.restore()
+}
+
+/// The colour of an ink of the Staff view on a page of that look.
+fn roll_colour(ink: Ink, look: NotationTheme) -> u32 {
+    let (right, left) = look.hands();
+    let of = |hand| match hand {
+        Hand::Right => right,
+        Hand::Left => left,
+    };
+    match ink {
+        Ink::Line => look.inks().muted,
+        Ink::Bar => look.inks().ink,
+        Ink::Accent => look.inks().accent,
+        Ink::Hand(hand) => of(hand),
+        Ink::Now(hand) => theme::mix(of(hand), look.emphasis(), 0.4),
+        Ink::Correct => look.correct(),
+    }
+}
+
+fn roll_op(p: Painter, op: &Op, look: NotationTheme) -> Painter {
+    match *op {
+        Op::Line {
+            from,
+            to,
+            width,
+            ink,
+            opacity,
+            round,
+        } => p
+            .stroke_color(ca(roll_colour(ink, look), opacity as f32))
+            .line_width(width as f32)
+            .line_cap(if round { LineCap::Round } else { LineCap::Butt })
+            .begin_path()
+            .move_to(from.0 as f32, from.1 as f32)
+            .line_to(to.0 as f32, to.1 as f32)
+            .stroke(),
+        Op::Glyph {
+            ch,
+            x,
+            y,
+            font_size,
+            ink,
+        } => p
+            .fill_color(c(roll_colour(ink, look)))
+            .font(&format!("{font_size}px {FONT_FAMILY}"))
+            .fill_text(ch.encode_utf8(&mut [0; 4]), x as f32, y as f32),
+        Op::Glow { x, y, radius, ink } => {
+            // Two discs, the inner one denser: a soft halo without a blur.
+            let (x, y, radius) = (x as f32, y as f32, radius as f32);
+            p.fill_color(ca(roll_colour(ink, look), 0.16))
+                .begin_path()
+                .arc(x, y, radius, 0.0_f32, TAU)
+                .fill()
+                .begin_path()
+                .arc(x, y, radius * 0.7, 0.0_f32, TAU)
+                .fill()
+        }
+        Op::Arc {
+            from,
+            control,
+            to,
+            width,
+            ink,
+            opacity,
+        } => p
+            .stroke_color(ca(roll_colour(ink, look), opacity as f32))
+            .line_width(width as f32)
+            .line_cap(LineCap::Round)
+            .begin_path()
+            .move_to(from.0 as f32, from.1 as f32)
+            .quadratic_curve_to(
+                point(px(control.0 as f32), px(control.1 as f32)),
+                point(px(to.0 as f32), px(to.1 as f32)),
+            )
+            .stroke(),
+    }
+}
+
+/// How wide a letter of the bold interface font is, for its size: enough to
+/// know whether a name fits a key without asking the text system.
+const LETTER: f32 = 0.66;
+
+/// The name of an awaited key, on it. It never leaves its key: as large as
+/// fits across, and turned a quarter — read from the bottom up — on a key too
+/// narrow for it.
+fn key_label(p: Painter, name: &str, centre: f32, width: f32, height: f32) -> Painter {
+    let letters = name.chars().count().max(1) as f32;
+    let room = (width - 4.0).max(1.0);
+    let across = room / (letters * LETTER);
+    let p = p.fill_color(c(theme::SURFACE_LOWEST));
+    if across >= 9.0 {
+        let size = across.min(15.0);
+        return p
+            .font(&format!("bold {size}px system-ui"))
+            .fill_text(name, centre, height - 8.0);
+    }
+    // Turned: the key's width is now the room for the letters' height, and
+    // its length the room for the word.
+    let size = room
+        .min((height - 12.0) / (letters * LETTER))
+        .clamp(6.0, 14.0);
+    p.save()
+        .translate(centre, height - 6.0)
+        .rotate(-FRAC_PI_2)
+        .text_align(CanvasTextAlign::Left)
+        .text_baseline(CanvasTextBaseline::Middle)
+        .font(&format!("bold {size}px system-ui"))
+        .fill_text(name, 0.0, 0.0)
+        .restore()
+}
+
+/// The piano: every key in the colour of what it is doing. With a `hint`, the
+/// keys the score waits for carry their note's name.
 pub(crate) fn keyboard(
     piano: &Piano,
     (w, h): (f32, f32),
     session: &Session,
-    names: bool,
+    hint: Option<&Hint>,
 ) -> Painter {
     let expected = session.expected();
     let held = session.held();
-    let name_them = names && session.is_blocked();
     // The gaps between white keys show this.
     let mut p = Painter::new()
         .fill_color(c(0xE2E8F0))
@@ -150,12 +286,11 @@ pub(crate) fn keyboard(
             .fill();
 
         let centre = key.center() as f32;
-        if name_them && asked.is_some() {
-            let size = (width * 0.42).clamp(7.0, 15.0);
-            p = p
-                .fill_color(c(theme::SURFACE_LOWEST))
-                .font(&format!("bold {size}px system-ui"))
-                .fill_text(&note_name(pitch), centre, height - 8.0);
+        let name = hint
+            .filter(|_| asked.is_some())
+            .and_then(|hint| hint.name_of(pitch));
+        if let Some(name) = name {
+            p = key_label(p, name, centre, width, height);
         } else if pitch % 12 == 0 && !key.black {
             let middle = pitch == 60;
             let size = (width * 0.36).clamp(7.0, 11.0);
@@ -288,17 +423,20 @@ pub(crate) fn icon(icon: Icon, s: f32, colour: Hsla) -> impl IntoElement {
 #[cfg(test)]
 mod tests {
     use music_ui_paint::samples;
-    use music_ui_play::{Hands, KeyboardSize, Score};
+    use music_ui_play::roll::Frame;
+    use music_ui_play::{Aid, Hands, KeyboardSize, Score};
     use nsh_core::canvas::CanvasOp;
 
     use super::*;
 
+    fn right_hand() -> Score {
+        Score::parse(samples::ODE_TO_JOY)
+            .expect("the sample parses")
+            .for_hands(Hands::Right)
+    }
+
     fn ode() -> Session {
-        Session::new(
-            &Score::parse(samples::ODE_TO_JOY)
-                .expect("the sample parses")
-                .for_hands(Hands::Right),
-        )
+        Session::new(&right_hand())
     }
 
     fn count(p: Painter, is: impl Fn(&CanvasOp) -> bool) -> usize {
@@ -328,26 +466,29 @@ mod tests {
         let piano = Piano::new(KeyboardSize::Auto.range(session.notes()), 750.0);
         let (low, high) = piano.range();
         let keys = usize::from(high - low) + 1;
-        let fills = count(keyboard(&piano, (750.0, 120.0), &session, true), |op| {
+        let fills = count(keyboard(&piano, (750.0, 120.0), &session, None), |op| {
             matches!(op, CanvasOp::Fill(..))
         });
         assert_eq!(fills, keys);
         // Paused, nothing is named but the Cs: three of them over two octaves.
-        let labels = count(keyboard(&piano, (750.0, 120.0), &session, true), |op| {
+        let labels = count(keyboard(&piano, (750.0, 120.0), &session, None), |op| {
             matches!(op, CanvasOp::FillText { .. })
         });
         assert_eq!(labels, 3);
     }
 
     #[test]
-    fn a_waiting_key_is_named_when_names_are_on() {
-        let mut session = ode();
+    fn a_waiting_key_carries_its_note_s_name() {
+        let score = right_hand();
+        let mut session = Session::new(&score);
         session.play();
         session.tick(1000.0);
         assert!(session.is_blocked());
+        let step = session.current_step().expect("a step is waited for");
+        let hint = score.hint(step, Aid::Name).expect("the aid is on");
         let piano = Piano::new(KeyboardSize::Auto.range(session.notes()), 750.0);
-        let texts = |names: bool| {
-            keyboard(&piano, (750.0, 120.0), &session, names)
+        let texts = |hint: Option<&Hint>| {
+            keyboard(&piano, (750.0, 120.0), &session, hint)
                 .finish()
                 .ops
                 .iter()
@@ -357,8 +498,84 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
         };
-        assert!(texts(true).contains(&"E4".to_owned()));
-        assert!(!texts(false).contains(&"E4".to_owned()));
+        // Its name as written — no octave — and only with the aid.
+        assert!(texts(Some(&hint)).contains(&"E".to_owned()));
+        assert!(!texts(None).contains(&"E".to_owned()));
+    }
+
+    #[test]
+    fn a_name_too_wide_for_its_key_is_turned_to_fit() {
+        let turned = |name: &str, width: f32| {
+            count(key_label(Painter::new(), name, 50.0, width, 120.0), |op| {
+                matches!(op, CanvasOp::Rotate(_))
+            }) == 1
+        };
+        assert!(!turned("E", 24.0));
+        assert!(!turned("A♭", 24.0));
+        assert!(turned("A♭", 12.0));
+        assert!(turned("E", 8.0));
+        // Turned or not, it is drawn once.
+        for width in [6.0, 12.0, 24.0, 60.0] {
+            let drawn = count(
+                key_label(Painter::new(), "F♯♯", 50.0, width, 120.0),
+                |op| matches!(op, CanvasOp::FillText { .. }),
+            );
+            assert_eq!(drawn, 1);
+        }
+    }
+
+    #[test]
+    fn the_staff_view_draws_every_operation_and_clips_the_music() {
+        let score = Score::parse(samples::ODE_TO_JOY).expect("the sample parses");
+        let picture = score.roll().draw(&Frame {
+            width: 1000.0,
+            height: 420.0,
+            elapsed_ms: 0.0,
+            held: &[],
+            scale: 1.0,
+        });
+        let glyphs = picture
+            .fixed
+            .iter()
+            .chain(&picture.moving)
+            .filter(|op| matches!(op, Op::Glyph { .. }))
+            .count();
+        assert!(glyphs > 10);
+        for look in NotationTheme::ALL {
+            let ops = staff(&picture, (1000.0, 420.0), look).finish().ops;
+            let texts = ops
+                .iter()
+                .filter(|op| matches!(op, CanvasOp::FillText { .. }))
+                .count();
+            assert_eq!(texts, glyphs);
+            // The music is clipped; the staff and its head, before it, are not.
+            let clip = ops
+                .iter()
+                .position(|op| matches!(op, CanvasOp::Clip(..)))
+                .expect("the music is clipped");
+            assert!(matches!(ops.last(), Some(CanvasOp::Restore)));
+            assert!(
+                ops[..clip]
+                    .iter()
+                    .any(|op| matches!(op, CanvasOp::FillText { .. }))
+            );
+        }
+        // Each ink has a colour of its own on each page.
+        for look in NotationTheme::ALL {
+            let colours: std::collections::HashSet<u32> = [
+                Ink::Line,
+                Ink::Bar,
+                Ink::Accent,
+                Ink::Hand(Hand::Right),
+                Ink::Hand(Hand::Left),
+                Ink::Now(Hand::Right),
+                Ink::Now(Hand::Left),
+                Ink::Correct,
+            ]
+            .map(|ink| roll_colour(ink, look))
+            .into();
+            assert_eq!(colours.len(), 8, "{look:?}");
+        }
     }
 
     #[test]

@@ -20,13 +20,13 @@
 //! closing it throws the draft away.
 
 use music_ui_play::session::{FASTEST, SLOWEST, SPEED_STEP};
-use music_ui_play::{Hands, KeyboardSize};
+use music_ui_play::{Aid, Hands, KeyboardSize};
 use nsh_core::prelude::*;
 
 use crate::catalog::Entry;
 use crate::library::badge;
 use crate::play::Keyboards;
-use crate::settings::{NotationTheme, ScoreSize, Settings};
+use crate::settings::{Mode, NotationTheme, ScoreSize, Settings};
 use crate::stage::{Icon, icon};
 use crate::theme::{self, c, ca};
 
@@ -35,7 +35,9 @@ pub const SETUP_TEST_ID: &str = "setup";
 pub const CONFIRM_TEST_ID: &str = "setup-confirm";
 pub const CLOSE_TEST_ID: &str = "setup-close";
 pub const METRONOME_TEST_ID: &str = "setup-metronome";
-pub const NAMES_TEST_ID: &str = "setup-names";
+/// The two buttons of "Keyboard display", which only the Staff view has.
+pub const KEYBOARD_SHOWN_TEST_ID: &str = "setup-keyboard-shown";
+pub const KEYBOARD_HIDDEN_TEST_ID: &str = "setup-keyboard-hidden";
 pub const INSTRUMENT_TEST_ID: &str = "setup-instrument";
 
 /// The `testID` of a hand's button.
@@ -44,6 +46,15 @@ pub fn hands_test_id(hands: Hands) -> &'static str {
         Hands::Left => "setup-hands-left",
         Hands::Right => "setup-hands-right",
         Hands::Both => "setup-hands-both",
+    }
+}
+
+/// The `testID` of a level of the reading aid.
+pub fn aid_test_id(aid: Aid) -> &'static str {
+    match aid {
+        Aid::Off => "setup-aid-off",
+        Aid::Name => "setup-aid-name",
+        Aid::NameAndRhythm => "setup-aid-rhythm",
     }
 }
 
@@ -95,6 +106,8 @@ pub(crate) fn setup_dialog(
     draft: Signal<Settings>,
     keyboards: Signal<Keyboards>,
     in_game: bool,
+    // The view on screen, which decides what there is to set.
+    mode: Mode,
     window_height: f32,
     confirm: impl Fn() + 'static,
     cancel: impl Fn() + 'static,
@@ -180,14 +193,22 @@ pub(crate) fn setup_dialog(
                         ),
                 ),
         )
-        .child(switch_row(
-            draft,
-            NAMES_TEST_ID,
-            "Note names",
-            "Shown while the score waits for you to play the note.",
-            |s| s.note_names,
-            |s| s.note_names = !s.note_names,
-        ))
+        .child(section("Note names"))
+        .child(
+            text("Shown while the score waits for you to play the note.")
+                .text_size(px(12.0))
+                .text_color(c(theme::ON_SURFACE_VARIANT)),
+        )
+        .child(row().children(Aid::ALL.map(|aid| {
+            choice(
+                draft,
+                aid_test_id(aid),
+                aid.label(),
+                aid,
+                |s| s.aid,
+                |s, v| s.aid = v,
+            )
+        })))
         .child(switch_row(
             draft,
             INSTRUMENT_TEST_ID,
@@ -206,7 +227,30 @@ pub(crate) fn setup_dialog(
                 |s| s.keyboard,
                 |s, v| s.keyboard = v,
             )
-        })))
+        })));
+    if mode == Mode::Staff {
+        // Only the Staff view can do without its keyboard.
+        body = body.child(section("Keyboard display")).child(
+            row()
+                .child(choice(
+                    draft,
+                    KEYBOARD_SHOWN_TEST_ID,
+                    "Shown",
+                    true,
+                    |s| s.keyboard_visible,
+                    |s, v| s.keyboard_visible = v,
+                ))
+                .child(choice(
+                    draft,
+                    KEYBOARD_HIDDEN_TEST_ID,
+                    "Hidden",
+                    false,
+                    |s| s.keyboard_visible,
+                    |s, v| s.keyboard_visible = v,
+                )),
+        );
+    }
+    body = body
         .child(section("Score size"))
         .child(row().children(ScoreSize::ALL.map(|size| {
             choice(

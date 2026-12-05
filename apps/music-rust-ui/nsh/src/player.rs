@@ -12,28 +12,37 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! The player: the app's `player_screen.dart` for a piano score, without sound.
+//! The player: the app's `player_screen.dart` for a piano score.
 //!
 //! A top bar (back, what is playing, the MIDI status, the tempo, the settings, the
-//! view), the view itself — notes falling onto a keyboard, or the engraved page —
-//! a progress line, and the transport on the right. The settings dialog opens by
-//! itself when a score is opened, as in the app.
+//! view), the view itself — notes falling onto a keyboard, a staff the music
+//! scrolls along, or the engraved page — a progress line, and the transport on
+//! the right. The settings dialog opens by itself when a score is opened, as in
+//! the app.
+//!
+//! Two aids for who is learning to read: while the score waits, the awaited keys
+//! carry their note's name and a card says its figure; and pressing and holding
+//! any symbol of the written music explains it.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use music_ui_paint::Tone;
-use music_ui_play::{Engraving, Hand, Piano, Score, Session, TimedKey};
+use music_ui_paint::font::Metrics;
+use music_ui_paint::{FONT_FAMILY, Tone};
+use music_ui_play::roll::Frame;
+use music_ui_play::{
+    Engraving, Hand, Hands, Piano, Rhythm, Roll, Score, Session, Symbol, TimedKey, explain,
+};
 use nsh_core::canvas::{CanvasTextAlign, CanvasTextBaseline};
 use nsh_core::prelude::*;
 
 use crate::catalog::Entry;
 use crate::play::{Keyboards, Parts};
-use crate::settings::{Mode, Settings};
+use crate::settings::{Mode, PHONE_BELOW, Settings};
 use crate::setup::{Facts, setup_dialog};
 use crate::sound::{self, SCORE_VELOCITY, Sound, Voice};
-use crate::stage::{Icon, cascade, icon, keyboard};
+use crate::stage::{Icon, cascade, icon, keyboard, staff};
 use crate::theme::{self, c, ca};
 use crate::{FontState, GlyphMode, Inks, bravura, draw_in, replay_onto_in};
 
@@ -54,7 +63,18 @@ pub const MIDI_TEST_ID: &str = "player-midi";
 /// The canvas the notes fall on, and the one the keyboard is drawn on.
 pub const CASCADE_TEST_ID: &str = "player-cascade";
 pub const KEYBOARD_TEST_ID: &str = "player-keyboard";
-/// The engraved page and the cursor over it.
+/// The staff the music scrolls along.
+pub const STAFF_TEST_ID: &str = "player-staff";
+/// The card that says the figure of the awaited notes.
+pub const RHYTHM_TEST_ID: &str = "player-rhythm";
+/// The card a long press on a symbol opens, and its close button.
+pub const HELP_TEST_ID: &str = "player-help";
+pub const HELP_CLOSE_TEST_ID: &str = "player-help-close";
+/// The tip that says a long press explains a symbol.
+pub const TIP_TEST_ID: &str = "player-help-tip";
+/// The engraved page and the cursor over it, and the sheet that holds both:
+/// what a long press on the page lands on.
+pub const SHEET_TEST_ID: &str = "player-sheet";
 pub const PAGE_TEST_ID: &str = "player-page";
 pub const CURSOR_TEST_ID: &str = "player-cursor";
 /// The filled part of the progress line.
@@ -67,6 +87,7 @@ pub const RETRY_TEST_ID: &str = "player-retry";
 pub fn mode_test_id(mode: Mode) -> &'static str {
     match mode {
         Mode::Cascade => "player-mode-cascade",
+        Mode::Staff => "player-mode-staff",
         Mode::Partition => "player-mode-partition",
     }
 }
@@ -115,6 +136,49 @@ const COMPACT_BELOW: f32 = 720.0;
 /// The step the score is at, and the keys it asks for there.
 type Lit = (Option<usize>, Vec<(u8, Hand)>);
 
+/// A symbol that was pressed and held, and where the finger was in the window.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Asked {
+    symbol: Symbol,
+    at: (f32, f32),
+}
+
+/// The Staff view of each choice of hands.
+struct Rolls {
+    both: Roll,
+    right: Roll,
+    left: Roll,
+}
+
+impl Rolls {
+    fn of(parts: &Parts) -> Self {
+        Self {
+            both: parts.played_by(Hands::Both).roll(),
+            right: parts.played_by(Hands::Right).roll(),
+            left: parts.played_by(Hands::Left).roll(),
+        }
+    }
+
+    fn played_by(&self, hands: Hands) -> &Roll {
+        match hands {
+            Hands::Both => &self.both,
+            Hands::Right => &self.right,
+            Hands::Left => &self.left,
+        }
+    }
+}
+
+/// The frame of the Staff view to draw now.
+fn frame<'a>((width, height): (f32, f32), session: &'a Session, settings: Settings) -> Frame<'a> {
+    Frame {
+        width: f64::from(width),
+        height: f64::from(height),
+        elapsed_ms: session.elapsed_ms(),
+        held: session.held(),
+        scale: f64::from(settings.score_size.factor()),
+    }
+}
+
 /// What the main area holds in Partition view.
 #[derive(Clone, PartialEq)]
 enum Page {
@@ -160,7 +224,8 @@ pub(crate) fn player_view(
         Ok(score) => Rc::new(Parts::of(score)),
         Err(reason) => return unplayable(entry, &reason.to_string(), leave),
     };
-    let whole = parts.played_by(music_ui_play::Hands::Both);
+    let rolls = Rc::new(Rolls::of(&parts));
+    let whole = parts.played_by(Hands::Both);
     let bpm = whole.bpm();
     let (fifths, (beats, beat_type)) = whole.signature();
     let facts = Facts {
@@ -206,6 +271,7 @@ pub(crate) fn player_view(
     let window = signal((0.0_f32, 0.0_f32));
     let stage = signal((0.0_f32, 0.0_f32));
     let font = bravura(GlyphMode::Text);
+    let help = signal(None::<Asked>);
 
     // New settings: another hand is another list of notes, so the piece starts
     // again; anything else is taken on the fly.
@@ -275,13 +341,39 @@ pub(crate) fn player_view(
 
     // A phone held upright: the top bar takes two rows.
     let compact = computed(move || window.get().0 < COMPACT_BELOW);
+    // A phone, however it is held: no room for a page.
+    let phone = computed(move || {
+        let (width, height) = window.get();
+        width > 0.0 && width.min(height) < PHONE_BELOW
+    });
+    let shown = computed(move || settings.get().mode.shown(phone.get()));
+    let with_keys = computed(move || match shown.get() {
+        Mode::Cascade => true,
+        Mode::Staff => settings.get().keyboard_visible,
+        Mode::Partition => false,
+    });
+
+    // The reading aid speaks only while the score waits: the one moment nothing
+    // moves, so nothing it shows competes with the music.
+    let blocked = computed(move || session.with(Session::is_blocked));
+    let hint = computed({
+        let parts = parts.clone();
+        move || {
+            let settings = settings.get();
+            if !blocked.get() {
+                return None;
+            }
+            let (step, _) = lit.get();
+            parts.played_by(settings.hands).hint(step?, settings.aid)
+        }
+    });
 
     let piano = computed({
         let parts = parts.clone();
         move || {
             let (settings, (width, _)) = (settings.get(), stage.get());
             let notes: Vec<TimedKey> = parts
-                .played_by(music_ui_play::Hands::Both)
+                .played_by(Hands::Both)
                 .timeline()
                 .notes
                 .iter()
@@ -296,7 +388,7 @@ pub(crate) fn player_view(
         let parts = parts.clone();
         move || {
             let (settings, (width, _)) = (settings.get(), stage.get());
-            if settings.mode != Mode::Partition || width <= 0.0 {
+            if shown.get() != Mode::Partition || width <= 0.0 {
                 return Page::Waiting;
             }
             match font.get() {
@@ -373,7 +465,7 @@ pub(crate) fn player_view(
                 .on_layout(move |frame: &Bounds<Points>| {
                     stage.set((frame.size.width.0, frame.size.height.0));
                 })
-                .child(dynamic(move || match settings.get().mode {
+                .child(dynamic(move || match shown.get() {
                     Mode::Cascade => canvas(move || {
                         let (size, piano) = (stage.get(), piano.get());
                         session.with(|session| cascade(&piano, size, session))
@@ -381,7 +473,45 @@ pub(crate) fn player_view(
                     .test_id(CASCADE_TEST_ID)
                     .flex_1()
                     .into_element(),
-                    Mode::Partition => partition(page, lit, settings, &scroller),
+                    Mode::Staff => {
+                        let (drawn, pressed) = (rolls.clone(), rolls.clone());
+                        canvas(move || {
+                            // Drawn again once Bravura is there.
+                            let _ = font.get();
+                            let (settings, size) = (settings.get(), stage.get());
+                            session.with(|session| {
+                                let picture = drawn
+                                    .played_by(settings.hands)
+                                    .draw(&frame(size, session, settings));
+                                staff(&picture, size, settings.theme)
+                            })
+                        })
+                        .test_id(STAFF_TEST_ID)
+                        .flex_1()
+                        .on_long_press(move |press: &PressEvent| {
+                            let (now, size) = (settings.get_untracked(), stage.get_untracked());
+                            let symbol = session.with_untracked(|session| {
+                                pressed
+                                    .played_by(now.hands)
+                                    .draw(&frame(size, session, now))
+                                    .spots
+                                    .at(
+                                        f64::from(press.position.x.0),
+                                        f64::from(press.position.y.0),
+                                    )
+                            });
+                            ask(help, settings, symbol, press);
+                        })
+                        .into_element()
+                    }
+                    Mode::Partition => partition(page, lit, settings, &scroller, help),
+                }))
+                .child(dynamic(move || {
+                    hint.get().and_then(|hint| hint.rhythm).map(rhythm_card)
+                }))
+                .child(dynamic(move || {
+                    let tip = shown.get().is_notation() && !settings.get().help_tip_read;
+                    tip.then(|| help_tip(settings))
                 })),
         )
         .child(
@@ -398,15 +528,14 @@ pub(crate) fn player_view(
                 })),
         )
         .child(dynamic(move || {
-            if settings.get().mode != Mode::Cascade {
+            if !with_keys.get() {
                 return view().into_element();
             }
             // The app's rule: a third of the height, between 96 and 150 points.
             let height = (window.get().1 * 0.34).clamp(96.0, 150.0);
             canvas(move || {
-                let ((width, _), piano) = (stage.get(), piano.get());
-                let names = settings.get().note_names;
-                session.with(|session| keyboard(&piano, (width, height), session, names))
+                let ((width, _), piano, hint) = (stage.get(), piano.get(), hint.get());
+                session.with(|session| keyboard(&piano, (width, height), session, hint.as_ref()))
             })
             .test_id(KEYBOARD_TEST_ID)
             .h(px(height))
@@ -431,7 +560,7 @@ pub(crate) fn player_view(
             session,
             on_beat,
             clock,
-            compact,
+            (compact, phone, shown),
             leave.clone(),
             open_settings,
         ))
@@ -465,6 +594,10 @@ pub(crate) fn player_view(
                 )
                 .into_element(),
         }))
+        .child(dynamic(move || {
+            help.get()
+                .map(|asked| help_bubble(asked, window.get(), move || help.set(None)))
+        }))
         .child(dynamic({
             let leave = leave.clone();
             move || {
@@ -484,6 +617,7 @@ pub(crate) fn player_view(
                     draft,
                     keyboards,
                     in_game,
+                    shown.get(),
                     window.get().1,
                     move || keep(true),
                     move || discard(false),
@@ -620,7 +754,7 @@ fn top_bar(
     session: Signal<Session>,
     on_beat: Memo<bool>,
     clock: Clock,
-    compact: Memo<bool>,
+    (compact, phone, shown): (Memo<bool>, Memo<bool>, Memo<Mode>),
     leave: Rc<dyn Fn()>,
     open_settings: impl Fn() + 'static,
 ) -> impl IntoElement {
@@ -632,8 +766,14 @@ fn top_bar(
             .overflow_hidden()
             .border(px(1.0))
             .border_color(c(theme::OUTLINE))
-            .child(mode_segment(settings, Mode::Cascade))
-            .child(mode_segment(settings, Mode::Partition))
+            .child(mode_segment(settings, shown, Mode::Cascade))
+            .child(mode_segment(settings, shown, Mode::Staff))
+            // A page needs room: not on a phone.
+            .child(dynamic(move || {
+                Mode::Partition
+                    .offered(phone.get())
+                    .then(|| mode_segment(settings, shown, Mode::Partition))
+            }))
     };
     let row = view()
         .flex_row()
@@ -762,13 +902,13 @@ fn chip() -> View {
         .border_color(c(theme::OUTLINE_VARIANT))
 }
 
-fn mode_segment(settings: Signal<Settings>, mode: Mode) -> impl IntoElement {
+fn mode_segment(settings: Signal<Settings>, shown: Memo<Mode>, mode: Mode) -> impl IntoElement {
     view()
         .test_id(mode_test_id(mode))
         .cursor_pointer()
         .on_press(move |_: &()| settings.update(|s| s.mode = mode))
         .child(dynamic(move || {
-            let on = settings.get().mode == mode;
+            let on = shown.get() == mode;
             view()
                 .px(px(14.0))
                 .py(px(7.0))
@@ -892,12 +1032,14 @@ fn partition(
     lit: Memo<Lit>,
     settings: Signal<Settings>,
     scroller: &ElementRef,
+    help: Signal<Option<Asked>>,
 ) -> AnyElement {
     scroll()
         .element_ref(scroller)
         .flex_1()
         .bg(move || c(settings.get().theme.page()))
         .child(dynamic(move || {
+            let settings_signal = settings;
             let settings = settings.get();
             match page.get() {
                 Page::Waiting => view().into_element(),
@@ -920,6 +1062,7 @@ fn partition(
                     .test_id(PAGE_TEST_ID)
                     .w(w)
                     .h(h);
+                    let spots = engraving.clone();
                     let cursor = canvas(move || {
                         let (step, expected) = lit.get();
                         cursor_art(&engraving, step, &expected, factor, inks, hands)
@@ -930,11 +1073,30 @@ fn partition(
                     .left(px(0.0))
                     .w(w)
                     .h(h);
-                    view().w(w).h(h).child(sheet).child(cursor).into_element()
+                    view()
+                        .test_id(SHEET_TEST_ID)
+                        .w(w)
+                        .h(h)
+                        .on_long_press(move |press: &PressEvent| {
+                            let at = (press.position.x.0, press.position.y.0);
+                            let symbol = symbol_on_page(&spots, factor, at);
+                            ask(help, settings_signal, symbol, press);
+                        })
+                        .child(sheet)
+                        .child(cursor)
+                        .into_element()
                 }
             }
         }))
         .into_element()
+}
+
+/// The symbol of the page under a finger at `(x, y)` of the sheet, which is
+/// drawn `factor` times the engraving's own size.
+fn symbol_on_page(engraving: &Engraving, factor: f32, (x, y): (f32, f32)) -> Option<Symbol> {
+    engraving
+        .spots
+        .at(f64::from(x / factor), f64::from(y / factor))
 }
 
 /// The band over the step to play and its heads, each in its hand's colour.
@@ -974,6 +1136,217 @@ fn cursor_art(
         }
     }
     p
+}
+
+/// Open the card of a symbol that was pressed and held. Whoever found the
+/// gesture no longer needs the tip about it.
+fn ask(
+    help: Signal<Option<Asked>>,
+    settings: Signal<Settings>,
+    symbol: Option<Symbol>,
+    press: &PressEvent,
+) {
+    let Some(symbol) = symbol else {
+        return;
+    };
+    help.set(Some(Asked {
+        symbol,
+        at: (press.page_position.x.0, press.page_position.y.0),
+    }));
+    if !settings.with_untracked(|settings| settings.help_tip_read) {
+        settings.update(|settings| settings.help_tip_read = true);
+    }
+}
+
+/// The widest a help card gets, what it keeps from the window's edges, and how
+/// far it stays from the finger: the app's numbers.
+const HELP_WIDTH: f32 = 300.0;
+const HELP_MARGIN: f32 = 10.0;
+const HELP_GAP: f32 = 16.0;
+
+/// Where a help card goes in a window `(w, h)`: its width, its left edge, and
+/// its bottom edge if it sits above the finger or its top edge if below. Above
+/// when it fits — the finger does not hide it there —, below otherwise, and
+/// never out of the window.
+fn help_place(at: (f32, f32), (w, h): (f32, f32), body: &str) -> (f32, f32, Result<f32, f32>) {
+    let width = HELP_WIDTH.min((w - 2.0 * HELP_MARGIN).max(120.0));
+    let left = (at.0 - width / 2.0).clamp(HELP_MARGIN, (w - HELP_MARGIN - width).max(HELP_MARGIN));
+    // No text is measured: about one line of 13-point text per 6.5 points a
+    // letter, under a title and inside the card's padding.
+    let per_line = ((width - 28.0) / 6.5).max(10.0);
+    let lines = (body.chars().count() as f32 / per_line).ceil().max(1.0);
+    let tall = 64.0 + lines * 18.0;
+    // Room is kept above for a status bar or a camera.
+    let above = at.1 - HELP_GAP - tall >= 64.0;
+    let edge = if above {
+        Ok(h - (at.1 - HELP_GAP))
+    } else {
+        Err((at.1 + HELP_GAP).min((h - tall - HELP_MARGIN).max(HELP_MARGIN)))
+    };
+    (width, left, edge)
+}
+
+/// The card that explains a symbol, near the finger. A press anywhere closes it.
+fn help_bubble(asked: Asked, window: (f32, f32), close: impl Fn() + Clone + 'static) -> AnyElement {
+    let card = explain(asked.symbol);
+    let (width, left, edge) = help_place(asked.at, window, &card.body);
+    let bubble = view()
+        .test_id(HELP_TEST_ID)
+        .absolute()
+        .left(px(left))
+        .w(px(width))
+        .flex_col()
+        .gap_y(px(6.0))
+        .px(px(14.0))
+        .py(px(12.0))
+        .rounded(px(12.0))
+        .bg(c(theme::SURFACE_HIGH))
+        .border(px(1.0))
+        .border_color(ca(theme::ON_SURFACE_VARIANT, 0.2));
+    let bubble = match edge {
+        Ok(bottom) => bubble.bottom(px(bottom)),
+        Err(top) => bubble.top(px(top)),
+    };
+    let outside = close.clone();
+    view()
+        .absolute()
+        .inset(px(0.0))
+        .on_press(move |_: &()| outside())
+        .child(
+            bubble
+                .child(
+                    view()
+                        .flex_row()
+                        .items_center()
+                        .gap_x(px(8.0))
+                        .child(
+                            view().flex_1().child(
+                                text(card.title)
+                                    .text_size(px(15.0))
+                                    .font_weight(FontWeight::EXTRA_BOLD)
+                                    .text_color(c(theme::ON_SURFACE)),
+                            ),
+                        )
+                        .child(
+                            view()
+                                .test_id(HELP_CLOSE_TEST_ID)
+                                .p(px(4.0))
+                                .cursor_pointer()
+                                .on_press(move |_: &()| close())
+                                .child(icon(Icon::Close, 18.0, c(theme::ON_SURFACE_VARIANT))),
+                        ),
+                )
+                .child(
+                    text(card.body)
+                        .text_size(px(13.0))
+                        .text_color(c(theme::ON_SURFACE)),
+                ),
+        )
+        .into_element()
+}
+
+/// The tip shown over written music until it is read: the gesture is invisible.
+fn help_tip(settings: Signal<Settings>) -> AnyElement {
+    view()
+        .absolute()
+        .top(px(8.0))
+        .left(px(8.0))
+        .right(px(8.0))
+        .items_center()
+        .child(
+            view()
+                .test_id(TIP_TEST_ID)
+                .max_w(px(420.0))
+                .flex_row()
+                .items_center()
+                .gap_x(px(10.0))
+                .px(px(14.0))
+                .py(px(10.0))
+                .rounded(px(12.0))
+                .bg(c(theme::SURFACE_HIGH))
+                .border(px(1.0))
+                .border_color(ca(theme::ON_SURFACE_VARIANT, 0.2))
+                .cursor_pointer()
+                .on_press(move |_: &()| settings.update(|settings| settings.help_tip_read = true))
+                .child(
+                    view()
+                        .flex_1()
+                        .flex_col()
+                        .gap_y(px(2.0))
+                        .child(
+                            text("Tap and hold a symbol for help")
+                                .text_size(px(14.0))
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(c(theme::ON_SURFACE)),
+                        )
+                        .child(
+                            text(
+                                "See a note, a sharp or a clef you don't recognise? Press and \
+                                 hold it on the staff to learn what it means. It works any time.",
+                            )
+                            .text_size(px(12.0))
+                            .text_color(c(theme::ON_SURFACE_VARIANT)),
+                        ),
+                )
+                .child(icon(Icon::Close, 18.0, c(theme::ON_SURFACE_VARIANT))),
+        )
+        .into_element()
+}
+
+/// The figure of the awaited notes, in music type: Bravura draws a whole note
+/// with its stem, flags and dots as one line of text.
+fn figure_art(glyphs: &str, size: f32) -> (Painter, f32) {
+    let metrics = Metrics::bravura();
+    let width: f32 = glyphs
+        .chars()
+        .map(|ch| (metrics.advance_em(ch) as f32).max(0.25) * size)
+        .sum();
+    let painter = Painter::new()
+        .text_align(CanvasTextAlign::Left)
+        .text_baseline(CanvasTextBaseline::Alphabetic)
+        .fill_color(c(theme::ON_SURFACE))
+        .font(&format!("{size}px {FONT_FAMILY}"))
+        // The baseline is the note head's line: the stem rises from it.
+        .fill_text(glyphs, 0.0, size * 1.05);
+    (painter, width.ceil() + 2.0)
+}
+
+/// The card at the bottom of the view: the figure the score waits for, its name,
+/// and how many beats to hold it.
+fn rhythm_card(rhythm: Rhythm) -> AnyElement {
+    const SIZE: f32 = 22.0;
+    let (art, width) = figure_art(&rhythm.glyphs(), SIZE);
+    let hold = rhythm.hold().map(|hold| {
+        text(hold)
+            .text_size(px(13.0))
+            .text_color(c(theme::ON_SURFACE_VARIANT))
+    });
+    view()
+        .absolute()
+        .left(px(0.0))
+        .right(px(0.0))
+        .bottom(px(8.0))
+        .items_center()
+        .child(
+            view()
+                .test_id(RHYTHM_TEST_ID)
+                .flex_row()
+                .items_center()
+                .gap_x(px(8.0))
+                .px(px(12.0))
+                .py(px(6.0))
+                .rounded(px(10.0))
+                .bg(ca(theme::SURFACE_HIGH, 0.7))
+                .child(canvas(art).w(px(width)).h(px(SIZE * 1.3)))
+                .child(
+                    text(rhythm.prose())
+                        .text_size(px(14.0))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(c(theme::ON_SURFACE)),
+                )
+                .child(dynamic(move || hold.clone())),
+        )
+        .into_element()
 }
 
 /// What a finished piece ends on: how it went, and what next.
@@ -1077,7 +1450,6 @@ fn summary(
 #[cfg(test)]
 mod tests {
     use music_ui_paint::samples;
-    use music_ui_play::Hands;
     use nsh_core::canvas::CanvasOp;
 
     use super::*;
@@ -1171,6 +1543,95 @@ mod tests {
         // count-in — are not.
         assert!(clicks(true) >= 4, "{} accents", clicks(true));
         assert!(clicks(false) > clicks(true));
+    }
+
+    #[test]
+    fn a_place_of_the_page_gives_its_symbol_whatever_the_score_s_size() {
+        let score = Score::parse(samples::ODE_TO_JOY).expect("the sample parses");
+        let engraving = score.engrave(900.0).expect("engraves");
+        for factor in [0.85, 1.0, 1.2] {
+            for mark in &engraving.marks {
+                for head in &mark.heads {
+                    let drawn = engraving
+                        .painted
+                        .heads
+                        .iter()
+                        .find(|drawn| drawn.op == head.op)
+                        .expect("the head is drawn");
+                    let at = (drawn.x as f32 * factor, drawn.y as f32 * factor);
+                    assert!(matches!(
+                        symbol_on_page(&engraving, factor, at),
+                        Some(Symbol::Note { pitch, .. }) if pitch == head.pitch
+                    ));
+                }
+            }
+        }
+        // The corner of the page is its margin: nothing to explain.
+        assert_eq!(symbol_on_page(&engraving, 1.0, (0.0, 0.0)), None);
+    }
+
+    #[test]
+    fn a_help_card_stays_in_the_window_and_out_from_under_the_finger() {
+        let window = (1180.0, 820.0);
+        let body = "A note. ".repeat(20);
+        // In the middle: above the finger, centred on it.
+        let (width, left, edge) = help_place((600.0, 500.0), window, &body);
+        assert_eq!((width, left), (HELP_WIDTH, 450.0));
+        assert_eq!(edge, Ok(820.0 - (500.0 - HELP_GAP)));
+        // Near the top there is no room above: below the finger.
+        let (_, _, edge) = help_place((600.0, 90.0), window, &body);
+        assert_eq!(edge, Err(90.0 + HELP_GAP));
+        // Against a side: kept in, a margin from the edge.
+        assert_eq!(help_place((2.0, 500.0), window, &body).1, HELP_MARGIN);
+        assert_eq!(
+            help_place((1178.0, 500.0), window, &body).1,
+            1180.0 - HELP_MARGIN - HELP_WIDTH
+        );
+        // On a phone the card is as wide as the screen allows.
+        let (width, left, _) = help_place((200.0, 500.0), (320.0, 700.0), &body);
+        assert_eq!((width, left), (300.0, HELP_MARGIN));
+        let (width, _, _) = help_place((100.0, 300.0), (280.0, 500.0), &body);
+        assert_eq!(width, 260.0);
+    }
+
+    #[test]
+    fn the_figure_of_the_rhythm_card_is_one_line_of_music_type() {
+        let dotted = Rhythm::of(Some("quarter"), 1, 4).expect("a dotted quarter");
+        let (art, width) = figure_art(&dotted.glyphs(), 22.0);
+        let plain = Rhythm::of(Some("quarter"), 0, 4).expect("a quarter");
+        assert!(width > figure_art(&plain.glyphs(), 22.0).1);
+        let ops = art.finish().ops;
+        assert_eq!(
+            ops.iter()
+                .filter(|op| matches!(op, CanvasOp::FillText { .. }))
+                .count(),
+            1
+        );
+    }
+
+    #[test]
+    fn each_choice_of_hands_has_its_staff_view() {
+        let parts = Parts::of(Score::parse(samples::ODE_TO_JOY).expect("the sample parses"));
+        let rolls = Rolls::of(&parts);
+        let session = Session::new(parts.played_by(Hands::Both));
+        let staves = |hands| {
+            let picture =
+                rolls
+                    .played_by(hands)
+                    .draw(&frame((1000.0, 420.0), &session, Settings::default()));
+            picture
+                .fixed
+                .iter()
+                .filter(|op| {
+                    matches!(op, music_ui_play::roll::Op::Glyph { ch, .. }
+                        if [music_ui_paint::smufl::G_CLEF, music_ui_paint::smufl::F_CLEF].contains(ch))
+                })
+                .count()
+        };
+        assert_eq!(
+            [Hands::Both, Hands::Right, Hands::Left].map(staves),
+            [2, 1, 1]
+        );
     }
 
     #[test]

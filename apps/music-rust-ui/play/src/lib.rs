@@ -19,6 +19,10 @@
 //!                  │
 //!                  ├─▶ Engraving   the paint list at a width + where each step is
 //!                  │
+//!                  ├─▶ Roll        the same notes on one staff that scrolls by
+//!                  │
+//!                  ├─▶ Hint        what the awaited notes are called, and their figure
+//!                  │
 //!                  └─▶ WaitMode    the game: a struck key is right, wrong or enough
 //! ```
 //!
@@ -30,16 +34,26 @@
 //! As in `paint`, a shell gets numbers and operations, never musical decisions: the
 //! cursor's place and the heads to light up are computed here.
 
+pub mod aid;
+pub mod help;
 pub mod keys;
 pub mod midi;
+pub mod roll;
 pub mod session;
 mod wait;
 
-use cymbra_musicxml_core::{ScoreDocument, decode_and_parse, layout_systems, schedule};
-use music_ui_paint::{PaintError, PaintOp, Painted, STAFF_SPACE, build};
+use cymbra_musicxml_core::{
+    ClefSign, Pitch, ScoreDocument, decode_and_parse, layout_systems, schedule,
+};
+use music_ui_paint::{
+    GlyphRole, PaintError, PaintOp, Painted, STAFF_SPACE, Stroke, build, font::Metrics, smufl,
+};
 
+pub use aid::{Aid, Figure, Hint, Rhythm};
+pub use help::{Area, Help, Spots, Symbol, explain};
 pub use keys::{KeySpan, KeyboardSize, Piano, is_black};
 pub use midi::{KeyEvent, note_name};
+pub use roll::Roll;
 pub use session::{Hand, Passed, Session, Struck, Tally, TimedKey, Timeline};
 pub use wait::{Outcome, WaitMode};
 
@@ -274,8 +288,212 @@ impl Score {
             .iter()
             .map(|step| StepMark::locate(step, &painted))
             .collect();
-        Ok(Engraving { painted, marks })
+        let spots = page_spots(&self.document, &painted);
+        Ok(Engraving {
+            painted,
+            marks,
+            spots,
+        })
     }
+
+    /// The score as one staff that scrolls by: the app's Staff view.
+    pub fn roll(&self) -> Roll {
+        Roll::of(&self.document, self.hands)
+    }
+
+    /// What the reading aid says about `step`: nothing when it is off, the name
+    /// of every note the step asks for, and their figure when it is asked for,
+    /// they all have the same and none is a grace note.
+    pub fn hint(&self, step: usize, aid: Aid) -> Option<Hint> {
+        if aid == Aid::Off {
+            return None;
+        }
+        let step = self.steps.get(step)?;
+        let beat_type = self.document.attributes.time.beat_type;
+        let mut names: Vec<(u8, String)> = Vec::new();
+        let mut figures: Vec<Option<Rhythm>> = Vec::new();
+        for at in &step.notes {
+            let Some(measure) = self.document.measures.get(at.measure as usize) else {
+                continue;
+            };
+            let Some(note) = measure.notes.get(at.note as usize) else {
+                continue;
+            };
+            if !names.iter().any(|(pitch, _)| *pitch == at.pitch) {
+                let written = note.pitch.as_ref().map(diatonic);
+                names.push((at.pitch, aid::name(at.pitch, written, measure.key_fifths)));
+            }
+            figures.push(if note.is_grace {
+                None
+            } else {
+                Rhythm::of(note.note_type.as_deref(), note.dots, beat_type)
+            });
+        }
+        names.sort_by_key(|(pitch, _)| *pitch);
+        let rhythm = match (aid, figures.first()) {
+            (Aid::NameAndRhythm, Some(&first)) if figures.iter().all(|&other| other == first) => {
+                first
+            }
+            _ => None,
+        };
+        Some(Hint { names, rhythm })
+    }
+}
+
+/// Where a written pitch sits: `octave * 7 + degree`, C being degree 0.
+fn diatonic(pitch: &Pitch) -> i32 {
+    pitch.octave * 7 + roll::degree(pitch.step)
+}
+
+/// The key a written pitch sounds.
+fn key_of(pitch: &Pitch) -> Option<u8> {
+    u8::try_from(aid::natural_pitch(diatonic(pitch)) + pitch.alter).ok()
+}
+
+/// Every symbol of an engraved page that a press can ask about, read back from
+/// the paint list: what each glyph and line is was decided when it was painted.
+fn page_spots(document: &ScoreDocument, painted: &Painted) -> Spots {
+    let metrics = Metrics::bravura();
+    let time = &document.attributes.time;
+    let fifths_at = |x: f64, y: f64| {
+        painted
+            .measures
+            .iter()
+            .find(|rect| {
+                x >= rect.x && x <= rect.x + rect.width && y >= rect.top && y <= rect.bottom
+            })
+            .and_then(|rect| document.measures.get(rect.index as usize))
+            .map_or(document.attributes.key_fifths, |measure| measure.key_fifths)
+    };
+    let mut spots = Spots::default();
+    for (index, op) in painted.ops.iter().enumerate() {
+        match *op {
+            PaintOp::Glyph {
+                ch,
+                x,
+                y,
+                font_size,
+                role,
+            } => {
+                let space = font_size / 4.0;
+                let width = metrics.advance_em(ch) * font_size;
+                match role {
+                    GlyphRole::NoteHead => {
+                        let Some(head) = painted.heads.iter().find(|head| head.op == index) else {
+                            continue;
+                        };
+                        let Some(note) = document
+                            .measures
+                            .get(head.measure as usize)
+                            .and_then(|measure| measure.notes.get(head.note as usize))
+                        else {
+                            continue;
+                        };
+                        let Some(pitch) = note.pitch.as_ref().and_then(key_of) else {
+                            continue;
+                        };
+                        spots.add(
+                            Area::around(head.x, head.y, width * 1.5, space * 1.7),
+                            Symbol::Note {
+                                pitch,
+                                figure: note.note_type.as_deref().and_then(Figure::of),
+                                dots: note.dots,
+                                grace: note.is_grace,
+                            },
+                        );
+                    }
+                    GlyphRole::Clef => {
+                        let (sign, above, tall) = match ch {
+                            smufl::F_CLEF => (ClefSign::F, 1.2, 3.8),
+                            smufl::C_CLEF => (ClefSign::C, 2.2, 4.4),
+                            _ => (ClefSign::G, 4.6, 7.4),
+                        };
+                        spots.add(
+                            Area::of(x, y - above * space, width.max(space * 2.6), tall * space),
+                            Symbol::Clef(sign),
+                        );
+                    }
+                    GlyphRole::KeySignature => spots.add(
+                        Area::of(x, y - space * 1.6, width.max(space), space * 3.2),
+                        Symbol::KeySignature(fifths_at(x, y)),
+                    ),
+                    GlyphRole::TimeSignature => spots.add(
+                        Area::of(x, y - space, width.max(space * 1.6), space * 2.0),
+                        Symbol::TimeSignature {
+                            beats: time.beats,
+                            beat_type: time.beat_type,
+                        },
+                    ),
+                    GlyphRole::Accidental => {
+                        let which = match ch {
+                            smufl::ACCIDENTAL_FLAT => help::Accidental::Flat,
+                            smufl::ACCIDENTAL_NATURAL => help::Accidental::Natural,
+                            smufl::ACCIDENTAL_DOUBLE_SHARP => help::Accidental::DoubleSharp,
+                            smufl::ACCIDENTAL_DOUBLE_FLAT => help::Accidental::DoubleFlat,
+                            _ => help::Accidental::Sharp,
+                        };
+                        spots.add(
+                            Area::of(x, y - space * 1.4, width.max(space), space * 2.8),
+                            Symbol::Accidental(which),
+                        );
+                    }
+                    GlyphRole::Dot => spots.add(
+                        Area::around(x + width / 2.0, y, space * 0.9, space * 1.2),
+                        Symbol::Dot,
+                    ),
+                    GlyphRole::Flag => {
+                        // An up-stem's flag hangs from the stem's tip, a
+                        // down-stem's rises from it: SMuFL alternates them.
+                        let hangs = (ch as u32).is_multiple_of(2);
+                        let top = if hangs { y } else { y - space * 3.0 };
+                        spots.add(Area::of(x, top, space * 1.1, space * 3.0), Symbol::Flag);
+                    }
+                    GlyphRole::Rest => {
+                        let figure = match ch {
+                            smufl::REST_WHOLE => Figure::Whole,
+                            smufl::REST_HALF => Figure::Half,
+                            smufl::REST_8TH => Figure::Eighth,
+                            smufl::REST_16TH => Figure::Sixteenth,
+                            _ => Figure::Quarter,
+                        };
+                        spots.add(
+                            Area::of(x, y - space * 1.5, width.max(space * 1.2), space * 3.0),
+                            Symbol::Rest {
+                                figure: Some(figure),
+                            },
+                        );
+                    }
+                    GlyphRole::RepeatSign => {}
+                }
+            }
+            PaintOp::Line {
+                x1,
+                y1,
+                x2,
+                y2,
+                stroke,
+            } => {
+                let symbol = match stroke {
+                    Stroke::Ledger => Symbol::LedgerLine,
+                    Stroke::Bar | Stroke::ThickBar => Symbol::BarLine,
+                    Stroke::Beam => Symbol::Beam,
+                    Stroke::Staff | Stroke::Stem | Stroke::Bracket => continue,
+                };
+                let reach = STAFF_SPACE * 0.5;
+                spots.add(
+                    Area {
+                        left: x1.min(x2) - reach,
+                        top: y1.min(y2) - reach,
+                        right: x1.max(x2) + reach,
+                        bottom: y1.max(y2) + reach,
+                    },
+                    symbol,
+                );
+            }
+            PaintOp::Outline { .. } | PaintOp::Dot { .. } | PaintOp::Label { .. } => {}
+        }
+    }
+    spots
 }
 
 /// A cursor is a little wider than a note head (1.18 staff spaces in Bravura).
@@ -353,6 +571,8 @@ pub struct Engraving {
     pub painted: Painted,
     /// One mark per step of the score, in the same order.
     pub marks: Vec<StepMark>,
+    /// Every symbol on the page a press can ask about.
+    pub spots: Spots,
 }
 
 impl Engraving {
@@ -380,6 +600,7 @@ impl Engraving {
         Self {
             painted: self.painted.with_outlined_glyphs(),
             marks: self.marks,
+            spots: self.spots,
         }
     }
 }
@@ -553,6 +774,103 @@ mod tests {
     }
 
     /// A narrower page moves the marks but not the steps.
+    #[test]
+    fn the_aid_names_the_awaited_notes_and_says_their_figure() {
+        let right = ode().for_hands(Hands::Right);
+        assert_eq!(right.hint(0, Aid::Off), None);
+        assert_eq!(right.hint(usize::MAX, Aid::Name), None);
+
+        let named = right.hint(0, Aid::Name).expect("a first step");
+        assert_eq!(named.names, [(64, "E".to_owned())]);
+        assert_eq!(named.rhythm, None);
+
+        let rhythm = right
+            .hint(0, Aid::NameAndRhythm)
+            .and_then(|hint| hint.rhythm)
+            .expect("one figure");
+        assert_eq!(
+            (rhythm.prose().as_str(), rhythm.hold().as_deref()),
+            ("quarter note", Some("hold 1 beat"))
+        );
+
+        // Both hands: a quarter over a whole-note chord is no single figure.
+        let both = ode().hint(0, Aid::NameAndRhythm).expect("a first step");
+        assert_eq!(
+            both.names,
+            [
+                (48, "C".to_owned()),
+                (55, "G".to_owned()),
+                (64, "E".to_owned())
+            ]
+        );
+        assert_eq!(both.rhythm, None);
+    }
+
+    #[test]
+    fn a_flat_is_named_as_a_flat() {
+        // Every written accidental of the samples is named as written.
+        for bytes in [samples::MINUET_IN_G, samples::ARABESQUE] {
+            let score = Score::parse(bytes).expect("parses");
+            for (index, step) in score.steps().iter().enumerate() {
+                let hint = score.hint(index, Aid::Name).expect("a hint per step");
+                assert_eq!(hint.names.len(), step.pitches.len());
+                for (pitch, name) in &hint.names {
+                    assert!(step.pitches.contains(pitch));
+                    assert!(name.starts_with(|letter| ('A'..='G').contains(&letter)));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_symbol_of_the_page_can_be_asked_about() {
+        let score = ode();
+        let engraving = score.engrave(800.0).expect("engraves");
+        // A press on a note head is about that note.
+        for mark in &engraving.marks {
+            for head in &mark.heads {
+                let at = engraving
+                    .painted
+                    .heads
+                    .iter()
+                    .find(|drawn| drawn.op == head.op)
+                    .expect("the head is drawn");
+                let found = engraving.spots.at(at.x, at.y);
+                assert!(
+                    matches!(found, Some(Symbol::Note { pitch, .. }) if pitch == head.pitch),
+                    "{found:?} at {at:?} for {head:?}"
+                );
+            }
+        }
+        let mut kinds = std::collections::HashSet::new();
+        for bytes in [
+            samples::ODE_TO_JOY,
+            samples::MINUET_IN_G,
+            samples::ARABESQUE,
+        ] {
+            let engraving = Score::parse(bytes)
+                .expect("parses")
+                .engrave(800.0)
+                .expect("engraves");
+            for (_, symbol) in engraving.spots.iter() {
+                kinds.insert(explain(*symbol).title);
+            }
+            // Outlines keep the spots: they were read from the glyphs.
+            let spots = engraving.spots.len();
+            assert_eq!(engraving.with_outlined_glyphs().spots.len(), spots);
+        }
+        for title in [
+            "Treble clef",
+            "Bass clef",
+            "Key signature",
+            "Time signature",
+            "Bar line",
+            "Beam",
+        ] {
+            assert!(kinds.contains(title), "{title} is missing from {kinds:?}");
+        }
+    }
+
     #[test]
     fn the_steps_do_not_depend_on_the_width() {
         let score = ode();

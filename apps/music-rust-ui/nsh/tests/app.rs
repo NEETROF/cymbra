@@ -29,17 +29,20 @@ use music_ui_nsh::inbox::{Inbox, Message};
 use music_ui_nsh::library::{LIBRARY_TEST_ID, card_test_id, instrument_test_id};
 use music_ui_nsh::play::Keys;
 use music_ui_nsh::player::{
-    BACK_TEST_ID, CASCADE_TEST_ID, CURSOR_TEST_ID, FASTER_TEST_ID, KEYBOARD_TEST_ID, MUTE_TEST_ID,
-    PAGE_TEST_ID, PLAY_TEST_ID, PLAYER_TEST_ID, PROGRESS_TEST_ID, RETRY_TEST_ID, SETTINGS_TEST_ID,
-    SUMMARY_TEST_ID, WAIT_TEST_ID, mode_test_id,
+    BACK_TEST_ID, CASCADE_TEST_ID, CURSOR_TEST_ID, FASTER_TEST_ID, HELP_CLOSE_TEST_ID,
+    HELP_TEST_ID, KEYBOARD_TEST_ID, MUTE_TEST_ID, PAGE_TEST_ID, PLAY_TEST_ID, PLAYER_TEST_ID,
+    PROGRESS_TEST_ID, RETRY_TEST_ID, RHYTHM_TEST_ID, SETTINGS_TEST_ID, SHEET_TEST_ID,
+    STAFF_TEST_ID, SUMMARY_TEST_ID, TIP_TEST_ID, WAIT_TEST_ID, mode_test_id,
 };
 use music_ui_nsh::settings::{Mode, NotationTheme, ScoreSize};
 use music_ui_nsh::setup::{
-    CLOSE_TEST_ID, CONFIRM_TEST_ID, INSTRUMENT_TEST_ID, SETUP_TEST_ID, hands_test_id,
-    score_size_test_id, speed_test_id, theme_test_id,
+    CLOSE_TEST_ID, CONFIRM_TEST_ID, INSTRUMENT_TEST_ID, KEYBOARD_HIDDEN_TEST_ID,
+    KEYBOARD_SHOWN_TEST_ID, SETUP_TEST_ID, aid_test_id, hands_test_id, score_size_test_id,
+    speed_test_id, theme_test_id,
 };
 use music_ui_paint::samples;
-use music_ui_play::{Hands, KeyEvent, Score};
+use music_ui_play::roll::Frame;
+use music_ui_play::{Aid, Hands, KeyEvent, Score, explain};
 use nsh_core::element::Root;
 use nsh_core::geometry::Edges;
 use nsh_core::prelude::*;
@@ -66,6 +69,8 @@ app!(Leaving, LEAVING);
 app!(Upright, UPRIGHT);
 app!(Notched, NOTCHED);
 app!(OnItsSide, ON_ITS_SIDE);
+app!(OnTheStaff, ON_THE_STAFF);
+app!(Shrunk, SHRUNK);
 
 const GONE: Duration = Duration::from_secs(5);
 /// Longer than any gap between two notes of the sample: wait mode stops the clock
@@ -332,7 +337,7 @@ fn on_a_phone_held_upright_the_whole_top_bar_stays_on_screen() {
         MUTE_TEST_ID,
         SETTINGS_TEST_ID,
         mode_test_id(Mode::Cascade),
-        mode_test_id(Mode::Partition),
+        mode_test_id(Mode::Staff),
         PLAY_TEST_ID,
         WAIT_TEST_ID,
         KEYBOARD_TEST_ID,
@@ -349,7 +354,195 @@ fn on_a_phone_held_upright_the_whole_top_bar_stays_on_screen() {
         bounds(&app, mode_test_id(Mode::Cascade)),
     );
     assert!(modes.origin.y >= settings.origin.y + settings.size.height);
+    // A page needs room: it is not offered on a phone.
+    assert_eq!(
+        app.screen().count(&id(mode_test_id(Mode::Partition))),
+        Ok(0)
+    );
+
+    // The staff fits there, with its keyboard and the tip about holding a symbol,
+    // all inside the screen.
+    app.press(&id(mode_test_id(Mode::Staff)))
+        .expect("the staff");
+    app.wait_for(&id(STAFF_TEST_ID))
+        .expect("the staff is drawn");
+    for test_id in [STAFF_TEST_ID, KEYBOARD_TEST_ID, TIP_TEST_ID] {
+        let frame = bounds(&app, test_id);
+        assert!(
+            frame.origin.x.0 >= 0.0 && frame.origin.x.0 + frame.size.width.0 <= width + 0.5,
+            "{test_id} is cut off: {frame:?}"
+        );
+    }
     let _ = &UPRIGHT;
+}
+
+/// The middle of a view, in the view.
+fn middle(frame: Bounds<Points>) -> (f64, f64) {
+    (
+        f64::from(frame.size.width.0 / 2.0),
+        f64::from(frame.size.height.0 / 2.0),
+    )
+}
+
+#[test]
+fn the_staff_scrolls_the_music_names_its_notes_and_explains_its_symbols() {
+    let mut app = start::<OnTheStaff>();
+    open_ode_to_joy(&mut app);
+    // Three levels of aid; the last one adds the figure to the name.
+    for aid in Aid::ALL {
+        app.press(&id(aid_test_id(aid))).expect("a level of aid");
+    }
+    // Only the Staff view can do without its keyboard, and it is not on screen.
+    assert_eq!(app.screen().count(&id(KEYBOARD_HIDDEN_TEST_ID)), Ok(0));
+    app.press(&id(CONFIRM_TEST_ID)).expect("Play is pressed");
+    app.wait_for_gone(&id(SETUP_TEST_ID), GONE)
+        .expect("the dialog closes");
+
+    // On a large screen, three views.
+    for mode in Mode::ALL {
+        bounds(&app, mode_test_id(mode));
+    }
+    assert_eq!(app.screen().count(&id(TIP_TEST_ID)), Ok(0));
+    app.press(&id(mode_test_id(Mode::Staff)))
+        .expect("the staff");
+    app.wait_for(&id(STAFF_TEST_ID))
+        .expect("the staff is drawn");
+    assert_eq!(app.screen().count(&id(CASCADE_TEST_ID)), Ok(0));
+    let (staff, keyboard) = (bounds(&app, STAFF_TEST_ID), bounds(&app, KEYBOARD_TEST_ID));
+    assert_eq!(staff.size.width, keyboard.size.width);
+    assert!(keyboard.origin.y > staff.origin.y + staff.size.height);
+    // Written music: the tip about holding a symbol, until the gesture is found.
+    app.wait_for(&id(TIP_TEST_ID)).expect("the tip is shown");
+
+    // The aid speaks only while the score waits.
+    assert_eq!(app.screen().count(&id(RHYTHM_TEST_ID)), Ok(0));
+    app.press(&id(PLAY_TEST_ID)).expect("play is pressed");
+    send(&ON_THE_STAFF, [Message::Tick(LONG)]);
+    app.wait_for(&id(RHYTHM_TEST_ID))
+        .expect("the figure of the awaited note");
+    app.wait_for("text:quarter note").expect("its name");
+    app.wait_for("text:hold 1 beat").expect("and its length");
+    let card = bounds(&app, RHYTHM_TEST_ID);
+    assert!(
+        card.origin.y.0 >= staff.origin.y.0
+            && card.origin.y.0 + card.size.height.0 <= staff.origin.y.0 + staff.size.height.0,
+        "the card is over the staff: {card:?}"
+    );
+
+    // Hold the middle of the staff: whatever the music has there is explained.
+    // Play on until something is there — the score waits at each note, so what
+    // is drawn is known.
+    let score = Score::parse(samples::ODE_TO_JOY)
+        .expect("the sample parses")
+        .for_hands(Hands::Right);
+    let roll = score.roll();
+    let (x, y) = middle(staff);
+    let mut asked = None;
+    for step in score.steps() {
+        let picture = roll.draw(&Frame {
+            width: f64::from(staff.size.width.0),
+            height: f64::from(staff.size.height.0),
+            elapsed_ms: f64::from(step.onset_ms),
+            held: &[],
+            scale: 1.0,
+        });
+        if let Some(symbol) = picture.spots.at(x, y) {
+            asked = Some(symbol);
+            break;
+        }
+        let keys = step.pitches.iter().flat_map(|&pitch| {
+            [
+                Message::Key(KeyEvent::Down {
+                    pitch,
+                    velocity: 80,
+                }),
+                Message::Key(KeyEvent::Up { pitch }),
+            ]
+        });
+        send(
+            &ON_THE_STAFF,
+            keys.chain([Message::Tick(LONG)]).collect::<Vec<_>>(),
+        );
+    }
+    let help = explain(asked.expect("a symbol goes through the middle of the staff"));
+    app.settle();
+    app.long_press(&id(STAFF_TEST_ID))
+        .expect("the staff is held");
+    app.wait_for(&id(HELP_TEST_ID)).expect("a card opens");
+    app.wait_for(&format!("text:{}", help.title))
+        .expect("about the symbol under the finger");
+    let bubble = bounds(&app, HELP_TEST_ID);
+    assert!(
+        bubble.origin.x.0 >= 0.0
+            && bubble.origin.y.0 >= 0.0
+            && bubble.origin.x.0 + bubble.size.width.0 <= 1180.0
+            && bubble.origin.y.0 + bubble.size.height.0 <= 820.0,
+        "the card is in the window: {bubble:?}"
+    );
+    assert_eq!(
+        app.screen().count(&id(TIP_TEST_ID)),
+        Ok(0),
+        "the gesture was found"
+    );
+    app.press(&id(HELP_CLOSE_TEST_ID)).expect("closed");
+    app.wait_for_gone(&id(HELP_TEST_ID), GONE)
+        .expect("the card closes");
+
+    // The Staff view can give its keyboard's room to the staff.
+    app.press(&id(SETTINGS_TEST_ID)).expect("the settings open");
+    app.wait_for(&id(KEYBOARD_SHOWN_TEST_ID))
+        .expect("the keyboard display is offered");
+    app.press(&id(KEYBOARD_HIDDEN_TEST_ID)).expect("hidden");
+    app.press(&id(CONFIRM_TEST_ID)).expect("applied");
+    app.wait_for_gone(&id(KEYBOARD_TEST_ID), GONE)
+        .expect("the keyboard is gone");
+    assert!(bounds(&app, STAFF_TEST_ID).size.height.0 > staff.size.height.0);
+}
+
+#[test]
+fn the_page_explains_its_symbols_and_gives_way_to_the_staff_on_a_phone() {
+    let mut app = start::<Shrunk>();
+    open_ode_to_joy(&mut app);
+    app.press(&id(CONFIRM_TEST_ID)).expect("Play is pressed");
+    app.wait_for_gone(&id(SETUP_TEST_ID), GONE)
+        .expect("the dialog closes");
+    app.press(&id(mode_test_id(Mode::Partition)))
+        .expect("the page");
+    app.wait_for(&id(SHEET_TEST_ID)).expect("the page is drawn");
+    app.wait_for(&id(TIP_TEST_ID)).expect("the tip is shown");
+    // The tip goes when it is pressed.
+    app.press(&id(TIP_TEST_ID)).expect("read");
+    app.wait_for_gone(&id(TIP_TEST_ID), GONE)
+        .expect("the tip is gone");
+
+    // The page can be held too. It is taller than the window, and where the
+    // driver's finger lands on it is the driver's choice: which symbol a place
+    // of the page gives is checked in `src/player.rs`. Here: if a card opens, a
+    // press anywhere closes it.
+    app.long_press(&id(SHEET_TEST_ID))
+        .expect("the page is held");
+    app.settle();
+    if app.screen().count(&id(HELP_TEST_ID)) == Ok(1) {
+        app.press(&id(HELP_TEST_ID)).expect("pressed");
+        app.wait_for_gone(&id(HELP_TEST_ID), GONE)
+            .expect("the card closes");
+    }
+
+    // The window becomes a phone's: no room for a page, the staff takes over —
+    // and gives the page back when there is room again.
+    app.set_viewport(size(px(390.0), px(844.0)))
+        .expect("the window is resized");
+    app.wait_for(&id(STAFF_TEST_ID))
+        .expect("the staff instead of the page");
+    assert_eq!(app.screen().count(&id(SHEET_TEST_ID)), Ok(0));
+    assert_eq!(
+        app.screen().count(&id(mode_test_id(Mode::Partition))),
+        Ok(0)
+    );
+    app.set_viewport(size(px(1180.0), px(820.0)))
+        .expect("the window is resized");
+    app.wait_for(&id(SHEET_TEST_ID)).expect("the page is back");
+    let _ = &SHRUNK;
 }
 
 /// The app on a screen with a camera housing and a home indicator: `insets` are
@@ -426,7 +619,7 @@ fn walk_through_clear_of_the_edges(app: &mut Headless, screen: (f32, f32), inset
             BACK_TEST_ID,
             MUTE_TEST_ID,
             SETTINGS_TEST_ID,
-            mode_test_id(Mode::Partition),
+            mode_test_id(Mode::Staff),
             CASCADE_TEST_ID,
             KEYBOARD_TEST_ID,
             PLAY_TEST_ID,
