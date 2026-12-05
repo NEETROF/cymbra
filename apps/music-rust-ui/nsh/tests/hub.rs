@@ -194,6 +194,18 @@ fn signing_in_shows_the_catalogue_and_signing_out_ends_the_session() {
         .expect("a score the catalogue knows little of");
     app.wait_for_gone(&id(SIGN_IN_TEST_ID), GONE)
         .expect("nobody is asked to sign in twice");
+    // Signing out is where it is found: above the rows, not a screen under them.
+    let top = |selector: &str| {
+        app.screen()
+            .layout(selector)
+            .expect("one such view")
+            .expect("it is on screen")
+            .bounds
+            .origin
+            .y
+            .0
+    };
+    assert!(top(&id(SIGN_OUT_TEST_ID)) < top("text:Gymnopédie No. 1"));
 
     // The session is the app's: a score opened and left, it is still there.
     app.press(&id(&card_test_id("ode-to-joy")))

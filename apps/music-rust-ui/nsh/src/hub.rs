@@ -326,17 +326,21 @@ pub(crate) fn hub_view(hub: &Hub) -> AnyElement {
             Session::Away => note("Waiting for the sign-in page…").into_element(),
             Session::Entering => note("Signing in…").into_element(),
             Session::In(read) => {
-                let page = view().flex_col().gap_y(px(8.0));
-                let page = match read {
+                // Signing out comes before the catalogue: under twenty rows it
+                // was a screen and a half away, and nobody found it.
+                let page = view()
+                    .flex_col()
+                    .gap_y(px(8.0))
+                    .child(view().flex_row().child(button(
+                        SIGN_OUT_TEST_ID,
+                        "Sign out",
+                        false,
+                        sign_out.clone(),
+                    )));
+                match read {
                     Ok(catalog) => shelf(page, &catalog),
                     Err(trouble) => page.child(bad(trouble)),
-                };
-                page.child(view().flex_row().child(button(
-                    SIGN_OUT_TEST_ID,
-                    "Sign out",
-                    false,
-                    sign_out.clone(),
-                )))
+                }
                 .into_element()
             }
         }))
