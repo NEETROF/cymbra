@@ -4,7 +4,9 @@ version = "0.0.0"
 edition = "2024"
 publish = false
 
+# `android/` is the same app as a library Android can load (see its manifest).
 [workspace]
+members = ["android"]
 
 [dependencies]
 nsh-core = "=0.8.0"

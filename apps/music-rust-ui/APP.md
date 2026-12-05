@@ -8,9 +8,10 @@ without accounts, subscriptions, notifications or profiles?** Written on
 2026-12-05, outside OpenSpec at the developer's request.
 
 Short answer: **both screens are there and work from one code base on macOS, the
-iPad and the iPhone**: pick a score, set the game up in the same dialog as the app,
-play it at the piano with the notes falling onto a keyboard, scrolling along a staff
-or on the engraved page — with the app's two aids for reading the notes.
+iPad and the iPhone** (and, without piano or sound so far, [on Android](#android)):
+pick a score, set the game up in the same dialog as the app, play it at the piano
+with the notes falling onto a keyboard, scrolling along a staff or on the engraved
+page — with the app's two aids for reading the notes.
 
 | | |
 |---|---|
@@ -107,6 +108,36 @@ SoundFont, with its licence, into the bundle; on macOS it is read from the
 repository, or from the path in `CYMBRA_SF2`. When no sound can be made (no
 SoundFont, no output) the app says why in its log and plays on, silent.
 
+## Android
+
+The same code also runs on Android, from nsh's Android backend: the library, the
+dialog, the three views' phone layout (Cascade and Staff), Bravura drawn as text
+on the staff, the name on the awaited key, the rhythm card, a card opened by
+holding a symbol, both orientations. It was run on an emulator (a Pixel 3a,
+Android 14) on 2026-12-05, not on a device.
+
+| | |
+|---|---|
+| ![The library on Android](docs/nsh-app-android-library.png) | ![The staff on Android, waiting for the first note of the Arabesque](docs/nsh-app-android-staff.png) |
+
+What Android does **not** have yet:
+
+- **No piano.** The keyboard is read through CoreMIDI, which is Apple's; Android
+  needs its own listener (the Flutter app's engine has one). Without it the
+  screen says *No MIDI device*, and only the demo plays.
+- **No sound.** The synthesizer is portable but the output is opened on Apple
+  platforms only.
+- On a phone lying on its side (393 points high here) the column of transport
+  buttons is taller than the room left for it: it touches the view switch and the
+  system's home bar. An iPhone on its side is 430 high and fits.
+
+`nsh/android/` is a small library crate — Android loads an nsh app as a shared
+library its Java runtime calls into — and `nsh/android/bundle.sh`, which makes the
+`.apk` with Cargo, a JDK and the Android SDK's own tools: the NDK's compiler,
+`javac` on the Java runtime nsh's crate ships as sources, `d8`, `aapt2`,
+`zipalign`, `apksigner` with the SDK's debug key. No Gradle, and no nsh
+command-line tool, as on iOS.
+
 ## What was left out
 
 - What the developer excluded: accounts, subscriptions, notifications, profiles —
@@ -138,6 +169,7 @@ Rust), not the Flutter app's.
 | `nsh/src/setup.rs`, `settings.rs` | the settings dialog; the settings |
 | `nsh/src/sound.rs` | the piano and the click: the synthesizer, the mixer, the audio output |
 | `nsh/src/app.rs` | the root: library ↔ player, and the one MIDI listener both share |
+| `nsh/android/` | the library Android loads, its manifest, and the script that makes the `.apk` |
 
 About 8 500 lines with their tests and comments. The controls (segmented buttons,
 switch, slider, dialog) are plain views with a press handler: nsh's own headless
@@ -149,6 +181,15 @@ components were not needed.
 # from apps/music-rust-ui/nsh
 cargo run                 # the app; plug a MIDI keyboard in
 cargo run -- app demo     # no keyboard at hand: once Play is pressed, the score plays itself
+```
+
+On Android, with an emulator running or a device plugged in:
+
+```bash
+android/bundle.sh         # → target/android/ScoreSpike.apk (arm64, debug-signed)
+adb install -r target/android/ScoreSpike.apk
+adb shell am start -n com.example.cymbrascorespike/com.longbridge.nsh.AppActivity \
+    --es nsh.env.CYMBRA_DEMO 1    # demo; leave the extra out for the app as it is
 ```
 
 On iOS it is the same bundle as the play prototype (`ios/bundle.sh`, see
@@ -179,6 +220,7 @@ starts it in demo.
 | The audio output opens | the app's log on macOS and on the iPad Air simulator: `sound: 48000 Hz, 2 channels` | opens |
 | The screens on iOS | the iPad Air simulator, in demo: the four pictures above, both orientations, a piece played to its 100 % summary | as pictured |
 | The Staff view and the aids on iOS | the iPad Air simulator, by hand: the staff waiting at the first note of the Arabesque, C♯ on its key, "eighth note · hold 0.5 beats", a note and a clef held | as pictured |
+| The screens on Android | an emulator (Pixel 3a, Android 14), driven with `adb`: the library, the dialog, a piece playing in demo on the Cascade and the Staff, the staff waiting at the first note of the Arabesque with C♯ on its key and "eighth note · hold 0.5 beats", the clef held, the phone on its side | as pictured; the transport column too tall on its side |
 | A signed device build | installed with `devicectl` on an iPad Air 13-inch (M2) and an iPhone 15 Pro Max | installed (the build with the Staff view: on the iPad only — the iPhone was out of reach that day) |
 
 ## What only a person can check
@@ -193,7 +235,9 @@ starts it in demo.
    an iPad simulator, not on a phone's screen.
 4. **How close it feels to the app** — the falling notes at speed, the timing
    window without wait mode, the dialog on a small phone.
-5. **The Staff view at the piano and on a phone**: how the scrolling reads at
+5. **Android on a real device**: only an emulator ran it. How smooth the falling
+   notes are on a phone, and whether a held finger finds its symbol, are not known.
+6. **The Staff view at the piano and on a phone**: how the scrolling reads at
    speed, whether a finger finds the symbol it aims at, and whether holding the
    page gets in the way of scrolling it.
 

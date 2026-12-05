@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filled in by android/bundle.sh. The activity and the provider are nsh's own. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="__APP_ID__"
+    android:versionCode="1" android:versionName="0.0.0">
+  <uses-sdk android:minSdkVersion="__MIN_SDK__" android:targetSdkVersion="__TARGET_SDK__" />
+  <application android:label="Score Spike" android:debuggable="true"
+      android:extractNativeLibs="true" android:hasCode="true"
+      android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <!-- A Rust app: the activity runs the library's own root, not a script bundle. -->
+    <meta-data android:name="com.longbridge.nsh.RUST" android:value="true" />
+    <activity android:name="com.longbridge.nsh.AppActivity" android:exported="true"
+        android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|density|uiMode"
+        android:windowSoftInputMode="adjustResize">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+    <provider android:name="com.longbridge.nsh.FilesProvider"
+        android:authorities="__APP_ID__.files" android:exported="false"
+        android:grantUriPermissions="true" />
+  </application>
+</manifest>

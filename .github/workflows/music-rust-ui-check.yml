@@ -114,3 +114,34 @@ jobs:
       - name: Clippy (iOS simulator)
         if: ${{ matrix.ios }}
         run: cargo clippy --locked --target aarch64-apple-ios-sim -- -D warnings
+
+  # The Android library (nsh/android) and nsh's Android backend are compiled nowhere
+  # else. Checked, not packaged: `nsh/android/bundle.sh` makes the .apk. The NDK is
+  # the runner image's own — the backend's C dependencies need its compiler.
+  android:
+    needs: changes
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.spike == 'true' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/music-rust-ui/nsh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/music-rust-ui/nsh
+          key: android
+      - name: Format
+        run: cargo fmt -p music-ui-nsh-android --check
+      - name: Clippy (Android)
+        run: |
+          bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CC_aarch64_linux_android="$bin/aarch64-linux-android26-clang"
+          export AR_aarch64_linux_android="$bin/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
+          # The libraries only: the binary is the desktop and iOS entry point.
+          cargo clippy --locked -p music-ui-nsh-android -p music-ui-nsh --lib --target aarch64-linux-android -- -D warnings

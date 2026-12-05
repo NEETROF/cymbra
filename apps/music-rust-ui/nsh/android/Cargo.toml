@@ -1,0 +1,19 @@
+[package]
+name = "music-ui-nsh-android"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Android loads an nsh app as `libnsh.so`: its Java runtime calls
+# `System.loadLibrary("nsh")`, then the `Native.runRust` this library defines.
+# nsh's own Android backend is a library called `nsh` too, so this one is built
+# under another name and `android/bundle.sh` gives it the one Android expects.
+[lib]
+name = "cymbra_music"
+crate-type = ["cdylib"]
+
+# Empty on every other target, so that the workspace still builds there.
+[target.'cfg(target_os = "android")'.dependencies]
+music-ui-nsh = { path = ".." }
+nsh-core = "=0.8.0"
+nsh_platform_android = { package = "nsh-platform-android", version = "=0.8.0", default-features = false, features = ["svg"] }

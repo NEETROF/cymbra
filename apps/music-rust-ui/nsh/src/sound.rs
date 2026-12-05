@@ -68,6 +68,8 @@ pub const SCORE_VELOCITY: u8 = 84;
 
 /// The metronome's tick, as the app synthesises it: a 35 ms sine burst that fades
 /// in a straight line — 1 kHz, or 1.5 kHz and louder on the first beat of a bar.
+// Only the Apple platforms have a sound output to mix it into, so far.
+#[cfg_attr(not(any(target_os = "macos", target_os = "ios")), allow(dead_code))]
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Click {
     remaining: u32,
@@ -77,6 +79,7 @@ pub(crate) struct Click {
     amplitude: f32,
 }
 
+#[cfg_attr(not(any(target_os = "macos", target_os = "ios")), allow(dead_code))]
 impl Click {
     const SECONDS: f32 = 0.035;
 
