@@ -6,10 +6,10 @@ that matters — playing a test score at a piano plugged in over USB — on macO
 iOS, from one code base?** It was written on 2026-12-05, after the render spike's
 verdict set GPUI aside, and outside OpenSpec at the developer's request.
 
-Short answer: **yes on macOS — played at a real piano over USB, each hand and both,
-to the last bar — and in the iOS simulator; installed but not yet played on a real iPhone.**
-What is left needs a piano and a pair of hands
-([below](#what-only-a-person-can-check)).
+Short answer: **yes. On macOS it was played at a real piano over USB, each hand and
+both, to the last bar; on a real iPad the same piano was recognised and the
+prototype works.** One code base, no platform-specific screen code. What is left is
+small ([below](#what-only-a-person-can-check)).
 
 ![The play screen in the iPad simulator, mid-demo](docs/nsh-play-ipad-demo.png)
 
@@ -113,6 +113,7 @@ USB-C cable (or a Lightning camera adapter); the status line names it.
 | The same crate on iOS | built for the simulator, launched on an iPad Air (iOS 17.2): score in Bravura, status line, CoreMIDI answering "no keyboard" ([picture](docs/nsh-play-ipad-waiting.png)) | works |
 | Demo, cursor and auto-scroll on iOS | Demo pressed in the simulator; screenshot at step 20 ([above](docs/nsh-play-ipad-demo.png)) | works |
 | A signed device build | `ios/bundle.sh device` (release), installed on an iPhone 15 Pro Max with `devicectl` | installed; not launched (the phone was locked) |
+| **A real piano on a real iPad** | the same build installed and launched with `devicectl` on an iPad Air 13-inch (M2), the developer's piano plugged into it, 2026-12-05 | works: piano recognised |
 
 Numbers, on the same machine as the evaluation (M2 Max, Xcode 27.2, rustc 1.99):
 
@@ -151,12 +152,10 @@ Numbers, on the same machine as the evaluation (M2 Max, Xcode 27.2, rustc 1.99):
 
 1. **A real piano on macOS** — done (see the table): each hand, both hands, and
    unplugging and plugging the piano back.
-2. **The iPhone.** The prototype is installed as "Score Spike". Open it (a first
-   launch of a development build may ask to trust the developer, and needs the
-   network to verify the certificate), plug the piano in, play.
-3. **An iPad**, which is where a score belongs: it was not reachable when the build
-   was made. `xcrun devicectl device install app --device "<iPad>"
-   target/ios/device/ScoreSpike.app` installs the same build.
+2. **An iPad**, which is where a score belongs — done (see the table).
+3. **The iPhone.** The prototype is installed as "Score Spike" but was never opened.
+   Open it (a first launch of a development build may ask to trust the developer,
+   and needs the network to verify the certificate), plug the piano in, play.
 4. **How it feels**: the delay between a key and the cursor moving, at the piano.
    Nothing here measured latency.
 
