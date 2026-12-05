@@ -573,6 +573,9 @@ pub(crate) fn player_view(
         .pt_safe_area()
         .on_layout(move |frame: &Bounds<Points>| {
             window.set((frame.size.width.0, frame.size.height.0));
+            if measured.is_some() {
+                measure::window_is(frame.size.width.0, frame.size.height.0);
+            }
         })
         .child(top_bar(
             entry,

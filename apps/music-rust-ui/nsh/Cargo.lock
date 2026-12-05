@@ -2944,6 +2944,7 @@ dependencies = [
  "coremidi",
  "cpal",
  "env_logger",
+ "libc",
  "log",
  "mockall",
  "music-ui-online",

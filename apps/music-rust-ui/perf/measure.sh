@@ -15,7 +15,7 @@ seconds="${PERF_SECONDS:-15}"
 : > "$log"
 
 case "$app" in
-  flutter) env=(PERF_SCRIPT="${scenario/start/}" PERF_SECONDS="$seconds") args=() ;;
+  flutter) env=(PERF_SCRIPT="$scenario" PERF_SECONDS="$seconds") args=() ;;
   nsh)
     measure="start"; [[ "$scenario" == play:* ]] && measure="ode-to-joy:${scenario#play:}"
     env=(CYMBRA_MEASURE="$measure" CYMBRA_WINDOW="${PERF_WINDOW:-800x600}" PERF_SECONDS="$seconds") args=(app) ;;

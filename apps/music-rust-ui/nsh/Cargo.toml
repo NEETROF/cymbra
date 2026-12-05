@@ -33,6 +33,10 @@ rustysynth = "1.3"
 [profile.dev.package.rustysynth]
 opt-level = 3
 
+# What the system says of this process, for measurements (`src/measure.rs`).
+[target.'cfg(target_vendor = "apple")'.dependencies]
+libc = "0.2"
+
 [target.'cfg(target_os = "linux")'.dependencies]
 nsh-platform-linux = { version = "=0.8.0", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net", "sound"] }
 

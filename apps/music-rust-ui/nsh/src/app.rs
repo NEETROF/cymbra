@@ -19,6 +19,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use music_ui_play::KeyEvent;
 use nsh_core::element::desktop::window as app_window;
@@ -112,6 +113,12 @@ pub fn cymbra_view(keys: Keys, outside: Outside) -> AnyElement {
             measure::say("first-frame");
             if measure::asked().is_none() {
                 measure::say("screen library");
+                // Left alone on the library, once start-up is over.
+                timer(Duration::from_secs(8)).await;
+                let (cpu, span) = (measure::cpu_seconds(), Duration::from_secs(5));
+                timer(span).await;
+                measure::say(&format!("idle {}", measure::usage(cpu, span)));
+                measure::done();
             }
         });
     }

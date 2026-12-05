@@ -22,14 +22,21 @@
 /// `PERF_SCRIPT` says what to do once the app is up:
 ///
 /// - unset: nothing, the app is left on its first screen;
+/// - `start`: the first screen, then what the app costs left alone on it;
 /// - `onboard`: go through the first-run screens to the library, as a guest;
 /// - `play:<cascade|staff|partition>`: open *Ode to Joy*, start it without
 ///   waiting for a keyboard, in that view, and count frames for `PERF_SECONDS`.
 ///
-/// Each line is `PERF <microseconds since 1970> <what>`.
+/// Each line is `PERF <microseconds since 1970> <what>`. On a phone or a tablet
+/// nothing can be read from outside the app, so it also says what the system
+/// knows of it: when the process was started (`spawn`), and the processor time
+/// it used and the memory it holds over each window (`usage`). `PERF_EXIT` has
+/// it leave once done; `PERF_SHOTS=documents` puts its pictures in the app's
+/// own Documents folder.
 library;
 
 import 'dart:async';
+import 'dart:ffi';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -44,6 +51,8 @@ void _say(String what) =>
 
 Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
+  final started = _started();
+  if (started != null) stderr.writeln('PERF $started spawn');
   _say('main');
   unawaited(
     binding.waitUntilFirstFrameRasterized.then((_) => _say('first-frame')),
@@ -68,11 +77,20 @@ Future<void> _script() async {
     final screen = widget is! Text
         ? 'entry'
         : widget.data == _library
-        ? 'library'
-        : 'language';
+            ? 'library'
+            : 'language';
     _say('screen $screen');
-    final script = Platform.environment['PERF_SCRIPT'] ?? '';
+    final script = _env('PERF_SCRIPT') ?? '';
     if (script.isEmpty) return;
+    if (script == 'start') {
+      // Left alone on the first screen, once start-up is over.
+      await _pause(8000);
+      final cpu = _cpuSeconds();
+      await _pause(5000);
+      _say('idle ${_usage(cpu, 5)}');
+      _done();
+      return;
+    }
     switch (screen) {
       case 'language':
         await _onboard();
@@ -84,16 +102,37 @@ Future<void> _script() async {
         await _choosePiano();
     }
     if (script.startsWith('play:')) await _play(script.substring(5));
-    _say('done');
+    _done();
   } on Object catch (error) {
     _say('failed $error');
+    _say('showing ${_texts().take(12).join(' | ')}');
     await _shot('failed');
+    _done();
   }
+}
+
+/// What is written on screen, for a script that lost its way.
+Iterable<String> _texts() sync* {
+  final seen = <String>[];
+  void visit(Element element) {
+    final widget = element.widget;
+    if (widget is Text && widget.data != null) seen.add(widget.data!);
+    element.visitChildren(visit);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildren(visit);
+  yield* seen;
+}
+
+void _done() {
+  _say('done');
+  if (_env('PERF_EXIT') != null) exit(0);
 }
 
 /// Language, the welcome's pages, then "continue without an account".
 Future<void> _onboard() async {
-  await _tap(await _until(() => _key('onboarding-language-continue'), 'language'));
+  await _tap(
+      await _until(() => _key('onboarding-language-continue'), 'language'));
   for (var page = 0; page < 6; page++) {
     await _pause(600);
     if (_text(_library) != null || _key('welcome-continue') != null) break;
@@ -138,15 +177,19 @@ Future<void> _play(String view) async {
   await _until(() => _icon(Icons.pause), 'a running piece');
   // Past the count-in.
   await _pause(4000);
-  final seconds = int.parse(Platform.environment['PERF_SECONDS'] ?? '15');
+  final seconds = int.parse(_env('PERF_SECONDS') ?? '15');
   final frames = <FrameTiming>[];
   void collect(List<FrameTiming> timings) => frames.addAll(timings);
   SchedulerBinding.instance.addTimingsCallback(collect);
+  final size = WidgetsBinding.instance.renderViews.first.size;
+  _say('window ${size.width.round()}x${size.height.round()}');
   _say('playing $view');
+  final cpu = _cpuSeconds();
   await _pause(seconds * 500);
   await _shot('playing-$view');
   await _pause(seconds * 500);
   _say('played $view');
+  _say('usage ${_usage(cpu, seconds)}');
   // The engine hands timings over once a second.
   await _pause(1500);
   SchedulerBinding.instance.removeTimingsCallback(collect);
@@ -212,15 +255,15 @@ Element? _text(String text) =>
 
 /// `label` on a filled button — the pre-play sheet's, not a word of the page.
 Element? _button(String label) => _find((widget) => false, where: (element) {
-  final widget = element.widget;
-  if (widget is! Text || widget.data != label) return false;
-  var filled = false;
-  element.visitAncestorElements((ancestor) {
-    filled = ancestor.widget is FilledButton;
-    return !filled;
-  });
-  return filled;
-});
+      final widget = element.widget;
+      if (widget is! Text || widget.data != label) return false;
+      var filled = false;
+      element.visitAncestorElements((ancestor) {
+        filled = ancestor.widget is FilledButton;
+        return !filled;
+      });
+      return filled;
+    });
 
 Element? _key(String key) => _find((widget) => widget.key == ValueKey(key));
 Element? _icon(IconData icon) =>
@@ -256,8 +299,20 @@ Future<void> _tap(Element element) async {
 /// A picture of what the app has drawn, taken by the app itself, where
 /// `PERF_SHOTS` says. No screen is captured.
 Future<void> _shot(String name) async {
-  final directory = Platform.environment['PERF_SHOTS'];
+  var directory = _env('PERF_SHOTS');
   if (directory == null) return;
+  try {
+    if (directory == 'documents') {
+      directory = '${_env('HOME')}/Documents';
+      await Directory(directory).create(recursive: true);
+    }
+    await _draw('$directory/flutter-$name.png');
+  } on Object catch (error) {
+    _say('no picture: $error');
+  }
+}
+
+Future<void> _draw(String path) async {
   final view = WidgetsBinding.instance.renderViews.first;
   // ignore: invalid_use_of_protected_member
   final layer = view.layer! as OffsetLayer;
@@ -268,6 +323,107 @@ Future<void> _shot(String name) async {
     pixelRatio: 1 / ratio,
   );
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-  await File('$directory/flutter-$name.png')
-      .writeAsBytes(bytes!.buffer.asUint8List());
+  await File(path).writeAsBytes(bytes!.buffer.asUint8List());
+}
+
+// --- what the system says of this process (Apple's systems) ---
+
+final _system = DynamicLibrary.process();
+final _malloc = _system.lookupFunction<Pointer<Void> Function(IntPtr),
+    Pointer<Void> Function(int)>(
+  'malloc',
+);
+final _free = _system
+    .lookupFunction<Void Function(Pointer<Void>), void Function(Pointer<Void>)>(
+  'free',
+);
+
+/// A variable of the process's environment, asked of the system: on iOS Dart's
+/// own `Platform.environment` is empty.
+String? _env(String name) {
+  if (!Platform.isIOS) return Platform.environment[name];
+  final getenv = _system.lookupFunction<Pointer<Uint8> Function(Pointer<Uint8>),
+      Pointer<Uint8> Function(Pointer<Uint8>)>('getenv');
+  final asked = _malloc(name.length + 1).cast<Uint8>();
+  for (var at = 0; at < name.length; at++) {
+    asked[at] = name.codeUnitAt(at);
+  }
+  asked[name.length] = 0;
+  final value = getenv(asked);
+  _free(asked.cast());
+  if (value == nullptr) return null;
+  final bytes = <int>[];
+  for (var at = 0; value[at] != 0; at++) {
+    bytes.add(value[at]);
+  }
+  return String.fromCharCodes(bytes);
+}
+
+Pointer<T> _at<T extends NativeType>(Pointer<Void> base, int offset) =>
+    Pointer<T>.fromAddress(base.address + offset);
+
+/// When the process was started, in microseconds since 1970, by the kernel's
+/// own record of it: `struct kinfo_proc` begins with that time.
+int? _started() {
+  if (!Platform.isIOS && !Platform.isMacOS) return null;
+  final sysctl = _system.lookupFunction<
+      Int32 Function(Pointer<Int32>, Uint32, Pointer<Void>, Pointer<IntPtr>,
+          Pointer<Void>, IntPtr),
+      int Function(Pointer<Int32>, int, Pointer<Void>, Pointer<IntPtr>,
+          Pointer<Void>, int)>('sysctl');
+  final room = _malloc(1024);
+  // CTL_KERN, KERN_PROC, KERN_PROC_PID, this process.
+  final name = room.cast<Int32>();
+  name[0] = 1;
+  name[1] = 14;
+  name[2] = 1;
+  name[3] = pid;
+  final size = _at<IntPtr>(room, 16)..value = 768;
+  final record = _at<Void>(room, 64);
+  final failed = sysctl(name, 4, record, size, nullptr, 0);
+  final at =
+      _at<Int64>(record, 0).value * 1000000 + _at<Int32>(record, 8).value;
+  _free(room);
+  return failed == 0 ? at : null;
+}
+
+/// The processor time of all the process's threads, in seconds (`getrusage`).
+double? _cpuSeconds() {
+  if (!Platform.isIOS && !Platform.isMacOS) return null;
+  final getrusage = _system.lookupFunction<Int32 Function(Int32, Pointer<Void>),
+      int Function(int, Pointer<Void>)>('getrusage');
+  final usage = _malloc(256);
+  final failed = getrusage(0, usage);
+  double time(int offset) =>
+      _at<Int64>(usage, offset).value +
+      _at<Int32>(usage, offset + 8).value / 1e6;
+  final seconds = time(0) + time(16);
+  _free(usage);
+  return failed == 0 ? seconds : null;
+}
+
+/// The memory the system charges to the process (its "physical footprint"), in
+/// megabytes: `phys_footprint` of `task_info`'s `TASK_VM_INFO`.
+double? _footprintMb() {
+  if (!Platform.isIOS && !Platform.isMacOS) return null;
+  final taskInfo = _system.lookupFunction<
+      Int32 Function(Uint32, Uint32, Pointer<Void>, Pointer<Uint32>),
+      int Function(int, int, Pointer<Void>, Pointer<Uint32>)>('task_info');
+  final task = _system.lookup<Uint32>('mach_task_self_').value;
+  final room = _malloc(1024);
+  final count = _at<Uint32>(room, 0)..value = 128;
+  final info = _at<Void>(room, 64);
+  final failed = taskInfo(task, 22, info, count);
+  final bytes = _at<Int64>(info, 144).value;
+  _free(room);
+  return failed == 0 ? bytes / 1e6 : null;
+}
+
+String _usage(double? before, int seconds) {
+  final now = _cpuSeconds();
+  final cpu = before == null || now == null
+      ? 'unknown'
+      : (now - before).toStringAsFixed(2);
+  final memory = _footprintMb()?.toStringAsFixed(0) ?? 'unknown';
+  return 'cpu-seconds=$cpu over=$seconds.0s footprint-mb=$memory';
 }

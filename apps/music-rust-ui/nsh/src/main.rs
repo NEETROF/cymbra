@@ -38,9 +38,7 @@ fn main() -> std::process::ExitCode {
     use music_ui_paint::samples;
 
     env_logger::init();
-    if music_ui_nsh::measure::on() {
-        music_ui_nsh::measure::say("main");
-    }
+    music_ui_nsh::measure::begin();
     let png = std::env::var("SCORE_PNG")
         .ok()
         .map(|path| &*Box::leak(path.into_boxed_str()));
@@ -166,6 +164,7 @@ fn run(title: &str) -> std::process::ExitCode {
 fn main() {
     // To standard error: what `simctl launch --console-pty` and Xcode show.
     env_logger::init();
+    music_ui_nsh::measure::begin();
     // Before the app runs: nsh decides then whether it hears of pushes.
     music_ui_nsh::apns::install();
     nsh_platform_ios::run_app(

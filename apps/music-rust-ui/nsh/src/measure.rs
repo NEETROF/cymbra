@@ -25,6 +25,11 @@
 //!
 //! `CYMBRA_WINDOW=<width>x<height>` sizes the window, to give both apps the
 //! same number of points to draw.
+//!
+//! On a phone or a tablet nothing can be read from outside the app, so on
+//! Apple's systems it also says what the system knows of it: when the process
+//! was started (`spawn`), and the processor time it used and the memory it
+//! holds over each window (`usage`). `PERF_EXIT` has it leave once done.
 
 use std::cell::RefCell;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -41,6 +46,141 @@ pub fn say(what: &str) {
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_micros());
     eprintln!("PERF {now} {what}");
+}
+
+/// The first lines of a measured run, from the program's `main`: when the
+/// system started the process, where it knows, and that `main` was reached.
+pub fn begin() {
+    if !on() {
+        return;
+    }
+    if let Some(started) = own::started() {
+        eprintln!("PERF {started} spawn");
+    }
+    say("main");
+}
+
+/// The last line of a measured run; the app leaves if `PERF_EXIT` says so.
+pub(crate) fn done() {
+    say("done");
+    if std::env::var_os("PERF_EXIT").is_some() {
+        std::process::exit(0);
+    }
+}
+
+/// The processor time this process has used so far, in seconds.
+pub(crate) fn cpu_seconds() -> Option<f64> {
+    own::cpu_seconds()
+}
+
+/// What a span of the process's life cost: the processor time used since
+/// `before`, over how long, and the memory it holds now.
+pub(crate) fn usage(before: Option<f64>, over: Duration) -> String {
+    let cpu = match (before, own::cpu_seconds()) {
+        (Some(before), Some(now)) => format!("{:.2}", now - before),
+        _ => "unknown".to_owned(),
+    };
+    let memory = own::footprint_mb().map_or("unknown".to_owned(), |mb| format!("{mb:.0}"));
+    format!(
+        "cpu-seconds={cpu} over={:.1}s footprint-mb={memory}",
+        over.as_secs_f64()
+    )
+}
+
+/// What the system says of this process, on Apple's systems.
+#[cfg(target_vendor = "apple")]
+mod own {
+    use std::ffi::c_void;
+
+    /// When the process was started, in microseconds since 1970, by the
+    /// kernel's own record of it.
+    pub(super) fn started() -> Option<u128> {
+        // `struct kinfo_proc` (648 bytes) begins with the start time, a
+        // `timeval`: seconds in eight bytes, microseconds in the next four.
+        let mut record = [0_u64; 96];
+        let mut size = std::mem::size_of_val(&record);
+        let mut name = [
+            libc::CTL_KERN,
+            libc::KERN_PROC,
+            libc::KERN_PROC_PID,
+            libc::c_int::try_from(std::process::id()).ok()?,
+        ];
+        // SAFETY: `name` has the four integers it says, and `record` the room
+        // `size` says; the kernel writes at most that.
+        let failed = unsafe {
+            libc::sysctl(
+                name.as_mut_ptr(),
+                4,
+                record.as_mut_ptr().cast::<c_void>(),
+                &mut size,
+                std::ptr::null_mut(),
+                0,
+            )
+        };
+        if failed != 0 || size < 16 {
+            return None;
+        }
+        let (seconds, micros) = (record[0], record[1] & 0xffff_ffff);
+        Some(u128::from(seconds) * 1_000_000 + u128::from(micros))
+    }
+
+    /// The processor time of all the process's threads, in seconds.
+    pub(super) fn cpu_seconds() -> Option<f64> {
+        let mut usage = std::mem::MaybeUninit::<libc::rusage>::uninit();
+        // SAFETY: `getrusage` fills the structure it is given, or fails.
+        let usage = unsafe {
+            if libc::getrusage(libc::RUSAGE_SELF, usage.as_mut_ptr()) != 0 {
+                return None;
+            }
+            usage.assume_init()
+        };
+        let seconds = |time: libc::timeval| time.tv_sec as f64 + f64::from(time.tv_usec) / 1e6;
+        Some(seconds(usage.ru_utime) + seconds(usage.ru_stime))
+    }
+
+    /// The memory the system charges to the process (its "physical footprint",
+    /// what Xcode and Activity Monitor show), in megabytes.
+    pub(super) fn footprint_mb() -> Option<f64> {
+        const TASK_VM_INFO: u32 = 22;
+        /// `phys_footprint` in `struct task_vm_info`, counted in 64-bit words.
+        const FOOTPRINT: usize = 18;
+        unsafe extern "C" {
+            static mach_task_self_: u32;
+            fn task_info(task: u32, flavor: u32, info: *mut i32, count: *mut u32) -> i32;
+        }
+        let mut info = [0_u64; 64];
+        let mut count = u32::try_from(std::mem::size_of_val(&info) / 4).ok()?;
+        // SAFETY: `info` has room for `count` 32-bit words, more than any
+        // revision of the structure; the kernel says in `count` what it wrote.
+        let failed = unsafe {
+            task_info(
+                mach_task_self_,
+                TASK_VM_INFO,
+                info.as_mut_ptr().cast::<i32>(),
+                &mut count,
+            )
+        };
+        if failed != 0 || (count as usize) < (FOOTPRINT + 1) * 2 {
+            return None;
+        }
+        Some(info[FOOTPRINT] as f64 / 1e6)
+    }
+}
+
+/// Elsewhere the app says nothing of itself: it is read from outside.
+#[cfg(not(target_vendor = "apple"))]
+mod own {
+    pub(super) fn started() -> Option<u128> {
+        None
+    }
+
+    pub(super) fn cpu_seconds() -> Option<f64> {
+        None
+    }
+
+    pub(super) fn footprint_mb() -> Option<f64> {
+        None
+    }
 }
 
 /// Whether this run is a measurement at all.
@@ -77,12 +217,27 @@ fn size(asked: &str) -> Option<(i32, i32)> {
     (width > 0 && height > 0).then_some((width, height))
 }
 
+/// The size the player was given, said when it changes: the points both apps
+/// have to draw must be the same.
+pub(crate) fn window_is(width: f32, height: f32) {
+    FRAMES.with_borrow_mut(|frames| {
+        if frames.window != (width, height) {
+            frames.window = (width, height);
+            say(&format!("window {}x{}", width.round(), height.round()));
+        }
+    });
+}
+
 /// The frames of a running piece, from its first to the end of the window.
 #[derive(Default)]
 struct Frames {
     first: Option<Instant>,
     counted: Vec<Instant>,
+    /// The processor time used when the window opened.
+    cpu: Option<f64>,
     told: bool,
+    /// The size last said of the player.
+    window: (f32, f32),
 }
 
 thread_local! {
@@ -106,6 +261,7 @@ pub(crate) fn frame(now: Instant, view: &str) {
         }
         let Some(&opened) = frames.counted.first() else {
             say(&format!("playing {view}"));
+            frames.cpu = cpu_seconds();
             frames.counted.push(now);
             return;
         };
@@ -121,7 +277,11 @@ pub(crate) fn frame(now: Instant, view: &str) {
             .map(|pair| pair[1].duration_since(pair[0]).as_secs_f64() * 1000.0)
             .collect();
         say(&format!("frames {}", summary(gaps, seconds)));
-        say("done");
+        say(&format!(
+            "usage {}",
+            usage(frames.cpu, now.duration_since(opened))
+        ));
+        done();
     });
 }
 
@@ -148,6 +308,27 @@ pub(crate) fn summary(mut gaps: Vec<f64>, seconds: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_system_accounts_for_this_process() {
+        let before = cpu_seconds();
+        let told = usage(before, Duration::from_secs(5));
+        assert!(told.contains("over=5.0s"), "{told}");
+        if cfg!(target_vendor = "apple") {
+            // Started in the past, has used some processor, holds some memory.
+            let started = own::started().expect("the kernel knows this process");
+            let now = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .expect("after 1970")
+                .as_micros();
+            assert!(started > 0 && started <= now);
+            assert!(before.is_some_and(|seconds| seconds > 0.0));
+            assert!(own::footprint_mb().is_some_and(|mb| mb > 1.0));
+            assert!(!told.contains("unknown"), "{told}");
+        } else {
+            assert_eq!(told, "cpu-seconds=unknown over=5.0s footprint-mb=unknown");
+        }
+    }
 
     #[test]
     fn a_measurement_names_a_score_of_the_library_and_a_view() {
