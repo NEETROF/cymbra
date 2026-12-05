@@ -51,8 +51,8 @@ charged, nobody told. Everywhere else the section says so and offers nothing.
 2. **The Flutter app does not talk to StoreKit: it talks to RevenueCat**
    (`purchases_flutter`, a plugin over RevenueCat's Swift and Kotlin libraries).
    Nothing equivalent for Rust was looked for beyond nsh's own modules, which
-   have none; a community crate named `nsh-purchases` exists and was neither
-   downloaded nor tried.
+   have none; a community crate named `nsh-purchases` exists and was not
+   tried.
 3. **Apple's test framework is linked against XCTest**, which is in Xcode and
    not in the simulator. Loaded from an app nobody told, it does not load. The
    simulator binary is given the path (`install_name_tool -add_rpath`, in

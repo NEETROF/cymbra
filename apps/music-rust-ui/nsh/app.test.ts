@@ -26,6 +26,10 @@ test("a score is opened, set up and plays in each view", async () => {
   // So is the shop, and the store is no more asked than the server
   // (tests/shop.rs plays it, over a scripted store).
   await app.waitFor(id("shop"));
+  // And the pushes: on a real iOS the app looks whether it may notify, which
+  // shows a person nothing, and asks nobody (tests/notify.rs plays the rest,
+  // over a scripted system).
+  await app.waitFor(id("notify"));
   await picture(app, "library");
 
   // A card opens the player with its settings over it.

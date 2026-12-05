@@ -21,12 +21,15 @@
 //! about *nsh* — which canvas operation draws a line, how a glyph is handed to the
 //! text engine, what the inks look like on screen.
 
+#[cfg(target_os = "ios")]
+pub mod apns;
 pub mod app;
 pub mod catalog;
 pub mod hub;
 pub mod inbox;
 pub mod library;
 mod midi;
+pub mod notify;
 pub mod play;
 pub mod player;
 pub mod settings;
@@ -133,6 +136,10 @@ pub const SCROLL_TEST_ID: &str = "score-scroll";
 /// The app's UI set (`nsh.json` `"rust"`).
 #[native_module("cymbra-score-spike/native")]
 fn native(registry: &mut Registry) {
+    // Where nsh has an app's crate listen to the system, when its own tools
+    // start the app; this crate's `main` does the same before it runs.
+    #[cfg(target_os = "ios")]
+    apns::install();
     registry.register::<App>();
 }
 

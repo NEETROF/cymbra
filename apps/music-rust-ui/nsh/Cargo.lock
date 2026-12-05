@@ -2952,6 +2952,7 @@ dependencies = [
  "nsh-core",
  "nsh-engine",
  "nsh-oauth2",
+ "nsh-platform-apple",
  "nsh-platform-ios",
  "nsh-platform-linux",
  "nsh-platform-macos",
@@ -2961,6 +2962,7 @@ dependencies = [
  "objc2-avf-audio",
  "objc2-foundation",
  "objc2-store-kit",
+ "objc2-ui-kit",
  "rustysynth",
 ]
 

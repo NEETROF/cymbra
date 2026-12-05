@@ -40,7 +40,21 @@ fi
 IPHONEOS_DEPLOYMENT_TARGET="$(plutil -extract MinimumOSVersion raw -o - ios/Info.plist)"
 export IPHONEOS_DEPLOYMENT_TARGET
 
-cargo build --locked --bin music-ui-nsh --target "$triple" --profile "$cargo_profile"
+if [[ "$kind" == simulator ]]; then
+  # The right to be pushed to (src/apns.rs). On a device it comes with the
+  # signature, from a provisioning profile. A simulator build is signed by no
+  # one, and the Mac will not start one whose signature claims it; the simulator
+  # reads it from the binary itself instead, where Xcode's linker would put it.
+  ents="$here/target/ios/simulator/entitlements"
+  mkdir -p "$(dirname "$ents")"
+  cp ios/simulator.entitlements "$ents"
+  derq query -f xml -i "$ents" -o "$ents.der" --raw
+  cargo rustc --locked --bin music-ui-nsh --target "$triple" --profile "$cargo_profile" -- \
+    -C "link-arg=-Wl,-sectcreate,__TEXT,__entitlements,$ents" \
+    -C "link-arg=-Wl,-sectcreate,__TEXT,__ents_der,$ents.der"
+else
+  cargo build --locked --bin music-ui-nsh --target "$triple" --profile "$cargo_profile"
+fi
 
 app="target/ios/$kind/ScoreSpike.app"
 mkdir -p "$app"

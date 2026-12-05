@@ -163,6 +163,8 @@ fn run(title: &str) -> std::process::ExitCode {
 fn main() {
     // To standard error: what `simctl launch --console-pty` and Xcode show.
     env_logger::init();
+    // Before the app runs: nsh decides then whether it hears of pushes.
+    music_ui_nsh::apns::install();
     nsh_platform_ios::run_app(
         nsh_platform_ios::AppSource::Rust(nsh_platform_ios::Root::of::<music_ui_nsh::App>()),
         nsh_platform_ios::AppOptions::default(),

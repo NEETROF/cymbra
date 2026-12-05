@@ -51,6 +51,11 @@ objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSBundle", "NSDecimalNumber", "NSError", "NSFormatter", "NSLocale", "NSNumberFormatter", "NSSet", "NSString", "NSURL", "NSValue"] }
 objc2-store-kit = { version = "0.3", default-features = false, features = ["std", "SKError", "SKPayment", "SKPaymentQueue", "SKPaymentTransaction", "SKProduct", "SKProductsRequest", "SKRequest"] }
 nsh-platform-ios = { version = "=0.8.0", default-features = false, features = ["svg"] }
+# Pushes, in `src/apns.rs`: nsh's own. Its iOS backend already depends on both;
+# they are named here because the app's crate calls them — the notification
+# centre nsh shares with macOS, and UIKit's one call for the device's address.
+nsh-platform-apple = "=0.8.0"
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "UIApplication", "UIResponder"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 nsh-platform-windows = { version = "=0.8.0", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net"] }

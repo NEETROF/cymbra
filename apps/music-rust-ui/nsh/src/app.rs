@@ -14,7 +14,8 @@
 
 //! The app: the library, and the player it opens — the two screens the Flutter app
 //! is to someone who has no account — and, above the library's shelves, the hub
-//! ([`crate::hub`]): what the backend gives someone who has one.
+//! ([`crate::hub`]): what the backend gives someone who has one. Under it, two
+//! more trials: the shop ([`crate::shop`]) and pushes ([`crate::notify`]).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -26,39 +27,71 @@ use nsh_core::prelude::*;
 use crate::catalog::{self, Instrument};
 use crate::hub::{Backend, Hub};
 use crate::inbox::{Inbox, Message};
-use crate::library::library_view;
+use crate::library::{Sections, library_view};
 use crate::midi;
+use crate::notify::{Notify, Pushes};
 use crate::play::{Keyboards, Keys};
 use crate::player::{Clock, Input, KeySink, player_view};
 use crate::settings::Settings;
 use crate::shop::{Shop, Store};
 use crate::sound;
 
-/// The window, as an app declares it. Played by a test, the app has no hub and
-/// no shop: nothing of a test's reaches a server or a store (see
-/// [`cymbra_window_with`] and [`cymbra_window_selling`]).
+/// What of the world outside the app is in it: each is a trial, and absent
+/// from an app a test plays unless the test brings its own.
+#[derive(Clone, Default)]
+pub struct Outside {
+    pub backend: Option<Backend>,
+    pub store: Option<Store>,
+    pub pushes: Option<Pushes>,
+}
+
+/// The window, as an app declares it. Played by a test, the app has no hub, no
+/// shop and no pushes: nothing of a test's reaches a server, a store or the
+/// system (see [`cymbra_window_with`], [`cymbra_window_selling`] and
+/// [`cymbra_window_notified`]).
 pub fn cymbra_window(keys: Keys) -> impl IntoElement {
-    let (backend, store) = match keys {
-        Keys::From(_) => (None, None),
-        Keys::Midi | Keys::Demo => (Backend::bundled(), Some(Store::of_this_platform())),
+    let outside = match keys {
+        Keys::From(_) => Outside::default(),
+        Keys::Midi | Keys::Demo => Outside {
+            backend: Backend::bundled(),
+            store: Some(Store::of_this_platform()),
+            pushes: Some(Pushes::of_this_platform()),
+        },
     };
-    window(keys, backend, store)
+    window(keys, outside)
 }
 
 /// The window, over a backend of the caller's — or none, and no hub.
 pub fn cymbra_window_with(keys: Keys, backend: Option<Backend>) -> impl IntoElement {
-    window(keys, backend, None)
+    let outside = Outside {
+        backend,
+        ..Outside::default()
+    };
+    window(keys, outside)
 }
 
 /// The window, over a store of the caller's.
 pub fn cymbra_window_selling(keys: Keys, store: Store) -> impl IntoElement {
-    window(keys, None, Some(store))
+    let outside = Outside {
+        store: Some(store),
+        ..Outside::default()
+    };
+    window(keys, outside)
 }
 
-fn window(keys: Keys, backend: Option<Backend>, store: Option<Store>) -> impl IntoElement {
+/// The window, over pushes of the caller's.
+pub fn cymbra_window_notified(keys: Keys, pushes: Pushes) -> impl IntoElement {
+    let outside = Outside {
+        pushes: Some(pushes),
+        ..Outside::default()
+    };
+    window(keys, outside)
+}
+
+fn window(keys: Keys, outside: Outside) -> impl IntoElement {
     app_window()
         .id("main")
-        .content(move || cymbra_view(keys.clone(), backend.clone(), store.clone()))
+        .content(move || cymbra_view(keys.clone(), outside.clone()))
 }
 
 /// The app's one view: the library until a score is opened, then that score's
@@ -67,12 +100,22 @@ fn window(keys: Keys, backend: Option<Backend>, store: Option<Store>) -> impl In
 /// The keyboards are listened to here, once, for as long as the app runs — a
 /// player comes and goes, the MIDI client does not — and each key goes to the
 /// player on screen, if there is one.
-pub fn cymbra_view(keys: Keys, backend: Option<Backend>, store: Option<Store>) -> AnyElement {
+pub fn cymbra_view(keys: Keys, outside: Outside) -> AnyElement {
     let open = signal(None::<&'static str>);
     // Like the keyboards, the session is the app's, not the library's — and so
-    // is what the store said.
-    let hub = backend.map(Hub::new);
-    let shop = store.map(Shop::new);
+    // is what the store said, and what the system did. A pressed push opens the
+    // score it names, whatever is on screen.
+    let sections = Sections {
+        hub: outside.backend.map(Hub::new),
+        shop: outside.store.map(Shop::new),
+        notify: outside.pushes.map(|pushes| {
+            Notify::new(pushes, move |score| {
+                if let Some(entry) = catalog::entry(score) {
+                    open.set(Some(entry.id));
+                }
+            })
+        }),
+    };
     let instrument = signal(Instrument::default());
     let settings = signal(Settings::default());
     let keyboards = signal(Keyboards::Searching);
@@ -124,7 +167,7 @@ pub fn cymbra_view(keys: Keys, backend: Option<Backend>, store: Option<Store>) -
     view()
         .flex_1()
         .child(dynamic(move || match open.get().and_then(catalog::entry) {
-            None => library_view(instrument, hub.clone(), shop.clone(), move |entry| {
+            None => library_view(instrument, sections.clone(), move |entry| {
                 open.set(Some(entry.id));
             }),
             Some(entry) => {

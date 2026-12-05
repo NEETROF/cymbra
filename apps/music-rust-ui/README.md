@@ -15,7 +15,8 @@ A third recreated **the app's guest screens — the library of bundled scores an
 player with its settings** — see [APP.md](APP.md). A trial then put one slice of the
 backend into it — **reaching the server, signing in with Google, listing the
 catalogue** — see [HUB.md](HUB.md). A second trial **bought a subscription from
-it, in Apple's local test store** — see [SHOP.md](SHOP.md).
+it, in Apple's local test store** — see [SHOP.md](SHOP.md). A third **received
+pushes in it, in an iOS simulator** — see [PUSH.md](PUSH.md).
 
 ## Layout
 
