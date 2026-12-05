@@ -64,9 +64,14 @@ builds against another environment file).
    return address, and the same scheme claimed on the app's root
    (`Root::url_schemes`) — nsh drops the links of schemes the root does not
    claim. `nsh package` would write them from `nsh.json`; it was not tried.
-4. **Signing in is not offered on a desktop.** There the page opens in the
-   person's browser and the answer goes to whichever app owns the address — the
-   installed Flutter app, if there is one.
+4. **Signing in is not offered on a desktop.** There `nsh-oauth2` opens the
+   person's browser and waits for the answer as a link, which the system gives
+   to whichever installed app registered the address — the Flutter app, if it is
+   there, and nobody for a program started with `cargo run`. The Flutter app
+   does it another way on Windows and Linux, which needs nothing of nsh: the
+   browser comes back to a port the app listens on (`127.0.0.1`), with Google's
+   "desktop" client and its secret. That was not built here. Reaching the
+   backend, on the other hand, already works from the Mac.
 5. **The sheet is a private one on iOS** (`ephemeral`): nothing is shared with
    Safari, the person signs in from scratch, and iOS has no question to ask
    before showing the page.
@@ -96,9 +101,11 @@ steps the tests only played over doubles:
 
 - Google answers the app's client with an identity, through the app's
   identifier as the return address and the proof (PKCE) alone — no secret;
-- the production backend accepts that identity: asking for it to be made out to
-  the backend's Google client (`audience`) is enough, without Google's own
-  sign-in library;
+- the production backend accepts that identity, without Google's own sign-in
+  library. Why is not established: either the identity is made out to the
+  backend's Google client, as the `audience` parameter asks, or it is made out
+  to the app's client and the backend trusts that one too. The identity is never
+  logged, so the run does not say which;
 - the catalogue is read in that person's name, over gRPC.
 
 *Sign out* was pressed on the same phone, once it had been moved above the
