@@ -109,6 +109,19 @@ pub enum Told {
     Arrived(Push),
     /// The person pressed a push, which may have started the app.
     Pressed(Push),
+    /// Firebase, where its library is in the build ([`crate::fcm`]).
+    Firebase(Firebase),
+}
+
+/// What Firebase says of this device. Its address is the one the Flutter app
+/// gives the backend: Firebase sends to Apple's on its behalf.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Firebase {
+    /// The build carries the library and no project for it to speak to.
+    NoProject,
+    Address(String),
+    /// Firebase gave none, and why.
+    NoAddress(String),
 }
 
 /// A test's system: what it answers to a question.
@@ -188,6 +201,15 @@ enum Address {
     Refused,
 }
 
+/// Firebase's address for this device, where anything was said of it.
+#[derive(Clone, PartialEq, Debug)]
+enum Relay {
+    Silent,
+    NoProject,
+    Known(String),
+    Refused,
+}
+
 /// The last push the app heard of.
 #[derive(Clone, PartialEq, Debug)]
 enum Last {
@@ -202,6 +224,7 @@ pub(crate) struct Notify {
     pushes: Pushes,
     standing: Signal<Standing>,
     address: Signal<Address>,
+    relay: Signal<Relay>,
     last: Signal<Last>,
     asks: Inbox<Ask>,
 }
@@ -214,6 +237,7 @@ impl Notify {
             pushes,
             standing: signal(Standing::Unknown),
             address: signal(Address::None),
+            relay: signal(Relay::Silent),
             last: signal(Last::None),
             asks: Inbox::new(),
         };
@@ -259,6 +283,14 @@ impl Notify {
                 log::warn!("pushes: no address: {cause}");
                 self.address.set(Address::Refused);
             }
+            Told::Firebase(Firebase::NoProject) => self.relay.set(Relay::NoProject),
+            Told::Firebase(Firebase::Address(address)) => {
+                self.relay.set(Relay::Known(short_word(&address)));
+            }
+            Told::Firebase(Firebase::NoAddress(cause)) => {
+                log::warn!("pushes: no address from Firebase: {cause}");
+                self.relay.set(Relay::Refused);
+            }
             Told::Arrived(push) => self.last.set(Last::Arrived(push)),
             Told::Pressed(push) => {
                 if let Some(score) = &push.score {
@@ -280,9 +312,16 @@ pub fn short(address: &[u8]) -> String {
     format!("{start}… ({} bytes)", address.len())
 }
 
+/// The same for an address made of letters, as Firebase's is.
+pub fn short_word(address: &str) -> String {
+    let start: String = address.chars().take(8).collect();
+    format!("{start}… ({} characters)", address.chars().count())
+}
+
 /// The section, under the shop's.
 pub(crate) fn notify_view(notify: &Notify) -> AnyElement {
     let (standing, address, last) = (notify.standing, notify.address, notify.last);
+    let relay = notify.relay;
     let section = view()
         .test_id(NOTIFY_TEST_ID)
         .flex_col()
@@ -338,6 +377,16 @@ pub(crate) fn notify_view(notify: &Notify) -> AnyElement {
             Address::Refused => {
                 bad("The system gave this device no address for pushes.").into_element()
             }
+        }))
+        .child(dynamic(move || match relay.get() {
+            Relay::Silent => view().into_element(),
+            Relay::NoProject => {
+                note("Firebase is in this build, with no project to speak to.").into_element()
+            }
+            Relay::Known(address) => {
+                note(format!("Firebase's address for this device: {address}")).into_element()
+            }
+            Relay::Refused => bad("Firebase gave this device no address.").into_element(),
         }))
         .child(dynamic(move || match last.get() {
             Last::None => view().into_element(),
@@ -405,6 +454,15 @@ mod tests {
         let address: Vec<u8> = (0..32).collect();
         assert_eq!(short(&address), "00010203… (32 bytes)");
         assert_eq!(short(&[0xab]), "ab… (1 bytes)");
+    }
+
+    #[test]
+    fn firebases_address_is_shown_by_its_start_and_its_size() {
+        assert_eq!(
+            short_word("dQw4w9WgXcQ:APA91bHun4MxP5egoKMwt2KZFBaFUH"),
+            "dQw4w9Wg… (42 characters)"
+        );
+        assert_eq!(short_word("é"), "é… (1 characters)");
     }
 
     #[test]

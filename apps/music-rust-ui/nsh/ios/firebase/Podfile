@@ -1,0 +1,13 @@
+# Google's own Firebase libraries for iOS, for the push trial (PUSH.md): the
+# ones the Flutter app's `firebase_messaging` plugin brings in, at its versions
+# (apps/music/ios/Podfile.lock). No Xcode project of the app's is involved:
+# CocoaPods only writes the project that builds the libraries, and
+# ios/firebase/build.sh builds them into static libraries the Rust binary links.
+install! 'cocoapods', integrate_targets: false
+platform :ios, '16.0'
+# One of the libraries is Swift, and Swift imports the others as modules.
+use_modular_headers!
+
+target 'ScoreSpike' do
+  pod 'FirebaseMessaging', '11.15.0'
+end

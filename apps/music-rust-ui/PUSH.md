@@ -23,6 +23,10 @@ It is tried **on iOS only, in a simulator, with pushes the Mac hands to the
 simulator** (`xcrun simctl push`). Nothing was sent through Apple's push service
 or through Firebase, and the address goes nowhere: it ends on the screen.
 
+A second step then put **Firebase's own library for iOS** into the app — the one
+the Flutter app's plugin wraps — to see whether Rust can link it and call it:
+see [Firebase's own library](#firebases-own-library) below.
+
 ## What it took
 
 | | |
@@ -81,7 +85,60 @@ or through Firebase, and the address goes nowhere: it ends on the screen.
    sends to. nsh has no module for Firebase. A community crate named
    `nsh-firebase-messaging` exists; its sources were read and it was not tried:
    it is a Rust face over a Swift package and a Gradle module that an embedding
-   host must provide, which an app built by `cargo` alone has no place for.
+   host must provide. The second step below goes to Google's library directly
+   instead.
+
+## Firebase's own library
+
+The question: **can the app, built by `cargo`, carry Google's Firebase library
+for iOS and ask it for the address the backend wants?** Up to Google's servers,
+yes.
+
+| | |
+|---|---|
+| `nsh/ios/firebase/Podfile` | which libraries: `FirebaseMessaging` 11.15.0, the version the Flutter app is locked to, and the seven it brings in |
+| `nsh/ios/firebase/build.sh` | CocoaPods lays their sources out, Xcode's command-line build makes eight static libraries of them; no Xcode project of the app's exists |
+| `nsh/ios/bundle.sh` | with `IOS_FIREBASE=1`, links them into the simulator binary; with `IOS_FIREBASE_CONFIG`, puts a project's `GoogleService-Info.plist` beside it |
+| `nsh/src/fcm.rs` | the calls, from Rust: give Firebase its project, hand it Apple's address, ask for its own |
+
+What was found:
+
+1. **It links, and Rust calls it.** The eight libraries (Objective-C, C, and one
+   in Swift) go into the binary with a dozen linker arguments. The Rust code
+   names none of their symbols: it looks Firebase's classes up by name when the
+   app runs (`objc2`), so the same code builds without the library and says
+   nothing of Firebase then. Firebase's one answer comes back in a block
+   (`block2`), its one complaint is an exception, which is caught.
+2. **The build is no longer `cargo`'s alone.** It takes CocoaPods and Xcode's own
+   build. The sources came from CocoaPods' cache, where the Flutter app's builds
+   had left them; nothing was downloaded. The binary grows by some 3 MB (198 MB
+   to 201 MB, a debug build, unstripped).
+3. **Firebase wants the app's delegate, and it is nsh's.** By default Firebase
+   replaces methods of the application delegate to learn Apple's address. It is
+   told not to (`FirebaseAppDelegateProxyEnabled`, in Info.plist), and the
+   address nsh hands the app is handed on to Firebase by one call.
+4. **Firebase takes a simulator for a production device.** Its code says a
+   simulator has no address — true when it was written — and files the address
+   under Apple's production service. The app says "sandbox" itself in a
+   simulator build.
+5. **Firebase keeps what it knows of the device in the keychain, and the
+   keychain serves no app without a name.** A simulator build signed by nobody
+   has none: Firebase failed with the keychain's error −34018 before asking
+   anyone anything. The name goes where finding 3 above put the right to be
+   pushed to (`application-identifier`, `keychain-access-groups`).
+6. **Cargo does not know what the linker reads.** Changing that file changed
+   nothing until the binary was linked again: the file's name now carries a
+   digest of what it says.
+7. **With a made-up project, Google's servers answer, and refuse.** Firebase
+   took the project file, took Apple's address, and asked its servers for its
+   own; they answered "API key not valid. Please pass a valid API key." — which
+   is the right answer to a key that was made up. The app shows "Firebase gave
+   this device no address."
+
+What that leaves untried is the last step and the only one that needs a real
+Firebase project: **an address from Firebase, and a push sent through it.** A
+project's file names the app it is for; the prototype's identifier is not the
+real app's.
 
 ## What was checked, and how
 
@@ -96,6 +153,9 @@ or through Firebase, and the address goes nowhere: it ends on the screen.
 | That push pressed, app in front | a tap on the banner | the Ode to Joy player, its settings over it |
 | A push pressed with the app behind | Home, the same push, a tap on the banner over the home screen | the app comes back on the Ode to Joy player |
 | A push pressed with the app not running | the app terminated (no process), the same push, a tap on the banner | the app starts on the Ode to Joy player; back in the library, "Opened from a notification: Time to practise — Ode to Joy is waiting." |
+| The app with Firebase's library and no project | `IOS_FIREBASE=1 ios/bundle.sh simulator`, in the same simulator | "Firebase is in this build, with no project to speak to."; Apple's address as before |
+| The same with a made-up project | `IOS_FIREBASE_CONFIG=<a file with invented values>` | Firebase's servers refuse the invented key (their words, in the simulator's log); "Firebase gave this device no address." |
+| Firebase's lines on screen: its address beside Apple's, a refusal (its cause not shown), a build with no project, nothing said where it says nothing | `nsh/tests/notify.rs`, over a scripted system | pass |
 | A device build carries no simulated right | `cargo build --release --target aarch64-apple-ios`, then `otool -l` on the binary | no `__entitlements` section |
 | The smoke test still passes with the section above the shelves | `nsh test`, without a screen | pass |
 
@@ -125,20 +185,19 @@ xcrun simctl push booted com.example.cymbrascorespike /tmp/push.json
   an Apple developer account for an app registered there, and the prototype's
   identifier is a made-up one. What `simctl push` proves is everything from the
   moment the device has the push; it proves nothing about the road to it.
-- **Firebase, and so the backend.** The Flutter app's address is Firebase's, and
-  the backend sends through Firebase (finding 7). Here nothing is registered
-  anywhere: no `RegisterPushToken`, no account involved. Joining the existing
-  chain means either Firebase's native libraries called from Rust, or the
-  backend learning to send to Apple directly. Both are untried, and this is the
-  larger half — as telling the backend of a purchase was for the shop.
+- **A real Firebase project, and so the backend.** Firebase's library is linked
+  and called, and stops at Google's servers for want of a real project (above).
+  Nothing is registered anywhere: no address from Firebase, no
+  `RegisterPushToken`, no account involved, no push sent through Firebase.
+- **Firebase on a device.** Its libraries were built for the simulator only.
 - **A real device.** The right to be pushed to must be in a provisioning profile
   for the app's own identifier; the wildcard profile the device builds are signed
   with cannot carry it.
-- **Android.** There a push is Firebase's from end to end: its Java library, a
-  configuration file from the Firebase project, a service declared in the
-  manifest. nsh's Android backend has a counterpart to what was used here for
-  the press of a notification such a library shows (read in its sources); nothing
-  of a push was attempted.
+- **Android.** There a push is Firebase's from end to end: a Java library that
+  Gradle resolves, with services of its own in the manifest — and the
+  prototype's `.apk` is made without Gradle. nsh's Android backend has a
+  counterpart to what was used here for the press of a notification such a
+  library shows (read in its sources); nothing of a push was attempted.
 - **The desktop**: macOS has the same service and nsh's Apple layer is shared,
   but a search of nsh's macOS backend (0.8.0) for the delegate's hooks used here
   found none. Not tried.

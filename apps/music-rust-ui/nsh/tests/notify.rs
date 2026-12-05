@@ -26,7 +26,7 @@ use std::time::Duration;
 use music_ui_nsh::app::{cymbra_window, cymbra_window_notified};
 use music_ui_nsh::inbox::Inbox;
 use music_ui_nsh::library::LIBRARY_TEST_ID;
-use music_ui_nsh::notify::{ALLOW_TEST_ID, Ask, NOTIFY_TEST_ID, Push, Pushes, Told};
+use music_ui_nsh::notify::{ALLOW_TEST_ID, Ask, Firebase, NOTIFY_TEST_ID, Push, Pushes, Told};
 use music_ui_nsh::play::Keys;
 use music_ui_nsh::player::{BACK_TEST_ID, PLAYER_TEST_ID};
 use music_ui_nsh::setup::{CLOSE_TEST_ID, SETUP_TEST_ID};
@@ -258,6 +258,63 @@ fn a_pressed_push_for_a_score_nobody_has_opens_nothing() {
     app.wait_for(&format!("text:Opened from a notification: {WORDS}"))
         .expect("the push, in a line");
     assert_eq!(app.screen().matches(&id(PLAYER_TEST_ID)), Ok(false));
+}
+
+app!(Relayed, RELAYED_TOLD, RELAYED, |_| vec![
+    allowed(),
+    address(),
+    Told::Firebase(Firebase::Address(
+        "dQw4w9WgXcQ:APA91bHun4MxP5egoKMwt2KZFBaFUH".to_owned()
+    )),
+]);
+
+#[test]
+fn firebases_address_is_shown_beside_apples() {
+    let mut app = on_the_library::<Relayed>();
+    app.wait_for("text:This device's address for pushes: 00010203… (32 bytes)")
+        .expect("Apple's");
+    app.wait_for("text:Firebase's address for this device: dQw4w9Wg… (42 characters)")
+        .expect("Firebase's, by its start and its size");
+}
+
+app!(Unrelayed, UNRELAYED_TOLD, UNRELAYED, |_| vec![
+    allowed(),
+    address(),
+    Told::Firebase(Firebase::NoAddress(
+        "API key not valid. Please pass a valid API key.".to_owned()
+    )),
+]);
+
+#[test]
+fn a_refusal_of_firebases_is_said_without_the_cause() {
+    let mut app = on_the_library::<Unrelayed>();
+    app.wait_for("text:Firebase gave this device no address.")
+        .expect("what a person is told");
+    assert!(!app.shows("API key"));
+    // Apple's address is its own answer, and stays.
+    app.wait_for("text:This device's address for pushes: 00010203… (32 bytes)")
+        .expect("Apple's");
+}
+
+app!(Projectless, PROJECTLESS_TOLD, PROJECTLESS, |_| vec![
+    allowed(),
+    Told::Firebase(Firebase::NoProject),
+]);
+
+#[test]
+fn a_build_with_firebase_and_no_project_says_so() {
+    let mut app = on_the_library::<Projectless>();
+    app.wait_for("text:Firebase is in this build, with no project to speak to.")
+        .expect("what a person is told");
+}
+
+#[test]
+fn where_firebase_says_nothing_nothing_is_said_of_it() {
+    // The build most people make: its library is not there at all.
+    let mut app = on_the_library::<Earlier>();
+    app.wait_for("text:Notifications are allowed.")
+        .expect("the section is settled");
+    assert!(!app.shows("Firebase"));
 }
 
 #[component]

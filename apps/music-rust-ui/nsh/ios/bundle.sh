@@ -4,6 +4,11 @@
 #   ios/bundle.sh simulator            → target/ios/simulator/ScoreSpike.app (ad hoc signed)
 #   ios/bundle.sh device               → target/ios/device/ScoreSpike.app    (signed, see below)
 #
+# A simulator build can carry Google's Firebase libraries (PUSH.md), which takes
+# CocoaPods and Xcode's own build on top of Cargo:
+#   IOS_FIREBASE=1          build them (ios/firebase/build.sh) and link them
+#   IOS_FIREBASE_CONFIG     the GoogleService-Info.plist of the project to speak to
+#
 # Stock Cargo and Xcode's command-line tools only: the nsh command-line tool is not
 # involved (its `nsh package --target ios` does the same from a prebuilt runtime).
 #
@@ -45,13 +50,41 @@ if [[ "$kind" == simulator ]]; then
   # signature, from a provisioning profile. A simulator build is signed by no
   # one, and the Mac will not start one whose signature claims it; the simulator
   # reads it from the binary itself instead, where Xcode's linker would put it.
-  ents="$here/target/ios/simulator/entitlements"
-  mkdir -p "$(dirname "$ents")"
-  cp ios/simulator.entitlements "$ents"
+  # With it, the app's name for the keychain: Firebase keeps what it knows of
+  # this device there, and the keychain serves no app that has no name.
+  mkdir -p "$here/target/ios/simulator"
+  # Cargo does not know the linker reads this file: its name carries what it
+  # says, so that another right is another command, and the binary is linked anew.
+  said="$(sed -e "s/__BUNDLE_ID__/$bundle_id/" ios/simulator.entitlements)"
+  ents="$here/target/ios/simulator/entitlements-$(printf '%s' "$said" | shasum | cut -c1-12)"
+  printf '%s\n' "$said" > "$ents"
   derq query -f xml -i "$ents" -o "$ents.der" --raw
-  cargo rustc --locked --bin music-ui-nsh --target "$triple" --profile "$cargo_profile" -- \
-    -C "link-arg=-Wl,-sectcreate,__TEXT,__entitlements,$ents" \
+  link=(
+    -C "link-arg=-Wl,-sectcreate,__TEXT,__entitlements,$ents"
     -C "link-arg=-Wl,-sectcreate,__TEXT,__ents_der,$ents.der"
+  )
+  if [[ -n "${IOS_FIREBASE:-}" ]]; then
+    # Firebase's own libraries (src/fcm.rs), built apart and linked whole: the
+    # Rust code names none of their symbols, it looks their classes up by name
+    # when the app runs, so the linker has to be told to keep them (-ObjC).
+    libs="$(ios/firebase/build.sh simulator)"
+    link+=(-C link-arg=-ObjC)
+    for lib in FirebaseCore FirebaseCoreInternal FirebaseInstallations FirebaseMessaging \
+               GoogleDataTransport GoogleUtilities PromisesObjC nanopb; do
+      link+=(-C "link-arg=-L$libs/$lib" -C "link-arg=-l$lib")
+    done
+    # What those libraries are themselves linked against: two of the system's
+    # libraries, three of its frameworks, and — one of them is Swift — Swift's.
+    link+=(-C link-arg=-lsqlite3 -C link-arg=-lz)
+    for framework in CoreTelephony Security SystemConfiguration; do
+      link+=(-C link-arg=-framework -C "link-arg=$framework")
+    done
+    link+=(
+      -C "link-arg=-L$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator"
+      -C "link-arg=-L$(xcrun --sdk iphonesimulator --show-sdk-path)/usr/lib/swift"
+    )
+  fi
+  cargo rustc --locked --bin music-ui-nsh --target "$triple" --profile "$cargo_profile" -- "${link[@]}"
 else
   cargo build --locked --bin music-ui-nsh --target "$triple" --profile "$cargo_profile"
 fi
@@ -77,6 +110,14 @@ if [[ "$kind" == simulator ]]; then
   install_name_tool -add_rpath \
     "$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer/Library/Frameworks" \
     "$app/music-ui-nsh"
+  # The Firebase project the app speaks to, where a build is given one
+  # (IOS_FIREBASE_CONFIG=<a GoogleService-Info.plist>); one from an earlier
+  # build does not stay.
+  if [[ -n "${IOS_FIREBASE_CONFIG:-}" ]]; then
+    cp "$IOS_FIREBASE_CONFIG" "$app/GoogleService-Info.plist"
+  else
+    rm -f "$here/target/ios/simulator/ScoreSpike.app/GoogleService-Info.plist"
+  fi
   codesign --force --sign - "$app"
 else
   cp "$IOS_PROFILE" "$app/embedded.mobileprovision"

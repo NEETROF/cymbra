@@ -25,6 +25,8 @@
 pub mod apns;
 pub mod app;
 pub mod catalog;
+#[cfg(target_os = "ios")]
+mod fcm;
 pub mod hub;
 pub mod inbox;
 pub mod library;

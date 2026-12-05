@@ -53,8 +53,17 @@ pub fn install() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         on_application_event(|event| match event {
+            // Firebase, where a build carries it, is given its project as an
+            // app delegate would give it: once the app has launched.
+            ApplicationEvent::Launched { .. } => {
+                if let Some(said) = crate::fcm::configure() {
+                    told().push(Told::Firebase(said));
+                }
+            }
             ApplicationEvent::RegisteredForRemoteNotifications { device_token, .. } => {
                 told().push(Told::Address(device_token.to_vec()));
+                // Apple's address is what Firebase makes its own from.
+                crate::fcm::address(device_token, told());
             }
             ApplicationEvent::FailedToRegisterForRemoteNotifications { error, .. } => {
                 told().push(Told::NoAddress((*error).to_owned()));
