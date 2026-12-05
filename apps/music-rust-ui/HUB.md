@@ -83,19 +83,28 @@ builds against another environment file).
 | Google's page opens in the app, for the app's client | *Sign in with Google* on the simulator (a sheet over the app) and the emulator (a browser tab) | Google's "Sign in — to continue to Cymbra" on both |
 | Giving up | the sheet cancelled, the tab closed | back to the button, nothing said |
 | The smoke test still passes with the section above the shelves | `nsh test`, without a screen | pass |
-| The signed build on a phone | `ios/bundle.sh device`, installed on an iPhone 15 Pro Max with `devicectl` | installs; not opened by a machine (the phone was locked) |
+| The signed build on a phone | `ios/bundle.sh device`, installed on an iPhone 15 Pro Max with `devicectl` | installs and runs |
+| Signing in, the backend accepting the identity, the catalogue | the developer, on that iPhone, with their own Google account | 94 scores in the catalogue, the first 20 listed |
 
-## What only a person can do
+## Signed in for real
 
-**Sign in.** Nobody typed an account into Google's page, so everything after it
-is proven over doubles only: Google answering our client with an identity, and
-the production backend accepting it. The second is the open question — it trusts
-a list of Google clients, and whether an identity obtained this way is made out
-to one of them is not known until someone tries. *The server did not accept this
-account* after a sign-in means it is not.
+The developer signed in on an iPhone 15 Pro Max, with the signed device build:
+Google's page, back to the app, and **"94 scores in the catalogue · the first
+20"** with their titles, composers and levels. That one run proves the three
+steps the tests only played over doubles:
+
+- Google answers the app's client with an identity, through the app's
+  identifier as the return address and the proof (PKCE) alone — no secret;
+- the production backend accepts that identity: asking for it to be made out to
+  the backend's Google client (`audience`) is enough, without Google's own
+  sign-in library;
+- the catalogue is read in that person's name, over gRPC.
+
+Not tried by a person: signing in on Android (the page opens there, nobody went
+further), and *Sign out*.
 
 ```bash
-# from apps/music-rust-ui/nsh
+# from apps/music-rust-ui/nsh — the simulator; a phone needs ios/bundle.sh device
 ios/bundle.sh simulator && xcrun simctl install booted target/ios/simulator/ScoreSpike.app
 xcrun simctl launch booted com.example.cymbrascorespike
 ```
