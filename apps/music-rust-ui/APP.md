@@ -111,14 +111,17 @@ SoundFont, no output) the app says why in its log and plays on, silent.
 ## Android
 
 The same code also runs on Android, from nsh's Android backend: the library, the
-dialog, the three views' phone layout (Cascade and Staff), Bravura drawn as text
-on the staff, the name on the awaited key, the rhythm card, a card opened by
-holding a symbol, both orientations. It was run on an emulator (a Pixel 3a,
-Android 14) on 2026-12-05, not on a device.
+dialog, the views (Cascade and Staff on a phone, the page too on a tablet),
+Bravura drawn as text, the name on the awaited key, the rhythm card, a card opened
+by holding a symbol, both orientations. It was run on an emulator (a Pixel 3a,
+Android 14) on 2026-12-05, not on a device — as a phone, then with its screen set
+to a tablet's (2560 × 1600 at 320 dpi, `adb shell wm size` and `wm density`).
 
 | | |
 |---|---|
 | ![The library on Android](docs/nsh-app-android-library.png) | ![The staff on Android, waiting for the first note of the Arabesque](docs/nsh-app-android-staff.png) |
+
+![The page on an Android tablet, and the card of a clef that was held](docs/nsh-app-android-tablet.png)
 
 What Android does **not** have yet:
 
@@ -220,7 +223,7 @@ starts it in demo.
 | The audio output opens | the app's log on macOS and on the iPad Air simulator: `sound: 48000 Hz, 2 channels` | opens |
 | The screens on iOS | the iPad Air simulator, in demo: the four pictures above, both orientations, a piece played to its 100 % summary | as pictured |
 | The Staff view and the aids on iOS | the iPad Air simulator, by hand: the staff waiting at the first note of the Arabesque, C♯ on its key, "eighth note · hold 0.5 beats", a note and a clef held | as pictured |
-| The screens on Android | an emulator (Pixel 3a, Android 14), driven with `adb`: the library, the dialog, a piece playing in demo on the Cascade and the Staff, the staff waiting at the first note of the Arabesque with C♯ on its key and "eighth note · hold 0.5 beats", the clef held, the phone on its side | as pictured; the transport column too tall on its side |
+| The screens on Android | an emulator (Pixel 3a, Android 14), driven with `adb`: the library, the dialog, a piece playing in demo on the Cascade and the Staff, the staff waiting at the first note of the Arabesque with C♯ on its key and "eighth note · hold 0.5 beats", the clef held, the phone on its side; then at a tablet's size, both ways up: the three views, a note and a clef held on the staff and on the page | as pictured; on a phone the transport column too tall on its side |
 | A signed device build | installed with `devicectl` on an iPad Air 13-inch (M2) and an iPhone 15 Pro Max | installed (the build with the Staff view: on the iPad only — the iPhone was out of reach that day) |
 
 ## What only a person can check
