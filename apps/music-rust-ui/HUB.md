@@ -85,6 +85,7 @@ builds against another environment file).
 | The smoke test still passes with the section above the shelves | `nsh test`, without a screen | pass |
 | The signed build on a phone | `ios/bundle.sh device`, installed on an iPhone 15 Pro Max with `devicectl` | installs and runs |
 | Signing in, the backend accepting the identity, the catalogue | the developer, on that iPhone, with their own Google account | 94 scores in the catalogue, the first 20 listed |
+| The same on Android, the return from the browser tab included | the developer, in the emulator | 94 scores in the catalogue, the first 20 listed |
 
 ## Signed in for real
 
@@ -104,8 +105,10 @@ steps the tests only played over doubles:
 catalogue (under twenty rows, nobody found it): the session ends and signing in
 is offered again.
 
-Not tried by a person: signing in on Android (the page opens there, nobody went
-further).
+The same on Android, in the emulator (Pixel 3a, Android 14): Google's page in a
+browser tab, its last step ("Continue") pressed by the developer, and Android
+hands the return address back to the app — the one activity that claims the
+scheme, brought forward again (`singleTask`) — which shows the same 94 scores.
 
 ```bash
 # from apps/music-rust-ui/nsh — the simulator; a phone needs ios/bundle.sh device
