@@ -36,3 +36,11 @@ pub const ARABESQUE: &[u8] = score!("intermediate/arabesque-l-66-no-1-in-e-major
 
 /// A drum score, to prove percussion is refused rather than mis-drawn.
 pub const ROCK_BASIQUE: &[u8] = score!("beginner/rock_basique.musicxml");
+
+/// The rest of the app's bundled library, for the shell that recreates its
+/// library screen.
+pub const TWINKLE: &[u8] = score!("beginner/twinkle.musicxml");
+pub const PRELUDE_E_MINOR: &[u8] = score!("advanced/prelude_e_minor.musicxml");
+pub const PREMIERS_PAS: &[u8] = score!("beginner/premiers_pas_batterie.musicxml");
+pub const GROOVE_OUVERT: &[u8] = score!("intermediate/groove_ouvert.musicxml");
+pub const AUTOUR_DES_FUTS: &[u8] = score!("advanced/autour_des_futs.musicxml");

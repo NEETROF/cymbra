@@ -36,6 +36,8 @@ pub enum Message {
     Keyboards(Vec<String>),
     /// No keyboard can be listened to, and why.
     Unavailable(String),
+    /// That many milliseconds passed: the clock of a test, which has no frames.
+    Tick(u32),
 }
 
 #[derive(Default)]

@@ -1,4 +1,4 @@
-# music-rust-ui — a render spike, then a play prototype
+# music-rust-ui — a render spike, a play prototype, then the app's screens
 
 **This is a spike, not a product.** It draws one of the app's test scores with two
 Rust GUI frameworks — [Native Shell](https://nsh.dev) (nsh) and
@@ -11,6 +11,8 @@ directory is `openspec/changes/add-music-rust-ui-render-spike`.
 
 The evaluation set GPUI aside. A second prototype then took nsh one step further:
 **playing a score at a USB-MIDI piano, on macOS and iOS** — see [PLAY.md](PLAY.md).
+A third recreated **the app's guest screens — the library of bundled scores and the
+player with its settings** — see [APP.md](APP.md).
 
 ## Layout
 
@@ -54,10 +56,11 @@ cargo run -p music-ui-gpui -- glyph-proof text  # the fallback boxes (see EVALUA
 
 ```bash
 # from apps/music-rust-ui/nsh — the nsh shell
-cargo run                                     # Ode to Joy
-cargo run -- minuet                           # or: arabesque, glyph-proof
+cargo run                                     # the app (APP.md): the library, then the player
+cargo run -- app demo                         # the same, the score playing itself
+cargo run -- ode                              # the render spike: or minuet, arabesque, glyph-proof
 cargo run -- ode outline                      # glyphs as filled outlines instead of text
-SCORE_PNG=/tmp/ode.png cargo run              # also write nsh's own render of the canvas
+SCORE_PNG=/tmp/ode.png cargo run -- ode       # also write nsh's own render of the canvas
 cargo run -- play                             # the play screen (PLAY.md): needs a MIDI keyboard…
 cargo run -- play ode demo                    # …or plays itself
 ```

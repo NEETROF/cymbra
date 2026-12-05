@@ -21,9 +21,17 @@
 //! about *nsh* — which canvas operation draws a line, how a glyph is handed to the
 //! text engine, what the inks look like on screen.
 
+pub mod app;
+pub mod catalog;
 pub mod inbox;
+pub mod library;
 mod midi;
 pub mod play;
+pub mod player;
+pub mod settings;
+pub mod setup;
+mod stage;
+mod theme;
 
 use std::f32::consts::TAU;
 use std::rc::Rc;
@@ -90,6 +98,7 @@ impl Default for Launch {
 enum Start {
     Render(Launch),
     Play(play::Play),
+    App(play::Keys),
 }
 
 static START: OnceLock<Start> = OnceLock::new();
@@ -103,6 +112,12 @@ pub fn launch_with(launch: Launch) {
 /// Have [`App`] open the play screen. Call once, before the app starts.
 pub fn launch_play(play: play::Play) {
     let _ = START.set(Start::Play(play));
+}
+
+/// Have [`App`] open the app itself: the library, then the player. Call once,
+/// before the app starts.
+pub fn launch_app(keys: play::Keys) {
+    let _ = START.set(Start::App(keys));
 }
 
 /// The `testID` of the canvas: what a headless test looks up to read its frame.
@@ -123,10 +138,15 @@ pub fn App() -> impl IntoElement {
     match START.get().cloned() {
         Some(Start::Play(play)) => play::play_window(play).into_element(),
         Some(Start::Render(launch)) => score_window(launch).into_element(),
-        // Mounted by the nsh tool rather than by this crate's `main` — which is
-        // how the app runs on iOS, where the play screen is the point.
-        None if cfg!(target_os = "ios") => play::play_window(play::Play::default()).into_element(),
-        None => score_window(Launch::default()).into_element(),
+        Some(Start::App(keys)) => app::cymbra_window(keys).into_element(),
+        // Mounted by the nsh tool rather than by this crate's `main`, which is
+        // also how the app runs on iOS — where there is no command line, so the
+        // demo is asked for in the environment (`SIMCTL_CHILD_CYMBRA_DEMO=1` on
+        // a simulator, which no keyboard can be plugged into).
+        None if std::env::var_os("CYMBRA_DEMO").is_some() => {
+            app::cymbra_window(play::Keys::Demo).into_element()
+        }
+        None => app::cymbra_window(play::Keys::Midi).into_element(),
     }
 }
 
@@ -267,14 +287,36 @@ pub fn score_view(launch: Launch) -> impl IntoElement {
         )
 }
 
-/// The on-screen colour of an ink at an opacity.
-pub(crate) fn ink(tone: Tone, opacity: f64) -> Hsla {
-    let base = match tone {
-        Tone::Ink => rgb(0x111827),
-        Tone::Muted => rgb(0x6b7280),
-        Tone::Accent => rgb(0x2563eb),
+/// The colours a paint list's three inks are drawn in.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) struct Inks {
+    pub ink: u32,
+    pub muted: u32,
+    pub accent: u32,
+}
+
+impl Inks {
+    /// Dark ink on a white page: the render spike's and the first play screen's.
+    pub(crate) const LIGHT: Self = Self {
+        ink: 0x111827,
+        muted: 0x6b7280,
+        accent: 0x2563eb,
     };
-    base.to_hsla().opacity(opacity as f32)
+
+    /// The on-screen colour of an ink at an opacity.
+    pub(crate) fn of(self, tone: Tone, opacity: f64) -> Hsla {
+        let base = match tone {
+            Tone::Ink => self.ink,
+            Tone::Muted => self.muted,
+            Tone::Accent => self.accent,
+        };
+        rgb(base).to_hsla().opacity(opacity as f32)
+    }
+}
+
+/// The on-screen colour of an ink at an opacity, on a white page.
+pub(crate) fn ink(tone: Tone, opacity: f64) -> Hsla {
+    Inks::LIGHT.of(tone, opacity)
 }
 
 /// The longest side nsh renders offscreen, in pixels (`ERR_NSH_QUOTA_EXCEEDED`
@@ -307,11 +349,16 @@ pub fn replay(painted: &Painted) -> Painter {
 }
 
 pub(crate) fn replay_onto(p: Painter, painted: &Painted) -> Painter {
+    replay_onto_in(p, painted, Inks::LIGHT)
+}
+
+/// The same, in the inks of a page that is not white.
+pub(crate) fn replay_onto_in(p: Painter, painted: &Painted, inks: Inks) -> Painter {
     let mut p = p
         .text_align(CanvasTextAlign::Left)
         .text_baseline(CanvasTextBaseline::Alphabetic);
     for op in &painted.ops {
-        p = draw(p, op, Tone::Ink);
+        p = draw_in(p, op, Tone::Ink, inks);
     }
     p
 }
@@ -320,6 +367,10 @@ pub(crate) fn replay_onto(p: Painter, painted: &Painted) -> Painter {
 /// labels: the page's own ink for the score, the accent for what the play screen
 /// lights up. A line keeps the ink of its stroke.
 pub(crate) fn draw(p: Painter, op: &PaintOp, fill: Tone) -> Painter {
+    draw_in(p, op, fill, Inks::LIGHT)
+}
+
+pub(crate) fn draw_in(p: Painter, op: &PaintOp, fill: Tone, inks: Inks) -> Painter {
     match op {
         PaintOp::Line {
             x1,
@@ -327,7 +378,7 @@ pub(crate) fn draw(p: Painter, op: &PaintOp, fill: Tone) -> Painter {
             x2,
             y2,
             stroke,
-        } => line(p, (*x1, *y1), (*x2, *y2), *stroke),
+        } => line(p, (*x1, *y1), (*x2, *y2), *stroke, inks),
         PaintOp::Glyph {
             ch,
             x,
@@ -335,30 +386,36 @@ pub(crate) fn draw(p: Painter, op: &PaintOp, fill: Tone) -> Painter {
             font_size,
             ..
         } => p
-            .fill_color(ink(fill, 1.0))
+            .fill_color(inks.of(fill, 1.0))
             .font(&format!("{font_size}px {FONT_FAMILY}"))
             .fill_text(ch.encode_utf8(&mut [0; 4]), *x as f32, *y as f32),
-        PaintOp::Outline { segments, .. } => outline(p, segments, fill),
+        PaintOp::Outline { segments, .. } => outline(p, segments, fill, inks),
         PaintOp::Dot { cx, cy, r } => p
-            .fill_color(ink(fill, 1.0))
+            .fill_color(inks.of(fill, 1.0))
             .begin_path()
             .arc(*cx as f32, *cy as f32, *r as f32, 0.0_f32, TAU)
             .fill(),
         PaintOp::Label { text, x, y, size } => p
-            .fill_color(ink(fill, 1.0))
+            .fill_color(inks.of(fill, 1.0))
             .font(&format!("{size}px system-ui"))
             .fill_text(text, *x as f32, *y as f32),
     }
 }
 
 /// A stroke: one two-point path, in the stroke's width, ink and cap.
-fn line(p: Painter, (x1, y1): (f64, f64), (x2, y2): (f64, f64), stroke: Stroke) -> Painter {
+fn line(
+    p: Painter,
+    (x1, y1): (f64, f64),
+    (x2, y2): (f64, f64),
+    stroke: Stroke,
+    inks: Inks,
+) -> Painter {
     let cap = if stroke.round_cap() {
         LineCap::Round
     } else {
         LineCap::Butt
     };
-    p.stroke_color(ink(stroke.tone(), stroke.opacity()))
+    p.stroke_color(inks.of(stroke.tone(), stroke.opacity()))
         .line_width(stroke.width() as f32)
         .line_cap(cap)
         .begin_path()
@@ -369,9 +426,9 @@ fn line(p: Painter, (x1, y1): (f64, f64), (x2, y2): (f64, f64), stroke: Stroke) 
 
 /// A glyph outline, filled with the non-zero rule the font's contours assume
 /// (the canvas's default).
-fn outline(p: Painter, segments: &[PathSegment], fill: Tone) -> Painter {
+fn outline(p: Painter, segments: &[PathSegment], fill: Tone, inks: Inks) -> Painter {
     let at = |x: f64, y: f64| point(px(x as f32), px(y as f32));
-    let mut p = p.fill_color(ink(fill, 1.0)).begin_path();
+    let mut p = p.fill_color(inks.of(fill, 1.0)).begin_path();
     for segment in segments {
         p = match *segment {
             PathSegment::MoveTo { x, y } => p.move_to(x as f32, y as f32),

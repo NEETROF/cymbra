@@ -1,0 +1,1037 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+//! The player: the app's `player_screen.dart` for a piano score, without sound.
+//!
+//! A top bar (back, what is playing, the MIDI status, the tempo, the settings, the
+//! view), the view itself — notes falling onto a keyboard, or the engraved page —
+//! a progress line, and the transport on the right. The settings dialog opens by
+//! itself when a score is opened, as in the app.
+
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+use music_ui_paint::Tone;
+use music_ui_play::{Engraving, Hand, Piano, Score, Session, TimedKey};
+use nsh_core::canvas::{CanvasTextAlign, CanvasTextBaseline};
+use nsh_core::prelude::*;
+
+use crate::catalog::Entry;
+use crate::play::{Keyboards, Parts};
+use crate::settings::{Mode, Settings};
+use crate::setup::{Facts, setup_dialog};
+use crate::stage::{Icon, cascade, icon, keyboard};
+use crate::theme::{self, c, ca};
+use crate::{FontState, GlyphMode, Inks, bravura, draw_in, replay_onto_in};
+
+/// The `testID` of the screen.
+pub const PLAYER_TEST_ID: &str = "player";
+pub const BACK_TEST_ID: &str = "player-back";
+pub const PLAY_TEST_ID: &str = "player-play";
+pub const REWIND_TEST_ID: &str = "player-rewind";
+pub const RESTART_TEST_ID: &str = "player-restart";
+pub const FASTER_TEST_ID: &str = "player-faster";
+pub const SLOWER_TEST_ID: &str = "player-slower";
+pub const WAIT_TEST_ID: &str = "player-wait";
+pub const SETTINGS_TEST_ID: &str = "player-settings";
+pub const TEMPO_TEST_ID: &str = "player-tempo";
+pub const MIDI_TEST_ID: &str = "player-midi";
+/// The canvas the notes fall on, and the one the keyboard is drawn on.
+pub const CASCADE_TEST_ID: &str = "player-cascade";
+pub const KEYBOARD_TEST_ID: &str = "player-keyboard";
+/// The engraved page and the cursor over it.
+pub const PAGE_TEST_ID: &str = "player-page";
+pub const CURSOR_TEST_ID: &str = "player-cursor";
+/// The filled part of the progress line.
+pub const PROGRESS_TEST_ID: &str = "player-progress";
+/// The dialog a finished piece ends on, and its Retry button.
+pub const SUMMARY_TEST_ID: &str = "player-summary";
+pub const RETRY_TEST_ID: &str = "player-retry";
+
+/// The `testID` of a view's segment in the top bar.
+pub fn mode_test_id(mode: Mode) -> &'static str {
+    match mode {
+        Mode::Cascade => "player-mode-cascade",
+        Mode::Partition => "player-mode-partition",
+    }
+}
+
+/// What makes time pass.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Clock {
+    /// The display's frames. With `demo`, the score also plays itself.
+    Frames { demo: bool },
+    /// Whoever sends `Message::Tick`: a test.
+    Manual,
+}
+
+/// Where the app sends the keys it receives: the session of the player on screen.
+pub(crate) type KeySink = Rc<Cell<Option<Signal<Session>>>>;
+
+/// Which dialog is over the player.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Dialog {
+    None,
+    /// The settings; `resume` if the piece was playing when they were opened.
+    Setup {
+        in_game: bool,
+        resume: bool,
+    },
+}
+
+/// Under this width the top bar no longer fits on one row.
+const COMPACT_BELOW: f32 = 720.0;
+
+/// The step the score is at, and the keys it asks for there.
+type Lit = (Option<usize>, Vec<(u8, Hand)>);
+
+/// What the main area holds in Partition view.
+#[derive(Clone, PartialEq)]
+enum Page {
+    Waiting,
+    Ready(Rc<Engraving>),
+    Message(String),
+}
+
+fn new_session(parts: &Parts, settings: Settings) -> Session {
+    let mut session = Session::new(parts.played_by(settings.hands));
+    session.set_speed(settings.speed);
+    session.set_wait(settings.wait);
+    session
+}
+
+/// The major key of a signature in fifths.
+fn key_name(fifths: i32) -> &'static str {
+    const KEYS: [&str; 15] = [
+        "C♭", "G♭", "D♭", "A♭", "E♭", "B♭", "F", "C", "G", "D", "A", "E", "B", "F♯", "C♯",
+    ];
+    KEYS[(fifths.clamp(-7, 7) + 7) as usize]
+}
+
+/// The screen for `entry`. `leave` goes back to the library.
+pub(crate) fn player_view(
+    entry: &'static Entry,
+    settings: Signal<Settings>,
+    keyboards: Signal<Keyboards>,
+    sink: KeySink,
+    clock: Clock,
+    leave: impl Fn() + 'static,
+) -> AnyElement {
+    let leave: Rc<dyn Fn()> = {
+        let sink = sink.clone();
+        Rc::new(move || {
+            sink.set(None);
+            leave();
+        })
+    };
+    let parts = match Score::parse(entry.musicxml) {
+        Ok(score) => Rc::new(Parts::of(score)),
+        Err(reason) => return unplayable(entry, &reason.to_string(), leave),
+    };
+    let whole = parts.played_by(music_ui_play::Hands::Both);
+    let bpm = whole.bpm();
+    let (fifths, (beats, beat_type)) = whole.signature();
+    let facts = Facts {
+        key: key_name(fifths),
+        time: format!("{beats}/{beat_type}"),
+        bpm,
+        two_hands: whole.has_two_hands(),
+    };
+
+    let session = signal(new_session(&parts, settings.get_untracked()));
+    sink.set(Some(session));
+    let dialog = signal(Dialog::Setup {
+        in_game: false,
+        resume: false,
+    });
+    let draft = signal(settings.get_untracked());
+    let window = signal((0.0_f32, 0.0_f32));
+    let stage = signal((0.0_f32, 0.0_f32));
+    let font = bravura(GlyphMode::Text);
+
+    // New settings: another hand is another list of notes, so the piece starts
+    // again; anything else is taken on the fly.
+    let apply = {
+        let parts = parts.clone();
+        move |new: Settings| {
+            let old = settings.get_untracked();
+            settings.set(new);
+            if new.hands == old.hands {
+                session.update(|session| {
+                    session.set_speed(new.speed);
+                    session.set_wait(new.wait);
+                });
+            } else {
+                session.set(new_session(&parts, new));
+            }
+        }
+    };
+    let apply: Rc<dyn Fn(Settings)> = Rc::new(apply);
+
+    if let Clock::Frames { demo } = clock {
+        let _clock = spawn(async move {
+            let mut last = None::<Instant>;
+            loop {
+                if !session.with_untracked(Session::is_playing) {
+                    last = None;
+                    timer(Duration::from_millis(50)).await;
+                    continue;
+                }
+                let now = next_frame().await;
+                let passed = last.map_or(0.0, |before| {
+                    now.saturating_duration_since(before).as_secs_f64() * 1000.0
+                });
+                last = Some(now);
+                session.update(|session| {
+                    if demo {
+                        play_itself(session);
+                    }
+                    // A stalled frame is not a leap in the music.
+                    session.tick(passed.min(100.0));
+                });
+            }
+        });
+    }
+
+    // What changes at most a few times a second, apart from the playhead, so
+    // that what draws from it is not redrawn sixty times a second.
+    let playing = computed(move || session.with(Session::is_playing));
+    let finished = computed(move || session.with(Session::is_finished));
+    let countdown = computed(move || session.with(Session::countdown));
+    let progress = computed(move || session.with(|session| (session.progress() * 500.0).round()));
+    let lit =
+        computed(move || session.with(|session| (session.current_step(), session.expected())));
+    let on_beat = computed(move || {
+        let beat = 60_000.0 / f64::from(bpm.max(1));
+        settings.get().metronome
+            && session.with(|session| {
+                session.is_playing()
+                    && !session.is_blocked()
+                    && session.elapsed_ms() >= 0.0
+                    && session.elapsed_ms() % beat < 120.0
+            })
+    });
+
+    // A phone held upright: the top bar takes two rows.
+    let compact = computed(move || window.get().0 < COMPACT_BELOW);
+
+    let piano = computed({
+        let parts = parts.clone();
+        move || {
+            let (settings, (width, _)) = (settings.get(), stage.get());
+            let notes: Vec<TimedKey> = parts
+                .played_by(music_ui_play::Hands::Both)
+                .timeline()
+                .notes
+                .iter()
+                .filter(|note| settings.hands.takes(note.hand))
+                .copied()
+                .collect();
+            Piano::new(settings.keyboard.range(&notes), f64::from(width.max(1.0)))
+        }
+    });
+
+    let page = computed({
+        let parts = parts.clone();
+        move || {
+            let (settings, (width, _)) = (settings.get(), stage.get());
+            if settings.mode != Mode::Partition || width <= 0.0 {
+                return Page::Waiting;
+            }
+            match font.get() {
+                FontState::Pending => return Page::Waiting,
+                FontState::Failed(reason) => {
+                    return Page::Message(format!("Bravura could not be registered: {reason}"));
+                }
+                FontState::NotNeeded | FontState::Ready => {}
+            }
+            let width = f64::from(width / settings.score_size.factor());
+            match parts.played_by(settings.hands).engrave(width) {
+                Ok(engraving) => Page::Ready(Rc::new(engraving)),
+                Err(reason) => Page::Message(format!("This score cannot be drawn: {reason}.")),
+            }
+        }
+    });
+
+    // Partition view: keep the system being played a third of the way down.
+    let scroller = element_ref();
+    let target = computed(move || {
+        let Page::Ready(engraving) = page.get() else {
+            return None;
+        };
+        let (step, _) = lit.get();
+        let mark = engraving.marks.get(step?)?;
+        let factor = settings.get().score_size.factor();
+        let (viewport, height) = (stage.get().1, engraving.painted.height as f32 * factor);
+        if viewport <= 0.0 || height <= viewport {
+            return None;
+        }
+        let (top, bottom) = (mark.top as f32 * factor, mark.bottom as f32 * factor);
+        let above = ((viewport - (bottom - top)) / 3.0).max(0.0);
+        Some((top - above).clamp(0.0, height - viewport))
+    });
+    effect(move || {
+        if let Some(y) = target.get() {
+            scroller.scroll_to(point(px(0.0), px(y)), true);
+        }
+    });
+
+    let open_settings = move || {
+        let resume = session.with_untracked(Session::is_playing);
+        session.update(Session::pause);
+        draft.set(settings.get_untracked());
+        dialog.set(Dialog::Setup {
+            in_game: true,
+            resume,
+        });
+    };
+    let close_settings = {
+        let apply = apply.clone();
+        move |keep: bool| {
+            let Dialog::Setup { resume, .. } = dialog.get_untracked() else {
+                return;
+            };
+            dialog.set(Dialog::None);
+            if keep {
+                apply(draft.get_untracked());
+            }
+            if resume {
+                session.update(Session::play);
+            }
+        }
+    };
+    let close_settings: Rc<dyn Fn(bool)> = Rc::new(close_settings);
+
+    let main_area = view()
+        .flex_1()
+        .flex_col()
+        .child(
+            view()
+                .flex_1()
+                .flex_col()
+                .on_layout(move |frame: &Bounds<Points>| {
+                    stage.set((frame.size.width.0, frame.size.height.0));
+                })
+                .child(dynamic(move || match settings.get().mode {
+                    Mode::Cascade => canvas(move || {
+                        let (size, piano) = (stage.get(), piano.get());
+                        session.with(|session| cascade(&piano, size, session))
+                    })
+                    .test_id(CASCADE_TEST_ID)
+                    .flex_1()
+                    .into_element(),
+                    Mode::Partition => partition(page, lit, settings, &scroller),
+                })),
+        )
+        .child(
+            view()
+                .h(px(5.0))
+                .bg(c(theme::SURFACE_HIGH))
+                .child(dynamic(move || {
+                    let width = stage.get().0 * progress.get() as f32 / 500.0;
+                    view()
+                        .test_id(PROGRESS_TEST_ID)
+                        .h(px(5.0))
+                        .w(px(width))
+                        .bg(c(theme::SECONDARY))
+                })),
+        )
+        .child(dynamic(move || {
+            if settings.get().mode != Mode::Cascade {
+                return view().into_element();
+            }
+            // The app's rule: a third of the height, between 96 and 150 points.
+            let height = (window.get().1 * 0.34).clamp(96.0, 150.0);
+            canvas(move || {
+                let ((width, _), piano) = (stage.get(), piano.get());
+                let names = settings.get().note_names;
+                session.with(|session| keyboard(&piano, (width, height), session, names))
+            })
+            .test_id(KEYBOARD_TEST_ID)
+            .h(px(height))
+            .into_element()
+        }));
+
+    view()
+        .test_id(PLAYER_TEST_ID)
+        .flex_1()
+        .flex_col()
+        .bg(c(theme::BACKGROUND))
+        .pt_safe_area()
+        .pb_safe_area()
+        .on_layout(move |frame: &Bounds<Points>| {
+            window.set((frame.size.width.0, frame.size.height.0));
+        })
+        .child(top_bar(
+            entry,
+            bpm,
+            settings,
+            keyboards,
+            session,
+            on_beat,
+            clock,
+            compact,
+            leave.clone(),
+            open_settings,
+        ))
+        .child(view().flex_1().flex_row().child(main_area).child(transport(
+            session,
+            settings,
+            playing,
+            apply.clone(),
+        )))
+        .child(dynamic(move || match countdown.get() {
+            None => view().into_element(),
+            Some(count) => view()
+                .absolute()
+                .inset(px(0.0))
+                .items_center()
+                .justify_center()
+                .child(
+                    text(count)
+                        .text_size(px(if count == "GO" { 96.0 } else { 120.0 }))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(c(if count == "GO" {
+                            theme::TERTIARY
+                        } else {
+                            theme::PRIMARY
+                        })),
+                )
+                .into_element(),
+        }))
+        .child(dynamic({
+            let leave = leave.clone();
+            move || {
+                if !finished.get() {
+                    return view().into_element();
+                }
+                summary(entry, session, settings, leave.clone())
+            }
+        }))
+        .child(dynamic(move || match dialog.get() {
+            Dialog::None => view().into_element(),
+            Dialog::Setup { in_game, .. } => {
+                let (keep, discard) = (close_settings.clone(), close_settings.clone());
+                setup_dialog(
+                    entry,
+                    facts.clone(),
+                    draft,
+                    keyboards,
+                    in_game,
+                    window.get().1,
+                    move || keep(true),
+                    move || discard(false),
+                )
+            }
+        }))
+        .into_element()
+}
+
+/// Demo: strike what the score asks for, when it asks for it.
+fn play_itself(session: &mut Session) {
+    if session.countdown().is_some() {
+        return;
+    }
+    let due = session
+        .next_onset_ms()
+        .is_some_and(|onset| session.is_blocked() || onset <= session.elapsed_ms() + 8.0);
+    if due {
+        for (pitch, _) in session.expected() {
+            session.note_on(pitch);
+            session.note_off(pitch);
+        }
+    }
+}
+
+/// A score this prototype does not play: say so, and offer the way back.
+fn unplayable(entry: &'static Entry, reason: &str, leave: Rc<dyn Fn()>) -> AnyElement {
+    view()
+        .test_id(PLAYER_TEST_ID)
+        .flex_1()
+        .flex_col()
+        .bg(c(theme::BACKGROUND))
+        .pt_safe_area()
+        .child(
+            view()
+                .flex_row()
+                .items_center()
+                .gap_x(px(12.0))
+                .px(px(16.0))
+                .py(px(12.0))
+                .bg(c(theme::SURFACE_LOWEST))
+                .child(
+                    view()
+                        .test_id(BACK_TEST_ID)
+                        .p(px(6.0))
+                        .cursor_pointer()
+                        .on_press(move |_: &()| leave())
+                        .child(icon(Icon::Back, 22.0, c(theme::ON_SURFACE))),
+                )
+                .child(
+                    text(entry.title)
+                        .text_size(px(18.0))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(c(theme::ON_SURFACE)),
+                ),
+        )
+        .child(
+            view()
+                .flex_1()
+                .items_center()
+                .justify_center()
+                .p(px(24.0))
+                .child(
+                text(format!(
+                    "This prototype plays piano scores only — {} cannot be played here ({reason}).",
+                    entry.title
+                ))
+                .text_size(px(15.0))
+                .text_color(c(theme::ON_SURFACE_VARIANT)),
+            ),
+        )
+        .into_element()
+}
+
+/// A round press target around a small picture.
+fn icon_button(picture: Icon, test_id: &'static str, colour: u32) -> View {
+    view()
+        .test_id(test_id)
+        .p(px(8.0))
+        .rounded_full()
+        .cursor_pointer()
+        .child(icon(picture, 22.0, c(colour)))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn top_bar(
+    entry: &'static Entry,
+    bpm: u16,
+    settings: Signal<Settings>,
+    keyboards: Signal<Keyboards>,
+    session: Signal<Session>,
+    on_beat: Memo<bool>,
+    clock: Clock,
+    compact: Memo<bool>,
+    leave: Rc<dyn Fn()>,
+    open_settings: impl Fn() + 'static,
+) -> impl IntoElement {
+    let speed = computed(move || session.with(Session::speed));
+    let modes = move || {
+        view()
+            .flex_row()
+            .rounded_full()
+            .overflow_hidden()
+            .border(px(1.0))
+            .border_color(c(theme::OUTLINE))
+            .child(mode_segment(settings, Mode::Cascade))
+            .child(mode_segment(settings, Mode::Partition))
+    };
+    let row = view()
+        .flex_row()
+        .items_center()
+        .gap_x(px(12.0))
+        .px(px(16.0))
+        .py(px(10.0))
+        .child(
+            icon_button(Icon::Back, BACK_TEST_ID, theme::ON_SURFACE)
+                .on_press(move |_: &()| leave()),
+        )
+        .child(
+            view()
+                .flex_1()
+                .min_w(px(0.0))
+                .overflow_hidden()
+                .flex_col()
+                .child(
+                    text("Cymbra Music")
+                        .text_size(px(18.0))
+                        .font_weight(FontWeight::EXTRA_BOLD)
+                        .number_of_lines(1)
+                        .text_color(c(theme::PRIMARY)),
+                )
+                .child(
+                    text(format!("Now Playing: {}", entry.title))
+                        .text_size(px(12.0))
+                        .number_of_lines(1)
+                        .text_color(c(theme::ON_SURFACE_VARIANT)),
+                ),
+        )
+        .child(dynamic(move || {
+            let (label, colour) = match (clock, keyboards.get()) {
+                (Clock::Frames { demo: true }, _) => ("Demo", theme::SECONDARY),
+                (_, Keyboards::Searching) => ("Connecting…", theme::SECONDARY),
+                (_, Keyboards::Listening(names)) if !names.is_empty() => {
+                    ("Connected", theme::TERTIARY)
+                }
+                _ => ("No MIDI device", theme::OUTLINE),
+            };
+            // Upright on a phone there is room for the light, not for the words.
+            let words =
+                (!compact.get()).then(|| text(label).text_size(px(13.0)).text_color(c(colour)));
+            chip()
+                .test_id(MIDI_TEST_ID)
+                .child(view().w(px(8.0)).h(px(8.0)).rounded_full().bg(c(colour)))
+                .child(dynamic(move || words.clone()))
+        }))
+        .child(
+            view()
+                .test_id(TEMPO_TEST_ID)
+                .cursor_pointer()
+                .on_press(move |_: &()| settings.update(|s| s.metronome = !s.metronome))
+                .child(dynamic(move || {
+                    let on = settings.get().metronome;
+                    chip()
+                        .border_color(c(if on {
+                            theme::PRIMARY
+                        } else {
+                            theme::OUTLINE_VARIANT
+                        }))
+                        .bg(if on_beat.get() {
+                            ca(theme::PRIMARY, 0.35)
+                        } else {
+                            c(theme::SURFACE_HIGH)
+                        })
+                        .child(
+                            text(format!("Tempo: {}", (f64::from(bpm) * speed.get()).round()))
+                                .text_size(px(13.0))
+                                .text_color(c(theme::ON_SURFACE)),
+                        )
+                })),
+        )
+        .child(
+            icon_button(Icon::Tune, SETTINGS_TEST_ID, theme::ON_SURFACE)
+                .on_press(move |_: &()| open_settings()),
+        )
+        .child(dynamic(move || (!compact.get()).then(modes)));
+    view()
+        .flex_col()
+        .bg(c(theme::SURFACE_LOWEST))
+        .border_b_1()
+        .border_color(c(theme::OUTLINE_VARIANT))
+        .child(row)
+        .child(dynamic(move || {
+            compact.get().then(|| {
+                view()
+                    .flex_row()
+                    .justify_center()
+                    .pb(px(10.0))
+                    .child(modes())
+            })
+        }))
+}
+
+/// A pill in the top bar.
+fn chip() -> View {
+    view()
+        .flex_row()
+        .items_center()
+        .gap_x(px(6.0))
+        .px(px(10.0))
+        .py(px(6.0))
+        .rounded_full()
+        .bg(c(theme::SURFACE_HIGH))
+        .border(px(1.0))
+        .border_color(c(theme::OUTLINE_VARIANT))
+}
+
+fn mode_segment(settings: Signal<Settings>, mode: Mode) -> impl IntoElement {
+    view()
+        .test_id(mode_test_id(mode))
+        .cursor_pointer()
+        .on_press(move |_: &()| settings.update(|s| s.mode = mode))
+        .child(dynamic(move || {
+            let on = settings.get().mode == mode;
+            view()
+                .px(px(14.0))
+                .py(px(7.0))
+                .bg(c(if on {
+                    theme::PRIMARY_CONTAINER
+                } else {
+                    theme::SURFACE_HIGH
+                }))
+                .child(text(mode.label()).text_size(px(13.0)).text_color(c(if on {
+                    theme::ON_SURFACE
+                } else {
+                    theme::ON_SURFACE_VARIANT
+                })))
+        }))
+}
+
+/// The rail on the right: play, back a bar, back to the top, the speed, wait mode.
+fn transport(
+    session: Signal<Session>,
+    settings: Signal<Settings>,
+    playing: Memo<bool>,
+    apply: Rc<dyn Fn(Settings)>,
+) -> impl IntoElement {
+    let change = move |edit: fn(&mut Settings)| {
+        let apply = apply.clone();
+        move |_: &()| {
+            let mut next = settings.get_untracked();
+            edit(&mut next);
+            apply(next);
+        }
+    };
+    view()
+        .justify_center()
+        .px(px(8.0))
+        .pr_safe_area_plus(px(8.0))
+        .child(
+            view()
+                .flex_col()
+                .items_center()
+                .gap_y(px(6.0))
+                .px(px(6.0))
+                .py(px(12.0))
+                .rounded_full()
+                .bg(ca(theme::SURFACE_HIGH, 0.9))
+                .border(px(1.0))
+                .border_color(c(theme::OUTLINE_VARIANT))
+                .child(
+                    view()
+                        .test_id(PLAY_TEST_ID)
+                        .w(px(52.0))
+                        .h(px(52.0))
+                        .rounded_full()
+                        .items_center()
+                        .justify_center()
+                        .bg(c(theme::PRIMARY_CONTAINER))
+                        .cursor_pointer()
+                        .on_press(move |_: &()| session.update(Session::toggle))
+                        .child(dynamic(move || {
+                            icon(
+                                if playing.get() {
+                                    Icon::Pause
+                                } else {
+                                    Icon::Play
+                                },
+                                26.0,
+                                c(theme::WHITE),
+                            )
+                        })),
+                )
+                .child(
+                    icon_button(Icon::Rewind, REWIND_TEST_ID, theme::ON_SURFACE)
+                        .on_press(move |_: &()| session.update(Session::rewind_bar)),
+                )
+                .child(
+                    icon_button(Icon::Restart, RESTART_TEST_ID, theme::ON_SURFACE)
+                        .on_press(move |_: &()| session.update(Session::restart)),
+                )
+                .child(
+                    icon_button(Icon::Plus, FASTER_TEST_ID, theme::ON_SURFACE).on_press(change(
+                        |s| {
+                            s.speed = (s.speed + music_ui_play::session::SPEED_STEP)
+                                .min(music_ui_play::session::FASTEST);
+                        },
+                    )),
+                )
+                .child(
+                    text(move || format!("{}% SPD", (settings.get().speed * 100.0).round()))
+                        .text_size(px(12.0))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(c(theme::ON_SURFACE)),
+                )
+                .child(
+                    icon_button(Icon::Minus, SLOWER_TEST_ID, theme::ON_SURFACE).on_press(change(
+                        |s| {
+                            s.speed = (s.speed - music_ui_play::session::SPEED_STEP)
+                                .max(music_ui_play::session::SLOWEST);
+                        },
+                    )),
+                )
+                .child(
+                    view()
+                        .test_id(WAIT_TEST_ID)
+                        .items_center()
+                        .p(px(6.0))
+                        .cursor_pointer()
+                        .on_press(change(|s| s.wait = !s.wait))
+                        .child(dynamic(move || {
+                            let colour = if settings.get().wait {
+                                theme::SECONDARY
+                            } else {
+                                theme::OUTLINE
+                            };
+                            view()
+                                .items_center()
+                                .child(icon(Icon::Hourglass, 22.0, c(colour)))
+                                .child(text("Wait").text_size(px(11.0)).text_color(c(colour)))
+                        })),
+                ),
+        )
+}
+
+/// The engraved page in a scroll view, and the cursor exactly over it.
+fn partition(
+    page: Memo<Page>,
+    lit: Memo<Lit>,
+    settings: Signal<Settings>,
+    scroller: &ElementRef,
+) -> AnyElement {
+    scroll()
+        .element_ref(scroller)
+        .flex_1()
+        .bg(move || c(settings.get().theme.page()))
+        .child(dynamic(move || {
+            let settings = settings.get();
+            match page.get() {
+                Page::Waiting => view().into_element(),
+                Page::Message(message) => view()
+                    .p(px(16.0))
+                    .child(text(message).text_color(c(theme::ON_SURFACE)))
+                    .into_element(),
+                Page::Ready(engraving) => {
+                    let factor = settings.score_size.factor();
+                    let (w, h) = (
+                        px(engraving.painted.width as f32 * factor),
+                        px(engraving.painted.height as f32 * factor),
+                    );
+                    let (inks, hands) = (settings.theme.inks(), settings.theme.hands());
+                    let sheet = canvas(replay_onto_in(
+                        Painter::new().scale(factor, factor),
+                        &engraving.painted,
+                        inks,
+                    ))
+                    .test_id(PAGE_TEST_ID)
+                    .w(w)
+                    .h(h);
+                    let cursor = canvas(move || {
+                        let (step, expected) = lit.get();
+                        cursor_art(&engraving, step, &expected, factor, inks, hands)
+                    })
+                    .test_id(CURSOR_TEST_ID)
+                    .absolute()
+                    .top(px(0.0))
+                    .left(px(0.0))
+                    .w(w)
+                    .h(h);
+                    view().w(w).h(h).child(sheet).child(cursor).into_element()
+                }
+            }
+        }))
+        .into_element()
+}
+
+/// The band over the step to play and its heads, each in its hand's colour.
+fn cursor_art(
+    engraving: &Engraving,
+    step: Option<usize>,
+    expected: &[(u8, Hand)],
+    factor: f32,
+    inks: Inks,
+    (right, left): (u32, u32),
+) -> Painter {
+    let mut p = Painter::new()
+        .scale(factor, factor)
+        .text_align(CanvasTextAlign::Left)
+        .text_baseline(CanvasTextBaseline::Alphabetic);
+    let Some((step, mark)) = step.and_then(|step| Some((step, engraving.marks.get(step)?))) else {
+        return p;
+    };
+    p = p.fill_color(inks.of(Tone::Accent, 0.16)).fill_rect(
+        (mark.x - mark.width / 2.0) as f32,
+        mark.top as f32,
+        mark.width as f32,
+        (mark.bottom - mark.top) as f32,
+    );
+    for (hand, colour) in [(Hand::Right, right), (Hand::Left, left)] {
+        let pitches: Vec<u8> = expected
+            .iter()
+            .filter(|(_, of)| *of == hand)
+            .map(|&(pitch, _)| pitch)
+            .collect();
+        let inks = Inks {
+            accent: colour,
+            ..inks
+        };
+        for op in engraving.highlight(step, &pitches) {
+            p = draw_in(p, &op, Tone::Accent, inks);
+        }
+    }
+    p
+}
+
+/// What a finished piece ends on: how it went, and what next.
+fn summary(
+    entry: &'static Entry,
+    session: Signal<Session>,
+    settings: Signal<Settings>,
+    leave: Rc<dyn Fn()>,
+) -> AnyElement {
+    let tally = session.with_untracked(Session::tally);
+    let accuracy = tally.accuracy();
+    // The app's tiers: one colour per fifth.
+    let tier = [
+        theme::ERROR,
+        theme::HAND_LEFT,
+        theme::SECONDARY,
+        theme::TERTIARY,
+        theme::PRIMARY,
+    ][(accuracy / 20).min(4) as usize];
+    let button = |label: &'static str, filled: bool| {
+        view()
+            .flex_1()
+            .h(px(44.0))
+            .items_center()
+            .justify_center()
+            .rounded_full()
+            .cursor_pointer()
+            .bg(c(if filled {
+                theme::PRIMARY_CONTAINER
+            } else {
+                theme::SURFACE_HIGH
+            }))
+            .child(
+                text(label)
+                    .text_size(px(14.0))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(c(theme::ON_SURFACE)),
+            )
+    };
+    view()
+        .absolute()
+        .inset(px(0.0))
+        .items_center()
+        .justify_center()
+        .p(px(16.0))
+        .bg(ca(0x000000, 0.55))
+        .child(
+            view()
+                .test_id(SUMMARY_TEST_ID)
+                .w_full()
+                .max_w(px(420.0))
+                .flex_col()
+                .items_center()
+                .gap_y(px(8.0))
+                .p(px(24.0))
+                .rounded(px(16.0))
+                .bg(c(theme::SURFACE_LOW))
+                .child(
+                    text(format!(
+                        "{} · {}",
+                        entry.title,
+                        settings.get_untracked().hands.label()
+                    ))
+                    .text_size(px(14.0))
+                    .text_color(c(theme::ON_SURFACE_VARIANT)),
+                )
+                .child(
+                    text(format!("{accuracy}%"))
+                        .text_size(px(64.0))
+                        .font_weight(FontWeight::EXTRA_BOLD)
+                        .text_color(c(tier)),
+                )
+                .child(
+                    text(format!(
+                        "{} right · {} wrong · {} missed",
+                        tally.hit, tally.wrong, tally.missed
+                    ))
+                    .text_size(px(14.0))
+                    .text_color(c(theme::ON_SURFACE)),
+                )
+                .child(
+                    view()
+                        .w_full()
+                        .flex_row()
+                        .gap_x(px(12.0))
+                        .pt(px(12.0))
+                        .child(button("Library", false).on_press(move |_: &()| leave()))
+                        .child(
+                            button("Retry", true)
+                                .test_id(RETRY_TEST_ID)
+                                .on_press(move |_: &()| session.update(Session::restart)),
+                        ),
+                ),
+        )
+        .into_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use music_ui_paint::samples;
+    use music_ui_play::Hands;
+    use nsh_core::canvas::CanvasOp;
+
+    use super::*;
+    use crate::settings::NotationTheme;
+
+    #[test]
+    fn keys_are_named_by_their_signature() {
+        assert_eq!(key_name(0), "C");
+        assert_eq!(key_name(4), "E");
+        assert_eq!(key_name(-3), "E♭");
+        assert_eq!(key_name(40), "C♯");
+    }
+
+    #[test]
+    fn the_demo_plays_a_piece_to_the_end_without_a_wrong_note() {
+        let score = Score::parse(samples::ODE_TO_JOY).expect("the sample parses");
+        let mut session = Session::new(&score.for_hands(Hands::Both));
+        session.set_speed(2.0);
+        session.play();
+        for _ in 0..40_000 {
+            if session.is_finished() {
+                break;
+            }
+            play_itself(&mut session);
+            session.tick(16.0);
+        }
+        assert!(session.is_finished());
+        let tally = session.tally();
+        assert_eq!((tally.wrong, tally.missed), (0, 0));
+        assert_eq!(tally.accuracy(), 100);
+    }
+
+    #[test]
+    fn the_cursor_colours_each_hand_s_heads() {
+        let score = Score::parse(samples::ODE_TO_JOY).expect("the sample parses");
+        let engraving = score.engrave(900.0).expect("engraves");
+        let session = Session::new(&score);
+        let theme = NotationTheme::Dark;
+        let ops = cursor_art(
+            &engraving,
+            session.current_step(),
+            &session.expected(),
+            1.0,
+            theme.inks(),
+            theme.hands(),
+        )
+        .finish()
+        .ops;
+        // The band, then the first chord's three heads: two for the left hand,
+        // one for the right.
+        let heads = ops
+            .iter()
+            .filter(|op| matches!(op, CanvasOp::FillText { .. }))
+            .count();
+        assert_eq!(heads, 3);
+        assert_eq!(
+            ops.iter()
+                .filter(|op| matches!(op, CanvasOp::FillRect { .. }))
+                .count(),
+            1
+        );
+        // Nothing once the piece is over.
+        let done = cursor_art(&engraving, None, &[], 1.0, theme.inks(), theme.hands())
+            .finish()
+            .ops;
+        assert!(
+            !done
+                .iter()
+                .any(|op| matches!(op, CanvasOp::FillRect { .. }))
+        );
+    }
+}

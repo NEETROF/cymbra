@@ -7,9 +7,12 @@ iOS, from one code base?** It was written on 2026-12-05, after the render spike'
 verdict set GPUI aside, and outside OpenSpec at the developer's request.
 
 Short answer: **yes. On macOS it was played at a real piano over USB, each hand and
-both, to the last bar; on a real iPad the same piano was recognised and the
-prototype works.** One code base, no platform-specific screen code. What is left is
-small ([below](#what-only-a-person-can-check)).
+both, to the last bar; on a real iPad and a real iPhone the same piano was
+recognised and the prototype works.** One code base, no platform-specific screen
+code. What is left is small ([below](#what-only-a-person-can-check)).
+
+The step after this one — the app's library and its player, with the settings —
+is in [APP.md](APP.md).
 
 ![The play screen in the iPad simulator, mid-demo](docs/nsh-play-ipad-demo.png)
 
@@ -114,6 +117,7 @@ USB-C cable (or a Lightning camera adapter); the status line names it.
 | Demo, cursor and auto-scroll on iOS | Demo pressed in the simulator; screenshot at step 20 ([above](docs/nsh-play-ipad-demo.png)) | works |
 | A signed device build | `ios/bundle.sh device` (release), installed on an iPhone 15 Pro Max with `devicectl` | installed; not launched (the phone was locked) |
 | **A real piano on a real iPad** | the same build installed and launched with `devicectl` on an iPad Air 13-inch (M2), the developer's piano plugged into it, 2026-12-05 | works: piano recognised |
+| **A real piano on a real iPhone** | the build installed earlier on the iPhone 15 Pro Max, opened by the developer with the piano plugged in, 2026-12-05 | works |
 
 Numbers, on the same machine as the evaluation (M2 Max, Xcode 27.2, rustc 1.99):
 
@@ -153,9 +157,7 @@ Numbers, on the same machine as the evaluation (M2 Max, Xcode 27.2, rustc 1.99):
 1. **A real piano on macOS** — done (see the table): each hand, both hands, and
    unplugging and plugging the piano back.
 2. **An iPad**, which is where a score belongs — done (see the table).
-3. **The iPhone.** The prototype is installed as "Score Spike" but was never opened.
-   Open it (a first launch of a development build may ask to trust the developer,
-   and needs the network to verify the certificate), plug the piano in, play.
+3. **The iPhone** — done (see the table).
 4. **How it feels**: the delay between a key and the cursor moving, at the piano.
    Nothing here measured latency.
 

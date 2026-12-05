@@ -1,0 +1,343 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+//! The app on nsh's headless driver: from the library to a score's settings, to
+//! the player, to the end of the piece and back.
+//!
+//! Keys and time both come through the inbox — the keys as a MIDI keyboard would
+//! send them, the time as `Message::Tick`, since a headless screen has no frames.
+//! What the canvases draw (the falling notes, the keys, the cursor) is checked on
+//! recorded canvas operations in `src/stage.rs` and `src/player.rs`.
+
+use std::sync::OnceLock;
+use std::time::Duration;
+
+use music_ui_nsh::app::cymbra_window;
+use music_ui_nsh::catalog::Instrument;
+use music_ui_nsh::inbox::{Inbox, Message};
+use music_ui_nsh::library::{LIBRARY_TEST_ID, card_test_id, instrument_test_id};
+use music_ui_nsh::play::Keys;
+use music_ui_nsh::player::{
+    BACK_TEST_ID, CASCADE_TEST_ID, CURSOR_TEST_ID, FASTER_TEST_ID, KEYBOARD_TEST_ID, PAGE_TEST_ID,
+    PLAY_TEST_ID, PLAYER_TEST_ID, PROGRESS_TEST_ID, RETRY_TEST_ID, SETTINGS_TEST_ID,
+    SUMMARY_TEST_ID, WAIT_TEST_ID, mode_test_id,
+};
+use music_ui_nsh::settings::{Mode, NotationTheme, ScoreSize};
+use music_ui_nsh::setup::{
+    CLOSE_TEST_ID, CONFIRM_TEST_ID, SETUP_TEST_ID, hands_test_id, score_size_test_id,
+    speed_test_id, theme_test_id,
+};
+use music_ui_paint::samples;
+use music_ui_play::{Hands, KeyEvent, Score};
+use nsh_core::element::Root;
+use nsh_core::prelude::*;
+use nsh_engine::EngineConfig;
+use nsh_testing::Headless;
+
+/// One root component and one inbox per test: tests run side by side in one
+/// process, and a root is mounted by type, with no arguments.
+macro_rules! app {
+    ($root:ident, $inbox:ident) => {
+        static $inbox: OnceLock<Inbox> = OnceLock::new();
+
+        #[component]
+        fn $root() -> impl IntoElement {
+            cymbra_window(Keys::From($inbox.get_or_init(Inbox::new).clone()))
+        }
+    };
+}
+
+app!(PlayedThrough, PLAYED_THROUGH);
+app!(Tuned, TUNED);
+app!(FreeRun, FREE_RUN);
+app!(Leaving, LEAVING);
+app!(Upright, UPRIGHT);
+
+const GONE: Duration = Duration::from_secs(5);
+/// Longer than any gap between two notes of the sample: wait mode stops the clock
+/// at the next note whatever is left of the tick.
+const LONG: u32 = 5_000;
+
+/// The app in a window the size of a tablet held sideways.
+fn start<C: Component>() -> Headless
+where
+    C::Props: Default,
+{
+    let mut app =
+        Headless::start(EngineConfig::new(Root::of::<C>())).expect("the headless engine starts");
+    app.set_viewport(size(px(1180.0), px(820.0)))
+        .expect("the window is resized");
+    app
+}
+
+fn id(test_id: &str) -> String {
+    format!("id:{test_id}")
+}
+
+fn send(inbox: &OnceLock<Inbox>, messages: impl IntoIterator<Item = Message>) {
+    inbox.get().expect("the app is mounted").extend(messages);
+}
+
+/// Ode to Joy as `hands` play it in wait mode: time up to each step, then its keys.
+fn ode_to_joy(hands: Hands) -> Vec<Message> {
+    let score = Score::parse(samples::ODE_TO_JOY).expect("the sample parses");
+    let mut messages = Vec::new();
+    for step in score.for_hands(hands).steps() {
+        messages.push(Message::Tick(LONG));
+        for &pitch in &step.pitches {
+            messages.push(Message::Key(KeyEvent::Down {
+                pitch,
+                velocity: 80,
+            }));
+        }
+        for &pitch in &step.pitches {
+            messages.push(Message::Key(KeyEvent::Up { pitch }));
+        }
+    }
+    // The last note rings out, and the piece ends.
+    messages.extend([Message::Tick(LONG), Message::Tick(LONG)]);
+    messages
+}
+
+fn bounds(app: &Headless, test_id: &str) -> Bounds<Points> {
+    app.screen()
+        .layout(&id(test_id))
+        .expect("one such view")
+        .expect("it is on screen")
+        .bounds
+}
+
+/// How far the progress line is filled. Empty, it is not on screen at all.
+fn progress(app: &Headless) -> f32 {
+    app.screen()
+        .layout(&id(PROGRESS_TEST_ID))
+        .expect("one such view")
+        .map_or(0.0, |layout| layout.bounds.size.width.0)
+}
+
+/// From the library to the player of Ode to Joy, its settings dialog open.
+fn open_ode_to_joy(app: &mut Headless) {
+    app.wait_for(&id(LIBRARY_TEST_ID))
+        .expect("the app opens on the library");
+    app.press(&id(&card_test_id("ode-to-joy")))
+        .expect("the card is pressed");
+    app.wait_for(&id(SETUP_TEST_ID))
+        .expect("the settings open by themselves");
+}
+
+#[test]
+fn a_score_is_opened_set_up_and_played_to_its_summary() {
+    let mut app = start::<PlayedThrough>();
+    open_ode_to_joy(&mut app);
+    app.wait_for("text:Ode to Joy (theme)")
+        .expect("the dialog names the score");
+    app.wait_for("text:Key · C").expect("its key");
+    app.wait_for("text:Time · 4/4").expect("its time signature");
+    app.wait_for("text:Play")
+        .expect("a first opening says Play");
+
+    app.press(&id(CONFIRM_TEST_ID)).expect("Play is pressed");
+    app.wait_for_gone(&id(SETUP_TEST_ID), GONE)
+        .expect("the dialog closes");
+    app.wait_for(&id(CASCADE_TEST_ID))
+        .expect("the notes fall by default");
+    app.wait_for("text:Now Playing: Ode to Joy (theme)")
+        .expect("the top bar names the score");
+    app.wait_for("text:100% SPD")
+        .expect("the score's own tempo");
+
+    // The keyboard is as wide as the cascade above it, and right under the
+    // progress line.
+    let (cascade, keyboard) = (
+        bounds(&app, CASCADE_TEST_ID),
+        bounds(&app, KEYBOARD_TEST_ID),
+    );
+    assert_eq!(cascade.size.width, keyboard.size.width);
+    assert!(keyboard.origin.y > cascade.origin.y + cascade.size.height);
+    assert_eq!(progress(&app), 0.0);
+
+    // Confirming the settings does not start the piece: Play does. The right
+    // hand alone is asked for, the default.
+    app.press(&id(PLAY_TEST_ID)).expect("play is pressed");
+    send(&PLAYED_THROUGH, ode_to_joy(Hands::Right));
+    app.wait_for(&id(SUMMARY_TEST_ID))
+        .expect("the piece ends on its summary");
+    app.wait_for("text:100%").expect("every note was right");
+    app.wait_for("text:/^\\d+ right · 0 wrong · 0 missed$/")
+        .expect("the counts");
+    assert_eq!(
+        progress(&app),
+        cascade.size.width.0,
+        "the progress line is full"
+    );
+
+    app.press(&id(RETRY_TEST_ID)).expect("Retry is pressed");
+    app.wait_for_gone(&id(SUMMARY_TEST_ID), GONE)
+        .expect("the piece is ready again");
+    assert_eq!(progress(&app), 0.0);
+}
+
+#[test]
+fn the_settings_change_the_hands_the_tempo_and_the_page() {
+    let mut app = start::<Tuned>();
+    open_ode_to_joy(&mut app);
+    app.press(&id(hands_test_id(Hands::Both)))
+        .expect("both hands");
+    app.press(&id(&speed_test_id(4))).expect("1.25×");
+    app.wait_for("text:1.25×")
+        .expect("the dialog says the speed");
+    app.wait_for("text:113 BPM")
+        .expect("and the tempo it makes");
+    app.press(&id(&theme_test_id(NotationTheme::Paper)))
+        .expect("paper");
+    app.press(&id(&score_size_test_id(ScoreSize::Large)))
+        .expect("large");
+    app.press(&id(CONFIRM_TEST_ID)).expect("Play is pressed");
+    app.wait_for("text:125% SPD")
+        .expect("the speed is the dialog's");
+    app.wait_for("text:Tempo: 113")
+        .expect("and so is the tempo");
+
+    app.press(&id(FASTER_TEST_ID)).expect("faster");
+    app.wait_for("text:150% SPD")
+        .expect("the rail changes it too");
+
+    // Both hands are asked for: the right hand's keys alone do not end the piece.
+    app.press(&id(PLAY_TEST_ID)).expect("play is pressed");
+    send(&TUNED, ode_to_joy(Hands::Right));
+    app.settle();
+    assert_eq!(app.screen().count(&id(SUMMARY_TEST_ID)), Ok(0));
+
+    // The same dialog again, mid-game: closing it keeps what was set.
+    app.press(&id(SETTINGS_TEST_ID)).expect("the settings open");
+    app.wait_for("text:Apply").expect("in a game it says Apply");
+    app.press(&id(&speed_test_id(0))).expect("a draft");
+    app.press(&id(CLOSE_TEST_ID)).expect("closed");
+    app.wait_for_gone(&id(SETUP_TEST_ID), GONE)
+        .expect("the dialog closes");
+    app.wait_for("text:150% SPD")
+        .expect("the draft was dropped");
+
+    // The engraved page instead of the falling notes: no keyboard under it, and
+    // the cursor's canvas exactly over the page's.
+    app.press(&id(mode_test_id(Mode::Partition)))
+        .expect("the page");
+    app.wait_for(&id(CURSOR_TEST_ID))
+        .expect("the page is drawn");
+    assert_eq!(app.screen().count(&id(KEYBOARD_TEST_ID)), Ok(0));
+    assert_eq!(app.screen().count(&id(CASCADE_TEST_ID)), Ok(0));
+    assert_eq!(bounds(&app, PAGE_TEST_ID), bounds(&app, CURSOR_TEST_ID));
+
+    app.press(&id(mode_test_id(Mode::Cascade)))
+        .expect("the cascade");
+    app.wait_for(&id(KEYBOARD_TEST_ID))
+        .expect("the keyboard is back");
+}
+
+#[test]
+fn without_wait_mode_the_piece_counts_in_and_runs_on_its_own() {
+    let mut app = start::<FreeRun>();
+    open_ode_to_joy(&mut app);
+    app.press(&id(CONFIRM_TEST_ID)).expect("Play is pressed");
+    app.wait_for_gone(&id(SETUP_TEST_ID), GONE)
+        .expect("the dialog closes");
+    app.press(&id(WAIT_TEST_ID)).expect("wait mode off");
+    app.press(&id(PLAY_TEST_ID)).expect("play is pressed");
+
+    send(&FREE_RUN, [Message::Tick(100)]);
+    app.wait_for("text:3").expect("the count-in starts on 3");
+    send(&FREE_RUN, [Message::Tick(1_000)]);
+    app.wait_for("text:2").expect("then 2");
+
+    // Nobody plays: the piece runs to its end, every note missed.
+    send(&FREE_RUN, (0..40).map(|_| Message::Tick(LONG)));
+    app.wait_for(&id(SUMMARY_TEST_ID))
+        .expect("the piece ends on its own");
+    app.wait_for("text:0%").expect("nothing was played");
+    app.wait_for("text:/^0 right · 0 wrong · \\d+ missed$/")
+        .expect("the counts");
+}
+
+#[test]
+fn the_player_goes_back_to_the_library_and_drums_are_not_played() {
+    let mut app = start::<Leaving>();
+    open_ode_to_joy(&mut app);
+    // Closing the first dialog leaves the player on its defaults.
+    app.press(&id(CLOSE_TEST_ID)).expect("closed");
+    app.wait_for_gone(&id(SETUP_TEST_ID), GONE)
+        .expect("the dialog closes");
+    app.wait_for(&id(PLAYER_TEST_ID)).expect("the player stays");
+
+    app.press(&id(BACK_TEST_ID)).expect("back");
+    app.wait_for(&id(LIBRARY_TEST_ID))
+        .expect("the library is back");
+    assert_eq!(app.screen().count(&id(PLAYER_TEST_ID)), Ok(0));
+
+    // A key played at the library goes nowhere, and breaks nothing.
+    send(
+        &LEAVING,
+        [Message::Key(KeyEvent::Down {
+            pitch: 60,
+            velocity: 80,
+        })],
+    );
+
+    app.press(&id(instrument_test_id(Instrument::Percussion)))
+        .expect("the drum scores");
+    app.press(&id(&card_test_id("rock-basique")))
+        .expect("a drum score is pressed");
+    app.wait_for("text:/plays piano scores only/")
+        .expect("it says it cannot play it");
+    app.press(&id(BACK_TEST_ID)).expect("back");
+    app.wait_for(&id(LIBRARY_TEST_ID))
+        .expect("the library is back");
+}
+
+#[test]
+fn on_a_phone_held_upright_the_whole_top_bar_stays_on_screen() {
+    let mut app = start::<Upright>();
+    let width = 390.0;
+    app.set_viewport(size(px(width), px(844.0)))
+        .expect("the window is resized");
+    open_ode_to_joy(&mut app);
+    let dialog = bounds(&app, SETUP_TEST_ID);
+    assert!(dialog.origin.x.0 >= 0.0 && dialog.origin.x.0 + dialog.size.width.0 <= width);
+    assert!(dialog.size.height.0 <= 844.0 * 0.92 + 0.5);
+
+    app.press(&id(CONFIRM_TEST_ID)).expect("Play is pressed");
+    app.wait_for_gone(&id(SETUP_TEST_ID), GONE)
+        .expect("the dialog closes");
+    for test_id in [
+        BACK_TEST_ID,
+        SETTINGS_TEST_ID,
+        mode_test_id(Mode::Cascade),
+        mode_test_id(Mode::Partition),
+        PLAY_TEST_ID,
+        WAIT_TEST_ID,
+        KEYBOARD_TEST_ID,
+    ] {
+        let frame = bounds(&app, test_id);
+        assert!(
+            frame.origin.x.0 >= 0.0 && frame.origin.x.0 + frame.size.width.0 <= width + 0.5,
+            "{test_id} is cut off: {frame:?}"
+        );
+    }
+    // The views are on a row of their own, under the settings button.
+    let (settings, modes) = (
+        bounds(&app, SETTINGS_TEST_ID),
+        bounds(&app, mode_test_id(Mode::Cascade)),
+    );
+    assert!(modes.origin.y >= settings.origin.y + settings.size.height);
+    let _ = &UPRIGHT;
+}

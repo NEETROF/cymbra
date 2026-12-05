@@ -12,7 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! `cargo run [-- ode|minuet|arabesque|glyph-proof [text|outline]]` — show a score.
+//! `cargo run [-- app [midi|demo]]` — the app: the library, then the player.
+//! `cargo run -- ode|minuet|arabesque|glyph-proof [text|outline]` — show a score.
 //! `cargo run -- play [ode|minuet|arabesque] [midi|demo] [right|left|both]` — play
 //! it: the score waits for a MIDI keyboard (`midi`, the default) or plays itself
 //! (`demo`), for the right hand (the default), the left one, or both.
@@ -40,8 +41,10 @@ fn main() -> std::process::ExitCode {
     let png = std::env::var("SCORE_PNG")
         .ok()
         .map(|path| &*Box::leak(path.into_boxed_str()));
-    if std::env::args().nth(1).as_deref() == Some("play") {
-        return play(png);
+    match std::env::args().nth(1).as_deref() {
+        Some("play") => return play(png),
+        None | Some("app") => return app(),
+        Some(_) => {}
     }
     let mode = match std::env::args().nth(2).as_deref() {
         None | Some("text") => GlyphMode::Text,
@@ -52,12 +55,14 @@ fn main() -> std::process::ExitCode {
         }
     };
     let (content, title) = match std::env::args().nth(1).as_deref() {
-        None | Some("ode") => (Content::Score(samples::ODE_TO_JOY), "Ode to Joy"),
+        Some("ode") => (Content::Score(samples::ODE_TO_JOY), "Ode to Joy"),
         Some("minuet") => (Content::Score(samples::MINUET_IN_G), "Minuet in G"),
         Some("arabesque") => (Content::Score(samples::ARABESQUE), "Arabesque"),
         Some("glyph-proof") => (Content::GlyphProof, "Glyph proof"),
-        Some(other) => {
-            eprintln!("unknown content {other:?}: expected ode, minuet, arabesque or glyph-proof");
+        other => {
+            eprintln!(
+                "unknown command {other:?}: expected app, play, ode, minuet, arabesque or glyph-proof"
+            );
             std::process::exit(2);
         }
     };
@@ -69,6 +74,23 @@ fn main() -> std::process::ExitCode {
     });
 
     run(title)
+}
+
+/// `app [midi|demo]`: the library, then the player.
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+fn app() -> std::process::ExitCode {
+    use music_ui_nsh::launch_app;
+    use music_ui_nsh::play::Keys;
+
+    launch_app(match std::env::args().nth(2).as_deref() {
+        None | Some("midi") => Keys::Midi,
+        Some("demo") => Keys::Demo,
+        Some(other) => {
+            eprintln!("unknown key source {other:?}: expected midi or demo");
+            std::process::exit(2);
+        }
+    });
+    run("Cymbra Music")
 }
 
 /// `play [score] [midi|demo] [right|left|both]`.
@@ -128,15 +150,15 @@ fn run(title: &str) -> std::process::ExitCode {
             title: format!("{title} — nsh"),
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             app_id: "com.example.cymbrascorespike".to_owned(),
-            size: (960, 720),
+            size: (1180, 820),
             ..Default::default()
         },
     )
 }
 
-/// On iOS there is no command line: the app opens on the play screen
-/// (`music_ui_nsh::App`'s default there), listening to whatever MIDI keyboard is
-/// plugged into the device. `ios/bundle.sh` wraps this binary in an `.app`.
+/// On iOS there is no command line: the app opens on its library
+/// (`music_ui_nsh::App`'s default), listening to whatever MIDI keyboard is plugged
+/// into the device. `ios/bundle.sh` wraps this binary in an `.app`.
 #[cfg(target_os = "ios")]
 fn main() {
     nsh_platform_ios::run_app(

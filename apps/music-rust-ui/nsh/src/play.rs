@@ -107,7 +107,7 @@ pub const HANDS_TEST_ID: &str = "play-hands";
 
 /// What is known about the keyboards.
 #[derive(Clone, PartialEq, Debug)]
-enum Keyboards {
+pub(crate) enum Keyboards {
     /// Asked, not answered yet.
     Searching,
     Listening(Vec<String>),
@@ -156,14 +156,14 @@ enum Page {
 }
 
 /// The score as each choice of hands plays it: the same page, different steps.
-struct Parts {
+pub(crate) struct Parts {
     both: Score,
     right: Score,
     left: Score,
 }
 
 impl Parts {
-    fn of(both: Score) -> Self {
+    pub(crate) fn of(both: Score) -> Self {
         Self {
             right: both.for_hands(Hands::Right),
             left: both.for_hands(Hands::Left),
@@ -171,7 +171,7 @@ impl Parts {
         }
     }
 
-    fn played_by(&self, hands: Hands) -> &Score {
+    pub(crate) fn played_by(&self, hands: Hands) -> &Score {
         match hands {
             Hands::Both => &self.both,
             Hands::Right => &self.right,
@@ -262,6 +262,8 @@ pub fn play_view(play: Play) -> AnyElement {
                     Message::Key(KeyEvent::Up { .. }) => {}
                     Message::Keyboards(names) => keyboards.set(Keyboards::Listening(names)),
                     Message::Unavailable(reason) => keyboards.set(Keyboards::Unavailable(reason)),
+                    // This screen has no clock: the score waits.
+                    Message::Tick(_) => {}
                 }
             }
         }

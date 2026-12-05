@@ -30,13 +30,17 @@
 //! As in `paint`, a shell gets numbers and operations, never musical decisions: the
 //! cursor's place and the heads to light up are computed here.
 
+pub mod keys;
 pub mod midi;
+pub mod session;
 mod wait;
 
 use cymbra_musicxml_core::{ScoreDocument, decode_and_parse, layout_systems, schedule};
 use music_ui_paint::{PaintError, PaintOp, Painted, STAFF_SPACE, build};
 
+pub use keys::{KeySpan, KeyboardSize, Piano, is_black};
 pub use midi::{KeyEvent, note_name};
+pub use session::{Hand, Session, Struck, Tally, TimedKey, Timeline};
 pub use wait::{Outcome, WaitMode};
 
 /// One thing to play: every note that starts at the same instant.
@@ -81,6 +85,15 @@ impl Hands {
         }
     }
 
+    /// Whether `hand`'s notes are this choice's.
+    pub fn takes(self, hand: Hand) -> bool {
+        match self {
+            Self::Both => true,
+            Self::Right => hand == Hand::Right,
+            Self::Left => hand == Hand::Left,
+        }
+    }
+
     /// The next choice, for a button that cycles through them.
     pub fn next(self) -> Self {
         match self {
@@ -105,6 +118,7 @@ pub struct Score {
     document: ScoreDocument,
     hands: Hands,
     steps: Vec<Step>,
+    timeline: Timeline,
     bpm: u16,
 }
 
@@ -133,13 +147,52 @@ impl Score {
     fn of(document: ScoreDocument, hands: Hands) -> Self {
         let schedule = schedule(&document);
         let mut steps: Vec<Step> = Vec::new();
+        let mut timeline = Timeline {
+            notes: Vec::new(),
+            measure_start_ms: schedule
+                .measure_start_ms
+                .iter()
+                .map(|&ms| f64::from(ms))
+                .collect(),
+            end_ms: f64::from(schedule.song_end_ms),
+        };
         for timed in &schedule.notes {
-            if !hands.plays(timed.staff) {
-                continue;
-            }
             let Ok(pitch) = u8::try_from(timed.midi) else {
                 continue;
             };
+            let hand = if timed.staff <= 1 {
+                Hand::Right
+            } else {
+                Hand::Left
+            };
+            let (onset, duration) = (f64::from(timed.onset_ms), f64::from(timed.duration_ms));
+            let tied = document
+                .measures
+                .get(timed.measure_index as usize)
+                .and_then(|measure| measure.notes.get(timed.note_index as usize))
+                .is_some_and(|note| note.tie_stop);
+            // In time, a tie's continuation lengthens the note it continues.
+            let continued = tied
+                .then(|| {
+                    timeline.notes.iter_mut().rev().find(|note| {
+                        note.pitch == pitch
+                            && note.hand == hand
+                            && (note.onset_ms + note.duration_ms - onset).abs() <= 2.0
+                    })
+                })
+                .flatten();
+            match continued {
+                Some(note) => note.duration_ms = onset + duration - note.onset_ms,
+                None => timeline.notes.push(TimedKey {
+                    pitch,
+                    onset_ms: onset,
+                    duration_ms: duration,
+                    hand,
+                }),
+            }
+            if !hands.plays(timed.staff) {
+                continue;
+            }
             // The continuation of a tie is the same key still held down: asking for
             // it again would demand a re-attack the score does not write.
             let continues_a_tie = document
@@ -176,8 +229,31 @@ impl Score {
             document,
             hands,
             steps,
+            timeline,
             bpm: schedule.bpm,
         }
+    }
+
+    /// The whole score in time, both hands, whatever hands this one waits for.
+    pub fn timeline(&self) -> &Timeline {
+        &self.timeline
+    }
+
+    /// Whether the score has a lower staff: a left hand to choose.
+    pub fn has_two_hands(&self) -> bool {
+        self.timeline
+            .notes
+            .iter()
+            .any(|note| note.hand == Hand::Left)
+    }
+
+    /// The key signature, in fifths (negative: flats), and the time signature.
+    pub fn signature(&self) -> (i32, (u32, u32)) {
+        let attributes = &self.document.attributes;
+        (
+            attributes.key_fifths,
+            (attributes.time.beats, attributes.time.beat_type),
+        )
     }
 
     pub fn steps(&self) -> &[Step] {

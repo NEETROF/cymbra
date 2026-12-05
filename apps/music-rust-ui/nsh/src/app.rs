@@ -1,0 +1,104 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+//! The app: the library, and the player it opens — the two screens the Flutter app
+//! is to someone who has no account.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use music_ui_play::KeyEvent;
+use nsh_core::element::desktop::window as app_window;
+use nsh_core::prelude::*;
+
+use crate::catalog::{self, Instrument};
+use crate::inbox::{Inbox, Message};
+use crate::library::library_view;
+use crate::midi;
+use crate::play::{Keyboards, Keys};
+use crate::player::{Clock, KeySink, player_view};
+use crate::settings::Settings;
+
+/// The window, as an app declares it.
+pub fn cymbra_window(keys: Keys) -> impl IntoElement {
+    app_window()
+        .id("main")
+        .content(move || cymbra_view(keys.clone()))
+}
+
+/// The app's one view: the library until a score is opened, then that score's
+/// player until it is left.
+///
+/// The keyboards are listened to here, once, for as long as the app runs — a
+/// player comes and goes, the MIDI client does not — and each key goes to the
+/// player on screen, if there is one.
+pub fn cymbra_view(keys: Keys) -> AnyElement {
+    let open = signal(None::<&'static str>);
+    let instrument = signal(Instrument::default());
+    let settings = signal(Settings::default());
+    let keyboards = signal(Keyboards::Searching);
+    let sink: KeySink = Rc::new(Cell::new(None));
+
+    let (inbox, clock) = match keys {
+        Keys::From(inbox) => (inbox, Clock::Manual),
+        Keys::Midi | Keys::Demo => {
+            let inbox = Inbox::new();
+            midi::listen(inbox.clone());
+            let demo = matches!(keys, Keys::Demo);
+            (inbox, Clock::Frames { demo })
+        }
+    };
+    let _keys = spawn({
+        let sink = sink.clone();
+        async move {
+            loop {
+                for message in inbox.next().await {
+                    match (message, sink.get()) {
+                        (Message::Keyboards(names), _) => {
+                            keyboards.set(Keyboards::Listening(names));
+                        }
+                        (Message::Unavailable(reason), _) => {
+                            keyboards.set(Keyboards::Unavailable(reason));
+                        }
+                        // A key played at the library goes nowhere.
+                        (_, None) => {}
+                        (Message::Key(KeyEvent::Down { pitch, .. }), Some(session)) => {
+                            session.update(|session| {
+                                session.note_on(pitch);
+                            });
+                        }
+                        (Message::Key(KeyEvent::Up { pitch }), Some(session)) => {
+                            session.update(|session| session.note_off(pitch));
+                        }
+                        (Message::Tick(ms), Some(session)) => {
+                            session.update(|session| session.tick(f64::from(ms)));
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    view()
+        .flex_1()
+        .child(dynamic(move || match open.get().and_then(catalog::entry) {
+            None => library_view(instrument, move |entry| open.set(Some(entry.id))),
+            Some(entry) => {
+                player_view(entry, settings, keyboards, sink.clone(), clock, move || {
+                    open.set(None);
+                })
+            }
+        }))
+        .into_element()
+}
