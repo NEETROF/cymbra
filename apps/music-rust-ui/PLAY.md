@@ -6,8 +6,8 @@ that matters — playing a test score at a piano plugged in over USB — on macO
 iOS, from one code base?** It was written on 2026-12-05, after the render spike's
 verdict set GPUI aside, and outside OpenSpec at the developer's request.
 
-Short answer: **yes on macOS — played at a real piano over USB, right hand, to the
-last bar — and in the iOS simulator; installed but not yet played on a real iPhone.**
+Short answer: **yes on macOS — played at a real piano over USB, each hand and both,
+to the last bar — and in the iOS simulator; installed but not yet played on a real iPhone.**
 What is left needs a piano and a pair of hands
 ([below](#what-only-a-person-can-check)).
 
@@ -109,7 +109,7 @@ USB-C cable (or a Lightning camera adapter); the status line names it.
 | One hand is asked for, the other hand's keys are wrong notes, and the button changes hands and starts again | same; and the button tapped in the iPad simulator | pass |
 | Cursor band and blue heads are drawn where the notes are | nsh's own offscreen render of the two canvases at steps 0 and 9 | correct |
 | **Real CoreMIDI on macOS, hot-plug included** | the virtual keyboard started 4 s *after* the app: it was noticed, connected, and its steps (the right hand's) moved the game past step 12 | works |
-| **A real piano on macOS** | the developer's piano over USB, 2026-12-05: recognised, and Ode to Joy's right hand played through — the score followed and scrolled to the end | works |
+| **A real piano on macOS** | the developer's piano over USB, 2026-12-05: recognised; Ode to Joy played with the right hand, the left hand and both — the score followed and scrolled to the end; the piano unplugged and plugged back while the app ran was picked up again | works |
 | The same crate on iOS | built for the simulator, launched on an iPad Air (iOS 17.2): score in Bravura, status line, CoreMIDI answering "no keyboard" ([picture](docs/nsh-play-ipad-waiting.png)) | works |
 | Demo, cursor and auto-scroll on iOS | Demo pressed in the simulator; screenshot at step 20 ([above](docs/nsh-play-ipad-demo.png)) | works |
 | A signed device build | `ios/bundle.sh device` (release), installed on an iPhone 15 Pro Max with `devicectl` | installed; not launched (the phone was locked) |
@@ -149,9 +149,8 @@ Numbers, on the same machine as the evaluation (M2 Max, Xcode 27.2, rustc 1.99):
 
 ## What only a person can check
 
-1. **A real piano on macOS** — done for the right hand (see the table). Not yet
-   tried there: the left hand and both hands (the *Right hand* button), and
-   unplugging the piano and plugging it back while the app runs.
+1. **A real piano on macOS** — done (see the table): each hand, both hands, and
+   unplugging and plugging the piano back.
 2. **The iPhone.** The prototype is installed as "Score Spike". Open it (a first
    launch of a development build may ask to trust the developer, and needs the
    network to verify the certificate), plug the piano in, play.
