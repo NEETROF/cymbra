@@ -100,8 +100,12 @@ steps the tests only played over doubles:
   sign-in library;
 - the catalogue is read in that person's name, over gRPC.
 
+*Sign out* was pressed on the same phone, once it had been moved above the
+catalogue (under twenty rows, nobody found it): the session ends and signing in
+is offered again.
+
 Not tried by a person: signing in on Android (the page opens there, nobody went
-further), and *Sign out*.
+further).
 
 ```bash
 # from apps/music-rust-ui/nsh — the simulator; a phone needs ios/bundle.sh device
