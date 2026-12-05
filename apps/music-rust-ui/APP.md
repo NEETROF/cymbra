@@ -173,6 +173,7 @@ Rust), not the Flutter app's.
 | `nsh/src/sound.rs` | the piano and the click: the synthesizer, the mixer, the audio output |
 | `nsh/src/app.rs` | the root: library ↔ player, and the one MIDI listener both share |
 | `nsh/android/` | the library Android loads, its manifest, and the script that makes the `.apk` |
+| `nsh/tests/app.rs`, `nsh/app.test.ts` | the whole app without a window, keys played; the same app driven on a real platform |
 
 About 8 500 lines with their tests and comments. The controls (segmented buttons,
 switch, slider, dialog) are plain views with a press handler: nsh's own headless
@@ -200,6 +201,27 @@ On iOS it is the same bundle as the play prototype (`ios/bundle.sh`, see
 keyboard can be plugged into, `SIMCTL_CHILD_CYMBRA_DEMO=1 xcrun simctl launch …`
 starts it in demo.
 
+### The app driven on a real platform
+
+`nsh/app.test.ts` is a smoke test for nsh's own runner — what `integration_test` is
+to a Flutter app. It opens a score, confirms the settings, lets the piece run and
+goes through the views; on a real platform the steps are the platform's own taps
+and it leaves a picture of each screen in `target/e2e/`.
+
+```bash
+# from apps/music-rust-ui/nsh, with the nsh command-line tool at the crates' version (0.8.0)
+nsh test                                        # without a screen, a few seconds
+nsh test --target ios --device "<simulator>"    # the app in a booted iOS simulator
+```
+
+The tool refuses to run at another version than the crates ask for. It builds its
+own development host with Cargo; that host does not carry the SoundFont, so the
+app is silent there. The runner also has `--target android` and `--target macos`:
+neither was tried. What a test cannot do on a device is play the piano — nothing
+injects MIDI there — so the wait mode with keys played, the settings and the
+reading aids stay in `tests/app.rs`. It is not in CI: the runner would need the
+tool installed.
+
 ## What was checked, and how
 
 | What | How | Result |
@@ -224,6 +246,7 @@ starts it in demo.
 | The screens on iOS | the iPad Air simulator, in demo: the four pictures above, both orientations, a piece played to its 100 % summary | as pictured |
 | The Staff view and the aids on iOS | the iPad Air simulator, by hand: the staff waiting at the first note of the Arabesque, C♯ on its key, "eighth note · hold 0.5 beats", a note and a clef held | as pictured |
 | The screens on Android | an emulator (Pixel 3a, Android 14), driven with `adb`: the library, the dialog, a piece playing in demo on the Cascade and the Staff, the staff waiting at the first note of the Arabesque with C♯ on its key and "eighth note · hold 0.5 beats", the clef held, the phone on its side; then at a tablet's size, both ways up: the three views, a note and a clef held on the staff and on the page | as pictured; on a phone the transport column too tall on its side |
+| The app driven by a test on a real platform: library → card → settings → Play in free run → the Staff → back | `nsh test nsh/app.test.ts`, without a screen, then with `--target ios` on the iPad Air simulator, where the taps are the simulator's own and the test takes four pictures | pass (8 s; 16 s on the simulator after a two-minute first build) |
 | A signed device build | installed with `devicectl` on an iPad Air 13-inch (M2) and an iPhone 15 Pro Max | installed (the build with the Staff view: on the iPad only — the iPhone was out of reach that day) |
 
 ## What only a person can check
