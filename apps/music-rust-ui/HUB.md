@@ -83,6 +83,7 @@ builds against another environment file).
 | A gRPC status and a catalogue row in the app's words; the session sent as a hidden header | unit tests in `online/src/grpc.rs` | pass |
 | The section on screen: the server asked on a press, the catalogue after a sign-in and still there after a score was opened and left, giving up, a refused account, a failed catalogue, no hub in an app a test plays | `nsh/tests/hub.rs` on nsh's headless driver | pass |
 | A desktop: signing in through a port, giving up, a browser that does not open, no button without the desktop client | the same, and unit tests in `online/src/loopback.rs` over real connections | pass |
+| Signing in on a desktop for real | the developer, on macOS, in Chrome, with their own Google account | 94 scores in the catalogue, the first 20 listed |
 | The real backend reached | *Check the server* against production, from the Mac (`cargo run -p music-ui-online --example reach`), the iPad Air simulator and the Android emulator (Pixel 3a, Android 14) | answered on all three: 67 feature flags |
 | Google's page opens in the app, for the app's client | *Sign in with Google* on the simulator (a sheet over the app) and the emulator (a browser tab) | Google's "Sign in — to continue to Cymbra" on both |
 | Giving up | the sheet cancelled, the tab closed | back to the button, nothing said |
@@ -161,10 +162,14 @@ What was checked: the port, with a real connection in the place of the browser
 (the code heard, a silent connection and a request for an icon ignored, the port
 closed after one use, shut on *Cancel* and after the wait); what Google is sent
 for each kind of client; and the section on nsh's headless driver, signing in
-through a real port over doubles of Google and of the backend. **Nobody signed
-in on a desktop**: that takes the two values above, which only the developer
-has. nsh opening the browser on macOS was not seen either, and nothing of this
-was run on Windows or Linux.
+through a real port over doubles of Google and of the backend.
+
+**Then the developer signed in on the Mac**, the app built with the two values
+above and started with `cargo run`: nsh opened Google's page in Chrome, Chrome
+came back to the port ("Back to Cymbra. You can close this tab and return to the
+app."), and the app listed the same 94 scores, *Sign out* above them. So the
+desktop client's identity is accepted by the production backend from this app
+too. Nothing of this was run on Windows or Linux.
 
 ## What was left out
 
