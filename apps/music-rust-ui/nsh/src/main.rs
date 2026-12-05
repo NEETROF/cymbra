@@ -38,6 +38,9 @@ fn main() -> std::process::ExitCode {
     use music_ui_paint::samples;
 
     env_logger::init();
+    if music_ui_nsh::measure::on() {
+        music_ui_nsh::measure::say("main");
+    }
     let png = std::env::var("SCORE_PNG")
         .ok()
         .map(|path| &*Box::leak(path.into_boxed_str()));
@@ -150,7 +153,7 @@ fn run(title: &str) -> std::process::ExitCode {
             title: format!("{title} — nsh"),
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             app_id: "com.example.cymbrascorespike".to_owned(),
-            size: (1180, 820),
+            size: music_ui_nsh::measure::window().unwrap_or((1180, 820)),
             ..Default::default()
         },
     )

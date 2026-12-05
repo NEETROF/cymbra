@@ -38,6 +38,7 @@ use nsh_core::canvas::{CanvasTextAlign, CanvasTextBaseline};
 use nsh_core::prelude::*;
 
 use crate::catalog::Entry;
+use crate::measure;
 use crate::play::{Keyboards, Parts};
 use crate::settings::{Mode, PHONE_BELOW, Settings};
 use crate::setup::{Facts, setup_dialog};
@@ -235,6 +236,18 @@ pub(crate) fn player_view(
         two_hands: whole.has_two_hands(),
     };
 
+    // A measurement starts the piece itself, as the Flutter app's twin script
+    // leaves it: both hands, not waiting for a keyboard, in the view asked for.
+    let measured = measure::asked()
+        .filter(|(asked, _)| asked.id == entry.id)
+        .map(|(_, mode)| mode);
+    if let Some(mode) = measured {
+        settings.update(|settings| {
+            settings.mode = mode;
+            settings.hands = Hands::Both;
+            settings.wait = false;
+        });
+    }
     let session = signal(new_session(&parts, settings.get_untracked()));
     // The keys the player strikes sound at once, unless the instrument does it
     // itself; then the game hears them.
@@ -263,10 +276,16 @@ pub(crate) fn player_view(
             session.update(|session| advance(session, ms, settings, false));
         }
     }));
-    let dialog = signal(Dialog::Setup {
-        in_game: false,
-        resume: false,
+    let dialog = signal(match measured {
+        Some(_) => Dialog::None,
+        None => Dialog::Setup {
+            in_game: false,
+            resume: false,
+        },
     });
+    if measured.is_some() {
+        session.update(Session::play);
+    }
     let draft = signal(settings.get_untracked());
     let window = signal((0.0_f32, 0.0_f32));
     let stage = signal((0.0_f32, 0.0_f32));
@@ -302,6 +321,9 @@ pub(crate) fn player_view(
                     continue;
                 }
                 let now = next_frame().await;
+                if let Some(mode) = measured {
+                    measure::frame(now, mode.label());
+                }
                 let passed = last.map_or(0.0, |before| {
                     now.saturating_duration_since(before).as_secs_f64() * 1000.0
                 });

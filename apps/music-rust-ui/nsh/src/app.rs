@@ -28,6 +28,7 @@ use crate::catalog::{self, Instrument};
 use crate::hub::{Backend, Hub};
 use crate::inbox::{Inbox, Message};
 use crate::library::{Sections, library_view};
+use crate::measure;
 use crate::midi;
 use crate::notify::{Notify, Pushes};
 use crate::play::{Keyboards, Keys};
@@ -101,7 +102,19 @@ fn window(keys: Keys, outside: Outside) -> impl IntoElement {
 /// player comes and goes, the MIDI client does not — and each key goes to the
 /// player on screen, if there is one.
 pub fn cymbra_view(keys: Keys, outside: Outside) -> AnyElement {
-    let open = signal(None::<&'static str>);
+    // A measurement may start on a score (`CYMBRA_MEASURE`, see `measure`).
+    let open = signal(measure::asked().map(|(entry, _)| entry.id));
+    if measure::on() {
+        let _first = spawn(async {
+            // The first frame mounts the screen; by the second it is on screen.
+            next_frame().await;
+            next_frame().await;
+            measure::say("first-frame");
+            if measure::asked().is_none() {
+                measure::say("screen library");
+            }
+        });
+    }
     // Like the keyboards, the session is the app's, not the library's — and so
     // is what the store said, and what the system did. A pressed push opens the
     // score it names, whatever is on screen.

@@ -30,6 +30,7 @@ mod fcm;
 pub mod hub;
 pub mod inbox;
 pub mod library;
+pub mod measure;
 mod midi;
 pub mod notify;
 pub mod play;

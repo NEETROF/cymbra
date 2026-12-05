@@ -16,7 +16,8 @@ player with its settings** — see [APP.md](APP.md). A trial then put one slice 
 backend into it — **reaching the server, signing in with Google, listing the
 catalogue** — see [HUB.md](HUB.md). A second trial **bought a subscription from
 it, in Apple's local test store** — see [SHOP.md](SHOP.md). A third **received
-pushes in it, in an iOS simulator** — see [PUSH.md](PUSH.md).
+pushes in it, in an iOS simulator** — see [PUSH.md](PUSH.md). Last, **the prototype
+and the Flutter app were timed side by side on a Mac** — see [PERF.md](PERF.md).
 
 ## Layout
 
