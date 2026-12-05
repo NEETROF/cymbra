@@ -479,7 +479,7 @@ pub fn byline(hit: &Hit) -> String {
     }
 }
 
-fn button(
+pub(crate) fn button(
     test_id: &str,
     label: &'static str,
     primary: bool,
@@ -509,15 +509,15 @@ fn line(words: impl Into<String>, color: u32) -> Text {
     text(words.into()).text_size(px(13.0)).text_color(c(color))
 }
 
-fn note(words: impl Into<String>) -> Text {
+pub(crate) fn note(words: impl Into<String>) -> Text {
     line(words, theme::ON_SURFACE_VARIANT)
 }
 
-fn good(words: impl Into<String>) -> Text {
+pub(crate) fn good(words: impl Into<String>) -> Text {
     line(words, theme::TERTIARY)
 }
 
-fn bad(words: impl Into<String>) -> Text {
+pub(crate) fn bad(words: impl Into<String>) -> Text {
     line(words, theme::ERROR)
 }
 

@@ -23,6 +23,9 @@ test("a score is opened, set up and plays in each view", async () => {
   // The hub is offered, and nothing is asked of the server until it is pressed:
   // this test leaves it alone (tests/hub.rs plays it, over doubles).
   await app.waitFor(id("hub-reach"));
+  // So is the shop, and the store is no more asked than the server
+  // (tests/shop.rs plays it, over a scripted store).
+  await app.waitFor(id("shop"));
   await picture(app, "library");
 
   // A card opens the player with its settings over it.

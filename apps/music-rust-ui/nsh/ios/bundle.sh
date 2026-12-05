@@ -54,6 +54,15 @@ fonts="$here/../../music/assets/soundfonts"
 cp "$fonts/UprightPianoKW-20220221.sf2" "$fonts/UprightPianoKW-LICENSE-CC0.txt" "$fonts/UprightPianoKW-README.txt" "$app/"
 
 if [[ "$kind" == simulator ]]; then
+  # What is for sale in Apple's local test store (src/storekit.rs). A simulator
+  # build only: with this file a purchase asks for no account and charges
+  # nothing; a device build must never have it.
+  cp ios/Cymbra.storekit "$app/Cymbra.storekit"
+  # That store is Apple's test framework, which is linked against XCTest, and
+  # XCTest is in Xcode, not in the simulator: the binary is told where.
+  install_name_tool -add_rpath \
+    "$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer/Library/Frameworks" \
+    "$app/music-ui-nsh"
   codesign --force --sign - "$app"
 else
   cp "$IOS_PROFILE" "$app/embedded.mobileprovision"

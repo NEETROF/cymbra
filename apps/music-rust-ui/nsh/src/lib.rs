@@ -31,8 +31,11 @@ pub mod play;
 pub mod player;
 pub mod settings;
 pub mod setup;
+pub mod shop;
 pub mod sound;
 mod stage;
+#[cfg(target_os = "ios")]
+mod storekit;
 mod theme;
 
 use std::f32::consts::TAU;

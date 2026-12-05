@@ -24,6 +24,7 @@ use nsh_core::prelude::*;
 
 use crate::catalog::{BUNDLED, Entry, Instrument, Level};
 use crate::hub::{Hub, hub_view};
+use crate::shop::{Shop, shop_view};
 use crate::theme::{self, c, ca};
 
 /// The `testID` of the screen.
@@ -61,11 +62,12 @@ pub fn grid(width: f32) -> (usize, f32, f32) {
     (columns as usize, card, (card / CARD_ASPECT).round())
 }
 
-/// The screen. `open` is told which score was pressed; `hub`, if there is one,
-/// is shown above the shelves.
+/// The screen. `open` is told which score was pressed; `hub` and `shop`, if
+/// there are any, are shown above the shelves.
 pub(crate) fn library_view(
     instrument: Signal<Instrument>,
     hub: Option<Hub>,
+    shop: Option<Shop>,
     open: impl Fn(&'static Entry) + 'static,
 ) -> AnyElement {
     let width = signal(0.0_f32);
@@ -92,7 +94,7 @@ pub(crate) fn library_view(
                                 if width <= 0.0 {
                                     return view().into_element();
                                 }
-                                shelves(width, instrument.get(), hub.as_ref(), &open)
+                                shelves(width, instrument.get(), hub.as_ref(), shop.as_ref(), &open)
                             })),
                     ),
             ),
@@ -171,6 +173,7 @@ fn shelves(
     width: f32,
     instrument: Instrument,
     hub: Option<&Hub>,
+    shop: Option<&Shop>,
     open: &Rc<dyn Fn(&'static Entry)>,
 ) -> AnyElement {
     let (_, card_w, card_h) = grid(width);
@@ -178,6 +181,9 @@ fn shelves(
     let mut page = view().flex_col().pb_safe_area_plus(px(24.0));
     if let Some(hub) = hub {
         page = page.child(hub_view(hub));
+    }
+    if let Some(shop) = shop {
+        page = page.child(shop_view(shop));
     }
     for level in Level::ALL {
         let entries: Vec<&'static Entry> = BUNDLED

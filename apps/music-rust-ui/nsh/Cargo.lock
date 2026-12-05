@@ -2957,7 +2957,10 @@ dependencies = [
  "nsh-platform-macos",
  "nsh-platform-windows",
  "nsh-testing",
+ "objc2",
  "objc2-avf-audio",
+ "objc2-foundation",
+ "objc2-store-kit",
  "rustysynth",
 ]
 
@@ -3723,6 +3726,16 @@ dependencies = [
  "objc2-core-graphics",
  "objc2-foundation",
  "objc2-metal",
+]
+
+[[package]]
+name = "objc2-store-kit"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29a1cef520f802b637e2cca72d7dfd2f17cfff947fb5f802dd2d8c68e6c63072"
+dependencies = [
+ "objc2",
+ "objc2-foundation",
 ]
 
 [[package]]
