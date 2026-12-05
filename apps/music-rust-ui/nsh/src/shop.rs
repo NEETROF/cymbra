@@ -27,6 +27,7 @@
 
 use std::sync::Arc;
 
+use nsh_core::JsonValue;
 use nsh_core::prelude::*;
 
 use crate::hub::{bad, button, good, note};
@@ -75,7 +76,12 @@ pub enum Told {
     },
     /// The store could not say what is for sale, and why.
     NoOffers(String),
-    Bought(String),
+    Bought {
+        product: String,
+        /// The purchase as the store signed it: what a server checks for
+        /// itself, without taking the app's word.
+        signed: String,
+    },
     /// The person closed the store's sheet.
     Cancelled,
     /// Someone else has to approve the purchase first.
@@ -140,7 +146,11 @@ enum Purchase {
     None,
     /// The store's sheet is over the app.
     Buying,
-    Bought(String),
+    Bought {
+        product: String,
+        /// The size of the store's signed proof.
+        signed: usize,
+    },
     Cancelled,
     Pending,
     Failed(&'static str),
@@ -204,7 +214,10 @@ impl Shop {
                 self.offers
                     .set(Offers::Failed("The store could not be reached."));
             }
-            Told::Bought(product) => self.purchase.set(Purchase::Bought(product)),
+            Told::Bought { product, signed } => self.purchase.set(Purchase::Bought {
+                product,
+                signed: signed.chars().count(),
+            }),
             Told::Cancelled => self.purchase.set(Purchase::Cancelled),
             Told::Pending => self.purchase.set(Purchase::Pending),
             Told::Failed(cause) => {
@@ -214,6 +227,47 @@ impl Shop {
             }
         }
     }
+}
+
+/// What the store's Swift side answered ([`crate::storekit`]): a line of JSON,
+/// as `ios/store.swift` writes it. `local` is whether the local test store
+/// answers.
+pub fn heard(answer: &str, local: bool) -> Told {
+    let Ok(answer) = answer.parse::<JsonValue>() else {
+        return Told::Failed(format!("the store's answer is not JSON: {answer}"));
+    };
+    let text = |value: &JsonValue| value.as_str().unwrap_or_default().to_owned();
+    if let Some(offers) = answer.get("offers").and_then(JsonValue::as_array) {
+        let products = offers
+            .iter()
+            .map(|offer| Product {
+                id: text(&offer["id"]),
+                title: text(&offer["title"]),
+                price: text(&offer["price"]),
+            })
+            .collect();
+        Told::Offers { products, local }
+    } else if let Some(trouble) = answer.get("trouble") {
+        Told::NoOffers(text(trouble))
+    } else if let Some(product) = answer.get("bought") {
+        Told::Bought {
+            product: text(product),
+            signed: text(&answer["signed"]),
+        }
+    } else if answer.get("cancelled").is_some() {
+        Told::Cancelled
+    } else if answer.get("pending").is_some() {
+        Told::Pending
+    } else if let Some(cause) = answer.get("failed") {
+        Told::Failed(text(cause))
+    } else {
+        Told::Failed(format!("the store's answer says nothing known: {answer}"))
+    }
+}
+
+/// What a person is told of the store's proof of a purchase.
+pub fn proof(signed: usize) -> String {
+    format!("The store signed this purchase: {signed} characters, for a server to check.")
 }
 
 /// A store that lists nothing has nothing for this app: an identifier it does
@@ -344,9 +398,12 @@ pub(crate) fn shop_view(shop: &Shop) -> AnyElement {
             match purchase.get() {
                 Purchase::None => view().into_element(),
                 Purchase::Buying => note("Waiting for the store…").into_element(),
-                Purchase::Bought(product) => {
-                    good(receipt(&product, &products, local)).into_element()
-                }
+                Purchase::Bought { product, signed } => view()
+                    .flex_col()
+                    .gap_y(px(6.0))
+                    .child(good(receipt(&product, &products, local)))
+                    .child(note(proof(signed)))
+                    .into_element(),
                 Purchase::Cancelled => note("Nothing was bought.").into_element(),
                 Purchase::Pending => {
                     note("The purchase waits for someone's approval.").into_element()
@@ -360,6 +417,63 @@ pub(crate) fn shop_view(shop: &Shop) -> AnyElement {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_stores_answers_are_read_as_swift_writes_them() {
+        assert_eq!(
+            heard(
+                r#"{"offers": [{"id": "premium_yearly", "title": "Premium — yearly", "price": "$49.99"}]}"#,
+                true
+            ),
+            Told::Offers {
+                products: vec![Product {
+                    id: "premium_yearly".to_owned(),
+                    title: "Premium — yearly".to_owned(),
+                    price: "$49.99".to_owned(),
+                }],
+                local: true,
+            }
+        );
+        assert_eq!(
+            heard(r#"{"offers": []}"#, false),
+            Told::Offers {
+                products: Vec::new(),
+                local: false
+            }
+        );
+        assert_eq!(
+            heard(r#"{"trouble": "offline"}"#, false),
+            Told::NoOffers("offline".to_owned())
+        );
+        assert_eq!(
+            heard(r#"{"bought": "premium_monthly", "signed": "a.b.c"}"#, true),
+            Told::Bought {
+                product: "premium_monthly".to_owned(),
+                signed: "a.b.c".to_owned(),
+            }
+        );
+        assert_eq!(heard(r#"{"cancelled": true}"#, true), Told::Cancelled);
+        assert_eq!(heard(r#"{"pending": true}"#, true), Told::Pending);
+        assert_eq!(
+            heard(r#"{"failed": "no"}"#, true),
+            Told::Failed("no".to_owned())
+        );
+    }
+
+    #[test]
+    fn an_answer_nobody_expected_is_a_failure_and_not_a_purchase() {
+        for answer in ["", "not json", "{}", r#"{"sold": "premium_monthly"}"#, "[]"] {
+            assert!(matches!(heard(answer, true), Told::Failed(_)), "{answer:?}");
+        }
+    }
+
+    #[test]
+    fn the_stores_proof_is_told_by_its_size() {
+        assert_eq!(
+            proof(1234),
+            "The store signed this purchase: 1234 characters, for a server to check."
+        );
+    }
 
     fn offer(id: &str, title: &str) -> Product {
         Product {

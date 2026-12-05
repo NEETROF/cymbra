@@ -12,15 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! The App Store, as an app made with nsh reaches it: Apple's StoreKit, through
-//! the objc2 bindings. nsh has no module for it; nothing of nsh is in here but
-//! the queue the answers come back through ([`crate::inbox`]).
+//! The App Store, as an app made with nsh reaches it: Apple's StoreKit 2, which
+//! is Swift's alone. The app's one Swift file (`ios/store.swift`) asks it, and
+//! this module is that file's caller: two C functions, each answered once,
+//! later, with a line of JSON ([`crate::shop::heard`] reads it). `build.rs`
+//! compiles the Swift; nsh has no module for a store, and nothing of nsh is in
+//! here but the queue the answers come back through ([`crate::inbox`]).
 //!
-//! This is the framework's original interface (requests, a payment queue, an
-//! observer): the one a language that is not Swift can call. Apple marks all of
-//! it deprecated — its successor, StoreKit 2, is Swift only — and it still
-//! works; hence the `allow` below. Everything here runs on the main thread
-//! except the answers, which StoreKit gives on threads of its own.
+//! An earlier version went through StoreKit's original interface instead, the
+//! one Objective-C bindings can call, all of it marked deprecated by Apple
+//! (SHOP.md tells both).
 //!
 //! **The local test store.** In a simulator, Apple's own test framework can
 //! stand in for the App Store: it reads what is for sale from a file of the app
@@ -38,127 +39,39 @@
 //!   and its daemon told each other that the store had changed without end —
 //!   some two thousand times a second, and the purchase sheet ten seconds late.
 
-#![allow(deprecated)]
-
-use std::sync::{Mutex, OnceLock, PoisonError};
-
-use objc2::rc::Retained;
-use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject};
-use objc2::{AllocAnyThread, DefinedClass, define_class, msg_send};
-use objc2_foundation::{
-    NSArray, NSError, NSNumberFormatter, NSNumberFormatterStyle, NSSet, NSString,
-};
-use objc2_store_kit::{
-    SKErrorCode, SKPayment, SKPaymentQueue, SKPaymentTransaction, SKPaymentTransactionObserver,
-    SKPaymentTransactionState, SKProduct, SKProductsRequest, SKProductsRequestDelegate,
-    SKProductsResponse, SKRequest, SKRequestDelegate,
-};
+use std::ffi::{CStr, CString, c_char, c_void};
+use std::sync::OnceLock;
 
 use crate::inbox::Inbox;
-use crate::shop::{Ask, Product, Told};
+use crate::shop::{Ask, Told, heard};
 
-/// What the delegate keeps between StoreKit's calls.
-struct Kept {
+/// Where Swift answers: the pointer it was given, and JSON alive for the call.
+type Reply = extern "C" fn(*mut c_void, *const c_char);
+
+// `ios/store.swift`, by the names it gives a C caller.
+unsafe extern "C" {
+    fn cymbra_store_offers(ids: *const c_char, context: *mut c_void, reply: Reply);
+    fn cymbra_store_buy(id: *const c_char, context: *mut c_void, reply: Reply);
+}
+
+/// What one question leaves with Swift until its answer.
+struct Asked {
     told: Inbox<Told>,
     /// Whether the local test store answers.
     local: bool,
-    /// What the store listed: a purchase names one of these.
-    products: Mutex<Vec<Retained<SKProduct>>>,
 }
 
-define_class!(
-    // SAFETY: NSObject has no subclassing requirements, and the class is
-    // neither sent `dealloc` by hand nor given other superclass state.
-    #[unsafe(super(NSObject))]
-    #[name = "CymbraStoreDelegate"]
-    #[ivars = Kept]
-    struct Delegate;
-
-    // SAFETY: NSObject's own implementation serves.
-    unsafe impl NSObjectProtocol for Delegate {}
-
-    // SAFETY: the selectors and their argument types are StoreKit's.
-    unsafe impl SKRequestDelegate for Delegate {
-        #[unsafe(method(request:didFailWithError:))]
-        fn failed(&self, _request: &SKRequest, error: &NSError) {
-            self.ivars()
-                .told
-                .push(Told::NoOffers(error.localizedDescription().to_string()));
-        }
-    }
-
-    // SAFETY: as above.
-    unsafe impl SKProductsRequestDelegate for Delegate {
-        #[unsafe(method(productsRequest:didReceiveResponse:))]
-        fn listed(&self, _request: &SKProductsRequest, response: &SKProductsResponse) {
-            let kept = self.ivars();
-            // SAFETY: a response StoreKit just handed over; its products are
-            // immutable objects.
-            let products = unsafe { response.products() };
-            let offers = products.iter().map(|product| offer(&product)).collect();
-            *kept.products.lock().unwrap_or_else(PoisonError::into_inner) =
-                products.iter().collect();
-            kept.told.push(Told::Offers {
-                products: offers,
-                local: kept.local,
-            });
-        }
-    }
-
-    // SAFETY: as above.
-    unsafe impl SKPaymentTransactionObserver for Delegate {
-        #[unsafe(method(paymentQueue:updatedTransactions:))]
-        fn updated(&self, queue: &SKPaymentQueue, transactions: &NSArray<SKPaymentTransaction>) {
-            for transaction in transactions {
-                // SAFETY: transactions the queue just handed over; finishing
-                // one is what the queue asks of its observer.
-                let told = unsafe {
-                    let product = transaction.payment().productIdentifier().to_string();
-                    let state = transaction.transactionState();
-                    if state == SKPaymentTransactionState::Purchased
-                        || state == SKPaymentTransactionState::Restored
-                    {
-                        queue.finishTransaction(&transaction);
-                        Told::Bought(product)
-                    } else if state == SKPaymentTransactionState::Failed {
-                        let error = transaction.error();
-                        queue.finishTransaction(&transaction);
-                        match error {
-                            Some(error) if error.code() == SKErrorCode::PaymentCancelled.0 => {
-                                Told::Cancelled
-                            }
-                            Some(error) => Told::Failed(error.localizedDescription().to_string()),
-                            None => Told::Failed("the store gave no reason".to_owned()),
-                        }
-                    } else if state == SKPaymentTransactionState::Deferred {
-                        Told::Pending
-                    } else {
-                        // Being bought: the store's own sheet is on screen.
-                        continue;
-                    }
-                };
-                self.ivars().told.push(told);
-            }
-        }
-    }
-);
-
-/// A product as a person reads it: the store's own words and its own price.
-fn offer(product: &SKProduct) -> Product {
-    // SAFETY: an immutable product of the store's; the formatter is ours.
-    unsafe {
-        let formatter = NSNumberFormatter::new();
-        formatter.setNumberStyle(NSNumberFormatterStyle::CurrencyStyle);
-        formatter.setLocale(Some(&product.priceLocale()));
-        let price = formatter
-            .stringFromNumber(&product.price())
-            .map_or_else(|| product.price().to_string(), |price| price.to_string());
-        Product {
-            id: product.productIdentifier().to_string(),
-            title: product.localizedTitle().to_string(),
-            price,
-        }
-    }
+/// Swift's answer to one question, on a thread of Swift's.
+extern "C" fn answered(context: *mut c_void, answer: *const c_char) {
+    // SAFETY: `context` is the box `ask` left for this one answer, and Swift
+    // answers each question once; `answer` is a C string alive for the call.
+    let (asked, answer) = unsafe {
+        (
+            Box::from_raw(context.cast::<Asked>()),
+            CStr::from_ptr(answer).to_string_lossy(),
+        )
+    };
+    asked.told.push(heard(&answer, asked.local));
 }
 
 /// Apple's local test store. A simulator's only: a device build has none of
@@ -244,70 +157,23 @@ mod local {
     }
 }
 
-/// The one delegate, which is also the queue's observer. Made on the first
-/// question, on the main thread.
-fn delegate(told: &Inbox<Told>) -> &'static Delegate {
-    static DELEGATE: OnceLock<Retained<Delegate>> = OnceLock::new();
-    DELEGATE.get_or_init(|| {
-        let delegate = Delegate::alloc().set_ivars(Kept {
-            told: told.clone(),
-            local: local::open(),
-            products: Mutex::default(),
-        });
-        // SAFETY: NSObject's `init`, on a freshly allocated instance.
-        let delegate: Retained<Delegate> = unsafe { msg_send![super(delegate), init] };
-        // SAFETY: the queue keeps no strong reference to its observers; this
-        // one lives in the static above.
-        unsafe {
-            SKPaymentQueue::defaultQueue()
-                .addTransactionObserver(ProtocolObject::from_ref(&*delegate));
-        }
-        delegate
-    })
-}
-
-thread_local! {
-    /// The request in flight: StoreKit does not keep it alive itself.
-    static REQUEST: std::cell::RefCell<Option<Retained<SKProductsRequest>>> =
-        const { std::cell::RefCell::new(None) };
-}
-
 /// On the main thread: put `ask` to the store. The answer comes through `told`.
 pub(crate) fn ask(ask: Ask, told: &Inbox<Told>) {
-    let delegate = delegate(told);
-    match ask {
-        Ask::Offers(ids) => {
-            let ids: Vec<Retained<NSString>> =
-                ids.iter().map(|id| NSString::from_str(id)).collect();
-            let ids = NSSet::from_retained_slice(&ids);
-            // SAFETY: a request of ours, whose delegate outlives it.
-            let request = unsafe {
-                let request =
-                    SKProductsRequest::initWithProductIdentifiers(SKProductsRequest::alloc(), &ids);
-                request.setDelegate(Some(ProtocolObject::from_ref(delegate)));
-                request.start();
-                request
-            };
-            REQUEST.with(|kept| *kept.borrow_mut() = Some(request));
-        }
-        Ask::Buy(id) => {
-            let product = delegate
-                .ivars()
-                .products
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .iter()
-                // SAFETY: an immutable product of the store's.
-                .find(|product| unsafe { product.productIdentifier() }.to_string() == id)
-                .cloned();
-            match product {
-                // SAFETY: a product the store listed, on the store's own queue.
-                Some(product) => unsafe {
-                    SKPaymentQueue::defaultQueue()
-                        .addPayment(&SKPayment::paymentWithProduct(&product));
-                },
-                None => told.push(Told::Failed(format!("the store never listed {id}"))),
-            }
-        }
-    }
+    static LOCAL: OnceLock<bool> = OnceLock::new();
+    let local = *LOCAL.get_or_init(local::open);
+    let (question, put): (_, unsafe extern "C" fn(_, _, _)) = match &ask {
+        Ask::Offers(ids) => (CString::new(ids.join("\n")), cymbra_store_offers),
+        Ask::Buy(id) => (CString::new(id.as_str()), cymbra_store_buy),
+    };
+    let Ok(question) = question else {
+        told.push(Told::Failed(format!("not a product's name: {ask:?}")));
+        return;
+    };
+    let asked = Box::new(Asked {
+        told: told.clone(),
+        local,
+    });
+    // SAFETY: Swift copies the question before it returns, and gives the box
+    // back to `answered`, once.
+    unsafe { put(question.as_ptr(), Box::into_raw(asked).cast(), answered) };
 }

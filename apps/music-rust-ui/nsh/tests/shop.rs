@@ -83,6 +83,14 @@ fn store(local: bool, bought: fn(&str) -> Told) -> impl Fn(&Ask) -> Vec<Told> + 
     }
 }
 
+/// A purchase as the store tells it, with a proof of 12 characters.
+fn bought(product: &str) -> Told {
+    Told::Bought {
+        product: product.to_owned(),
+        signed: "eyJ.eyJ.c2ln".to_owned(),
+    }
+}
+
 fn show_the_offers(app: &mut Headless) {
     app.press(&id(OFFERS_TEST_ID))
         .expect("the button is pressed");
@@ -101,7 +109,7 @@ fn Counted() -> impl IntoElement {
             assert_eq!(products, &PRODUCTS.map(str::to_owned));
             ASKED.fetch_add(1, Ordering::SeqCst);
         }
-        store(true, |product| Told::Bought(product.to_owned()))(ask)
+        store(true, bought)(ask)
     })
 }
 
@@ -138,7 +146,7 @@ fn the_store_is_asked_when_someone_presses_and_its_offers_are_shown() {
 
 #[component]
 fn Local() -> impl IntoElement {
-    selling(store(true, |product| Told::Bought(product.to_owned())))
+    selling(store(true, bought))
 }
 
 #[test]
@@ -149,11 +157,13 @@ fn a_purchase_is_told_by_the_stores_name_for_it() {
         .expect("the yearly offer is taken");
     app.wait_for("text:Subscribed: Premium — yearly. The test store charged nothing.")
         .expect("what was bought, and that it cost nothing");
+    app.wait_for("text:The store signed this purchase: 12 characters, for a server to check.")
+        .expect("the store's proof, by its size");
 }
 
 #[component]
 fn Real() -> impl IntoElement {
-    selling(store(false, |product| Told::Bought(product.to_owned())))
+    selling(store(false, bought))
 }
 
 #[test]

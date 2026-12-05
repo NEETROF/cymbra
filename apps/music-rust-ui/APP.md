@@ -177,7 +177,7 @@ Rust), not the Flutter app's.
 | `nsh/src/app.rs` | the root: library ↔ player, and the one MIDI listener both share |
 | `nsh/android/` | the library Android loads, its manifest, and the script that makes the `.apk` |
 | `online/`, `nsh/src/hub.rs` | the backend (gRPC, sign-in) and its section of the library — a trial, see [HUB.md](HUB.md) |
-| `nsh/src/shop.rs`, `storekit.rs` | the Premium section and Apple's store behind it — a trial, see [SHOP.md](SHOP.md) |
+| `nsh/src/shop.rs`, `storekit.rs`, `nsh/ios/store.swift`, `nsh/build.rs` | the Premium section and Apple's store behind it (StoreKit 2, through the app's one Swift file, which Cargo compiles) — a trial, see [SHOP.md](SHOP.md) |
 | `nsh/src/notify.rs`, `apns.rs` | the Notifications section and iOS's pushes behind it — a trial, see [PUSH.md](PUSH.md) |
 | `nsh/tests/app.rs`, `nsh/app.test.ts` | the whole app without a window, keys played; the same app driven on a real platform |
 

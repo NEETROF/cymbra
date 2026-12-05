@@ -45,11 +45,11 @@ nsh-platform-macos = { version = "=0.8.0", default-features = false, features = 
 [target.'cfg(target_os = "ios")'.dependencies]
 # The audio session: iOS is silent until the app says what its sound is for.
 objc2-avf-audio = { version = "0.3", default-features = false, features = ["std", "AVAudioSession", "AVAudioSessionTypes"] }
-# The App Store, in `src/storekit.rs`: Apple's own framework through the objc2
-# bindings (the same family as the audio session's). nsh has no module for it.
+# Apple's local test store (`src/storekit.rs`) and Firebase (`src/fcm.rs`), through
+# the objc2 bindings — the same family as the audio session's. The App Store
+# itself is reached from Swift (`ios/store.swift`, compiled by `build.rs`).
 objc2 = { version = "0.6", features = ["exception"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSBundle", "NSData", "NSDecimalNumber", "NSError", "NSFormatter", "NSLocale", "NSNumberFormatter", "NSSet", "NSString", "NSURL", "NSValue"] }
-objc2-store-kit = { version = "0.3", default-features = false, features = ["std", "SKError", "SKPayment", "SKPaymentQueue", "SKPaymentTransaction", "SKProduct", "SKProductsRequest", "SKRequest"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSBundle", "NSData", "NSError", "NSString", "NSURL"] }
 nsh-platform-ios = { version = "=0.8.0", default-features = false, features = ["svg"] }
 # Pushes, in `src/apns.rs`: nsh's own. Its iOS backend already depends on both;
 # they are named here because the app's crate calls them — the notification
