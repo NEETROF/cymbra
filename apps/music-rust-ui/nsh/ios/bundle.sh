@@ -33,6 +33,13 @@ if [[ "$kind" == device && ( -z "${IOS_SIGN_IDENTITY:-}" || -z "${IOS_PROFILE:-}
   exit 2
 fi
 
+# Build for the iOS version Info.plist names. Left to itself, rustc links for
+# iOS 10 while the C parts are compiled for the SDK's own version: the JavaScript
+# engine nsh-oauth2 brings in then asks for a symbol iOS 10 does not have
+# (`___chkstk_darwin`), and the device build does not link.
+IPHONEOS_DEPLOYMENT_TARGET="$(plutil -extract MinimumOSVersion raw -o - ios/Info.plist)"
+export IPHONEOS_DEPLOYMENT_TARGET
+
 cargo build --locked --bin music-ui-nsh --target "$triple" --profile "$cargo_profile"
 
 app="target/ios/$kind/ScoreSpike.app"

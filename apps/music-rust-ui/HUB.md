@@ -54,7 +54,10 @@ builds against another environment file).
    out gets them all back — the JavaScript engine included. The Android package
    went from 15.0 MB to 24.7 MB (the network code is part of that), and the
    Android build now has to tell the binding generator where the NDK's headers
-   are (`android/bundle.sh`).
+   are (`android/bundle.sh`). On iOS the device build stopped linking — the
+   engine asks for a symbol the iOS version rustc links for by default does not
+   have — until the build was pinned to the version `Info.plist` names
+   (`ios/bundle.sh`). The simulator build had not shown it.
 3. **On Android, four things by hand** in a package made without nsh's own
    tool: the network permission, the `<queries>` entry without which no browser
    is found, one instance of the activity (`singleTask`) with a filter for the
@@ -80,6 +83,7 @@ builds against another environment file).
 | Google's page opens in the app, for the app's client | *Sign in with Google* on the simulator (a sheet over the app) and the emulator (a browser tab) | Google's "Sign in — to continue to Cymbra" on both |
 | Giving up | the sheet cancelled, the tab closed | back to the button, nothing said |
 | The smoke test still passes with the section above the shelves | `nsh test`, without a screen | pass |
+| The signed build on a phone | `ios/bundle.sh device`, installed on an iPhone 15 Pro Max with `devicectl` | installs; not opened by a machine (the phone was locked) |
 
 ## What only a person can do
 
