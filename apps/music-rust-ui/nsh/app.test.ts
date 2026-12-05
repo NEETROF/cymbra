@@ -2,8 +2,9 @@
 //
 //   nsh test                                  without a screen
 //   nsh test --target ios --device <name>     the real app in an iOS simulator
+//   nsh test --target android                 on an Android device or emulator
 //
-// (The runner also takes `--target android` and `--target macos`; neither was tried.)
+// (The runner also takes `--target macos`, which was not tried.)
 //
 // On a real platform the steps are the platform's own taps on the native views,
 // and the pictures land in target/e2e/. It only checks that the screens come up
