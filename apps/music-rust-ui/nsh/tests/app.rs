@@ -29,18 +29,19 @@ use music_ui_nsh::inbox::{Inbox, Message};
 use music_ui_nsh::library::{LIBRARY_TEST_ID, card_test_id, instrument_test_id};
 use music_ui_nsh::play::Keys;
 use music_ui_nsh::player::{
-    BACK_TEST_ID, CASCADE_TEST_ID, CURSOR_TEST_ID, FASTER_TEST_ID, KEYBOARD_TEST_ID, PAGE_TEST_ID,
-    PLAY_TEST_ID, PLAYER_TEST_ID, PROGRESS_TEST_ID, RETRY_TEST_ID, SETTINGS_TEST_ID,
+    BACK_TEST_ID, CASCADE_TEST_ID, CURSOR_TEST_ID, FASTER_TEST_ID, KEYBOARD_TEST_ID, MUTE_TEST_ID,
+    PAGE_TEST_ID, PLAY_TEST_ID, PLAYER_TEST_ID, PROGRESS_TEST_ID, RETRY_TEST_ID, SETTINGS_TEST_ID,
     SUMMARY_TEST_ID, WAIT_TEST_ID, mode_test_id,
 };
 use music_ui_nsh::settings::{Mode, NotationTheme, ScoreSize};
 use music_ui_nsh::setup::{
-    CLOSE_TEST_ID, CONFIRM_TEST_ID, SETUP_TEST_ID, hands_test_id, score_size_test_id,
-    speed_test_id, theme_test_id,
+    CLOSE_TEST_ID, CONFIRM_TEST_ID, INSTRUMENT_TEST_ID, SETUP_TEST_ID, hands_test_id,
+    score_size_test_id, speed_test_id, theme_test_id,
 };
 use music_ui_paint::samples;
 use music_ui_play::{Hands, KeyEvent, Score};
 use nsh_core::element::Root;
+use nsh_core::geometry::Edges;
 use nsh_core::prelude::*;
 use nsh_engine::EngineConfig;
 use nsh_testing::Headless;
@@ -63,6 +64,8 @@ app!(Tuned, TUNED);
 app!(FreeRun, FREE_RUN);
 app!(Leaving, LEAVING);
 app!(Upright, UPRIGHT);
+app!(Notched, NOTCHED);
+app!(OnItsSide, ON_ITS_SIDE);
 
 const GONE: Duration = Duration::from_secs(5);
 /// Longer than any gap between two notes of the sample: wait mode stops the clock
@@ -203,11 +206,17 @@ fn the_settings_change_the_hands_the_tempo_and_the_page() {
         .expect("paper");
     app.press(&id(&score_size_test_id(ScoreSize::Large)))
         .expect("large");
+    app.press(&id(INSTRUMENT_TEST_ID))
+        .expect("the piano makes its own sound");
     app.press(&id(CONFIRM_TEST_ID)).expect("Play is pressed");
     app.wait_for("text:125% SPD")
         .expect("the speed is the dialog's");
     app.wait_for("text:Tempo: 113")
         .expect("and so is the tempo");
+
+    // The speaker mutes the written part, and gives it back.
+    app.press(&id(MUTE_TEST_ID)).expect("muted");
+    app.press(&id(MUTE_TEST_ID)).expect("heard again");
 
     app.press(&id(FASTER_TEST_ID)).expect("faster");
     app.wait_for("text:150% SPD")
@@ -320,6 +329,7 @@ fn on_a_phone_held_upright_the_whole_top_bar_stays_on_screen() {
         .expect("the dialog closes");
     for test_id in [
         BACK_TEST_ID,
+        MUTE_TEST_ID,
         SETTINGS_TEST_ID,
         mode_test_id(Mode::Cascade),
         mode_test_id(Mode::Partition),
@@ -340,4 +350,103 @@ fn on_a_phone_held_upright_the_whole_top_bar_stays_on_screen() {
     );
     assert!(modes.origin.y >= settings.origin.y + settings.size.height);
     let _ = &UPRIGHT;
+}
+
+/// The app on a screen with a camera housing and a home indicator: `insets` are
+/// what the system reserves on each side (top, right, bottom, left).
+fn start_on_a_phone<C: Component>((width, height): (f32, f32), insets: [f32; 4]) -> Headless
+where
+    C::Props: Default,
+{
+    let mut config = EngineConfig::new(Root::of::<C>());
+    let [top, right, bottom, left] = insets.map(px);
+    config.environment.safe_area = Edges {
+        top,
+        right,
+        bottom,
+        left,
+    };
+    let mut app = Headless::start(config).expect("the headless engine starts");
+    app.set_viewport(size(px(width), px(height)))
+        .expect("the window is resized");
+    app
+}
+
+/// Every view named is wholly inside what the system leaves to the app.
+fn assert_clear_of_the_edges(
+    app: &Headless,
+    (width, height): (f32, f32),
+    [top, right, bottom, left]: [f32; 4],
+    test_ids: &[&str],
+) {
+    for test_id in test_ids {
+        let frame = bounds(app, test_id);
+        let (x, y) = (frame.origin.x.0, frame.origin.y.0);
+        let (w, h) = (frame.size.width.0, frame.size.height.0);
+        assert!(
+            x >= left - 0.5
+                && y >= top - 0.5
+                && x + w <= width - right + 0.5
+                && y + h <= height - bottom + 0.5,
+            "{test_id} is under a reserved edge: {frame:?}"
+        );
+    }
+}
+
+/// The library, the settings and the player, one after the other.
+fn walk_through_clear_of_the_edges(app: &mut Headless, screen: (f32, f32), insets: [f32; 4]) {
+    app.wait_for(&id(LIBRARY_TEST_ID))
+        .expect("the app opens on the library");
+    let card = card_test_id("ode-to-joy");
+    assert_clear_of_the_edges(
+        app,
+        screen,
+        insets,
+        &[instrument_test_id(Instrument::Keyboard)],
+    );
+    // A card may run below the fold — the page scrolls — but never under a side.
+    let frame = bounds(app, &card);
+    assert!(
+        frame.origin.x.0 >= insets[3]
+            && frame.origin.x.0 + frame.size.width.0 <= screen.0 - insets[1],
+        "the card is beside the camera: {frame:?}"
+    );
+    app.press(&id(&card)).expect("the card is pressed");
+    app.wait_for(&id(SETUP_TEST_ID))
+        .expect("the settings open by themselves");
+    assert_clear_of_the_edges(app, screen, insets, &[SETUP_TEST_ID, CONFIRM_TEST_ID]);
+    app.press(&id(CONFIRM_TEST_ID)).expect("Play is pressed");
+    app.wait_for_gone(&id(SETUP_TEST_ID), GONE)
+        .expect("the dialog closes");
+    assert_clear_of_the_edges(
+        app,
+        screen,
+        insets,
+        &[
+            BACK_TEST_ID,
+            MUTE_TEST_ID,
+            SETTINGS_TEST_ID,
+            mode_test_id(Mode::Partition),
+            CASCADE_TEST_ID,
+            KEYBOARD_TEST_ID,
+            PLAY_TEST_ID,
+            WAIT_TEST_ID,
+        ],
+    );
+}
+
+#[test]
+fn nothing_is_drawn_under_the_camera_or_the_home_indicator_of_an_upright_phone() {
+    let (screen, insets) = ((430.0, 932.0), [59.0, 0.0, 34.0, 0.0]);
+    let mut app = start_on_a_phone::<Notched>(screen, insets);
+    walk_through_clear_of_the_edges(&mut app, screen, insets);
+    let _ = &NOTCHED;
+}
+
+#[test]
+fn nothing_is_drawn_beside_the_camera_of_a_phone_on_its_side() {
+    let (screen, insets) = ((932.0, 430.0), [0.0, 59.0, 21.0, 59.0]);
+    let mut app = start_on_a_phone::<OnItsSide>(screen, insets);
+    walk_through_clear_of_the_edges(&mut app, screen, insets);
+    let _ = &ON_ITS_SIDE;
 }

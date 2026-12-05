@@ -40,6 +40,8 @@ jobs:
               # Embedded with include_bytes!, from where the Flutter app keeps them.
               - 'apps/music/assets/fonts/Bravura.otf'
               - 'apps/music/assets/scores/**'
+              # The piano the shell plays: loaded by its tests, copied into its iOS bundle.
+              - 'apps/music/assets/soundfonts/UprightPianoKW-*'
               - '.github/workflows/music-rust-ui-check.yml'
 
   # The paint list and the play logic: pure Rust, no GUI package, no MIDI library.

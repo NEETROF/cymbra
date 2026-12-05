@@ -74,21 +74,25 @@ pub(crate) fn library_view(
         .bg(c(theme::BACKGROUND))
         .child(app_bar(instrument))
         .child(
-            view()
-                .flex_1()
-                .on_layout(move |frame: &Bounds<Points>| width.set(frame.size.width.0))
-                .child(
-                    scroll()
-                        .test_id(LIBRARY_SCROLL_TEST_ID)
-                        .flex_1()
-                        .child(dynamic(move || {
-                            let width = width.get();
-                            if width <= 0.0 {
-                                return view().into_element();
-                            }
-                            shelves(width, instrument.get(), &open)
-                        })),
-                ),
+            // Beside the camera when the phone lies on its side, the page is
+            // inset; what is measured is what is left.
+            view().flex_1().pl_safe_area().pr_safe_area().child(
+                view()
+                    .flex_1()
+                    .on_layout(move |frame: &Bounds<Points>| width.set(frame.size.width.0))
+                    .child(
+                        scroll()
+                            .test_id(LIBRARY_SCROLL_TEST_ID)
+                            .flex_1()
+                            .child(dynamic(move || {
+                                let width = width.get();
+                                if width <= 0.0 {
+                                    return view().into_element();
+                                }
+                                shelves(width, instrument.get(), &open)
+                            })),
+                    ),
+            ),
         )
         .into_element()
 }
@@ -98,16 +102,22 @@ fn app_bar(instrument: Signal<Instrument>) -> impl IntoElement {
         .bg(c(theme::SURFACE_LOWEST))
         .pt_safe_area()
         .child(
-            view().h(px(56.0)).px(px(16.0)).justify_center().child(
-                text("Cymbra — Score Library")
-                    .text_size(px(22.0))
-                    .text_color(c(theme::ON_SURFACE)),
-            ),
+            view()
+                .h(px(56.0))
+                .pl_safe_area_plus(px(16.0))
+                .pr_safe_area_plus(px(16.0))
+                .justify_center()
+                .child(
+                    text("Cymbra — Score Library")
+                        .text_size(px(22.0))
+                        .text_color(c(theme::ON_SURFACE)),
+                ),
         )
         .child(
             view()
                 .h(px(54.0))
-                .px(px(16.0))
+                .pl_safe_area_plus(px(16.0))
+                .pr_safe_area_plus(px(16.0))
                 .pb(px(10.0))
                 .flex_row()
                 .items_center()
@@ -156,7 +166,8 @@ fn segment(chosen: Signal<Instrument>, instrument: Instrument) -> impl IntoEleme
 /// A header and a grid of cards per level that has scores for `instrument`.
 fn shelves(width: f32, instrument: Instrument, open: &Rc<dyn Fn(&'static Entry)>) -> AnyElement {
     let (_, card_w, card_h) = grid(width);
-    let mut page = view().flex_col().pb(px(24.0));
+    // The last row ends above the home indicator.
+    let mut page = view().flex_col().pb_safe_area_plus(px(24.0));
     for level in Level::ALL {
         let entries: Vec<&'static Entry> = BUNDLED
             .iter()

@@ -19,7 +19,7 @@
 //! a progress line, and the transport on the right. The settings dialog opens by
 //! itself when a score is opened, as in the app.
 
-use std::cell::Cell;
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -32,6 +32,7 @@ use crate::catalog::Entry;
 use crate::play::{Keyboards, Parts};
 use crate::settings::{Mode, Settings};
 use crate::setup::{Facts, setup_dialog};
+use crate::sound::{self, SCORE_VELOCITY, Sound, Voice};
 use crate::stage::{Icon, cascade, icon, keyboard};
 use crate::theme::{self, c, ca};
 use crate::{FontState, GlyphMode, Inks, bravura, draw_in, replay_onto_in};
@@ -46,6 +47,8 @@ pub const FASTER_TEST_ID: &str = "player-faster";
 pub const SLOWER_TEST_ID: &str = "player-slower";
 pub const WAIT_TEST_ID: &str = "player-wait";
 pub const SETTINGS_TEST_ID: &str = "player-settings";
+/// The speaker: whether the app plays the notes it asks for.
+pub const MUTE_TEST_ID: &str = "player-mute";
 pub const TEMPO_TEST_ID: &str = "player-tempo";
 pub const MIDI_TEST_ID: &str = "player-midi";
 /// The canvas the notes fall on, and the one the keyboard is drawn on.
@@ -77,8 +80,23 @@ pub(crate) enum Clock {
     Manual,
 }
 
-/// Where the app sends the keys it receives: the session of the player on screen.
-pub(crate) type KeySink = Rc<Cell<Option<Signal<Session>>>>;
+/// What reaches the player from outside the screen.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) enum Input {
+    /// A key of the keyboard went down, that hard (1 to 127).
+    Down {
+        pitch: u8,
+        velocity: u8,
+    },
+    Up {
+        pitch: u8,
+    },
+    /// That many milliseconds passed, on a clock that is not the display's.
+    Tick(f64),
+}
+
+/// Where the app sends what it receives: to the player on screen, if there is one.
+pub(crate) type KeySink = Rc<RefCell<Option<Rc<dyn Fn(Input)>>>>;
 
 /// Which dialog is over the player.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -132,7 +150,9 @@ pub(crate) fn player_view(
     let leave: Rc<dyn Fn()> = {
         let sink = sink.clone();
         Rc::new(move || {
-            sink.set(None);
+            sink.borrow_mut().take();
+            sound::send(Sound::Silence(Voice::Keys));
+            sound::send(Sound::Silence(Voice::Score));
             leave();
         })
     };
@@ -151,7 +171,33 @@ pub(crate) fn player_view(
     };
 
     let session = signal(new_session(&parts, settings.get_untracked()));
-    sink.set(Some(session));
+    // The keys the player strikes sound at once, unless the instrument does it
+    // itself; then the game hears them.
+    *sink.borrow_mut() = Some(Rc::new(move |input| match input {
+        Input::Down { pitch, velocity } => {
+            if !settings.get_untracked().instrument_sounds_itself {
+                sound::send(Sound::On {
+                    voice: Voice::Keys,
+                    pitch,
+                    velocity,
+                });
+            }
+            session.update(|session| {
+                session.note_on(pitch);
+            });
+        }
+        Input::Up { pitch } => {
+            sound::send(Sound::Off {
+                voice: Voice::Keys,
+                pitch,
+            });
+            session.update(|session| session.note_off(pitch));
+        }
+        Input::Tick(ms) => {
+            let settings = settings.get_untracked();
+            session.update(|session| advance(session, ms, settings, false));
+        }
+    }));
     let dialog = signal(Dialog::Setup {
         in_game: false,
         resume: false,
@@ -194,13 +240,10 @@ pub(crate) fn player_view(
                     now.saturating_duration_since(before).as_secs_f64() * 1000.0
                 });
                 last = Some(now);
-                session.update(|session| {
-                    if demo {
-                        play_itself(session);
-                    }
-                    // A stalled frame is not a leap in the music.
-                    session.tick(passed.min(100.0));
-                });
+                // A stalled frame is not a leap in the music.
+                let passed = passed.min(100.0);
+                let settings = settings.get_untracked();
+                session.update(|session| advance(session, passed, settings, demo));
             }
         });
     }
@@ -208,6 +251,12 @@ pub(crate) fn player_view(
     // What changes at most a few times a second, apart from the playhead, so
     // that what draws from it is not redrawn sixty times a second.
     let playing = computed(move || session.with(Session::is_playing));
+    // A playhead that stops leaves no note of the score hanging.
+    effect(move || {
+        if !playing.get() {
+            sound::send(Sound::Silence(Voice::Score));
+        }
+    });
     let finished = computed(move || session.with(Session::is_finished));
     let countdown = computed(move || session.with(Session::countdown));
     let progress = computed(move || session.with(|session| (session.progress() * 500.0).round()));
@@ -368,9 +417,9 @@ pub(crate) fn player_view(
         .test_id(PLAYER_TEST_ID)
         .flex_1()
         .flex_col()
-        .bg(c(theme::BACKGROUND))
+        // The strip beside the camera is the top bar's, so it has its colour.
+        .bg(c(theme::SURFACE_LOWEST))
         .pt_safe_area()
-        .pb_safe_area()
         .on_layout(move |frame: &Bounds<Points>| {
             window.set((frame.size.width.0, frame.size.height.0));
         })
@@ -386,12 +435,17 @@ pub(crate) fn player_view(
             leave.clone(),
             open_settings,
         ))
-        .child(view().flex_1().flex_row().child(main_area).child(transport(
-            session,
-            settings,
-            playing,
-            apply.clone(),
-        )))
+        .child(
+            view()
+                .flex_1()
+                .flex_row()
+                .bg(c(theme::BACKGROUND))
+                .pl_safe_area()
+                .pr_safe_area()
+                .pb_safe_area()
+                .child(main_area)
+                .child(transport(session, settings, playing, apply.clone())),
+        )
         .child(dynamic(move || match countdown.get() {
             None => view().into_element(),
             Some(count) => view()
@@ -439,6 +493,48 @@ pub(crate) fn player_view(
         .into_element()
 }
 
+/// One step of the clock, heard.
+fn advance(session: &mut Session, real_ms: f64, settings: Settings, demo: bool) {
+    for cue in step(session, real_ms, settings, demo) {
+        sound::send(cue);
+    }
+}
+
+/// One step of the clock, and the sound it makes: the notes of the score the
+/// playhead goes over, unless they are muted, and the metronome's clicks.
+fn step(session: &mut Session, real_ms: f64, settings: Settings, demo: bool) -> Vec<Sound> {
+    let mut cues = Vec::new();
+    let (from, count) = (session.elapsed_ms(), session.countdown());
+    if demo {
+        play_itself(session);
+    }
+    session.tick(real_ms);
+    let passed = session.passed(from);
+    if !settings.score_muted {
+        for &pitch in &passed.stops {
+            cues.push(Sound::Off {
+                voice: Voice::Score,
+                pitch,
+            });
+        }
+        for &pitch in &passed.starts {
+            cues.push(Sound::On {
+                voice: Voice::Score,
+                pitch,
+                velocity: SCORE_VELOCITY,
+            });
+        }
+    }
+    if settings.metronome {
+        // The count-in clicks as its number changes; after it, every beat does.
+        if session.countdown().is_some_and(|now| Some(now) != count) {
+            cues.push(Sound::Click { accent: false });
+        }
+        cues.extend(passed.beats.iter().map(|&accent| Sound::Click { accent }));
+    }
+    cues
+}
+
 /// Demo: strike what the score asks for, when it asks for it.
 fn play_itself(session: &mut Session) {
     if session.countdown().is_some() {
@@ -468,7 +564,8 @@ fn unplayable(entry: &'static Entry, reason: &str, leave: Rc<dyn Fn()>) -> AnyEl
                 .flex_row()
                 .items_center()
                 .gap_x(px(12.0))
-                .px(px(16.0))
+                .pl_safe_area_plus(px(16.0))
+                .pr_safe_area_plus(px(16.0))
                 .py(px(12.0))
                 .bg(c(theme::SURFACE_LOWEST))
                 .child(
@@ -542,7 +639,8 @@ fn top_bar(
         .flex_row()
         .items_center()
         .gap_x(px(12.0))
-        .px(px(16.0))
+        .pl_safe_area_plus(px(16.0))
+        .pr_safe_area_plus(px(16.0))
         .py(px(10.0))
         .child(
             icon_button(Icon::Back, BACK_TEST_ID, theme::ON_SURFACE)
@@ -608,6 +706,24 @@ fn top_bar(
                                 .text_size(px(13.0))
                                 .text_color(c(theme::ON_SURFACE)),
                         )
+                })),
+        )
+        .child(
+            view()
+                .test_id(MUTE_TEST_ID)
+                .p(px(8.0))
+                .rounded_full()
+                .cursor_pointer()
+                .on_press(move |_: &()| {
+                    settings.update(|s| s.score_muted = !s.score_muted);
+                    sound::send(Sound::Silence(Voice::Score));
+                })
+                .child(dynamic(move || {
+                    if settings.get().score_muted {
+                        icon(Icon::SpeakerOff, 22.0, c(theme::OUTLINE))
+                    } else {
+                        icon(Icon::Speaker, 22.0, c(theme::ON_SURFACE))
+                    }
                 })),
         )
         .child(
@@ -684,94 +800,90 @@ fn transport(
             apply(next);
         }
     };
-    view()
-        .justify_center()
-        .px(px(8.0))
-        .pr_safe_area_plus(px(8.0))
-        .child(
-            view()
-                .flex_col()
-                .items_center()
-                .gap_y(px(6.0))
-                .px(px(6.0))
-                .py(px(12.0))
-                .rounded_full()
-                .bg(ca(theme::SURFACE_HIGH, 0.9))
-                .border(px(1.0))
-                .border_color(c(theme::OUTLINE_VARIANT))
-                .child(
-                    view()
-                        .test_id(PLAY_TEST_ID)
-                        .w(px(52.0))
-                        .h(px(52.0))
-                        .rounded_full()
-                        .items_center()
-                        .justify_center()
-                        .bg(c(theme::PRIMARY_CONTAINER))
-                        .cursor_pointer()
-                        .on_press(move |_: &()| session.update(Session::toggle))
-                        .child(dynamic(move || {
-                            icon(
-                                if playing.get() {
-                                    Icon::Pause
-                                } else {
-                                    Icon::Play
-                                },
-                                26.0,
-                                c(theme::WHITE),
-                            )
-                        })),
-                )
-                .child(
-                    icon_button(Icon::Rewind, REWIND_TEST_ID, theme::ON_SURFACE)
-                        .on_press(move |_: &()| session.update(Session::rewind_bar)),
-                )
-                .child(
-                    icon_button(Icon::Restart, RESTART_TEST_ID, theme::ON_SURFACE)
-                        .on_press(move |_: &()| session.update(Session::restart)),
-                )
-                .child(
-                    icon_button(Icon::Plus, FASTER_TEST_ID, theme::ON_SURFACE).on_press(change(
-                        |s| {
-                            s.speed = (s.speed + music_ui_play::session::SPEED_STEP)
-                                .min(music_ui_play::session::FASTEST);
-                        },
-                    )),
-                )
-                .child(
-                    text(move || format!("{}% SPD", (settings.get().speed * 100.0).round()))
-                        .text_size(px(12.0))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(c(theme::ON_SURFACE)),
-                )
-                .child(
-                    icon_button(Icon::Minus, SLOWER_TEST_ID, theme::ON_SURFACE).on_press(change(
-                        |s| {
-                            s.speed = (s.speed - music_ui_play::session::SPEED_STEP)
-                                .max(music_ui_play::session::SLOWEST);
-                        },
-                    )),
-                )
-                .child(
-                    view()
-                        .test_id(WAIT_TEST_ID)
-                        .items_center()
-                        .p(px(6.0))
-                        .cursor_pointer()
-                        .on_press(change(|s| s.wait = !s.wait))
-                        .child(dynamic(move || {
-                            let colour = if settings.get().wait {
-                                theme::SECONDARY
+    view().justify_center().px(px(8.0)).child(
+        view()
+            .flex_col()
+            .items_center()
+            .gap_y(px(6.0))
+            .px(px(6.0))
+            .py(px(12.0))
+            .rounded_full()
+            .bg(ca(theme::SURFACE_HIGH, 0.9))
+            .border(px(1.0))
+            .border_color(c(theme::OUTLINE_VARIANT))
+            .child(
+                view()
+                    .test_id(PLAY_TEST_ID)
+                    .w(px(52.0))
+                    .h(px(52.0))
+                    .rounded_full()
+                    .items_center()
+                    .justify_center()
+                    .bg(c(theme::PRIMARY_CONTAINER))
+                    .cursor_pointer()
+                    .on_press(move |_: &()| session.update(Session::toggle))
+                    .child(dynamic(move || {
+                        icon(
+                            if playing.get() {
+                                Icon::Pause
                             } else {
-                                theme::OUTLINE
-                            };
-                            view()
-                                .items_center()
-                                .child(icon(Icon::Hourglass, 22.0, c(colour)))
-                                .child(text("Wait").text_size(px(11.0)).text_color(c(colour)))
-                        })),
+                                Icon::Play
+                            },
+                            26.0,
+                            c(theme::WHITE),
+                        )
+                    })),
+            )
+            .child(
+                icon_button(Icon::Rewind, REWIND_TEST_ID, theme::ON_SURFACE).on_press(
+                    move |_: &()| {
+                        sound::send(Sound::Silence(Voice::Score));
+                        session.update(Session::rewind_bar);
+                    },
                 ),
-        )
+            )
+            .child(
+                icon_button(Icon::Restart, RESTART_TEST_ID, theme::ON_SURFACE)
+                    .on_press(move |_: &()| session.update(Session::restart)),
+            )
+            .child(
+                icon_button(Icon::Plus, FASTER_TEST_ID, theme::ON_SURFACE).on_press(change(|s| {
+                    s.speed = (s.speed + music_ui_play::session::SPEED_STEP)
+                        .min(music_ui_play::session::FASTEST);
+                })),
+            )
+            .child(
+                text(move || format!("{}% SPD", (settings.get().speed * 100.0).round()))
+                    .text_size(px(12.0))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(c(theme::ON_SURFACE)),
+            )
+            .child(
+                icon_button(Icon::Minus, SLOWER_TEST_ID, theme::ON_SURFACE).on_press(change(|s| {
+                    s.speed = (s.speed - music_ui_play::session::SPEED_STEP)
+                        .max(music_ui_play::session::SLOWEST);
+                })),
+            )
+            .child(
+                view()
+                    .test_id(WAIT_TEST_ID)
+                    .items_center()
+                    .p(px(6.0))
+                    .cursor_pointer()
+                    .on_press(change(|s| s.wait = !s.wait))
+                    .child(dynamic(move || {
+                        let colour = if settings.get().wait {
+                            theme::SECONDARY
+                        } else {
+                            theme::OUTLINE
+                        };
+                        view()
+                            .items_center()
+                            .child(icon(Icon::Hourglass, 22.0, c(colour)))
+                            .child(text("Wait").text_size(px(11.0)).text_color(c(colour)))
+                    })),
+            ),
+    )
 }
 
 /// The engraved page in a scroll view, and the cursor exactly over it.
@@ -906,7 +1018,10 @@ fn summary(
         .inset(px(0.0))
         .items_center()
         .justify_center()
-        .p(px(16.0))
+        .pt_safe_area_plus(px(16.0))
+        .pr_safe_area_plus(px(16.0))
+        .pb_safe_area_plus(px(16.0))
+        .pl_safe_area_plus(px(16.0))
         .bg(ca(0x000000, 0.55))
         .child(
             view()
@@ -993,6 +1108,69 @@ mod tests {
         let tally = session.tally();
         assert_eq!((tally.wrong, tally.missed), (0, 0));
         assert_eq!(tally.accuracy(), 100);
+    }
+
+    /// Everything a piece makes heard when the demo plays it through.
+    fn heard(settings: Settings) -> Vec<Sound> {
+        let score = Score::parse(samples::ODE_TO_JOY).expect("the sample parses");
+        let mut session = Session::new(&score.for_hands(settings.hands));
+        session.set_wait(settings.wait);
+        session.play();
+        let mut cues = Vec::new();
+        for _ in 0..40_000 {
+            if session.is_finished() {
+                break;
+            }
+            cues.extend(step(&mut session, 16.0, settings, true));
+        }
+        assert!(session.is_finished());
+        cues
+    }
+
+    fn score_notes(cues: &[Sound], on: bool) -> usize {
+        cues.iter()
+            .filter(|cue| match cue {
+                Sound::On { voice, .. } => on && *voice == Voice::Score,
+                Sound::Off { voice, .. } => !on && *voice == Voice::Score,
+                _ => false,
+            })
+            .count()
+    }
+
+    #[test]
+    fn the_playhead_sounds_every_note_of_the_score_and_lets_each_go() {
+        let score = Score::parse(samples::ODE_TO_JOY).expect("the sample parses");
+        let notes = Session::new(&score.for_hands(Hands::Right)).notes().len();
+        for wait in [true, false] {
+            let cues = heard(Settings {
+                wait,
+                ..Settings::default()
+            });
+            assert_eq!(score_notes(&cues, true), notes, "wait: {wait}");
+            assert_eq!(score_notes(&cues, false), notes, "wait: {wait}");
+            // No click was asked for.
+            assert!(!cues.iter().any(|cue| matches!(cue, Sound::Click { .. })));
+        }
+    }
+
+    #[test]
+    fn a_muted_score_is_silent_and_the_metronome_clicks_on_its_own() {
+        let cues = heard(Settings {
+            score_muted: true,
+            metronome: true,
+            wait: false,
+            ..Settings::default()
+        });
+        assert_eq!(score_notes(&cues, true), 0);
+        let clicks = |accent| {
+            cues.iter()
+                .filter(|cue| **cue == Sound::Click { accent })
+                .count()
+        };
+        // The first beat of every bar is accented, the others — and the
+        // count-in — are not.
+        assert!(clicks(true) >= 4, "{} accents", clicks(true));
+        assert!(clicks(false) > clicks(true));
     }
 
     #[test]

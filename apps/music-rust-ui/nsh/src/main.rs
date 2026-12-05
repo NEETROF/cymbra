@@ -161,6 +161,8 @@ fn run(title: &str) -> std::process::ExitCode {
 /// into the device. `ios/bundle.sh` wraps this binary in an `.app`.
 #[cfg(target_os = "ios")]
 fn main() {
+    // To standard error: what `simctl launch --console-pty` and Xcode show.
+    env_logger::init();
     nsh_platform_ios::run_app(
         nsh_platform_ios::AppSource::Rust(nsh_platform_ios::Root::of::<music_ui_nsh::App>()),
         nsh_platform_ios::AppOptions::default(),

@@ -40,7 +40,7 @@ use music_ui_paint::{PaintError, PaintOp, Painted, STAFF_SPACE, build};
 
 pub use keys::{KeySpan, KeyboardSize, Piano, is_black};
 pub use midi::{KeyEvent, note_name};
-pub use session::{Hand, Session, Struck, Tally, TimedKey, Timeline};
+pub use session::{Hand, Passed, Session, Struck, Tally, TimedKey, Timeline};
 pub use wait::{Outcome, WaitMode};
 
 /// One thing to play: every note that starts at the same instant.

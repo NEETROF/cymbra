@@ -13,8 +13,8 @@
 // limitations under the License.
 
 //! What the player is set to: the app's play settings
-//! (`apps/music/lib/state/player_preferences.dart`) that mean something without
-//! sound output. They are the app's for as long as it runs — nothing is saved.
+//! (`apps/music/lib/state/player_preferences.dart`), less the choice of a piano
+//! sound and of an audio output. They are the app's for as long as it runs — nothing is saved.
 
 use music_ui_play::{Hands, KeyboardSize};
 
@@ -128,8 +128,13 @@ pub struct Settings {
     pub hands: Hands,
     /// The playhead's rate: 1 is the score's tempo.
     pub speed: f64,
-    /// A pulse on every beat. The app clicks as well; this prototype is silent.
+    /// A click on every beat.
     pub metronome: bool,
+    /// The app does not play the notes it asks for (the top bar's speaker).
+    pub score_muted: bool,
+    /// The keyboard is a piano with its own sound: the app does not double the
+    /// notes played on it.
+    pub instrument_sounds_itself: bool,
     /// Name the keys the score is waiting for.
     pub note_names: bool,
     pub keyboard: KeyboardSize,
@@ -148,6 +153,8 @@ impl Default for Settings {
             hands: Hands::Right,
             speed: 1.0,
             metronome: false,
+            score_muted: false,
+            instrument_sounds_itself: false,
             note_names: true,
             keyboard: KeyboardSize::Auto,
             score_size: ScoreSize::Medium,

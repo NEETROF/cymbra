@@ -15,7 +15,7 @@
 //! The app: the library, and the player it opens — the two screens the Flutter app
 //! is to someone who has no account.
 
-use std::cell::Cell;
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use music_ui_play::KeyEvent;
@@ -27,8 +27,9 @@ use crate::inbox::{Inbox, Message};
 use crate::library::library_view;
 use crate::midi;
 use crate::play::{Keyboards, Keys};
-use crate::player::{Clock, KeySink, player_view};
+use crate::player::{Clock, Input, KeySink, player_view};
 use crate::settings::Settings;
+use crate::sound;
 
 /// The window, as an app declares it.
 pub fn cymbra_window(keys: Keys) -> impl IntoElement {
@@ -48,13 +49,16 @@ pub fn cymbra_view(keys: Keys) -> AnyElement {
     let instrument = signal(Instrument::default());
     let settings = signal(Settings::default());
     let keyboards = signal(Keyboards::Searching);
-    let sink: KeySink = Rc::new(Cell::new(None));
+    let sink: KeySink = Rc::new(RefCell::new(None));
 
     let (inbox, clock) = match keys {
         Keys::From(inbox) => (inbox, Clock::Manual),
         Keys::Midi | Keys::Demo => {
             let inbox = Inbox::new();
             midi::listen(inbox.clone());
+            // Like the keyboards, the sound is the app's, not a screen's: the
+            // piano is read once, while the library is being looked at.
+            sound::start();
             let demo = matches!(keys, Keys::Demo);
             (inbox, Clock::Frames { demo })
         }
@@ -64,26 +68,26 @@ pub fn cymbra_view(keys: Keys) -> AnyElement {
         async move {
             loop {
                 for message in inbox.next().await {
-                    match (message, sink.get()) {
-                        (Message::Keyboards(names), _) => {
+                    let input = match message {
+                        Message::Keyboards(names) => {
                             keyboards.set(Keyboards::Listening(names));
+                            continue;
                         }
-                        (Message::Unavailable(reason), _) => {
+                        Message::Unavailable(reason) => {
                             keyboards.set(Keyboards::Unavailable(reason));
+                            continue;
                         }
-                        // A key played at the library goes nowhere.
-                        (_, None) => {}
-                        (Message::Key(KeyEvent::Down { pitch, .. }), Some(session)) => {
-                            session.update(|session| {
-                                session.note_on(pitch);
-                            });
+                        Message::Key(KeyEvent::Down { pitch, velocity }) => {
+                            Input::Down { pitch, velocity }
                         }
-                        (Message::Key(KeyEvent::Up { pitch }), Some(session)) => {
-                            session.update(|session| session.note_off(pitch));
-                        }
-                        (Message::Tick(ms), Some(session)) => {
-                            session.update(|session| session.tick(f64::from(ms)));
-                        }
+                        Message::Key(KeyEvent::Up { pitch }) => Input::Up { pitch },
+                        Message::Tick(ms) => Input::Tick(f64::from(ms)),
+                    };
+                    // A key played at the library goes nowhere. The player is
+                    // looked up for each message: one of them may close it.
+                    let player = sink.borrow().clone();
+                    if let Some(player) = player {
+                        player(input);
                     }
                 }
             }

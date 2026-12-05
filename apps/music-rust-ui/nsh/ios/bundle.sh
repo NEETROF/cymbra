@@ -41,6 +41,11 @@ cp "target/$triple/$profile_dir/music-ui-nsh" "$app/music-ui-nsh"
 sed -e "s/__BUNDLE_ID__/$bundle_id/" -e "s/__PLATFORM__/$platform/" ios/Info.plist > "$app/Info.plist"
 printf 'APPL????' > "$app/PkgInfo"
 
+# The piano's sound: the app's own SoundFont (CC0), beside the binary where
+# src/sound.rs looks for it, with its licence.
+fonts="$here/../../music/assets/soundfonts"
+cp "$fonts/UprightPianoKW-20220221.sf2" "$fonts/UprightPianoKW-LICENSE-CC0.txt" "$fonts/UprightPianoKW-README.txt" "$app/"
+
 if [[ "$kind" == simulator ]]; then
   codesign --force --sign - "$app"
 else

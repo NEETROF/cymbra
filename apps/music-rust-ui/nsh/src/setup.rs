@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! The settings dialog: the app's `pre_play_setup_modal.dart`, less what needs
-//! sound output (the piano sound, the audio device).
+//! The settings dialog: the app's `pre_play_setup_modal.dart`, less the choice of
+//! a piano sound and of an audio device.
 //!
 //! It opens by itself when a score is opened, and again from the top bar's
 //! settings button. It edits a draft: nothing changes until it is confirmed, and
@@ -36,6 +36,7 @@ pub const CONFIRM_TEST_ID: &str = "setup-confirm";
 pub const CLOSE_TEST_ID: &str = "setup-close";
 pub const METRONOME_TEST_ID: &str = "setup-metronome";
 pub const NAMES_TEST_ID: &str = "setup-names";
+pub const INSTRUMENT_TEST_ID: &str = "setup-instrument";
 
 /// The `testID` of a hand's button.
 pub fn hands_test_id(hands: Hands) -> &'static str {
@@ -141,7 +142,7 @@ pub(crate) fn setup_dialog(
             draft,
             METRONOME_TEST_ID,
             "Metronome",
-            "A pulse on every beat (this prototype has no sound).",
+            "A click on every beat.",
             |s| s.metronome,
             |s| s.metronome = !s.metronome,
         ))
@@ -186,6 +187,14 @@ pub(crate) fn setup_dialog(
             "Shown while the score waits for you to play the note.",
             |s| s.note_names,
             |s| s.note_names = !s.note_names,
+        ))
+        .child(switch_row(
+            draft,
+            INSTRUMENT_TEST_ID,
+            "My instrument makes its own sound",
+            "The app stops doubling the notes you play on it.",
+            |s| s.instrument_sounds_itself,
+            |s| s.instrument_sounds_itself = !s.instrument_sounds_itself,
         ))
         .child(section("Keyboard size"))
         .child(row().children(KeyboardSize::ALL.map(|size| {
@@ -237,7 +246,10 @@ pub(crate) fn setup_dialog(
         .inset(px(0.0))
         .items_center()
         .justify_center()
-        .p(px(16.0))
+        .pt_safe_area_plus(px(16.0))
+        .pr_safe_area_plus(px(16.0))
+        .pb_safe_area_plus(px(16.0))
+        .pl_safe_area_plus(px(16.0))
         .bg(ca(0x000000, 0.55))
         .child(
             view()

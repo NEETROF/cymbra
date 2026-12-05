@@ -128,6 +128,8 @@ pub struct Session {
     notes: Vec<TimedKey>,
     onsets: Vec<Onset>,
     measure_start_ms: Vec<f64>,
+    /// How long a beat lasts at the score's own tempo.
+    beat_ms: f64,
     start_ms: f64,
     end_ms: f64,
     elapsed_ms: f64,
@@ -143,6 +145,17 @@ pub struct Session {
     held: Vec<u8>,
     fresh: Vec<u8>,
     tally: Tally,
+}
+
+/// What the playhead went over between two moments: see [`Session::passed`].
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Passed {
+    /// The keys of the notes that begin.
+    pub starts: Vec<u8>,
+    /// The keys of the notes that end.
+    pub stops: Vec<u8>,
+    /// One entry per beat, `true` for the first beat of a bar.
+    pub beats: Vec<bool>,
 }
 
 impl Session {
@@ -190,6 +203,7 @@ impl Session {
             notes,
             onsets,
             measure_start_ms: timeline.measure_start_ms.clone(),
+            beat_ms: 60_000.0 / f64::from(score.bpm().max(1)),
             start_ms,
             end_ms,
             elapsed_ms: start_ms,
@@ -204,6 +218,44 @@ impl Session {
             fresh: Vec::new(),
             tally: Tally::default(),
         }
+    }
+
+    // What a shell plays from.
+
+    /// What the playhead went over since it was at `from` (an earlier
+    /// [`Session::elapsed_ms`]): the notes that begin, the notes that end, and the
+    /// beats — what the score sounds like, for a shell that has a synthesizer.
+    ///
+    /// A note begins when the playhead *leaves* its onset, so that in wait mode it
+    /// sounds once its keys are down, not while the score is still waiting for
+    /// them; it ends when the playhead *reaches* its end. Nothing is passed while
+    /// the playhead stands still or after it went back.
+    pub fn passed(&self, from: f64) -> Passed {
+        let to = self.elapsed_ms;
+        let mut passed = Passed::default();
+        if to <= from {
+            return passed;
+        }
+        for note in &self.notes {
+            let end = note.onset_ms + note.duration_ms;
+            if from < end && end <= to {
+                passed.stops.push(note.pitch);
+            }
+            if from <= note.onset_ms && note.onset_ms < to {
+                passed.starts.push(note.pitch);
+            }
+        }
+        let mut beat = (from / self.beat_ms).ceil();
+        while beat * self.beat_ms < to {
+            let at = beat * self.beat_ms;
+            let accent = self
+                .measure_start_ms
+                .iter()
+                .any(|&bar| (bar - at).abs() < 1.0);
+            passed.beats.push(accent);
+            beat += 1.0;
+        }
+        passed
     }
 
     // What a shell draws from.
@@ -756,5 +808,48 @@ mod tests {
             missed: 0,
         };
         assert_eq!(tally.accuracy(), 75);
+    }
+
+    #[test]
+    fn the_playhead_says_which_notes_and_beats_it_went_over() {
+        let mut session = ode(Hands::Right);
+        let first = session.expected()[0].0;
+        session.play();
+
+        // The lead-in, up to the first note: a beat goes by, no note begins —
+        // the score is waiting for it.
+        let from = session.elapsed_ms();
+        session.tick(5_000.0);
+        assert!(session.is_blocked());
+        let passed = session.passed(from);
+        assert_eq!(passed.starts, Vec::<u8>::new());
+        assert_eq!(passed.stops, Vec::<u8>::new());
+        assert_eq!(passed.beats, vec![false], "a beat of the lead-in");
+
+        // Standing still passes nothing.
+        let from = session.elapsed_ms();
+        session.tick(100.0);
+        assert_eq!(session.passed(from), Passed::default());
+
+        // The key goes down: the note begins as the playhead leaves it, on the
+        // first beat of the first bar.
+        session.note_on(first);
+        session.tick(100.0);
+        let passed = session.passed(from);
+        assert_eq!(passed.starts, vec![first]);
+        assert_eq!(passed.beats, vec![true]);
+
+        // It ends as the playhead reaches the next note, which does not begin yet.
+        let from = session.elapsed_ms();
+        session.tick(5_000.0);
+        let passed = session.passed(from);
+        assert_eq!(passed.stops, vec![first]);
+        assert_eq!(passed.starts, Vec::<u8>::new());
+
+        // Going back passes nothing either.
+        assert_eq!(
+            session.passed(session.elapsed_ms() + 10.0),
+            Passed::default()
+        );
     }
 }

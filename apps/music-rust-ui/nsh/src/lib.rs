@@ -30,6 +30,7 @@ pub mod play;
 pub mod player;
 pub mod settings;
 pub mod setup;
+pub mod sound;
 mod stage;
 mod theme;
 

@@ -192,6 +192,10 @@ pub(crate) enum Icon {
     /// Settings.
     Tune,
     Close,
+    /// The written part is played.
+    Speaker,
+    /// The written part is muted.
+    SpeakerOff,
 }
 
 /// `icon` in a square of `s` points, in `colour`.
@@ -245,6 +249,23 @@ pub(crate) fn icon_art(icon: Icon, s: f32, colour: Hsla) -> Painter {
                 triangle(p, [(0.27, 0.2), (0.73, 0.2), (0.5, 0.5)]),
                 [(0.27, 0.8), (0.73, 0.8), (0.5, 0.5)],
             )
+        }
+        Icon::Speaker | Icon::SpeakerOff => {
+            let p = triangle(
+                bar(p, 0.1, 0.38, 0.2, 0.24),
+                [(0.26, 0.5), (0.52, 0.22), (0.52, 0.78)],
+            );
+            if icon == Icon::Speaker {
+                stroke(
+                    stroke(p, &[(0.66, 0.38), (0.71, 0.5), (0.66, 0.62)]),
+                    &[(0.8, 0.26), (0.9, 0.5), (0.8, 0.74)],
+                )
+            } else {
+                stroke(
+                    stroke(p, &[(0.66, 0.38), (0.9, 0.62)]),
+                    &[(0.9, 0.38), (0.66, 0.62)],
+                )
+            }
         }
         Icon::Tune => {
             let mut p = p;
@@ -353,6 +374,8 @@ mod tests {
             Icon::Hourglass,
             Icon::Tune,
             Icon::Close,
+            Icon::Speaker,
+            Icon::SpeakerOff,
         ] {
             let ops = icon_art(icon, 24.0, c(theme::WHITE)).finish().ops;
             assert!(

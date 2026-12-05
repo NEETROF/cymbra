@@ -31,12 +31,13 @@ Taken from the Flutter sources, colours and sizes included
 - **Opening a score** goes to the player and opens **the settings dialog by
   itself**, as the app does: the score's key, time signature and tempo, then *Play
   with* (left, right, both), *Metronome*, *Tempo* (¼× to 2×), *Note names*,
-  *Keyboard size* (fitted to the piece, 25, 49, 61, 88), *Score size*, *Score theme*
-  (dark, paper), and the MIDI device heard. It edits a draft: *Play* keeps it, ✕
+  *My instrument makes its own sound*, *Keyboard size* (fitted to the piece, 25, 49,
+  61, 88), *Score size*, *Score theme* (dark, paper), and the MIDI device heard. It edits a draft: *Play* keeps it, ✕
   drops it. The same dialog comes back from the top bar, where it pauses the piece
   and says *Apply*.
 - **The player**: the top bar (back, what is playing, the MIDI status, the tempo
-  chip that toggles the metronome, the settings, the view), the view, the progress
+  chip that toggles the metronome, the speaker that mutes the written part, the
+  settings, the view), the view, the progress
   line, the keyboard, and the transport rail on the right — play / pause, back one
   bar, back to the top, faster / slower, wait mode.
   - **Cascade** (the default): notes fall for three seconds onto an on-screen
@@ -53,15 +54,39 @@ Taken from the Flutter sources, colours and sizes included
   app's colour for that share, and *Retry*.
 
 On a phone held upright the top bar takes two rows; everything else is the same
-layout at every size.
+layout at every size. Every screen keeps clear of the camera, the rounded corners
+and the home indicator, on all four sides and in both orientations: the bars and
+the dialogs are padded by the safe area nsh reports, and only backgrounds run to
+the edge.
+
+## Sound
+
+Added the same day, after the first run on a phone. It is the app's recipe:
+`rustysynth` playing the app's own piano SoundFont (Upright Piano KW, CC0, read
+from `apps/music/assets/soundfonts`), sent to the default output with `cpal`, asked
+for a 6 ms buffer. Three things are heard, as in the app:
+
+- **The keys played** on the MIDI keyboard — unless *My instrument makes its own
+  sound* is on, for a piano that already sounds.
+- **The written part**: the notes of the chosen hands as the playhead goes over
+  them. The speaker in the top bar mutes it.
+- **The metronome**: the app's click (a 35 ms burst, higher on the first beat of a
+  bar), on every beat and on each number of the count-in.
+
+The keys and the written part are two channels of the synthesizer, so muting or
+stopping one never cuts the other. On iOS the app declares its sound as *playback*
+(`AVAudioSession`) — without it iOS plays nothing — and `ios/bundle.sh` copies the
+SoundFont, with its licence, into the bundle; on macOS it is read from the
+repository, or from the path in `CYMBRA_SF2`. When no sound can be made (no
+SoundFont, no output) the app says why in its log and plays on, silent.
 
 ## What was left out
 
 - What the developer excluded: accounts, subscriptions, notifications, profiles —
   and with them everything that needs the backend (the online catalogue, rewards,
   leaderboards).
-- **Sound.** No piano sound, no metronome click (the tempo chip pulses instead), so
-  no *Piano sound* and *Sound output* settings and no mute button.
+- The *Piano sound* and *Sound output* settings: one piano, on the device's
+  default output.
 - **Drums.** The four drum scores are listed and say they cannot be played here.
 - The app's third view (*Staff*: one system scrolling sideways), the *Name + rhythm*
   option, practising a range of bars, fingering, the Help screen.
@@ -79,9 +104,10 @@ Rust), not the Flutter app's.
 | `nsh/src/catalog.rs`, `library.rs` | the bundled scores and the library screen |
 | `nsh/src/player.rs`, `stage.rs` | the player; what its canvases draw (cascade, keyboard, icons) |
 | `nsh/src/setup.rs`, `settings.rs` | the settings dialog; the settings |
+| `nsh/src/sound.rs` | the piano and the click: the synthesizer, the mixer, the audio output |
 | `nsh/src/app.rs` | the root: library ↔ player, and the one MIDI listener both share |
 
-About 3 900 lines with their tests and comments. The controls (segmented buttons,
+About 5 200 lines with their tests and comments. The controls (segmented buttons,
 switch, slider, dialog) are plain views with a press handler: nsh's own headless
 components were not needed.
 
@@ -110,6 +136,11 @@ starts it in demo.
 | Free run counts in and ends at 0 % when nobody plays | same | pass |
 | Back to the library; a drum score says it is not played | same | pass |
 | A phone held upright: nothing of the top bar is cut off | same, in a 390 × 844 window | pass |
+| Nothing under the camera or the home indicator | same, in a 430 × 932 window with a phone's insets (59 on top, 34 at the bottom), then on its side (59 on both sides, 21 at the bottom) | pass |
+| Which notes and beats the playhead went over | unit test in `play/src/session.rs` | pass |
+| The written part sounds every note once and lets it go, with and without wait mode; muted, only the metronome is left | unit tests in `nsh/src/player.rs`, on the cues the clock gives | pass |
+| A note sounds and dies away; silencing one voice leaves the other; the click is mixed in | unit tests in `nsh/src/sound.rs`, on the real SoundFont | pass |
+| The audio output opens | the app's log on macOS and on the iPad Air simulator: `sound: 48000 Hz, 2 channels` | opens |
 | The screens on iOS | the iPad Air simulator, in demo: the four pictures above, both orientations, a piece played to its 100 % summary | as pictured |
 | A signed device build | installed with `devicectl` on an iPad Air 13-inch (M2) and an iPhone 15 Pro Max | installed |
 
@@ -118,7 +149,12 @@ starts it in demo.
 1. **The piano**, on the Mac, the iPad and the iPhone: the play prototype was played
    on all three; this screen listens to the keyboard the same way but was only run
    in demo and in tests.
-2. **How close it feels to the app** — the falling notes at speed, the timing
+2. **The sound itself**: no test listens. That it comes out of the Mac, the iPad
+   and the iPhone, how late it is after a key, and how the written part and the
+   keys sit together.
+3. **The margins on a real iPhone**: checked with a phone's insets in tests and on
+   an iPad simulator, not on a phone's screen.
+4. **How close it feels to the app** — the falling notes at speed, the timing
    window without wait mode, the dialog on a small phone.
 
 ## A note on hot reload
