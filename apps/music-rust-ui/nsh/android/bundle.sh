@@ -43,6 +43,10 @@ target_sdk="${platform##*-}"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$bin/aarch64-linux-android$min_sdk-clang"
 export CC_aarch64_linux_android="$bin/aarch64-linux-android$min_sdk-clang"
 export AR_aarch64_linux_android="$bin/llvm-ar"
+# nsh's sign-in module (nsh-oauth2) asks for nsh's Android backend with everything
+# on, JavaScript engine included, and that engine's bindings are generated while
+# it builds: the generator has to be told where Android's C headers are.
+export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--sysroot=$(dirname "$bin")/sysroot"
 cargo build --locked -p music-ui-nsh-android --target aarch64-linux-android --release
 
 out="target/android"

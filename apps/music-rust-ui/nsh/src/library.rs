@@ -23,6 +23,7 @@ use nsh_core::canvas::{CanvasGradient, CanvasTextAlign, CanvasTextBaseline};
 use nsh_core::prelude::*;
 
 use crate::catalog::{BUNDLED, Entry, Instrument, Level};
+use crate::hub::{Hub, hub_view};
 use crate::theme::{self, c, ca};
 
 /// The `testID` of the screen.
@@ -60,9 +61,11 @@ pub fn grid(width: f32) -> (usize, f32, f32) {
     (columns as usize, card, (card / CARD_ASPECT).round())
 }
 
-/// The screen. `open` is told which score was pressed.
+/// The screen. `open` is told which score was pressed; `hub`, if there is one,
+/// is shown above the shelves.
 pub(crate) fn library_view(
     instrument: Signal<Instrument>,
+    hub: Option<Hub>,
     open: impl Fn(&'static Entry) + 'static,
 ) -> AnyElement {
     let width = signal(0.0_f32);
@@ -89,7 +92,7 @@ pub(crate) fn library_view(
                                 if width <= 0.0 {
                                     return view().into_element();
                                 }
-                                shelves(width, instrument.get(), &open)
+                                shelves(width, instrument.get(), hub.as_ref(), &open)
                             })),
                     ),
             ),
@@ -164,10 +167,18 @@ fn segment(chosen: Signal<Instrument>, instrument: Instrument) -> impl IntoEleme
 }
 
 /// A header and a grid of cards per level that has scores for `instrument`.
-fn shelves(width: f32, instrument: Instrument, open: &Rc<dyn Fn(&'static Entry)>) -> AnyElement {
+fn shelves(
+    width: f32,
+    instrument: Instrument,
+    hub: Option<&Hub>,
+    open: &Rc<dyn Fn(&'static Entry)>,
+) -> AnyElement {
     let (_, card_w, card_h) = grid(width);
     // The last row ends above the home indicator.
     let mut page = view().flex_col().pb_safe_area_plus(px(24.0));
+    if let Some(hub) = hub {
+        page = page.child(hub_view(hub));
+    }
     for level in Level::ALL {
         let entries: Vec<&'static Entry> = BUNDLED
             .iter()

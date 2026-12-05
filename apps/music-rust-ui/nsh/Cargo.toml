@@ -15,6 +15,11 @@ env_logger = "0.11"
 log = "0.4"
 music-ui-paint = { path = "../paint" }
 music-ui-play = { path = "../play" }
+# The backend (`../online`), and the browser sheet a person signs in with: nsh's
+# own module, by nsh's publisher (ASWebAuthenticationSession on iOS, a Custom Tab
+# on Android, the system browser on the desktops).
+music-ui-online = { path = "../online" }
+nsh-oauth2 = "0.2"
 
 # The keyboard, on Apple platforms: CoreMIDI, read in `src/midi.rs`. And the sound,
 # in `src/sound.rs`: the app's own pair (apps/music/rust) — rustysynth plays the
@@ -46,5 +51,7 @@ nsh-platform-ios = { version = "=0.8.0", default-features = false, features = ["
 nsh-platform-windows = { version = "=0.8.0", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net"] }
 
 [dev-dependencies]
+mockall = "0.13"
+music-ui-online = { path = "../online", features = ["mock"] }
 nsh-engine = "=0.8.0"
 nsh-testing = "=0.8.0"

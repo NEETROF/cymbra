@@ -12,7 +12,9 @@ directory is `openspec/changes/add-music-rust-ui-render-spike`.
 The evaluation set GPUI aside. A second prototype then took nsh one step further:
 **playing a score at a USB-MIDI piano, on macOS and iOS** — see [PLAY.md](PLAY.md).
 A third recreated **the app's guest screens — the library of bundled scores and the
-player with its settings** — see [APP.md](APP.md).
+player with its settings** — see [APP.md](APP.md). A trial then put one slice of the
+backend into it — **reaching the server, signing in with Google, listing the
+catalogue** — see [HUB.md](HUB.md).
 
 ## Layout
 
@@ -30,6 +32,7 @@ score bytes ─▶ crates/musicxml-core (parse, break into systems)   the shared
 |---|---|
 | [`paint/`](paint) | `music-ui-paint`: the engraving, ported from the back office's `painter.ts`. Pitched scores only. All the unit tests that say anything about music are here. |
 | [`play/`](play) | `music-ui-play`: the play prototype's logic — steps, their place on the page, the wait-mode game, the MIDI byte parser. Used by the nsh shell only. |
+| [`online/`](online) | `music-ui-online`: the backend from Rust — its `.proto` files compiled into a gRPC client, signing in with Google. No GUI; used by the nsh shell only. Needs `protoc`. |
 | [`gpui/`](gpui) | `music-ui-gpui`: the GPUI shell. Render only; set aside by the evaluation. |
 | [`nsh/`](nsh) | `music-ui-nsh`: the nsh shell — the render screen and the play screen, on macOS and iOS. Its own Cargo workspace, because `nsh init` generates one. |
 | [`docs/`](docs) | The pictures the evaluation refers to. |
@@ -58,6 +61,7 @@ cargo run -p music-ui-gpui -- glyph-proof text  # the fallback boxes (see EVALUA
 # from apps/music-rust-ui/nsh — the nsh shell
 cargo run                                     # the app (APP.md): the library, then the player
 cargo run -- app demo                         # the same, the score playing itself
+(cd .. && cargo run -p music-ui-online --example reach)   # ask the backend one question (HUB.md); needs protoc
 cargo run -- ode                              # the render spike: or minuet, arabesque, glyph-proof
 cargo run -- ode outline                      # glyphs as filled outlines instead of text
 SCORE_PNG=/tmp/ode.png cargo run -- ode       # also write nsh's own render of the canvas

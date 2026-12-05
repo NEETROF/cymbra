@@ -23,4 +23,7 @@ nsh_platform_android::main!(
     // The app is dark whatever the system is: light clock and icons over it.
     nsh_platform_android::Root::of::<music_ui_nsh::App>()
         .status_bar(nsh_core::StatusBarStyle::Light.into())
+        // The address a sign-in comes back to (the manifest's second filter):
+        // nsh hands the app only the links of schemes its root claims.
+        .url_schemes([music_ui_nsh::hub::SIGN_IN_SCHEME])
 );

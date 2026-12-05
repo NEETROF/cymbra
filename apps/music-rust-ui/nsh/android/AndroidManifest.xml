@@ -3,17 +3,41 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="__APP_ID__"
     android:versionCode="1" android:versionName="0.0.0">
   <uses-sdk android:minSdkVersion="__MIN_SDK__" android:targetSdkVersion="__TARGET_SDK__" />
+  <!-- The hub: the backend, and Google's token endpoint. -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <!-- Since Android 11 an app sees only the apps it says it looks for: without
+       this, no browser is found to show the sign-in page. -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <category android:name="android.intent.category.BROWSABLE" />
+      <data android:scheme="https" />
+    </intent>
+  </queries>
   <application android:label="Score Spike" android:debuggable="true"
       android:extractNativeLibs="true" android:hasCode="true"
       android:theme="@android:style/Theme.Material.Light.NoActionBar">
     <!-- A Rust app: the activity runs the library's own root, not a script bundle. -->
     <meta-data android:name="com.longbridge.nsh.RUST" android:value="true" />
+    <!-- One instance: the address a sign-in comes back to reaches the activity
+         that is waiting for it (`onNewIntent`), not a second one. -->
     <activity android:name="com.longbridge.nsh.AppActivity" android:exported="true"
+        android:launchMode="singleTask"
         android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|density|uiMode"
         android:windowSoftInputMode="adjustResize">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <!-- Where Google sends the browser back after a sign-in: the Flutter app's
+           identifier, which its Google client is registered for
+           (`music_ui_online::APP_ID`). Only one of the two apps can be installed
+           on a device that is to answer it without asking which. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="com.cymbra.music" />
       </intent-filter>
     </activity>
     <provider android:name="com.longbridge.nsh.FilesProvider"

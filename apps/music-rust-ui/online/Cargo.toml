@@ -1,0 +1,38 @@
+# The app's backend, as a Rust app reaches it: the same `.proto` contract the
+# Flutter app generates its Dart client from, compiled here into a tonic client.
+# Framework-free like `paint` and `play` — `cargo tree -p music-ui-online` must
+# never show `nsh-*` or `gpui` — so the sign-in logic is tested with no screen.
+[package]
+name = "music-ui-online"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+# The generated double of the `Server` and `Google` seams, for a shell's tests.
+mock = ["dep:mockall"]
+
+[dependencies]
+async-trait = "0.1"
+base64 = "0.22"
+getrandom = "0.2"
+mockall = { version = "0.13", optional = true }
+prost = "0.13"
+# The token exchange with Google: one HTTPS POST. Same TLS stack as tonic's
+# (rustls + ring, Mozilla's roots compiled in: nothing is asked of the device).
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "json"] }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "net"] }
+tonic = { version = "0.12", default-features = false, features = ["channel", "codegen", "prost", "tls", "tls-webpki-roots"] }
+url = "2"
+
+[dev-dependencies]
+mockall = "0.13"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "net", "macros"] }
+
+[build-dependencies]
+serde_json = "1"
+tonic-build = "0.12"

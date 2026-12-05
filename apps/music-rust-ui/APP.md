@@ -145,7 +145,8 @@ command-line tool, as on iOS.
 
 - What the developer excluded: accounts, subscriptions, notifications, profiles —
   and with them everything that needs the backend (the online catalogue, rewards,
-  leaderboards).
+  leaderboards). One slice of it was tried since — reaching the backend, signing
+  in with Google, listing the catalogue: see [HUB.md](HUB.md).
 - The *Piano sound* and *Sound output* settings: one piano, on the device's
   default output.
 - **Drums.** The four drum scores are listed and say they cannot be played here.
@@ -173,6 +174,7 @@ Rust), not the Flutter app's.
 | `nsh/src/sound.rs` | the piano and the click: the synthesizer, the mixer, the audio output |
 | `nsh/src/app.rs` | the root: library ↔ player, and the one MIDI listener both share |
 | `nsh/android/` | the library Android loads, its manifest, and the script that makes the `.apk` |
+| `online/`, `nsh/src/hub.rs` | the backend (gRPC, sign-in) and its section of the library — a trial, see [HUB.md](HUB.md) |
 | `nsh/tests/app.rs`, `nsh/app.test.ts` | the whole app without a window, keys played; the same app driven on a real platform |
 
 About 8 500 lines with their tests and comments. The controls (segmented buttons,

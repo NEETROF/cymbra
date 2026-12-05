@@ -13,7 +13,8 @@
 // limitations under the License.
 
 //! The app: the library, and the player it opens — the two screens the Flutter app
-//! is to someone who has no account.
+//! is to someone who has no account — and, above the library's shelves, the hub
+//! ([`crate::hub`]): what the backend gives someone who has one.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -23,6 +24,7 @@ use nsh_core::element::desktop::window as app_window;
 use nsh_core::prelude::*;
 
 use crate::catalog::{self, Instrument};
+use crate::hub::{Backend, Hub};
 use crate::inbox::{Inbox, Message};
 use crate::library::library_view;
 use crate::midi;
@@ -31,11 +33,21 @@ use crate::player::{Clock, Input, KeySink, player_view};
 use crate::settings::Settings;
 use crate::sound;
 
-/// The window, as an app declares it.
+/// The window, as an app declares it. Played by a test, the app has no hub:
+/// nothing of a test's reaches a server (see [`cymbra_window_with`]).
 pub fn cymbra_window(keys: Keys) -> impl IntoElement {
+    let backend = match keys {
+        Keys::From(_) => None,
+        Keys::Midi | Keys::Demo => Backend::bundled(),
+    };
+    cymbra_window_with(keys, backend)
+}
+
+/// The window, over a backend of the caller's — or none, and no hub.
+pub fn cymbra_window_with(keys: Keys, backend: Option<Backend>) -> impl IntoElement {
     app_window()
         .id("main")
-        .content(move || cymbra_view(keys.clone()))
+        .content(move || cymbra_view(keys.clone(), backend.clone()))
 }
 
 /// The app's one view: the library until a score is opened, then that score's
@@ -44,8 +56,10 @@ pub fn cymbra_window(keys: Keys) -> impl IntoElement {
 /// The keyboards are listened to here, once, for as long as the app runs — a
 /// player comes and goes, the MIDI client does not — and each key goes to the
 /// player on screen, if there is one.
-pub fn cymbra_view(keys: Keys) -> AnyElement {
+pub fn cymbra_view(keys: Keys, backend: Option<Backend>) -> AnyElement {
     let open = signal(None::<&'static str>);
+    // Like the keyboards, the session is the app's, not the library's.
+    let hub = backend.map(Hub::new);
     let instrument = signal(Instrument::default());
     let settings = signal(Settings::default());
     let keyboards = signal(Keyboards::Searching);
@@ -97,7 +111,9 @@ pub fn cymbra_view(keys: Keys) -> AnyElement {
     view()
         .flex_1()
         .child(dynamic(move || match open.get().and_then(catalog::entry) {
-            None => library_view(instrument, move |entry| open.set(Some(entry.id))),
+            None => library_view(instrument, hub.clone(), move |entry| {
+                open.set(Some(entry.id));
+            }),
             Some(entry) => {
                 player_view(entry, settings, keyboards, sink.clone(), clock, move || {
                     open.set(None);

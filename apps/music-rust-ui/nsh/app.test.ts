@@ -20,6 +20,9 @@ test("a score is opened, set up and plays in each view", async () => {
 
   await app.waitFor(id("library"));
   await app.waitFor("text:Ode to Joy (theme)");
+  // The hub is offered, and nothing is asked of the server until it is pressed:
+  // this test leaves it alone (tests/hub.rs plays it, over doubles).
+  await app.waitFor(id("hub-reach"));
   await picture(app, "library");
 
   // A card opens the player with its settings over it.

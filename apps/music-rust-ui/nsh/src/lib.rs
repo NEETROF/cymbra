@@ -23,6 +23,7 @@
 
 pub mod app;
 pub mod catalog;
+pub mod hub;
 pub mod inbox;
 pub mod library;
 mod midi;

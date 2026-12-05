@@ -13,7 +13,8 @@
 // limitations under the License.
 
 //! How key presses reach the screen: a queue any thread can push to, and that a
-//! task of the nsh engine awaits.
+//! task of the nsh engine awaits. The hub's requests wait in one too
+//! ([`crate::hub`]): what a press asks for is answered by a task of the app's.
 //!
 //! CoreMIDI calls back on a thread of its own; nsh's reactive graph lives on the
 //! engine thread. The two meet here, the way nsh's own `run_on_main_thread` hands
@@ -40,32 +41,45 @@ pub enum Message {
     Tick(u32),
 }
 
-#[derive(Default)]
-struct Shared {
-    queue: Vec<Message>,
+struct Shared<M> {
+    queue: Vec<M>,
     waker: Option<Waker>,
 }
 
 /// The queue. Cloning it gives another handle on the same queue.
-#[derive(Clone, Default)]
-pub struct Inbox(Arc<Mutex<Shared>>);
+pub struct Inbox<M = Message>(Arc<Mutex<Shared<M>>>);
 
-impl Inbox {
+impl<M> Clone for Inbox<M> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl<M> Default for Inbox<M> {
+    fn default() -> Self {
+        Self(Arc::new(Mutex::new(Shared {
+            queue: Vec::new(),
+            waker: None,
+        })))
+    }
+}
+
+impl<M> Inbox<M> {
     pub fn new() -> Self {
         Self::default()
     }
 
-    fn lock(&self) -> MutexGuard<'_, Shared> {
+    fn lock(&self) -> MutexGuard<'_, Shared<M>> {
         // A panic while the lock was held leaves a queue that is still a queue.
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    pub fn push(&self, message: Message) {
+    pub fn push(&self, message: M) {
         self.extend([message]);
     }
 
     /// Queue `messages`, in order, and wake whoever awaits [`Inbox::next`].
-    pub fn extend(&self, messages: impl IntoIterator<Item = Message>) {
+    pub fn extend(&self, messages: impl IntoIterator<Item = M>) {
         let waker = {
             let mut shared = self.lock();
             shared.queue.extend(messages);
@@ -77,16 +91,16 @@ impl Inbox {
     }
 
     /// Everything queued, in order, as soon as there is something.
-    pub fn next(&self) -> Next<'_> {
+    pub fn next(&self) -> Next<'_, M> {
         Next(self)
     }
 }
 
 /// The future of [`Inbox::next`].
-pub struct Next<'a>(&'a Inbox);
+pub struct Next<'a, M = Message>(&'a Inbox<M>);
 
-impl Future for Next<'_> {
-    type Output = Vec<Message>;
+impl<M> Future for Next<'_, M> {
+    type Output = Vec<M>;
 
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         let mut shared = self.0.lock();
