@@ -1,0 +1,84 @@
+# music-rust-ui — a render spike
+
+**This is a spike, not a product.** It draws one of the app's test scores with two
+Rust GUI frameworks — [Native Shell](https://nsh.dev) (nsh) and
+[GPUI](https://www.gpui.rs) — to find out whether either can draw sheet music at
+all. Nothing here ships, nothing in `apps/music` depends on it, and whether a Rust UI
+could ever replace Flutter is a later, separate decision.
+
+What was observed is in [EVALUATION.md](EVALUATION.md). The change that created this
+directory is `openspec/changes/add-music-rust-ui-render-spike`.
+
+## Layout
+
+```text
+score bytes ─▶ crates/musicxml-core (parse, break into systems)   the shared engine
+                        │
+                    paint/        score → flat list of drawing operations; no GUI
+                   ┌────┴────┐
+                 nsh/       gpui/  a window, a scroller, a canvas that replays the list
+```
+
+| Directory | What it is |
+|---|---|
+| [`paint/`](paint) | `music-ui-paint`: the engraving, ported from the back office's `painter.ts`. Pitched scores only. All the unit tests that say anything about music are here. |
+| [`gpui/`](gpui) | `music-ui-gpui`: the GPUI shell. |
+| [`nsh/`](nsh) | `music-ui-nsh`: the nsh shell. Its own Cargo workspace, because `nsh init` generates one. |
+| [`docs/`](docs) | The pictures the evaluation refers to. |
+
+The rule that keeps the comparison fair: **a shell contains no engraving knowledge**.
+If a shell needs a number that is not in a paint operation, the number belongs in
+`paint/`.
+
+This directory is its own Cargo workspace, outside the repository's root workspace:
+the root `Cargo.toml`, `Cargo.lock`, the 80 % coverage gate and SonarCloud do not
+see it. Its only CI is `.github/workflows/music-rust-ui-check.yml`.
+
+## Running
+
+Both shells need macOS (the only platform the spike looked at) and a stable Rust
+toolchain. Neither needs the `nsh` command-line tool.
+
+```bash
+# from apps/music-rust-ui — the GPUI shell
+cargo run -p music-ui-gpui                    # Ode to Joy
+cargo run -p music-ui-gpui -- minuet          # or: arabesque, glyph-proof
+cargo run -p music-ui-gpui -- glyph-proof text  # the fallback boxes (see EVALUATION.md)
+```
+
+```bash
+# from apps/music-rust-ui/nsh — the nsh shell
+cargo run                                     # Ode to Joy
+cargo run -- minuet                           # or: arabesque, glyph-proof
+cargo run -- ode outline                      # glyphs as filled outlines instead of text
+SCORE_PNG=/tmp/ode.png cargo run              # also write nsh's own render of the canvas
+```
+
+The second argument is the glyph mode. GPUI defaults to `outline` (its text system
+will not load Bravura), nsh to `text`.
+
+## Checking
+
+```bash
+# from apps/music-rust-ui
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace                        # paint + the GPUI shell
+```
+
+```bash
+# from apps/music-rust-ui/nsh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test                                    # the nsh shell, headless
+```
+
+## Deleting it
+
+Nothing else in the repository refers to this directory.
+
+- **Everything:** delete `apps/music-rust-ui` and
+  `.github/workflows/music-rust-ui-check.yml`.
+- **One framework:** delete its directory (`nsh/` or `gpui/`) and its entry in the
+  workflow's `shell` matrix; for `gpui`, also remove it from `members` in
+  [`Cargo.toml`](Cargo.toml).

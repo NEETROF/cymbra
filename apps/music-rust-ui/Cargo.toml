@@ -1,0 +1,18 @@
+# Cymbra Music — Rust UI rendering spike (change: add-music-rust-ui-render-spike).
+#
+# A workspace of its OWN, on purpose: the GUI frameworks under evaluation (nsh, GPUI)
+# and their platform dependencies must never enter the repository's root workspace,
+# its `cargo --workspace` jobs, or its 80 % coverage gate. Deleting this directory
+# and `.github/workflows/music-rust-ui-check.yml` removes the spike entirely.
+[workspace]
+resolver = "2"
+members = ["paint", "gpui"]
+# `nsh init` generates the app as a workspace of its own (an empty `[workspace]`
+# table), and the `nsh` CLI builds its runners from that layout. Kept as generated.
+exclude = ["nsh"]
+
+[workspace.package]
+edition = "2024"
+license = "Apache-2.0"
+authors = ["NEETROF"]
+publish = false

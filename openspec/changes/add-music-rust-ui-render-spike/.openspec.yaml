@@ -1,0 +1,6 @@
+schema: spec-driven
+created: 2026-12-04
+# A spike: it adds an isolated prototype and an evaluation note, and changes no
+# behaviour of any shipped product. Nothing here belongs in openspec/specs/ — if the
+# verdict is "go", the follow-up change declares the real capabilities.
+skip_specs: true

@@ -1,0 +1,18 @@
+# The GPUI shell: a window, a scroller and a canvas that replays the paint list.
+# No engraving knowledge lives here (design D3).
+[package]
+name = "music-ui-gpui"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+music-ui-paint = { path = "../paint" }
+# Pinned exactly: GPUI is pre-1.0 and announces breaking changes between versions.
+gpui = "=0.2.2"
+
+[dev-dependencies]
+# `TestAppContext` and `debug_bounds`, behind GPUI's own feature flag.
+gpui = { version = "=0.2.2", features = ["test-support"] }
