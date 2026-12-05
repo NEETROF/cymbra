@@ -49,14 +49,7 @@ impl Accounts {
 #[async_trait]
 impl Google for Accounts {
     async fn identity(&self, exchange: Exchange) -> Result<String, Failure> {
-        let form = [
-            ("grant_type", "authorization_code"),
-            ("code", exchange.code.as_str()),
-            ("code_verifier", exchange.verifier.as_str()),
-            ("client_id", exchange.client.as_str()),
-            ("audience", exchange.audience.as_str()),
-            ("redirect_uri", exchange.redirect.as_str()),
-        ];
+        let form = form(&exchange);
         let answer: Answer = self
             .http
             .post(TOKEN)
@@ -70,6 +63,24 @@ impl Google for Accounts {
             .map_err(|error| Failure::SignIn(error.without_url().to_string()))?;
         identity(answer)
     }
+}
+
+/// What Google is sent for `exchange`: only what that kind of client has.
+fn form(exchange: &Exchange) -> Vec<(&'static str, &str)> {
+    let mut form = vec![
+        ("grant_type", "authorization_code"),
+        ("code", exchange.code.as_str()),
+        ("code_verifier", exchange.verifier.as_str()),
+        ("client_id", exchange.client.as_str()),
+        ("redirect_uri", exchange.redirect.as_str()),
+    ];
+    if let Some(audience) = &exchange.audience {
+        form.push(("audience", audience));
+    }
+    if let Some(secret) = &exchange.secret {
+        form.push(("client_secret", secret));
+    }
+    form
 }
 
 fn identity(answer: Answer) -> Result<String, Failure> {
@@ -113,6 +124,37 @@ mod tests {
             error: field("error"),
             error_description: field("error_description"),
         }
+    }
+
+    #[test]
+    fn google_is_sent_only_what_that_kind_of_client_has() {
+        let phone = Exchange {
+            code: "4/abc".to_owned(),
+            verifier: "proof".to_owned(),
+            client: "app".to_owned(),
+            audience: Some("server".to_owned()),
+            secret: None,
+            redirect: "com.example.app:/oauthredirect".to_owned(),
+        };
+        let sent = form(&phone);
+        assert!(sent.contains(&("grant_type", "authorization_code")));
+        assert!(sent.contains(&("code", "4/abc")));
+        assert!(sent.contains(&("code_verifier", "proof")));
+        assert!(sent.contains(&("client_id", "app")));
+        assert!(sent.contains(&("audience", "server")));
+        assert!(sent.contains(&("redirect_uri", "com.example.app:/oauthredirect")));
+        assert!(sent.iter().all(|(name, _)| *name != "client_secret"));
+
+        let desktop = Exchange {
+            audience: None,
+            secret: Some("not-a-secret".to_owned()),
+            redirect: "http://127.0.0.1:53682".to_owned(),
+            ..phone
+        };
+        let sent = form(&desktop);
+        assert!(sent.contains(&("client_secret", "not-a-secret")));
+        assert!(sent.contains(&("redirect_uri", "http://127.0.0.1:53682")));
+        assert!(sent.iter().all(|(name, _)| *name != "audience"));
     }
 
     #[test]

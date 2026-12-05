@@ -28,6 +28,7 @@
 pub mod flow;
 mod google;
 mod grpc;
+pub mod loopback;
 
 use std::fmt;
 use std::future::Future;
@@ -73,11 +74,50 @@ pub struct Config {
     /// The app's identifier, as Google knows that client's app
     /// (`com.example.app`): the scheme of the address a sign-in comes back to.
     pub app_id: String,
+    /// The Google client a desktop signs in with, when the app was built with
+    /// one: without it, signing in is a phone's only.
+    pub desktop: Option<Desktop>,
+}
+
+/// Google's "desktop" kind of client: the only kind allowed to come back to a
+/// port of the machine ([`flow`]).
+#[derive(Clone, PartialEq, Eq)]
+pub struct Desktop {
+    pub client: String,
+    /// What Google calls this client's secret and does not treat as one — it
+    /// ships inside every desktop app. Kept out of logs all the same.
+    pub secret: String,
+}
+
+impl fmt::Debug for Desktop {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Desktop")
+            .field("client", &self.client)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Desktop {
+    /// The client those two values make, if both are there.
+    pub fn of(client: Option<&str>, secret: Option<&str>) -> Option<Self> {
+        let filled = |value: Option<&str>| {
+            value
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned)
+        };
+        Some(Self {
+            client: filled(client)?,
+            secret: filled(secret)?,
+        })
+    }
 }
 
 impl Config {
     /// The Flutter app's own environment file, read when this crate was built
-    /// (see `build.rs`).
+    /// (see `build.rs`), and the desktop Google client of the environment the
+    /// build ran in — `DESKTOP_GOOGLE_CLIENT_ID` and
+    /// `DESKTOP_GOOGLE_CLIENT_SECRET`, the names the Flutter app is built with.
     pub fn bundled() -> Self {
         let scheme = if env!("CYMBRA_GRPC_SECURE") == "true" {
             "https"
@@ -93,6 +133,10 @@ impl Config {
             google_client: env!("GOOGLE_CLIENT_ID").to_owned(),
             google_audience: env!("GOOGLE_SERVER_CLIENT_ID").to_owned(),
             app_id: APP_ID.to_owned(),
+            desktop: Desktop::of(
+                option_env!("DESKTOP_GOOGLE_CLIENT_ID"),
+                option_env!("DESKTOP_GOOGLE_CLIENT_SECRET"),
+            ),
         }
     }
 
@@ -269,6 +313,28 @@ impl Online {
         flow::Attempt::new(&self.config)
     }
 
+    /// A desktop's attempt: a port of this machine is opened for the browser to
+    /// come back to, and the page asks Google to send it there. Refused when
+    /// the app was built without a desktop Google client.
+    pub async fn attempt_through_port(&self) -> Result<(flow::Attempt, loopback::Door), Failure> {
+        if self.config.desktop.is_none() {
+            return Err(Failure::SignIn("no desktop Google client".to_owned()));
+        }
+        let door = self.run(loopback::Door::open()).await?;
+        let attempt = flow::Attempt::through_port(&self.config, door.port())
+            .ok_or_else(|| Failure::SignIn("no desktop Google client".to_owned()))??;
+        Ok((attempt, door))
+    }
+
+    /// Wait at `door` for the person's browser: the address it came back to, or
+    /// `None` — they gave up ([`loopback::Shut`]), or never came.
+    pub async fn came_back(&self, door: loopback::Door) -> Option<String> {
+        self.run(async move { Ok(door.came_back(loopback::PATIENCE).await) })
+            .await
+            .ok()
+            .flatten()
+    }
+
     /// The rest of signing in, once the browser came back to `redirect`: Google
     /// names the person, the backend opens a session, and the catalogue is read
     /// with it.
@@ -345,6 +411,7 @@ mod tests {
             google_client: "123-app.apps.googleusercontent.com".to_owned(),
             google_audience: "123-server.apps.googleusercontent.com".to_owned(),
             app_id: "com.example.app".to_owned(),
+            desktop: None,
         }
     }
 
@@ -402,11 +469,132 @@ mod tests {
             .withf(|exchange| {
                 exchange.code == "one-time"
                     && exchange.client == "123-app.apps.googleusercontent.com"
-                    && exchange.audience == "123-server.apps.googleusercontent.com"
+                    && exchange.audience.as_deref() == Some("123-server.apps.googleusercontent.com")
+                    && exchange.secret.is_none()
             })
             .times(1)
             .returning(|_| Ok("identity".to_owned()));
         google
+    }
+
+    fn desktop() -> Desktop {
+        Desktop {
+            client: "123-desktop.apps.googleusercontent.com".to_owned(),
+            secret: "not-a-secret".to_owned(),
+        }
+    }
+
+    #[test]
+    fn a_desktop_client_is_both_of_its_values_or_nothing() {
+        assert_eq!(
+            Desktop::of(
+                Some(" 123-desktop.apps.googleusercontent.com "),
+                Some("not-a-secret")
+            ),
+            Some(desktop())
+        );
+        assert_eq!(Desktop::of(Some("123"), None), None);
+        assert_eq!(Desktop::of(None, Some("not-a-secret")), None);
+        assert_eq!(Desktop::of(Some("123"), Some("  ")), None);
+        // What Google calls a secret is in no log.
+        assert!(!format!("{:?}", desktop()).contains("not-a-secret"));
+    }
+
+    #[test]
+    fn a_desktop_signs_in_through_a_port_of_the_machine() {
+        use std::io::{Read, Write};
+
+        let mut server = MockServer::new();
+        server
+            .expect_sign_in()
+            .with(eq("identity".to_owned()))
+            .times(1)
+            .returning(|_| Ok(tokens()));
+        server.expect_catalog().returning(|_, _| Ok(page()));
+        let mut google = MockGoogle::new();
+        google
+            .expect_identity()
+            .withf(|exchange| {
+                exchange.code == "one-time"
+                    && exchange.client == "123-desktop.apps.googleusercontent.com"
+                    && exchange.secret.as_deref() == Some("not-a-secret")
+                    && exchange.audience.is_none()
+                    && exchange.redirect.starts_with("http://127.0.0.1:")
+            })
+            .times(1)
+            .returning(|_| Ok("identity".to_owned()));
+        let online = Online::with(
+            Arc::new(server),
+            Arc::new(google),
+            Config {
+                desktop: Some(desktop()),
+                ..config()
+            },
+        )
+        .expect("a handle");
+
+        let (attempt, door) = wait(online.attempt_through_port()).expect("a port");
+        let page_asked = url::Url::parse(attempt.url()).expect("a URL");
+        let asked = |name: &str| {
+            page_asked
+                .query_pairs()
+                .find(|(key, _)| key == name)
+                .map(|(_, value)| value.into_owned())
+                .expect(name)
+        };
+        let (redirect, state) = (asked("redirect_uri"), asked("state"));
+        assert_eq!(redirect, format!("http://127.0.0.1:{}", door.port()));
+
+        // The person's browser, sent back by Google.
+        let browser = std::thread::spawn({
+            let port = door.port();
+            move || {
+                let mut stream =
+                    std::net::TcpStream::connect(("127.0.0.1", port)).expect("the port is open");
+                write!(
+                    stream,
+                    "GET /?state={state}&code=one-time HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+                )
+                .expect("the request is sent");
+                let mut reply = String::new();
+                stream
+                    .read_to_string(&mut reply)
+                    .expect("the reply is read");
+                reply
+            }
+        });
+        let came_back_to = wait(online.came_back(door)).expect("the browser came back");
+        assert!(
+            browser
+                .join()
+                .expect("the browser's thread ends")
+                .contains("Back to Cymbra")
+        );
+        assert_eq!(wait(online.sign_in(attempt, came_back_to)), Ok(page()));
+        assert!(online.signed_in());
+    }
+
+    #[test]
+    fn without_a_desktop_client_no_port_is_opened_and_giving_up_shuts_one() {
+        let online_without = online(MockServer::new(), MockGoogle::new());
+        assert!(matches!(
+            wait(online_without.attempt_through_port()),
+            Err(Failure::SignIn(_))
+        ));
+
+        let online = Online::with(
+            Arc::new(MockServer::new()),
+            Arc::new(MockGoogle::new()),
+            Config {
+                desktop: Some(desktop()),
+                ..config()
+            },
+        )
+        .expect("a handle");
+        let (_attempt, door) = wait(online.attempt_through_port()).expect("a port");
+        door.shut().now();
+        assert_eq!(wait(online.came_back(door)), None);
+        assert!(!online.signed_in());
     }
 
     #[test]

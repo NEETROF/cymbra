@@ -24,12 +24,15 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use music_ui_nsh::app::{cymbra_window, cymbra_window_with};
 use music_ui_nsh::hub::{
-    Backend, Browser, HUB_TEST_ID, REACH_TEST_ID, SIGN_IN_TEST_ID, SIGN_OUT_TEST_ID,
+    Backend, Browser, GIVE_UP_TEST_ID, HUB_TEST_ID, Opens, REACH_TEST_ID, SIGN_IN_TEST_ID,
+    SIGN_OUT_TEST_ID,
 };
 use music_ui_nsh::inbox::Inbox;
 use music_ui_nsh::library::{LIBRARY_TEST_ID, card_test_id};
 use music_ui_nsh::play::Keys;
-use music_ui_online::{Catalog, Config, Failure, Hit, MockGoogle, MockServer, Online, Tokens};
+use music_ui_online::{
+    Catalog, Config, Desktop, Failure, Hit, MockGoogle, MockServer, Online, Tokens,
+};
 use nsh_core::element::Root;
 use nsh_core::prelude::*;
 use nsh_engine::EngineConfig;
@@ -41,6 +44,18 @@ fn config() -> Config {
         google_client: "123-app.apps.googleusercontent.com".to_owned(),
         google_audience: "123-server.apps.googleusercontent.com".to_owned(),
         app_id: "com.example.app".to_owned(),
+        desktop: None,
+    }
+}
+
+/// The same app, built with the Google client a desktop signs in with.
+fn desktop_config() -> Config {
+    Config {
+        desktop: Desktop::of(
+            Some("123-desktop.apps.googleusercontent.com"),
+            Some("not-a-secret"),
+        ),
+        ..config()
     }
 }
 
@@ -63,12 +78,16 @@ fn id(test_id: &str) -> String {
 
 /// The app over `server`, a Google that names someone, and `browser`.
 fn app(server: MockServer, browser: Browser) -> impl IntoElement {
+    app_built(server, browser, config())
+}
+
+fn app_built(server: MockServer, browser: Browser, config: Config) -> impl IntoElement {
     let mut google = MockGoogle::new();
     google
         .expect_identity()
         .withf(|exchange| exchange.code == "one-time")
         .returning(|_| Ok("identity".to_owned()));
-    let online = Online::with(Arc::new(server), Arc::new(google), config()).expect("a handle");
+    let online = Online::with(Arc::new(server), Arc::new(google), config).expect("a handle");
     cymbra_window_with(Keys::From(Inbox::new()), Some(Backend { online, browser }))
 }
 
@@ -309,11 +328,110 @@ fn OnADesktop() -> impl IntoElement {
 }
 
 #[test]
-fn where_the_answer_could_go_to_another_app_signing_in_is_not_offered() {
+fn a_desktop_app_built_without_its_google_client_does_not_offer_signing_in() {
     let mut app = start::<OnADesktop>();
-    app.wait_for("text:Signing in is tried on iOS and Android only.")
+    app.wait_for("text:Signing in on a desktop needs its Google client: see HUB.md.")
         .expect("why there is no button");
     assert_eq!(app.screen().matches(&id(SIGN_IN_TEST_ID)), Ok(false));
+}
+
+/// What `name` is in the page asked of Google, as the browser would read it.
+fn asked(page: &str, name: &str) -> String {
+    page.split(['?', '&'])
+        .find_map(|pair| pair.strip_prefix(&format!("{name}=")))
+        .expect("the page asks for it")
+        .replace("%3A", ":")
+        .replace("%2F", "/")
+}
+
+/// A person's own browser in which they say yes: Google sends it to the port
+/// the page named, with the attempt's `state` and a one-time code.
+fn a_browser_coming_back_to_the_port() -> Browser {
+    Browser::Port(Opens::Scripted(Arc::new(|page| {
+        use std::io::{Read, Write};
+
+        let (address, state) = (asked(page, "redirect_uri"), asked(page, "state"));
+        let port = address
+            .strip_prefix("http://")
+            .expect("a port of this machine")
+            .to_owned();
+        std::thread::spawn(move || {
+            let mut stream = std::net::TcpStream::connect(&port).expect("the port is open");
+            write!(
+                stream,
+                "GET /?state={state}&code=one-time HTTP/1.1\r\nHost: {port}\r\n\r\n"
+            )
+            .expect("the request is sent");
+            let mut reply = String::new();
+            let _ = stream.read_to_string(&mut reply);
+        });
+        true
+    })))
+}
+
+#[component]
+fn OnADesktopWithItsClient() -> impl IntoElement {
+    let mut server = MockServer::new();
+    server.expect_sign_in().returning(|_| Ok(tokens()));
+    server.expect_catalog().returning(|_, _| Ok(page()));
+    app_built(
+        server,
+        a_browser_coming_back_to_the_port(),
+        desktop_config(),
+    )
+}
+
+#[test]
+fn a_desktop_signs_in_through_the_persons_own_browser() {
+    let mut app = start::<OnADesktopWithItsClient>();
+    app.press(&id(SIGN_IN_TEST_ID)).expect("sign-in is pressed");
+    app.wait_for("text:1234 scores in the catalogue · the first 2")
+        .expect("the catalogue's size");
+    app.wait_for("text:Gymnopédie No. 1").expect("a score");
+    app.wait_for(&id(SIGN_OUT_TEST_ID))
+        .expect("signing out is offered");
+    assert_eq!(app.screen().matches(&id(GIVE_UP_TEST_ID)), Ok(false));
+}
+
+#[component]
+fn OnADesktopLeftWaiting() -> impl IntoElement {
+    // The page opens, and the person closes its tab: nothing comes back.
+    app_built(
+        MockServer::new(),
+        Browser::Port(Opens::Scripted(Arc::new(|_| true))),
+        desktop_config(),
+    )
+}
+
+#[test]
+fn a_desktop_sign_in_nobody_comes_back_from_can_be_given_up() {
+    let mut app = start::<OnADesktopLeftWaiting>();
+    app.press(&id(SIGN_IN_TEST_ID)).expect("sign-in is pressed");
+    app.wait_for("text:Waiting for your browser…")
+        .expect("the app says what it waits for");
+    app.press(&id(GIVE_UP_TEST_ID)).expect("it is given up");
+    app.wait_for(&id(SIGN_IN_TEST_ID))
+        .expect("signing in is offered again");
+    assert!(!app.shows("Signing in did not complete."));
+}
+
+#[component]
+fn OnADesktopWithoutABrowser() -> impl IntoElement {
+    app_built(
+        MockServer::new(),
+        Browser::Port(Opens::Scripted(Arc::new(|_| false))),
+        desktop_config(),
+    )
+}
+
+#[test]
+fn a_browser_that_does_not_open_is_told() {
+    let mut app = start::<OnADesktopWithoutABrowser>();
+    app.press(&id(SIGN_IN_TEST_ID)).expect("sign-in is pressed");
+    app.wait_for("text:The browser could not be opened.")
+        .expect("what went wrong");
+    app.wait_for(&id(SIGN_IN_TEST_ID))
+        .expect("signing in is offered again");
 }
 
 #[component]

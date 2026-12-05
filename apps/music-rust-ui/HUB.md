@@ -25,6 +25,7 @@ builds against another environment file).
 | `online/` | a crate with no GUI: the backend's own `.proto` files compiled into a tonic client (`build.rs`), the sign-in flow, and the handle a shell asks through |
 | `online/src/flow.rs` | signing in without a secret: the page to open, the proof (PKCE), and what to make of the address the browser comes back to |
 | `online/src/grpc.rs`, `google.rs` | the two thin adapters: the backend over gRPC, Google's token endpoint over HTTPS |
+| `online/src/loopback.rs` | a desktop's way back: a port of the machine, open for one sign-in |
 | `nsh/src/hub.rs` | the section of the screen, its state, and the browser sheet (nsh's own `nsh-oauth2`) |
 | `nsh/tests/hub.rs` | the section on nsh's headless driver, over doubles of the backend and of Google |
 
@@ -64,14 +65,11 @@ builds against another environment file).
    return address, and the same scheme claimed on the app's root
    (`Root::url_schemes`) — nsh drops the links of schemes the root does not
    claim. `nsh package` would write them from `nsh.json`; it was not tried.
-4. **Signing in is not offered on a desktop.** There `nsh-oauth2` opens the
-   person's browser and waits for the answer as a link, which the system gives
-   to whichever installed app registered the address — the Flutter app, if it is
-   there, and nobody for a program started with `cargo run`. The Flutter app
-   does it another way on Windows and Linux, which needs nothing of nsh: the
-   browser comes back to a port the app listens on (`127.0.0.1`), with Google's
-   "desktop" client and its secret. That was not built here. Reaching the
-   backend, on the other hand, already works from the Mac.
+4. **A desktop signs in another way, which owes nothing to nsh.** There
+   `nsh-oauth2` opens the person's browser and waits for the answer as a link,
+   which the system gives to whichever installed app registered the address —
+   the Flutter app, if it is there, and nobody for a program started with
+   `cargo run`. See *On a desktop* below.
 5. **The sheet is a private one on iOS** (`ephemeral`): nothing is shared with
    Safari, the person signs in from scratch, and iOS has no question to ask
    before showing the page.
@@ -83,7 +81,8 @@ builds against another environment file).
 | The page asked of Google, the proof, and every answer that is not one (refused, another attempt's, no code, another address) | unit tests in `online/src/flow.rs` | pass |
 | Signing in names the person, opens a session and reads the catalogue with it; a failure at each step leaves the right state; signing out ends the session once | unit tests in `online/src/lib.rs`, over generated doubles (mockall) | pass |
 | A gRPC status and a catalogue row in the app's words; the session sent as a hidden header | unit tests in `online/src/grpc.rs` | pass |
-| The section on screen: the server asked on a press, the catalogue after a sign-in and still there after a score was opened and left, giving up, a refused account, a failed catalogue, no button on a desktop, no hub in an app a test plays | `nsh/tests/hub.rs` on nsh's headless driver | pass |
+| The section on screen: the server asked on a press, the catalogue after a sign-in and still there after a score was opened and left, giving up, a refused account, a failed catalogue, no hub in an app a test plays | `nsh/tests/hub.rs` on nsh's headless driver | pass |
+| A desktop: signing in through a port, giving up, a browser that does not open, no button without the desktop client | the same, and unit tests in `online/src/loopback.rs` over real connections | pass |
 | The real backend reached | *Check the server* against production, from the Mac (`cargo run -p music-ui-online --example reach`), the iPad Air simulator and the Android emulator (Pixel 3a, Android 14) | answered on all three: 67 feature flags |
 | Google's page opens in the app, for the app's client | *Sign in with Google* on the simulator (a sheet over the app) and the emulator (a browser tab) | Google's "Sign in — to continue to Cymbra" on both |
 | Giving up | the sheet cancelled, the tab closed | back to the button, nothing said |
@@ -124,6 +123,48 @@ xcrun simctl launch booted com.example.cymbrascorespike
 ```
 
 Signing in opens a real session on the production account; *Sign out* ends it.
+
+## On a desktop
+
+The browser comes back to a port of the machine instead (`http://127.0.0.1:…`),
+the way the Flutter app signs in on Windows and Linux:
+
+1. the app opens any free port, on this machine only (`online/src/loopback.rs`);
+2. it opens Google's page in the person's own browser (nsh's `open_url`), asking
+   Google to come back to that port;
+3. the browser arrives with the one-time code, is told the tab can be closed,
+   and the port shuts;
+4. the rest is the same: Google names the person, the backend opens a session.
+
+Two things differ from a phone, and both are Google's:
+
+- **Only a client of Google's "desktop" kind may come back to a port.** The
+  app's own client is refused (checked against Google with the real one, without
+  signing in). So a desktop asks as another client, and the identity is made out
+  to that client — which the production backend already trusts, for the Flutter
+  app.
+- **That client has to send what Google calls a secret**, and does not treat as
+  one: it ships inside every desktop app. It is in no file of this repository.
+  The build takes both values from its environment, under the names the Flutter
+  app is built with:
+
+```bash
+# from apps/music-rust-ui/nsh
+DESKTOP_GOOGLE_CLIENT_ID=… DESKTOP_GOOGLE_CLIENT_SECRET=… cargo run
+```
+
+Built without them, the app says so where the button would be. The app cannot
+see the browser: a tab closed without signing in tells it nothing, so while it
+waits there is a *Cancel*, and it stops waiting by itself after three minutes.
+
+What was checked: the port, with a real connection in the place of the browser
+(the code heard, a silent connection and a request for an icon ignored, the port
+closed after one use, shut on *Cancel* and after the wait); what Google is sent
+for each kind of client; and the section on nsh's headless driver, signing in
+through a real port over doubles of Google and of the backend. **Nobody signed
+in on a desktop**: that takes the two values above, which only the developer
+has. nsh opening the browser on macOS was not seen either, and nothing of this
+was run on Windows or Linux.
 
 ## What was left out
 

@@ -17,15 +17,19 @@
 //!
 //! A trial of three things an app made with nsh has to be able to do: reach the
 //! backend (gRPC over TLS), sign someone in with Google (a browser sheet, through
-//! nsh's own `nsh-oauth2`), and read something in their name (the first scores of
-//! the catalogue). The network itself is `music-ui-online`; this is its screen.
+//! nsh's own `nsh-oauth2`; on a desktop, the person's own browser and a port of
+//! the machine), and read something in their name (the first scores of the
+//! catalogue). The network itself is `music-ui-online`; this is its screen.
 //!
 //! Nothing is asked of the server until someone presses, and no score is opened:
 //! reading one counts against the account's daily allowance.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
+#[cfg(test)]
+use music_ui_online::Desktop;
 use music_ui_online::flow::Attempt;
+use music_ui_online::loopback::Shut;
 use music_ui_online::{Catalog, Config, Failure, Hit, Online};
 use nsh_core::prelude::*;
 
@@ -38,6 +42,9 @@ pub const HUB_TEST_ID: &str = "hub";
 pub const REACH_TEST_ID: &str = "hub-reach";
 pub const SIGN_IN_TEST_ID: &str = "hub-sign-in";
 pub const SIGN_OUT_TEST_ID: &str = "hub-sign-out";
+/// The `testID` of the button that gives a sign-in up, where the app can tell
+/// no other way: on a desktop, the page is in a browser the app does not see.
+pub const GIVE_UP_TEST_ID: &str = "hub-give-up";
 
 /// The scheme of the address a sign-in comes back to. On Android the app has to
 /// claim it twice: to the system (the manifest) and to nsh (the root).
@@ -47,27 +54,83 @@ pub const SIGN_IN_SCHEME: &str = music_ui_online::APP_ID;
 /// to, where the browser came back — or `None`, the person having given up.
 pub type Script = dyn Fn(&str, &str) -> Option<String> + Send + Sync;
 
+/// A test's way of opening a page in the person's browser: given the page,
+/// whether it opened.
+pub type Open = dyn Fn(&str) -> bool + Send + Sync;
+
+/// What opens a page in the person's own browser.
+#[derive(Clone)]
+pub enum Opens {
+    /// The system, asked through nsh.
+    System,
+    /// A test's.
+    Scripted(Arc<Open>),
+}
+
 /// Where a person signs in.
 #[derive(Clone)]
 pub enum Browser {
     /// The platform's own sign-in page: a sheet over the app on iOS, a browser
     /// tab on Android.
     System,
-    /// Signing in is not offered. On a desktop the page would open in the
-    /// person's browser and the answer go to whichever app owns the address —
-    /// the installed Flutter app, if there is one — so the trial stays off them.
+    /// A desktop's: the person's own browser, which comes back to a port of
+    /// the machine. (nsh's module would have it come back to the app's address,
+    /// which goes to whichever installed app registered it — the Flutter app,
+    /// if it is there, and nobody for a program started from a terminal.)
+    Port(Opens),
+    /// Signing in is not offered: a desktop app built without the Google client
+    /// a desktop needs.
     Unavailable,
     /// A test's.
     Scripted(Arc<Script>),
 }
 
+/// What shuts the port a desktop sign-in waits at, while one does.
+type WayOut = Arc<Mutex<Option<Shut>>>;
+
 impl Browser {
-    pub fn of_this_platform() -> Self {
-        if cfg!(any(target_os = "ios", target_os = "android")) {
-            Self::System
-        } else {
-            Self::Unavailable
+    pub fn of_this_platform(config: &Config) -> Self {
+        Self::of(cfg!(any(target_os = "ios", target_os = "android")), config)
+    }
+
+    fn of(phone: bool, config: &Config) -> Self {
+        match (phone, &config.desktop) {
+            (true, _) => Self::System,
+            (false, Some(_)) => Self::Port(Opens::System),
+            (false, None) => Self::Unavailable,
         }
+    }
+
+    /// Take the person through signing in: the attempt, and the address their
+    /// browser came back to — `None` if they gave up, or what to tell them when
+    /// it could not even start.
+    async fn ask(
+        &self,
+        online: &Online,
+        way_out: &WayOut,
+    ) -> Result<Option<(Attempt, String)>, &'static str> {
+        let Self::Port(opens) = self else {
+            let attempt = online.attempt().map_err(|failure| words(&failure))?;
+            let came_back_to = self.show(&attempt).await?;
+            return Ok(came_back_to.map(|address| (attempt, address)));
+        };
+        let (attempt, door) = online
+            .attempt_through_port()
+            .await
+            .map_err(|failure| words(&failure))?;
+        let shown = match opens {
+            Opens::System => open_url(attempt.url()).await,
+            Opens::Scripted(open) => open(attempt.url()),
+        };
+        if !shown {
+            // The port closes with its door.
+            return Err("The browser could not be opened.");
+        }
+        let lock = || way_out.lock().unwrap_or_else(PoisonError::into_inner);
+        *lock() = Some(door.shut());
+        let came_back_to = online.came_back(door).await;
+        *lock() = None;
+        Ok(came_back_to.map(|address| (attempt, address)))
     }
 
     /// Show `attempt`'s page and wait for the person: the address they came back
@@ -91,13 +154,13 @@ impl Browser {
                     }
                 }
             }
-            Self::Unavailable => Err(NOT_HERE),
+            Self::Port(_) | Self::Unavailable => Err(NOT_HERE),
             Self::Scripted(script) => Ok(script(attempt.url(), attempt.callback_scheme())),
         }
     }
 }
 
-const NOT_HERE: &str = "Signing in is tried on iOS and Android only.";
+const NOT_HERE: &str = "Signing in on a desktop needs its Google client: see HUB.md.";
 
 /// What the hub talks to.
 #[derive(Clone)]
@@ -111,11 +174,10 @@ impl Backend {
     /// `None` (and a line in the log) if the network cannot even be set up: the
     /// app then runs as it did without a hub.
     pub fn bundled() -> Option<Self> {
-        match Online::open(Config::bundled()) {
-            Ok(online) => Some(Self {
-                online,
-                browser: Browser::of_this_platform(),
-            }),
+        let config = Config::bundled();
+        let browser = Browser::of_this_platform(&config);
+        match Online::open(config) {
+            Ok(online) => Some(Self { online, browser }),
             Err(failure) => {
                 log::warn!("no hub: {failure}");
                 None
@@ -152,6 +214,8 @@ enum Session {
 enum Ask {
     Reach,
     SignIn,
+    /// Stop waiting for a browser that will not come back.
+    GiveUp,
     SignOut,
 }
 
@@ -163,6 +227,7 @@ pub(crate) struct Hub {
     reach: Signal<Reach>,
     session: Signal<Session>,
     asks: Inbox<Ask>,
+    way_out: WayOut,
 }
 
 impl Hub {
@@ -175,6 +240,7 @@ impl Hub {
             reach: signal(Reach::Unasked),
             session: signal(Session::Out(None)),
             asks: Inbox::new(),
+            way_out: WayOut::default(),
         };
         let _asks = spawn({
             let hub = hub.clone();
@@ -205,6 +271,17 @@ impl Hub {
                 let session = self.sign_in().await;
                 self.session.set(session);
             }
+            Ask::GiveUp => {
+                let shut = self
+                    .way_out
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .take();
+                // The sign-in that waits is what says so on screen.
+                if let Some(shut) = shut {
+                    shut.now();
+                }
+            }
             Ask::SignOut => {
                 // The device has forgotten the session whatever the server says.
                 if let Err(failure) = online.sign_out().await {
@@ -217,13 +294,10 @@ impl Hub {
 
     async fn sign_in(&self) -> Session {
         let online = &self.backend.online;
-        let attempt = match online.attempt() {
-            Ok(attempt) => attempt,
-            Err(failure) => return Session::Out(Some(words(&failure))),
-        };
         self.session.set(Session::Away);
-        let came_back_to = match self.backend.browser.show(&attempt).await {
-            Ok(Some(address)) => address,
+        let asked = self.backend.browser.ask(online, &self.way_out).await;
+        let (attempt, came_back_to) = match asked {
+            Ok(Some(back)) => back,
             // Giving up is not a failure: nothing to say.
             Ok(None) => return Session::Out(None),
             Err(trouble) => return Session::Out(Some(trouble)),
@@ -261,7 +335,9 @@ pub(crate) fn hub_view(hub: &Hub) -> AnyElement {
         }
     };
     let offered = !matches!(hub.backend.browser, Browser::Unavailable);
+    let by_port = matches!(hub.backend.browser, Browser::Port(_));
     let (sign_in, sign_out) = (ask(Ask::SignIn), ask(Ask::SignOut));
+    let give_up = ask(Ask::GiveUp);
     view()
         .test_id(HUB_TEST_ID)
         .flex_col()
@@ -323,6 +399,17 @@ pub(crate) fn hub_view(hub: &Hub) -> AnyElement {
                 }
                 row.into_element()
             }
+            // The page is in a browser the app does not see: closing its tab
+            // tells the app nothing, so the way out is here.
+            Session::Away if by_port => view()
+                .flex_row()
+                .flex_wrap()
+                .items_center()
+                .gap_x(px(12.0))
+                .gap_y(px(8.0))
+                .child(button(GIVE_UP_TEST_ID, "Cancel", false, give_up.clone()))
+                .child(note("Waiting for your browser…"))
+                .into_element(),
             Session::Away => note("Waiting for the sign-in page…").into_element(),
             Session::Entering => note("Signing in…").into_element(),
             Session::In(read) => {
@@ -491,8 +578,26 @@ mod tests {
     }
 
     #[test]
-    fn signing_in_is_offered_where_the_answer_comes_back_to_this_app() {
-        let offered = matches!(Browser::of_this_platform(), Browser::System);
-        assert_eq!(offered, cfg!(any(target_os = "ios", target_os = "android")));
+    fn signing_in_is_offered_where_the_answer_has_a_way_back_to_this_app() {
+        let built = |desktop: Option<Desktop>| Config {
+            endpoint: "https://api.example.com:443".to_owned(),
+            google_client: "123-app.apps.googleusercontent.com".to_owned(),
+            google_audience: "123-server.apps.googleusercontent.com".to_owned(),
+            app_id: "com.example.app".to_owned(),
+            desktop,
+        };
+        let (without, with) = (
+            built(None),
+            built(Desktop::of(Some("123-desktop"), Some("not-a-secret"))),
+        );
+        // A phone has its own sign-in page, whatever else the app was built with.
+        assert!(matches!(Browser::of(true, &without), Browser::System));
+        assert!(matches!(Browser::of(true, &with), Browser::System));
+        // A desktop needs the one kind of client Google lets come back to a port.
+        assert!(matches!(
+            Browser::of(false, &with),
+            Browser::Port(Opens::System)
+        ));
+        assert!(matches!(Browser::of(false, &without), Browser::Unavailable));
     }
 }

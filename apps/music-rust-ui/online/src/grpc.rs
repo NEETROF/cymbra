@@ -230,6 +230,7 @@ mod tests {
             google_client: String::new(),
             google_audience: String::new(),
             app_id: String::new(),
+            desktop: None,
         };
         assert!(matches!(
             Grpc::new(&config("not an address")).err(),

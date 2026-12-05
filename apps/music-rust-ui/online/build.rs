@@ -51,6 +51,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .build_server(false)
         .compile_protos(&protos, &includes)?;
 
+    // A desktop's Google client is not in that file: it comes from the
+    // environment of the build, under the names the Flutter app is built with
+    // (`Config::bundled` reads them).
+    println!("cargo:rerun-if-env-changed=DESKTOP_GOOGLE_CLIENT_ID");
+    println!("cargo:rerun-if-env-changed=DESKTOP_GOOGLE_CLIENT_SECRET");
     println!("cargo:rerun-if-env-changed=CYMBRA_CONFIG");
     let config = env::var_os("CYMBRA_CONFIG")
         .map_or_else(|| repo.join("apps/music/config/prod.json"), PathBuf::from);
