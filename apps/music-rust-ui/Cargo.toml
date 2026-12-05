@@ -6,7 +6,7 @@
 # and `.github/workflows/music-rust-ui-check.yml` removes the spike entirely.
 [workspace]
 resolver = "2"
-members = ["paint", "gpui"]
+members = ["paint", "play", "gpui"]
 # `nsh init` generates the app as a workspace of its own (an empty `[workspace]`
 # table), and the `nsh` CLI builds its runners from that layout. Kept as generated.
 exclude = ["nsh"]

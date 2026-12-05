@@ -12,10 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! `cargo run [-- ode|minuet|arabesque|glyph-proof [text|outline]]`
+//! `cargo run [-- ode|minuet|arabesque|glyph-proof [text|outline]]` — show a score.
+//! `cargo run -- play [ode|minuet|arabesque] [midi|demo]` — play it: the score
+//! waits for a MIDI keyboard (`midi`, the default) or plays itself (`demo`).
 //!
 //! Runs the Rust application directly on the machine's native backend.
-//! `SCORE_PNG=<file>` also writes nsh's own render of the canvas to that file;
+//! `SCORE_PNG=<file>` also writes nsh's own render of the canvas to that file
+//! (on the play screen, once step `SCORE_PNG_STEP` is reached; 0 by default);
 //! `SCORE_QUIT_AFTER_FIRST_FRAME=1` leaves once the score is on screen.
 
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
@@ -28,11 +31,17 @@ use nsh_platform_macos as platform;
 use nsh_platform_windows as platform;
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-fn main() -> impl std::process::Termination {
+fn main() -> std::process::ExitCode {
     use music_ui_nsh::{Content, GlyphMode, Launch, launch_with};
     use music_ui_paint::samples;
 
     env_logger::init();
+    let png = std::env::var("SCORE_PNG")
+        .ok()
+        .map(|path| &*Box::leak(path.into_boxed_str()));
+    if std::env::args().nth(1).as_deref() == Some("play") {
+        return play(png);
+    }
     let mode = match std::env::args().nth(2).as_deref() {
         None | Some("text") => GlyphMode::Text,
         Some("outline") => GlyphMode::Outline,
@@ -42,18 +51,15 @@ fn main() -> impl std::process::Termination {
         }
     };
     let (content, title) = match std::env::args().nth(1).as_deref() {
-        None | Some("ode") => (Content::Score(samples::ODE_TO_JOY), "Ode to Joy — nsh"),
-        Some("minuet") => (Content::Score(samples::MINUET_IN_G), "Minuet in G — nsh"),
-        Some("arabesque") => (Content::Score(samples::ARABESQUE), "Arabesque — nsh"),
-        Some("glyph-proof") => (Content::GlyphProof, "Glyph proof — nsh"),
+        None | Some("ode") => (Content::Score(samples::ODE_TO_JOY), "Ode to Joy"),
+        Some("minuet") => (Content::Score(samples::MINUET_IN_G), "Minuet in G"),
+        Some("arabesque") => (Content::Score(samples::ARABESQUE), "Arabesque"),
+        Some("glyph-proof") => (Content::GlyphProof, "Glyph proof"),
         Some(other) => {
             eprintln!("unknown content {other:?}: expected ode, minuet, arabesque or glyph-proof");
             std::process::exit(2);
         }
     };
-    let png = std::env::var("SCORE_PNG")
-        .ok()
-        .map(|path| &*Box::leak(path.into_boxed_str()));
     launch_with(Launch {
         content,
         mode,
@@ -61,10 +67,53 @@ fn main() -> impl std::process::Termination {
         quit_after_first_frame: std::env::var_os("SCORE_QUIT_AFTER_FIRST_FRAME").is_some(),
     });
 
+    run(title)
+}
+
+/// `play [score] [midi|demo]`.
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+fn play(png: Option<&'static str>) -> std::process::ExitCode {
+    use music_ui_nsh::play::{Keys, Play, Shot};
+    use music_ui_nsh::{GlyphMode, launch_play};
+    use music_ui_paint::samples;
+
+    let (score, title) = match std::env::args().nth(2).as_deref() {
+        None | Some("ode") => (samples::ODE_TO_JOY, "Ode to Joy"),
+        Some("minuet") => (samples::MINUET_IN_G, "Minuet in G"),
+        Some("arabesque") => (samples::ARABESQUE, "Arabesque"),
+        Some(other) => {
+            eprintln!("unknown score {other:?}: expected ode, minuet or arabesque");
+            std::process::exit(2);
+        }
+    };
+    let keys = match std::env::args().nth(3).as_deref() {
+        None | Some("midi") => Keys::Midi,
+        Some("demo") => Keys::Demo,
+        Some(other) => {
+            eprintln!("unknown key source {other:?}: expected midi or demo");
+            std::process::exit(2);
+        }
+    };
+    let at_step = std::env::var("SCORE_PNG_STEP")
+        .ok()
+        .and_then(|step| step.parse().ok())
+        .unwrap_or(0);
+    launch_play(Play {
+        score,
+        title,
+        mode: GlyphMode::Text,
+        keys,
+        shot: png.map(|path| Shot { path, at_step }),
+    });
+    run(title)
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+fn run(title: &str) -> std::process::ExitCode {
     platform::run_app(
         platform::AppSource::Rust(platform::Root::of::<music_ui_nsh::App>()),
         platform::AppOptions {
-            title: title.to_owned(),
+            title: format!("{title} — nsh"),
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             app_id: "com.example.cymbrascorespike".to_owned(),
             size: (960, 720),
@@ -73,7 +122,21 @@ fn main() -> impl std::process::Termination {
     )
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
-compile_error!(
-    "Run this binary on macOS, Windows or Linux; use the TSX entry with nsh run for iOS and Android."
-);
+/// On iOS there is no command line: the app opens on the play screen
+/// (`music_ui_nsh::App`'s default there), listening to whatever MIDI keyboard is
+/// plugged into the device. `ios/bundle.sh` wraps this binary in an `.app`.
+#[cfg(target_os = "ios")]
+fn main() {
+    nsh_platform_ios::run_app(
+        nsh_platform_ios::AppSource::Rust(nsh_platform_ios::Root::of::<music_ui_nsh::App>()),
+        nsh_platform_ios::AppOptions::default(),
+    )
+}
+
+#[cfg(not(any(
+    target_os = "linux",
+    target_os = "macos",
+    target_os = "windows",
+    target_os = "ios"
+)))]
+compile_error!("This binary runs on macOS, Windows, Linux and iOS.");

@@ -283,6 +283,12 @@ The GPUI shell stays in this directory as the record of what was compared; remov
 it (its crate and its CI matrix entry) belongs to the follow-up change, as does the
 second spike itself.
 
+**Since then:** the developer asked for that second look straight away, as a
+prototype outside OpenSpec. [PLAY.md](PLAY.md) reports it: the nsh shell now plays a
+score in wait mode from a USB-MIDI keyboard, with a cursor redrawn at every key, on
+macOS and — point 2 above — built for iOS, run in the simulator and installed on a
+phone. Points 1 (a cursor animated at 60 frames per second) and 3 are still open.
+
 *Stop* remains a legitimate outcome of that second spike. Nothing here says a Rust
 UI should replace Flutter; it says one of the two candidates is worth one more look.
 

@@ -3330,6 +3330,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "music-ui-play"
+version = "0.0.0"
+dependencies = [
+ "cymbra-musicxml-core",
+ "music-ui-paint",
+]
+
+[[package]]
 name = "naga"
 version = "25.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

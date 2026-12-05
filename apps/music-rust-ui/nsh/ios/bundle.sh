@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Build the nsh shell for iOS and wrap the binary in an .app.
+#
+#   ios/bundle.sh simulator            → target/ios/simulator/ScoreSpike.app (ad hoc signed)
+#   ios/bundle.sh device               → target/ios/device/ScoreSpike.app    (signed, see below)
+#
+# Stock Cargo and Xcode's command-line tools only: the nsh command-line tool is not
+# involved (its `nsh package --target ios` does the same from a prebuilt runtime).
+#
+# A device build must be signed. Give it:
+#   IOS_SIGN_IDENTITY   a code-signing identity, e.g. "Apple Development: Jane Doe (ABCDE12345)"
+#                       (list yours with: security find-identity -v -p codesigning)
+#   IOS_PROFILE         a development provisioning profile (.mobileprovision) that
+#                       covers IOS_BUNDLE_ID and includes the device
+#   IOS_BUNDLE_ID       the bundle identifier (default: com.example.cymbrascorespike)
+#
+# Then install it:  xcrun devicectl device install app --device <name> <the .app>
+set -euo pipefail
+
+kind="${1:-simulator}"
+bundle_id="${IOS_BUNDLE_ID:-com.example.cymbrascorespike}"
+here="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$here"
+
+case "$kind" in
+  simulator) triple="aarch64-apple-ios-sim"; platform="iPhoneSimulator"; profile_dir="debug"; cargo_profile="dev" ;;
+  device)    triple="aarch64-apple-ios";     platform="iPhoneOS";        profile_dir="release"; cargo_profile="release" ;;
+  *) echo "usage: ios/bundle.sh simulator|device" >&2; exit 2 ;;
+esac
+
+if [[ "$kind" == device && ( -z "${IOS_SIGN_IDENTITY:-}" || -z "${IOS_PROFILE:-}" ) ]]; then
+  echo "a device build needs IOS_SIGN_IDENTITY and IOS_PROFILE (see the top of this script)" >&2
+  exit 2
+fi
+
+cargo build --locked --bin music-ui-nsh --target "$triple" --profile "$cargo_profile"
+
+app="target/ios/$kind/ScoreSpike.app"
+mkdir -p "$app"
+cp "target/$triple/$profile_dir/music-ui-nsh" "$app/music-ui-nsh"
+sed -e "s/__BUNDLE_ID__/$bundle_id/" -e "s/__PLATFORM__/$platform/" ios/Info.plist > "$app/Info.plist"
+printf 'APPL????' > "$app/PkgInfo"
+
+if [[ "$kind" == simulator ]]; then
+  codesign --force --sign - "$app"
+else
+  cp "$IOS_PROFILE" "$app/embedded.mobileprovision"
+  entitlements="target/ios/$kind/entitlements.plist"
+  security cms -D -i "$IOS_PROFILE" | plutil -extract Entitlements xml1 -o "$entitlements" -
+  codesign --force --sign "$IOS_SIGN_IDENTITY" --entitlements "$entitlements" "$app"
+fi
+
+echo "$here/$app"

@@ -57,13 +57,15 @@ pub enum Stroke {
     Bracket,
 }
 
-/// The two inks of the engraving. A shell maps them to its theme's colours.
+/// The inks of the engraving. A shell maps them to its theme's colours.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
     /// Notes, stems, beams, barlines.
     Ink,
     /// Staff and ledger lines, which sit behind the notes.
     Muted,
+    /// What is being played: the notes expected now, and the cursor.
+    Accent,
 }
 
 impl Stroke {
@@ -169,6 +171,22 @@ pub struct MeasureRect {
     pub bottom: f64,
 }
 
+/// A drawn note head and the note it stands for: what ties a sounding note to its
+/// place on the page (a cursor to put there, a head to light up).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HeadMark {
+    /// Index of the written measure in the document.
+    pub measure: u32,
+    /// Index of the note in that measure's `notes`.
+    pub note: u32,
+    /// Index in [`Painted::ops`] of the head's operation (a glyph, or its outline:
+    /// outline mode replaces operations in place, so the index holds in both).
+    pub op: usize,
+    /// Centre of the head, in the operations' coordinates.
+    pub x: f64,
+    pub y: f64,
+}
+
 /// A score ready to draw: the content size and the operations that fill it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Painted {
@@ -176,6 +194,8 @@ pub struct Painted {
     pub height: f64,
     pub ops: Vec<PaintOp>,
     pub measures: Vec<MeasureRect>,
+    /// Every pitched note head drawn, in drawing order.
+    pub heads: Vec<HeadMark>,
 }
 
 /// Why a score could not be turned into a paint list.
@@ -247,6 +267,7 @@ pub fn glyph_proof(width: f64) -> Painted {
         height: 560.0,
         ops,
         measures: Vec::new(),
+        heads: Vec::new(),
     }
 }
 

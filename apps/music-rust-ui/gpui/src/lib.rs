@@ -67,6 +67,7 @@ fn ink(tone: Tone, opacity: f64) -> Hsla {
     let base: Hsla = match tone {
         Tone::Ink => rgb(0x111827).into(),
         Tone::Muted => rgb(0x6b7280).into(),
+        Tone::Accent => rgb(0x2563eb).into(),
     };
     base.opacity(opacity as f32)
 }

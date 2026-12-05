@@ -12,12 +12,18 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! The Native Shell (nsh) shell (change: add-music-rust-ui-render-spike): a window,
-//! a vertical scroll view, and a canvas that replays the paint list.
+//! The Native Shell (nsh) shell: a window, a vertical scroll view, and a canvas that
+//! replays the paint list (change: add-music-rust-ui-render-spike) — and, since the
+//! play prototype, a second screen where the score waits for a MIDI keyboard
+//! ([`play`]).
 //!
 //! No engraving knowledge lives here (design D3). Everything this file decides is
 //! about *nsh* — which canvas operation draws a line, how a glyph is handed to the
-//! text engine, what the two inks look like on screen.
+//! text engine, what the inks look like on screen.
+
+pub mod inbox;
+mod midi;
+pub mod play;
 
 use std::f32::consts::TAU;
 use std::rc::Rc;
@@ -79,12 +85,24 @@ impl Default for Launch {
     }
 }
 
-static LAUNCH: OnceLock<Launch> = OnceLock::new();
+/// Which of the two screens the app opens on.
+#[derive(Clone)]
+enum Start {
+    Render(Launch),
+    Play(play::Play),
+}
 
-/// Choose what [`App`] shows. Call once, before the app starts; later calls are
-/// ignored.
+static START: OnceLock<Start> = OnceLock::new();
+
+/// Have [`App`] show a score. Call once, before the app starts; later calls (of
+/// this or of [`launch_play`]) are ignored.
 pub fn launch_with(launch: Launch) {
-    let _ = LAUNCH.set(launch);
+    let _ = START.set(Start::Render(launch));
+}
+
+/// Have [`App`] open the play screen. Call once, before the app starts.
+pub fn launch_play(play: play::Play) {
+    let _ = START.set(Start::Play(play));
 }
 
 /// The `testID` of the canvas: what a headless test looks up to read its frame.
@@ -102,8 +120,14 @@ fn native(registry: &mut Registry) {
 /// the app's screen off them.
 #[component]
 pub fn App() -> impl IntoElement {
-    let launch = LAUNCH.get().copied().unwrap_or_default();
-    score_window(launch)
+    match START.get().cloned() {
+        Some(Start::Play(play)) => play::play_window(play).into_element(),
+        Some(Start::Render(launch)) => score_window(launch).into_element(),
+        // Mounted by the nsh tool rather than by this crate's `main` — which is
+        // how the app runs on iOS, where the play screen is the point.
+        None if cfg!(target_os = "ios") => play::play_window(play::Play::default()).into_element(),
+        None => score_window(Launch::default()).into_element(),
+    }
 }
 
 /// The window, as an app declares it.
@@ -113,7 +137,7 @@ pub fn score_window(launch: Launch) -> impl IntoElement {
 
 /// Whether Bravura is usable as a text font yet.
 #[derive(Clone, PartialEq, Debug)]
-enum FontState {
+pub(crate) enum FontState {
     /// Outline mode: no font is needed.
     NotNeeded,
     /// Registration was asked for and has not answered.
@@ -129,6 +153,30 @@ enum Shown {
     Waiting,
     Drawing(Rc<Painted>),
     Message(String),
+}
+
+/// Whether Bravura can be drawn as text, registering it first if `mode` needs it.
+/// Call inside a view: the registration is a task of that view.
+pub(crate) fn bravura(mode: GlyphMode) -> Signal<FontState> {
+    let font = signal(match mode {
+        GlyphMode::Outline => FontState::NotNeeded,
+        GlyphMode::Text => FontState::Pending,
+    });
+    if mode == GlyphMode::Text {
+        // The font is registered from the bytes the paint crate already embeds
+        // (one copy for both shells), not from an `assets/` directory.
+        let _registration = spawn(async move {
+            let state = match register_font(BRAVURA_OTF.to_vec()).await {
+                Ok(family) if family == FONT_FAMILY => FontState::Ready,
+                Ok(family) => FontState::Failed(format!(
+                    "the font registered as {family:?}, not {FONT_FAMILY:?}"
+                )),
+                Err(reason) => FontState::Failed(reason),
+            };
+            font.set(state);
+        });
+    }
+    font
 }
 
 /// The paint list for `content` at `width`, in the form `mode` replays.
@@ -153,24 +201,7 @@ pub fn score_view(launch: Launch) -> impl IntoElement {
         quit_after_first_frame,
     } = launch;
     let width = signal(0.0_f32);
-    let font = signal(match mode {
-        GlyphMode::Outline => FontState::NotNeeded,
-        GlyphMode::Text => FontState::Pending,
-    });
-    if mode == GlyphMode::Text {
-        // The font is registered from the bytes the paint crate already embeds
-        // (one copy for both shells), not from an `assets/` directory.
-        let _registration = spawn(async move {
-            let state = match register_font(BRAVURA_OTF.to_vec()).await {
-                Ok(family) if family == FONT_FAMILY => FontState::Ready,
-                Ok(family) => FontState::Failed(format!(
-                    "the font registered as {family:?}, not {FONT_FAMILY:?}"
-                )),
-                Err(reason) => FontState::Failed(reason),
-            };
-            font.set(state);
-        });
-    }
+    let font = bravura(mode);
 
     let shown = computed(move || {
         let width = width.get();
@@ -193,7 +224,9 @@ pub fn score_view(launch: Launch) -> impl IntoElement {
     if let Some(path) = png {
         effect(move || {
             if let Shown::Drawing(painted) = shown.get() {
-                let _export = spawn(export_png(painted, path));
+                let (w, h) = (painted.width as f32, painted.height as f32);
+                let page = Painter::new().fill_color(white()).fill_rect(0.0, 0.0, w, h);
+                let _export = spawn(export_png(replay_onto(page, &painted), (w, h), path));
             }
         });
     }
@@ -235,10 +268,11 @@ pub fn score_view(launch: Launch) -> impl IntoElement {
 }
 
 /// The on-screen colour of an ink at an opacity.
-fn ink(tone: Tone, opacity: f64) -> Hsla {
+pub(crate) fn ink(tone: Tone, opacity: f64) -> Hsla {
     let base = match tone {
         Tone::Ink => rgb(0x111827),
         Tone::Muted => rgb(0x6b7280),
+        Tone::Accent => rgb(0x2563eb),
     };
     base.to_hsla().opacity(opacity as f32)
 }
@@ -247,22 +281,17 @@ fn ink(tone: Tone, opacity: f64) -> Hsla {
 /// past it).
 const OFFSCREEN_MAX_SIDE: f32 = 16384.0;
 
-/// Write nsh's offscreen render of `painted` (on a white page) to `path`, and say
+/// Write nsh's offscreen render of `picture`, `w` by `h` points, to `path`, and say
 /// so on standard error either way. Two pixels per point, or one for a drawing too
 /// tall for that: the Arabesque is 12 348 points high at a 960-point width.
-async fn export_png(painted: Rc<Painted>, path: &'static str) {
-    let (w, h) = (painted.width as f32, painted.height as f32);
-    let page = Painter::new().fill_color(white()).fill_rect(0.0, 0.0, w, h);
+pub(crate) async fn export_png(picture: Painter, (w, h): (f32, f32), path: &'static str) {
     let mut options = RenderOptions::default();
     options.scale = Some(if 2.0 * w.max(h) > OFFSCREEN_MAX_SIDE {
         1.0
     } else {
         2.0
     });
-    let outcome = match replay_onto(page, &painted)
-        .render(size(px(w), px(h)), options)
-        .await
-    {
+    let outcome = match picture.render(size(px(w), px(h)), options).await {
         Ok(bytes) => std::fs::write(path, bytes).map_err(|e| e.to_string()),
         Err(error) => Err(format!("{error:?}")),
     };
@@ -277,42 +306,49 @@ pub fn replay(painted: &Painted) -> Painter {
     replay_onto(Painter::new(), painted)
 }
 
-fn replay_onto(p: Painter, painted: &Painted) -> Painter {
+pub(crate) fn replay_onto(p: Painter, painted: &Painted) -> Painter {
     let mut p = p
         .text_align(CanvasTextAlign::Left)
         .text_baseline(CanvasTextBaseline::Alphabetic);
     for op in &painted.ops {
-        p = match op {
-            PaintOp::Line {
-                x1,
-                y1,
-                x2,
-                y2,
-                stroke,
-            } => line(p, (*x1, *y1), (*x2, *y2), *stroke),
-            PaintOp::Glyph {
-                ch,
-                x,
-                y,
-                font_size,
-                ..
-            } => p
-                .fill_color(ink(Tone::Ink, 1.0))
-                .font(&format!("{font_size}px {FONT_FAMILY}"))
-                .fill_text(ch.encode_utf8(&mut [0; 4]), *x as f32, *y as f32),
-            PaintOp::Outline { segments, .. } => outline(p, segments),
-            PaintOp::Dot { cx, cy, r } => p
-                .fill_color(ink(Tone::Ink, 1.0))
-                .begin_path()
-                .arc(*cx as f32, *cy as f32, *r as f32, 0.0_f32, TAU)
-                .fill(),
-            PaintOp::Label { text, x, y, size } => p
-                .fill_color(ink(Tone::Ink, 1.0))
-                .font(&format!("{size}px system-ui"))
-                .fill_text(text, *x as f32, *y as f32),
-        };
+        p = draw(p, op, Tone::Ink);
     }
     p
+}
+
+/// Record one operation. `fill` is the ink of everything filled — glyphs, dots,
+/// labels: the page's own ink for the score, the accent for what the play screen
+/// lights up. A line keeps the ink of its stroke.
+pub(crate) fn draw(p: Painter, op: &PaintOp, fill: Tone) -> Painter {
+    match op {
+        PaintOp::Line {
+            x1,
+            y1,
+            x2,
+            y2,
+            stroke,
+        } => line(p, (*x1, *y1), (*x2, *y2), *stroke),
+        PaintOp::Glyph {
+            ch,
+            x,
+            y,
+            font_size,
+            ..
+        } => p
+            .fill_color(ink(fill, 1.0))
+            .font(&format!("{font_size}px {FONT_FAMILY}"))
+            .fill_text(ch.encode_utf8(&mut [0; 4]), *x as f32, *y as f32),
+        PaintOp::Outline { segments, .. } => outline(p, segments, fill),
+        PaintOp::Dot { cx, cy, r } => p
+            .fill_color(ink(fill, 1.0))
+            .begin_path()
+            .arc(*cx as f32, *cy as f32, *r as f32, 0.0_f32, TAU)
+            .fill(),
+        PaintOp::Label { text, x, y, size } => p
+            .fill_color(ink(fill, 1.0))
+            .font(&format!("{size}px system-ui"))
+            .fill_text(text, *x as f32, *y as f32),
+    }
 }
 
 /// A stroke: one two-point path, in the stroke's width, ink and cap.
@@ -333,9 +369,9 @@ fn line(p: Painter, (x1, y1): (f64, f64), (x2, y2): (f64, f64), stroke: Stroke) 
 
 /// A glyph outline, filled with the non-zero rule the font's contours assume
 /// (the canvas's default).
-fn outline(p: Painter, segments: &[PathSegment]) -> Painter {
+fn outline(p: Painter, segments: &[PathSegment], fill: Tone) -> Painter {
     let at = |x: f64, y: f64| point(px(x as f32), px(y as f32));
-    let mut p = p.fill_color(ink(Tone::Ink, 1.0)).begin_path();
+    let mut p = p.fill_color(ink(fill, 1.0)).begin_path();
     for segment in segments {
         p = match *segment {
             PathSegment::MoveTo { x, y } => p.move_to(x as f32, y as f32),

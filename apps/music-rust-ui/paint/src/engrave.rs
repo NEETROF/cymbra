@@ -27,7 +27,7 @@ use cymbra_musicxml_core::{
 
 use crate::font::Metrics;
 use crate::smufl as S;
-use crate::{GlyphRole, MeasureRect, PaintOp, Painted, Stroke};
+use crate::{GlyphRole, HeadMark, MeasureRect, PaintOp, Painted, Stroke};
 
 /// One staff space, in points. Every dimension derives from it.
 pub const STAFF_SPACE: f64 = 12.0;
@@ -75,12 +75,15 @@ pub fn build(doc: &ScoreDocument, systems: &[System], width: f64) -> Option<Pain
             height: system_height,
             ops: Vec::new(),
             measures: Vec::new(),
+            heads: Vec::new(),
         });
     }
 
     let mut ctx = Ctx {
         ops: Vec::new(),
         measures: Vec::new(),
+        heads: Vec::new(),
+        at: (0, 0),
         doc,
         width,
         div_per_measure: divisions_per_measure(doc),
@@ -100,6 +103,7 @@ pub fn build(doc: &ScoreDocument, systems: &[System], width: f64) -> Option<Pain
         height: systems.len() as f64 * (system_height + SYSTEM_GAP) + SYSTEM_GAP,
         ops: ctx.ops,
         measures: ctx.measures,
+        heads: ctx.heads,
     })
 }
 
@@ -175,6 +179,9 @@ struct Staves {
 struct Ctx<'a> {
     ops: Vec<PaintOp>,
     measures: Vec<MeasureRect>,
+    heads: Vec<HeadMark>,
+    /// The note being painted, as `(measure index, note index)` in the document.
+    at: (u32, u32),
     doc: &'a ScoreDocument,
     width: f64,
     div_per_measure: u32,
@@ -543,7 +550,8 @@ impl<'a> Ctx<'a> {
         }
 
         let div_per_measure = f64::from(self.div_per_measure);
-        for note in &measure.notes {
+        for (note_idx, note) in measure.notes.iter().enumerate() {
+            self.at = (measure_idx, note_idx as u32);
             let frac = if div_per_measure > 0.0 {
                 (f64::from(note.position_divisions) / div_per_measure).clamp(0.0, 1.0)
             } else {
@@ -597,6 +605,13 @@ impl<'a> Ctx<'a> {
 
         let head = S::head_glyph(note, self.doc.attributes.divisions);
         let head_left = x - (S::NOTEHEAD_WIDTH * SP) / 2.0;
+        self.heads.push(HeadMark {
+            measure: self.at.0,
+            note: self.at.1,
+            op: self.ops.len(),
+            x,
+            y,
+        });
         self.glyph(head, head_left, y, SP, GlyphRole::NoteHead);
 
         if let Some(glyph) = note.accidental.as_deref().and_then(S::accidental_glyph) {
@@ -764,6 +779,49 @@ mod tests {
 
     use super::*;
     use crate::{paint_score, samples};
+
+    /// Every head mark points at the note-head operation it describes, and there
+    /// is one per head drawn — in text mode and, the indices holding, in outline mode.
+    #[test]
+    fn every_drawn_head_is_marked_with_its_note() {
+        let painted = paint_score(samples::ODE_TO_JOY, 900.0).expect("paints");
+        let heads = painted
+            .ops
+            .iter()
+            .filter(|op| {
+                matches!(
+                    op,
+                    PaintOp::Glyph {
+                        role: GlyphRole::NoteHead,
+                        ..
+                    }
+                )
+            })
+            .count();
+        assert_eq!(painted.heads.len(), heads);
+        for mark in &painted.heads {
+            assert!(matches!(
+                painted.ops[mark.op],
+                PaintOp::Glyph {
+                    role: GlyphRole::NoteHead,
+                    ..
+                }
+            ));
+            assert!(mark.x > 0.0 && mark.x < painted.width);
+            assert!(mark.y > 0.0 && mark.y < painted.height);
+        }
+        let outlined = painted.clone().with_outlined_glyphs();
+        assert_eq!(outlined.heads, painted.heads);
+        for mark in &outlined.heads {
+            assert!(matches!(
+                outlined.ops[mark.op],
+                PaintOp::Outline {
+                    role: GlyphRole::NoteHead,
+                    ..
+                }
+            ));
+        }
+    }
 
     const WIDTH: f64 = 900.0;
 

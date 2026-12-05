@@ -1,9 +1,10 @@
 name: music-rust-ui-check
 
-# Gate of the Rust-UI render spike (apps/music-rust-ui, change
-# add-music-rust-ui-render-spike): one framework-free paint-list crate and two thin
-# display shells, Native Shell (nsh) and GPUI. The spike is outside the root Cargo
-# workspace, so `rust` and `sonar` never see it — this workflow is its only gate.
+# Gate of the Rust-UI spike (apps/music-rust-ui, change
+# add-music-rust-ui-render-spike, then the play prototype): two framework-free
+# crates (the paint list, the play logic) and two thin display shells, Native Shell
+# (nsh) and GPUI. The spike is outside the root Cargo workspace, so `rust` and
+# `sonar` never see it — this workflow is its only gate.
 #
 # Unlike `rust`, it runs only when its paths change, on main as on pull requests
 # (always on manual dispatch): the shells build on macOS, and macOS minutes are not
@@ -41,8 +42,8 @@ jobs:
               - 'apps/music/assets/scores/**'
               - '.github/workflows/music-rust-ui-check.yml'
 
-  # The paint list: pure Rust, no GUI package. This is where the engraving lives,
-  # and the only part of the spike with real unit tests.
+  # The paint list and the play logic: pure Rust, no GUI package, no MIDI library.
+  # This is where the engraving and the wait-mode game live, with their unit tests.
   paint:
     needs: changes
     if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.spike == 'true' }}
@@ -60,11 +61,11 @@ jobs:
           workspaces: apps/music-rust-ui
           key: paint
       - name: Format
-        run: cargo fmt -p music-ui-paint --check
+        run: cargo fmt -p music-ui-paint -p music-ui-play --check
       - name: Clippy
-        run: cargo clippy --locked -p music-ui-paint --all-targets -- -D warnings
+        run: cargo clippy --locked -p music-ui-paint -p music-ui-play --all-targets -- -D warnings
       - name: Test
-        run: cargo test --locked -p music-ui-paint
+        run: cargo test --locked -p music-ui-paint -p music-ui-play
 
   # One job per framework, so that one breaking does not hide the state of the
   # other. macOS because that is the backend the spike looked at; neither job
@@ -82,9 +83,11 @@ jobs:
             dir: apps/music-rust-ui
             package: -p music-ui-gpui
           # Its own workspace: `nsh init` generates one, and `nsh` expects it.
+          # Also the only shell with an iOS build (the play prototype).
           - shell: nsh
             dir: apps/music-rust-ui/nsh
             package: ""
+            ios: true
     name: shell (${{ matrix.shell }})
     defaults:
       run:
@@ -94,6 +97,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+          targets: ${{ matrix.ios && 'aarch64-apple-ios-sim' || '' }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ${{ matrix.dir }}
@@ -104,3 +108,7 @@ jobs:
         run: cargo clippy --locked ${{ matrix.package }} --all-targets -- -D warnings
       - name: Test
         run: cargo test --locked ${{ matrix.package }}
+      # The iOS entry point and the UIKit backend are compiled nowhere else.
+      - name: Clippy (iOS simulator)
+        if: ${{ matrix.ios }}
+        run: cargo clippy --locked --target aarch64-apple-ios-sim -- -D warnings
