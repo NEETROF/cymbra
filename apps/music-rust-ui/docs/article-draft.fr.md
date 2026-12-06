@@ -476,8 +476,13 @@ un moteur de rendu sur GPU coûte plus cher à charger, puis se moque du nombre
 de pixels qu'on anime. Un lecteur dont les notes tombent à 60 images par
 seconde sur une tablette est un problème de la seconde espèce.
 
-Je ne réécris pas l'app. J'ai en revanche appris où se trouve son propre point
-faible — cette vue de la page sur Android — ce qu'aucun temps passé à regarder
+Une chose qu'aucun graphique ne montre : j'ai été très surpris par la facilité
+avec laquelle ces deux écrans ont migré vers nsh, et par la maturité de ce très
+jeune framework — il en est à la version 0.8.0. Les deux défauts que j'y ai
+rencontrés tiennent en une constante et une méthode.
+
+Pour autant, je ne réécris pas l'app. J'ai en revanche appris où se trouve son
+propre point faible — cette vue de la page sur Android — ce qu'aucun temps passé à regarder
 un MacBook ne m'aurait montré.
 
 ## Les limites, dites une fois

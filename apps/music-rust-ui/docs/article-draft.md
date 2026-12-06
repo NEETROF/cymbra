@@ -451,7 +451,12 @@ interfaces that mostly stand still; a framework that owns a GPU renderer costs
 more to load and then does not care how many pixels you animate. A player with
 notes falling at 60 frames a second on a tablet is the second kind of problem.
 
-I am not rewriting the app. I did learn where its own weak spot is — that page
+One thing no chart shows: I was very surprised by how easily these two screens
+moved to nsh, and by how mature this very young framework already is — it is at
+version 0.8.0. The two flaws I ran into in it come down to one constant and one
+method.
+
+That said, I am not rewriting the app. I did learn where its own weak spot is — that page
 view on Android — which no amount of looking at a MacBook would have shown me.
 
 ## Limits, stated once
