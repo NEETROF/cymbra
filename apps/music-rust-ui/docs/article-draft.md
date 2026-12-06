@@ -1,7 +1,7 @@
 ---
-title: "I rebuilt my Flutter app's player in Rust and timed both. The winner depends on the device."
+title: "Native Shell (nsh) vs Flutter: my piano app's player rewritten in Rust and timed on 5 devices"
 published: false
-description: "A Flutter app's player and a Rust (nsh) prototype of it, timed on a Mac, an iPad, an iPhone and two Android devices: processor, graphics processor, frames, memory."
+description: "The player of a Flutter piano app and its Rust prototype built with Native Shell (nsh), timed on a Mac, an iPad, an iPhone and two Android devices: processor, graphics processor, frames, memory."
 tags: rust, flutter, performance, mobile
 ---
 
@@ -36,7 +36,7 @@ scrolls under a cursor, an engraved page follows the music; a Rust engine parses
 the scores and makes the sound. It works, it ships on phones, tablets and
 desktops, and I had no reason to leave Flutter.
 
-Then I tried [nsh](https://nsh.dev), a young Rust GUI framework that drives each
+Then I tried [Native Shell](https://nsh.dev) (nsh), a young Rust GUI framework that drives each
 platform's own views instead of painting everything itself. In a couple of days I had
 a prototype of the app's two main screens — the library and the player — running
 from one Rust code base on macOS, iOS and Android. The obvious next question was

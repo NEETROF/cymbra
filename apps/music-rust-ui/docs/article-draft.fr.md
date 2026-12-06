@@ -1,7 +1,7 @@
 ---
-title: "J'ai refait en Rust le lecteur de mon app Flutter et j'ai chronométré les deux. Le gagnant dépend de l'appareil."
+title: "Native Shell (nsh) face à Flutter : le lecteur de mon app de piano réécrit en Rust et mesuré sur 5 appareils"
 published: false
-description: "Le lecteur d'une app Flutter et son prototype en Rust (nsh), mesurés sur un Mac, un iPad, un iPhone et deux appareils Android : processeur, processeur graphique, images par seconde, mémoire."
+description: "Le lecteur d'une app de piano en Flutter et son prototype en Rust construit avec Native Shell (nsh), mesurés sur un Mac, un iPad, un iPhone et deux appareils Android : processeur, processeur graphique, images par seconde, mémoire."
 tags: rust, flutter, performance, french
 ---
 
@@ -28,7 +28,7 @@ un moteur en Rust lit les partitions et produit le son. Elle fonctionne, elle
 est publiée sur téléphones, tablettes et ordinateurs, et je n'avais aucune
 raison de quitter Flutter.
 
-Puis j'ai essayé [nsh](https://nsh.dev), un jeune framework d'interface en Rust
+Puis j'ai essayé [Native Shell](https://nsh.dev) (nsh), un jeune framework d'interface en Rust
 qui pilote les vues natives de chaque plateforme au lieu de tout peindre
 lui-même. En deux jours j'avais un prototype des deux écrans principaux de
 l'app — la bibliothèque et le lecteur — tournant depuis une seule base de code
