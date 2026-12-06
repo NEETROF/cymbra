@@ -2,192 +2,330 @@
 
 The trials before this one asked whether things can be done at all
 ([HUB.md](HUB.md), [SHOP.md](SHOP.md), [PUSH.md](PUSH.md)). This one asks **what
-the two cost to run**: the Flutter app and the nsh prototype, built optimised,
-on the same machine, opening the same screens and playing the same piece —
-first on a Mac, then [on an iPad](#on-an-ipad), where the answer is not the same.
+they cost to run**: three programs, built optimised, opening the same screens and
+playing the same two pieces on three machines.
 
-It is one evening's measurement on two machines. Read the
-[limits](#what-this-does-not-say) before the figures: the two programs are not
-the same size of thing, and the prototype draws less.
+| | |
+|---|---|
+| **The Flutter app** | the whole product, as it is in `apps/music` |
+| **The Flutter twin** | the same app cut down to what the prototype does and nothing else ([`flutter/`](flutter/README.md)): its own player, dialog, state and painters, with accounts, flags, purchases, Firebase, usage tracking and the rest replaced by stand-ins that do nothing |
+| **The nsh prototype** | the library and the player in Rust ([APP.md](APP.md)), drawing what the app draws — halos, gradients, the rings a judged key leaves, the score pill |
 
-## The figures, on a Mac
+It was done in two passes. The first timed the prototype beside the whole app
+when the prototype drew less than it; its figures are [kept below](#the-first-pass)
+because they read differently now. This is the second pass: **the same scene on
+both sides, and a Flutter program of the same scope.**
 
-MacBook Pro, Apple M2 Max, macOS 27.2, built-in display at 120 Hz. Both windows
-800 × 600 points, in front. *Ode to Joy*, both hands, at the score's tempo, not
-waiting for a keyboard, the written part sounding.
+## What came out
 
-| | Flutter app | nsh prototype |
-|---|---|---|
-| **Asked for → the program's own `main`** | 245–250 ms | 55–62 ms |
-| **Asked for → first screen drawn** | 346–353 ms (the entry screen) | 260–275 ms (the library) |
-| **Left alone on that screen** | 0.7 % of a core, 162 MB, 45 threads | 0.7 % of a core, 88 MB, 15 threads |
-| **Playing, Cascade** — processor | 56–59 % of a core | 23–24 % of a core |
-| … memory | 417–433 MB | 130–132 MB |
-| … frames | 120.0 a second, none late | 119.7–120.1 a second, none late |
-| **Playing, Staff** — processor | 47 % | 27 % |
-| … memory | 336–338 MB | 131–132 MB |
-| … frames | 120.1 a second, none late | 119.8–119.9 a second, one late in one run |
-| **Playing, Partition** — processor | 43 % | 7 % |
-| … memory | 235–294 MB | 136 MB |
-| … frames | 120.1 a second, none late | 120.0 a second, none late |
-| **Code, this Mac's processor only** | 50.6 MB (40.0 MB with local symbols stripped) | 41.3 MB (33.4 MB stripped the same way) |
-| **What ships beside the code** | 71.3 MB (two SoundFonts, 68.5 MB of it) | the piano's SoundFont, 57.4 MB; scores and fonts are in the binary |
+1. **The rest of the app is not what a frame costs.** The twin, with everything
+   outside the player gone, uses the processor time of the whole app while
+   playing, to the percent, on the Mac and on the iPad; it starts no sooner
+   either, and holds a little less memory (2 to 15 %). Timing the prototype against the
+   whole app was fair for those figures.
+2. **Drawing the same scene, who is ahead depends on the machine.** In the view
+   where notes fall (Cascade) the prototype uses 44 % of a core against Flutter's
+   62 % on the Mac, **162 % against 34 % on the iPad**, and on a 2020 Android
+   tablet it is the one that drops frames (47 a second against 60).
+3. **The halos are most of that.** Without them the prototype's Cascade falls
+   from 162 % to 45 % on the iPad. Flutter asks its graphics processor for a
+   blur; nsh's canvas has the processor compute it. Drawn as a few stacked
+   outlines instead, they cost half (86 %).
+4. **Where little is redrawn, the prototype wins everywhere.** Its engraved page
+   (Partition) costs 9 to 14 % of a core where Flutter's costs 34 to 54 % — and
+   on the Android tablet it is Flutter that drops frames there (43 to 49 a
+   second).
+5. **Lighter and quicker on Apple's systems, not on Android.** A third to a half
+   of the memory and a start-up 60 to 165 ms shorter on the Mac and the iPad;
+   on the tablet the two start alike and the prototype's Cascade holds three
+   times the twin's memory.
+
+Read the [limits](#what-this-does-not-say) before quoting any of it.
+
+## On a Mac
+
+MacBook Pro, Apple M2 Max, macOS 27.2, built-in display at 120 Hz. Windows of
+800 × 600 points, in front. Both hands, at the score's tempo, not waiting for a
+keyboard, the written part sounding. *Ode to Joy* is the simple piece; Debussy's
+first *Arabesque* the dense one.
+
+![Processor time while playing, on the Mac](docs/perf-cpu-mac.svg)
+
+| | Flutter app | Flutter twin | nsh prototype |
+|---|---|---|---|
+| **Asked for → the program's own `main`** | 244–254 ms | 232–246 ms | 57–66 ms |
+| **Asked for → first screen drawn** | 347–355 ms (the entry screen) | 351–366 ms (the library) | 290–300 ms (the library) |
+| **Left alone on that screen** | 0.8 % of a core, 165 MB, 44 threads | 0.7 %, 153 MB, 42 threads | 0.7 %, 92 MB, 14 threads |
+| ***Ode to Joy*, Cascade** — processor | 61–62 % of a core | 61–62 % | 43–44 % |
+| … memory | 422–425 MB | 396–399 MB | 144 MB |
+| ***Ode to Joy*, Staff** | 47 %, 329–340 MB | 47 %, 282–289 MB | 34 %, 138–146 MB |
+| ***Ode to Joy*, Partition** | 42 %, 265–272 MB | 42 %, 242–246 MB | 9 %, 173 MB |
+| ***Arabesque*, Cascade** | 68–69 %, 439–455 MB | 68–69 %, 413–415 MB | 48 %, 146–148 MB |
+| ***Arabesque*, Staff** | 47–49 %, 289–317 MB | 49 %, 266–291 MB | 39–40 %, 152–154 MB |
+| ***Arabesque*, Partition** | 52–54 %, 274–278 MB | 54 %, 253–256 MB | 12 %, 424–425 MB |
+| **Frames** | 120 a second, none late | 120 a second, none late | 120 a second; at most 1 late in 1 800, except on the page (up to 3, and 4 to 8 with the *Arabesque*) |
 
 Ranges are the lowest and highest of the runs: five start-ups after a discarded
-first one; three runs of 15 seconds in Cascade, two in Staff, and in Partition
-five for Flutter and two for nsh.
+first one; three runs of 15 seconds in Cascade, two in each other view, the three
+programs taking turns.
 
-In one sentence: **on this Mac both draw every frame at 120 a second, and the
-prototype does it with about half the processor time in the two views that
-move all the time (40 % of the app's in Cascade, 57 % in Staff) and a third to
-a half of the memory; it starts some 80 ms sooner.** Nobody watching the two
-windows would see a difference in smoothness.
+On this machine nobody would tell the three apart by eye, and the prototype does
+it with 70 to 80 % of Flutter's processor time where everything moves and a fifth
+of it on the page. The dense piece costs everyone a little more and changes no ranking.
+One figure goes the other way: the prototype's page holds the whole score as one
+drawing, and the *Arabesque*'s is a long one — 424 MB, more than Flutter.
 
-For Flutter the frames can be opened up further: each took about 1 ms to build
-and 1.9 ms to draw in Cascade (99 in 100 under 3.5 ms), against 8.3 ms
-available. It is nowhere near dropping one here either.
+Flutter's frames, opened up: 1.0 ms to build and 2.5 ms to draw in Cascade for
+the simple piece, 2.0 and 2.9 ms for the dense one (99 in 100 under 5 ms),
+against 8.3 ms available.
 
 ## On an iPad
 
-iPad Air 13-inch (M2), iPadOS 27.3, 60 Hz, plugged into the Mac. Both apps on
-the whole screen, landscape, 1590 × 1192 points — four times the pixels of the
-Mac's windows. The same piece, the same way.
+iPad Air 13-inch (M2), iPadOS 27.3, 60 Hz, plugged into the Mac. The whole
+screen, landscape, 1590 × 1192 points — four times the pixels of the Mac's
+windows.
 
-| | Flutter app | nsh prototype |
-|---|---|---|
-| **Process started → the program's own `main`** | 128–133 ms | 13–15 ms |
-| **Process started → first screen drawn** (the library, both) | 302–317 ms | 140–148 ms |
-| **Left alone on that screen** | 1 % of a core, 229 MB | 1 % of a core, 81 MB |
-| **Playing, Cascade** — processor | 34–35 % of a core | 32–33 % of a core |
-| … memory | 316–321 MB | 147–148 MB |
-| **Playing, Staff** — processor | 38–39 % | 33–34 % |
-| … memory | 317 MB | 148 MB |
-| **Playing, Partition** — processor | 34 % | 5 % |
-| … memory | 333 MB | 225–226 MB |
-| **Frames, the three views** | 60.0 a second, none late | 60.0 a second, none late |
-| **Code** | 50.9 MB (38.7 MB with local symbols stripped) | 50.1 MB (40.7 MB stripped the same way) |
-| **The whole app, as installed** | 126 MB | 108 MB |
+![Processor time while playing, on the iPad](docs/perf-cpu-ipad.svg)
 
-Five start-ups after a discarded first one; three runs of 15 seconds in Cascade,
-two in Staff and two in Partition, the two apps taking turns.
+| | Flutter app | Flutter twin | nsh prototype |
+|---|---|---|---|
+| **Process started → the program's own `main`** | 128–130 ms | 113–140 ms | 14–16 ms |
+| **Process started → first screen drawn** (the library) | 296–316 ms | 299–317 ms | 139–145 ms |
+| **Left alone on that screen** | 1 % of a core, 224–291 MB | 1 %, 215–220 MB | 1 %, 79–80 MB |
+| ***Ode to Joy*, Cascade** — processor | 34 % of a core | 34 % | **162 %** |
+| … memory | 313–321 MB | 311 MB | 149–150 MB |
+| ***Ode to Joy*, Staff** | 38 %, 317–318 MB | 36–37 %, 308–309 MB | 47 %, 149 MB |
+| ***Ode to Joy*, Partition** | 34 %, 331–332 MB | 34 %, 325–327 MB | 10 %, 229 MB |
+| ***Arabesque*, Cascade** | 39 %, 343–345 MB | 39 %, 335–336 MB | **106 %**, 151 MB |
+| ***Arabesque*, Staff** | 38 %, 348–349 MB | 38 %, 334–335 MB | 46 %, 147–151 MB |
+| ***Arabesque*, Partition** | 43 %, 341 MB | 42 %, 331–333 MB | 14 %, 635–637 MB |
+| **Frames** | 60 a second, none late | 60 a second, at most 1 late in 900 | 60 a second, none late — except the *Arabesque*'s page: 59.4, 21 to 25 late in 891 |
 
-In one sentence: **on the iPad the gap in processor time all but closes in the
-two views that move all the time — a few points of a core, where the Mac showed
-half — and what stays is memory (half), start-up (some 160 ms sooner) and a page
-that hardly redraws.** Neither drops a frame, and nobody would tell them apart
-by eye here either.
+Five start-ups after a discarded first one; three runs of 15 seconds in Cascade
+and two in each other view, the programs taking turns.
 
-What moved between the two machines is the prototype, not the app. With four
-times the pixels and half the frames, the Flutter app's cost went *down* (56 % of
-a core to 34 % in Cascade) and the prototype's went *up* (23 % to 32 %). The
-likely reading is that the prototype's drawing costs the processor more per
-pixel than Flutter's, which hands that work to the graphics processor; it was
-not taken apart, so it stays a reading. It is the first figure here that speaks
-against the prototype, and the one a larger trial should look at first.
+Every frame is still on time, so the eye sees nothing of it — but the
+prototype's Cascade keeps more than one and a half cores busy where Flutter
+keeps a third of one. That is battery and heat. The simple piece costs the
+prototype *more* than the dense one here: its notes are longer and wider, and
+what costs is the area of the halos, not the number of notes
+([below](#what-the-halos-cost)).
 
-The Flutter frames, opened up: 3.2 to 4.0 ms to build and 0.6 to 1.1 ms to draw
-(99 in 100 under 5.1 ms and 1.6 ms), against 16.7 ms available.
+Flutter's frames, opened up: 3.1 ms to build and 1.1 ms to draw in Cascade (99
+in 100 under 4 ms and 2 ms), against 16.7 ms available.
 
 A start-up after a pause, or right after an install, is another matter: 0.2 to
 0.8 s for the prototype and 0.75 to 1.6 s for the app, from a handful of launches
-nobody controlled. The figures in the table are for an app opened again shortly
-after it was closed.
+nobody controlled. The table is for an app opened again shortly after it was
+closed.
 
-On a device nothing can be read from outside an app, so each says what the
-system knows of it: the time the kernel started the process, the processor time
-of all its threads (`getrusage`) and the memory the system charges it (its
-"physical footprint"). On the Mac the prototype's own account agreed with `ps`
-and `top` (1.17 s against 1.32 s over a slightly longer window, 132 MB against
-128 MB). Work the system does on an app's behalf in its own processes — putting
-the frame on the glass, mixing the sound — is in neither app's figure.
+## On an Android tablet
+
+Samsung Galaxy Tab S6 Lite (2020: Exynos 9611, eight cores of which four are
+fast, 4 GB), Android 13, 60 Hz, 2000 × 1200 pixels, landscape. The kind of
+device the two Apple machines hide. **The whole app was not run here, only its
+twin**, and — the prototype having neither piano nor sound on Android yet — the
+twin was run with its sound off too. *Ode to Joy* only: the tablet locked itself
+half-way through the series, and what followed was discarded.
+
+![Processor time while playing, on the Android tablet](docs/perf-cpu-android.svg)
+
+![Frames a second on the Android tablet](docs/perf-fps-android.svg)
+
+| | Flutter twin | nsh prototype |
+|---|---|---|
+| **First window shown, as the system times it** | 491–563 ms | 467–524 ms |
+| **Left alone on the library** | 0 % of a core, 111–117 MB | 0 %, 100–109 MB |
+| **Cascade** — processor | 141–149 % of a core | 179–183 % |
+| … frames | 60.1 a second, none late | **46.9 a second, 192 to 197 late in 700** |
+| … memory | 150–171 MB | 527–572 MB |
+| **Staff** — processor | 158–161 % | 171–172 % |
+| … frames | 58.6–59.1 a second, 14 to 22 late | 58.8–59.4 a second, 10 to 17 late |
+| … memory | 172–175 MB | 195–199 MB |
+| **Partition** — processor | 109–117 % | 120–122 % |
+| … frames | **42.9–48.5 a second, 143 to 235 late** | 58.7–58.9 a second, 18 to 20 late |
+| … memory | 170–177 MB | 110–114 MB |
+
+Six start-ups; three runs of 15 seconds in Cascade for the twin and two for the
+prototype, two in each other view. Memory is what `dumpsys meminfo` charges the
+app, graphics included.
+
+Here both programs work hard — more than a core each in every view — and **each
+has one view it cannot hold**: the prototype's Cascade, and Flutter's page. The
+prototype's is the halos again: one run without them, made before the series,
+held 59.8 frames a second. Flutter's is on the other thread: it rebuilds its
+page on every frame, 12 ms at the median and 35 ms for one frame in a hundred,
+where 16.7 ms is all there is; its Cascade's drawing, at 11 to 12 ms a frame,
+is not far from the edge either.
+
+Single runs, for what one run is worth: the twin with its sound on, Cascade,
+149 % and 60.1 frames a second (sound costs it 50 MB and no processor time worth
+the name); the twin on the *Arabesque*, Cascade, 165 % and 59.7 frames a second.
+
+## What the halos cost
+
+The Flutter app puts a soft glow around each falling note, under each lit key
+and behind the notes on the staff: a `MaskFilter.blur`. The prototype asks its
+canvas for the same thing, a shadow blurred by the same amount. A switch leaves
+them out (`CYMBRA_FLAT`), another draws each as six outlines of the shape, ever
+wider and fainter, that add up to a blur's fade (`CYMBRA_RINGS`) — ordinary
+strokes, no filter.
+
+![What the halos cost the prototype](docs/perf-halo.svg)
+
+| Cascade, percent of a core | Flutter twin | nsh, blurred | nsh, outlines | nsh, none |
+|---|---|---|---|---|
+| Mac, *Ode to Joy* | 61–62 | 43–44 | 36 | 28 |
+| Mac, *Arabesque* | 68–69 | 48 | 43 | 34 |
+| iPad, *Ode to Joy* | 34 | 162 | 86 | 45 |
+| iPad, *Arabesque* | 39 | 106 | 69 | 38 |
+
+In the Staff view the outlines bring the prototype level with Flutter on the
+iPad (35 % against 37 % for the simple piece, 40 % against 38 % for the dense
+one).
+
+Why, as far as the sources say (nsh 0.8.0; none of it was profiled):
+
+- On Apple's systems nsh replays a `<canvas>` with **Core Graphics, on the
+  processor** (`nsh-platform-ios/src/canvas.rs`, `drawRect:`; on macOS
+  `drawLayer:inContext:`, where a drawing with a blurred shadow also loses the
+  shortcut that keeps its unchanging part). A blur there is arithmetic on every
+  pixel it covers, on every frame — which is why the cost follows the screen's
+  size and the notes' area.
+- On Android it replays it with the system's `Canvas` and `setShadowLayer`
+  (`CanvasPainter.java`).
+- Flutter hands the whole frame to the graphics processor (Impeller), blur
+  included.
+
+So the first pass's reading holds, and has a number now: the prototype's drawing
+costs the processor by the pixel, Flutter's does not. The outlines are the
+cheapest remedy and the least: even with no halo at all the prototype's Cascade
+costs more than Flutter's with them on the iPad (45 % against 34 %). The remedy
+that was not tried is the one its own page already uses — draw the falling notes
+once and move the drawing, instead of drawing them again sixty times a second.
+
+The outlines are not quite a blur: around a note nobody would tell; under a lit
+key, where the glow is widest, faint steps show.
+
+## The first pass
+
+Before the prototype drew halos, gradients and rings, on the same Mac and iPad,
+against the whole app only:
+
+| Processor, *Ode to Joy* | Flutter app | nsh prototype then | nsh prototype now |
+|---|---|---|---|
+| Mac, Cascade | 56–59 % | 23–24 % | 43–44 % |
+| Mac, Staff | 47 % | 27 % | 34 % |
+| Mac, Partition | 43 % | 7 % | 9 % |
+| iPad, Cascade | 34–35 % | 32–33 % | 162 % |
+| iPad, Staff | 38–39 % | 33–34 % | 47 % |
+| iPad, Partition | 34 % | 5 % | 10 % |
+
+It said "half the processor time on the Mac, about level on the iPad" and warned
+that the prototype drew less. Drawing the same, the half became 70 %, and level
+became five times as much.
 
 ## What this does not say
 
-1. **The two programs are not the same thing.** The Flutter app is the whole
-   product: accounts, feature flags, purchases, Firebase, usage tracking, four
-   languages, drums, courses, the catalogue. The prototype is the guest's
-   library and the player. Start-up time, threads and memory carry all of that
-   on one side and none of it on the other. A rewrite that did everything the
-   app does would not keep the prototype's figures.
-2. **The prototype draws less.** The app's Cascade puts a halo around each
-   falling note and each lit key; the prototype's has none. Some of the
-   gap in processor time is drawing less, not drawing faster — how much was not
-   separated.
-3. **The prototype's page hardly moves.** In Partition the prototype redraws
-   what changes a few times a second and scrolls now and then; the app rebuilds
-   its view on every frame. That is a choice in each program's code more than a
-   property of either framework.
-4. **Neither machine is a phone.** A fast laptop, then the fastest kind of
-   iPad: both hide what a mid-range Android phone would show, and the iPad
-   already tells another story than the Mac. Nothing was measured on a phone or
-   on Android. A Flutter build for a simulator is not an optimised one, so a
-   simulator would say nothing.
-5. **Frames are counted where each framework says they began**, not where they
+1. **The prototype is still not the product.** The twin shows that the rest of
+   the app costs a playing frame nothing; it says nothing of what accounts,
+   purchases or a catalogue would cost *in nsh*.
+2. **The twin is the app's code, not a rewrite.** It keeps what lives inside
+   the files it borrows whole — the app's keyboard shortcuts, its on-screen
+   keyboard, four languages compiled in — none of which runs during a
+   measurement ([its README](flutter/README.md) lists them). The prototype's
+   three trials (sign-in and catalogue, shop, pushes) are switched off for these
+   runs (`CYMBRA_ALONE`); that changed nothing measurable (143 ms and 80 MB
+   with or without, on the iPad), but their code is still in its binary.
+3. **The two pages are not driven alike.** In Partition the prototype moves a
+   thin line and redraws an overlay a few times a second; the app repaints its
+   page on every frame. The same picture, each framework's own way — and a
+   choice in each program's code more than a property of either.
+4. **What still differs in the scene.** The prototype's Cascade has no slimmer
+   tail for a tied note; its pill shows the share of right keys where the app's
+   blends timing in; it has no shake and no firework. The lit keys are the next
+   notes' on both sides.
+5. **One Android device, one piece, no sound, no whole app.** The tablet is five
+   years old and mid-range; a current phone would say something else again.
+   Nothing was measured on a phone.
+6. **Frames are counted where each framework says they began**, not where they
    reached the glass: Flutter's own frame timings on one side, the instants nsh
    hands the app's animation loop on the other. Nothing measured the graphics
-   processor (that takes administrator rights), nor energy.
-6. **The delay between a key and its sound was not measured.** Both use the
+   processor's own load, nor energy — and the graphics processor is exactly
+   where Flutter puts the work the prototype's processor does.
+7. **Processor time is the whole process's, all threads.** Over 100 % means
+   more than one core busy. On the devices each app accounts for itself
+   (`getrusage`); work the system does on an app's behalf in its own processes
+   — putting the frame on the glass, mixing the sound — is in nobody's figure.
+8. **Memory is not one thing.** `top` on the Mac, the "physical footprint" on
+   the iPad, `dumpsys meminfo` on Android: comparable across programs on one
+   machine, not across machines.
+9. **The delay between a key and its sound was not measured.** Both use the
    same synthesizer and the same audio library, in Rust.
-7. **The Flutter build is not the one in the stores.** It runs under a
-   throwaway identifier so that it shares nothing with the real app's data; its
-   backend is `localhost`, where nothing answers. On the Mac it is built for
-   both processors and run on one, unsigned; without the keychain's entitlement
-   it forgets its guest session, so every launch opens on the entry screen
-   rather than the library — the lighter screen of the two. On the iPad it is
-   signed for development, keeps its session and opens on the library; it is
-   built with a newer Flutter than CI's (3.47.5) and with a change to how it
-   declares its window, without which it does not start at all (below).
-8. **One short, simple piece**, a few runs, one evening, other programs open on
-   the machine (load average 2 to 4).
+10. **The Flutter builds are not the ones in the stores.** They run under
+    throwaway identifiers so that they share nothing with the real app's data;
+    the app's backend is `localhost`, where nothing answers. On the Mac the
+    whole app is unsigned, forgets its guest session and opens on the entry
+    screen rather than the library. They are built with a newer Flutter than
+    CI's (3.47.5), and the whole app's iOS build carries a change to how it
+    declares its window, without which it does not start at all (below).
+11. **Two pieces, a few runs each, one day**, other programs open on the Mac
+    (load average 2 to 5).
 
 ## How it was measured
 
 Nobody clicked. Each app carries a script that does what a person would, and
-says on standard error when things happen — one line each, `PERF <microseconds
-since 1970> <what>`:
+says when things happen — one line each, `PERF <microseconds since 1970> <what>`:
 
 | | |
 |---|---|
-| `perf/flutter_perf_main.dart` | the Flutter side: the app's own `main`, unchanged, with the script beside it. It finds widgets in the tree and presses them through the same call a finger's touch arrives by, and reads Flutter's frame timings. Built with `-t`, never part of the app |
-| `nsh/src/measure.rs` | the prototype's side: with `CYMBRA_MEASURE` in the environment the app opens on a score, already running, and counts the frames of its own animation loop. `CYMBRA_WINDOW` sizes the window |
-| `perf/nsh-bundle.sh` | wraps the prototype's binary as an app bundle, so that both are opened the same way |
-| `perf/measure.sh` | one run on the Mac, from outside: opens the app the way the Finder would (which also brings it to the front), waits for the lines above, reads processor time and memory with `ps` and `top` — the same way for both |
-| `perf/device.sh` | one run on an iPhone or an iPad: launches the installed app through `devicectl` with its script, and shows the lines it says, each app accounting for itself |
+| `perf/flutter_perf_main.dart` | the Flutter side, for the whole app and the twin alike: the app's own `main`, unchanged, with the script beside it. It finds widgets in the tree and presses them through the same call a finger's touch arrives by, and reads Flutter's frame timings. Built with `-t`, never part of the app |
+| `nsh/src/measure.rs` | the prototype's side: with `CYMBRA_MEASURE` the app opens on a score, already running, and counts the frames of its own animation loop |
+| `flutter/` | the twin: `sync.sh` assembles it from `apps/music/lib` and its own stand-ins |
+| `perf/nsh-bundle.sh` | wraps the prototype's binary as an app bundle, so that all are opened the same way |
+| `perf/measure.sh` | one run on the Mac, from outside: opens the app the way the Finder would (which also brings it to the front), waits for the lines above, reads processor time and memory with `ps` and `top` — the same way for all three |
+| `perf/device.sh` | one run on an iPhone or an iPad: launches the installed app through `devicectl` with its script; each app accounts for itself |
+| `perf/android.sh` | one run on an Android device: the switches are system properties (`debug.perf.*`), the lines come back through the system log, and the system's own timing of the first window and its account of the memory are added from outside |
+| `perf/figures.json`, `perf/charts.py` | the figures of the charts above, written by hand from the runs, and the short script that draws them (`perf/charts.py perf/figures.json docs`) |
 
 What was found on the way:
 
 - **A window behind another costs less.** Started from a shell, the Flutter
   window stayed behind the others and the prototype's came to the front; the
-  first figures compared a hidden window with a visible one. Both are now opened
-  with `open`, and a list of the windows on screen (Core Graphics, no screen
-  capture) confirmed each was in front while it played.
-- **The Flutter app remembers the last view used.** Runs labelled Cascade that
-  followed a Partition run were Partition runs; the script now asks for its view
-  by name every time, and those runs were filed where they belong.
+  first figures compared a hidden window with a visible one. All are now opened
+  with `open`.
+- **An app left running costs the next one.** One series never closed the
+  twin's windows: some twenty of them were playing behind the others by the end, and
+  every figure of that series was thrown away. The series now closes the three
+  before each run.
+- **A tablet that locks keeps answering.** Behind its lock screen an app is
+  launched, plays and reports — a third of the processor time, every frame "on
+  time". The runs made after the tablet locked were recognised by the system
+  refusing to time their first window, and discarded.
+- **The Flutter app remembers the last view used.** The script asks for its
+  view by name every time.
 - **Pictures without capturing the screen.** The Flutter script has the app draw
   itself into a file (its own layer tree). The prototype has no such thing in an
-  optimised build: that it played is known from its frames and its sound, not
-  from a picture.
+  optimised build: that it played is known from its frames and its sound.
 - **The Flutter tool CI pins (3.41) cannot build for macOS on this Mac**: its
   check of a framework's architectures does not get on with this Xcode's `lipo`.
-  The code generators ran on 3.41.9 and the build on 3.47.5 (Impeller, Metal).
-- **The Flutter app, built with Xcode 27, does not start on iPadOS 27.** The
-  system stops it as it opens: an app built against this SDK has to declare its
-  windows the newer way (the scene life cycle), and this one does not yet. The
-  build says so in a warning and succeeds. The builds in the stores are made
-  with Xcode 26 (26.6 for the last one) and are not concerned — until CI's
-  machine, which is not pinned to an Xcode, moves on. The measured copy carries
-  the change (a block in `Info.plist`, plugins and channels registered from
-  `didInitializeImplicitFlutterEngine`); it was undone afterwards and is the
-  app's own work to do. The prototype, built with the same Xcode, starts as it
-  is.
-- **On iOS, Dart's `Platform.environment` is empty.** What `devicectl` passes at
-  launch reaches the process, not that map; the script asks the system
-  (`getenv`).
+  The code generators ran on 3.41.9 and the builds on 3.47.5 (Impeller, Metal).
+- **The Flutter app, built with Xcode 27, does not start on iPadOS 27.** An app
+  built against this SDK has to declare its windows the newer way (the scene
+  life cycle), and this one does not yet. The builds in the stores are made with
+  Xcode 26 and are not concerned — until CI's machine, which is not pinned to an
+  Xcode, moves on. The measured copy carries the change; it was undone
+  afterwards and is the app's own work to do. The twin, made from a current
+  template, and the prototype start as they are.
+- **A launched app has no environment, on iOS as Dart sees it and on Android at
+  all.** On iOS the script asks the system (`getenv`); on Android each switch is
+  a system property and each line a line of the log.
 - **The iPad's language reaches the script.** It finds screens by their English
-  wording, and the iPad speaks French: both apps are launched in English.
-- **Signing took the identity the profile names**, not the first of the Mac's
-  two; with the other one the iPad refuses the install for want of a profile.
+  wording, and the iPad speaks French: the apps are launched in English.
+- **On Android the two "first frames" are not the same instant.** The prototype
+  says its own two frames after its view is mounted, the twin when Flutter
+  rasterises one; the table gives the system's timing of the first window
+  instead, the same for both.
 
 ## Run it
 
@@ -195,7 +333,11 @@ What was found on the way:
 # From apps/music-rust-ui. The prototype, as an app bundle.
 perf/nsh-bundle.sh /tmp/perf
 
-# The Flutter app with the script beside its main. Do it on a copy of the
+# The twin (the app's generated files must exist: melos run generate).
+(cd flutter && ./sync.sh && flutter pub get &&
+  flutter build macos --release -t lib/perf_main.dart)
+
+# The whole app with the script beside its main. Do it on a copy of the
 # repository or undo it afterwards: a macOS build rewrites files under
 # apps/music/macos, and the identifier and signing are changed by hand
 # (PRODUCT_BUNDLE_IDENTIFIER in macos/Runner/Configs/AppInfo.xcconfig,
@@ -205,11 +347,15 @@ cp perf/flutter_perf_main.dart ../music/lib/perf_main.dart
 
 # One run of each.
 perf/measure.sh flutter <music.app> play:cascade /tmp/flutter.log
-perf/measure.sh nsh /tmp/perf/ScoreSpike.app play:cascade /tmp/nsh.log
+perf/measure.sh twin flutter/build/macos/Build/Products/Release/MusicTwin.app play:cascade /tmp/twin.log
+PERF_ALONE=1 perf/measure.sh nsh /tmp/perf/ScoreSpike.app play:cascade /tmp/nsh.log
 ```
 
 `start` instead of `play:cascade` measures a start-up; `staff` and `partition`
-are the other two views. Both apps play out loud.
+are the other two views. `PERF_SCORE=arabesque-l-66-no-1-in-e-major` plays the
+dense piece; `PERF_FLAT=1` and `PERF_RINGS=1` change the prototype's halos. The
+apps play out loud. Give the bundles' paths without `..` in them: the script
+finds the process by its path.
 
 On an iPhone or an iPad, unlocked and plugged in:
 
@@ -218,25 +364,42 @@ On an iPhone or an iPad, unlocked and plugged in:
 (cd nsh && ios/bundle.sh device)
 xcrun devicectl device install app --device <device> nsh/target/ios/device/ScoreSpike.app
 
-# The Flutter app: built unsigned, then given another identifier than the real
-# app's (CFBundleIdentifier in the built Runner.app/Info.plist) and signed like
-# the prototype — each framework under Frameworks/, then the app with the
-# profile's entitlements — so that it installs beside the real one.
+# The Flutter builds: built unsigned, the whole app given another identifier
+# than the real one's (CFBundleIdentifier in the built Runner.app/Info.plist),
+# then signed like the prototype — each framework under Frameworks/, then the
+# app with the profile's entitlements — so that they install beside the real one.
 (cd ../music && flutter build ios --release --no-codesign -t lib/perf_main.dart)
+(cd flutter && flutter build ios --release --no-codesign -t lib/perf_main.dart)
 
-# One run of each; the first Flutter run is `onboard`.
+# One run of each; the whole app's first run is `onboard`.
 perf/device.sh flutter <device> play:cascade /tmp/flutter.log
-perf/device.sh nsh <device> play:cascade /tmp/nsh.log
+perf/device.sh twin <device> play:cascade /tmp/twin.log
+PERF_ALONE=1 perf/device.sh nsh <device> play:cascade /tmp/nsh.log
 ```
+
+On an Android device, unlocked, its screen kept on:
+
+```bash
+(cd nsh && ANDROID_ORIENTATION=landscape android/bundle.sh)
+adb -s <serial> install -r nsh/target/android/ScoreSpike.apk
+(cd flutter && flutter build apk --release --target-platform android-arm64 -t lib/perf_main.dart)
+adb -s <serial> install -r flutter/build/app/outputs/flutter-apk/app-release.apk
+
+PERF_SILENT=1 perf/android.sh twin <serial> play:cascade /tmp/twin.log
+PERF_ALONE=1 perf/android.sh nsh <serial> play:cascade /tmp/nsh.log
+```
+
+The prototype's Android package claims the address the real app's Google sign-in
+comes back to: uninstall it from a device that has the real app once the runs
+are over.
 
 ## What was left out
 
-- A phone, and anything running Android: the measurement that would matter
-  most, on the kind of device the iPad is furthest from.
-- Why the prototype's cost grows with the screen: what it draws with on each
-  system, and where its processor time goes.
-- A long, dense piece (*Arabesque*).
-- The delay from key to sound, the graphics processor, energy.
-- The same drawing on both sides: the prototype with the app's halos, or the
-  app without them.
-- A signed Flutter build that opens on its library.
+- The rest of the Android series: the dense piece, the outlines, the whole app
+  (its package builds under a throwaway identifier and was not installed).
+- A phone.
+- The falling notes drawn once and moved, in the prototype — the remedy the
+  halos point at.
+- The graphics processor's load and energy, which is where the two differ most.
+- The delay from key to sound.
+- A signed Flutter build of the whole app that opens on its library on the Mac.

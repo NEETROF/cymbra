@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 326" width="760" height="326" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="760" height="326" fill="#ffffff"/>
+<text x="20" y="30" font-size="17" font-weight="600" fill="#1b2333">Frames a second — Galaxy Tab S6 Lite (2020), 60 Hz</text>
+<text x="20" y="50" font-size="12.5" fill="#5b6577">Ode to Joy. 60 is every frame on time; each app has one view that falls short.</text>
+<rect x="20" y="64" width="11" height="11" rx="2" fill="#74a9f5"/>
+<text x="36" y="74" font-size="12" fill="#1b2333">Flutter twin (same scope)</text>
+<rect x="233" y="64" width="11" height="11" rx="2" fill="#e8833a"/>
+<text x="249" y="74" font-size="12" fill="#1b2333">nsh prototype</text>
+<line x1="150.0" y1="90" x2="150.0" y2="286" stroke="#dfe3ea"/>
+<text x="150.0" y="302" font-size="11" fill="#5b6577" text-anchor="middle">0</text>
+<line x1="285.0" y1="90" x2="285.0" y2="286" stroke="#dfe3ea"/>
+<text x="285.0" y="302" font-size="11" fill="#5b6577" text-anchor="middle">20</text>
+<line x1="420.0" y1="90" x2="420.0" y2="286" stroke="#dfe3ea"/>
+<text x="420.0" y="302" font-size="11" fill="#5b6577" text-anchor="middle">40</text>
+<line x1="555.0" y1="90" x2="555.0" y2="286" stroke="#dfe3ea"/>
+<text x="555.0" y="302" font-size="11" fill="#5b6577" text-anchor="middle">60</text>
+<line x1="690.0" y1="90" x2="690.0" y2="286" stroke="#dfe3ea"/>
+<text x="690.0" y="302" font-size="11" fill="#5b6577" text-anchor="middle">80</text>
+<text x="420.0" y="318" font-size="11.5" fill="#5b6577" text-anchor="middle">frames a second</text>
+<text x="138" y="122.0" font-size="12.5" fill="#1b2333" text-anchor="end">Cascade</text>
+<rect x="150" y="96" width="405.7" height="18" rx="2" fill="#74a9f5"/>
+<text x="561.7" y="109" font-size="11.5" fill="#1b2333">60.1</text>
+<rect x="150" y="118" width="316.6" height="18" rx="2" fill="#e8833a"/>
+<text x="472.6" y="131" font-size="11.5" fill="#1b2333">46.9</text>
+<text x="138" y="184.0" font-size="12.5" fill="#1b2333" text-anchor="end">Staff</text>
+<rect x="150" y="158" width="397.6" height="18" rx="2" fill="#74a9f5"/>
+<text x="553.6" y="171" font-size="11.5" fill="#1b2333">58.9</text>
+<rect x="150" y="180" width="398.9" height="18" rx="2" fill="#e8833a"/>
+<text x="554.9" y="193" font-size="11.5" fill="#1b2333">59.1</text>
+<text x="138" y="246.0" font-size="12.5" fill="#1b2333" text-anchor="end">Partition</text>
+<rect x="150" y="220" width="308.5" height="18" rx="2" fill="#74a9f5"/>
+<text x="464.5" y="233" font-size="11.5" fill="#1b2333">45.7</text>
+<rect x="150" y="242" width="396.9" height="18" rx="2" fill="#e8833a"/>
+<text x="552.9" y="255" font-size="11.5" fill="#1b2333">58.8</text>
+</svg>

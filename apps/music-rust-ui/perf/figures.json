@@ -1,0 +1,318 @@
+{
+  "series": {
+    "flutter": {
+      "label": "Flutter app (whole)",
+      "colour": "#1f5fd0"
+    },
+    "twin": {
+      "label": "Flutter twin (same scope)",
+      "colour": "#74a9f5"
+    },
+    "nsh": {
+      "label": "nsh prototype",
+      "colour": "#e8833a"
+    },
+    "rings": {
+      "label": "nsh, halos as outlines",
+      "colour": "#f3b783"
+    },
+    "flat": {
+      "label": "nsh, no halo",
+      "colour": "#b9bec9"
+    }
+  },
+  "charts": [
+    {
+      "file": "perf-cpu-mac",
+      "title": "Processor time while playing — MacBook Pro (M2 Max), 120 Hz",
+      "subtitle": "Percent of one core over 15 s, window 800 × 600 points. All hold 120 frames a second.",
+      "unit": "% of one core",
+      "series": [
+        "flutter",
+        "twin",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Ode to Joy\nCascade",
+          "values": {
+            "flutter": 62,
+            "twin": 62,
+            "nsh": 44
+          }
+        },
+        {
+          "label": "Ode to Joy\nStaff",
+          "values": {
+            "flutter": 47,
+            "twin": 47,
+            "nsh": 34
+          }
+        },
+        {
+          "label": "Ode to Joy\nPartition",
+          "values": {
+            "flutter": 42,
+            "twin": 42,
+            "nsh": 9
+          }
+        },
+        {
+          "label": "Arabesque\nCascade",
+          "values": {
+            "flutter": 69,
+            "twin": 69,
+            "nsh": 48
+          }
+        },
+        {
+          "label": "Arabesque\nStaff",
+          "values": {
+            "flutter": 48,
+            "twin": 49,
+            "nsh": 40
+          }
+        },
+        {
+          "label": "Arabesque\nPartition",
+          "values": {
+            "flutter": 53,
+            "twin": 54,
+            "nsh": 12
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-cpu-ipad",
+      "title": "Processor time while playing — iPad Air 13-inch (M2), 60 Hz",
+      "subtitle": "Percent of one core over 15 s, whole screen (1590 × 1192 points). All hold 60 frames a second.",
+      "unit": "% of one core",
+      "series": [
+        "flutter",
+        "twin",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Ode to Joy\nCascade",
+          "values": {
+            "flutter": 34,
+            "twin": 34,
+            "nsh": 162
+          }
+        },
+        {
+          "label": "Ode to Joy\nStaff",
+          "values": {
+            "flutter": 38,
+            "twin": 37,
+            "nsh": 47
+          }
+        },
+        {
+          "label": "Ode to Joy\nPartition",
+          "values": {
+            "flutter": 34,
+            "twin": 34,
+            "nsh": 10
+          }
+        },
+        {
+          "label": "Arabesque\nCascade",
+          "values": {
+            "flutter": 39,
+            "twin": 39,
+            "nsh": 106
+          }
+        },
+        {
+          "label": "Arabesque\nStaff",
+          "values": {
+            "flutter": 38,
+            "twin": 38,
+            "nsh": 46
+          }
+        },
+        {
+          "label": "Arabesque\nPartition",
+          "values": {
+            "flutter": 43,
+            "twin": 42,
+            "nsh": 14
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-cpu-android",
+      "title": "Processor time while playing — Galaxy Tab S6 Lite (2020), 60 Hz",
+      "subtitle": "Percent of one core over 15 s (eight slow cores), Ode to Joy, no sound on either side.",
+      "unit": "% of one core",
+      "series": [
+        "twin",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Cascade",
+          "values": {
+            "twin": 145,
+            "nsh": 181
+          }
+        },
+        {
+          "label": "Staff",
+          "values": {
+            "twin": 160,
+            "nsh": 172
+          }
+        },
+        {
+          "label": "Partition",
+          "values": {
+            "twin": 113,
+            "nsh": 121
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-fps-android",
+      "title": "Frames a second — Galaxy Tab S6 Lite (2020), 60 Hz",
+      "subtitle": "Ode to Joy. 60 is every frame on time; each app has one view that falls short.",
+      "unit": "frames a second",
+      "series": [
+        "twin",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Cascade",
+          "values": {
+            "twin": 60.1,
+            "nsh": 46.9
+          }
+        },
+        {
+          "label": "Staff",
+          "values": {
+            "twin": 58.9,
+            "nsh": 59.1
+          }
+        },
+        {
+          "label": "Partition",
+          "values": {
+            "twin": 45.7,
+            "nsh": 58.8
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-halo",
+      "title": "What the halos cost the prototype — Cascade, Ode to Joy",
+      "subtitle": "Percent of one core. The same scene with halos blurred (as Flutter asks for them), as stacked outlines, and with none.",
+      "unit": "% of one core",
+      "series": [
+        "twin",
+        "nsh",
+        "rings",
+        "flat"
+      ],
+      "groups": [
+        {
+          "label": "Mac",
+          "values": {
+            "twin": 62,
+            "nsh": 44,
+            "rings": 36,
+            "flat": 28
+          }
+        },
+        {
+          "label": "iPad",
+          "values": {
+            "twin": 34,
+            "nsh": 162,
+            "rings": 86,
+            "flat": 45
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-memory",
+      "title": "Memory while playing — Cascade, Ode to Joy",
+      "subtitle": "Megabytes, as each system charges it (Mac: top; iPad: physical footprint; Android: dumpsys meminfo).",
+      "unit": "MB",
+      "series": [
+        "flutter",
+        "twin",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Mac",
+          "values": {
+            "flutter": 424,
+            "twin": 398,
+            "nsh": 144
+          }
+        },
+        {
+          "label": "iPad",
+          "values": {
+            "flutter": 317,
+            "twin": 311,
+            "nsh": 150
+          }
+        },
+        {
+          "label": "Android tablet",
+          "values": {
+            "twin": 160,
+            "nsh": 550
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-start",
+      "title": "Start-up — from the process starting to its first screen",
+      "subtitle": "Milliseconds, app opened again shortly after it was closed (Android: as the system times it).",
+      "unit": "ms",
+      "series": [
+        "flutter",
+        "twin",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Mac",
+          "values": {
+            "flutter": 351,
+            "twin": 358,
+            "nsh": 295
+          }
+        },
+        {
+          "label": "iPad",
+          "values": {
+            "flutter": 306,
+            "twin": 308,
+            "nsh": 142
+          }
+        },
+        {
+          "label": "Android tablet",
+          "values": {
+            "twin": 527,
+            "nsh": 495
+          }
+        }
+      ]
+    }
+  ]
+}

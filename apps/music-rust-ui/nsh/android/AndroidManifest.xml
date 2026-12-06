@@ -23,6 +23,7 @@
          that is waiting for it (`onNewIntent`), not a second one. -->
     <activity android:name="com.longbridge.nsh.AppActivity" android:exported="true"
         android:launchMode="singleTask"
+        android:screenOrientation="__ORIENTATION__"
         android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|density|uiMode"
         android:windowSoftInputMode="adjustResize">
       <intent-filter>

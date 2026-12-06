@@ -24,41 +24,107 @@
 /// - unset: nothing, the app is left on its first screen;
 /// - `start`: the first screen, then what the app costs left alone on it;
 /// - `onboard`: go through the first-run screens to the library, as a guest;
-/// - `play:<cascade|staff|partition>`: open *Ode to Joy*, start it without
-///   waiting for a keyboard, in that view, and count frames for `PERF_SECONDS`.
+/// - `play:<cascade|staff|partition>`: open a score — *Ode to Joy*, or the
+///   bundled one `PERF_SCORE` names by its id — start it without waiting for a
+///   keyboard, in that view, and count frames for `PERF_SECONDS`.
 ///
 /// Each line is `PERF <microseconds since 1970> <what>`. On a phone or a tablet
 /// nothing can be read from outside the app, so it also says what the system
 /// knows of it: when the process was started (`spawn`), and the processor time
 /// it used and the memory it holds over each window (`usage`). `PERF_EXIT` has
 /// it leave once done; `PERF_SHOTS=documents` puts its pictures in the app's
-/// own Documents folder.
+/// own Documents folder. `PERF_SILENT` starts the app without its sound.
+///
+/// A launched Android app has no environment and no standard error anyone
+/// reads: there each switch is the system property `debug.perf.<its name in
+/// lower case>` (`adb shell setprop debug.perf.perf_script play:cascade`) and
+/// the lines go to the system's log (`adb logcat -v raw`).
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:music/main.dart' as app;
 
 void _say(String what) =>
-    stderr.writeln('PERF ${DateTime.now().microsecondsSinceEpoch} $what');
+    _line('PERF ${DateTime.now().microsecondsSinceEpoch} $what');
+
+/// Standard error, or on Android the system's log.
+void _line(String line) {
+  if (!Platform.isAndroid) return stderr.writeln(line);
+  // ignore: avoid_print
+  print(line);
+}
 
 Future<void> main() async {
+  // Before the app makes its own: the one that hears no SoundFont.
+  if (_env('PERF_SILENT') != null) _silence();
   final binding = WidgetsFlutterBinding.ensureInitialized();
   final started = _started();
-  if (started != null) stderr.writeln('PERF $started spawn');
+  if (started != null) _line('PERF $started spawn');
   _say('main');
   unawaited(
     binding.waitUntilFirstFrameRasterized.then((_) => _say('first-frame')),
   );
   unawaited(_script());
   await app.main();
+}
+
+/// The app without its sound, for a platform where the prototype has none. The
+/// piano's SoundFont cannot be read, which the app takes as "no sound on this
+/// device": it starts neither its synthesizer nor an output, and plays on.
+void _silence() {
+  // The copy a run with sound left in the app's own cache.
+  final copy = Directory('${Directory.systemTemp.path}/cymbra_soundfonts');
+  if (copy.existsSync()) copy.deleteSync(recursive: true);
+  _SilentBinding();
+}
+
+class _SilentBinding extends WidgetsFlutterBinding {
+  @override
+  BinaryMessenger createBinaryMessenger() =>
+      _SilentMessenger(super.createBinaryMessenger());
+}
+
+/// The platform's messenger, on which no `.sf2` asset is ever found.
+class _SilentMessenger implements BinaryMessenger {
+  const _SilentMessenger(this._platform);
+
+  final BinaryMessenger _platform;
+
+  @override
+  Future<ByteData?>? send(String channel, ByteData? message) {
+    if (channel == 'flutter/assets' && message != null) {
+      final asked = utf8.decode(
+        message.buffer.asUint8List(
+          message.offsetInBytes,
+          message.lengthInBytes,
+        ),
+      );
+      if (asked.endsWith('.sf2')) return Future<ByteData?>.value();
+    }
+    return _platform.send(channel, message);
+  }
+
+  @override
+  void setMessageHandler(String channel, MessageHandler? handler) =>
+      _platform.setMessageHandler(channel, handler);
+
+  @override
+  Future<void> handlePlatformMessage(
+    String channel,
+    ByteData? data,
+    ui.PlatformMessageResponseCallback? callback,
+  ) =>
+      // ignore: deprecated_member_use
+      _platform.handlePlatformMessage(channel, data, callback);
 }
 
 const _library = 'Cymbra — Score Library';
@@ -88,6 +154,7 @@ Future<void> _script() async {
       final cpu = _cpuSeconds();
       await _pause(5000);
       _say('idle ${_usage(cpu, 5)}');
+      await _shot('first-screen');
       _done();
       return;
     }
@@ -160,10 +227,56 @@ Future<void> _choosePiano() async {
   }
 }
 
+/// The bundled piano scores, by the id the prototype knows them by, and the
+/// title on their card.
+const _titles = {
+  'ode-to-joy': 'Ode to Joy (theme)',
+  'twinkle': 'Twinkle, Twinkle, Little Star',
+  'minuet-in-g': 'Minuet in G (BWV Anh. 114)',
+  'arabesque-l-66-no-1-in-e-major': 'Arabesque, L. 66 No. 1 in E Major',
+  'prelude-e-minor': 'Prelude in E minor, Op. 28 No. 4',
+};
+
+/// The card of a score, wherever it is on the library's page: the page builds
+/// its shelves as they come into view, so it is scrolled until the card exists.
+Future<Element> _card(String title) async {
+  for (var tries = 0; tries < 100; tries++) {
+    final found = _text(title);
+    if (found != null) return found;
+    final page = _find((widget) => false, where: (element) {
+      if (element is! StatefulElement || element.state is! ScrollableState) {
+        return false;
+      }
+      final position = (element.state as ScrollableState).position;
+      return position.axis == Axis.vertical && position.maxScrollExtent > 0;
+    });
+    if (page != null) {
+      final position =
+          ((page as StatefulElement).state as ScrollableState).position;
+      position.jumpTo(
+        (position.pixels + position.viewportDimension / 2)
+            .clamp(0, position.maxScrollExtent),
+      );
+    }
+    await _pause(100);
+  }
+  throw StateError('never saw the card of $title');
+}
+
 Future<void> _play(String view) async {
-  await _tap(await _until(() => _text('Ode to Joy (theme)'), 'the score card'));
+  final score = _env('PERF_SCORE') ?? 'ode-to-joy';
+  final title = _titles[score];
+  if (title == null) throw StateError('no bundled score $score');
+  _say('score $score');
+  await _tap(await _card(title));
   // The pre-play sheet, over the player.
-  await _tap(await _until(() => _button('Play'), 'the sheet\'s Play'));
+  final play = await _until(() => _button('Play'), 'the sheet\'s Play');
+  if (_env('PERF_SHOTS') != null) {
+    // Once the sheet has finished opening.
+    await _pause(800);
+    await _shot('setup');
+  }
+  await _tap(play);
   await _until(() => _icon(Icons.play_arrow), 'the transport');
   await _pause(500);
   // The app waits for each note by default; nobody is playing here.
@@ -298,21 +411,37 @@ Future<void> _tap(Element element) async {
 
 /// A picture of what the app has drawn, taken by the app itself, where
 /// `PERF_SHOTS` says. No screen is captured.
+///
+/// An Android app has nowhere to write that a Mac can read without a
+/// permission, so there the picture goes to the system's log, whatever
+/// `PERF_SHOTS` is set to: lines `PERFSHOT flutter-<name>.png <base64>`, to be
+/// joined in order and decoded.
 Future<void> _shot(String name) async {
   var directory = _env('PERF_SHOTS');
   if (directory == null) return;
   try {
+    final picture = await _picture();
+    if (Platform.isAndroid) {
+      final text = base64.encode(picture);
+      // Under the longest line `print` gets into the log whole (1 023 bytes).
+      const most = 900;
+      for (var at = 0; at < text.length; at += most) {
+        final end = at + most < text.length ? at + most : text.length;
+        _line('PERFSHOT flutter-$name.png ${text.substring(at, end)}');
+      }
+      return;
+    }
     if (directory == 'documents') {
       directory = '${_env('HOME')}/Documents';
       await Directory(directory).create(recursive: true);
     }
-    await _draw('$directory/flutter-$name.png');
+    await File('$directory/flutter-$name.png').writeAsBytes(picture);
   } on Object catch (error) {
     _say('no picture: $error');
   }
 }
 
-Future<void> _draw(String path) async {
+Future<Uint8List> _picture() async {
   final view = WidgetsBinding.instance.renderViews.first;
   // ignore: invalid_use_of_protected_member
   final layer = view.layer! as OffsetLayer;
@@ -323,12 +452,15 @@ Future<void> _draw(String path) async {
     pixelRatio: 1 / ratio,
   );
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-  await File(path).writeAsBytes(bytes!.buffer.asUint8List());
+  return bytes!.buffer.asUint8List();
 }
 
-// --- what the system says of this process (Apple's systems) ---
+// --- what the system says of this process (Apple's systems, Android) ---
 
-final _system = DynamicLibrary.process();
+final _apple = Platform.isIOS || Platform.isMacOS;
+final _system = Platform.isAndroid
+    ? DynamicLibrary.open('libc.so')
+    : DynamicLibrary.process();
 final _malloc = _system.lookupFunction<Pointer<Void> Function(IntPtr),
     Pointer<Void> Function(int)>(
   'malloc',
@@ -338,25 +470,51 @@ final _free = _system
   'free',
 );
 
+/// `text` as C reads it, to be freed.
+Pointer<Uint8> _c(String text) {
+  final copy = _malloc(text.length + 1).cast<Uint8>();
+  for (var at = 0; at < text.length; at++) {
+    copy[at] = text.codeUnitAt(at);
+  }
+  copy[text.length] = 0;
+  return copy;
+}
+
+String _dart(Pointer<Uint8> text) {
+  final bytes = <int>[];
+  for (var at = 0; text[at] != 0; at++) {
+    bytes.add(text[at]);
+  }
+  return String.fromCharCodes(bytes);
+}
+
 /// A variable of the process's environment, asked of the system: on iOS Dart's
-/// own `Platform.environment` is empty.
+/// own `Platform.environment` is empty. On Android, where a launched app has
+/// no environment at all, the system property that stands for it.
 String? _env(String name) {
+  if (Platform.isAndroid) return _property('debug.perf.${name.toLowerCase()}');
   if (!Platform.isIOS) return Platform.environment[name];
   final getenv = _system.lookupFunction<Pointer<Uint8> Function(Pointer<Uint8>),
       Pointer<Uint8> Function(Pointer<Uint8>)>('getenv');
-  final asked = _malloc(name.length + 1).cast<Uint8>();
-  for (var at = 0; at < name.length; at++) {
-    asked[at] = name.codeUnitAt(at);
-  }
-  asked[name.length] = 0;
+  final asked = _c(name);
   final value = getenv(asked);
   _free(asked.cast());
-  if (value == nullptr) return null;
-  final bytes = <int>[];
-  for (var at = 0; value[at] != 0; at++) {
-    bytes.add(value[at]);
-  }
-  return String.fromCharCodes(bytes);
+  return value == nullptr ? null : _dart(value);
+}
+
+/// An Android system property, if it is set to anything.
+String? _property(String name) {
+  final get = _system.lookupFunction<
+      Int32 Function(Pointer<Uint8>, Pointer<Uint8>),
+      int Function(Pointer<Uint8>, Pointer<Uint8>)>('__system_property_get');
+  final asked = _c(name);
+  // The longest value a property holds, and its closing zero.
+  final value = _malloc(92 + 1).cast<Uint8>()..value = 0;
+  final length = get(asked, value);
+  final text = length > 0 ? _dart(value) : null;
+  _free(asked.cast());
+  _free(value.cast());
+  return text;
 }
 
 Pointer<T> _at<T extends NativeType>(Pointer<Void> base, int offset) =>
@@ -365,7 +523,8 @@ Pointer<T> _at<T extends NativeType>(Pointer<Void> base, int offset) =>
 /// When the process was started, in microseconds since 1970, by the kernel's
 /// own record of it: `struct kinfo_proc` begins with that time.
 int? _started() {
-  if (!Platform.isIOS && !Platform.isMacOS) return null;
+  if (Platform.isAndroid) return _startedOnAndroid();
+  if (!_apple) return null;
   final sysctl = _system.lookupFunction<
       Int32 Function(Pointer<Int32>, Uint32, Pointer<Void>, Pointer<IntPtr>,
           Pointer<Void>, IntPtr),
@@ -387,9 +546,44 @@ int? _started() {
   return failed == 0 ? at : null;
 }
 
+/// One of Android's clocks, in microseconds.
+int? _clock(int which) {
+  final gettime = _system.lookupFunction<Int32 Function(Int32, Pointer<Void>),
+      int Function(int, Pointer<Void>)>('clock_gettime');
+  final time = _malloc(16);
+  final failed = gettime(which, time);
+  final at =
+      _at<Int64>(time, 0).value * 1000000 + _at<Int64>(time, 8).value ~/ 1000;
+  _free(time);
+  return failed == 0 ? at : null;
+}
+
+/// The same on Android, where the kernel keeps the start in ticks since the
+/// device booted: the 22nd field of `/proc/self/stat`, the 20th after the
+/// process's name (which is in brackets and may hold spaces).
+int? _startedOnAndroid() {
+  try {
+    final stat = File('/proc/self/stat').readAsStringSync();
+    final fields =
+        stat.substring(stat.lastIndexOf(')') + 1).trim().split(RegExp(r'\s+'));
+    final ticks = int.parse(fields[19]);
+    // `_SC_CLK_TCK`, as Android numbers it.
+    final perSecond =
+        _system.lookupFunction<IntPtr Function(Int32), int Function(int)>(
+            'sysconf')(6);
+    // `CLOCK_BOOTTIME`, then `CLOCK_REALTIME`.
+    final sinceBoot = _clock(7);
+    final now = _clock(0);
+    if (perSecond <= 0 || sinceBoot == null || now == null) return null;
+    return now - (sinceBoot - ticks * 1000000 ~/ perSecond);
+  } on Object {
+    return null;
+  }
+}
+
 /// The processor time of all the process's threads, in seconds (`getrusage`).
 double? _cpuSeconds() {
-  if (!Platform.isIOS && !Platform.isMacOS) return null;
+  if (!_apple && !Platform.isAndroid) return null;
   final getrusage = _system.lookupFunction<Int32 Function(Int32, Pointer<Void>),
       int Function(int, Pointer<Void>)>('getrusage');
   final usage = _malloc(256);
@@ -403,9 +597,11 @@ double? _cpuSeconds() {
 }
 
 /// The memory the system charges to the process (its "physical footprint"), in
-/// megabytes: `phys_footprint` of `task_info`'s `TASK_VM_INFO`.
+/// megabytes: `phys_footprint` of `task_info`'s `TASK_VM_INFO`. On Android its
+/// proportional set size, what `dumpsys meminfo` totals.
 double? _footprintMb() {
-  if (!Platform.isIOS && !Platform.isMacOS) return null;
+  if (Platform.isAndroid) return _pssMb();
+  if (!_apple) return null;
   final taskInfo = _system.lookupFunction<
       Int32 Function(Uint32, Uint32, Pointer<Void>, Pointer<Uint32>),
       int Function(int, int, Pointer<Void>, Pointer<Uint32>)>('task_info');
@@ -417,6 +613,17 @@ double? _footprintMb() {
   final bytes = _at<Int64>(info, 144).value;
   _free(room);
   return failed == 0 ? bytes / 1e6 : null;
+}
+
+double? _pssMb() {
+  try {
+    final rollup = File('/proc/self/smaps_rollup').readAsLinesSync();
+    final pss = rollup.firstWhere((line) => line.startsWith('Pss:'));
+    final kibibytes = int.parse(RegExp(r'\d+').firstMatch(pss)!.group(0)!);
+    return kibibytes * 1024 / 1e6;
+  } on Object {
+    return null;
+  }
 }
 
 String _usage(double? before, int seconds) {

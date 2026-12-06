@@ -11,6 +11,8 @@
 #   ANDROID_HOME        the Android SDK (default: ~/Library/Android/sdk), with an
 #                       NDK, a platform and build-tools installed
 #   ANDROID_APP_ID      the application id (default: com.example.cymbrascorespike)
+#   ANDROID_ORIENTATION how the screen is held (default: unspecified, the device's
+#                       own; a measurement on a tablet asks for landscape)
 #   ANDROID_KEYSTORE    the keystore to sign with (default: ~/.android/debug.keystore,
 #                       the SDK's own debug key, password "android")
 #
@@ -21,6 +23,7 @@
 set -euo pipefail
 
 app_id="${ANDROID_APP_ID:-com.example.cymbrascorespike}"
+orientation="${ANDROID_ORIENTATION:-unspecified}"
 sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 keystore="${ANDROID_KEYSTORE:-$HOME/.android/debug.keystore}"
 min_sdk=26
@@ -75,6 +78,7 @@ find "$stage/classes" -name '*.class' > "$stage/classes.txt"
 
 # 3. The package: manifest, code, library; aligned, then signed.
 sed -e "s/__APP_ID__/$app_id/g" -e "s/__MIN_SDK__/$min_sdk/" -e "s/__TARGET_SDK__/$target_sdk/" \
+  -e "s/__ORIENTATION__/$orientation/" \
   android/AndroidManifest.xml > "$stage/AndroidManifest.xml"
 "$tools/aapt2" link -o "$stage/unaligned.apk" -I "$platform/android.jar" \
   --manifest "$stage/AndroidManifest.xml"

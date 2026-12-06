@@ -1,0 +1,17 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    # The twin's own files are checked where they are assembled, under lib/.
+    - own/**
+    - lib/src/rust/**
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - ios/**
+    - macos/**
+    - android/**
+
+linter:
+  rules:
+    - prefer_const_declarations

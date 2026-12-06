@@ -13,6 +13,9 @@ ignore:
   # `build_tool_runner`s under build/) that otherwise break package discovery
   # after a local build.
   - "**/build/**"
+  # The Rust UI spike keeps its own checks; its Flutter twin (`flutter/`) is
+  # assembled from apps/music by a script and is named like the app on purpose.
+  - "apps/music-rust-ui/**"
 
 scripts:
   gen-grpc:

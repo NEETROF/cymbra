@@ -1,0 +1,47 @@
+# The Flutter app, cut down to what the nsh prototype does (see README.md).
+#
+# Named like the app on purpose: the files borrowed from `apps/music/lib` and the
+# measuring script (`../perf/flutter_perf_main.dart`) import `package:music/…`,
+# and resolve here unchanged. Nothing else knows this package: melos ignores it.
+name: music
+description: "The Flutter app at the nsh prototype's scope, for PERF.md."
+publish_to: 'none'
+version: 0.0.0+1
+
+environment:
+  sdk: ^3.10.9
+
+# Only what the borrowed files import. Versions are the app's: `sync.sh` starts
+# from its lock file.
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  # The engine: the app's own Rust crate (score parsing, the synthesizer, MIDI).
+  rust_lib_music:
+    path: ../../music/rust_builder
+  flutter_rust_bridge: 2.12.0
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+  freezed_annotation: ^3.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  # Copied from the app by `sync.sh`, at the app's own paths. One SoundFont: the
+  # piano's. The drum scores are listed and not played, as in the prototype.
+  assets:
+    - assets/scores/beginner/
+    - assets/scores/intermediate/
+    - assets/scores/advanced/
+    - assets/soundfonts/UprightPianoKW-20220221.sf2
+  fonts:
+    - family: Bravura
+      fonts:
+        - asset: assets/fonts/Bravura.otf

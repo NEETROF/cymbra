@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # One run of one app for PERF.md, on this Mac, from outside the process.
 #
-#   perf/measure.sh <flutter|nsh> <app bundle> <start|onboard|play:VIEW> <log>
+#   perf/measure.sh <flutter|twin|nsh> <app bundle> <start|onboard|play:VIEW> <log>
+#
+# `twin` is the Flutter app cut down to the prototype's scope (`flutter/`); it
+# takes the same script names as the whole app. With `PERF_ALONE` set, the
+# prototype runs without its three trial sections (`CYMBRA_ALONE`), which the
+# twin does not have. `PERF_SCORE` names the bundled score a playing run opens,
+# by its id (default `ode-to-joy`; `arabesque-l-66-no-1-in-e-major` is the
+# dense one).
 #
 # Opens the app as the Finder would (`open`), which also brings its window to
 # the front — a window behind another one costs less to draw. Waits for what it says on standard error (lines `PERF
@@ -12,13 +19,17 @@
 set -uo pipefail
 app="$1" bundle="$2" scenario="$3" log="$4"
 seconds="${PERF_SECONDS:-15}"
+score="${PERF_SCORE:-ode-to-joy}"
 : > "$log"
 
 case "$app" in
-  flutter) env=(PERF_SCRIPT="$scenario" PERF_SECONDS="$seconds") args=() ;;
+  flutter | twin) env=(PERF_SCRIPT="$scenario" PERF_SCORE="$score" PERF_SECONDS="$seconds") args=() ;;
   nsh)
-    measure="start"; [[ "$scenario" == play:* ]] && measure="ode-to-joy:${scenario#play:}"
-    env=(CYMBRA_MEASURE="$measure" CYMBRA_WINDOW="${PERF_WINDOW:-800x600}" PERF_SECONDS="$seconds") args=(app) ;;
+    measure="start"; [[ "$scenario" == play:* ]] && measure="$score:${scenario#play:}"
+    env=(CYMBRA_MEASURE="$measure" CYMBRA_WINDOW="${PERF_WINDOW:-800x600}" PERF_SECONDS="$seconds") args=(app)
+    [[ -n "${PERF_ALONE:-}" ]] && env+=(CYMBRA_ALONE=1)
+    [[ -n "${PERF_FLAT:-}" ]] && env+=(CYMBRA_FLAT=1)
+    [[ -n "${PERF_RINGS:-}" ]] && env+=(CYMBRA_RINGS=1) ;;
   *) echo "unknown app $app" >&2; exit 2 ;;
 esac
 

@@ -54,6 +54,7 @@ pub struct Outside {
 pub fn cymbra_window(keys: Keys) -> impl IntoElement {
     let outside = match keys {
         Keys::From(_) => Outside::default(),
+        Keys::Midi | Keys::Demo if measure::alone() => Outside::default(),
         Keys::Midi | Keys::Demo => Outside {
             backend: Backend::bundled(),
             store: Some(Store::of_this_platform()),
@@ -103,6 +104,9 @@ fn window(keys: Keys, outside: Outside) -> impl IntoElement {
 /// player comes and goes, the MIDI client does not — and each key goes to the
 /// player on screen, if there is one.
 pub fn cymbra_view(keys: Keys, outside: Outside) -> AnyElement {
+    // Android runs no `main` of ours: a measurement begins here (elsewhere it
+    // already has, and this says nothing twice).
+    measure::begin();
     // A measurement may start on a score (`CYMBRA_MEASURE`, see `measure`).
     let open = signal(measure::asked().map(|(entry, _)| entry.id));
     if measure::on() {

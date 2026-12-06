@@ -16,8 +16,10 @@ player with its settings** — see [APP.md](APP.md). A trial then put one slice 
 backend into it — **reaching the server, signing in with Google, listing the
 catalogue** — see [HUB.md](HUB.md). A second trial **bought a subscription from
 it, in Apple's local test store** — see [SHOP.md](SHOP.md). A third **received
-pushes in it, in an iOS simulator** — see [PUSH.md](PUSH.md). Last, **the prototype
-and the Flutter app were timed side by side on a Mac** — see [PERF.md](PERF.md).
+pushes in it, in an iOS simulator** — see [PUSH.md](PUSH.md). Last, **the prototype,
+the Flutter app and a Flutter twin of the prototype's scope ([`flutter/`](flutter))
+were timed side by side on a Mac, an iPad and an Android tablet** — see
+[PERF.md](PERF.md).
 
 ## Layout
 
@@ -38,6 +40,8 @@ score bytes ─▶ crates/musicxml-core (parse, break into systems)   the shared
 | [`online/`](online) | `music-ui-online`: the backend from Rust — its `.proto` files compiled into a gRPC client, signing in with Google. No GUI; used by the nsh shell only. Needs `protoc`. |
 | [`gpui/`](gpui) | `music-ui-gpui`: the GPUI shell. Render only; set aside by the evaluation. |
 | [`nsh/`](nsh) | `music-ui-nsh`: the nsh shell — the render screen and the play screen, on macOS and iOS. Its own Cargo workspace, because `nsh init` generates one. |
+| [`flutter/`](flutter) | The Flutter twin: the app cut down to the prototype's scope, assembled from `apps/music` by a script, for the measurement only. |
+| [`perf/`](perf) | The measuring scripts, the figures and the script that draws their charts. |
 | [`docs/`](docs) | The pictures the evaluation refers to. |
 
 The rule that keeps the comparison fair: **a shell contains no engraving knowledge**.

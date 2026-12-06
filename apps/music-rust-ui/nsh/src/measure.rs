@@ -30,6 +30,13 @@
 //! Apple's systems it also says what the system knows of it: when the process
 //! was started (`spawn`), and the processor time it used and the memory it
 //! holds over each window (`usage`). `PERF_EXIT` has it leave once done.
+//!
+//! On Android an app has none of its launcher's environment and no standard
+//! error anyone reads: each switch is the system property `debug.perf.<name in
+//! lower case>` (`adb shell setprop debug.perf.cymbra_measure …`), and the lines
+//! go to the system log under the tag `PERF`. There the app also says of itself
+//! what Linux knows: its start, its processor time, and the memory it is
+//! charged (its proportional set size, what `dumpsys meminfo` totals).
 
 use std::cell::RefCell;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -40,30 +47,53 @@ use crate::settings::Mode;
 /// How long a piece runs before its frames are counted: past the count-in.
 const SETTLE: Duration = Duration::from_secs(4);
 
-/// One line on standard error, with the time it was said at.
+/// One switch of a measurement: a variable of the environment, or on Android
+/// the system property of the same name (see the top of this file).
+fn switch(name: &str) -> Option<String> {
+    #[cfg(target_os = "android")]
+    return own::property(&format!("debug.perf.{}", name.to_ascii_lowercase()));
+    #[cfg(not(target_os = "android"))]
+    return std::env::var(name).ok();
+}
+
+/// One line where a measurement is read — standard error, or Android's log —
+/// with the time it was said at.
 pub fn say(what: &str) {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_micros());
-    eprintln!("PERF {now} {what}");
+    line(&format!("PERF {now} {what}"));
+}
+
+fn line(text: &str) {
+    #[cfg(target_os = "android")]
+    own::log(text);
+    #[cfg(not(target_os = "android"))]
+    eprintln!("{text}");
 }
 
 /// The first lines of a measured run, from the program's `main`: when the
 /// system started the process, where it knows, and that `main` was reached.
+///
+/// Android has no `main` of the app's: there it is said when the app's view is
+/// first asked for, which is as early as the app's own code runs.
 pub fn begin() {
+    static BEGUN: std::sync::Once = std::sync::Once::new();
     if !on() {
         return;
     }
-    if let Some(started) = own::started() {
-        eprintln!("PERF {started} spawn");
-    }
-    say("main");
+    BEGUN.call_once(|| {
+        if let Some(started) = own::started() {
+            line(&format!("PERF {started} spawn"));
+        }
+        say("main");
+    });
 }
 
 /// The last line of a measured run; the app leaves if `PERF_EXIT` says so.
 pub(crate) fn done() {
     say("done");
-    if std::env::var_os("PERF_EXIT").is_some() {
+    if switch("PERF_EXIT").is_some() {
         std::process::exit(0);
     }
 }
@@ -85,6 +115,21 @@ pub(crate) fn usage(before: Option<f64>, over: Duration) -> String {
         "cpu-seconds={cpu} over={:.1}s footprint-mb={memory}",
         over.as_secs_f64()
     )
+}
+
+/// The processor time of all the process's threads, in seconds.
+#[cfg(any(target_vendor = "apple", target_os = "android"))]
+fn processor_seconds() -> Option<f64> {
+    let mut usage = std::mem::MaybeUninit::<libc::rusage>::uninit();
+    // SAFETY: `getrusage` fills the structure it is given, or fails.
+    let usage = unsafe {
+        if libc::getrusage(libc::RUSAGE_SELF, usage.as_mut_ptr()) != 0 {
+            return None;
+        }
+        usage.assume_init()
+    };
+    let seconds = |time: libc::timeval| time.tv_sec as f64 + time.tv_usec as f64 / 1e6;
+    Some(seconds(usage.ru_utime) + seconds(usage.ru_stime))
 }
 
 /// What the system says of this process, on Apple's systems.
@@ -124,18 +169,8 @@ mod own {
         Some(u128::from(seconds) * 1_000_000 + u128::from(micros))
     }
 
-    /// The processor time of all the process's threads, in seconds.
     pub(super) fn cpu_seconds() -> Option<f64> {
-        let mut usage = std::mem::MaybeUninit::<libc::rusage>::uninit();
-        // SAFETY: `getrusage` fills the structure it is given, or fails.
-        let usage = unsafe {
-            if libc::getrusage(libc::RUSAGE_SELF, usage.as_mut_ptr()) != 0 {
-                return None;
-            }
-            usage.assume_init()
-        };
-        let seconds = |time: libc::timeval| time.tv_sec as f64 + f64::from(time.tv_usec) / 1e6;
-        Some(seconds(usage.ru_utime) + seconds(usage.ru_stime))
+        super::processor_seconds()
     }
 
     /// The memory the system charges to the process (its "physical footprint",
@@ -167,8 +202,104 @@ mod own {
     }
 }
 
+/// What the system says of this process, and how the app is spoken to and
+/// heard, on Android.
+#[cfg(target_os = "android")]
+mod own {
+    use std::ffi::{CString, c_char, c_int};
+
+    /// The longest value a system property holds, and its closing zero.
+    const PROPERTY: usize = 92 + 1;
+    /// `ANDROID_LOG_INFO`.
+    const INFO: c_int = 4;
+
+    #[link(name = "log")]
+    unsafe extern "C" {
+        fn __android_log_write(priority: c_int, tag: *const c_char, text: *const c_char) -> c_int;
+    }
+
+    /// A system property, if it is set to anything.
+    pub(super) fn property(name: &str) -> Option<String> {
+        let name = CString::new(name).ok()?;
+        let mut value = [0_u8; PROPERTY];
+        // SAFETY: `value` has the room every property fits in, and the system
+        // writes a zero-ended string of at most that.
+        let length = unsafe {
+            libc::__system_property_get(name.as_ptr(), value.as_mut_ptr().cast::<c_char>())
+        };
+        let length = usize::try_from(length).ok().filter(|&length| length > 0)?;
+        String::from_utf8(value.get(..length)?.to_vec()).ok()
+    }
+
+    /// One line in the system's log, under the tag `PERF`.
+    pub(super) fn log(text: &str) {
+        let Ok(text) = CString::new(text) else {
+            return;
+        };
+        // SAFETY: both strings are zero-ended and outlive the call.
+        unsafe {
+            __android_log_write(INFO, c"PERF".as_ptr(), text.as_ptr());
+        }
+    }
+
+    /// Seconds on one of the system's clocks.
+    fn clock(which: libc::clockid_t) -> Option<f64> {
+        let mut time = std::mem::MaybeUninit::<libc::timespec>::uninit();
+        // SAFETY: `clock_gettime` fills the structure it is given, or fails.
+        let time = unsafe {
+            if libc::clock_gettime(which, time.as_mut_ptr()) != 0 {
+                return None;
+            }
+            time.assume_init()
+        };
+        Some(time.tv_sec as f64 + time.tv_nsec as f64 / 1e9)
+    }
+
+    /// When the process was started, in microseconds since 1970: the kernel
+    /// keeps it in ticks since the device booted (`/proc/self/stat`).
+    pub(super) fn started() -> Option<u128> {
+        let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
+        // The fields after the name, which is in brackets and may hold spaces;
+        // the start time is the 22nd of the line, the 20th after the name.
+        let ticks: f64 = stat
+            .rsplit_once(')')?
+            .1
+            .split_whitespace()
+            .nth(19)?
+            .parse()
+            .ok()?;
+        // SAFETY: `sysconf` only reads a constant of the system.
+        let per_second = unsafe { libc::sysconf(libc::_SC_CLK_TCK) };
+        if per_second <= 0 {
+            return None;
+        }
+        let ago = clock(libc::CLOCK_BOOTTIME)? - ticks / per_second as f64;
+        let started = clock(libc::CLOCK_REALTIME)? - ago;
+        (started > 0.0).then_some((started * 1e6) as u128)
+    }
+
+    pub(super) fn cpu_seconds() -> Option<f64> {
+        super::processor_seconds()
+    }
+
+    /// The memory the system charges to the process — its proportional set
+    /// size, what `dumpsys meminfo` totals — in megabytes.
+    pub(super) fn footprint_mb() -> Option<f64> {
+        let rollup = std::fs::read_to_string("/proc/self/smaps_rollup").ok()?;
+        let kibibytes: f64 = rollup
+            .lines()
+            .find_map(|line| line.strip_prefix("Pss:"))?
+            .trim()
+            .trim_end_matches("kB")
+            .trim()
+            .parse()
+            .ok()?;
+        Some(kibibytes * 1024.0 / 1e6)
+    }
+}
+
 /// Elsewhere the app says nothing of itself: it is read from outside.
-#[cfg(not(target_vendor = "apple"))]
+#[cfg(not(any(target_vendor = "apple", target_os = "android")))]
 mod own {
     pub(super) fn started() -> Option<u128> {
         None
@@ -185,12 +316,43 @@ mod own {
 
 /// Whether this run is a measurement at all.
 pub fn on() -> bool {
-    std::env::var_os("CYMBRA_MEASURE").is_some()
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| switch("CYMBRA_MEASURE").is_some())
+}
+
+/// Whether the app runs without its three trials (`CYMBRA_ALONE`): the library
+/// and the player alone, which is all the Flutter twin has (see `PERF.md`).
+pub fn alone() -> bool {
+    switch("CYMBRA_ALONE").is_some()
+}
+
+/// How the halos are drawn, which a measurement may change to say what they
+/// cost: as the Flutter app's are, a blur (the default); not at all
+/// (`CYMBRA_FLAT`); or as a few stacked outlines that look like one
+/// (`CYMBRA_RINGS`). Everything else of the scene stays.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Halos {
+    Blurred,
+    None,
+    Rings,
+}
+
+pub(crate) fn halos() -> Halos {
+    static HALOS: std::sync::OnceLock<Halos> = std::sync::OnceLock::new();
+    *HALOS.get_or_init(|| {
+        if switch("CYMBRA_FLAT").is_some() {
+            Halos::None
+        } else if switch("CYMBRA_RINGS").is_some() {
+            Halos::Rings
+        } else {
+            Halos::Blurred
+        }
+    })
 }
 
 /// The score a measurement opens on, and the view it is played in.
 pub(crate) fn asked() -> Option<(&'static Entry, Mode)> {
-    read(&std::env::var("CYMBRA_MEASURE").ok()?)
+    read(&switch("CYMBRA_MEASURE")?)
 }
 
 /// `<score>:<view>`, as `CYMBRA_MEASURE` writes it.
@@ -207,7 +369,7 @@ pub(crate) fn read(asked: &str) -> Option<(&'static Entry, Mode)> {
 
 /// The window's size, if `CYMBRA_WINDOW` names one.
 pub fn window() -> Option<(i32, i32)> {
-    size(&std::env::var("CYMBRA_WINDOW").ok()?)
+    size(&switch("CYMBRA_WINDOW")?)
 }
 
 /// `<width>x<height>`, in points.
@@ -247,10 +409,12 @@ thread_local! {
 /// A frame of the running piece began at `now`. Says so once the window opens
 /// (`playing`), once it closes (`played`), and then what the frames were.
 pub(crate) fn frame(now: Instant, view: &str) {
-    let seconds = std::env::var("PERF_SECONDS")
-        .ok()
-        .and_then(|seconds| seconds.parse::<u64>().ok())
-        .unwrap_or(15);
+    static SECONDS: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    let seconds = *SECONDS.get_or_init(|| {
+        switch("PERF_SECONDS")
+            .and_then(|seconds| seconds.parse().ok())
+            .unwrap_or(15)
+    });
     FRAMES.with_borrow_mut(|frames| {
         if frames.told {
             return;

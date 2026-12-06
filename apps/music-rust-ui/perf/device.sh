@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One measured run on an iPhone or an iPad plugged into this Mac.
 #
-#   perf/device.sh <flutter|nsh> <device> <start|onboard|play:VIEW> <log>
+#   perf/device.sh <flutter|twin|nsh> <device> <start|onboard|play:VIEW> <log>
 #
 # <device> is a name or an identifier `xcrun devicectl list devices` shows. The
 # app is already installed on it (PERF.md says how) and the device is unlocked.
@@ -9,32 +9,43 @@
 # (`usage`, `idle`), and leaves once done (`PERF_EXIT`).
 #
 #   PERF_SECONDS   how long a playing run is counted for (default 15)
+#   PERF_SCORE     the bundled score a playing run opens, by its id (default
+#                  ode-to-joy; arabesque-l-66-no-1-in-e-major is the dense one)
 #   FLUTTER_ID     the Flutter build's identifier (default com.example.cymbramusicperf)
+#   TWIN_ID        the twin's (default com.example.cymbramusictwin)
 #   NSH_ID         the prototype's (default com.example.cymbrascorespike)
+#   PERF_ALONE     set, the prototype runs without its three trial sections
+#   PERF_FLAT      set, the prototype draws no halo
+#   PERF_RINGS     set, the prototype draws its halos as stacked outlines, no blur
 set -uo pipefail
 
 if [[ $# -ne 4 ]]; then
-  echo "usage: perf/device.sh <flutter|nsh> <device> <start|onboard|play:VIEW> <log>" >&2
+  echo "usage: perf/device.sh <flutter|twin|nsh> <device> <start|onboard|play:VIEW> <log>" >&2
   exit 2
 fi
 kind="$1"; device="$2"; scenario="$3"; log="$4"
 seconds="${PERF_SECONDS:-15}"
+score="${PERF_SCORE:-ode-to-joy}"
 
 case "$kind" in
   nsh)
     id="${NSH_ID:-com.example.cymbrascorespike}"
     case "$scenario" in
       start) asked=start ;;
-      play:*) asked="ode-to-joy:${scenario#play:}" ;;
+      play:*) asked="$score:${scenario#play:}" ;;
       *) echo "the prototype has no '$scenario'" >&2; exit 2 ;;
     esac
-    env="{\"CYMBRA_MEASURE\":\"$asked\",\"PERF_SECONDS\":\"$seconds\",\"PERF_EXIT\":\"1\"}" ;;
-  flutter)
+    alone=""; [[ -n "${PERF_ALONE:-}" ]] && alone=",\"CYMBRA_ALONE\":\"1\""
+    [[ -n "${PERF_FLAT:-}" ]] && alone="$alone,\"CYMBRA_FLAT\":\"1\""
+    [[ -n "${PERF_RINGS:-}" ]] && alone="$alone,\"CYMBRA_RINGS\":\"1\""
+    env="{\"CYMBRA_MEASURE\":\"$asked\",\"PERF_SECONDS\":\"$seconds\",\"PERF_EXIT\":\"1\"$alone}" ;;
+  flutter | twin)
     id="${FLUTTER_ID:-com.example.cymbramusicperf}"
+    [[ "$kind" == twin ]] && id="${TWIN_ID:-com.example.cymbramusictwin}"
     # Its pictures go to its own Documents folder; fetch them with
     # `xcrun devicectl device copy from --domain-type appDataContainer`.
-    env="{\"PERF_SCRIPT\":\"$scenario\",\"PERF_SECONDS\":\"$seconds\",\"PERF_EXIT\":\"1\",\"PERF_SHOTS\":\"documents\"}" ;;
-  *) echo "flutter or nsh, not '$kind'" >&2; exit 2 ;;
+    env="{\"PERF_SCRIPT\":\"$scenario\",\"PERF_SCORE\":\"$score\",\"PERF_SECONDS\":\"$seconds\",\"PERF_EXIT\":\"1\",\"PERF_SHOTS\":\"documents\"}" ;;
+  *) echo "flutter, twin or nsh, not '$kind'" >&2; exit 2 ;;
 esac
 
 # The script finds the Flutter app's screens by their English wording. `--`

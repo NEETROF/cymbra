@@ -55,7 +55,14 @@ const AWAY: f32 = 8192.0;
 /// the shape itself: the app's `MaskFilter.blur`. The shape is filled far to the
 /// left of the canvas, and its shadow — which no transform moves — falls back
 /// where it would have been.
-fn halo(p: Painter, colour: Hsla, sigma: f32, shape: impl FnOnce(Painter) -> Painter) -> Painter {
+///
+/// A measurement may ask for no halo at all, or for [`rings`] in its place.
+fn halo(p: Painter, colour: Hsla, sigma: f32, shape: impl Fn(Painter) -> Painter) -> Painter {
+    match crate::measure::halos() {
+        crate::measure::Halos::None => return p,
+        crate::measure::Halos::Rings => return rings(p, colour, sigma, shape),
+        crate::measure::Halos::Blurred => {}
+    }
     let p = p
         .save()
         .shadow(colour, px(sigma * 2.0), point(px(AWAY), px(0.0)))
@@ -63,6 +70,41 @@ fn halo(p: Painter, colour: Hsla, sigma: f32, shape: impl FnOnce(Painter) -> Pai
         .fill_color(c(theme::WHITE))
         .begin_path();
     shape(p).fill().restore()
+}
+
+/// How many outlines stand in for a blur, and how far out the last one reaches,
+/// in sigmas: beyond it a blur has under a hundredth of its colour left.
+const RINGS: u8 = 6;
+const REACH: f32 = 2.4;
+
+/// How much of its colour a blurred edge still has `sigmas` away from where the
+/// edge was: half on it, fading out. A logistic curve stands in for the normal
+/// one, which it follows to a hundredth.
+fn faded(sigmas: f32) -> f32 {
+    1.0 / (1.0 + (1.702 * sigmas).exp())
+}
+
+/// What `halo` draws, without a blur: the shape's outline stroked several times,
+/// ever wider and fainter, so that the strokes lying over one another add up to
+/// what a blur leaves at each distance. Only ordinary strokes, which cost a
+/// processor little; inside the shape it is not a blur's picture, and every
+/// caller draws its own shape over that.
+fn rings(p: Painter, colour: Hsla, sigma: f32, shape: impl Fn(Painter) -> Painter) -> Painter {
+    let step = REACH * sigma / f32::from(RINGS);
+    let mut p = p.save().line_join(LineJoin::Round);
+    // What the rings drawn so far — all wider than the next — already leave.
+    let mut laid = 0.0_f32;
+    for ring in (1..=RINGS).rev() {
+        let outer = step * f32::from(ring);
+        let wanted = colour.a * faded((outer - step / 2.0) / sigma);
+        let alpha = 1.0 - (1.0 - wanted) / (1.0 - laid);
+        laid = wanted;
+        p = shape(p.begin_path())
+            .stroke_color(Hsla { a: alpha, ..colour })
+            .line_width(outer * 2.0)
+            .stroke();
+    }
+    p.restore()
 }
 
 /// A rectangle whose bottom corners are rounded: a key, and the edge of a note
@@ -642,6 +684,36 @@ mod tests {
         // A point a millisecond: both last as long, the first is shorter drawn.
         assert_eq!(notes[0].duration_ms, notes[1].duration_ms);
         assert!((tops[1] - tops[0] - (NOTCH_REPEAT - NOTCH) as f32).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_halo_of_outlines_is_strokes_and_no_blur_and_adds_up_to_the_blur_s_fade() {
+        let colour = ca(theme::WHITE, 0.55);
+        let drawn = rings(Painter::new(), colour, 8.0, |p| {
+            p.round_rect(area(10.0, 10.0, 20.0, 60.0), px(4.0))
+        });
+        assert_eq!(
+            count(drawn, |op| matches!(op, CanvasOp::Stroke(_))),
+            usize::from(RINGS)
+        );
+        let drawn = rings(Painter::new(), colour, 8.0, |p| {
+            p.round_rect(area(10.0, 10.0, 20.0, 60.0), px(4.0))
+        });
+        assert_eq!(count(drawn, |op| matches!(op, CanvasOp::ShadowBlur(_))), 0);
+        // On the edge a blur keeps half its colour; far from it, next to none.
+        assert!((faded(0.0) - 0.5).abs() < 1e-6);
+        assert!(faded(REACH) < 0.02);
+        // The strokes lie over one another: together, at the innermost ring,
+        // they leave what the blur leaves there.
+        let step = REACH * 8.0 / f32::from(RINGS);
+        let mut through = 1.0_f32;
+        let mut laid = 0.0_f32;
+        for ring in (1..=RINGS).rev() {
+            let wanted = colour.a * faded((step * f32::from(ring) - step / 2.0) / 8.0);
+            through *= 1.0 - (1.0 - (1.0 - wanted) / (1.0 - laid));
+            laid = wanted;
+        }
+        assert!((1.0 - through - colour.a * faded(step / 2.0 / 8.0)).abs() < 1e-5);
     }
 
     #[test]
