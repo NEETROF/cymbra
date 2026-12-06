@@ -261,11 +261,11 @@ strokes, no filter.
 | Mac, *Arabesque* | 68–69 | 48 | 43 | 34 |
 | iPad, *Ode to Joy* | 34 | 162 | 86 | 45 |
 | iPad, *Arabesque* | 39 | 106 | 69 | 38 |
-| Android tablet, *Ode to Joy* | 141–152 | 179–183 | 181 | 136 |
-| — frames a second | 60 | **46** | 60 | 59.5 |
-| — memory, MB | 150–221 | 527–572 | 209 | 121 |
-| Android tablet, *Arabesque* | 165–168 | 182 | 176 | — |
-| — frames a second | 59 | **39** | 58 | — |
+| Android tablet, *Ode to Joy* | 141–152 | 173–183 | 181 | 114–136 |
+| — frames a second | 60 | **46–50** | 60 | 59.5–60 |
+| — memory, MB | 150–221 | 501–572 | 209 | 105–121 |
+| Android tablet, *Arabesque* | 165–168 | 182–184 | 176 | 159 |
+| — frames a second | 59 | **39–43** | 58 | 58.5 |
 
 In the Staff view the outlines bring the prototype level with Flutter on the
 iPad (35 % against 37 % for the simple piece, 40 % against 38 % for the dense
