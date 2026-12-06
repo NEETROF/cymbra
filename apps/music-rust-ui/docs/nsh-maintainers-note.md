@@ -14,6 +14,9 @@ holds less memory on Apple's systems and costs a fifth of Flutter's processor
 time on a view that stands still. One view goes the other way, and I would like
 to understand whether I am holding it wrong.
 
+"Flutter" below is the app's own player built alone, the same scope as the
+prototype.
+
 Devices: MacBook Pro M2 Max (120 Hz), iPad Air 13" M2 (60 Hz), Galaxy Tab S6
 Lite 2020 (60 Hz), Galaxy A53 5G (120 Hz). Release builds, 15-second runs driven
 by a script. "Percent of a core" is the process's processor time over the run.
@@ -46,13 +49,13 @@ part of the cost — on Android in particular.
 | iPad, % of a core | 34 | **162** | 86 | 45 |
 | Android tablet, frames a second of 60 | 60 | **46–50** | 60 | 60 |
 | Android tablet, memory in MB | 150–221 | 501–572 | 209 | 105–121 |
-| Android phone, frames a second of 120 | 109–118 | **56** | 106 | 93–107 |
+| Android phone, frames a second of 120 | 107–118 | **56** | 106 | 93–107 |
 
 With the halo taken out of both programs (the fair comparison, since the app
 can do without it), the canvas is level with Flutter or ahead on a Mac, an
 iPhone 15 Pro Max and the Android tablet, behind on the iPad in this one view
 (45 % of a core against 34 %), and on the 120 Hz Android phone it still shows
-97 to 99 frames a second where Flutter shows 115 to 120 — which is point 5,
+97 to 99 frames a second where Flutter shows 116 to 119 — which is point 5,
 not the canvas.
 
 What I read, without profiling: on Apple's systems the canvas ops are replayed

@@ -12,6 +12,10 @@ devices.
 | **The Flutter twin** | the same app cut down to what the prototype does and nothing else ([`flutter/`](flutter/README.md)): its own player, dialog, state and painters, with accounts, flags, purchases, Firebase, usage tracking and the rest replaced by stand-ins that do nothing |
 | **The nsh prototype** | the library and the player in Rust ([APP.md](APP.md)), drawing what the app draws — halos, gradients, the rings a judged key leaves, the score pill |
 
+**The charts show the twin and the prototype only.** The whole app reads as its
+twin in every view (item 1 below), so its bars said nothing more; its figures
+are kept in the tables.
+
 It was done in two passes. The first timed the prototype beside the whole app
 when the prototype drew less than it; its figures are [kept below](#the-first-pass)
 because they read differently now. This is the second pass: **the same scene on

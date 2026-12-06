@@ -1,12 +1,8 @@
 {
   "series": {
-    "flutter": {
-      "label": "Flutter app (whole)",
-      "colour": "#1f5fd0"
-    },
     "twin": {
-      "label": "Flutter twin (same scope)",
-      "colour": "#74a9f5"
+      "label": "Flutter (the app's player, same scope)",
+      "colour": "#1f5fd0"
     },
     "nsh": {
       "label": "nsh prototype",
@@ -44,7 +40,6 @@
       "subtitle": "Percent of one core over 15 s, window 800 × 600 points. All hold 120 frames a second.",
       "unit": "% of one core",
       "series": [
-        "flutter",
         "twin",
         "nsh"
       ],
@@ -52,7 +47,6 @@
         {
           "label": "Ode to Joy\nCascade",
           "values": {
-            "flutter": 62,
             "twin": 62,
             "nsh": 44
           }
@@ -60,7 +54,6 @@
         {
           "label": "Ode to Joy\nStaff",
           "values": {
-            "flutter": 47,
             "twin": 47,
             "nsh": 34
           }
@@ -68,7 +61,6 @@
         {
           "label": "Ode to Joy\nPartition",
           "values": {
-            "flutter": 42,
             "twin": 42,
             "nsh": 9
           }
@@ -76,7 +68,6 @@
         {
           "label": "Arabesque\nCascade",
           "values": {
-            "flutter": 69,
             "twin": 69,
             "nsh": 48
           }
@@ -84,7 +75,6 @@
         {
           "label": "Arabesque\nStaff",
           "values": {
-            "flutter": 48,
             "twin": 49,
             "nsh": 40
           }
@@ -92,7 +82,6 @@
         {
           "label": "Arabesque\nPartition",
           "values": {
-            "flutter": 53,
             "twin": 54,
             "nsh": 12
           }
@@ -105,7 +94,6 @@
       "subtitle": "Percent of one core over 15 s, whole screen (1590 × 1192 points). All hold 60 frames a second.",
       "unit": "% of one core",
       "series": [
-        "flutter",
         "twin",
         "nsh"
       ],
@@ -113,7 +101,6 @@
         {
           "label": "Ode to Joy\nCascade",
           "values": {
-            "flutter": 34,
             "twin": 34,
             "nsh": 162
           }
@@ -121,7 +108,6 @@
         {
           "label": "Ode to Joy\nStaff",
           "values": {
-            "flutter": 38,
             "twin": 37,
             "nsh": 47
           }
@@ -129,7 +115,6 @@
         {
           "label": "Ode to Joy\nPartition",
           "values": {
-            "flutter": 34,
             "twin": 34,
             "nsh": 10
           }
@@ -137,7 +122,6 @@
         {
           "label": "Arabesque\nCascade",
           "values": {
-            "flutter": 39,
             "twin": 39,
             "nsh": 106
           }
@@ -145,7 +129,6 @@
         {
           "label": "Arabesque\nStaff",
           "values": {
-            "flutter": 38,
             "twin": 38,
             "nsh": 46
           }
@@ -153,7 +136,6 @@
         {
           "label": "Arabesque\nPartition",
           "values": {
-            "flutter": 43,
             "twin": 42,
             "nsh": 14
           }
@@ -163,10 +145,9 @@
     {
       "file": "perf-cpu-android",
       "title": "Processor time while playing — Galaxy Tab S6 Lite (2020), 60 Hz",
-      "subtitle": "Percent of one core over 15 s (eight slow cores). The prototype has no sound there; the Flutter builds with or without.",
+      "subtitle": "Percent of one core over 15 s (eight slow cores). The prototype has no sound there; the Flutter side with or without.",
       "unit": "% of one core",
       "series": [
-        "flutter",
         "twin",
         "nsh"
       ],
@@ -174,7 +155,6 @@
         {
           "label": "Cascade\nOde to Joy",
           "values": {
-            "flutter": 150,
             "twin": 147,
             "nsh": 181
           }
@@ -182,7 +162,6 @@
         {
           "label": "Staff\nOde to Joy",
           "values": {
-            "flutter": 157,
             "twin": 159,
             "nsh": 170
           }
@@ -190,7 +169,6 @@
         {
           "label": "Partition\nOde to Joy",
           "values": {
-            "flutter": 126,
             "twin": 117,
             "nsh": 120
           }
@@ -198,7 +176,6 @@
         {
           "label": "Cascade\nArabesque",
           "values": {
-            "flutter": 172,
             "twin": 167,
             "nsh": 182
           }
@@ -206,7 +183,6 @@
         {
           "label": "Staff\nArabesque",
           "values": {
-            "flutter": 155,
             "twin": 151,
             "nsh": 156
           }
@@ -214,7 +190,6 @@
         {
           "label": "Partition\nArabesque",
           "values": {
-            "flutter": 130,
             "twin": 112,
             "nsh": 138
           }
@@ -227,7 +202,6 @@
       "subtitle": "60 is every frame on time. Each side has views that fall short, more of them on the dense piece.",
       "unit": "frames a second",
       "series": [
-        "flutter",
         "twin",
         "nsh"
       ],
@@ -235,7 +209,6 @@
         {
           "label": "Cascade\nOde to Joy",
           "values": {
-            "flutter": 60.1,
             "twin": 60.0,
             "nsh": 46.4
           }
@@ -243,7 +216,6 @@
         {
           "label": "Staff\nOde to Joy",
           "values": {
-            "flutter": 59.3,
             "twin": 58.9,
             "nsh": 59.0
           }
@@ -251,7 +223,6 @@
         {
           "label": "Partition\nOde to Joy",
           "values": {
-            "flutter": 51.2,
             "twin": 46.7,
             "nsh": 58.7
           }
@@ -259,7 +230,6 @@
         {
           "label": "Cascade\nArabesque",
           "values": {
-            "flutter": 59.5,
             "twin": 59.2,
             "nsh": 39.3
           }
@@ -267,7 +237,6 @@
         {
           "label": "Staff\nArabesque",
           "values": {
-            "flutter": 47.5,
             "twin": 50.3,
             "nsh": 56.8
           }
@@ -275,7 +244,6 @@
         {
           "label": "Partition\nArabesque",
           "values": {
-            "flutter": 23.3,
             "twin": 22.6,
             "nsh": 59.0
           }
@@ -320,7 +288,6 @@
       "subtitle": "Megabytes, as each system charges it (Mac: top; iPad: physical footprint; Android: dumpsys meminfo).",
       "unit": "MB",
       "series": [
-        "flutter",
         "twin",
         "nsh"
       ],
@@ -328,7 +295,6 @@
         {
           "label": "Mac",
           "values": {
-            "flutter": 424,
             "twin": 398,
             "nsh": 144
           }
@@ -336,7 +302,6 @@
         {
           "label": "iPad",
           "values": {
-            "flutter": 317,
             "twin": 311,
             "nsh": 150
           }
@@ -356,7 +321,6 @@
       "subtitle": "Milliseconds, app opened again shortly after it was closed (Android: as the system times it).",
       "unit": "ms",
       "series": [
-        "flutter",
         "twin",
         "nsh"
       ],
@@ -364,7 +328,6 @@
         {
           "label": "Mac",
           "values": {
-            "flutter": 351,
             "twin": 358,
             "nsh": 295
           }
@@ -372,7 +335,6 @@
         {
           "label": "iPad",
           "values": {
-            "flutter": 306,
             "twin": 308,
             "nsh": 142
           }
@@ -442,7 +404,6 @@
       "subtitle": "Share of the time it is busy, the app's commands and the system's together (Metal System Trace).",
       "unit": "% of the time busy",
       "series": [
-        "flutter",
         "twin",
         "nsh",
         "gpu"
@@ -451,7 +412,6 @@
         {
           "label": "Cascade",
           "values": {
-            "flutter": 18.5,
             "twin": 17.9,
             "nsh": 4.5,
             "gpu": 18.0
@@ -460,7 +420,6 @@
         {
           "label": "Staff",
           "values": {
-            "flutter": 18.4,
             "twin": 17.4,
             "nsh": 6.4,
             "gpu": null
@@ -469,7 +428,6 @@
         {
           "label": "Partition",
           "values": {
-            "flutter": 19.2,
             "twin": 17.5,
             "nsh": 5.7,
             "gpu": null
@@ -480,10 +438,9 @@
     {
       "file": "perf-fps-phone",
       "title": "Frames a second — Galaxy A53 5G (2022), 120 Hz",
-      "subtitle": "120 is every frame on time. One round, the three run turn about; the phone slows down as it warms.",
+      "subtitle": "120 is every frame on time. One round, the two run turn about; the phone slows down as it warms.",
       "unit": "frames a second",
       "series": [
-        "flutter",
         "twin",
         "nsh"
       ],
@@ -491,7 +448,6 @@
         {
           "label": "Cascade\nOde to Joy",
           "values": {
-            "flutter": 114.4,
             "twin": 117.9,
             "nsh": 56.3
           }
@@ -499,7 +455,6 @@
         {
           "label": "Staff\nOde to Joy",
           "values": {
-            "flutter": 88.1,
             "twin": 91.7,
             "nsh": 96.4
           }
@@ -507,7 +462,6 @@
         {
           "label": "Cascade\nArabesque",
           "values": {
-            "flutter": 73.5,
             "twin": 74.1,
             "nsh": 35.1
           }
@@ -515,7 +469,6 @@
         {
           "label": "Staff\nArabesque",
           "values": {
-            "flutter": 56.9,
             "twin": 57.7,
             "nsh": 79.0
           }
@@ -565,10 +518,9 @@
     {
       "file": "perf-nohalo-mac",
       "title": "Without halos on either side — MacBook Pro (M2 Max), 120 Hz",
-      "subtitle": "Percent of one core, no halo drawn by any of the three. Every frame on time.",
+      "subtitle": "Percent of one core, no halo drawn on either side. Every frame on time.",
       "unit": "% of one core",
       "series": [
-        "flutter",
         "twin",
         "nsh"
       ],
@@ -576,7 +528,6 @@
         {
           "label": "Ode to Joy\nCascade",
           "values": {
-            "flutter": 56,
             "twin": 57,
             "nsh": 30
           }
@@ -584,7 +535,6 @@
         {
           "label": "Ode to Joy\nStaff",
           "values": {
-            "flutter": 42,
             "twin": 42,
             "nsh": 30
           }
@@ -592,7 +542,6 @@
         {
           "label": "Ode to Joy\nPartition",
           "values": {
-            "flutter": 42,
             "twin": 42,
             "nsh": 11
           }
@@ -600,7 +549,6 @@
         {
           "label": "Arabesque\nCascade",
           "values": {
-            "flutter": 64,
             "twin": 64,
             "nsh": 36
           }
@@ -608,7 +556,6 @@
         {
           "label": "Arabesque\nStaff",
           "values": {
-            "flutter": 46,
             "twin": 46,
             "nsh": 37
           }
@@ -616,7 +563,6 @@
         {
           "label": "Arabesque\nPartition",
           "values": {
-            "flutter": 53,
             "twin": 53,
             "nsh": 14
           }
@@ -626,10 +572,9 @@
     {
       "file": "perf-nohalo-ipad",
       "title": "Without halos on either side — iPad Air 13-inch (M2), 60 Hz",
-      "subtitle": "Percent of one core, no halo drawn by any of the three. Every frame on time.",
+      "subtitle": "Percent of one core, no halo drawn on either side. Every frame on time.",
       "unit": "% of one core",
       "series": [
-        "flutter",
         "twin",
         "nsh"
       ],
@@ -637,7 +582,6 @@
         {
           "label": "Ode to Joy\nCascade",
           "values": {
-            "flutter": 34,
             "twin": 33,
             "nsh": 45
           }
@@ -645,7 +589,6 @@
         {
           "label": "Ode to Joy\nStaff",
           "values": {
-            "flutter": 37,
             "twin": 37,
             "nsh": 34
           }
@@ -653,7 +596,6 @@
         {
           "label": "Ode to Joy\nPartition",
           "values": {
-            "flutter": 34,
             "twin": 34,
             "nsh": 10
           }
@@ -661,7 +603,6 @@
         {
           "label": "Arabesque\nCascade",
           "values": {
-            "flutter": 34,
             "twin": 34,
             "nsh": 38
           }
@@ -669,7 +610,6 @@
         {
           "label": "Arabesque\nStaff",
           "values": {
-            "flutter": 36,
             "twin": 36,
             "nsh": 38
           }
@@ -677,7 +617,6 @@
         {
           "label": "Arabesque\nPartition",
           "values": {
-            "flutter": 43,
             "twin": 42,
             "nsh": 14
           }
@@ -687,10 +626,9 @@
     {
       "file": "perf-nohalo-iphone",
       "title": "Without halos on either side — iPhone 15 Pro Max, 120 Hz",
-      "subtitle": "Percent of one core, no halo drawn by any of the three. Every frame on time. On a phone the Flutter app has no Partition view.",
+      "subtitle": "Percent of one core, no halo drawn on either side. Every frame on time. On a phone Flutter's player has no Partition view.",
       "unit": "% of one core",
       "series": [
-        "flutter",
         "twin",
         "nsh"
       ],
@@ -698,7 +636,6 @@
         {
           "label": "Ode to Joy\nCascade",
           "values": {
-            "flutter": 48,
             "twin": 49,
             "nsh": 46
           }
@@ -706,7 +643,6 @@
         {
           "label": "Ode to Joy\nStaff",
           "values": {
-            "flutter": 49,
             "twin": 49,
             "nsh": 49
           }
@@ -720,7 +656,6 @@
         {
           "label": "Arabesque\nCascade",
           "values": {
-            "flutter": 50,
             "twin": 50,
             "nsh": 47
           }
@@ -728,7 +663,6 @@
         {
           "label": "Arabesque\nStaff",
           "values": {
-            "flutter": 50,
             "twin": 50,
             "nsh": 49
           }
@@ -744,10 +678,9 @@
     {
       "file": "perf-nohalo-android",
       "title": "Without halos on either side — Galaxy Tab S6 Lite (2020), 60 Hz",
-      "subtitle": "Frames a second, of 60. No halo drawn by any of the three.",
+      "subtitle": "Frames a second, of 60. No halo drawn on either side.",
       "unit": "frames a second",
       "series": [
-        "flutter",
         "twin",
         "nsh"
       ],
@@ -755,7 +688,6 @@
         {
           "label": "Ode to Joy\nCascade",
           "values": {
-            "flutter": 59.9,
             "twin": 60.1,
             "nsh": 59.3
           }
@@ -763,7 +695,6 @@
         {
           "label": "Ode to Joy\nStaff",
           "values": {
-            "flutter": 59.4,
             "twin": 59.2,
             "nsh": 59.0
           }
@@ -771,7 +702,6 @@
         {
           "label": "Ode to Joy\nPartition",
           "values": {
-            "flutter": 52.5,
             "twin": 48.0,
             "nsh": 52.4
           }
@@ -779,7 +709,6 @@
         {
           "label": "Arabesque\nCascade",
           "values": {
-            "flutter": 58.9,
             "twin": 58.9,
             "nsh": 58.6
           }
@@ -787,7 +716,6 @@
         {
           "label": "Arabesque\nStaff",
           "values": {
-            "flutter": 49.5,
             "twin": 48.4,
             "nsh": 58.1
           }
@@ -795,7 +723,6 @@
         {
           "label": "Arabesque\nPartition",
           "values": {
-            "flutter": 22.9,
             "twin": 23.1,
             "nsh": 58.0
           }
@@ -805,10 +732,9 @@
     {
       "file": "perf-nohalo-phone",
       "title": "Without halos on either side — Galaxy A53 5G (2022), 120 Hz",
-      "subtitle": "Frames a second, of 120. No halo drawn by any of the three; on a phone the Flutter app has no Partition view. The phone warmed from 27 to 31 °C over the series.",
+      "subtitle": "Frames a second, of 120. No halo drawn on either side; on a phone Flutter's player has no Partition view. The phone warmed from 27 to 31 °C over the series.",
       "unit": "frames a second",
       "series": [
-        "flutter",
         "twin",
         "nsh"
       ],
@@ -816,7 +742,6 @@
         {
           "label": "Ode to Joy\nCascade",
           "values": {
-            "flutter": 117.6,
             "twin": 117.8,
             "nsh": 97.4
           }
@@ -824,7 +749,6 @@
         {
           "label": "Ode to Joy\nStaff",
           "values": {
-            "flutter": 110.5,
             "twin": 109.6,
             "nsh": 93.5
           }
@@ -838,7 +762,6 @@
         {
           "label": "Arabesque\nCascade",
           "values": {
-            "flutter": 89.6,
             "twin": 106.0,
             "nsh": 86.9
           }
@@ -846,7 +769,6 @@
         {
           "label": "Arabesque\nStaff",
           "values": {
-            "flutter": 62.7,
             "twin": 57.9,
             "nsh": 85.9
           }
@@ -865,42 +787,42 @@
       "subtitle": "Cascade, Ode to Joy. Percent of one core; not comparable from one device to the next.",
       "unit": "% of one core",
       "series": [
-        "flutter",
+        "twin",
         "nsh"
       ],
       "groups": [
         {
           "label": "Mac\n120 Hz",
           "values": {
-            "flutter": 56,
+            "twin": 57,
             "nsh": 30
           }
         },
         {
           "label": "iPad\n60 Hz",
           "values": {
-            "flutter": 34,
+            "twin": 33,
             "nsh": 45
           }
         },
         {
           "label": "iPhone\n120 Hz",
           "values": {
-            "flutter": 48,
+            "twin": 49,
             "nsh": 46
           }
         },
         {
           "label": "Android tablet\n60 Hz",
           "values": {
-            "flutter": 102,
+            "twin": 101,
             "nsh": 110
           }
         },
         {
           "label": "Android phone\n120 Hz",
           "values": {
-            "flutter": 93,
+            "twin": 93,
             "nsh": 78
           }
         }
@@ -912,42 +834,42 @@
       "subtitle": "Cascade, Ode to Joy. The screen's rate is every frame on time.",
       "unit": "frames a second",
       "series": [
-        "flutter",
+        "twin",
         "nsh"
       ],
       "groups": [
         {
           "label": "Mac\n120 Hz",
           "values": {
-            "flutter": 120,
+            "twin": 120,
             "nsh": 120
           }
         },
         {
           "label": "iPad\n60 Hz",
           "values": {
-            "flutter": 60,
+            "twin": 60,
             "nsh": 60
           }
         },
         {
           "label": "iPhone\n120 Hz",
           "values": {
-            "flutter": 120,
+            "twin": 120,
             "nsh": 120
           }
         },
         {
           "label": "Android tablet\n60 Hz",
           "values": {
-            "flutter": 59.9,
+            "twin": 60.1,
             "nsh": 59.3
           }
         },
         {
           "label": "Android phone\n120 Hz",
           "values": {
-            "flutter": 117.6,
+            "twin": 117.8,
             "nsh": 97.4
           }
         }
@@ -959,7 +881,7 @@
       "subtitle": "Processor time while playing, percent of a core. Under each: the pictures shown a second, of 60.",
       "unit": "percent of a core",
       "series": [
-        "flutter",
+        "twin",
         "nsh",
         "flat",
         "surface"
@@ -968,7 +890,7 @@
         {
           "label": "Flutter\n60 a second",
           "values": {
-            "flutter": 150,
+            "twin": 147,
             "nsh": null,
             "flat": null,
             "surface": null
@@ -977,7 +899,7 @@
         {
           "label": "nsh, canvas\n50 a second",
           "values": {
-            "flutter": null,
+            "twin": null,
             "nsh": 168,
             "flat": null,
             "surface": null
@@ -986,7 +908,7 @@
         {
           "label": "nsh, canvas, no halo\n60 a second",
           "values": {
-            "flutter": null,
+            "twin": null,
             "nsh": null,
             "flat": 110,
             "surface": null
@@ -995,7 +917,7 @@
         {
           "label": "nsh, own surface\n60 a second",
           "values": {
-            "flutter": null,
+            "twin": null,
             "nsh": null,
             "flat": null,
             "surface": 83

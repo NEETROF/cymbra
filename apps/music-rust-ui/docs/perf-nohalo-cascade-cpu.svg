@@ -3,9 +3,9 @@
 <text x="20" y="30" font-size="17" font-weight="600" fill="#1b2333">Falling notes without halos on either side — processor time</text>
 <text x="20" y="50" font-size="12.5" fill="#5b6577">Cascade, Ode to Joy. Percent of one core; not comparable from one device to the next.</text>
 <rect x="20" y="64" width="11" height="11" rx="2" fill="#1f5fd0"/>
-<text x="36" y="74" font-size="12" fill="#1b2333">Flutter app (whole)</text>
-<rect x="191" y="64" width="11" height="11" rx="2" fill="#e8833a"/>
-<text x="207" y="74" font-size="12" fill="#1b2333">nsh prototype</text>
+<text x="36" y="74" font-size="12" fill="#1b2333">Flutter (the app's player, same scope)</text>
+<rect x="324" y="64" width="11" height="11" rx="2" fill="#e8833a"/>
+<text x="340" y="74" font-size="12" fill="#1b2333">nsh prototype</text>
 <line x1="150.0" y1="90" x2="150.0" y2="410" stroke="#dfe3ea"/>
 <text x="150.0" y="426" font-size="11" fill="#5b6577" text-anchor="middle">0</text>
 <line x1="240.0" y1="90" x2="240.0" y2="410" stroke="#dfe3ea"/>
@@ -23,26 +23,26 @@
 <text x="420.0" y="442" font-size="11.5" fill="#5b6577" text-anchor="middle">% of one core</text>
 <text x="138" y="114.5" font-size="12.5" fill="#1b2333" text-anchor="end">Mac</text>
 <text x="138" y="129.5" font-size="12.5" fill="#1b2333" text-anchor="end">120 Hz</text>
-<rect x="150" y="96" width="252.0" height="18" rx="2" fill="#1f5fd0"/>
-<text x="408.0" y="109" font-size="11.5" fill="#1b2333">56</text>
+<rect x="150" y="96" width="256.5" height="18" rx="2" fill="#1f5fd0"/>
+<text x="412.5" y="109" font-size="11.5" fill="#1b2333">57</text>
 <rect x="150" y="118" width="135.0" height="18" rx="2" fill="#e8833a"/>
 <text x="291.0" y="131" font-size="11.5" fill="#1b2333">30</text>
 <text x="138" y="176.5" font-size="12.5" fill="#1b2333" text-anchor="end">iPad</text>
 <text x="138" y="191.5" font-size="12.5" fill="#1b2333" text-anchor="end">60 Hz</text>
-<rect x="150" y="158" width="153.0" height="18" rx="2" fill="#1f5fd0"/>
-<text x="309.0" y="171" font-size="11.5" fill="#1b2333">34</text>
+<rect x="150" y="158" width="148.5" height="18" rx="2" fill="#1f5fd0"/>
+<text x="304.5" y="171" font-size="11.5" fill="#1b2333">33</text>
 <rect x="150" y="180" width="202.5" height="18" rx="2" fill="#e8833a"/>
 <text x="358.5" y="193" font-size="11.5" fill="#1b2333">45</text>
 <text x="138" y="238.5" font-size="12.5" fill="#1b2333" text-anchor="end">iPhone</text>
 <text x="138" y="253.5" font-size="12.5" fill="#1b2333" text-anchor="end">120 Hz</text>
-<rect x="150" y="220" width="216.0" height="18" rx="2" fill="#1f5fd0"/>
-<text x="372.0" y="233" font-size="11.5" fill="#1b2333">48</text>
+<rect x="150" y="220" width="220.5" height="18" rx="2" fill="#1f5fd0"/>
+<text x="376.5" y="233" font-size="11.5" fill="#1b2333">49</text>
 <rect x="150" y="242" width="207.0" height="18" rx="2" fill="#e8833a"/>
 <text x="363.0" y="255" font-size="11.5" fill="#1b2333">46</text>
 <text x="138" y="300.5" font-size="12.5" fill="#1b2333" text-anchor="end">Android tablet</text>
 <text x="138" y="315.5" font-size="12.5" fill="#1b2333" text-anchor="end">60 Hz</text>
-<rect x="150" y="282" width="459.0" height="18" rx="2" fill="#1f5fd0"/>
-<text x="615.0" y="295" font-size="11.5" fill="#1b2333">102</text>
+<rect x="150" y="282" width="454.5" height="18" rx="2" fill="#1f5fd0"/>
+<text x="610.5" y="295" font-size="11.5" fill="#1b2333">101</text>
 <rect x="150" y="304" width="495.0" height="18" rx="2" fill="#e8833a"/>
 <text x="651.0" y="317" font-size="11.5" fill="#1b2333">110</text>
 <text x="138" y="362.5" font-size="12.5" fill="#1b2333" text-anchor="end">Android phone</text>

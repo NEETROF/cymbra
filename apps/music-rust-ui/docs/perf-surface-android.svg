@@ -3,13 +3,13 @@
 <text x="20" y="30" font-size="17" font-weight="600" fill="#1b2333">The cascade with its halos on a surface of its own — Galaxy Tab S6 Lite, Ode to Joy</text>
 <text x="20" y="50" font-size="12.5" fill="#5b6577">Processor time while playing, percent of a core. Under each: the pictures shown a second, of 60.</text>
 <rect x="20" y="64" width="11" height="11" rx="2" fill="#1f5fd0"/>
-<text x="36" y="74" font-size="12" fill="#1b2333">Flutter app (whole)</text>
-<rect x="191" y="64" width="11" height="11" rx="2" fill="#e8833a"/>
-<text x="207" y="74" font-size="12" fill="#1b2333">nsh prototype</text>
-<rect x="320" y="64" width="11" height="11" rx="2" fill="#b9bec9"/>
-<text x="336" y="74" font-size="12" fill="#1b2333">nsh, no halo</text>
-<rect x="442" y="64" width="11" height="11" rx="2" fill="#d1495b"/>
-<text x="458" y="74" font-size="12" fill="#1b2333">nsh, own surface</text>
+<text x="36" y="74" font-size="12" fill="#1b2333">Flutter (the app's player, same scope)</text>
+<rect x="324" y="64" width="11" height="11" rx="2" fill="#e8833a"/>
+<text x="340" y="74" font-size="12" fill="#1b2333">nsh prototype</text>
+<rect x="453" y="64" width="11" height="11" rx="2" fill="#b9bec9"/>
+<text x="469" y="74" font-size="12" fill="#1b2333">nsh, no halo</text>
+<rect x="575" y="64" width="11" height="11" rx="2" fill="#d1495b"/>
+<text x="591" y="74" font-size="12" fill="#1b2333">nsh, own surface</text>
 <line x1="150.0" y1="90" x2="150.0" y2="260" stroke="#dfe3ea"/>
 <text x="150.0" y="276" font-size="11" fill="#5b6577" text-anchor="middle">0</text>
 <line x1="285.0" y1="90" x2="285.0" y2="260" stroke="#dfe3ea"/>
@@ -23,8 +23,8 @@
 <text x="420.0" y="292" font-size="11.5" fill="#5b6577" text-anchor="middle">percent of a core</text>
 <text x="138" y="103.5" font-size="12.5" fill="#1b2333" text-anchor="end">Flutter</text>
 <text x="138" y="118.5" font-size="12.5" fill="#1b2333" text-anchor="end">60 a second</text>
-<rect x="150" y="96" width="405.0" height="18" rx="2" fill="#1f5fd0"/>
-<text x="561.0" y="109" font-size="11.5" fill="#1b2333">150</text>
+<rect x="150" y="96" width="396.9" height="18" rx="2" fill="#1f5fd0"/>
+<text x="552.9" y="109" font-size="11.5" fill="#1b2333">147</text>
 <text x="138" y="143.5" font-size="12.5" fill="#1b2333" text-anchor="end">nsh, canvas</text>
 <text x="138" y="158.5" font-size="12.5" fill="#1b2333" text-anchor="end">50 a second</text>
 <rect x="150" y="136" width="453.6" height="18" rx="2" fill="#e8833a"/>

@@ -1,49 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 414" width="760" height="414" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
-<rect width="760" height="414" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 348" width="760" height="348" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="760" height="348" fill="#ffffff"/>
 <text x="20" y="30" font-size="17" font-weight="600" fill="#1b2333">The graphics processor's load — iPad Air 13" (M2), Ode to Joy</text>
 <text x="20" y="50" font-size="12.5" fill="#5b6577">Share of the time it is busy, the app's commands and the system's together (Metal System Trace).</text>
 <rect x="20" y="64" width="11" height="11" rx="2" fill="#1f5fd0"/>
-<text x="36" y="74" font-size="12" fill="#1b2333">Flutter app (whole)</text>
-<rect x="191" y="64" width="11" height="11" rx="2" fill="#74a9f5"/>
-<text x="207" y="74" font-size="12" fill="#1b2333">Flutter twin (same scope)</text>
-<rect x="404" y="64" width="11" height="11" rx="2" fill="#e8833a"/>
-<text x="420" y="74" font-size="12" fill="#1b2333">nsh prototype</text>
-<rect x="533" y="64" width="11" height="11" rx="2" fill="#2a9d8f"/>
-<text x="549" y="74" font-size="12" fill="#1b2333">nsh, GPU view</text>
-<line x1="150.0" y1="90" x2="150.0" y2="374" stroke="#dfe3ea"/>
-<text x="150.0" y="390" font-size="11" fill="#5b6577" text-anchor="middle">0</text>
-<line x1="258.0" y1="90" x2="258.0" y2="374" stroke="#dfe3ea"/>
-<text x="258.0" y="390" font-size="11" fill="#5b6577" text-anchor="middle">5</text>
-<line x1="366.0" y1="90" x2="366.0" y2="374" stroke="#dfe3ea"/>
-<text x="366.0" y="390" font-size="11" fill="#5b6577" text-anchor="middle">10</text>
-<line x1="474.0" y1="90" x2="474.0" y2="374" stroke="#dfe3ea"/>
-<text x="474.0" y="390" font-size="11" fill="#5b6577" text-anchor="middle">15</text>
-<line x1="582.0" y1="90" x2="582.0" y2="374" stroke="#dfe3ea"/>
-<text x="582.0" y="390" font-size="11" fill="#5b6577" text-anchor="middle">20</text>
-<line x1="690.0" y1="90" x2="690.0" y2="374" stroke="#dfe3ea"/>
-<text x="690.0" y="390" font-size="11" fill="#5b6577" text-anchor="middle">25</text>
-<text x="420.0" y="406" font-size="11.5" fill="#5b6577" text-anchor="middle">% of the time busy</text>
-<text x="138" y="144.0" font-size="12.5" fill="#1b2333" text-anchor="end">Cascade</text>
-<rect x="150" y="96" width="399.6" height="18" rx="2" fill="#1f5fd0"/>
-<text x="555.6" y="109" font-size="11.5" fill="#1b2333">18.5</text>
-<rect x="150" y="118" width="386.6" height="18" rx="2" fill="#74a9f5"/>
-<text x="542.6" y="131" font-size="11.5" fill="#1b2333">17.9</text>
-<rect x="150" y="140" width="97.2" height="18" rx="2" fill="#e8833a"/>
-<text x="253.2" y="153" font-size="11.5" fill="#1b2333">4.5</text>
-<rect x="150" y="162" width="388.8" height="18" rx="2" fill="#2a9d8f"/>
-<text x="544.8" y="175" font-size="11.5" fill="#1b2333">18</text>
-<text x="138" y="239.0" font-size="12.5" fill="#1b2333" text-anchor="end">Staff</text>
-<rect x="150" y="202" width="397.4" height="18" rx="2" fill="#1f5fd0"/>
-<text x="553.4" y="215" font-size="11.5" fill="#1b2333">18.4</text>
-<rect x="150" y="224" width="375.8" height="18" rx="2" fill="#74a9f5"/>
-<text x="531.8" y="237" font-size="11.5" fill="#1b2333">17.4</text>
-<rect x="150" y="246" width="138.2" height="18" rx="2" fill="#e8833a"/>
-<text x="294.2" y="259" font-size="11.5" fill="#1b2333">6.4</text>
-<text x="138" y="323.0" font-size="12.5" fill="#1b2333" text-anchor="end">Partition</text>
-<rect x="150" y="286" width="414.7" height="18" rx="2" fill="#1f5fd0"/>
-<text x="570.7" y="299" font-size="11.5" fill="#1b2333">19.2</text>
-<rect x="150" y="308" width="378.0" height="18" rx="2" fill="#74a9f5"/>
-<text x="534.0" y="321" font-size="11.5" fill="#1b2333">17.5</text>
-<rect x="150" y="330" width="123.1" height="18" rx="2" fill="#e8833a"/>
-<text x="279.1" y="343" font-size="11.5" fill="#1b2333">5.7</text>
+<text x="36" y="74" font-size="12" fill="#1b2333">Flutter (the app's player, same scope)</text>
+<rect x="324" y="64" width="11" height="11" rx="2" fill="#e8833a"/>
+<text x="340" y="74" font-size="12" fill="#1b2333">nsh prototype</text>
+<rect x="453" y="64" width="11" height="11" rx="2" fill="#2a9d8f"/>
+<text x="469" y="74" font-size="12" fill="#1b2333">nsh, GPU view</text>
+<line x1="150.0" y1="90" x2="150.0" y2="308" stroke="#dfe3ea"/>
+<text x="150.0" y="324" font-size="11" fill="#5b6577" text-anchor="middle">0</text>
+<line x1="285.0" y1="90" x2="285.0" y2="308" stroke="#dfe3ea"/>
+<text x="285.0" y="324" font-size="11" fill="#5b6577" text-anchor="middle">5</text>
+<line x1="420.0" y1="90" x2="420.0" y2="308" stroke="#dfe3ea"/>
+<text x="420.0" y="324" font-size="11" fill="#5b6577" text-anchor="middle">10</text>
+<line x1="555.0" y1="90" x2="555.0" y2="308" stroke="#dfe3ea"/>
+<text x="555.0" y="324" font-size="11" fill="#5b6577" text-anchor="middle">15</text>
+<line x1="690.0" y1="90" x2="690.0" y2="308" stroke="#dfe3ea"/>
+<text x="690.0" y="324" font-size="11" fill="#5b6577" text-anchor="middle">20</text>
+<text x="420.0" y="340" font-size="11.5" fill="#5b6577" text-anchor="middle">% of the time busy</text>
+<text x="138" y="133.0" font-size="12.5" fill="#1b2333" text-anchor="end">Cascade</text>
+<rect x="150" y="96" width="483.3" height="18" rx="2" fill="#1f5fd0"/>
+<text x="639.3" y="109" font-size="11.5" fill="#1b2333">17.9</text>
+<rect x="150" y="118" width="121.5" height="18" rx="2" fill="#e8833a"/>
+<text x="277.5" y="131" font-size="11.5" fill="#1b2333">4.5</text>
+<rect x="150" y="140" width="486.0" height="18" rx="2" fill="#2a9d8f"/>
+<text x="642.0" y="153" font-size="11.5" fill="#1b2333">18</text>
+<text x="138" y="206.0" font-size="12.5" fill="#1b2333" text-anchor="end">Staff</text>
+<rect x="150" y="180" width="469.8" height="18" rx="2" fill="#1f5fd0"/>
+<text x="625.8" y="193" font-size="11.5" fill="#1b2333">17.4</text>
+<rect x="150" y="202" width="172.8" height="18" rx="2" fill="#e8833a"/>
+<text x="328.8" y="215" font-size="11.5" fill="#1b2333">6.4</text>
+<text x="138" y="268.0" font-size="12.5" fill="#1b2333" text-anchor="end">Partition</text>
+<rect x="150" y="242" width="472.5" height="18" rx="2" fill="#1f5fd0"/>
+<text x="628.5" y="255" font-size="11.5" fill="#1b2333">17.5</text>
+<rect x="150" y="264" width="153.9" height="18" rx="2" fill="#e8833a"/>
+<text x="309.9" y="277" font-size="11.5" fill="#1b2333">5.7</text>
 </svg>
