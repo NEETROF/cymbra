@@ -1,35 +1,70 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 326" width="760" height="326" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
-<rect width="760" height="326" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 644" width="760" height="644" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="760" height="644" fill="#ffffff"/>
 <text x="20" y="30" font-size="17" font-weight="600" fill="#1b2333">Frames a second — Galaxy Tab S6 Lite (2020), 60 Hz</text>
-<text x="20" y="50" font-size="12.5" fill="#5b6577">Ode to Joy. 60 is every frame on time; each app has one view that falls short.</text>
-<rect x="20" y="64" width="11" height="11" rx="2" fill="#74a9f5"/>
-<text x="36" y="74" font-size="12" fill="#1b2333">Flutter twin (same scope)</text>
-<rect x="233" y="64" width="11" height="11" rx="2" fill="#e8833a"/>
-<text x="249" y="74" font-size="12" fill="#1b2333">nsh prototype</text>
-<line x1="150.0" y1="90" x2="150.0" y2="286" stroke="#dfe3ea"/>
-<text x="150.0" y="302" font-size="11" fill="#5b6577" text-anchor="middle">0</text>
-<line x1="285.0" y1="90" x2="285.0" y2="286" stroke="#dfe3ea"/>
-<text x="285.0" y="302" font-size="11" fill="#5b6577" text-anchor="middle">20</text>
-<line x1="420.0" y1="90" x2="420.0" y2="286" stroke="#dfe3ea"/>
-<text x="420.0" y="302" font-size="11" fill="#5b6577" text-anchor="middle">40</text>
-<line x1="555.0" y1="90" x2="555.0" y2="286" stroke="#dfe3ea"/>
-<text x="555.0" y="302" font-size="11" fill="#5b6577" text-anchor="middle">60</text>
-<line x1="690.0" y1="90" x2="690.0" y2="286" stroke="#dfe3ea"/>
-<text x="690.0" y="302" font-size="11" fill="#5b6577" text-anchor="middle">80</text>
-<text x="420.0" y="318" font-size="11.5" fill="#5b6577" text-anchor="middle">frames a second</text>
-<text x="138" y="122.0" font-size="12.5" fill="#1b2333" text-anchor="end">Cascade</text>
-<rect x="150" y="96" width="405.7" height="18" rx="2" fill="#74a9f5"/>
+<text x="20" y="50" font-size="12.5" fill="#5b6577">60 is every frame on time. Each side has views that fall short, more of them on the dense piece.</text>
+<rect x="20" y="64" width="11" height="11" rx="2" fill="#1f5fd0"/>
+<text x="36" y="74" font-size="12" fill="#1b2333">Flutter app (whole)</text>
+<rect x="191" y="64" width="11" height="11" rx="2" fill="#74a9f5"/>
+<text x="207" y="74" font-size="12" fill="#1b2333">Flutter twin (same scope)</text>
+<rect x="404" y="64" width="11" height="11" rx="2" fill="#e8833a"/>
+<text x="420" y="74" font-size="12" fill="#1b2333">nsh prototype</text>
+<line x1="150.0" y1="90" x2="150.0" y2="604" stroke="#dfe3ea"/>
+<text x="150.0" y="620" font-size="11" fill="#5b6577" text-anchor="middle">0</text>
+<line x1="285.0" y1="90" x2="285.0" y2="604" stroke="#dfe3ea"/>
+<text x="285.0" y="620" font-size="11" fill="#5b6577" text-anchor="middle">20</text>
+<line x1="420.0" y1="90" x2="420.0" y2="604" stroke="#dfe3ea"/>
+<text x="420.0" y="620" font-size="11" fill="#5b6577" text-anchor="middle">40</text>
+<line x1="555.0" y1="90" x2="555.0" y2="604" stroke="#dfe3ea"/>
+<text x="555.0" y="620" font-size="11" fill="#5b6577" text-anchor="middle">60</text>
+<line x1="690.0" y1="90" x2="690.0" y2="604" stroke="#dfe3ea"/>
+<text x="690.0" y="620" font-size="11" fill="#5b6577" text-anchor="middle">80</text>
+<text x="420.0" y="636" font-size="11.5" fill="#5b6577" text-anchor="middle">frames a second</text>
+<text x="138" y="125.5" font-size="12.5" fill="#1b2333" text-anchor="end">Cascade</text>
+<text x="138" y="140.5" font-size="12.5" fill="#1b2333" text-anchor="end">Ode to Joy</text>
+<rect x="150" y="96" width="405.7" height="18" rx="2" fill="#1f5fd0"/>
 <text x="561.7" y="109" font-size="11.5" fill="#1b2333">60.1</text>
-<rect x="150" y="118" width="316.6" height="18" rx="2" fill="#e8833a"/>
-<text x="472.6" y="131" font-size="11.5" fill="#1b2333">46.9</text>
-<text x="138" y="184.0" font-size="12.5" fill="#1b2333" text-anchor="end">Staff</text>
-<rect x="150" y="158" width="397.6" height="18" rx="2" fill="#74a9f5"/>
-<text x="553.6" y="171" font-size="11.5" fill="#1b2333">58.9</text>
-<rect x="150" y="180" width="398.9" height="18" rx="2" fill="#e8833a"/>
-<text x="554.9" y="193" font-size="11.5" fill="#1b2333">59.1</text>
-<text x="138" y="246.0" font-size="12.5" fill="#1b2333" text-anchor="end">Partition</text>
-<rect x="150" y="220" width="308.5" height="18" rx="2" fill="#74a9f5"/>
-<text x="464.5" y="233" font-size="11.5" fill="#1b2333">45.7</text>
-<rect x="150" y="242" width="396.9" height="18" rx="2" fill="#e8833a"/>
-<text x="552.9" y="255" font-size="11.5" fill="#1b2333">58.8</text>
+<rect x="150" y="118" width="405.0" height="18" rx="2" fill="#74a9f5"/>
+<text x="561.0" y="131" font-size="11.5" fill="#1b2333">60</text>
+<rect x="150" y="140" width="313.2" height="18" rx="2" fill="#e8833a"/>
+<text x="469.2" y="153" font-size="11.5" fill="#1b2333">46.4</text>
+<text x="138" y="209.5" font-size="12.5" fill="#1b2333" text-anchor="end">Staff</text>
+<text x="138" y="224.5" font-size="12.5" fill="#1b2333" text-anchor="end">Ode to Joy</text>
+<rect x="150" y="180" width="400.3" height="18" rx="2" fill="#1f5fd0"/>
+<text x="556.3" y="193" font-size="11.5" fill="#1b2333">59.3</text>
+<rect x="150" y="202" width="397.6" height="18" rx="2" fill="#74a9f5"/>
+<text x="553.6" y="215" font-size="11.5" fill="#1b2333">58.9</text>
+<rect x="150" y="224" width="398.2" height="18" rx="2" fill="#e8833a"/>
+<text x="554.2" y="237" font-size="11.5" fill="#1b2333">59</text>
+<text x="138" y="293.5" font-size="12.5" fill="#1b2333" text-anchor="end">Partition</text>
+<text x="138" y="308.5" font-size="12.5" fill="#1b2333" text-anchor="end">Ode to Joy</text>
+<rect x="150" y="264" width="345.6" height="18" rx="2" fill="#1f5fd0"/>
+<text x="501.6" y="277" font-size="11.5" fill="#1b2333">51.2</text>
+<rect x="150" y="286" width="315.2" height="18" rx="2" fill="#74a9f5"/>
+<text x="471.2" y="299" font-size="11.5" fill="#1b2333">46.7</text>
+<rect x="150" y="308" width="396.2" height="18" rx="2" fill="#e8833a"/>
+<text x="552.2" y="321" font-size="11.5" fill="#1b2333">58.7</text>
+<text x="138" y="377.5" font-size="12.5" fill="#1b2333" text-anchor="end">Cascade</text>
+<text x="138" y="392.5" font-size="12.5" fill="#1b2333" text-anchor="end">Arabesque</text>
+<rect x="150" y="348" width="401.6" height="18" rx="2" fill="#1f5fd0"/>
+<text x="557.6" y="361" font-size="11.5" fill="#1b2333">59.5</text>
+<rect x="150" y="370" width="399.6" height="18" rx="2" fill="#74a9f5"/>
+<text x="555.6" y="383" font-size="11.5" fill="#1b2333">59.2</text>
+<rect x="150" y="392" width="265.3" height="18" rx="2" fill="#e8833a"/>
+<text x="421.3" y="405" font-size="11.5" fill="#1b2333">39.3</text>
+<text x="138" y="461.5" font-size="12.5" fill="#1b2333" text-anchor="end">Staff</text>
+<text x="138" y="476.5" font-size="12.5" fill="#1b2333" text-anchor="end">Arabesque</text>
+<rect x="150" y="432" width="320.6" height="18" rx="2" fill="#1f5fd0"/>
+<text x="476.6" y="445" font-size="11.5" fill="#1b2333">47.5</text>
+<rect x="150" y="454" width="339.5" height="18" rx="2" fill="#74a9f5"/>
+<text x="495.5" y="467" font-size="11.5" fill="#1b2333">50.3</text>
+<rect x="150" y="476" width="383.4" height="18" rx="2" fill="#e8833a"/>
+<text x="539.4" y="489" font-size="11.5" fill="#1b2333">56.8</text>
+<text x="138" y="545.5" font-size="12.5" fill="#1b2333" text-anchor="end">Partition</text>
+<text x="138" y="560.5" font-size="12.5" fill="#1b2333" text-anchor="end">Arabesque</text>
+<rect x="150" y="516" width="157.3" height="18" rx="2" fill="#1f5fd0"/>
+<text x="313.3" y="529" font-size="11.5" fill="#1b2333">23.3</text>
+<rect x="150" y="538" width="152.6" height="18" rx="2" fill="#74a9f5"/>
+<text x="308.6" y="551" font-size="11.5" fill="#1b2333">22.6</text>
+<rect x="150" y="560" width="398.2" height="18" rx="2" fill="#e8833a"/>
+<text x="554.2" y="573" font-size="11.5" fill="#1b2333">59</text>
 </svg>

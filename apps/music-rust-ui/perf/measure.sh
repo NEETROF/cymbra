@@ -60,6 +60,11 @@ await() { # await <what> <tenths of a second>
 }
 ms() { echo "scale=1; ($1 - $2) / 1000" | bc; }
 cpu() { ps -o cputime= -p "$pid" | awk -F: '{ s = 0; for (i = 1; i <= NF; i++) s = s * 60 + $i; print s }'; }
+# What the graphics processor spent on a process's commands since `$2`
+# nanoseconds of it, as a share of the window (`perf/gpu-time.sh`).
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+server=$(pgrep -x WindowServer | head -1)
+gpu() { echo "scale=1; ($("$here/gpu-time.sh" "$1") - $2) / ($seconds * 10000000)" | bc; }
 # The second of two samples is the one `top` has a span to compute over.
 sample() { top -l 2 -s "$1" -pid "$pid" -stats cpu,mem,power,threads | tail -1; }
 
@@ -81,10 +86,14 @@ case "$scenario" in
   play:*)
     await "playing " 600
     before=$(cpu)
+    own=$("$here/gpu-time.sh" "$pid"); shared=$("$here/gpu-time.sh" "$server")
     line=$(sample "$seconds" | xargs)
     await "played " 100
     after=$(cpu)
+    # The graphics processor: the app's own commands, and WindowServer's, which
+    # puts every window on screen — the app's, and whatever else is open.
+    drawn="$(gpu "$pid" "$own") $(gpu "$server" "$shared")"
     await "frames " 100
-    echo "$app $scenario: cpu-seconds=$(echo "$after - $before" | bc) over ${seconds}s top[cpu% mem power threads]=$line $(grep -m1 "^PERF [0-9]* frames" "$log" | cut -d' ' -f3-)"
+    echo "$app $scenario: cpu-seconds=$(echo "$after - $before" | bc) over ${seconds}s top[cpu% mem power threads]=$line gpu[app% windowserver%]=$drawn $(grep -m1 "^PERF [0-9]* frames" "$log" | cut -d' ' -f3-)"
     ;;
 esac

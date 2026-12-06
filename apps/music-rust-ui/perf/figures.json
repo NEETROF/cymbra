@@ -155,32 +155,60 @@
     {
       "file": "perf-cpu-android",
       "title": "Processor time while playing — Galaxy Tab S6 Lite (2020), 60 Hz",
-      "subtitle": "Percent of one core over 15 s (eight slow cores), Ode to Joy, no sound on either side.",
+      "subtitle": "Percent of one core over 15 s (eight slow cores). The prototype has no sound there; the Flutter builds with or without.",
       "unit": "% of one core",
       "series": [
+        "flutter",
         "twin",
         "nsh"
       ],
       "groups": [
         {
-          "label": "Cascade",
+          "label": "Cascade\nOde to Joy",
           "values": {
-            "twin": 145,
+            "flutter": 150,
+            "twin": 147,
             "nsh": 181
           }
         },
         {
-          "label": "Staff",
+          "label": "Staff\nOde to Joy",
           "values": {
-            "twin": 160,
-            "nsh": 172
+            "flutter": 157,
+            "twin": 159,
+            "nsh": 170
           }
         },
         {
-          "label": "Partition",
+          "label": "Partition\nOde to Joy",
           "values": {
-            "twin": 113,
-            "nsh": 121
+            "flutter": 126,
+            "twin": 117,
+            "nsh": 120
+          }
+        },
+        {
+          "label": "Cascade\nArabesque",
+          "values": {
+            "flutter": 172,
+            "twin": 167,
+            "nsh": 182
+          }
+        },
+        {
+          "label": "Staff\nArabesque",
+          "values": {
+            "flutter": 155,
+            "twin": 151,
+            "nsh": 156
+          }
+        },
+        {
+          "label": "Partition\nArabesque",
+          "values": {
+            "flutter": 130,
+            "twin": 112,
+            "nsh": 138
           }
         }
       ]
@@ -188,32 +216,60 @@
     {
       "file": "perf-fps-android",
       "title": "Frames a second — Galaxy Tab S6 Lite (2020), 60 Hz",
-      "subtitle": "Ode to Joy. 60 is every frame on time; each app has one view that falls short.",
+      "subtitle": "60 is every frame on time. Each side has views that fall short, more of them on the dense piece.",
       "unit": "frames a second",
       "series": [
+        "flutter",
         "twin",
         "nsh"
       ],
       "groups": [
         {
-          "label": "Cascade",
+          "label": "Cascade\nOde to Joy",
           "values": {
-            "twin": 60.1,
-            "nsh": 46.9
+            "flutter": 60.1,
+            "twin": 60.0,
+            "nsh": 46.4
           }
         },
         {
-          "label": "Staff",
+          "label": "Staff\nOde to Joy",
           "values": {
+            "flutter": 59.3,
             "twin": 58.9,
-            "nsh": 59.1
+            "nsh": 59.0
           }
         },
         {
-          "label": "Partition",
+          "label": "Partition\nOde to Joy",
           "values": {
-            "twin": 45.7,
-            "nsh": 58.8
+            "flutter": 51.2,
+            "twin": 46.7,
+            "nsh": 58.7
+          }
+        },
+        {
+          "label": "Cascade\nArabesque",
+          "values": {
+            "flutter": 59.5,
+            "twin": 59.2,
+            "nsh": 39.3
+          }
+        },
+        {
+          "label": "Staff\nArabesque",
+          "values": {
+            "flutter": 47.5,
+            "twin": 50.3,
+            "nsh": 56.8
+          }
+        },
+        {
+          "label": "Partition\nArabesque",
+          "values": {
+            "flutter": 23.3,
+            "twin": 22.6,
+            "nsh": 59.0
           }
         }
       ]
@@ -368,6 +424,47 @@
             "nsh": 106,
             "gpu": 20,
             "gpu4": 23
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-gpu-load",
+      "title": "The graphics processor's load — iPad Air 13\" (M2), Ode to Joy",
+      "subtitle": "Share of the time it is busy, the app's commands and the system's together (Metal System Trace).",
+      "unit": "% of the time busy",
+      "series": [
+        "flutter",
+        "twin",
+        "nsh",
+        "gpu"
+      ],
+      "groups": [
+        {
+          "label": "Cascade",
+          "values": {
+            "flutter": 18.5,
+            "twin": 17.9,
+            "nsh": 4.5,
+            "gpu": 18.0
+          }
+        },
+        {
+          "label": "Staff",
+          "values": {
+            "flutter": 18.4,
+            "twin": 17.4,
+            "nsh": 6.4,
+            "gpu": null
+          }
+        },
+        {
+          "label": "Partition",
+          "values": {
+            "flutter": 19.2,
+            "twin": 17.5,
+            "nsh": 5.7,
+            "gpu": null
           }
         }
       ]
