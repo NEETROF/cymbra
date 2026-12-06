@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="760" height="300" fill="#ffffff"/>
+<text x="20" y="30" font-size="17" font-weight="600" fill="#1b2333">The cascade with its halos on a surface of its own — Galaxy A53 (120 Hz), Ode to Joy</text>
+<text x="20" y="50" font-size="12.5" fill="#5b6577">Processor time while playing, percent of a core. Under each: the pictures shown a second, of 120.</text>
+<rect x="20" y="64" width="11" height="11" rx="2" fill="#74a9f5"/>
+<text x="36" y="74" font-size="12" fill="#1b2333">Flutter twin (same scope)</text>
+<rect x="233" y="64" width="11" height="11" rx="2" fill="#e8833a"/>
+<text x="249" y="74" font-size="12" fill="#1b2333">nsh prototype</text>
+<rect x="362" y="64" width="11" height="11" rx="2" fill="#b9bec9"/>
+<text x="378" y="74" font-size="12" fill="#1b2333">nsh, no halo</text>
+<rect x="484" y="64" width="11" height="11" rx="2" fill="#d1495b"/>
+<text x="500" y="74" font-size="12" fill="#1b2333">nsh, own surface</text>
+<line x1="150.0" y1="90" x2="150.0" y2="260" stroke="#dfe3ea"/>
+<text x="150.0" y="276" font-size="11" fill="#5b6577" text-anchor="middle">0</text>
+<line x1="285.0" y1="90" x2="285.0" y2="260" stroke="#dfe3ea"/>
+<text x="285.0" y="276" font-size="11" fill="#5b6577" text-anchor="middle">50</text>
+<line x1="420.0" y1="90" x2="420.0" y2="260" stroke="#dfe3ea"/>
+<text x="420.0" y="276" font-size="11" fill="#5b6577" text-anchor="middle">100</text>
+<line x1="555.0" y1="90" x2="555.0" y2="260" stroke="#dfe3ea"/>
+<text x="555.0" y="276" font-size="11" fill="#5b6577" text-anchor="middle">150</text>
+<line x1="690.0" y1="90" x2="690.0" y2="260" stroke="#dfe3ea"/>
+<text x="690.0" y="276" font-size="11" fill="#5b6577" text-anchor="middle">200</text>
+<text x="420.0" y="292" font-size="11.5" fill="#5b6577" text-anchor="middle">percent of a core</text>
+<text x="138" y="103.5" font-size="12.5" fill="#1b2333" text-anchor="end">Flutter twin</text>
+<text x="138" y="118.5" font-size="12.5" fill="#1b2333" text-anchor="end">115–118 a second</text>
+<rect x="150" y="96" width="313.2" height="18" rx="2" fill="#74a9f5"/>
+<text x="469.2" y="109" font-size="11.5" fill="#1b2333">116</text>
+<text x="138" y="143.5" font-size="12.5" fill="#1b2333" text-anchor="end">nsh, canvas</text>
+<text x="138" y="158.5" font-size="12.5" fill="#1b2333" text-anchor="end">40–54 a second</text>
+<rect x="150" y="136" width="378.0" height="18" rx="2" fill="#e8833a"/>
+<text x="534.0" y="149" font-size="11.5" fill="#1b2333">140</text>
+<text x="138" y="183.5" font-size="12.5" fill="#1b2333" text-anchor="end">nsh, canvas, no halo</text>
+<text x="138" y="198.5" font-size="12.5" fill="#1b2333" text-anchor="end">97–104 a second</text>
+<rect x="150" y="176" width="226.8" height="18" rx="2" fill="#b9bec9"/>
+<text x="382.8" y="189" font-size="11.5" fill="#1b2333">84</text>
+<text x="138" y="223.5" font-size="12.5" fill="#1b2333" text-anchor="end">nsh, own surface</text>
+<text x="138" y="238.5" font-size="12.5" fill="#1b2333" text-anchor="end">118–119 a second</text>
+<rect x="150" y="216" width="178.2" height="18" rx="2" fill="#d1495b"/>
+<text x="334.2" y="229" font-size="11.5" fill="#1b2333">66</text>
+</svg>

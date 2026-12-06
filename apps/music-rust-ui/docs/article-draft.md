@@ -176,7 +176,8 @@ exactly one view on the iPad. On the Android tablet the falling notes are level
 at the screen's rate, and what still drops frames there is Flutter's: its staff
 on the dense piece (49 frames a second against 58) and its engraved page (23
 against 58). Only the 120 Hz Android phone still says no to the prototype: a
-frame in five is late where notes fall, blur or no blur.
+frame in five is late where notes fall, blur or no blur. I blamed the canvas
+for that one. I was wrong, and only saw it later (the missing frame, below).
 
 Two things I did not expect. Taking the glow out barely moves Flutter on Apple's
 systems (62 % to 56 % on the Mac, 34 % to 33 % on the iPad) — it was the GPU's
@@ -256,17 +257,26 @@ engraved page, the lightest view of all, giving 52 frames a second on this
 tablet — and 59 in a debuggable package, where Java runs slower.
 
 Marking that message asynchronous — one line, in a local copy of nsh — gives 60
-everywhere it was missing. That is for nsh to ship. What an app can ship is not
-to depend on it: my render thread now gets the game's state rather than a list
-of rectangles, and moves the notes on by itself at every refresh. **60 pictures
-a second, none late, on nsh as published, for about 85 % of a core — where
-Flutter takes 150 % for the same picture.** The game's logic still ticks 49
-times a second underneath; I could not see it.
+everywhere it was missing. And on the 120 Hz phone, the plain canvas I had
+written off at 97 to 104 frames a second shows 119 to 120. It never was too
+slow for 8.3 ms. It was waiting for a message.
+
+That line is for nsh to ship. What an app can ship is not to depend on it: my
+render thread now gets the game's state rather than a list of rectangles, and
+moves the notes on by itself at every refresh. **60 pictures a second, none
+late, on nsh as published, for about 85 % of a core — where Flutter takes 150 %
+for the same picture.** On the phone, 118 to 119 of 120 for about 65 % of a
+core, where Flutter's player takes 107 to 137 % and falls to 89–99 pictures on
+the dense piece. The game's logic still ticks 49 times a second underneath on
+the tablet; I could not see it.
 
 Owning the surface means owning its life, too. The first time I left the app
 and came back, the notes' half of the screen was black for good: Android had
 taken the surface away and made another, and my thread had died setting up the
-old one. Flutter has dealt with that for years so that I never had to know.
+old one. And on the home screen the prototype went on playing, for half a core:
+nsh's frames keep coming in the background, where Flutter's clock stops. A few
+lines each to fix. Flutter has dealt with both for years so that I never had to
+know.
 
 So the earlier sentence needs amending. On Android the Rust side can be the
 cheapest of the three *and* smooth today — if the app brings its own surface,
@@ -368,8 +378,7 @@ different ways on three systems, and as time busy, not work done. Nobody
 measured the energy. The key-to-sound delay was not measured. nsh is at 0.8; what I say about its internals comes from reading its
 source, not from a profiler. The GPU view was tried on the Mac and the iPad
 only, and its frames are counted where the render thread encodes them; the
-shader view and the app's own surface on the tablet only — the 120 Hz phone,
-where the canvas still drops a frame in five, was not at hand for that last
-trial.
+shader view on the tablet only. The app's own surface was never tried with the
+screen turned off, split, or on a second display.
 
 The scripts, the twin, the figures and the charts are in the repository.

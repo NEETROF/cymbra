@@ -52,7 +52,8 @@ With the halo taken out of both programs (the fair comparison, since the app
 can do without it), the canvas is level with Flutter or ahead on a Mac, an
 iPhone 15 Pro Max and the Android tablet, behind on the iPad in this one view
 (45 % of a core against 34 %), and on the 120 Hz Android phone it still shows
-97 to 99 frames a second where Flutter shows 115 to 120.
+97 to 99 frames a second where Flutter shows 115 to 120 — which is point 5,
+not the canvas.
 
 What I read, without profiling: on Apple's systems the canvas ops are replayed
 with Core Graphics (`nsh-platform-ios/src/canvas.rs`, the shadow state at
@@ -67,10 +68,6 @@ Questions:
 - Is there a cheaper way to ask for a blurred shape that I missed — a blur
   filter on a fill, a cached blurred shape that is only moved? Is the far
   offset above a bad idea on either backend?
-- On a 120 Hz Android phone, is there something a canvas of a hundred plain
-  shapes can do to fit in 8.3 ms — or is replaying the ops in `CanvasPainter.java`
-  the floor today? (Or is it point 5: I did not have the phone when I found
-  that one.)
 - On Android, would a `BlurMaskFilter` or a `RenderEffect` do better than
   `setShadowLayer` here? The memory figure (500 MB against 105 without shadows)
   suggests one layer per shadowed shape.
@@ -100,14 +97,21 @@ hand the surface's `ANativeWindow` to wgpu and draw from a thread of its own, th
 element being `native(name).prop("frame", …)` with a number that changes at every
 frame. The picture is right (Vulkan, on a Mali-G72): with the halos, 60 pictures a
 second on the tablet for about 85 % of a core and 130 MB, where the canvas
-gives 50 for 168 % and 551 MB, and Flutter 60 for about 150 %. Getting all 60
-took a detour, which is point 5.
+gives 50 for 168 % and 551 MB, and Flutter 60 for about 150 %; on the 120 Hz
+phone (Mali-G68) 118 to 119 for about 65 % of a core and 200 MB, where Flutter
+gives 115 to 118 for 107 to 124 %. Getting them all took a detour, which is
+point 5.
 
 One thing I had to poll for: Android destroys the view's surface when the app
 leaves the screen and makes another when it returns, and a `NativeComponent`
 written in Rust has no `SurfaceHolder.Callback` to hear of it (nor the
 activity's pause and resume). Is there a way for a component to be told, or to
 ship a small Java class with the app?
+
+And one I did not expect: with the activity stopped (the app on the home
+screen), my loop on `next_frame()` kept turning, and the game with it, for half
+a core. I now stop my own clock on `lifecycle() == Lifecycle::Background`. Is
+it intended that frames keep coming there?
 
 ## 4. A `shader` view on Android is slower than the canvas
 
@@ -178,6 +182,16 @@ tablet: the `SurfaceView` goes from 48.5–48.9 frames a second to 60.0–60.1, 
 engraved page from 49–53 to 60.1. The canvases that held 60 still do, and the
 one that is slow for its blur (point 1) stays at 50.
 
+On the 120 Hz phone, same afternoon, two runs each, frames a second of 120:
+
+| | nsh as published | with the change |
+|---|---|---|
+| Canvas of plain shapes (no shadow), simple piece | 97–104 | 119.4–119.7 |
+| … dense piece | 94–95 | 115–118 |
+| Scrolling staff (a canvas) | 87–97 | 118–119 |
+| Engraved page | 62–85 | 108–117 |
+| `SurfaceView` following `next_frame()` | 106–108 | 119.3–119.5 |
+
 What the prototype does meanwhile, on nsh as published: the render thread is
 handed the game's state rather than a list of marks, and moves the notes on by
 itself at every refresh. 60 pictures a second, while `next_frame()` still comes
@@ -193,6 +207,5 @@ The prototype, the scripts that drive and time the three programs, the raw
 figures and the charts. A reduced case for point 1 is a canvas of a hundred
 blurred rounded rectangles moved by one point per frame.
 
-What is not measured: energy, a high-end Android phone; point 5 and the
-`SurfaceView` on the tablet only. Frames are
-counted where each framework says they began, not where they reached the glass.
+What is not measured: energy, a high-end Android phone. Frames are counted
+where each framework says they began, not where they reached the glass.
