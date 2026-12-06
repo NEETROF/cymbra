@@ -8,10 +8,19 @@ tags: rust, flutter, performance, mobile
 <!--
 Draft for dev.to: this file pastes as it is (the block above is dev.to's front
 matter; `published: false` keeps it a draft there). Figures and method:
-../PERF.md. Each `[chart: name]` or `[charts: …]` line is a picture to upload in dev.to's
-editor, as a PNG made from docs/name.svg:
+../PERF.md.
 
-    for c in docs/perf-*.svg; do rsvg-convert -z 2 "$c" -o "/tmp/$(basename "${c%.svg}").png"; done
+The pictures are in docs/article/, linked by a relative path: GitHub shows
+them, dev.to will not. For dev.to, either upload each one in its editor and
+paste the address it gives, or point the links at the repository (the branch
+named must still exist when the article is read — `main` once this is merged):
+
+    sed 's#](article/#](https://raw.githubusercontent.com/NEETROF/cymbra/main/apps/music-rust-ui/docs/article/#' docs/article-draft.md
+
+- perf-*.png: the charts, from docs/perf-*.svg
+  (`rsvg-convert -z 2 -b white docs/NAME.svg -o docs/article/NAME.png`).
+- screens-*.png: both programs playing *Ode to Joy* on one iPad Air simulator,
+  Flutter's player on the left, the prototype on the right.
 
 dev.to takes tables, so any of PERF.md's can be pasted in beside a chart.
 -->
@@ -53,6 +62,16 @@ So I closed both holes.
 the gradients, the ring a judged key leaves behind, the score pill. Screenshot
 against screenshot, they now show the same thing.
 
+![The falling notes: Flutter on the left, the nsh prototype on the right](article/screens-cascade.png)
+*The falling notes (Cascade). Flutter on the left, the Rust prototype on the
+right, on the same iPad simulator.*
+
+![The scrolling staff: Flutter on the left, the nsh prototype on the right](article/screens-staff.png)
+*The scrolling staff.*
+
+![The engraved page: Flutter on the left, the nsh prototype on the right](article/screens-partition.png)
+*The engraved page (Partition).*
+
 **The same scope.** I cut the Flutter side down to exactly what the prototype
 does. Not a rewrite — the app's own player, state and painters, with everything
 out of scope (accounts, store, Firebase, analytics…) replaced by stand-ins that
@@ -68,7 +87,7 @@ first *Arabesque*).
 
 ## Finding 1: on the Mac, Rust still wins — by less
 
-*[chart: perf-cpu-mac]*
+![Processor time while playing, on the Mac](article/perf-cpu-mac.png)
 
 Drawing the same scene, the prototype's "half" became **about 70 %** of
 Flutter's processor time in the views that move all the time (44 % of a core
@@ -79,7 +98,7 @@ Had I stopped at the laptop, this would be an article about Rust being faster.
 
 ## Finding 2: on the iPad, it is the other way round — by a lot
 
-*[chart: perf-cpu-ipad]*
+![Processor time while playing, on the iPad](article/perf-cpu-ipad.png)
 
 Four times the pixels, and the falling-notes view goes to **162 % of a core for
 the prototype against 34 % for Flutter**. Both still deliver 60 frames a second,
@@ -90,7 +109,9 @@ follows the area of the glows, not the number of notes.
 
 ## Finding 3: on a mid-range Android tablet, each one drops frames somewhere
 
-*[charts: perf-cpu-android, perf-fps-android]*
+![Processor time while playing, on the Android tablet](article/perf-cpu-android.png)
+
+![Frames a second on the Android tablet](article/perf-fps-android.png)
 
 This is the device that matters, and the one laptops and M-series iPads hide.
 Both programs keep more than a core busy in every view. The prototype cannot
@@ -103,8 +124,11 @@ Flutter's page drops to **23**, because one rebuild now takes 31 ms. The prototy
 at 59.
 
 Then a newer phone, a 2022 Galaxy A53 with a 120 Hz screen, which asks for
-twice the frames. *[chart: perf-fps-phone]* Same story, one octave up: Flutter's
-falling notes hold 107 to 118 frames a second of 120, the prototype's **one in
+twice the frames.
+
+![Frames a second on the Android phone](article/perf-fps-phone.png)
+
+Same story, one octave up: Flutter's falling notes hold 107 to 118 frames a second of 120, the prototype's **one in
 two** (56), and with the glows drawn as outlines it is back at 106. On the staff
 the two are level on the simple piece and the prototype ahead on the dense one
 (79 against 58). And the phone warms up: after ten minutes the system holds it
@@ -116,7 +140,7 @@ way the device does not forgive.
 
 ## The glow
 
-*[chart: perf-halo]*
+![What the glow costs the prototype](article/perf-halo.png)
 
 I added a switch to draw no glow at all. On the iPad the prototype falls from
 162 % to 45 %. Three quarters of its cost was one visual effect.
@@ -142,7 +166,9 @@ about 115 % of a core instead of 175 %, and 105 MB instead of 500.
 
 ## Without the glow, on both sides
 
-*[charts: perf-nohalo-cascade-cpu, perf-nohalo-cascade-fps]*
+![Falling notes without the glow: processor time](article/perf-nohalo-cascade-cpu.png)
+
+![Falling notes without the glow: frames a second](article/perf-nohalo-cascade-fps.png)
 
 The glow is decoration. The app can live without it, so the honest next step
 was to take it out of *both* programs — a switch in the three Flutter painters
@@ -182,7 +208,7 @@ made of.
 
 ## Then I gave nsh the GPU too
 
-*[chart: perf-gpu]*
+![The falling notes drawn by the GPU](article/perf-gpu.png)
 
 nsh has a second kind of view: one the app draws itself with wgpu, on a render
 thread the framework runs. I rewrote the falling notes as one of those — every
@@ -207,10 +233,12 @@ draws the way Flutter does. It just cannot do it smoothly today.
 
 On Android I tried nsh's other door to the GPU, a *shader view*: one WGSL
 function run for every pixel, with the notes handed to it as a list of numbers.
-*[chart: perf-shader-android]* Same picture — at **20 frames a second where the
-plain canvas gave 50**. The reason is again in the source: on Android the frame
-is rendered off screen, read back into memory, copied into a bitmap and drawn
-like any picture. Shrink the view to a quarter of its pixels and it gives 36; to
+Same picture — at **20 frames a second where the plain canvas gave 50**.
+
+![The falling notes as a shader view, on the Android tablet](article/perf-shader-android.png)
+
+The reason is again in the source: on Android the frame is rendered off screen,
+read back into memory, copied into a bitmap and drawn like any picture. Shrink the view to a quarter of its pixels and it gives 36; to
 a sixteenth, 48. The GPU was idle two thirds of the time. The work was the trip
 back.
 
@@ -221,7 +249,9 @@ old each one is — not about Rust and Dart.
 
 ## On Android, I drew on my own surface — and found a missing frame
 
-*[charts: perf-surface-android, perf-surface-phone]*
+![The falling notes on a surface of the app's own, Android tablet](article/perf-surface-android.png)
+
+![The falling notes on a surface of the app's own, Android phone](article/perf-surface-phone.png)
 
 The question I should have asked on the first day: can't I just get a canvas
 and draw on it from Rust, like a texture in Flutter? On Android nsh does not
@@ -337,7 +367,7 @@ than a UI framework's.
 
 ## And what was the GPU doing all along?
 
-*[chart: perf-gpu-load]*
+![The GPU's load on the iPad](article/perf-gpu-load.png)
 
 A small CPU figure means little if the work moved next door, so I went back and
 read the GPU's load too — with whatever each system would tell me: the driver's
