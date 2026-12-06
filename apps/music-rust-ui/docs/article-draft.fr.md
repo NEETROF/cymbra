@@ -18,6 +18,8 @@ branche nommée doit encore exister quand l'article sera lu — `main` une fois
 ceci fusionné) :
 
     sed 's#](article/#](https://raw.githubusercontent.com/NEETROF/cymbra/main/apps/music-rust-ui/docs/article/#' docs/article-draft.fr.md
+
+Les deux liens vers le dépôt, à la fin, visent `main` eux aussi.
 -->
 
 Je développe une app d'apprentissage du piano en Flutter. Des notes tombent sur
@@ -495,5 +497,6 @@ images sont comptées là où le fil de rendu les encode ; la vue shader sur la
 tablette seulement. La surface propre à l'app n'a jamais été essayée écran
 éteint, en écran partagé ou sur un second écran.
 
-Les scripts, les deux programmes, les chiffres et les graphiques sont dans le
-dépôt.
+Les scripts, les deux programmes, les chiffres et les graphiques sont dans
+[le dépôt](https://github.com/NEETROF/cymbra/tree/main/apps/music-rust-ui) ; le compte rendu complet, avec tous les tableaux et la
+méthode, est dans [PERF.md](https://github.com/NEETROF/cymbra/blob/main/apps/music-rust-ui/PERF.md) (en anglais).

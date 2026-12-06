@@ -24,6 +24,8 @@ named must still exist when the article is read — `main` once this is merged):
 
 dev.to takes tables, so any of PERF.md's can be pasted in beside a chart.
 
+The two links to the repository at the end point at `main` as well.
+
 article-draft.fr.md is this text in French, sentence for sentence: a change to
 one is to be carried into the other.
 -->
@@ -465,4 +467,6 @@ only, and its frames are counted where the render thread encodes them; the
 shader view on the tablet only. The app's own surface was never tried with the
 screen turned off, split, or on a second display.
 
-The scripts, both programs, the figures and the charts are in the repository.
+The scripts, both programs, the figures and the charts are in
+[the repository](https://github.com/NEETROF/cymbra/tree/main/apps/music-rust-ui); the full write-up, with every table and the
+method, is [PERF.md](https://github.com/NEETROF/cymbra/blob/main/apps/music-rust-ui/PERF.md).
