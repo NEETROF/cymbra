@@ -50,7 +50,12 @@ both sides, and a Flutter program of the same scope.**
    (Partition) costs 9 to 14 % of a core where Flutter's costs 34 to 54 % — and
    on the Android tablet it is Flutter that drops frames there (43 to 53 a
    second on the simple piece, 23 on the dense one).
-7. **Lighter and quicker on Apple's systems, not on Android.** A third to a half
+7. **On a 2022 Android phone with a 120 Hz screen, the same as on the tablet,
+   at twice the frames.** Flutter's Cascade holds 109 to 118 frames a second
+   of 120, the prototype's half of that; in the Staff view the two are level,
+   and the prototype ahead on the dense piece. See
+   [below](#on-an-android-phone).
+8. **Lighter and quicker on Apple's systems, not on Android.** A third to a half
    of the memory and a start-up 60 to 165 ms shorter on the Mac and the iPad;
    on the tablet the two start alike and the prototype's Cascade holds three
    times the twin's memory.
@@ -190,6 +195,51 @@ views it cannot hold**:
   there is — and **31 ms at the median on the dense one, which leaves 23 frames
   a second**. Its Staff view drops to 48–50 on the dense piece for the same
   reason (13 ms a build). The prototype's page and staff hold 57 to 59.
+
+## On an Android phone
+
+Samsung Galaxy A53 5G (2022: Exynos 1280, eight cores of which two are fast,
+6 GB), Android 16, **120 Hz**, 2400 × 1080 pixels, held in landscape as the app
+asks. Two years younger than the tablet, with a screen that asks for twice the
+frames. On a phone the Flutter app shows its toolbar in a compact form and
+**does not offer the Partition view**; the prototype has one layout and shows
+the same on every device.
+
+![Frames a second on the Android phone](docs/perf-fps-phone.svg)
+
+| | Flutter app (whole) | Flutter twin | nsh prototype |
+|---|---|---|---|
+| **Cascade**, *Ode to Joy* — frames, of 120 | 109–118 a second | 107–118 | **56–57, and 36 once warm** |
+| … processor | 117–133 % of a core | 114–130 % | 134–149 % |
+| … memory | 243–260 MB | 211–224 MB | 471–499 MB |
+| **Staff**, *Ode to Joy* — frames | 88–104 | 92–104 | 84–105 |
+| … processor | 120–152 % | 122–152 % | 122–130 % |
+| **Cascade**, *Arabesque* — frames | 74 | 74 | **35–59** |
+| … processor | 117 % | 117 % | 127–149 % |
+| **Staff**, *Arabesque* — frames | **57** | **58** | 79–107 |
+| … processor | 114 % | 114 % | 126–150 % |
+| **Partition** — frames | not offered | not offered | 85–90 (*Ode to Joy*), 76–107 (*Arabesque*) |
+| **Cascade**, halos as outlines / none — frames | | | 76–106 / 93–107 |
+| **Graphics processor busy**, Cascade | 39–42 % at 250–270 MHz | 40–50 % at 270–310 MHz | 32–67 % at 250–390 MHz |
+
+Runs of 15 seconds; one to five a cell for the prototype, one or two for the
+Flutter builds, all with sound on the Flutter side.
+
+- **Neither holds 120 everywhere.** Flutter does in the Cascade on the simple
+  piece and falls to 74 on the dense one; its Staff view gives 90 to 104, and
+  57 on the dense piece (a build takes 12 ms there, where 8.3 ms is a frame).
+- **The prototype's Cascade shows one frame in two** — 56 of 120 — and fewer
+  when the phone is warm or the piece dense. It is the halos again: as outlines
+  it shows 106.
+- **In the Staff view the two are level on the simple piece, and the prototype
+  ahead on the dense one**, as on the tablet.
+- **The whole app is its twin**, once more.
+- **The phone warms up, and slows down.** Its battery went from 28 °C to 33 °C
+  over the runs, the system began to hold it back ("light" throttling, by its
+  own account), and the same run then gave less: the prototype's Staff 105
+  frames a second cold, 84 warm; its Cascade 57, then 36 to 44; the twin's
+  Cascade 118, then 107. The ranges above are that, not noise — and the three
+  programs were run turn about so that each met the same heat.
 
 ## What the halos cost
 
@@ -445,10 +495,11 @@ became five times as much.
    tail for a tied note; its pill shows the share of right keys where the app's
    blends timing in; it has no shake and no firework. The lit keys are the next
    notes' on both sides.
-5. **One Android device.** The tablet is five years old and mid-range; a
-   current phone would say something else again. Nothing was measured on a
-   phone. The prototype has no sound there; the whole app was run with its
-   sound on, the twin both ways.
+5. **Two Android devices, both Samsung, both mid-range.** A tablet of 2020 and
+   a phone of 2022; a current high-end phone would say something else again,
+   and so might another maker's. The prototype has no sound on Android; the
+   whole app was run with its sound on, the twin both ways. The phone's
+   figures move with its temperature.
 6. **Frames are counted where each framework says they began**, not where they
    reached the glass: Flutter's own frame timings on one side, the instants nsh
    hands the app's animation loop on the other. The graphics processor's load
@@ -506,6 +557,19 @@ What was found on the way:
   launched, plays and reports — a third of the processor time, every frame "on
   time". The runs made after the tablet locked were recognised by the system
   refusing to time their first window, and discarded.
+- **The prototype's Android package was marked debuggable** until the phone
+  series (a leftover of bringing it up). Android then runs an app's Java side
+  unoptimised and checks every call into its library, and the prototype's
+  canvas is replayed by Java. Run for run against the same package without the
+  mark, on the phone: the same frames, about 5 % less processor time, and a
+  first window in 300 ms instead of 600. The tablet's figures were taken with
+  the mark and stand, to that 5 %. The package is no longer marked
+  (`ANDROID_DEBUGGABLE` puts it back).
+- **A phone is not laid out like a tablet.** The Flutter app's view toggle
+  shows icons instead of names there, and no Partition; the script looks for
+  either.
+- **A phone that warms up slows down.** See [above](#on-an-android-phone): the
+  programs are run turn about, and the temperature noted with each run.
 - **A tablet kept awake has to be touched.** The second series sends a tap to
   an empty corner before each run; a wake-up key alone had not kept the first
   one from locking.
@@ -619,7 +683,7 @@ are over.
 
 ## What was left out
 
-- A phone.
+- An iPhone, a high-end Android phone, another maker's.
 - The falling notes drawn once and moved, in the prototype — the other remedy
   the halos point at.
 - The Staff view and the keyboard drawn by the graphics processor, and any GPU

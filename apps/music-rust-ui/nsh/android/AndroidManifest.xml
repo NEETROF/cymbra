@@ -14,7 +14,7 @@
       <data android:scheme="https" />
     </intent>
   </queries>
-  <application android:label="Score Spike" android:debuggable="true"
+  <application android:label="Score Spike" android:debuggable="__DEBUGGABLE__"
       android:extractNativeLibs="true" android:hasCode="true"
       android:theme="@android:style/Theme.Material.Light.NoActionBar">
     <!-- A Rust app: the activity runs the library's own root, not a script bundle. -->

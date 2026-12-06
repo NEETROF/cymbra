@@ -282,9 +282,17 @@ Future<void> _play(String view) async {
   // The app waits for each note by default; nobody is playing here.
   final waiting = _icon(Icons.hourglass_top);
   if (waiting != null) await _tap(waiting);
-  // Asked for by name every time: the app remembers the last view used.
+  // Asked for by name every time: the app remembers the last view used. On a
+  // phone the toggle shows icons, no names — and no Partition, which the app
+  // does not offer there.
   final label = '${view[0].toUpperCase()}${view.substring(1)}';
-  await _tap(await _until(() => _text(label), 'the $label view'));
+  final icon = _viewIcons[view];
+  await _tap(
+    await _until(
+      () => _text(label) ?? (icon == null ? null : _segment(icon)),
+      'the $label view',
+    ),
+  );
   await _pause(300);
   await _tap(await _until(() => _icon(Icons.play_arrow), 'the transport'));
   await _until(() => _icon(Icons.pause), 'a running piece');
@@ -376,6 +384,26 @@ Element? _button(String label) => _find((widget) => false, where: (element) {
         return !filled;
       });
       return filled;
+    });
+
+/// The icons the player's view toggle shows instead of names on a phone.
+const _viewIcons = {
+  'cascade': Icons.waterfall_chart,
+  'staff': Icons.music_note,
+  'partition': Icons.article,
+};
+
+/// An icon inside a segmented button — the view toggle's, not the same icon
+/// somewhere else on the page.
+Element? _segment(IconData icon) => _find((widget) => false, where: (element) {
+      final widget = element.widget;
+      if (widget is! Icon || widget.icon != icon) return false;
+      var segmented = false;
+      element.visitAncestorElements((ancestor) {
+        segmented = ancestor.widget is SegmentedButton;
+        return !segmented;
+      });
+      return segmented;
     });
 
 Element? _key(String key) => _find((widget) => widget.key == ValueKey(key));

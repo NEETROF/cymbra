@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the nsh shell for Android and wrap it in a debug .apk.
+# Build the nsh shell for Android and wrap it in an .apk signed with a debug key.
 #
 #   android/bundle.sh            → target/android/ScoreSpike.apk (arm64, debug-signed)
 #
@@ -13,6 +13,10 @@
 #   ANDROID_APP_ID      the application id (default: com.example.cymbrascorespike)
 #   ANDROID_ORIENTATION how the screen is held (default: unspecified, the device's
 #                       own; a measurement on a tablet asks for landscape)
+#   ANDROID_DEBUGGABLE  set, the package is marked debuggable (a debugger may
+#                       attach, `run-as` works) — and Android then runs its
+#                       Java side unoptimised and checks every call into the
+#                       library, so never for a measurement
 #   ANDROID_KEYSTORE    the keystore to sign with (default: ~/.android/debug.keystore,
 #                       the SDK's own debug key, password "android")
 #
@@ -24,6 +28,7 @@ set -euo pipefail
 
 app_id="${ANDROID_APP_ID:-com.example.cymbrascorespike}"
 orientation="${ANDROID_ORIENTATION:-unspecified}"
+debuggable=false; [[ -n "${ANDROID_DEBUGGABLE:-}" ]] && debuggable=true
 sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 keystore="${ANDROID_KEYSTORE:-$HOME/.android/debug.keystore}"
 min_sdk=26
@@ -79,6 +84,7 @@ find "$stage/classes" -name '*.class' > "$stage/classes.txt"
 # 3. The package: manifest, code, library; aligned, then signed.
 sed -e "s/__APP_ID__/$app_id/g" -e "s/__MIN_SDK__/$min_sdk/" -e "s/__TARGET_SDK__/$target_sdk/" \
   -e "s/__ORIENTATION__/$orientation/" \
+  -e "s/__DEBUGGABLE__/$debuggable/" \
   android/AndroidManifest.xml > "$stage/AndroidManifest.xml"
 "$tools/aapt2" link -o "$stage/unaligned.apk" -I "$platform/android.jar" \
   --manifest "$stage/AndroidManifest.xml"

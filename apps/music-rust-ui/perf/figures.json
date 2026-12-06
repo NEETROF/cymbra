@@ -468,6 +468,51 @@
           }
         }
       ]
+    },
+    {
+      "file": "perf-fps-phone",
+      "title": "Frames a second — Galaxy A53 5G (2022), 120 Hz",
+      "subtitle": "120 is every frame on time. One round, the three run turn about; the phone slows down as it warms.",
+      "unit": "frames a second",
+      "series": [
+        "flutter",
+        "twin",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Cascade\nOde to Joy",
+          "values": {
+            "flutter": 114.4,
+            "twin": 117.9,
+            "nsh": 56.3
+          }
+        },
+        {
+          "label": "Staff\nOde to Joy",
+          "values": {
+            "flutter": 88.1,
+            "twin": 91.7,
+            "nsh": 96.4
+          }
+        },
+        {
+          "label": "Cascade\nArabesque",
+          "values": {
+            "flutter": 73.5,
+            "twin": 74.1,
+            "nsh": 35.1
+          }
+        },
+        {
+          "label": "Staff\nArabesque",
+          "values": {
+            "flutter": 56.9,
+            "twin": 57.7,
+            "nsh": 79.0
+          }
+        }
+      ]
     }
   ]
 }
