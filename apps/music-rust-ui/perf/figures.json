@@ -557,6 +557,86 @@
           }
         }
       ]
+    },
+    {
+      "file": "perf-flat-cpu",
+      "title": "Flutter app against the prototype without halos — Cascade, Ode to Joy",
+      "subtitle": "Percent of one core. Not the same picture: Flutter draws its halos, the prototype here draws none.",
+      "unit": "% of one core",
+      "series": [
+        "flutter",
+        "flat"
+      ],
+      "groups": [
+        {
+          "label": "Mac\n120 Hz",
+          "values": {
+            "flutter": 62,
+            "flat": 28
+          }
+        },
+        {
+          "label": "iPad\n60 Hz",
+          "values": {
+            "flutter": 34,
+            "flat": 45
+          }
+        },
+        {
+          "label": "Android tablet\n60 Hz",
+          "values": {
+            "flutter": 150,
+            "flat": 123
+          }
+        },
+        {
+          "label": "Android phone\n120 Hz",
+          "values": {
+            "flutter": 124,
+            "flat": 90
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-flat-fps",
+      "title": "Frames a second — Flutter app against the prototype without halos",
+      "subtitle": "Cascade, Ode to Joy. The screen's rate is every frame on time; the phone's figures move with its temperature.",
+      "unit": "frames a second",
+      "series": [
+        "flutter",
+        "flat"
+      ],
+      "groups": [
+        {
+          "label": "Mac\n120 Hz",
+          "values": {
+            "flutter": 120,
+            "flat": 120
+          }
+        },
+        {
+          "label": "iPad\n60 Hz",
+          "values": {
+            "flutter": 60,
+            "flat": 60
+          }
+        },
+        {
+          "label": "Android tablet\n60 Hz",
+          "values": {
+            "flutter": 60.1,
+            "flat": 60.0
+          }
+        },
+        {
+          "label": "Android phone\n120 Hz",
+          "values": {
+            "flutter": 114,
+            "flat": 100
+          }
+        }
+      ]
     }
   ]
 }

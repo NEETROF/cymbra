@@ -267,6 +267,19 @@ strokes, no filter.
 | Android tablet, *Arabesque* | 165–168 | 182–184 | 176 | 159 |
 | — frames a second | 59 | **39–43** | 58 | 58.5 |
 
+Against the whole Flutter app, which keeps its halos, the prototype without any:
+
+![Processor time, Flutter app against the prototype without halos](docs/perf-flat-cpu.svg)
+
+![Frames a second, Flutter app against the prototype without halos](docs/perf-flat-fps.svg)
+
+Lighter than Flutter on the Mac and on both Android devices, still heavier on
+the iPad (45 % against 34 %), and every frame on time everywhere but on the
+phone, where it gives 93 to 107 frames a second of 120 against Flutter's 109 to
+118. It is not a fair match — one of the two draws less — but it says what the
+halos hide: with them gone, the prototype's canvas is no longer the one that
+drops frames on the tablet.
+
 In the Staff view the outlines bring the prototype level with Flutter on the
 iPad (35 % against 37 % for the simple piece, 40 % against 38 % for the dense
 one).
