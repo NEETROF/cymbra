@@ -65,6 +65,18 @@ pub const COUNTDOWN_MS: f64 = 3700.0;
 pub const EARLY_MS: f64 = 250.0;
 /// Free run: how far from its note a key may be struck.
 pub const LATE_MS: f64 = 160.0;
+/// Free run: a key within this of its note is perfectly timed.
+pub const PERFECT_MS: f64 = 40.0;
+/// Free run: within this, well timed; further, early or late.
+pub const GOOD_MS: f64 = 90.0;
+/// Wait mode: a key struck within this of the score stopping is perfectly timed.
+pub const WAIT_PERFECT_MS: f64 = 120.0;
+/// Wait mode: within this, well timed; later, late.
+pub const WAIT_GOOD_MS: f64 = 300.0;
+/// How long a spark lasts.
+pub const SPARK_MS: f64 = 600.0;
+/// One breath of the keys the score waits for.
+pub const PULSE_MS: f64 = 1100.0;
 /// Rewind goes to the previous bar when the playhead is this close to its own.
 const SAME_BAR_MS: f64 = 300.0;
 
@@ -82,6 +94,58 @@ pub enum Struck {
     /// Nothing to judge it against: paused, counting down, finished, or simply
     /// early.
     Unjudged,
+}
+
+/// How a judged key was timed, for the spark at the foot of its column.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    Perfect,
+    Good,
+    Early,
+    Late,
+    /// Free run went past a key nobody struck.
+    Missed,
+    /// A key the score did not ask for.
+    Wrong,
+}
+
+impl Verdict {
+    /// Free run: by how far from its note a key was struck, early being negative.
+    fn of_offset(ms: f64) -> Self {
+        match ms {
+            ms if ms.abs() <= PERFECT_MS => Verdict::Perfect,
+            ms if ms.abs() <= GOOD_MS => Verdict::Good,
+            ms if ms < 0.0 => Verdict::Early,
+            _ => Verdict::Late,
+        }
+    }
+
+    /// Wait mode: by how long the score had been waiting.
+    fn of_reaction(ms: f64) -> Self {
+        match ms {
+            ms if ms <= WAIT_PERFECT_MS => Verdict::Perfect,
+            ms if ms <= WAIT_GOOD_MS => Verdict::Good,
+            _ => Verdict::Late,
+        }
+    }
+}
+
+/// A key that was just judged: the ring that opens and fades at the foot of its
+/// column.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Spark {
+    pub pitch: u8,
+    pub verdict: Verdict,
+    /// How far through its fade it is, from 0 to 1.
+    pub age: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Judged {
+    pitch: u8,
+    verdict: Verdict,
+    /// On the session's own clock.
+    at_ms: f64,
 }
 
 /// What was played so far.
@@ -145,6 +209,13 @@ pub struct Session {
     held: Vec<u8>,
     fresh: Vec<u8>,
     tally: Tally,
+    /// Real time spent playing, whatever the speed: what sparks fade by.
+    clock_ms: f64,
+    /// How long the score has been waiting at the onset it is blocked at.
+    waited_ms: f64,
+    judged: Vec<Judged>,
+    /// Right keys in a row.
+    streak: u32,
 }
 
 /// What the playhead went over between two moments: see [`Session::passed`].
@@ -217,6 +288,10 @@ impl Session {
             held: Vec::new(),
             fresh: Vec::new(),
             tally: Tally::default(),
+            clock_ms: 0.0,
+            waited_ms: 0.0,
+            judged: Vec::new(),
+            streak: 0,
         }
     }
 
@@ -293,6 +368,46 @@ impl Session {
 
     pub fn tally(&self) -> Tally {
         self.tally
+    }
+
+    /// The keys judged a moment ago, oldest first.
+    pub fn sparks(&self) -> impl Iterator<Item = Spark> + '_ {
+        self.judged.iter().filter_map(|judged| {
+            let age = (self.clock_ms - judged.at_ms) / SPARK_MS;
+            (age < 1.0).then_some(Spark {
+                pitch: judged.pitch,
+                verdict: judged.verdict,
+                age: age.max(0.0),
+            })
+        })
+    }
+
+    /// The breath of the keys the score waits for: 0 to 1 and back while it is
+    /// stopped at an onset, 0 otherwise.
+    pub fn pulse(&self) -> f64 {
+        if !self.blocked {
+            return 0.0;
+        }
+        0.5 - 0.5 * (std::f64::consts::TAU * self.waited_ms / PULSE_MS).cos()
+    }
+
+    /// How many right keys in a row, up to now.
+    pub fn streak(&self) -> u32 {
+        self.streak
+    }
+
+    fn judge(&mut self, pitch: u8, verdict: Verdict) {
+        self.streak = match verdict {
+            Verdict::Missed | Verdict::Wrong => 0,
+            _ => self.streak + 1,
+        };
+        let now = self.clock_ms;
+        self.judged.retain(|judged| now - judged.at_ms < SPARK_MS);
+        self.judged.push(Judged {
+            pitch,
+            verdict,
+            at_ms: now,
+        });
     }
 
     /// The keys held down now.
@@ -421,6 +536,8 @@ impl Session {
     fn rewind_to_start(&mut self) {
         self.seek(self.start_ms);
         self.tally = Tally::default();
+        self.judged.clear();
+        self.streak = 0;
     }
 
     fn seek(&mut self, ms: f64) {
@@ -444,6 +561,8 @@ impl Session {
         if !self.playing || real_ms <= 0.0 {
             return;
         }
+        self.clock_ms += real_ms;
+        let (passed_ms, was_blocked) = (real_ms, self.blocked);
         let mut real_ms = real_ms;
         if self.countdown_ms > 0.0 {
             // The countdown is in real time, whatever the speed.
@@ -462,28 +581,39 @@ impl Session {
                     break;
                 }
                 // Arriving: a key struck early and still down counts.
+                let mut arrived = Vec::new();
                 for key in onset.keys.iter_mut().filter(|key| !key.done) {
                     if let Some(at) = self.fresh.iter().position(|&pitch| pitch == key.pitch) {
                         self.fresh.swap_remove(at);
                         key.done = true;
                         self.tally.hit += 1;
+                        arrived.push(key.pitch);
                     }
                 }
-                if onset.all_done() {
+                let (all_done, at) = (onset.all_done(), onset.ms);
+                for pitch in arrived {
+                    self.judge(pitch, Verdict::Perfect);
+                }
+                if all_done {
                     self.next += 1;
                     self.fresh.clear();
                 } else {
-                    target = onset.ms;
+                    target = at;
                     self.blocked = true;
                     break;
                 }
             }
+            self.waited_ms = if self.blocked && was_blocked {
+                self.waited_ms + passed_ms
+            } else {
+                0.0
+            };
         } else {
             while let Some(onset) = self.onsets.get(self.next) {
                 if onset.ms + LATE_MS >= target {
                     break;
                 }
-                self.tally.missed += onset.keys.iter().filter(|key| !key.done).count() as u32;
+                self.miss(self.next);
                 self.pass();
             }
         }
@@ -491,12 +621,26 @@ impl Session {
         if self.elapsed_ms >= self.end_ms && !self.blocked {
             self.elapsed_ms = self.end_ms;
             // Whatever free run left unplayed at the very end.
-            for onset in &self.onsets[self.next..] {
-                self.tally.missed += onset.keys.iter().filter(|key| !key.done).count() as u32;
+            for onset in self.next..self.onsets.len() {
+                self.miss(onset);
             }
             self.next = self.onsets.len();
             self.playing = false;
             self.finished = true;
+        }
+    }
+
+    /// Nobody struck what is left of `onset`.
+    fn miss(&mut self, onset: usize) {
+        let left: Vec<u8> = self.onsets[onset]
+            .keys
+            .iter()
+            .filter(|key| !key.done)
+            .map(|key| key.pitch)
+            .collect();
+        self.tally.missed += left.len() as u32;
+        for pitch in left {
+            self.judge(pitch, Verdict::Missed);
         }
     }
 
@@ -535,7 +679,14 @@ impl Session {
             Some(key) if near => {
                 key.done = true;
                 self.tally.hit += 1;
-                if blocked && onset.all_done() {
+                let all_done = onset.all_done();
+                let verdict = if blocked {
+                    Verdict::of_reaction(self.waited_ms)
+                } else {
+                    Verdict::Perfect
+                };
+                self.judge(pitch, verdict);
+                if blocked && all_done {
                     self.blocked = false;
                     self.pass();
                 }
@@ -543,6 +694,7 @@ impl Session {
             }
             _ if blocked => {
                 self.tally.wrong += 1;
+                self.judge(pitch, Verdict::Wrong);
                 Struck::Wrong
             }
             _ => {
@@ -558,16 +710,24 @@ impl Session {
         let asked = self.onsets[self.next..]
             .iter_mut()
             .take_while(|onset| onset.ms - elapsed <= LATE_MS)
-            .flat_map(|onset| onset.keys.iter_mut())
-            .find(|key| key.pitch == pitch && !key.done);
+            .find_map(|onset| {
+                let ms = onset.ms;
+                onset
+                    .keys
+                    .iter_mut()
+                    .find(|key| key.pitch == pitch && !key.done)
+                    .map(|key| (key, ms))
+            });
         match asked {
-            Some(key) => {
+            Some((key, ms)) => {
                 key.done = true;
                 self.tally.hit += 1;
+                self.judge(pitch, Verdict::of_offset(elapsed - ms));
                 Struck::Hit
             }
             None => {
                 self.tally.wrong += 1;
+                self.judge(pitch, Verdict::Wrong);
                 Struck::Wrong
             }
         }
@@ -796,6 +956,79 @@ mod tests {
         assert_eq!(
             both.notes().len(),
             left.notes().len() + ode(Hands::Right).notes().len()
+        );
+    }
+
+    #[test]
+    fn free_run_judges_each_key_by_how_far_from_its_note_it_was_struck() {
+        let verdict_at = |offset: f64| {
+            let mut session = ode(Hands::Right);
+            session.set_wait(false);
+            session.play();
+            // Through the countdown and the lead-in, to `offset` of the first note.
+            session.tick(COUNTDOWN_MS + LEAD_IN_MS + offset);
+            assert_eq!(session.note_on(64), Struck::Hit);
+            let spark = session.sparks().next().expect("a spark");
+            assert_eq!((spark.pitch, spark.age), (64, 0.0));
+            spark.verdict
+        };
+        assert_eq!(verdict_at(0.0), Verdict::Perfect);
+        assert_eq!(verdict_at(-30.0), Verdict::Perfect);
+        assert_eq!(verdict_at(60.0), Verdict::Good);
+        assert_eq!(verdict_at(-120.0), Verdict::Early);
+        assert_eq!(verdict_at(120.0), Verdict::Late);
+    }
+
+    #[test]
+    fn a_spark_fades_with_real_time_and_a_miss_ends_the_streak() {
+        let mut session = ode(Hands::Right);
+        session.set_wait(false);
+        session.play();
+        session.tick(COUNTDOWN_MS + LEAD_IN_MS);
+        session.note_on(64);
+        assert_eq!(session.streak(), 1);
+        session.tick(SPARK_MS / 2.0);
+        let spark = session.sparks().next().expect("still there");
+        assert!((spark.age - 0.5).abs() < 1e-9);
+        // The next E goes by unplayed.
+        run(&mut session, |session| session.tally().missed == 1);
+        assert_eq!(session.streak(), 0);
+        let verdicts: Vec<Verdict> = session.sparks().map(|spark| spark.verdict).collect();
+        assert_eq!(verdicts, [Verdict::Missed]);
+        // A wrong key is judged too; and nothing outlives its fade.
+        assert_eq!(session.note_on(30), Struck::Wrong);
+        assert_eq!(
+            session.sparks().last().map(|spark| spark.verdict),
+            Some(Verdict::Wrong)
+        );
+        session.pause();
+        session.play();
+        session.restart();
+        assert_eq!(session.sparks().count(), 0);
+    }
+
+    #[test]
+    fn the_keys_the_score_waits_for_breathe_and_a_slow_answer_is_late() {
+        let mut session = ode(Hands::Right);
+        session.play();
+        run(&mut session, Session::is_blocked);
+        assert_eq!(session.pulse(), 0.0);
+        // Half a breath later they are at their brightest.
+        session.tick(PULSE_MS / 2.0);
+        assert!((session.pulse() - 1.0).abs() < 1e-9);
+        assert_eq!(session.note_on(64), Struck::Hit);
+        assert_eq!(
+            session.sparks().next().map(|spark| spark.verdict),
+            Some(Verdict::Late)
+        );
+        assert_eq!(session.pulse(), 0.0);
+        // Answered at once, the next one is perfectly timed.
+        session.note_off(64);
+        run(&mut session, Session::is_blocked);
+        session.note_on(64);
+        assert_eq!(
+            session.sparks().last().map(|spark| spark.verdict),
+            Some(Verdict::Perfect)
         );
     }
 

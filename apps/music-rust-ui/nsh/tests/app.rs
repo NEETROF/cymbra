@@ -31,8 +31,9 @@ use music_ui_nsh::play::Keys;
 use music_ui_nsh::player::{
     BACK_TEST_ID, CASCADE_TEST_ID, CURSOR_TEST_ID, FASTER_TEST_ID, HELP_CLOSE_TEST_ID,
     HELP_TEST_ID, KEYBOARD_TEST_ID, MUTE_TEST_ID, PAGE_TEST_ID, PLAY_TEST_ID, PLAYER_TEST_ID,
-    PROGRESS_TEST_ID, RETRY_TEST_ID, RHYTHM_TEST_ID, SETTINGS_TEST_ID, SHEET_TEST_ID,
-    STAFF_TEST_ID, SUMMARY_TEST_ID, TIP_TEST_ID, WAIT_TEST_ID, mode_test_id,
+    PLAYHEAD_TEST_ID, PROGRESS_TEST_ID, RETRY_TEST_ID, RHYTHM_TEST_ID, SCORE_TEST_ID,
+    SETTINGS_TEST_ID, SHEET_TEST_ID, STAFF_TEST_ID, SUMMARY_TEST_ID, TIP_TEST_ID, WAIT_TEST_ID,
+    mode_test_id,
 };
 use music_ui_nsh::settings::{Mode, NotationTheme, ScoreSize};
 use music_ui_nsh::setup::{
@@ -252,6 +253,14 @@ fn the_settings_change_the_hands_the_tempo_and_the_page() {
     assert_eq!(app.screen().count(&id(KEYBOARD_TEST_ID)), Ok(0));
     assert_eq!(app.screen().count(&id(CASCADE_TEST_ID)), Ok(0));
     assert_eq!(bounds(&app, PAGE_TEST_ID), bounds(&app, CURSOR_TEST_ID));
+    // The piece is under way: the line is on the page, as tall as its staves.
+    app.wait_for(&id(PLAYHEAD_TEST_ID))
+        .expect("the line is on the page");
+    let line = bounds(&app, PLAYHEAD_TEST_ID);
+    assert!(
+        line.size.height.0 > 40.0 && line.size.width.0 < 5.0,
+        "{line:?}"
+    );
 
     app.press(&id(mode_test_id(Mode::Cascade)))
         .expect("the cascade");
@@ -267,7 +276,12 @@ fn without_wait_mode_the_piece_counts_in_and_runs_on_its_own() {
     app.wait_for_gone(&id(SETUP_TEST_ID), GONE)
         .expect("the dialog closes");
     app.press(&id(WAIT_TEST_ID)).expect("wait mode off");
+    // No run, no pill; and nothing is held against the player before the
+    // first key.
+    assert_eq!(app.screen().count(&id(SCORE_TEST_ID)), Ok(0));
     app.press(&id(PLAY_TEST_ID)).expect("play is pressed");
+    app.wait_for(&id(SCORE_TEST_ID)).expect("the run's pill");
+    app.wait_for("text:100%").expect("a clean sheet");
 
     send(&FREE_RUN, [Message::Tick(100)]);
     app.wait_for("text:3").expect("the count-in starts on 3");

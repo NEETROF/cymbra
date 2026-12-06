@@ -46,7 +46,8 @@ use cymbra_musicxml_core::{
     ClefSign, Pitch, ScoreDocument, decode_and_parse, layout_systems, schedule,
 };
 use music_ui_paint::{
-    GlyphRole, PaintError, PaintOp, Painted, STAFF_SPACE, Stroke, build, font::Metrics, smufl,
+    GlyphRole, MeasureRect, PaintError, PaintOp, Painted, STAFF_SPACE, Stroke, build,
+    font::Metrics, smufl,
 };
 
 pub use aid::{Aid, Figure, Hint, Rhythm};
@@ -54,7 +55,7 @@ pub use help::{Area, Help, Spots, Symbol, explain};
 pub use keys::{KeySpan, KeyboardSize, Piano, is_black};
 pub use midi::{KeyEvent, note_name};
 pub use roll::Roll;
-pub use session::{Hand, Passed, Session, Struck, Tally, TimedKey, Timeline};
+pub use session::{Hand, Passed, Session, Spark, Struck, Tally, TimedKey, Timeline, Verdict};
 pub use wait::{Outcome, WaitMode};
 
 /// One thing to play: every note that starts at the same instant.
@@ -286,13 +287,26 @@ impl Score {
         let marks = self
             .steps
             .iter()
-            .map(|step| StepMark::locate(step, &painted))
+            .map(|step| {
+                let hand_of = |pitch: u8| {
+                    let ms = f64::from(step.onset_ms);
+                    self.timeline
+                        .notes
+                        .iter()
+                        .find(|note| note.pitch == pitch && (note.onset_ms - ms).abs() < 1.5)
+                        .map_or(Hand::Right, |note| note.hand)
+                };
+                StepMark::locate(step, &painted, hand_of)
+            })
             .collect();
+        let onsets = self.steps.iter().map(|step| step.onset_ms).collect();
         let spots = page_spots(&self.document, &painted);
         Ok(Engraving {
             painted,
             marks,
             spots,
+            onsets,
+            end_ms: self.timeline.end_ms,
         })
     }
 
@@ -514,6 +528,8 @@ pub struct StepMark {
     pub bottom: f64,
     /// Its note heads.
     pub heads: Vec<StepHead>,
+    /// The measure it is written in.
+    pub measure: Option<MeasureRect>,
 }
 
 /// A note head of a step.
@@ -523,10 +539,12 @@ pub struct StepHead {
     pub op: usize,
     /// The key it asks for.
     pub pitch: u8,
+    /// The hand it is written for.
+    pub hand: Hand,
 }
 
 impl StepMark {
-    fn locate(step: &Step, painted: &Painted) -> Self {
+    fn locate(step: &Step, painted: &Painted, hand_of: impl Fn(u8) -> Hand) -> Self {
         let heads: Vec<_> = painted
             .heads
             .iter()
@@ -559,8 +577,13 @@ impl StepMark {
             }),
             heads: heads
                 .iter()
-                .map(|&(head, pitch)| StepHead { op: head.op, pitch })
+                .map(|&(head, pitch)| StepHead {
+                    op: head.op,
+                    pitch,
+                    hand: hand_of(pitch),
+                })
                 .collect(),
+            measure: rect.copied(),
         }
     }
 }
@@ -573,9 +596,66 @@ pub struct Engraving {
     pub marks: Vec<StepMark>,
     /// Every symbol on the page a press can ask about.
     pub spots: Spots,
+    /// When each step starts, in the score's milliseconds.
+    onsets: Vec<u32>,
+    end_ms: f64,
+}
+
+/// Where the playhead is on the page: a line down the staves of its system.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Playhead {
+    pub x: f64,
+    /// The measure it is in, whose top and bottom are its system's.
+    pub measure: MeasureRect,
+    /// Everything above this is music already played: the systems before its
+    /// own.
+    pub played_above: f64,
 }
 
 impl Engraving {
+    /// Where the playhead is at `ms` of the score: on the column of the step that
+    /// began last, on its way to the next one — or to the barline, when the next
+    /// is in another measure. `None` before the first note.
+    pub fn playhead(&self, ms: f64) -> Option<Playhead> {
+        let at = self
+            .onsets
+            .partition_point(|&onset| f64::from(onset) <= ms)
+            .checked_sub(1)?;
+        let mark = self.marks.get(at)?;
+        let measure = mark.measure?;
+        let barline = measure.x + measure.width;
+        let next = self.marks.get(at + 1).zip(self.onsets.get(at + 1));
+        let (to, until) = match next {
+            Some((next, &onset))
+                if next.measure.map(|rect| rect.index) == Some(measure.index)
+                    && next.x > mark.x =>
+            {
+                (next.x, f64::from(onset))
+            }
+            Some((_, &onset)) => (barline, f64::from(onset)),
+            None => (barline, self.end_ms),
+        };
+        let from = f64::from(self.onsets[at]);
+        let along = if until > from {
+            ((ms - from) / (until - from)).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        Some(Playhead {
+            x: mark.x + (to - mark.x) * along,
+            measure,
+            played_above: mark.top,
+        })
+    }
+
+    /// Every note head of the steps, with the hand it is written for: what a
+    /// page colours by hand.
+    pub fn hands(&self) -> impl Iterator<Item = (usize, Hand)> + '_ {
+        self.marks
+            .iter()
+            .flat_map(|mark| mark.heads.iter().map(|head| (head.op, head.hand)))
+    }
+
     /// The note heads of `step` that ask for one of the `missing` keys, as
     /// operations to draw again over the score in the accent ink: a head goes back
     /// to black as soon as its key is struck. Empty for a step that does not exist
@@ -601,6 +681,8 @@ impl Engraving {
             painted: self.painted.with_outlined_glyphs(),
             marks: self.marks,
             spots: self.spots,
+            onsets: self.onsets,
+            end_ms: self.end_ms,
         }
     }
 }
@@ -720,6 +802,44 @@ mod tests {
             Score::parse(b"not a score"),
             Err(PaintError::Rejected(_))
         ));
+    }
+
+    #[test]
+    fn the_playhead_glides_from_one_column_to_the_next_and_on_to_the_barline() {
+        let score = ode();
+        let engraving = score.engrave(900.0).expect("engraves");
+        let steps = score.steps();
+        // Nowhere before the first note; on its column when it starts.
+        assert_eq!(engraving.playhead(-1.0), None);
+        let first = engraving.playhead(0.0).expect("on the page");
+        assert!((first.x - engraving.marks[0].x).abs() < 1e-9);
+        // Halfway to the second step, halfway between their columns.
+        let (a, b) = (&engraving.marks[0], &engraving.marks[1]);
+        let midway = f64::from(steps[0].onset_ms + steps[1].onset_ms) / 2.0;
+        let between = engraving.playhead(midway).expect("on the page");
+        assert!((between.x - (a.x + b.x) / 2.0).abs() < 1e-9);
+        assert_eq!(between.measure, first.measure);
+        // The last step of a measure leads to its barline, never backwards.
+        let last = (0..steps.len() - 1)
+            .find(|&at| {
+                engraving.marks[at].measure.map(|rect| rect.index)
+                    != engraving.marks[at + 1].measure.map(|rect| rect.index)
+            })
+            .expect("a second measure");
+        let just_before = f64::from(steps[last + 1].onset_ms) - 1e-6;
+        let ending = engraving.playhead(just_before).expect("on the page");
+        let barline = ending.measure.x + ending.measure.width;
+        assert!((ending.x - barline).abs() < 1e-3);
+        // Every head of a step knows its hand: the first chord has both.
+        let hands: Vec<Hand> = engraving.marks[0]
+            .heads
+            .iter()
+            .map(|head| head.hand)
+            .collect();
+        assert!(hands.contains(&Hand::Left) && hands.contains(&Hand::Right));
+        // Past the end the line stays at the last barline.
+        let end = engraving.playhead(1e9).expect("on the page");
+        assert!((end.x - (end.measure.x + end.measure.width)).abs() < 1e-9);
     }
 
     #[test]

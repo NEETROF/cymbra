@@ -22,8 +22,8 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 
 use music_ui_paint::FONT_FAMILY;
 use music_ui_play::roll::{Ink, Op, Picture};
-use music_ui_play::{Hand, Hint, Piano, Session, note_name};
-use nsh_core::canvas::{CanvasTextAlign, CanvasTextBaseline, LineCap, LineJoin};
+use music_ui_play::{Hand, Hint, KeySpan, Piano, Session, Verdict, note_name};
+use nsh_core::canvas::{CanvasGradient, CanvasTextAlign, CanvasTextBaseline, LineCap, LineJoin};
 use nsh_core::prelude::*;
 
 use crate::settings::NotationTheme;
@@ -31,7 +31,7 @@ use crate::theme::{self, c, ca};
 
 /// How much of the score the cascade shows above the keyboard.
 pub(crate) const WINDOW_MS: f64 = 3000.0;
-/// What a note gives up at its end, so that a repeated note reads as two.
+/// What a note gives up at its end: a little air before whatever follows.
 const NOTCH: f64 = 3.0;
 
 fn area(x: f32, y: f32, w: f32, h: f32) -> Bounds<Points> {
@@ -48,40 +48,124 @@ fn hand_colour(hand: Hand) -> u32 {
     }
 }
 
+/// Far outside any canvas: where [`halo`] puts the shape whose shadow it wants.
+const AWAY: f32 = 8192.0;
+
+/// A blurred copy of a shape in `colour`, `sigma` points soft, with nothing of
+/// the shape itself: the app's `MaskFilter.blur`. The shape is filled far to the
+/// left of the canvas, and its shadow — which no transform moves — falls back
+/// where it would have been.
+fn halo(p: Painter, colour: Hsla, sigma: f32, shape: impl FnOnce(Painter) -> Painter) -> Painter {
+    let p = p
+        .save()
+        .shadow(colour, px(sigma * 2.0), point(px(AWAY), px(0.0)))
+        .translate(-AWAY, 0.0)
+        .fill_color(c(theme::WHITE))
+        .begin_path();
+    shape(p).fill().restore()
+}
+
+/// A rectangle whose bottom corners are rounded: a key, and the edge of a note
+/// that strikes one.
+fn rounded_below(x: f32, y: f32, w: f32, h: f32) -> (Bounds<Points>, Corners<Points>) {
+    (
+        area(x, y, w, h),
+        Corners {
+            top_left: px(0.0),
+            top_right: px(0.0),
+            bottom_right: px(4.0),
+            bottom_left: px(4.0),
+        },
+    )
+}
+
+/// A repeated note gives up this much at its end when the next strike of its
+/// key follows at once, and that much otherwise: two strikes never read as one.
+const NOTCH_REPEAT: f64 = 9.0;
+/// How close the next strike must follow for the wider notch.
+const ABUTS_MS: f64 = 40.0;
+
+/// The colour of a judged key's spark.
+fn verdict_colour(verdict: Verdict) -> u32 {
+    match verdict {
+        Verdict::Perfect => theme::TERTIARY,
+        Verdict::Good => theme::SECONDARY,
+        Verdict::Early | Verdict::Late => theme::HAND_LEFT,
+        Verdict::Missed | Verdict::Wrong => theme::ERROR,
+    }
+}
+
+/// What lies along the line the notes fall to, at the bottom of a canvas `h`
+/// high over the keyboard: the glow of the lit keys rising from under it, and
+/// a ring that opens and fades where each key was just judged.
+fn hit_line(mut p: Painter, piano: &Piano, h: f32, session: &Session) -> Painter {
+    for (key, colour) in lit_keys(piano, session) {
+        let (shape, corners) = rounded_below(key.x as f32, h, key.width as f32, 64.0);
+        p = halo(p, c(colour), 12.0, |p| p.round_rect_corners(shape, corners));
+    }
+    for spark in session.sparks() {
+        let Some(key) = piano.key(spark.pitch) else {
+            continue;
+        };
+        let age = spark.age as f32;
+        let (x, y, radius) = (key.center() as f32, h - 2.0, 8.0 + age * 16.0);
+        let colour = verdict_colour(spark.verdict);
+        p = p
+            .stroke_color(ca(colour, 1.0 - age))
+            .line_width(2.0)
+            .begin_path()
+            .arc(x, y, radius, 0.0_f32, TAU)
+            .stroke();
+        if !matches!(spark.verdict, Verdict::Missed | Verdict::Wrong) {
+            p = p
+                .fill_color(ca(colour, (1.0 - age) * 0.35))
+                .begin_path()
+                .arc(x, y, radius * 0.5, 0.0_f32, TAU)
+                .fill();
+        }
+    }
+    p
+}
+
 /// The notes on their way down to the keyboard, whose top is the bottom edge.
 pub(crate) fn cascade(piano: &Piano, (w, h): (f32, f32), session: &Session) -> Painter {
     let mut p = Painter::new()
         .fill_color(c(theme::BACKGROUND))
-        .fill_rect(0.0, 0.0, w, h);
-    // A faint line up from every C, to find one's way across the octaves.
-    let (low, high) = piano.range();
-    for key in (low..=high)
-        .filter(|pitch| pitch % 12 == 0)
-        .filter_map(|pitch| piano.key(pitch))
-    {
-        p = p
-            .fill_color(ca(theme::WHITE, 0.05))
-            .fill_rect(key.x as f32, 0.0, 1.0, h);
-    }
+        .fill_rect(0.0, 0.0, w, h)
+        // The line the notes fall to.
+        .fill_color(ca(theme::OUTLINE_VARIANT, 0.6))
+        .fill_rect(0.0, h - 1.5, w, 1.0);
 
     let now = session.elapsed_ms();
     let per_ms = f64::from(h) / WINDOW_MS;
     let held = session.held();
-    for note in session.notes() {
+    let notes = session.notes();
+    for (at, note) in notes.iter().enumerate() {
         let until = note.onset_ms - now;
         if until > WINDOW_MS {
             // By onset: nothing further is in sight.
             break;
         }
+        let end_ms = note.onset_ms + note.duration_ms;
         let bottom = f64::from(h) - until * per_ms;
-        let length = (note.duration_ms * per_ms - NOTCH).max(6.0);
-        if bottom - length > f64::from(h) {
+        let length = note.duration_ms * per_ms;
+        if bottom < 0.0 || bottom - length > f64::from(h) {
             continue;
         }
         let Some(key) = piano.key(note.pitch) else {
             continue;
         };
-        let sounding = until <= 0.0 && now < note.onset_ms + note.duration_ms;
+        // What the bar gives up at its end, never more than a third of it.
+        let abuts = notes[at + 1..]
+            .iter()
+            .take_while(|next| next.onset_ms <= end_ms + ABUTS_MS)
+            .any(|next| next.pitch == note.pitch && (next.onset_ms - end_ms).abs() <= ABUTS_MS);
+        let notch = (if abuts { NOTCH_REPEAT } else { NOTCH }).min(length * 0.35);
+        let length = length - notch;
+        if length <= 0.0 {
+            continue;
+        }
+        let sounding = until <= 0.0 && now < end_ms;
         let hand = hand_colour(note.hand);
         let colour = match (sounding, held.contains(&note.pitch)) {
             (true, true) => theme::TERTIARY,
@@ -90,22 +174,50 @@ pub(crate) fn cascade(piano: &Piano, (w, h): (f32, f32), session: &Session) -> P
         };
         let inset = key.width * 0.12;
         let (x, bar) = ((key.x + inset) as f32, (key.width - 2.0 * inset) as f32);
-        let (top, length) = ((bottom - length) as f32, length as f32);
-        p = p
-            .fill_color(c(colour))
+        let (top, bottom, length) = ((bottom - length) as f32, bottom as f32, length as f32);
+        let body = area(x, top, bar, length);
+        let cap = 4.0_f32.min(length * 0.3);
+        let (edge, corners) = rounded_below(x, bottom - cap, bar, cap);
+        p = halo(p, ca(colour, 0.55), 8.0, |p| p.round_rect(body, px(4.0)))
+            // A hairline of background keeps the edge crisp over a neighbour's
+            // halo.
+            .stroke_color(c(theme::BACKGROUND))
+            .line_width(1.5)
             .begin_path()
-            .round_rect(area(x, top, bar, length), px(4.0))
+            .round_rect(
+                area(x - 0.75, top - 0.75, bar + 1.5, length + 1.5),
+                px(4.75),
+            )
+            .stroke()
+            // Lighter at the top: a little volume.
+            .fill_style(
+                CanvasGradient::linear(point(px(0.0), px(top)), point(px(0.0), px(bottom)))
+                    .add_color_stop(Percentage(0.0), ca(colour, 0.85))
+                    .add_color_stop(Percentage(1.0), c(colour)),
+            )
+            .begin_path()
+            .round_rect(body, px(4.0))
             .fill()
-            // The edge that strikes the key, a little brighter.
-            .fill_color(ca(theme::WHITE, 0.3))
-            .fill_rect(x, top + length - 4.0, bar, 4.0);
+            // The edge that strikes the key, brighter.
+            .fill_color(c(theme::mix(colour, theme::WHITE, 0.45)))
+            .begin_path()
+            .round_rect_corners(edge, corners)
+            .fill();
     }
-    p
+    hit_line(p, piano, h, session)
 }
 
 /// A frame of the Staff view: the staff and its head, then the music, which
 /// slides under the clef rather than over it.
-pub(crate) fn staff(picture: &Picture, (w, h): (f32, f32), look: NotationTheme) -> Painter {
+///
+/// With the keyboard under it (`keys`), the line along its bottom is the one
+/// the Cascade's notes fall to, and carries the same sparks.
+pub(crate) fn staff(
+    picture: &Picture,
+    (w, h): (f32, f32),
+    look: NotationTheme,
+    keys: Option<(&Piano, &Session)>,
+) -> Painter {
     let mut p = Painter::new()
         .fill_color(c(look.page()))
         .fill_rect(0.0, 0.0, w, h)
@@ -123,7 +235,11 @@ pub(crate) fn staff(picture: &Picture, (w, h): (f32, f32), look: NotationTheme) 
     for op in &picture.moving {
         p = roll_op(p, op, look);
     }
-    p.restore()
+    let p = p.restore();
+    match keys {
+        Some((piano, session)) => hit_line(p, piano, h, session),
+        None => p,
+    }
 }
 
 /// The colour of an ink of the Staff view on a page of that look.
@@ -171,15 +287,10 @@ fn roll_op(p: Painter, op: &Op, look: NotationTheme) -> Painter {
             .font(&format!("{font_size}px {FONT_FAMILY}"))
             .fill_text(ch.encode_utf8(&mut [0; 4]), x as f32, y as f32),
         Op::Glow { x, y, radius, ink } => {
-            // Two discs, the inner one denser: a soft halo without a blur.
             let (x, y, radius) = (x as f32, y as f32, radius as f32);
-            p.fill_color(ca(roll_colour(ink, look), 0.16))
-                .begin_path()
-                .arc(x, y, radius, 0.0_f32, TAU)
-                .fill()
-                .begin_path()
-                .arc(x, y, radius * 0.7, 0.0_f32, TAU)
-                .fill()
+            halo(p, ca(roll_colour(ink, look), 0.45), 6.0, |p| {
+                p.arc(x, y, radius, 0.0_f32, TAU)
+            })
         }
         Op::Arc {
             from,
@@ -235,71 +346,107 @@ fn key_label(p: Painter, name: &str, centre: f32, width: f32, height: f32) -> Pa
         .restore()
 }
 
+/// The keys that are lit, with their colour: the ones the score asks for — in
+/// their hand's colour, breathing while it waits for them — and the ones held.
+fn lit_keys(piano: &Piano, session: &Session) -> Vec<(KeySpan, u32)> {
+    let expected = session.expected();
+    let held = session.held();
+    let pulse = 0.35 * session.pulse() as f32;
+    piano
+        .keys()
+        .filter_map(|(pitch, key)| {
+            let asked = expected
+                .iter()
+                .find(|(asked, _)| *asked == pitch)
+                .map(|&(_, hand)| hand);
+            let colour = match (asked, held.contains(&pitch)) {
+                (Some(_), true) => theme::TERTIARY,
+                (Some(hand), false) => theme::mix(hand_colour(hand), theme::WHITE, pulse),
+                (None, true) => theme::PRIMARY_CONTAINER,
+                (None, false) => return None,
+            };
+            Some((key, colour))
+        })
+        .collect()
+}
+
 /// The piano: every key in the colour of what it is doing. With a `hint`, the
 /// keys the score waits for carry their note's name.
 pub(crate) fn keyboard(
     piano: &Piano,
-    (w, h): (f32, f32),
+    (_, h): (f32, f32),
     session: &Session,
     hint: Option<&Hint>,
 ) -> Painter {
-    let expected = session.expected();
-    let held = session.held();
-    // The gaps between white keys show this.
+    let lit = lit_keys(piano, session);
     let mut p = Painter::new()
-        .fill_color(c(0xE2E8F0))
-        .fill_rect(0.0, 0.0, w, h)
         .text_align(CanvasTextAlign::Center)
         .text_baseline(CanvasTextBaseline::Alphabetic);
-    for (pitch, key) in piano.keys() {
-        let asked = expected
-            .iter()
-            .find(|(asked, _)| *asked == pitch)
-            .map(|&(_, hand)| hand);
-        let down = held.contains(&pitch);
-        let colour = match (asked, down) {
-            (Some(_), true) => theme::TERTIARY,
-            (Some(hand), false) => hand_colour(hand),
-            (None, true) => theme::PRIMARY_CONTAINER,
-            (None, false) if key.black => 0x1E293B,
-            (None, false) => theme::WHITE,
-        };
-        let (x, width) = (key.x as f32, key.width as f32);
-        let height = if key.black {
+    let height_of = |key: KeySpan| {
+        if key.black {
             h * music_ui_play::keys::BLACK_KEY as f32
         } else {
             h
-        };
-        let gap = if key.black { 0.0 } else { 0.5 };
+        }
+    };
+    // White keys, then the black ones over them.
+    for (_, key) in piano.keys() {
+        let colour = lit
+            .iter()
+            .find(|(of, _)| *of == key)
+            .map(|&(_, colour)| colour);
+        let (shape, corners) = rounded_below(key.x as f32, 0.0, key.width as f32, height_of(key));
+        if let Some(colour) = colour {
+            p = halo(p, c(colour), 12.0, |p| p.round_rect_corners(shape, corners));
+        }
         p = p
-            .fill_color(c(colour))
+            .fill_color(c(colour.unwrap_or(if key.black {
+                0x1E293B
+            } else {
+                theme::WHITE
+            })))
             .begin_path()
-            .round_rect_corners(
-                area(x + gap, 0.0, width - 2.0 * gap, height),
-                Corners {
-                    top_left: px(0.0),
-                    top_right: px(0.0),
-                    bottom_right: px(3.0),
-                    bottom_left: px(3.0),
-                },
-            )
+            .round_rect_corners(shape, corners)
             .fill();
-
-        let centre = key.center() as f32;
-        let name = hint
-            .filter(|_| asked.is_some())
-            .and_then(|hint| hint.name_of(pitch));
+        p = match (key.black, colour) {
+            // What separates two white keys.
+            (false, _) => p.stroke_color(c(0xE2E8F0)).line_width(1.0).stroke(),
+            // A lit black key is narrow: outlined, its state still reads.
+            (true, Some(_)) => p
+                .stroke_color(c(theme::ON_SURFACE))
+                .line_width(2.0)
+                .stroke(),
+            (true, None) => p,
+        };
+    }
+    for (pitch, key) in piano.keys() {
+        let (centre, width, height) = (key.center() as f32, key.width as f32, height_of(key));
+        let asked = session.expected().iter().any(|(asked, _)| *asked == pitch);
+        let name = hint.filter(|_| asked).and_then(|hint| hint.name_of(pitch));
         if let Some(name) = name {
             p = key_label(p, name, centre, width, height);
         } else if pitch % 12 == 0 && !key.black {
             let middle = pitch == 60;
             let size = (width * 0.36).clamp(7.0, 11.0);
+            p = p.fill_color(c(if middle {
+                theme::PRIMARY_CONTAINER
+            } else {
+                0x64748B
+            }));
+            if middle {
+                // Middle C keeps a dot, whatever becomes of its name.
+                p = p
+                    .begin_path()
+                    .arc(
+                        centre,
+                        height - size - 8.0,
+                        (width * 0.06).max(2.0),
+                        0.0_f32,
+                        TAU,
+                    )
+                    .fill();
+            }
             p = p
-                .fill_color(c(if middle {
-                    theme::PRIMARY_CONTAINER
-                } else {
-                    0x64748B
-                }))
                 .font(&format!(
                     "{}{size}px system-ui",
                     if middle { "bold " } else { "" }
@@ -454,10 +601,81 @@ mod tests {
             .filter(|note| note.onset_ms - session.elapsed_ms() <= WINDOW_MS)
             .count();
         assert!(ahead > 0 && ahead < session.notes().len());
-        let bars = count(cascade(&piano, (800.0, 400.0), &session), |op| {
-            matches!(op, CanvasOp::Fill(..))
-        });
-        assert_eq!(bars, ahead);
+        // Each has one hairline around it, a halo behind it, a body and the
+        // edge that strikes; the lit key glows from under the line.
+        let ops = |is: fn(&CanvasOp) -> bool| count(cascade(&piano, (800.0, 400.0), &session), is);
+        assert_eq!(ops(|op| matches!(op, CanvasOp::Stroke(_))), ahead);
+        assert_eq!(
+            ops(|op| matches!(op, CanvasOp::Fill(..))),
+            3 * ahead + session.expected().len()
+        );
+        assert_eq!(
+            ops(|op| matches!(op, CanvasOp::ShadowBlur(blur) if blur.0 > 0.0)),
+            ahead + session.expected().len()
+        );
+    }
+
+    #[test]
+    fn a_repeated_note_gives_up_more_of_its_end_than_another() {
+        let session = ode();
+        let piano = Piano::new(KeyboardSize::Auto.range(session.notes()), 800.0);
+        // Ode to Joy opens on two Es in a row, then an F.
+        let notes = session.notes();
+        assert_eq!(notes[0].pitch, notes[1].pitch);
+        assert_ne!(notes[1].pitch, notes[2].pitch);
+        let tops: Vec<f32> = cascade(&piano, (800.0, 3000.0), &session)
+            .finish()
+            .ops
+            .iter()
+            .filter_map(|op| match op {
+                CanvasOp::FillStyle(nsh_core::canvas::Paint::Gradient(gradient)) => {
+                    match gradient.shape {
+                        nsh_core::canvas::GradientShape::Linear { start, end } => {
+                            Some(end.y.0 - start.y.0)
+                        }
+                        _ => None,
+                    }
+                }
+                _ => None,
+            })
+            .collect();
+        // A point a millisecond: both last as long, the first is shorter drawn.
+        assert_eq!(notes[0].duration_ms, notes[1].duration_ms);
+        assert!((tops[1] - tops[0] - (NOTCH_REPEAT - NOTCH) as f32).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_judged_key_leaves_a_ring_that_opens_and_fades() {
+        let mut session = ode();
+        session.set_wait(false);
+        session.play();
+        let piano = Piano::new(KeyboardSize::Auto.range(session.notes()), 800.0);
+        let rings = |session: &Session| {
+            count(hit_line(Painter::new(), &piano, 400.0, session), |op| {
+                matches!(op, CanvasOp::Stroke(_))
+            })
+        };
+        assert_eq!(rings(&session), 0);
+        // Nobody plays: the first note goes by, missed.
+        while session.tally().missed == 0 {
+            session.tick(16.0);
+        }
+        assert_eq!(rings(&session), 1);
+        let radius = |session: &Session| {
+            hit_line(Painter::new(), &piano, 400.0, session)
+                .finish()
+                .ops
+                .iter()
+                .find_map(|op| match op {
+                    CanvasOp::Path(nsh_core::canvas::PathOp::Arc { radius, .. }) => {
+                        Some(format!("{radius:?}"))
+                    }
+                    _ => None,
+                })
+        };
+        let first = radius(&session);
+        session.tick(100.0);
+        assert_ne!(radius(&session), first);
     }
 
     #[test]
@@ -469,7 +687,8 @@ mod tests {
         let fills = count(keyboard(&piano, (750.0, 120.0), &session, None), |op| {
             matches!(op, CanvasOp::Fill(..))
         });
-        assert_eq!(fills, keys);
+        // Every key, the halo of the one the score asks for, and middle C's dot.
+        assert_eq!(fills, keys + session.expected().len() + 1);
         // Paused, nothing is named but the Cs: three of them over two octaves.
         let labels = count(keyboard(&piano, (750.0, 120.0), &session, None), |op| {
             matches!(op, CanvasOp::FillText { .. })
@@ -542,7 +761,7 @@ mod tests {
             .count();
         assert!(glyphs > 10);
         for look in NotationTheme::ALL {
-            let ops = staff(&picture, (1000.0, 420.0), look).finish().ops;
+            let ops = staff(&picture, (1000.0, 420.0), look, None).finish().ops;
             let texts = ops
                 .iter()
                 .filter(|op| matches!(op, CanvasOp::FillText { .. }))

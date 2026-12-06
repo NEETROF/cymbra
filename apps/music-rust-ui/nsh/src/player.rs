@@ -25,14 +25,17 @@
 //! any symbol of the written music explains it.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use music_ui_paint::font::Metrics;
 use music_ui_paint::{FONT_FAMILY, Tone};
+use music_ui_paint::{MeasureRect, STAFF_SPACE};
 use music_ui_play::roll::Frame;
 use music_ui_play::{
-    Engraving, Hand, Hands, Piano, Rhythm, Roll, Score, Session, Symbol, TimedKey, explain,
+    Engraving, Hand, Hands, Piano, Playhead, Rhythm, Roll, Score, Session, Symbol, TimedKey,
+    explain,
 };
 use nsh_core::canvas::{CanvasTextAlign, CanvasTextBaseline};
 use nsh_core::prelude::*;
@@ -40,12 +43,12 @@ use nsh_core::prelude::*;
 use crate::catalog::Entry;
 use crate::measure;
 use crate::play::{Keyboards, Parts};
-use crate::settings::{Mode, PHONE_BELOW, Settings};
+use crate::settings::{Mode, NotationTheme, PHONE_BELOW, Settings};
 use crate::setup::{Facts, setup_dialog};
 use crate::sound::{self, SCORE_VELOCITY, Sound, Voice};
 use crate::stage::{Icon, cascade, icon, keyboard, staff};
 use crate::theme::{self, c, ca};
-use crate::{FontState, GlyphMode, Inks, bravura, draw_in, replay_onto_in};
+use crate::{FontState, GlyphMode, Inks, bravura, draw_in};
 
 /// The `testID` of the screen.
 pub const PLAYER_TEST_ID: &str = "player";
@@ -61,6 +64,8 @@ pub const SETTINGS_TEST_ID: &str = "player-settings";
 pub const MUTE_TEST_ID: &str = "player-mute";
 pub const TEMPO_TEST_ID: &str = "player-tempo";
 pub const MIDI_TEST_ID: &str = "player-midi";
+/// The pill that says how the run is going.
+pub const SCORE_TEST_ID: &str = "player-score";
 /// The canvas the notes fall on, and the one the keyboard is drawn on.
 pub const CASCADE_TEST_ID: &str = "player-cascade";
 pub const KEYBOARD_TEST_ID: &str = "player-keyboard";
@@ -78,6 +83,8 @@ pub const TIP_TEST_ID: &str = "player-help-tip";
 pub const SHEET_TEST_ID: &str = "player-sheet";
 pub const PAGE_TEST_ID: &str = "player-page";
 pub const CURSOR_TEST_ID: &str = "player-cursor";
+/// The line that glides along the music.
+pub const PLAYHEAD_TEST_ID: &str = "player-playhead";
 /// The filled part of the progress line.
 pub const PROGRESS_TEST_ID: &str = "player-progress";
 /// The dialog a finished piece ends on, and its Retry button.
@@ -451,6 +458,14 @@ pub(crate) fn player_view(
         }
     });
 
+    // Where the line is on the page: every frame while the piece plays.
+    let playhead = computed(move || {
+        let Page::Ready(engraving) = page.get() else {
+            return None;
+        };
+        engraving.playhead(session.with(Session::elapsed_ms))
+    });
+
     let open_settings = move || {
         let resume = session.with_untracked(Session::is_playing);
         session.update(Session::pause);
@@ -501,11 +516,13 @@ pub(crate) fn player_view(
                             // Drawn again once Bravura is there.
                             let _ = font.get();
                             let (settings, size) = (settings.get(), stage.get());
+                            let piano = with_keys.get().then(|| piano.get());
                             session.with(|session| {
                                 let picture = drawn
                                     .played_by(settings.hands)
                                     .draw(&frame(size, session, settings));
-                                staff(&picture, size, settings.theme)
+                                let keys = piano.as_ref().map(|piano| (piano, session));
+                                staff(&picture, size, settings.theme, keys)
                             })
                         })
                         .test_id(STAFF_TEST_ID)
@@ -526,7 +543,7 @@ pub(crate) fn player_view(
                         })
                         .into_element()
                     }
-                    Mode::Partition => partition(page, lit, settings, &scroller, help),
+                    Mode::Partition => partition(page, lit, playhead, settings, &scroller, help),
                 }))
                 .child(dynamic(move || {
                     hint.get().and_then(|hint| hint.rhythm).map(rhythm_card)
@@ -831,6 +848,7 @@ fn top_bar(
                         .text_color(c(theme::ON_SURFACE_VARIANT)),
                 ),
         )
+        .child(score_chip(session, compact))
         .child(dynamic(move || {
             let (label, colour) = match (clock, keyboards.get()) {
                 (Clock::Frames { demo: true }, _) => ("Demo", theme::SECONDARY),
@@ -911,6 +929,88 @@ fn top_bar(
                     .child(modes())
             })
         }))
+}
+
+/// How the run is going: the share of right keys, as a pill that fills from
+/// the left in the colour of its fifth of the way, and the keys right in a row.
+/// Nothing before a piece is started: there is no run to speak of.
+fn score_chip(session: Signal<Session>, compact: Memo<bool>) -> impl IntoElement {
+    let run = computed(move || {
+        session.with(|session| {
+            if !session.is_playing() && session.progress() <= 0.0 {
+                return None;
+            }
+            let tally = session.tally();
+            let judged = tally.hit + tally.wrong + tally.missed;
+            // Before the first key there is nothing to hold against the player.
+            let share = if judged == 0 { 100 } else { tally.accuracy() };
+            Some((share, session.streak()))
+        })
+    });
+    dynamic(move || {
+        let (share, streak) = run.get()?;
+        let colour = match share / 20 {
+            0 => theme::ERROR,
+            1 => theme::HAND_LEFT,
+            2 => theme::SECONDARY,
+            3 => theme::TERTIARY,
+            _ => theme::PRIMARY,
+        };
+        // Fixed widths: a pill that twitched with its digits would pull the
+        // eye off the score. Upright on a phone it keeps its light and its
+        // share, tighter, and drops the keys in a row.
+        let (pad, gap, text_width, streak_width) = if compact.get() {
+            (7.0, 3.0, 36.0, 0.0)
+        } else {
+            (10.0, 6.0, 44.0, 38.0)
+        };
+        let width = pad + 8.0 + gap + text_width + streak_width + pad;
+        let pill = view()
+            .test_id(SCORE_TEST_ID)
+            .w(px(width))
+            .h(px(32.0))
+            .rounded_full()
+            .overflow_hidden()
+            .bg(c(theme::SURFACE_LOW))
+            .border(px(1.5))
+            .border_color(c(colour))
+            .child(
+                view()
+                    .absolute()
+                    .top(px(0.0))
+                    .left(px(0.0))
+                    .h(px(32.0))
+                    .w(px(width * share as f32 / 100.0))
+                    .bg(ca(colour, 0.26)),
+            )
+            .child(
+                view()
+                    .flex_1()
+                    .flex_row()
+                    .items_center()
+                    .px(px(pad))
+                    .gap_x(px(gap))
+                    .child(view().w(px(8.0)).h(px(8.0)).rounded_full().bg(c(colour)))
+                    .child(
+                        view().w(px(text_width)).items_center().child(
+                            text(format!("{share}%"))
+                                .text_size(px(14.0))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .number_of_lines(1)
+                                .text_color(c(theme::ON_SURFACE)),
+                        ),
+                    )
+                    .child(dynamic(move || {
+                        (streak > 0 && streak_width > 0.0).then(|| {
+                            text(format!("×{streak}"))
+                                .text_size(px(12.0))
+                                .number_of_lines(1)
+                                .text_color(c(colour))
+                        })
+                    })),
+            );
+        Some(pill)
+    })
 }
 
 /// A pill in the top bar.
@@ -1051,14 +1151,23 @@ fn transport(
     )
 }
 
-/// The engraved page in a scroll view, and the cursor exactly over it.
+/// The engraved page in a scroll view, what is lit over it, and the line that
+/// glides along the music.
 fn partition(
     page: Memo<Page>,
     lit: Memo<Lit>,
+    playhead: Memo<Option<Playhead>>,
     settings: Signal<Settings>,
     scroller: &ElementRef,
     help: Signal<Option<Asked>>,
 ) -> AnyElement {
+    // What moves a few times a second, apart from the line itself: the
+    // measure it is in, and where the music already played ends.
+    let place = computed(move || {
+        playhead
+            .get()
+            .map(|playhead| (playhead.measure, playhead.played_above))
+    });
     scroll()
         .element_ref(scroller)
         .flex_1()
@@ -1078,19 +1187,15 @@ fn partition(
                         px(engraving.painted.width as f32 * factor),
                         px(engraving.painted.height as f32 * factor),
                     );
-                    let (inks, hands) = (settings.theme.inks(), settings.theme.hands());
-                    let sheet = canvas(replay_onto_in(
-                        Painter::new().scale(factor, factor),
-                        &engraving.painted,
-                        inks,
-                    ))
-                    .test_id(PAGE_TEST_ID)
-                    .w(w)
-                    .h(h);
+                    let look = settings.theme;
+                    let sheet = canvas(sheet_art(&engraving, factor, look))
+                        .test_id(PAGE_TEST_ID)
+                        .w(w)
+                        .h(h);
                     let spots = engraving.clone();
                     let cursor = canvas(move || {
                         let (step, expected) = lit.get();
-                        cursor_art(&engraving, step, &expected, factor, inks, hands)
+                        cursor_art(&engraving, step, &expected, place.get(), factor, look)
                     })
                     .test_id(CURSOR_TEST_ID)
                     .absolute()
@@ -1098,6 +1203,28 @@ fn partition(
                     .left(px(0.0))
                     .w(w)
                     .h(h);
+                    // The line: a view of its own, moved every frame, so that
+                    // nothing else is drawn again for it.
+                    let thick = (STAFF_SPACE * 0.18) as f32 * factor;
+                    let line = dynamic(move || {
+                        let (measure, _) = place.get()?;
+                        let (top, bottom) = (measure.top as f32, measure.bottom as f32);
+                        Some(
+                            view()
+                                .test_id(PLAYHEAD_TEST_ID)
+                                .absolute()
+                                .left(px(0.0))
+                                .top(px(top * factor))
+                                .w(px(thick))
+                                .h(px((bottom - top) * factor))
+                                .rounded_full()
+                                .bg(c(look.inks().accent))
+                                .translate_x(move || {
+                                    let x = playhead.get().map_or(0.0, |playhead| playhead.x);
+                                    px(x as f32 * factor - thick / 2.0)
+                                }),
+                        )
+                    });
                     view()
                         .test_id(SHEET_TEST_ID)
                         .w(w)
@@ -1109,11 +1236,35 @@ fn partition(
                         })
                         .child(sheet)
                         .child(cursor)
+                        .child(line)
                         .into_element()
                 }
             }
         }))
         .into_element()
+}
+
+/// The page: the engraving, its note heads in the colour of their hand.
+fn sheet_art(engraving: &Engraving, factor: f32, look: NotationTheme) -> Painter {
+    let (inks, (right, left)) = (look.inks(), look.hands());
+    let hands: HashMap<usize, Hand> = engraving.hands().collect();
+    let mut p = Painter::new()
+        .scale(factor, factor)
+        .text_align(CanvasTextAlign::Left)
+        .text_baseline(CanvasTextBaseline::Alphabetic);
+    for (at, op) in engraving.painted.ops.iter().enumerate() {
+        p = match hands.get(&at) {
+            Some(hand) => {
+                let accent = match hand {
+                    Hand::Right => right,
+                    Hand::Left => left,
+                };
+                draw_in(p, op, Tone::Accent, Inks { accent, ..inks })
+            }
+            None => draw_in(p, op, Tone::Ink, inks),
+        };
+    }
+    p
 }
 
 /// The symbol of the page under a finger at `(x, y)` of the sheet, which is
@@ -1124,28 +1275,44 @@ fn symbol_on_page(engraving: &Engraving, factor: f32, (x, y): (f32, f32)) -> Opt
         .at(f64::from(x / factor), f64::from(y / factor))
 }
 
-/// The band over the step to play and its heads, each in its hand's colour.
+/// What is lit over the page: the systems already played, dimmed; a wash over
+/// the measure being played (`place`); and the heads of the step to play,
+/// each in its hand's colour, lifted.
 fn cursor_art(
     engraving: &Engraving,
     step: Option<usize>,
     expected: &[(u8, Hand)],
+    place: Option<(MeasureRect, f64)>,
     factor: f32,
-    inks: Inks,
-    (right, left): (u32, u32),
+    look: NotationTheme,
 ) -> Painter {
+    let (inks, (right, left)) = (look.inks(), look.hands());
     let mut p = Painter::new()
         .scale(factor, factor)
         .text_align(CanvasTextAlign::Left)
         .text_baseline(CanvasTextBaseline::Alphabetic);
-    let Some((step, mark)) = step.and_then(|step| Some((step, engraving.marks.get(step)?))) else {
+    if let Some((measure, played_above)) = place {
+        let space = STAFF_SPACE as f32;
+        let (top, bottom) = (measure.top as f32, measure.bottom as f32);
+        p = p
+            .fill_color(ca(look.page(), 0.55))
+            .fill_rect(
+                0.0,
+                0.0,
+                engraving.painted.width as f32,
+                played_above as f32,
+            )
+            .fill_color(inks.of(Tone::Accent, 0.08))
+            .fill_rect(
+                measure.x as f32,
+                top - space,
+                measure.width as f32,
+                bottom - top + 2.0 * space,
+            );
+    }
+    let Some(step) = step else {
         return p;
     };
-    p = p.fill_color(inks.of(Tone::Accent, 0.16)).fill_rect(
-        (mark.x - mark.width / 2.0) as f32,
-        mark.top as f32,
-        mark.width as f32,
-        (mark.bottom - mark.top) as f32,
-    );
     for (hand, colour) in [(Hand::Right, right), (Hand::Left, left)] {
         let pitches: Vec<u8> = expected
             .iter()
@@ -1153,7 +1320,7 @@ fn cursor_art(
             .map(|&(pitch, _)| pitch)
             .collect();
         let inks = Inks {
-            accent: colour,
+            accent: theme::mix(colour, look.emphasis(), 0.55),
             ..inks
         };
         for op in engraving.highlight(step, &pitches) {
@@ -1665,37 +1832,53 @@ mod tests {
         let engraving = score.engrave(900.0).expect("engraves");
         let session = Session::new(&score);
         let theme = NotationTheme::Dark;
+        let heads = |ops: &[CanvasOp]| {
+            ops.iter()
+                .filter(|op| matches!(op, CanvasOp::FillText { .. }))
+                .count()
+        };
+        let rects = |ops: &[CanvasOp]| {
+            ops.iter()
+                .filter(|op| matches!(op, CanvasOp::FillRect { .. }))
+                .count()
+        };
+        // Before the first note: the first chord's three heads, and nothing else.
+        let before = engraving.playhead(session.elapsed_ms());
+        assert_eq!(before, None);
         let ops = cursor_art(
             &engraving,
             session.current_step(),
             &session.expected(),
+            None,
             1.0,
-            theme.inks(),
-            theme.hands(),
+            theme,
         )
         .finish()
         .ops;
-        // The band, then the first chord's three heads: two for the left hand,
-        // one for the right.
-        let heads = ops
-            .iter()
-            .filter(|op| matches!(op, CanvasOp::FillText { .. }))
-            .count();
-        assert_eq!(heads, 3);
-        assert_eq!(
-            ops.iter()
-                .filter(|op| matches!(op, CanvasOp::FillRect { .. }))
-                .count(),
-            1
-        );
-        // Nothing once the piece is over.
-        let done = cursor_art(&engraving, None, &[], 1.0, theme.inks(), theme.hands())
+        assert_eq!((heads(&ops), rects(&ops)), (3, 0));
+        // Once it plays: what was played is dimmed, and its measure washed.
+        let place = engraving
+            .playhead(0.0)
+            .map(|playhead| (playhead.measure, playhead.played_above));
+        assert!(place.is_some());
+        let ops = cursor_art(
+            &engraving,
+            session.current_step(),
+            &session.expected(),
+            place,
+            1.0,
+            theme,
+        )
+        .finish()
+        .ops;
+        assert_eq!((heads(&ops), rects(&ops)), (3, 2));
+        // No head once the piece is over.
+        let done = cursor_art(&engraving, None, &[], None, 1.0, theme)
             .finish()
             .ops;
-        assert!(
-            !done
-                .iter()
-                .any(|op| matches!(op, CanvasOp::FillRect { .. }))
-        );
+        assert_eq!((heads(&done), rects(&done)), (0, 0));
+        // The page itself colours every head of the steps by its hand.
+        let page = sheet_art(&engraving, 1.0, theme).finish().ops;
+        assert!(heads(&page) > engraving.hands().count());
     }
 }
