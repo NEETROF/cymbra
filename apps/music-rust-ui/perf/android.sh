@@ -24,6 +24,10 @@
 #   PERF_SHADER    set, the prototype's cascade is drawn by a shader view; a
 #                  number above 1 makes the view that many times smaller than
 #                  its picture, shown enlarged
+#   PERF_SURFACE   set, the prototype's cascade is drawn onto a surface of its own
+#                  by the graphics processor (nsh/android/src/surface.rs), which
+#                  moves the notes on at every refresh; `ticks` makes it draw
+#                  only the frames nsh lists
 #   PERF_SILENT    set, the Flutter builds start no sound (the prototype has
 #                  none on Android)
 #   FLUTTER_ID / TWIN_ID / NSH_ID   the apps' identifiers
@@ -52,7 +56,8 @@ case "$kind" in
     [[ -n "${PERF_ALONE:-}" ]] && switches+=("cymbra_alone=1")
     [[ -n "${PERF_FLAT:-}" ]] && switches+=("cymbra_flat=1")
     [[ -n "${PERF_RINGS:-}" ]] && switches+=("cymbra_rings=1")
-    [[ -n "${PERF_SHADER:-}" ]] && switches+=("cymbra_shader=$PERF_SHADER") ;;
+    [[ -n "${PERF_SHADER:-}" ]] && switches+=("cymbra_shader=$PERF_SHADER")
+    [[ -n "${PERF_SURFACE:-}" ]] && switches+=("cymbra_surface=$PERF_SURFACE") ;;
   flutter | twin)
     id="${FLUTTER_ID:-com.example.cymbramusicperf}"
     [[ "$kind" == twin ]] && id="${TWIN_ID:-com.example.cymbramusictwin}"

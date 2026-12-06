@@ -19,6 +19,11 @@
 
 #![cfg(target_os = "android")]
 
+mod surface;
+
+// The cascade on a surface of the app's own, a trial behind `CYMBRA_SURFACE`.
+nsh_platform_android::components!(surface::register);
+
 nsh_platform_android::main!(
     // The app is dark whatever the system is: light clock and icons over it.
     nsh_platform_android::Root::of::<music_ui_nsh::App>()

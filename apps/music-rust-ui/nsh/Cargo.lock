@@ -2972,9 +2972,14 @@ dependencies = [
 name = "music-ui-nsh-android"
 version = "0.0.0"
 dependencies = [
+ "jni 0.21.1",
+ "log",
  "music-ui-nsh",
+ "ndk-sys",
  "nsh-core",
  "nsh-platform-android",
+ "pollster",
+ "raw-window-handle",
 ]
 
 [[package]]

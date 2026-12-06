@@ -382,9 +382,31 @@ pub(crate) fn shader_zoom() -> Option<f32> {
 /// thread's, which lists what to draw and draws nothing.
 static DRAWN: std::sync::Mutex<Vec<Instant>> = std::sync::Mutex::new(Vec::new());
 
+/// Whether the cascade is drawn on a surface of the app's own (`CYMBRA_SURFACE`)
+/// rather than on a canvas: a trial, on Android (`android/src/surface.rs`).
+#[cfg(target_os = "android")]
+pub(crate) fn on_surface() -> bool {
+    surface().is_some()
+}
+
+/// Whether that surface only draws what nsh's frames list
+/// (`CYMBRA_SURFACE=ticks`), instead of keeping time itself between two of
+/// them: the first form of the trial, kept to measure one against the other.
+#[cfg(target_os = "android")]
+pub(crate) fn surface_follows() -> bool {
+    surface() == Some("ticks")
+}
+
+/// What `CYMBRA_SURFACE` is set to, if it is.
+#[cfg(target_os = "android")]
+fn surface() -> Option<&'static str> {
+    static SURFACE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    SURFACE.get_or_init(|| switch("CYMBRA_SURFACE")).as_deref()
+}
+
 /// A render thread encoded a picture now.
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-pub(crate) fn drawn() {
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
+pub fn drawn() {
     if on() {
         DRAWN
             .lock()

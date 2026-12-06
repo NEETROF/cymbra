@@ -46,7 +46,7 @@ use crate::play::{Keyboards, Parts};
 use crate::settings::{Mode, NotationTheme, PHONE_BELOW, Settings};
 use crate::setup::{Facts, setup_dialog};
 use crate::sound::{self, SCORE_VELOCITY, Sound, Voice};
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
 use crate::stage::cascade_marks;
 use crate::stage::{Icon, cascade, cascade_parts, icon, keyboard, staff};
 use crate::theme::{self, c, ca};
@@ -526,6 +526,40 @@ pub(crate) fn player_view(
                             .flex_1()
                             .into_element()
                     }
+                    // On Android nsh draws nothing for a GPU view: the same
+                    // marks go to a surface of the app's own, a native
+                    // component the Android crate registers.
+                    #[cfg(target_os = "android")]
+                    Mode::Cascade if measure::on_surface() => {
+                        let listed = crate::gpu::Board::shared();
+                        let demo = clock == (Clock::Frames { demo: true });
+                        native(crate::gpu::SURFACE)
+                            // As for the GPU view: the marks are left on the
+                            // board, and the number is what wakes the surface.
+                            // While the music plays the board is left the game
+                            // itself, which the surface moves on at every
+                            // refresh of the screen: a frame nsh is late for
+                            // is then not a frame the picture misses.
+                            .prop("frame", move || {
+                                let (size, piano) = (stage.get(), piano.get());
+                                let turn = session.with(|session| {
+                                    if session.is_playing() && !measure::surface_follows() {
+                                        let left = session.clone();
+                                        listed.play(move |since| {
+                                            let mut session = left.clone();
+                                            ahead(&mut session, since, demo);
+                                            cascade_marks(&piano, size, &session)
+                                        })
+                                    } else {
+                                        listed.show(&cascade_marks(&piano, size, session))
+                                    }
+                                });
+                                nsh_core::JsonValue::from(turn)
+                            })
+                            .test_id(CASCADE_TEST_ID)
+                            .flex_1()
+                            .into_element()
+                    }
                     Mode::Cascade if measure::shader_zoom().is_some() => {
                         let zoom = measure::shader_zoom().unwrap_or(1.0);
                         let draws = crate::shade::program().map(|program| {
@@ -796,6 +830,24 @@ fn play_itself(session: &mut Session) {
             session.note_on(pitch);
             session.note_off(pitch);
         }
+    }
+}
+
+/// `session` as it will be `since` from now if no key is touched meanwhile:
+/// what a surface that draws between two of nsh's frames shows. No sound is
+/// made of it, and nothing of it is kept: the next frame lists the game again.
+#[cfg(any(target_os = "android", test))]
+fn ahead(session: &mut Session, since: Duration, demo: bool) {
+    // As the clock does: a stall is not a leap in the music, and the demo
+    // strikes its keys a step at a time.
+    let mut left = (since.as_secs_f64() * 1000.0).min(100.0);
+    while left > 0.0 {
+        let step = left.min(8.0);
+        if demo {
+            play_itself(session);
+        }
+        session.tick(step);
+        left -= step;
     }
 }
 
@@ -1744,6 +1796,39 @@ mod tests {
         let tally = session.tally();
         assert_eq!((tally.wrong, tally.missed), (0, 0));
         assert_eq!(tally.accuracy(), 100);
+    }
+
+    #[test]
+    fn looking_ahead_brings_the_game_where_frames_would_and_keeps_nothing() {
+        let score = Score::parse(samples::ODE_TO_JOY).expect("the sample parses");
+        let mut session = Session::new(&score.for_hands(Hands::Both));
+        session.play();
+        // Past the count-in, into the music.
+        for _ in 0..600 {
+            play_itself(&mut session);
+            session.tick(8.0);
+        }
+        assert!(session.elapsed_ms() > 0.0);
+
+        let mut by_frames = session.clone();
+        for _ in 0..4 {
+            play_itself(&mut by_frames);
+            by_frames.tick(8.0);
+        }
+        let mut looked = session.clone();
+        ahead(&mut looked, Duration::from_millis(32), true);
+        assert!((looked.elapsed_ms() - by_frames.elapsed_ms()).abs() < 1e-6);
+        assert_eq!(looked.tally().wrong, 0);
+
+        // A stall does not leap: a tenth of a second at most.
+        let mut stalled = session.clone();
+        ahead(&mut stalled, Duration::from_secs(5), true);
+        assert!(stalled.elapsed_ms() - session.elapsed_ms() <= 100.0 + 1e-6);
+
+        // No time, no change.
+        let mut still = session.clone();
+        ahead(&mut still, Duration::ZERO, true);
+        assert_eq!(still, session);
     }
 
     /// Everything a piece makes heard when the demo plays it through.

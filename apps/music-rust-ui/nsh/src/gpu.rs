@@ -25,11 +25,19 @@
 //!
 //! The main thread lists the marks of each frame onto a [`Board`]; the render
 //! thread draws what the board holds.
+//!
+//! On Android, where nsh draws nothing for such a view, the same [`Painter`]
+//! draws onto a surface of the app's own, behind `CYMBRA_SURFACE`
+//! (`android/src/surface.rs`). There the board can also be left a picture that
+//! moves by itself ([`Board::play`]): the render thread then draws a frame at
+//! every refresh of the screen, whether or not the main thread listed one.
 
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use nsh_core::prelude::*;
-use nsh_gpu::wgpu;
+pub use nsh_gpu::wgpu;
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 use nsh_gpu::{GpuFrame, GpuRenderer};
 
 use crate::stage::{Mark, Paint, Shape};
@@ -76,30 +84,90 @@ pub(crate) fn numbers(mark: &Mark) -> [f32; NUMBERS] {
     numbers
 }
 
+/// A picture that moves between two listings: its marks, this long after it
+/// was left.
+type Moving = Box<dyn Fn(Duration) -> Vec<Mark> + Send>;
+
 /// What the main thread last listed, for the render thread to draw.
 #[derive(Default)]
 struct Listed {
     /// Which listing this is: it changes with every one.
     turn: u64,
     marks: Vec<f32>,
+    /// When the listing was left and how it goes on from there, if it moves by
+    /// itself.
+    moving: Option<(Instant, Moving)>,
+}
+
+impl Listed {
+    fn write(&mut self, marks: &[Mark]) {
+        self.marks.clear();
+        for mark in marks {
+            self.marks.extend_from_slice(&numbers(mark));
+        }
+    }
 }
 
 /// Where the marks of the frame to draw are left: written by the main thread,
 /// read by the render thread.
 #[derive(Clone, Default)]
-pub(crate) struct Board(Arc<Mutex<Listed>>);
+pub struct Board(Arc<Mutex<Listed>>);
+
+impl std::fmt::Debug for Board {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Board").field("turn", &self.turn()).finish()
+    }
+}
+
+/// The name the Android surface that draws a [`Board`] is registered under
+/// (`android/src/surface.rs`).
+pub const SURFACE: &str = "cymbra/cascade-surface";
 
 impl Board {
+    /// The one board a surface of the app's own draws: nsh makes that view,
+    /// not the app, so the two meet here.
+    pub fn shared() -> Self {
+        static SHARED: std::sync::OnceLock<Board> = std::sync::OnceLock::new();
+        SHARED.get_or_init(Board::default).clone()
+    }
+
+    /// Which listing the board holds: it changes with every one.
+    pub fn turn(&self) -> u64 {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).turn
+    }
+
     /// These are the marks to draw now. Returns a number that differs from the
     /// last one: handed to the view as a prop, it is what asks for a frame.
     pub(crate) fn show(&self, marks: &[Mark]) -> u64 {
         let mut listed = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        listed.marks.clear();
-        for mark in marks {
-            listed.marks.extend_from_slice(&numbers(mark));
-        }
+        listed.write(marks);
+        listed.moving = None;
         listed.turn += 1;
         listed.turn
+    }
+
+    /// The picture is `picture(since)`, `since` being the time passed since
+    /// this call: until the next listing the render thread can draw frames of
+    /// its own ([`Self::roll`]). Returns a number as [`Self::show`] does.
+    #[cfg(any(target_os = "android", test))]
+    pub(crate) fn play(&self, picture: impl Fn(Duration) -> Vec<Mark> + Send + 'static) -> u64 {
+        let mut listed = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        listed.write(&picture(Duration::ZERO));
+        listed.moving = Some((Instant::now(), Box::new(picture)));
+        listed.turn += 1;
+        listed.turn
+    }
+
+    /// Brings a picture that moves by itself to `now`. Says whether the board
+    /// holds one: if not, what it holds only changes with the next listing.
+    pub fn roll(&self, now: Instant) -> bool {
+        let mut listed = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let marks = match listed.moving.as_ref() {
+            Some((left, picture)) => picture(now.saturating_duration_since(*left)),
+            None => return false,
+        };
+        listed.write(&marks);
+        true
     }
 
     /// The marks, as the bytes the graphics processor reads.
@@ -317,63 +385,86 @@ impl Tools {
     }
 }
 
-/// The cascade's renderer: draws what its [`Board`] holds.
-pub(crate) struct Cascade {
+/// Draws what a [`Board`] holds into a picture of the graphics processor's:
+/// the part nsh's view and the Android surface have in common.
+pub struct Painter {
     board: Board,
     tools: Option<Tools>,
 }
 
-impl Cascade {
-    pub(crate) fn new(board: Board) -> Self {
-        Self { board, tools: None }
+/// What a [`Painter`] draws into: the picture, how its colours are stored, and
+/// its size in points with the pixels there are to a point.
+#[derive(Debug)]
+pub struct Sheet<'a> {
+    /// The picture.
+    pub target: &'a wgpu::TextureView,
+    /// How its colours are stored.
+    pub format: wgpu::TextureFormat,
+    /// Its width and height, in points.
+    pub size: (f32, f32),
+    /// The pixels to a point.
+    pub scale: f32,
+    /// What it is cleared to before the marks.
+    pub ground: wgpu::Color,
+}
+
+impl std::fmt::Debug for Painter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Painter").finish_non_exhaustive()
     }
 }
 
-impl GpuRenderer for Cascade {
-    fn render(&mut self, frame: &mut GpuFrame<'_>) {
-        crate::measure::drawn();
+impl Painter {
+    /// A painter of what `board` holds.
+    pub fn new(board: Board) -> Self {
+        Self { board, tools: None }
+    }
+
+    /// Encodes the board's marks onto `sheet`.
+    pub fn paint(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        encoder: &mut wgpu::CommandEncoder,
+        sheet: &Sheet<'_>,
+    ) {
         let bytes = self.board.bytes();
-        let size = frame.size();
-        let view: Vec<u8> = [size.width.0, size.height.0, frame.scale(), 0.0]
+        let view: Vec<u8> = [sheet.size.0, sheet.size.1, sheet.scale, 0.0]
             .iter()
             .flat_map(|number| number.to_ne_bytes())
             .collect();
-        let format = frame.format();
         if self
             .tools
             .as_ref()
-            .is_none_or(|tools| tools.format != format)
+            .is_none_or(|tools| tools.format != sheet.format)
         {
-            self.tools = Some(Tools::new(frame.device(), format));
+            self.tools = Some(Tools::new(device, sheet.format));
         }
         let Some(tools) = self.tools.as_mut() else {
             return;
         };
         if bytes.len() as u64 > tools.room {
             tools.room = (bytes.len() as u64).next_power_of_two();
-            tools.marks = marks_buffer(frame.device(), tools.room);
+            tools.marks = marks_buffer(device, tools.room);
         }
-        frame.queue().write_buffer(&tools.view, 0, &view);
-        frame.queue().write_buffer(&tools.marks, 0, &bytes);
-        let target = frame.target().clone();
-        let mut pass = frame
-            .encoder()
-            .begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("cascade"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &target,
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
+        queue.write_buffer(&tools.view, 0, &view);
+        queue.write_buffer(&tools.marks, 0, &bytes);
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("cascade"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: sheet.target,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(sheet.ground),
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
         if bytes.is_empty() {
             return;
         }
@@ -381,6 +472,39 @@ impl GpuRenderer for Cascade {
         pass.set_bind_group(0, &tools.bound, &[]);
         pass.set_vertex_buffer(0, tools.marks.slice(..bytes.len() as u64));
         pass.draw(0..4, 0..(bytes.len() / (NUMBERS * 4)) as u32);
+    }
+}
+
+/// The cascade's renderer in a view of nsh's: draws what its [`Board`] holds.
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+pub(crate) struct Cascade(Painter);
+
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+impl Cascade {
+    pub(crate) fn new(board: Board) -> Self {
+        Self(Painter::new(board))
+    }
+}
+
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+impl GpuRenderer for Cascade {
+    fn render(&mut self, frame: &mut GpuFrame<'_>) {
+        crate::measure::drawn();
+        let size = frame.size();
+        let (device, queue) = (frame.device().clone(), frame.queue().clone());
+        let (format, scale, target) = (frame.format(), frame.scale(), frame.target().clone());
+        self.0.paint(
+            &device,
+            &queue,
+            frame.encoder(),
+            &Sheet {
+                target: &target,
+                format,
+                size: (size.width.0, size.height.0),
+                scale,
+                ground: wgpu::Color::TRANSPARENT,
+            },
+        );
     }
 }
 
@@ -451,5 +575,41 @@ mod tests {
         let second = board.show(&[mark]);
         assert_ne!(first, second);
         assert_eq!(board.bytes().len(), NUMBERS * 4);
+    }
+
+    #[test]
+    fn a_picture_left_moving_is_brought_to_the_moment_it_is_drawn_at() {
+        let board = Board::default();
+        let disc = |x: f32| Mark {
+            shape: Shape::Disc {
+                x,
+                y: 0.0,
+                radius: 1.0,
+            },
+            paint: Paint::Fill(c(0xFFFFFF)),
+        };
+        let left = |board: &Board| {
+            let bytes = board.bytes();
+            f32::from_ne_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])
+        };
+        // A listing that stands still stays what it is.
+        board.show(&[disc(5.0)]);
+        assert!(!board.roll(Instant::now()));
+        assert!((left(&board) - 4.0).abs() < 1e-6);
+
+        // One that moves is where its time says, from the moment it is left.
+        let before = Instant::now();
+        board.play(move |since| vec![disc(since.as_secs_f32() * 100.0)]);
+        assert!((left(&board) + 1.0).abs() < 1e-6);
+        assert!(board.roll(before + Duration::from_secs(60)));
+        let after_a_minute = left(&board);
+        assert!((5990.0..=5999.0).contains(&after_a_minute));
+        // Asked about a moment before it was left, it has not moved.
+        assert!(board.roll(before));
+        assert!((left(&board) + 1.0).abs() < 1e-6);
+
+        // The next listing that stands still stops it.
+        board.show(&[disc(5.0)]);
+        assert!(!board.roll(Instant::now()));
     }
 }

@@ -27,8 +27,8 @@ pub mod app;
 pub mod catalog;
 #[cfg(target_os = "ios")]
 mod fcm;
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-mod gpu;
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
+pub mod gpu;
 pub mod hub;
 pub mod inbox;
 pub mod library;
