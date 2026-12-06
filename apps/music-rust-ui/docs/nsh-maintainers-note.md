@@ -99,9 +99,15 @@ What an app can do today, and what it gives: register its own native component
 hand the surface's `ANativeWindow` to wgpu and draw from a thread of its own, the
 element being `native(name).prop("frame", …)` with a number that changes at every
 frame. The picture is right (Vulkan, on a Mali-G72): with the halos, 60 pictures a
-second on the tablet for 83 % of a core and 130 MB, where the canvas gives 50
-for 168 % and 551 MB, and Flutter 60 for about 150 %. Getting all 60 took a
-detour, which is point 5.
+second on the tablet for about 85 % of a core and 130 MB, where the canvas
+gives 50 for 168 % and 551 MB, and Flutter 60 for about 150 %. Getting all 60
+took a detour, which is point 5.
+
+One thing I had to poll for: Android destroys the view's surface when the app
+leaves the screen and makes another when it returns, and a `NativeComponent`
+written in Rust has no `SurfaceHolder.Callback` to hear of it (nor the
+activity's pause and resume). Is there a way for a component to be told, or to
+ship a small Java class with the app?
 
 ## 4. A `shader` view on Android is slower than the canvas
 

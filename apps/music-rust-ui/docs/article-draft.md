@@ -259,9 +259,14 @@ Marking that message asynchronous — one line, in a local copy of nsh — gives
 everywhere it was missing. That is for nsh to ship. What an app can ship is not
 to depend on it: my render thread now gets the game's state rather than a list
 of rectangles, and moves the notes on by itself at every refresh. **60 pictures
-a second, none late, on nsh as published, for 83 % of a core — where Flutter
-takes 150 % for the same picture.** The game's logic still ticks 49 times a
-second underneath; I could not see it.
+a second, none late, on nsh as published, for about 85 % of a core — where
+Flutter takes 150 % for the same picture.** The game's logic still ticks 49
+times a second underneath; I could not see it.
+
+Owning the surface means owning its life, too. The first time I left the app
+and came back, the notes' half of the screen was black for good: Android had
+taken the surface away and made another, and my thread had died setting up the
+old one. Flutter has dealt with that for years so that I never had to know.
 
 So the earlier sentence needs amending. On Android the Rust side can be the
 cheapest of the three *and* smooth today — if the app brings its own surface,

@@ -77,7 +77,7 @@ both sides, and a Flutter program of the same scope.**
 10. **On Android, a surface of the app's own gives the prototype the graphics
     processor — halos included.** A native `SurfaceView` registered with nsh
     and drawn with wgpu shows the Cascade *with its halos* at 60 pictures a
-    second on the tablet for 83 % of a core, where Flutter takes
+    second on the tablet for 83–86 % of a core, where Flutter takes
     147–152 % and nsh's canvas 168 % for 50. On the way it showed why light
     views lost a frame in five there: nsh asks for its next frame by a message
     Android holds back behind a pending redraw. One line in nsh cures it (60
@@ -549,11 +549,11 @@ tablet's screen.
 | Cascade with its halos, Android tablet | Flutter (whole app) | nsh, canvas | nsh, canvas, no halo | nsh, own surface |
 |---|---|---|---|---|
 | *Ode to Joy* — pictures a second, of 60 | 60 | 50–51 | 60 | **60** |
-| … processor, percent of a core | 147–152 | 168 | 109–110 | **83** |
+| … processor, percent of a core | 147–152 | 168 | 109–110 | **83–86** |
 | … memory | 242–245 MB (its twin, silent: 150–171) | 551 MB | 99–104 MB | 129–132 MB |
 | … graphics processor busy | 28–34 % at 260–320 MHz | 35–37 % at 510–540 MHz | 33–35 % at 440–490 MHz | 35–40 % at 530–600 MHz |
 | *Arabesque* — pictures a second | 59.3–59.6 | 43–44 | 59 | **60** |
-| … processor, percent of a core | 167–177 | 179–180 | 148–152 | **88** |
+| … processor, percent of a core | 167–177 | 179–180 | 148–152 | **88–92** |
 
 One to three runs of 15 seconds each, the prototype's on the same afternoon in
 the same package; Flutter's figures are those of the full series
@@ -626,7 +626,7 @@ picture misses. On **nsh as published**:
 | … of which late | 168–173 of 730 | 0 of 901 |
 | … longest gaps (99th percentile) | 34 ms | 19 ms |
 | The app's own frames a second (sound, judging) | 48.5–48.9 | 48.6–49.1 |
-| Processor, percent of a core | 79–83 | 83 |
+| Processor, percent of a core | 79–83 | 83–86 |
 
 - **The game itself still ticks 49 times a second.** A note's sound, a key's
   judgement, the keyboard's lit keys (a canvas of nsh's, under the surface) come
@@ -637,14 +637,25 @@ picture misses. On **nsh as published**:
   next frame lists the true state again. A key struck is therefore seen at nsh's
   next frame, as before, not sooner.
 - **The game is copied twice a picture** — once left on the board, once moved
-  on. On the dense piece the surface costs 88 % of a core keeping time
+  on. On the dense piece the surface costs 88–92 % of a core keeping time
   itself, 72–77 % following nsh's frames at 58. Sharing the score's notes
-  instead of copying them was not tried.
+  instead of copying them was not tried. (88 to 92 % there, 83 to 86 % on the
+  simple piece: the lower figures an hour before the higher, the same package
+  giving both.)
 - **Pictures are counted where the render thread hands them to the system**,
   one per refresh waited for; not on the glass.
-- **The surface is a window under the app's**, which shows through a hole:
-  what nsh draws above it (the help card, a dialog) was not checked, nor the
-  rotation of the device while it plays.
+- **The surface is a window under the app's**, which shows through a hole.
+  Checked on the tablet: the settings dialog shows above it, the cascade dimmed
+  behind; turned to portrait and back while it plays (the app asking for it, in
+  a scratch build), the surface takes its new size and the notes fall onto the
+  narrower keys; and left for the home screen and opened again, the cascade is
+  back. That last one first left it **black for good**: Android takes the
+  surface away when the app leaves the screen and makes another when it
+  returns, and setting up the old one again is an error that ended the render
+  thread. With no Java of its own to be called back, the thread now asks ten
+  times a second whether the surface is still the view's, and starts again on
+  the one it finds. Not checked: a split screen, a second display, a call
+  coming in.
 - **The tablet only.** The phone, where the canvas still drops a frame in five
   at 120 Hz without any blur, was not at hand: whether that is this same
   message was not tested. On Apple's systems nsh's GPU view does this already.
@@ -996,8 +1007,8 @@ are over.
 - The Staff view and the keyboard drawn by the graphics processor. The shader
   view on the phone, and what part of its cost is the round trip.
 - The app's own surface on the phone, and the one-line change to nsh's frame
-  request there, where the canvas still drops a frame in five. What that
-  surface does under a dialog, or when the device turns.
+  request there, where the canvas still drops a frame in five. That surface in
+  a split screen or on a second display.
 - Energy, and the graphics processor's clock on the Mac and the iPad.
 - The delay from key to sound.
 - A signed Flutter build of the whole app that opens on its library on the Mac.
