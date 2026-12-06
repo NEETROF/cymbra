@@ -172,6 +172,15 @@ most, nsh draws nothing for such a view yet.
 So the Rust side *can* be the cheapest of the three, by a wide margin, once it
 draws the way Flutter does. It just cannot do it smoothly today.
 
+On Android I tried nsh's other door to the GPU, a *shader view*: one WGSL
+function run for every pixel, with the notes handed to it as a list of numbers.
+*[chart: perf-shader-android]* Same picture — at **20 frames a second where the
+plain canvas gave 50**. The reason is again in the source: on Android the frame
+is rendered off screen, read back into memory, copied into a bitmap and drawn
+like any picture. Shrink the view to a quarter of its pixels and it gives 36; to
+a sixteenth, 48. The GPU was idle two thirds of the time. The work was the trip
+back.
+
 In Flutter, the naive code was fast. In nsh, the naive port of the same code
 was not, and the fast one meant writing a shader and reading the framework's
 source. That is a statement about where each framework puts the work, and how
@@ -261,6 +270,7 @@ they began, not where they reached the glass. The GPU's load was read three
 different ways on three systems, and as time busy, not work done. Nobody
 measured the energy. The key-to-sound delay was not measured. nsh is at 0.8; what I say about its internals comes from reading its
 source, not from a profiler. The GPU view was tried on the Mac and the iPad
-only, and its frames are counted where the render thread encodes them.
+only, and its frames are counted where the render thread encodes them; the
+shader view on the tablet only.
 
 The scripts, the twin, the figures and the charts are in the repository.
