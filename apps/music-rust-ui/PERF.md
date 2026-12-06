@@ -623,7 +623,21 @@ piece for no load at all** ([above](#on-the-two-android-devices)), and 58–59
 only in the package Android runs slower.
 
 With that message marked asynchronous in a local copy of nsh's Android backend
-— one line, not what the repository builds — nothing else changed:
+— one method, not what the repository builds — nothing else changed:
+
+```java
+// nsh-platform-android 0.8.0, java/com/longbridge/nsh/NshView.java — as published
+void requestJsFrame() {
+    main.post(() -> Choreographer.getInstance().postFrameCallback(jsFrame));
+}
+
+// the local copy
+void requestJsFrame() {
+    Message request = Message.obtain(main, () -> Choreographer.getInstance().postFrameCallback(jsFrame));
+    request.setAsynchronous(true);   // no longer held back behind a pending redraw
+    main.sendMessage(request);
+}
+```
 
 | Android tablet, frames a second of 60 | nsh as published | the local copy |
 |---|---|---|

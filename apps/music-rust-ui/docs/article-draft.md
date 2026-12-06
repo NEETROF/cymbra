@@ -168,7 +168,7 @@ While the notes fall, on the simple piece:
 | iPad, 60 Hz | **34 %**, 60 fps | 45 %, 60 fps |
 | iPhone, 120 Hz | 48 %, 120 fps | 46 %, 120 fps |
 | Android tablet, 60 Hz | 60 fps | 59–60 fps |
-| Android phone, 120 Hz | **115–120 fps** | 97–99 fps |
+| Android phone, 120 Hz | **115–120 fps** | 97–99 fps (119–120 with one line of nsh changed, below) |
 
 On Apple's three devices nobody drops a frame any more, in any view. The
 prototype is ahead everywhere on the Mac, level on the iPhone, and behind in
@@ -231,7 +231,7 @@ old each one is — not about Rust and Dart.
 
 ## On Android, I drew on my own surface — and found a missing frame
 
-*[chart: perf-surface-android]*
+*[charts: perf-surface-android, perf-surface-phone]*
 
 The question I should have asked on the first day: can't I just get a canvas
 and draw on it from Rust, like a texture in Flutter? On Android nsh does not
@@ -256,19 +256,75 @@ notices. That was the answer to a figure I had filed under "unexplained": the
 engraved page, the lightest view of all, giving 52 frames a second on this
 tablet — and 59 in a debuggable package, where Java runs slower.
 
-Marking that message asynchronous — one line, in a local copy of nsh — gives 60
-everywhere it was missing. And on the 120 Hz phone, the plain canvas I had
-written off at 97 to 104 frames a second shows 119 to 120. It never was too
-slow for 8.3 ms. It was waiting for a message.
+The change is one method, in the Java half of nsh's Android backend:
 
-That line is for nsh to ship. What an app can ship is not to depend on it: my
-render thread now gets the game's state rather than a list of rectangles, and
-moves the notes on by itself at every refresh. **60 pictures a second, none
-late, on nsh as published, for about 85 % of a core — where Flutter takes 150 %
-for the same picture.** On the phone, 118 to 119 of 120 for about 65 % of a
-core, where Flutter's player takes 107 to 137 % and falls to 89–99 pictures on
-the dense piece. The game's logic still ticks 49 times a second underneath on
-the tablet; I could not see it.
+```java
+// nsh 0.8.0, NshView.java — as published
+void requestJsFrame() {
+    main.post(() -> Choreographer.getInstance().postFrameCallback(jsFrame));
+}
+
+// the local copy
+void requestJsFrame() {
+    Message request = Message.obtain(main, () -> Choreographer.getInstance().postFrameCallback(jsFrame));
+    request.setAsynchronous(true);   // no longer held back behind a pending redraw
+    main.sendMessage(request);
+}
+```
+
+Nothing else touched, in a local copy of nsh, same devices, same afternoon:
+
+| Frames a second | nsh as published | with the change |
+|---|---|---|
+| Tablet, 60 Hz — engraved page | 49–53 | 60 |
+| … my surface, following nsh's frames | 48.5–48.9 | 60 |
+| … falling notes on the canvas, with their glow | 50 | 51 |
+| Phone, 120 Hz — falling notes on the canvas, no glow | 97–104 | 119–120 |
+| … scrolling staff | 87–97 | 118–119 |
+| … engraved page | 62–85 | 108–117 |
+
+60 everywhere it was missing; the one row that does not move is the blur, which
+was never a message. And the phone's plain canvas, which I had written off at
+"a frame in five late", shows 119 to 120. It never was too slow for 8.3 ms. It
+was waiting for a message.
+
+That method is for nsh to ship. What an app can ship is not to depend on it. My
+render thread used to be handed a list of rectangles at each of nsh's frames;
+it now gets the game itself, and works out where the notes are at the instant
+it draws (simplified):
+
+```rust
+// before: at each of nsh's frames, the app lists what to draw
+board.show(&cascade_marks(&piano, size, &session));
+
+// now: it leaves the game, and the render thread moves it on by the time passed
+let left = session.clone();
+board.play(move |since| {
+    let mut session = left.clone();
+    ahead(&mut session, since);
+    cascade_marks(&piano, size, &session)
+});
+```
+
+With that, on **nsh as published**, the falling notes with their glow on the
+simple piece:
+
+| | Flutter | nsh, canvas | nsh, my own surface |
+|---|---|---|---|
+| Tablet, 60 Hz — pictures a second | 60 | 50 | **60** |
+| … processor, percent of a core | 150 | 168 | **85** |
+| … memory | 150–170 MB | 550 MB | **130 MB** |
+| Phone, 120 Hz — pictures a second | 115–118 | 40–54 | **118–119** |
+| … processor, percent of a core | 107–124 | 140 | **63–69** |
+| … memory | **160 MB** | 480–530 MB | 200 MB |
+
+(Memory with the sound off on both sides; with it on, Flutter holds 240 MB on
+the tablet.) On the dense piece Flutter falls to 89–99 pictures a second on the
+phone for 135 % of a core; the surface stays at 118–119 for 65–74 %. Two
+reserves: on the phone the surface holds more memory than Flutter — I did not
+look into why — and 1 to 4 % of its pictures come late there, none on the
+tablet. And the game's logic still ticks 49 times a second underneath on the
+tablet; I could not see it.
 
 Owning the surface means owning its life, too. The first time I left the app
 and came back, the notes' half of the screen was black for good: Android had
@@ -321,8 +377,10 @@ clock.
 - **Start-up**: 140 ms to the first screen on the iPad against 300. Flutter's
   floor is its engine, and the twin proves it — cutting the product out changed
   nothing.
-- **Memory** on Apple's systems: a third to a half. (On the Android tablet the
-  falling-notes view reversed that too: 550 MB against 160.)
+- **Memory** on Apple's systems: a third to a half. (On Android it depends how
+  the notes are drawn. With their glow on nsh's canvas: 550 MB against
+  Flutter's 160 on the tablet. On a surface of the app's own: 130 MB there, and
+  200 against 160 on the phone.)
 - **Anything that mostly stands still**: the page view costs 10 % of a core
   where Flutter's costs 34 %.
 
@@ -358,7 +416,11 @@ faster.** The 23 % was real. It just was not a measurement of the same thing.
 
 It depends on the device, the view, and one blur. Without the blur it is level
 or ahead on four devices of five, and it keeps its edge in start-up and memory
-on Apple's systems.
+on Apple's systems. The fifth device, the 120 Hz Android phone, was losing its
+frames to a message that arrived late inside the framework, not to the drawing.
+And with a surface of its own the prototype is the cheaper of the two on both
+Android devices, glow included — for code a UI framework is supposed to spare
+me.
 
 If I had to compress it: a framework that drives native views and rasterises
 its canvas on the CPU starts quicker, weighs less, and is excellent at
