@@ -11,13 +11,11 @@ l'une est à reporter dans l'autre. Chiffres et méthode : ../PERF.md (en
 anglais).
 
 Les images sont celles de la version anglaise (docs/article/), titres des
-graphiques en anglais compris. Elles sont liées par un chemin relatif : GitHub
-les affiche, dev.to non. Pour dev.to, soit téléverser chacune dans son éditeur
-et coller l'adresse qu'il donne, soit faire pointer les liens vers cette
-branche du dépôt, qui n'a pas vocation à être fusionnée (elle doit encore
-exister quand l'article sera lu : ne pas la supprimer) :
-
-    sed 's#](article/#](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/#' docs/article-draft.fr.md
+graphiques en anglais compris. Elles sont liées par leur adresse complète sur
+cette branche du dépôt, pour que dev.to les affiche telles quelles. La branche
+n'a pas vocation à être fusionnée : elle doit encore exister quand l'article
+sera lu, ne pas la supprimer. (Téléverser chaque image dans l'éditeur de dev.to
+et coller l'adresse qu'il donne libérerait l'article de la branche.)
 
 Les deux liens vers le dépôt, à la fin, visent la même branche.
 -->
@@ -67,14 +65,14 @@ J'ai porté dans le prototype le dessin qui manquait : les halos, les dégradés
 l'anneau que laisse une touche jugée, la pastille du score. Capture contre
 capture, les deux montrent maintenant la même chose.
 
-![Les notes qui tombent : Flutter à gauche, le prototype nsh à droite](article/screens-cascade.png)
+![Les notes qui tombent : Flutter à gauche, le prototype nsh à droite](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/screens-cascade.png)
 *Les notes qui tombent (Cascade). Flutter à gauche, le prototype Rust à droite,
 sur le même simulateur d'iPad.*
 
-![La portée défilante : Flutter à gauche, le prototype nsh à droite](article/screens-staff.png)
+![La portée défilante : Flutter à gauche, le prototype nsh à droite](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/screens-staff.png)
 *La portée défilante.*
 
-![La page gravée : Flutter à gauche, le prototype nsh à droite](article/screens-partition.png)
+![La page gravée : Flutter à gauche, le prototype nsh à droite](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/screens-partition.png)
 *La page gravée (Partition).*
 
 Puis trois appareils au lieu d'un — un MacBook Pro (M2 Max, 120 Hz), un iPad
@@ -84,7 +82,7 @@ joie*) et un dense (la première *Arabesque* de Debussy).
 
 ## Constat 1 : sur le Mac, Rust gagne encore — de moins loin
 
-![Temps processeur pendant la lecture, sur le Mac](article/perf-cpu-mac.png)
+![Temps processeur pendant la lecture, sur le Mac](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-cpu-mac.png)
 
 En dessinant la même scène, la « moitié » du prototype est devenue **environ
 70 %** du temps processeur de Flutter dans les vues qui bougent sans arrêt
@@ -97,7 +95,7 @@ vite.
 
 ## Constat 2 : sur l'iPad, c'est l'inverse — et de loin
 
-![Temps processeur pendant la lecture, sur l'iPad](article/perf-cpu-ipad.png)
+![Temps processeur pendant la lecture, sur l'iPad](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-cpu-ipad.png)
 
 Quatre fois plus de pixels, et la vue des notes qui tombent passe à **162 %
 d'un cœur pour le prototype contre 34 % pour Flutter**. Les deux livrent
@@ -108,9 +106,9 @@ surface des halos, pas le nombre de notes.
 
 ## Constat 3 : sur une tablette Android de milieu de gamme, chacun perd des images quelque part
 
-![Temps processeur pendant la lecture, sur la tablette Android](article/perf-cpu-android.png)
+![Temps processeur pendant la lecture, sur la tablette Android](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-cpu-android.png)
 
-![Images par seconde sur la tablette Android](article/perf-fps-android.png)
+![Images par seconde sur la tablette Android](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-fps-android.png)
 
 C'est l'appareil qui compte, et celui que les portables et les iPad à puce M
 cachent. Les deux programmes occupent plus d'un cœur dans toutes les vues. Le
@@ -126,7 +124,7 @@ La page de Flutter descend à **23**, parce qu'une reconstruction prend alors
 Puis un téléphone plus récent, un Galaxy A53 de 2022 avec un écran à 120 Hz,
 qui demande deux fois plus d'images.
 
-![Images par seconde sur le téléphone Android](article/perf-fps-phone.png)
+![Images par seconde sur le téléphone Android](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-fps-phone.png)
 
 La même histoire, une octave plus haut : les notes de Flutter tiennent 107 à
 118 images par seconde sur 120, celles du prototype **une sur deux** (56), et
@@ -141,7 +139,7 @@ vue écrite d'une façon que l'appareil ne pardonne pas.
 
 ## Le halo
 
-![Ce que le halo coûte au prototype](article/perf-halo.png)
+![Ce que le halo coûte au prototype](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-halo.png)
 
 J'ai ajouté un interrupteur pour ne dessiner aucun halo. Sur l'iPad le
 prototype tombe de 162 % à 45 %. Les trois quarts de son coût, c'était un seul
@@ -169,9 +167,9 @@ de 500.
 
 ## Sans le halo, des deux côtés
 
-![Notes qui tombent sans halo : temps processeur](article/perf-nohalo-cascade-cpu.png)
+![Notes qui tombent sans halo : temps processeur](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-nohalo-cascade-cpu.png)
 
-![Notes qui tombent sans halo : images par seconde](article/perf-nohalo-cascade-fps.png)
+![Notes qui tombent sans halo : images par seconde](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-nohalo-cascade-fps.png)
 
 Le halo est une décoration. L'app peut vivre sans, donc l'étape honnête
 suivante était de l'enlever des *deux* programmes — un interrupteur dans les
@@ -213,7 +211,7 @@ l'effet dont cette app est faite.
 
 ## Puis j'ai donné le GPU à nsh aussi
 
-![Les notes qui tombent dessinées par le GPU](article/perf-gpu.png)
+![Les notes qui tombent dessinées par le GPU](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-gpu.png)
 
 nsh a un second type de vue : une vue que l'app dessine elle-même avec wgpu,
 sur un fil de rendu que le framework fait tourner. J'ai réécrit les notes qui
@@ -243,7 +241,7 @@ une fonction WGSL exécutée pour chaque pixel, les notes lui étant passées co
 une liste de nombres. La même image — à **20 images par seconde là où le simple
 canevas en donnait 50**.
 
-![Les notes qui tombent en vue shader, sur la tablette Android](article/perf-shader-android.png)
+![Les notes qui tombent en vue shader, sur la tablette Android](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-shader-android.png)
 
 La raison est encore dans le code : sur Android l'image est rendue hors écran,
 relue en mémoire, copiée dans un bitmap et dessinée comme n'importe quelle
@@ -258,9 +256,9 @@ chacun — rien sur Rust et Dart.
 
 ## Sur Android, j'ai dessiné sur ma propre surface — et trouvé une image manquante
 
-![Les notes qui tombent sur une surface propre à l'app, tablette Android](article/perf-surface-android.png)
+![Les notes qui tombent sur une surface propre à l'app, tablette Android](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-surface-android.png)
 
-![Les notes qui tombent sur une surface propre à l'app, téléphone Android](article/perf-surface-phone.png)
+![Les notes qui tombent sur une surface propre à l'app, téléphone Android](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-surface-phone.png)
 
 La question que j'aurais dû poser le premier jour : ne puis-je pas simplement
 obtenir une surface et y dessiner depuis Rust, comme une texture en Flutter ?
@@ -384,7 +382,7 @@ travailler d'un moteur de jeu, plus que celle d'un framework d'interface.
 
 ## Et que faisait le GPU pendant tout ce temps ?
 
-![La charge du GPU sur l'iPad](article/perf-gpu-load.png)
+![La charge du GPU sur l'iPad](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-gpu-load.png)
 
 Un petit chiffre de processeur ne veut pas dire grand-chose si le travail est
 parti à côté, alors je suis revenu lire aussi la charge du GPU — avec ce que
