@@ -112,6 +112,15 @@ Flutter's page drops to **23** — the whole app and its twin alike — because 
 rebuild now takes 31 ms. The prototype's page, drawn once and scrolled, stays
 at 59.
 
+Then a newer phone, a 2022 Galaxy A53 with a 120 Hz screen, which asks for
+twice the frames. *[chart: perf-fps-phone]* Same story, one octave up: Flutter's
+falling notes hold 109 to 118 frames a second of 120, the prototype's **one in
+two** (56), and with the glows drawn as outlines it is back at 106. On the staff
+the two are level on the simple piece and the prototype ahead on the dense one
+(79 against 57). And the phone warms up: after ten minutes the system holds it
+back and every figure drops by a tenth to a third, which is why the three were
+run turn about.
+
 Neither framework "is slow on Android". Each program has a view written in a
 way the device does not forgive.
 
@@ -224,6 +233,10 @@ Each of these produced clean, plausible numbers.
    "plays" and reports every frame on time, at a third of the CPU. Wonderful
    numbers.
 
+One I feared and that turned out not to matter: the prototype's Android package
+was still marked debuggable. Run for run against one that was not, the frames
+were the same and the CPU 5 % lower.
+
 And the big one, which is not a bug: **the prototype that draws less looks
 faster.** The 23 % was real. It just was not a measurement of the same thing.
 
@@ -242,8 +255,8 @@ view on Android — which no amount of looking at a MacBook would have shown me.
 
 ## Limits, stated once
 
-One day, a few runs of 15 seconds each, three devices, no phone, and on the
-dense piece one or two runs only. Frames are counted where each framework says
+One day, a few runs of 15 seconds each, four devices — no iPhone, no high-end
+Android phone — and on the dense piece one or two runs only. Frames are counted where each framework says
 they began, not where they reached the glass. The GPU's load was read three
 different ways on three systems, and as time busy, not work done. Nobody
 measured the energy. The key-to-sound delay was not measured. nsh is at 0.8; what I say about its internals comes from reading its
