@@ -1,8 +1,10 @@
 <!--
-A note to send to nsh's maintainers (https://github.com/longbridge/nsh) before
-the article goes out: five things measured, each with what I read in the source
-and a question. Figures and method: ../PERF.md. The source references are to the
-crates as published, version 0.8.0.
+A note for nsh's maintainers (https://github.com/longbridge/nsh): five things
+measured, each with what I read in the source and a question. The article it
+goes with is out:
+https://dev.to/guillaume_fortin/native-shell-nsh-vs-flutter-my-piano-apps-player-rewritten-in-rust-and-timed-on-5-devices-a34
+Figures and method: ../PERF.md. The source references are to the crates as
+published, version 0.8.0.
 -->
 
 # Animating a canvas at the screen's rate with nsh 0.8: five things I measured
