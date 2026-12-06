@@ -23,6 +23,9 @@ named must still exist when the article is read — `main` once this is merged):
   Flutter's player on the left, the prototype on the right.
 
 dev.to takes tables, so any of PERF.md's can be pasted in beside a chart.
+
+article-draft.fr.md is this text in French, sentence for sentence: a change to
+one is to be carried into the other.
 -->
 
 I build a piano-learning app in Flutter. Notes fall onto a keyboard, a staff
