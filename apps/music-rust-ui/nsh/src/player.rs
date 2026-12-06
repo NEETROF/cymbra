@@ -38,6 +38,7 @@ use music_ui_play::{
     explain,
 };
 use nsh_core::canvas::{CanvasTextAlign, CanvasTextBaseline};
+use nsh_core::platform::Lifecycle;
 use nsh_core::prelude::*;
 
 use crate::catalog::Entry;
@@ -320,11 +321,17 @@ pub(crate) fn player_view(
     };
     let apply: Rc<dyn Fn(Settings)> = Rc::new(apply);
 
+    // Out of sight, time stops (see `passes`).
+    let away = computed(|| lifecycle() == Lifecycle::Background);
+
     if let Clock::Frames { demo } = clock {
         let _clock = spawn(async move {
             let mut last = None::<Instant>;
             loop {
-                if !session.with_untracked(Session::is_playing) {
+                if !passes(
+                    session.with_untracked(Session::is_playing),
+                    away.get_untracked(),
+                ) {
                     last = None;
                     timer(Duration::from_millis(50)).await;
                     continue;
@@ -348,10 +355,14 @@ pub(crate) fn player_view(
     // What changes at most a few times a second, apart from the playhead, so
     // that what draws from it is not redrawn sixty times a second.
     let playing = computed(move || session.with(Session::is_playing));
-    // A playhead that stops leaves no note of the score hanging.
+    // A playhead that stops leaves no note of the score hanging; an app that
+    // leaves the screen, none at all.
     effect(move || {
-        if !playing.get() {
+        if !playing.get() || away.get() {
             sound::send(Sound::Silence(Voice::Score));
+        }
+        if away.get() {
+            sound::send(Sound::Silence(Voice::Keys));
         }
     });
     let finished = computed(move || session.with(Session::is_finished));
@@ -543,7 +554,9 @@ pub(crate) fn player_view(
                             .prop("frame", move || {
                                 let (size, piano) = (stage.get(), piano.get());
                                 let turn = session.with(|session| {
-                                    if session.is_playing() && !measure::surface_follows() {
+                                    if passes(session.is_playing(), away.get())
+                                        && !measure::surface_follows()
+                                    {
                                         let left = session.clone();
                                         listed.play(move |since| {
                                             let mut session = left.clone();
@@ -831,6 +844,13 @@ fn play_itself(session: &mut Session) {
             session.note_off(pitch);
         }
     }
+}
+
+/// Whether time passes for the game: while the music plays, and the app is
+/// somewhere on the screen. nsh's frames go on in the background, on Android
+/// at least; the piece is not played on to nobody, on the battery.
+fn passes(playing: bool, away: bool) -> bool {
+    playing && !away
 }
 
 /// `session` as it will be `since` from now if no key is touched meanwhile:
@@ -1796,6 +1816,14 @@ mod tests {
         let tally = session.tally();
         assert_eq!((tally.wrong, tally.missed), (0, 0));
         assert_eq!(tally.accuracy(), 100);
+    }
+
+    #[test]
+    fn time_passes_only_while_the_music_plays_in_sight() {
+        assert!(passes(true, false));
+        assert!(!passes(true, true));
+        assert!(!passes(false, false));
+        assert!(!passes(false, true));
     }
 
     #[test]

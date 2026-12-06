@@ -309,7 +309,7 @@ fn draw(
                     asked = Some(Instant::now());
                 }
                 None => {
-                    thread::park_timeout(Duration::from_millis(50));
+                    thread::park_timeout(ASK_EVERY);
                     continue;
                 }
             }
