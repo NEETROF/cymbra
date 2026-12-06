@@ -52,6 +52,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:music/main.dart' as app;
+import 'package:music/perf_flat.dart';
 
 void _say(String what) =>
     _line('PERF ${DateTime.now().microsecondsSinceEpoch} $what');
@@ -66,6 +67,8 @@ void _line(String line) {
 Future<void> main() async {
   // Before the app makes its own: the one that hears no SoundFont.
   if (_env('PERF_SILENT') != null) _silence();
+  // No halo in the three painters that draw one (`flutter/tool/flat.py`).
+  perfFlat = _env('PERF_FLAT') != null;
   final binding = WidgetsFlutterBinding.ensureInitialized();
   final started = _started();
   if (started != null) _line('PERF $started spawn');

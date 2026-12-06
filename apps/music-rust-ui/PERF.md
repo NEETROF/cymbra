@@ -58,7 +58,13 @@ both sides, and a Flutter program of the same scope.**
    of 120, the prototype's half of that; in the Staff view the two are level,
    and the prototype ahead on the dense piece. See
    [below](#on-an-android-phone).
-8. **Lighter and quicker on Apple's systems, not on Android.** A third to a half
+8. **With the halos left out on both sides, nobody drops a frame and the
+   prototype is level or ahead nearly everywhere measured so far.** Ahead in
+   every view on the Mac (Cascade 27–32 % of a core against 56 %), level on an
+   iPhone (46–49 % against 48–51 %), and on the iPad behind in the Cascade only
+   (45 % against 33 %). The Android devices are still to be run that way. See
+   [below](#without-halos-on-both-sides).
+9. **Lighter and quicker on Apple's systems, not on Android.** A third to a half
    of the memory and a start-up 60 to 165 ms shorter on the Mac and the iPad;
    on the tablet the two start alike and the prototype's Cascade holds three
    times the twin's memory.
@@ -313,6 +319,60 @@ drawing, instead of drawing them again sixty times a second.
 
 The outlines are not quite a blur: around a note nobody would tell; under a lit
 key, where the glow is widest, faint steps show.
+
+## Without halos, on both sides
+
+The halo is decoration: the app can do without it. So a third pass draws none on
+either side — the prototype with `CYMBRA_FLAT`, the two Flutter programs with a
+switch put in the app's three painters that blur something
+([`flutter/tool/flat.py`](flutter/tool/flat.py): the falling note's halo, the
+glow under a lit key, the one behind an emphasised note on the staff). Same
+picture on both sides again, a plainer one. An iPhone 15 Pro Max (120 Hz) joined
+the Mac and the iPad for it; the two Android devices are still to be run.
+
+![Without halos, on the Mac](docs/perf-nohalo-mac.svg)
+
+![Without halos, on the iPad](docs/perf-nohalo-ipad.svg)
+
+![Without halos, on the iPhone](docs/perf-nohalo-iphone.svg)
+
+Percent of a core, whole app / twin / prototype; every frame is on time in every
+cell (120 a second on the Mac and the iPhone, 60 on the iPad).
+
+| | Cascade | Staff | Partition |
+|---|---|---|---|
+| Mac, *Ode to Joy* | 56 / 56–57 / **27–32** | 42 / 42–43 / **30–31** | 42 / 42 / **11–12** |
+| Mac, *Arabesque* | 63–64 / 63–64 / **36** | 45–46 / 46 / **37** | 53–54 / 53 / **14** |
+| iPad, *Ode to Joy* | **33–34** / 32–33 / 45 | 37 / 37 / **34** | 34 / 34 / **10** |
+| iPad, *Arabesque* | **34** / 34 / 38 | 36 / 35–36 / 37–38 | 43 / 42–43 / **14** |
+| iPhone, *Ode to Joy* | 48–49 / 48–50 / 46 | 48–49 / 49 / 49 | — / — / 49 |
+| iPhone, *Arabesque* | 50 / 50 / 47–48 | 50–51 / 49–50 / 49 | — / — / 48 |
+
+- **On the Mac the prototype is ahead in every view**: half of Flutter's
+  processor time where notes fall, 70 to 80 % of it on the staff, a quarter on
+  the page. Its share of the graphics processor's time is a quarter of
+  Flutter's in the Cascade (6–8 % against 26–27 %).
+- **On the iPad one view is left where it costs more**: the Cascade, 45 %
+  against 33 % on the simple piece and 38 % against 34 % on the dense one. The
+  staff is level, the page costs a third of Flutter's or less.
+- **On the iPhone the two are level**, within three points, in the views both
+  have. Everything there lands between 46 and 51 % whatever is drawn — the
+  prototype's page included, which costs a fifth of that on the other two
+  machines. That looks like a system fitting the core's clock to the load, which
+  would make this figure a poor judge on a phone; it was not looked into.
+- **The halos cost Flutter little processor time**: 62 → 56 % in the Mac's
+  Cascade, 34 → 33 % on the iPad, 54–56 → 48–49 % on the iPhone. Leaving them
+  out moves the prototype, not Flutter.
+- **Memory does not move**: the prototype holds 97–150 MB where Flutter holds
+  255–430 MB in the views that move; its page is still one large drawing on a
+  dense piece (422 MB on the Mac, 637 MB on the iPad).
+
+**With its halos, on the iPhone** (the device was not in the earlier passes):
+the prototype's Cascade shows **one frame in two** — 60 of 120, for 153 % of a
+core; 80 on the dense piece, for 139 % — where Flutter shows 120 for 54–56 %.
+Its Staff holds 119–120 for 75 % against Flutter's 54 %. It starts sooner there
+too: first frame 116–136 ms after the process starts against 268–282 ms, and
+76 MB on the first screen against 150–160 MB.
 
 ## The cascade on the graphics processor
 
@@ -614,6 +674,7 @@ says when things happen — one line each, `PERF <microseconds since 1970> <what
 | `perf/flutter_perf_main.dart` | the Flutter side, for the whole app and the twin alike: the app's own `main`, unchanged, with the script beside it. It finds widgets in the tree and presses them through the same call a finger's touch arrives by, and reads Flutter's frame timings. Built with `-t`, never part of the app |
 | `nsh/src/measure.rs` | the prototype's side: with `CYMBRA_MEASURE` the app opens on a score, already running, and counts the frames of its own animation loop |
 | `flutter/` | the twin: `sync.sh` assembles it from `apps/music/lib` and its own stand-ins |
+| `flutter/tool/flat.py` | puts the no-halo switch in the app's three painters that blur something — in the twin's copy every time, in the app's own `lib` for the time of a build. `perf/flutter_perf_flat.dart` holds the switch, which the script sets from `PERF_FLAT` |
 | `perf/nsh-bundle.sh` | wraps the prototype's binary as an app bundle, so that all are opened the same way |
 | `perf/measure.sh` | one run on the Mac, from outside: opens the app the way the Finder would (which also brings it to the front), waits for the lines above, reads processor time and memory with `ps` and `top` — the same way for all three |
 | `perf/device.sh` | one run on an iPhone or an iPad: launches the installed app through `devicectl` with its script; each app accounts for itself |
@@ -648,6 +709,13 @@ What was found on the way:
 - **A phone is not laid out like a tablet.** The Flutter app's view toggle
   shows icons instead of names there, and no Partition; the script looks for
   either.
+- **An iPhone shows 60 frames a second unless the app asks otherwise.** On a
+  120 Hz iPhone an app is held to 60 without
+  `CADisableMinimumFrameDurationOnPhone` in its `Info.plist`, whatever its
+  display link asks for. Flutter's template has the key; the prototype's
+  hand-written `Info.plist` did not (`nsh package` sets it), so its first
+  iPhone series drew half the frames of the other two, for less processor time
+  — a flattering figure once more. Those runs were made again with the key.
 - **A phone that warms up slows down.** See [above](#on-an-android-phone): the
   programs are run turn about, and the temperature noted with each run.
 - **A tablet kept awake has to be touched.** The second series sends a tap to
@@ -697,6 +765,8 @@ perf/nsh-bundle.sh /tmp/perf
 # (PRODUCT_BUNDLE_IDENTIFIER in macos/Runner/Configs/AppInfo.xcconfig,
 # CODE_SIGNING_ALLOWED = NO in Release.xcconfig).
 cp perf/flutter_perf_main.dart ../music/lib/perf_main.dart
+cp perf/flutter_perf_flat.dart ../music/lib/perf_flat.dart
+python3 flutter/tool/flat.py ../music/lib
 (cd ../music && flutter build macos --release -t lib/perf_main.dart)
 
 # One run of each.
@@ -707,7 +777,8 @@ PERF_ALONE=1 perf/measure.sh nsh /tmp/perf/ScoreSpike.app play:cascade /tmp/nsh.
 
 `start` instead of `play:cascade` measures a start-up; `staff` and `partition`
 are the other two views. `PERF_SCORE=arabesque-l-66-no-1-in-e-major` plays the
-dense piece; `PERF_FLAT=1` and `PERF_RINGS=1` change the prototype's halos, and
+dense piece; `PERF_FLAT=1` leaves the halos out of all three and `PERF_RINGS=1`
+draws the prototype's as outlines, and
 `PERF_GPU=1` has its Cascade drawn by the graphics processor (Mac and iPad; the
 log then has a `drawn` line, the pictures its render thread encoded);
 `PERF_SHADER=1` has it drawn by a shader view, on any device (`PERF_SHADER=2`:

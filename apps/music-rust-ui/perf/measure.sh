@@ -23,7 +23,9 @@ score="${PERF_SCORE:-ode-to-joy}"
 : > "$log"
 
 case "$app" in
-  flutter | twin) env=(PERF_SCRIPT="$scenario" PERF_SCORE="$score" PERF_SECONDS="$seconds") args=() ;;
+  flutter | twin)
+    env=(PERF_SCRIPT="$scenario" PERF_SCORE="$score" PERF_SECONDS="$seconds") args=()
+    [[ -n "${PERF_FLAT:-}" ]] && env+=(PERF_FLAT=1) ;;
   nsh)
     measure="start"; [[ "$scenario" == play:* ]] && measure="$score:${scenario#play:}"
     env=(CYMBRA_MEASURE="$measure" CYMBRA_WINDOW="${PERF_WINDOW:-800x600}" PERF_SECONDS="$seconds") args=(app)

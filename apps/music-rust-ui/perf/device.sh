@@ -15,7 +15,7 @@
 #   TWIN_ID        the twin's (default com.example.cymbramusictwin)
 #   NSH_ID         the prototype's (default com.example.cymbrascorespike)
 #   PERF_ALONE     set, the prototype runs without its three trial sections
-#   PERF_FLAT      set, the prototype draws no halo
+#   PERF_FLAT      set, no halo is drawn, by any of the three
 #   PERF_RINGS     set, the prototype draws its halos as stacked outlines, no blur
 #   PERF_GPU       set, the prototype's cascade is drawn by the graphics processor
 #   PERF_SHADER    set, the prototype's cascade is drawn by a shader view; a
@@ -50,7 +50,8 @@ case "$kind" in
     [[ "$kind" == twin ]] && id="${TWIN_ID:-com.example.cymbramusictwin}"
     # Its pictures go to its own Documents folder; fetch them with
     # `xcrun devicectl device copy from --domain-type appDataContainer`.
-    env="{\"PERF_SCRIPT\":\"$scenario\",\"PERF_SCORE\":\"$score\",\"PERF_SECONDS\":\"$seconds\",\"PERF_EXIT\":\"1\",\"PERF_SHOTS\":\"documents\"}" ;;
+    flat=""; [[ -n "${PERF_FLAT:-}" ]] && flat=",\"PERF_FLAT\":\"1\""
+    env="{\"PERF_SCRIPT\":\"$scenario\",\"PERF_SCORE\":\"$score\",\"PERF_SECONDS\":\"$seconds\",\"PERF_EXIT\":\"1\",\"PERF_SHOTS\":\"documents\"$flat}" ;;
   *) echo "flutter, twin or nsh, not '$kind'" >&2; exit 2 ;;
 esac
 

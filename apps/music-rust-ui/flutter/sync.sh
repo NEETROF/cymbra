@@ -24,6 +24,9 @@ done <<< "$borrowed"
 cp -R "$here/own/lib/." "$here/lib/"
 # The measuring script, as it is for the whole app.
 cp "$here/../perf/flutter_perf_main.dart" "$here/lib/perf_main.dart"
+# And its no-halo switch, in the three painters that draw a halo.
+cp "$here/../perf/flutter_perf_flat.dart" "$here/lib/perf_flat.dart"
+python3 "$here/tool/flat.py" "$here/lib"
 
 mkdir -p "$here/assets/soundfonts" "$here/assets/fonts"
 for level in beginner intermediate advanced; do

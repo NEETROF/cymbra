@@ -19,7 +19,7 @@
 #   PERF_SCORE     the bundled score a playing run opens, by its id (default
 #                  ode-to-joy; arabesque-l-66-no-1-in-e-major is the dense one)
 #   PERF_ALONE     set, the prototype runs without its three trial sections
-#   PERF_FLAT      set, the prototype draws no halo
+#   PERF_FLAT      set, no halo is drawn, by any of the three
 #   PERF_RINGS     set, the prototype draws its halos as stacked outlines, no blur
 #   PERF_SHADER    set, the prototype's cascade is drawn by a shader view; a
 #                  number above 1 makes the view that many times smaller than
@@ -57,6 +57,7 @@ case "$kind" in
     id="${FLUTTER_ID:-com.example.cymbramusicperf}"
     [[ "$kind" == twin ]] && id="${TWIN_ID:-com.example.cymbramusictwin}"
     switches=("perf_script=$scenario" "perf_score=$score")
+    [[ -n "${PERF_FLAT:-}" ]] && switches+=("perf_flat=1")
     [[ -n "${PERF_SILENT:-}" ]] && switches+=("perf_silent=1") ;;
   *) echo "flutter, twin or nsh, not '$kind'" >&2; exit 2 ;;
 esac

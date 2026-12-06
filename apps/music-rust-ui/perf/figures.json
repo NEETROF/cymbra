@@ -637,6 +637,185 @@
           }
         }
       ]
+    },
+    {
+      "file": "perf-nohalo-mac",
+      "title": "Without halos on either side — MacBook Pro (M2 Max), 120 Hz",
+      "subtitle": "Percent of one core, no halo drawn by any of the three. Every frame on time.",
+      "unit": "% of one core",
+      "series": [
+        "flutter",
+        "twin",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Ode to Joy\nCascade",
+          "values": {
+            "flutter": 56,
+            "twin": 57,
+            "nsh": 30
+          }
+        },
+        {
+          "label": "Ode to Joy\nStaff",
+          "values": {
+            "flutter": 42,
+            "twin": 42,
+            "nsh": 30
+          }
+        },
+        {
+          "label": "Ode to Joy\nPartition",
+          "values": {
+            "flutter": 42,
+            "twin": 42,
+            "nsh": 11
+          }
+        },
+        {
+          "label": "Arabesque\nCascade",
+          "values": {
+            "flutter": 64,
+            "twin": 64,
+            "nsh": 36
+          }
+        },
+        {
+          "label": "Arabesque\nStaff",
+          "values": {
+            "flutter": 46,
+            "twin": 46,
+            "nsh": 37
+          }
+        },
+        {
+          "label": "Arabesque\nPartition",
+          "values": {
+            "flutter": 53,
+            "twin": 53,
+            "nsh": 14
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-nohalo-ipad",
+      "title": "Without halos on either side — iPad Air 13-inch (M2), 60 Hz",
+      "subtitle": "Percent of one core, no halo drawn by any of the three. Every frame on time.",
+      "unit": "% of one core",
+      "series": [
+        "flutter",
+        "twin",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Ode to Joy\nCascade",
+          "values": {
+            "flutter": 34,
+            "twin": 33,
+            "nsh": 45
+          }
+        },
+        {
+          "label": "Ode to Joy\nStaff",
+          "values": {
+            "flutter": 37,
+            "twin": 37,
+            "nsh": 34
+          }
+        },
+        {
+          "label": "Ode to Joy\nPartition",
+          "values": {
+            "flutter": 34,
+            "twin": 34,
+            "nsh": 10
+          }
+        },
+        {
+          "label": "Arabesque\nCascade",
+          "values": {
+            "flutter": 34,
+            "twin": 34,
+            "nsh": 38
+          }
+        },
+        {
+          "label": "Arabesque\nStaff",
+          "values": {
+            "flutter": 36,
+            "twin": 36,
+            "nsh": 38
+          }
+        },
+        {
+          "label": "Arabesque\nPartition",
+          "values": {
+            "flutter": 43,
+            "twin": 42,
+            "nsh": 14
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-nohalo-iphone",
+      "title": "Without halos on either side — iPhone 15 Pro Max, 120 Hz",
+      "subtitle": "Percent of one core, no halo drawn by any of the three. Every frame on time. On a phone the Flutter app has no Partition view.",
+      "unit": "% of one core",
+      "series": [
+        "flutter",
+        "twin",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Ode to Joy\nCascade",
+          "values": {
+            "flutter": 48,
+            "twin": 49,
+            "nsh": 46
+          }
+        },
+        {
+          "label": "Ode to Joy\nStaff",
+          "values": {
+            "flutter": 49,
+            "twin": 49,
+            "nsh": 49
+          }
+        },
+        {
+          "label": "Ode to Joy\nPartition",
+          "values": {
+            "nsh": 49
+          }
+        },
+        {
+          "label": "Arabesque\nCascade",
+          "values": {
+            "flutter": 50,
+            "twin": 50,
+            "nsh": 47
+          }
+        },
+        {
+          "label": "Arabesque\nStaff",
+          "values": {
+            "flutter": 50,
+            "twin": 50,
+            "nsh": 49
+          }
+        },
+        {
+          "label": "Arabesque\nPartition",
+          "values": {
+            "nsh": 48
+          }
+        }
+      ]
     }
   ]
 }

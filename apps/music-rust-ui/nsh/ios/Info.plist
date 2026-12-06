@@ -26,6 +26,10 @@
 	<false/>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<!-- Without it a 120 Hz iPhone shows an app 60 frames a second, whatever its
+	     display link asks for (`nsh package` sets it too). -->
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>MinimumOSVersion</key>

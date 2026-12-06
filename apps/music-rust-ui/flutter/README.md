@@ -72,7 +72,10 @@ flutter run -d macos            # or: flutter build macos --release
 ```
 
 For a measurement the build carries the same script as the whole app's
-(`../perf/flutter_perf_main.dart`, which `sync.sh` puts at `lib/perf_main.dart`):
+(`../perf/flutter_perf_main.dart`, which `sync.sh` puts at `lib/perf_main.dart`).
+`sync.sh` also puts the script's one switch in the three painters that blur
+something (`tool/flat.py`): with `PERF_FLAT` set, a run draws no halo; without
+it the painters draw what the app's draw:
 
 ```bash
 flutter build macos --release -t lib/perf_main.dart
