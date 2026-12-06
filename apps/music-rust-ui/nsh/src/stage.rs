@@ -137,13 +137,141 @@ fn verdict_colour(verdict: Verdict) -> u32 {
     }
 }
 
+/// One thing the cascade draws: a shape, and how it is laid down. A canvas
+/// replays the marks as path operations ([`lay`]); a view drawn by the graphics
+/// processor takes them as they are (`crate::gpu`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Mark {
+    pub(crate) shape: Shape,
+    pub(crate) paint: Paint,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Shape {
+    /// A rectangle, each corner rounded by its own radius: top left, top
+    /// right, bottom right, bottom left.
+    Box {
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        corners: [f32; 4],
+    },
+    Disc {
+        x: f32,
+        y: f32,
+        radius: f32,
+    },
+}
+
+impl Shape {
+    fn rect(x: f32, y: f32, w: f32, h: f32) -> Self {
+        Self::rounded(x, y, w, h, 0.0)
+    }
+
+    fn rounded(x: f32, y: f32, w: f32, h: f32, radius: f32) -> Self {
+        Shape::Box {
+            x,
+            y,
+            w,
+            h,
+            corners: [radius; 4],
+        }
+    }
+
+    /// A rectangle whose bottom corners are rounded ([`rounded_below`]).
+    fn below(x: f32, y: f32, w: f32, h: f32) -> Self {
+        Shape::Box {
+            x,
+            y,
+            w,
+            h,
+            corners: [0.0, 0.0, 4.0, 4.0],
+        }
+    }
+
+    /// Where it starts and ends, from the top down.
+    fn span(self) -> (f32, f32) {
+        match self {
+            Shape::Box { y, h, .. } => (y, y + h),
+            Shape::Disc { y, radius, .. } => (y - radius, y + radius),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Paint {
+    Fill(Hsla),
+    /// Filled, from one colour at its top to another at its bottom.
+    Fade(Hsla, Hsla),
+    /// Its outline, this wide.
+    Stroke(Hsla, f32),
+    /// Its blurred copy, this soft, and nothing of itself ([`halo`]).
+    Halo(Hsla, f32),
+}
+
+/// One mark on a canvas.
+fn lay(p: Painter, mark: &Mark) -> Painter {
+    let outline = |p: Painter| match mark.shape {
+        Shape::Box {
+            x,
+            y,
+            w,
+            h,
+            corners: [top_left, top_right, bottom_right, bottom_left],
+        } => {
+            if top_left == top_right && top_right == bottom_right && bottom_right == bottom_left {
+                p.round_rect(area(x, y, w, h), px(top_left))
+            } else {
+                p.round_rect_corners(
+                    area(x, y, w, h),
+                    Corners {
+                        top_left: px(top_left),
+                        top_right: px(top_right),
+                        bottom_right: px(bottom_right),
+                        bottom_left: px(bottom_left),
+                    },
+                )
+            }
+        }
+        Shape::Disc { x, y, radius } => p.arc(x, y, radius, 0.0_f32, TAU),
+    };
+    match (mark.paint, mark.shape) {
+        (
+            Paint::Fill(colour),
+            Shape::Box {
+                x,
+                y,
+                w,
+                h,
+                corners,
+            },
+        ) if corners == [0.0; 4] => p.fill_color(colour).fill_rect(x, y, w, h),
+        (Paint::Fill(colour), _) => outline(p.fill_color(colour).begin_path()).fill(),
+        (Paint::Fade(top, bottom), shape) => {
+            let (from, to) = shape.span();
+            let fade = CanvasGradient::linear(point(px(0.0), px(from)), point(px(0.0), px(to)))
+                .add_color_stop(Percentage(0.0), top)
+                .add_color_stop(Percentage(1.0), bottom);
+            outline(p.fill_style(fade).begin_path()).fill()
+        }
+        (Paint::Stroke(colour, width), _) => {
+            outline(p.stroke_color(colour).line_width(width).begin_path()).stroke()
+        }
+        (Paint::Halo(colour, sigma), _) => halo(p, colour, sigma, outline),
+    }
+}
+
 /// What lies along the line the notes fall to, at the bottom of a canvas `h`
 /// high over the keyboard: the glow of the lit keys rising from under it, and
 /// a ring that opens and fades where each key was just judged.
-fn hit_line(mut p: Painter, piano: &Piano, h: f32, session: &Session) -> Painter {
+fn hit_marks(piano: &Piano, h: f32, session: &Session) -> Vec<Mark> {
+    let mut marks = Vec::new();
     for (key, colour) in lit_keys(piano, session) {
-        let (shape, corners) = rounded_below(key.x as f32, h, key.width as f32, 64.0);
-        p = halo(p, c(colour), 12.0, |p| p.round_rect_corners(shape, corners));
+        marks.push(Mark {
+            shape: Shape::below(key.x as f32, h, key.width as f32, 64.0),
+            paint: Paint::Halo(c(colour), 12.0),
+        });
     }
     for spark in session.sparks() {
         let Some(key) = piano.key(spark.pitch) else {
@@ -152,31 +280,43 @@ fn hit_line(mut p: Painter, piano: &Piano, h: f32, session: &Session) -> Painter
         let age = spark.age as f32;
         let (x, y, radius) = (key.center() as f32, h - 2.0, 8.0 + age * 16.0);
         let colour = verdict_colour(spark.verdict);
-        p = p
-            .stroke_color(ca(colour, 1.0 - age))
-            .line_width(2.0)
-            .begin_path()
-            .arc(x, y, radius, 0.0_f32, TAU)
-            .stroke();
+        marks.push(Mark {
+            shape: Shape::Disc { x, y, radius },
+            paint: Paint::Stroke(ca(colour, 1.0 - age), 2.0),
+        });
         if !matches!(spark.verdict, Verdict::Missed | Verdict::Wrong) {
-            p = p
-                .fill_color(ca(colour, (1.0 - age) * 0.35))
-                .begin_path()
-                .arc(x, y, radius * 0.5, 0.0_f32, TAU)
-                .fill();
+            marks.push(Mark {
+                shape: Shape::Disc {
+                    x,
+                    y,
+                    radius: radius * 0.5,
+                },
+                paint: Paint::Fill(ca(colour, (1.0 - age) * 0.35)),
+            });
         }
     }
-    p
+    marks
 }
 
-/// The notes on their way down to the keyboard, whose top is the bottom edge.
-pub(crate) fn cascade(piano: &Piano, (w, h): (f32, f32), session: &Session) -> Painter {
-    let mut p = Painter::new()
-        .fill_color(c(theme::BACKGROUND))
-        .fill_rect(0.0, 0.0, w, h)
+/// [`hit_marks`] on a canvas.
+fn hit_line(p: Painter, piano: &Piano, h: f32, session: &Session) -> Painter {
+    hit_marks(piano, h, session).iter().fold(p, lay)
+}
+
+/// The notes on their way down to the keyboard, whose top is the bottom edge:
+/// every mark of the picture, in the order it is laid down.
+pub(crate) fn cascade_marks(piano: &Piano, (w, h): (f32, f32), session: &Session) -> Vec<Mark> {
+    let mut marks = vec![
+        Mark {
+            shape: Shape::rect(0.0, 0.0, w, h),
+            paint: Paint::Fill(c(theme::BACKGROUND)),
+        },
         // The line the notes fall to.
-        .fill_color(ca(theme::OUTLINE_VARIANT, 0.6))
-        .fill_rect(0.0, h - 1.5, w, 1.0);
+        Mark {
+            shape: Shape::rect(0.0, h - 1.5, w, 1.0),
+            paint: Paint::Fill(ca(theme::OUTLINE_VARIANT, 0.6)),
+        },
+    ];
 
     let now = session.elapsed_ms();
     let per_ms = f64::from(h) / WINDOW_MS;
@@ -217,36 +357,40 @@ pub(crate) fn cascade(piano: &Piano, (w, h): (f32, f32), session: &Session) -> P
         let inset = key.width * 0.12;
         let (x, bar) = ((key.x + inset) as f32, (key.width - 2.0 * inset) as f32);
         let (top, bottom, length) = ((bottom - length) as f32, bottom as f32, length as f32);
-        let body = area(x, top, bar, length);
+        let body = Shape::rounded(x, top, bar, length, 4.0);
         let cap = 4.0_f32.min(length * 0.3);
-        let (edge, corners) = rounded_below(x, bottom - cap, bar, cap);
-        p = halo(p, ca(colour, 0.55), 8.0, |p| p.round_rect(body, px(4.0)))
+        marks.extend([
+            Mark {
+                shape: body,
+                paint: Paint::Halo(ca(colour, 0.55), 8.0),
+            },
             // A hairline of background keeps the edge crisp over a neighbour's
             // halo.
-            .stroke_color(c(theme::BACKGROUND))
-            .line_width(1.5)
-            .begin_path()
-            .round_rect(
-                area(x - 0.75, top - 0.75, bar + 1.5, length + 1.5),
-                px(4.75),
-            )
-            .stroke()
+            Mark {
+                shape: Shape::rounded(x - 0.75, top - 0.75, bar + 1.5, length + 1.5, 4.75),
+                paint: Paint::Stroke(c(theme::BACKGROUND), 1.5),
+            },
             // Lighter at the top: a little volume.
-            .fill_style(
-                CanvasGradient::linear(point(px(0.0), px(top)), point(px(0.0), px(bottom)))
-                    .add_color_stop(Percentage(0.0), ca(colour, 0.85))
-                    .add_color_stop(Percentage(1.0), c(colour)),
-            )
-            .begin_path()
-            .round_rect(body, px(4.0))
-            .fill()
+            Mark {
+                shape: body,
+                paint: Paint::Fade(ca(colour, 0.85), c(colour)),
+            },
             // The edge that strikes the key, brighter.
-            .fill_color(c(theme::mix(colour, theme::WHITE, 0.45)))
-            .begin_path()
-            .round_rect_corners(edge, corners)
-            .fill();
+            Mark {
+                shape: Shape::below(x, bottom - cap, bar, cap),
+                paint: Paint::Fill(c(theme::mix(colour, theme::WHITE, 0.45))),
+            },
+        ]);
     }
-    hit_line(p, piano, h, session)
+    marks.extend(hit_marks(piano, h, session));
+    marks
+}
+
+/// [`cascade_marks`] on a canvas.
+pub(crate) fn cascade(piano: &Piano, size: (f32, f32), session: &Session) -> Painter {
+    cascade_marks(piano, size, session)
+        .iter()
+        .fold(Painter::new(), lay)
 }
 
 /// A frame of the Staff view: the staff and its head, then the music, which

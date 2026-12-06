@@ -46,6 +46,8 @@ use crate::play::{Keyboards, Parts};
 use crate::settings::{Mode, NotationTheme, PHONE_BELOW, Settings};
 use crate::setup::{Facts, setup_dialog};
 use crate::sound::{self, SCORE_VELOCITY, Sound, Voice};
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+use crate::stage::cascade_marks;
 use crate::stage::{Icon, cascade, icon, keyboard, staff};
 use crate::theme::{self, c, ca};
 use crate::{FontState, GlyphMode, Inks, bravura, draw_in};
@@ -503,6 +505,27 @@ pub(crate) fn player_view(
                     stage.set((frame.size.width.0, frame.size.height.0));
                 })
                 .child(dynamic(move || match shown.get() {
+                    #[cfg(any(target_os = "macos", target_os = "ios"))]
+                    Mode::Cascade if measure::on_gpu() => {
+                        use nsh_gpu::GpuViewExt;
+                        let board = crate::gpu::Board::default();
+                        let listed = board.clone();
+                        gpu_view()
+                            .renderer(move || crate::gpu::Cascade::new(board.clone()))
+                            // Each frame's marks are left on the board; the number
+                            // that comes back differs every time, which is what
+                            // asks the view for a picture.
+                            .prop("frame", move || {
+                                let (size, piano) = (stage.get(), piano.get());
+                                let turn = session.with(|session| {
+                                    listed.show(&cascade_marks(&piano, size, session))
+                                });
+                                nsh_core::JsonValue::from(turn)
+                            })
+                            .test_id(CASCADE_TEST_ID)
+                            .flex_1()
+                            .into_element()
+                    }
                     Mode::Cascade => canvas(move || {
                         let (size, piano) = (stage.get(), piano.get());
                         session.with(|session| cascade(&piano, size, session))

@@ -19,6 +19,14 @@
     "flat": {
       "label": "nsh, no halo",
       "colour": "#b9bec9"
+    },
+    "gpu": {
+      "label": "nsh, GPU view",
+      "colour": "#2a9d8f"
+    },
+    "gpu4": {
+      "label": "nsh, GPU view, 4 surfaces",
+      "colour": "#8fd3c9"
     }
   },
   "charts": [
@@ -310,6 +318,56 @@
           "values": {
             "twin": 527,
             "nsh": 495
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-gpu",
+      "title": "The Cascade drawn by the graphics processor",
+      "subtitle": "Percent of one core. nsh 0.8 shows two of a GPU view's frames in three; with four surfaces (a local copy) it shows all.",
+      "unit": "% of one core",
+      "series": [
+        "twin",
+        "nsh",
+        "gpu",
+        "gpu4"
+      ],
+      "groups": [
+        {
+          "label": "Mac\nOde to Joy",
+          "values": {
+            "twin": 62,
+            "nsh": 44,
+            "gpu": 25,
+            "gpu4": 30
+          }
+        },
+        {
+          "label": "Mac\nArabesque",
+          "values": {
+            "twin": 69,
+            "nsh": 48,
+            "gpu": 27,
+            "gpu4": 33
+          }
+        },
+        {
+          "label": "iPad\nOde to Joy",
+          "values": {
+            "twin": 34,
+            "nsh": 162,
+            "gpu": 16,
+            "gpu4": 19
+          }
+        },
+        {
+          "label": "iPad\nArabesque",
+          "values": {
+            "twin": 39,
+            "nsh": 106,
+            "gpu": 20,
+            "gpu4": 23
           }
         }
       ]

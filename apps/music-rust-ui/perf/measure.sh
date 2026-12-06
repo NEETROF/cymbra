@@ -29,7 +29,8 @@ case "$app" in
     env=(CYMBRA_MEASURE="$measure" CYMBRA_WINDOW="${PERF_WINDOW:-800x600}" PERF_SECONDS="$seconds") args=(app)
     [[ -n "${PERF_ALONE:-}" ]] && env+=(CYMBRA_ALONE=1)
     [[ -n "${PERF_FLAT:-}" ]] && env+=(CYMBRA_FLAT=1)
-    [[ -n "${PERF_RINGS:-}" ]] && env+=(CYMBRA_RINGS=1) ;;
+    [[ -n "${PERF_RINGS:-}" ]] && env+=(CYMBRA_RINGS=1)
+    [[ -n "${PERF_GPU:-}" ]] && env+=(CYMBRA_GPU=1) ;;
   *) echo "unknown app $app" >&2; exit 2 ;;
 esac
 

@@ -31,11 +31,18 @@ both sides, and a Flutter program of the same scope.**
    from 162 % to 45 % on the iPad. Flutter asks its graphics processor for a
    blur; nsh's canvas has the processor compute it. Drawn as a few stacked
    outlines instead, they cost half (86 %).
-4. **Where little is redrawn, the prototype wins everywhere.** Its engraved page
+4. **Drawn by the graphics processor, the prototype's Cascade is the cheapest of
+   all — and nsh then shows two frames in three.** nsh has views an app draws
+   itself with wgpu. The same Cascade as one of those costs 16 % of a core on
+   the iPad (Flutter: 34 %) and 25 % on the Mac (Flutter: 62 %), but only 40
+   pictures a second reach a 60 Hz screen, 80 a 120 Hz one. The cause is one
+   constant in nsh; with it raised in a local copy, every frame is there, for
+   19 % and 30 %. See [below](#the-cascade-on-the-graphics-processor).
+5. **Where little is redrawn, the prototype wins everywhere.** Its engraved page
    (Partition) costs 9 to 14 % of a core where Flutter's costs 34 to 54 % — and
    on the Android tablet it is Flutter that drops frames there (43 to 49 a
    second).
-5. **Lighter and quicker on Apple's systems, not on Android.** A third to a half
+6. **Lighter and quicker on Apple's systems, not on Android.** A third to a half
    of the memory and a start-up 60 to 165 ms shorter on the Mac and the iPad;
    on the tablet the two start alike and the prototype's Cascade holds three
    times the twin's memory.
@@ -200,12 +207,83 @@ Why, as far as the sources say (nsh 0.8.0; none of it was profiled):
 So the first pass's reading holds, and has a number now: the prototype's drawing
 costs the processor by the pixel, Flutter's does not. The outlines are the
 cheapest remedy and the least: even with no halo at all the prototype's Cascade
-costs more than Flutter's with them on the iPad (45 % against 34 %). The remedy
-that was not tried is the one its own page already uses — draw the falling notes
-once and move the drawing, instead of drawing them again sixty times a second.
+costs more than Flutter's with them on the iPad (45 % against 34 %). Two remedies
+go further. One was tried, [next](#the-cascade-on-the-graphics-processor): hand
+the drawing to the graphics processor, as Flutter does. The other was not: what
+the prototype's own page already does — draw the falling notes once and move the
+drawing, instead of drawing them again sixty times a second.
 
 The outlines are not quite a blur: around a note nobody would tell; under a lit
 key, where the glow is widest, faint steps show.
+
+## The cascade on the graphics processor
+
+nsh has a second way to fill a view: a *GPU view* (`gpu_view`, the `nsh-gpu`
+crate), which the app draws itself with [wgpu](https://wgpu.rs) on a thread nsh
+runs for it, and which the system composites under the view's children. With
+`CYMBRA_GPU` set, the prototype's Cascade is one of those (`nsh/src/gpu.rs`).
+
+The picture is the same list of marks the canvas replays
+(`stage::cascade_marks`: each note's halo, hairline, body and striking edge, the
+line, the lit keys' glow, the rings a judged key leaves). Each mark is one
+rectangle handed to the graphics processor, and for each of its pixels a shader
+works out how far it is from the mark's edge — which gives the rounded corners,
+the outline, and the halo, as the blur of a rectangle has a closed form. The
+main thread lists the marks of each frame; nothing else of the app changes, and
+the keyboard under the notes stays a canvas.
+
+![The Cascade drawn by the graphics processor](docs/perf-gpu.svg)
+
+| Cascade | Flutter twin | nsh, canvas | nsh, GPU view | nsh, GPU view, four surfaces |
+|---|---|---|---|---|
+| Mac, *Ode to Joy*: percent of a core | 61–62 | 43–44 | 25 | 29–30 |
+| — pictures a second (screen: 120) | 120 | 120 | **80** | 120 |
+| Mac, *Arabesque*: percent of a core | 68–69 | 48 | 27 | 33 |
+| — pictures a second | 120 | 120 | **80** | 120 |
+| iPad, *Ode to Joy*: percent of a core | 34 | 162 | 16 | 19 |
+| — pictures a second (screen: 60) | 60 | 60 | **40** | 59 |
+| iPad, *Arabesque*: percent of a core | 39 | 106 | 20 | 23 |
+| — pictures a second | 60 | 60 | **40** | 59 |
+| iPad, *Ode to Joy*: memory, MB | 311 | 149 | 163 | 184 |
+
+Two things came out.
+
+**The processor's cost falls under Flutter's**, on both machines: a tenth of the
+canvas's on the iPad, half of Flutter's. What is left is mostly the keyboard,
+still a canvas redrawn on every frame with its own halos.
+
+**nsh 0.8 shows two of these pictures in three.** The main thread asks for one
+on every refresh (its own frames are all there: 60 and 120 a second); the render
+thread encodes 40 and 80. As far as the sources say, a GPU view on Apple's
+systems renders into one of three surfaces (`SLOTS` in `nsh-engine`'s
+`shader_surfaces.rs`: "the one shown, one being rendered, and one the window
+server may still hold") and skips the frame when none is free. At one picture
+per refresh the window server still holds two of them every third time. Two
+checks agree: a renderer that asks for a frame on every refresh whatever changed
+(`animating`) gets the same two in three; and against a local copy of
+`nsh-engine` 0.8.0 whose one constant says four, every frame is drawn (120 a
+second on the Mac; 59 on the iPad, a dozen skipped in fifteen seconds). That
+copy is not in this repository and the prototype does not build against it: the
+last column is what a fix in nsh would give, not what nsh gives. 0.8.1 has the
+same constant.
+
+So, as nsh stands, this trades a processor at 162 % for a Cascade at 40 frames a
+second on an iPad: lighter, and visibly less smooth than Flutter's 60.
+
+What this trial is not:
+
+- **Not on Android.** nsh's Android backend draws nothing for a GPU view yet
+  (`nsh-platform-android/src/encode.rs` says so), and the tablet is where the
+  Cascade dropped frames.
+- **Not a measure of the graphics processor.** Its load went up by what the
+  processor's went down, and nothing here reads it — for nsh or for Flutter.
+- **Not the frames on the glass.** `drawn` counts the pictures the render thread
+  encoded; the system shows each at the refresh after it is done.
+- **Not quite the same blur.** A halo is the blur of the mark's rectangle, its
+  small rounded corners left square. Side by side in the simulator the two
+  pictures are not told apart.
+- **Not the whole player.** Only the Cascade's own view; the Staff view and the
+  keyboard are canvases as before.
 
 ## The first pass
 
@@ -353,7 +431,9 @@ PERF_ALONE=1 perf/measure.sh nsh /tmp/perf/ScoreSpike.app play:cascade /tmp/nsh.
 
 `start` instead of `play:cascade` measures a start-up; `staff` and `partition`
 are the other two views. `PERF_SCORE=arabesque-l-66-no-1-in-e-major` plays the
-dense piece; `PERF_FLAT=1` and `PERF_RINGS=1` change the prototype's halos. The
+dense piece; `PERF_FLAT=1` and `PERF_RINGS=1` change the prototype's halos, and
+`PERF_GPU=1` has its Cascade drawn by the graphics processor (Mac and iPad; the
+log then has a `drawn` line, the pictures its render thread encoded). The
 apps play out loud. Give the bundles' paths without `..` in them: the script
 finds the process by its path.
 
@@ -398,8 +478,10 @@ are over.
 - The rest of the Android series: the dense piece, the outlines, the whole app
   (its package builds under a throwaway identifier and was not installed).
 - A phone.
-- The falling notes drawn once and moved, in the prototype — the remedy the
-  halos point at.
+- The falling notes drawn once and moved, in the prototype — the other remedy
+  the halos point at.
+- The Staff view and the keyboard drawn by the graphics processor, and any GPU
+  view on Android, where nsh draws none yet.
 - The graphics processor's load and energy, which is where the two differ most.
 - The delay from key to sound.
 - A signed Flutter build of the whole app that opens on its library on the Mac.

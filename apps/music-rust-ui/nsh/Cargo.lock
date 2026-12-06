@@ -2953,6 +2953,7 @@ dependencies = [
  "nsh-base",
  "nsh-core",
  "nsh-engine",
+ "nsh-gpu",
  "nsh-oauth2",
  "nsh-platform-apple",
  "nsh-platform-ios",

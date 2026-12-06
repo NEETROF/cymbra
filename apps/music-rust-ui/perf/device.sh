@@ -17,6 +17,7 @@
 #   PERF_ALONE     set, the prototype runs without its three trial sections
 #   PERF_FLAT      set, the prototype draws no halo
 #   PERF_RINGS     set, the prototype draws its halos as stacked outlines, no blur
+#   PERF_GPU       set, the prototype's cascade is drawn by the graphics processor
 set -uo pipefail
 
 if [[ $# -ne 4 ]]; then
@@ -38,6 +39,7 @@ case "$kind" in
     alone=""; [[ -n "${PERF_ALONE:-}" ]] && alone=",\"CYMBRA_ALONE\":\"1\""
     [[ -n "${PERF_FLAT:-}" ]] && alone="$alone,\"CYMBRA_FLAT\":\"1\""
     [[ -n "${PERF_RINGS:-}" ]] && alone="$alone,\"CYMBRA_RINGS\":\"1\""
+    [[ -n "${PERF_GPU:-}" ]] && alone="$alone,\"CYMBRA_GPU\":\"1\""
     env="{\"CYMBRA_MEASURE\":\"$asked\",\"PERF_SECONDS\":\"$seconds\",\"PERF_EXIT\":\"1\"$alone}" ;;
   flutter | twin)
     id="${FLUTTER_ID:-com.example.cymbramusicperf}"

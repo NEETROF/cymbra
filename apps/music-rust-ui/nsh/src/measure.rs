@@ -350,6 +350,30 @@ pub(crate) fn halos() -> Halos {
     })
 }
 
+/// Whether the cascade is drawn by the graphics processor (`CYMBRA_GPU`) rather
+/// than on a canvas: a trial, on Apple's systems (`crate::gpu`).
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+pub(crate) fn on_gpu() -> bool {
+    static GPU: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *GPU.get_or_init(|| switch("CYMBRA_GPU").is_some())
+}
+
+/// The pictures a render thread finished encoding, when a view is drawn by the
+/// graphics processor: the frames [`frame`] counts are then only the main
+/// thread's, which lists what to draw and draws nothing.
+static DRAWN: std::sync::Mutex<Vec<Instant>> = std::sync::Mutex::new(Vec::new());
+
+/// A render thread encoded a picture now.
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+pub(crate) fn drawn() {
+    if on() {
+        DRAWN
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(Instant::now());
+    }
+}
+
 /// The score a measurement opens on, and the view it is played in.
 pub(crate) fn asked() -> Option<(&'static Entry, Mode)> {
     read(&switch("CYMBRA_MEASURE")?)
@@ -441,6 +465,20 @@ pub(crate) fn frame(now: Instant, view: &str) {
             .map(|pair| pair[1].duration_since(pair[0]).as_secs_f64() * 1000.0)
             .collect();
         say(&format!("frames {}", summary(gaps, seconds)));
+        let drawn: Vec<Instant> = DRAWN
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .copied()
+            .filter(|&at| at >= opened && at <= now)
+            .collect();
+        if !drawn.is_empty() {
+            let gaps = drawn
+                .windows(2)
+                .map(|pair| pair[1].duration_since(pair[0]).as_secs_f64() * 1000.0)
+                .collect();
+            say(&format!("drawn {}", summary(gaps, seconds)));
+        }
         say(&format!(
             "usage {}",
             usage(frames.cpu, now.duration_since(opened))
