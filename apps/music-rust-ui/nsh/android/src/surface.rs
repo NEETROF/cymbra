@@ -29,6 +29,11 @@
 //! moves it on at every refresh of the screen: nsh's frames come one refresh
 //! late now and then on Android (`PERF.md` says why), and the picture does not
 //! wait for them.
+//!
+//! Android takes the surface away when the app leaves the screen and makes
+//! another when it comes back. No Java is written here, so nothing calls the
+//! thread when that happens: it asks, ten times a second and whenever a
+//! picture could not be had, and starts again on the surface it finds.
 
 use std::{
     ptr::NonNull,
@@ -154,44 +159,74 @@ impl Drop for Window {
     }
 }
 
+/// The native window behind the view's surface now, if it has one: Android
+/// takes the surface away when the app leaves the screen and makes another
+/// when it comes back.
+fn held(context: &ComponentContext, view: &GlobalRef) -> Option<Window> {
+    context
+        .with_env(|env| {
+            let holder = env
+                .call_method(
+                    view.as_obj(),
+                    "getHolder",
+                    "()Landroid/view/SurfaceHolder;",
+                    &[],
+                )?
+                .l()?;
+            let surface = env
+                .call_method(&holder, "getSurface", "()Landroid/view/Surface;", &[])?
+                .l()?;
+            if surface.is_null() || !env.call_method(&surface, "isValid", "()Z", &[])?.z()? {
+                return Ok(None);
+            }
+            // SAFETY: a live environment and a valid `Surface`; the two
+            // crates name the same C types.
+            let window = unsafe {
+                ndk_sys::ANativeWindow_fromSurface(env.get_raw().cast(), surface.as_raw().cast())
+            };
+            Ok(NonNull::new(window).map(Window))
+        })
+        .ok()
+        .flatten()
+}
+
 /// Waits for the view to have a surface, and takes its native window. `None`
 /// once the view is gone.
 fn window(context: &ComponentContext, view: &GlobalRef, stop: &AtomicBool) -> Option<Window> {
     while !stop.load(Ordering::Relaxed) {
-        let found = context
-            .with_env(|env| {
-                let holder = env
-                    .call_method(
-                        view.as_obj(),
-                        "getHolder",
-                        "()Landroid/view/SurfaceHolder;",
-                        &[],
-                    )?
-                    .l()?;
-                let surface = env
-                    .call_method(&holder, "getSurface", "()Landroid/view/Surface;", &[])?
-                    .l()?;
-                if surface.is_null() || !env.call_method(&surface, "isValid", "()Z", &[])?.z()? {
-                    return Ok(None);
-                }
-                // SAFETY: a live environment and a valid `Surface`; the two
-                // crates name the same C types.
-                let window = unsafe {
-                    ndk_sys::ANativeWindow_fromSurface(
-                        env.get_raw().cast(),
-                        surface.as_raw().cast(),
-                    )
-                };
-                Ok(NonNull::new(window))
-            })
-            .ok()
-            .flatten();
-        if let Some(window) = found {
-            return Some(Window(window));
+        if let Some(window) = held(context, view) {
+            return Some(window);
         }
         thread::sleep(Duration::from_millis(8));
     }
     None
+}
+
+/// How often the render thread asks Java whether the surface is still the
+/// view's, while pictures come as they should.
+const ASK_EVERY: Duration = Duration::from_millis(100);
+
+/// A native window and what wgpu draws onto it.
+struct Screen {
+    // Declared first, dropped first: the window outlives what is made on it.
+    surface: wgpu::Surface<'static>,
+    window: Window,
+}
+
+impl Screen {
+    fn new(instance: &wgpu::Instance, window: Window) -> Result<Self, String> {
+        // SAFETY: the window outlives the surface (see the fields' order).
+        let surface = unsafe {
+            instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {
+                raw_display_handle: Some(RawDisplayHandle::Android(AndroidDisplayHandle::new())),
+                raw_window_handle: RawWindowHandle::AndroidNdk(AndroidNdkWindowHandle::new(
+                    window.0.cast(),
+                )),
+            })
+        }
+        .map_err(|why| format!("no surface: {why}"))?;
+        Ok(Self { surface, window })
+    }
 }
 
 /// The render thread: a picture for each listing the board gets, and one at
@@ -202,7 +237,15 @@ fn draw(
     stop: &AtomicBool,
     density: f32,
 ) -> Result<(), String> {
-    // Declared first, dropped last: after the wgpu surface made on it.
+    // This thread asks Java about the surface again and again: attached once,
+    // for good, rather than at each question.
+    let machine = context
+        .with_env(|env| env.get_java_vm())
+        .map_err(|why| format!("no Java machine: {why}"))?;
+    machine
+        .attach_current_thread_permanently()
+        .map_err(|why| format!("the thread cannot be attached: {why}"))?;
+
     let Some(window) = window(context, view, stop) else {
         return Ok(());
     };
@@ -210,37 +253,33 @@ fn draw(
         backends: wgpu::Backends::VULKAN | wgpu::Backends::GL,
         ..wgpu::InstanceDescriptor::new_without_display_handle()
     });
-    // SAFETY: the window outlives the surface (see above).
-    let surface = unsafe {
-        instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {
-            raw_display_handle: Some(RawDisplayHandle::Android(AndroidDisplayHandle::new())),
-            raw_window_handle: RawWindowHandle::AndroidNdk(AndroidNdkWindowHandle::new(
-                window.0.cast(),
-            )),
-        })
-    }
-    .map_err(|why| format!("no surface: {why}"))?;
+    let mut screen = Screen::new(&instance, window)?;
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::HighPerformance,
-        compatible_surface: Some(&surface),
+        compatible_surface: Some(&screen.surface),
         ..Default::default()
     }))
     .map_err(|why| format!("no adapter: {why}"))?;
     let (device, queue) =
         pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
             .map_err(|why| format!("no device: {why}"))?;
-    let (width, height) = window.size();
-    let mut settings = surface
+    // A surface taken away between two checks is an error to note, not one to
+    // end the thread on: wgpu's own handler panics, and the view then stays
+    // black for good.
+    device.on_uncaptured_error(Arc::new(|why| log::warn!("cascade surface: {why}")));
+    let (width, height) = screen.window.size();
+    let mut settings = screen
+        .surface
         .get_default_config(&adapter, width.max(1), height.max(1))
         .ok_or("the adapter cannot draw onto the surface")?;
     // The marks' colours are written as they are: no conversion on the way.
-    let formats = surface.get_capabilities(&adapter).formats;
+    let formats = screen.surface.get_capabilities(&adapter).formats;
     if let Some(plain) = formats.iter().copied().find(|format| !format.is_srgb()) {
         settings.format = plain;
     }
     // One picture per refresh, each waited for.
     settings.present_mode = wgpu::PresentMode::Fifo;
-    surface.configure(&device, &settings);
+    screen.surface.configure(&device, &settings);
     log::info!(
         "cascade surface: {} {:?}, {}x{} {:?}",
         adapter.get_info().name,
@@ -253,7 +292,28 @@ fn draw(
     let board = Board::shared();
     let mut painter = Painter::new(board.clone());
     let mut shown = 0;
+    // When Java was last asked whether the surface is still the view's: ten
+    // times a second, and at once when a picture could not be had.
+    let mut asked = None::<Instant>;
     while !stop.load(Ordering::Relaxed) {
+        if asked.is_none_or(|at| at.elapsed() >= ASK_EVERY) {
+            // The surface the view has now. None: the app has left the screen,
+            // and there is nothing to draw onto until it is back. Another: it
+            // has come back, and what was made on the old one is void.
+            match held(context, view) {
+                Some(now) if now.0 == screen.window.0 => asked = Some(Instant::now()),
+                Some(now) => {
+                    screen = Screen::new(&instance, now)?;
+                    (settings.width, settings.height) = (0, 0);
+                    shown = 0;
+                    asked = Some(Instant::now());
+                }
+                None => {
+                    thread::park_timeout(Duration::from_millis(50));
+                    continue;
+                }
+            }
+        }
         // A picture that moves by itself is drawn at every refresh (the
         // presentation below waits for it); one that stands still, once.
         let turn = board.turn();
@@ -261,24 +321,35 @@ fn draw(
             thread::park_timeout(Duration::from_millis(4));
             continue;
         }
-        shown = turn;
-        let (width, height) = window.size();
+        let (width, height) = screen.window.size();
         if width == 0 || height == 0 {
+            thread::park_timeout(Duration::from_millis(4));
             continue;
         }
+        // A new surface, or one whose size changed: the screen was turned.
         if (width, height) != (settings.width, settings.height) {
             (settings.width, settings.height) = (width, height);
-            surface.configure(&device, &settings);
+            screen.surface.configure(&device, &settings);
         }
-        let picture = match surface.get_current_texture() {
+        let picture = match screen.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(picture)
             | wgpu::CurrentSurfaceTexture::Suboptimal(picture) => picture,
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
-                surface.configure(&device, &settings);
+                // Set up again at the next turn, and only if the surface is
+                // still the view's: setting up one Android has taken away is
+                // an error.
+                (settings.width, settings.height) = (0, 0);
+                asked = None;
+                thread::park_timeout(Duration::from_millis(4));
                 continue;
             }
-            _ => continue,
+            _ => {
+                asked = None;
+                thread::park_timeout(Duration::from_millis(4));
+                continue;
+            }
         };
+        shown = turn;
         let target = picture
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
