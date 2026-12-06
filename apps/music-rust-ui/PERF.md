@@ -1,44 +1,38 @@
-# Speed — the nsh prototype beside the Flutter app (a measurement)
+# Speed — the nsh prototype beside the Flutter app's player (a measurement)
 
 The trials before this one asked whether things can be done at all
 ([HUB.md](HUB.md), [SHOP.md](SHOP.md), [PUSH.md](PUSH.md)). This one asks **what
-they cost to run**: three programs, built optimised, opening the same screens and
+they cost to run**: two programs, built optimised, opening the same screens and
 playing the same two pieces on a Mac, an iPad, an iPhone and two Android
 devices.
 
 | | |
 |---|---|
-| **The Flutter app** | the whole product, as it is in `apps/music` |
-| **The Flutter twin** | the same app cut down to what the prototype does and nothing else ([`flutter/`](flutter/README.md)): its own player, dialog, state and painters, with accounts, flags, purchases, Firebase, usage tracking and the rest replaced by stand-ins that do nothing |
+| **Flutter** | the app's own player built alone ([`flutter/`](flutter/README.md)): the app cut down to what the prototype does and nothing else — its player, dialog, state and painters, with accounts, flags, purchases, Firebase, usage tracking and the rest replaced by stand-ins that do nothing. The tools call it the *twin* |
 | **The nsh prototype** | the library and the player in Rust ([APP.md](APP.md)), drawing what the app draws — halos, gradients, the rings a judged key leaves, the score pill |
 
-**The charts show the twin and the prototype only.** The whole app reads as its
-twin in every view (item 1 below), so its bars said nothing more; its figures
-are kept in the tables.
+**The whole app is left out.** It was timed in the same runs and read as its
+player in every view — the processor time while playing to the percent on the
+Mac and the iPad, the same frames on Android, 2 to 15 % more memory — so its
+figures said nothing more.
 
-It was done in two passes. The first timed the prototype beside the whole app
-when the prototype drew less than it; its figures are [kept below](#the-first-pass)
-because they read differently now. This is the second pass: **the same scene on
-both sides, and a Flutter program of the same scope.**
+It was done in two passes. The first timed the prototype when it drew less than
+the app; its figures are [kept below](#the-first-pass) because they read
+differently now. This is the second pass: **the same scene on both sides, and a
+Flutter program of the same scope.**
 
 ## What came out
 
-1. **The rest of the app is not what a frame costs.** The twin, with everything
-   outside the player gone, uses the processor time of the whole app while
-   playing, to the percent, on the Mac and on the iPad, and within the spread
-   of the runs on the Android tablet; it starts no sooner either, and holds a
-   little less memory (2 to 15 %). Timing the prototype against the whole app
-   was fair for those figures.
-2. **Drawing the same scene, who is ahead depends on the machine.** In the view
+1. **Drawing the same scene, who is ahead depends on the machine.** In the view
    where notes fall (Cascade) the prototype uses 44 % of a core against Flutter's
    62 % on the Mac, **162 % against 34 % on the iPad**, and on a 2020 Android
    tablet it is the one that drops frames (46 a second against 60, 39 on the
    dense piece).
-3. **The halos are most of that.** Without them the prototype's Cascade falls
+2. **The halos are most of that.** Without them the prototype's Cascade falls
    from 162 % to 45 % on the iPad. Flutter asks its graphics processor for a
    blur; nsh's canvas has the processor compute it. Drawn as a few stacked
    outlines instead, they cost half (86 %).
-4. **Drawn by the graphics processor, the prototype's Cascade is the cheapest of
+3. **Drawn by the graphics processor, the prototype's Cascade is the cheapest of
    all — and nsh then shows two frames in three.** nsh has views an app draws
    itself with wgpu. The same Cascade as one of those costs 16 % of a core on
    the iPad (Flutter: 34 %) and 25 % on the Mac (Flutter: 62 %), but only 40
@@ -48,51 +42,51 @@ both sides, and a Flutter program of the same scope.**
    Android nsh has no such view; its other way to the graphics processor, a
    shader view, shows the same picture at 20 frames a second where the canvas
    gives 50 ([below](#the-cascade-as-a-shader-view-on-android)). A view of the
-   app's own does better: see 10.
-5. **Read with the graphics processor's load, the picture changes on the iPad
+   app's own does better: see 9.
+4. **Read with the graphics processor's load, the picture changes on the iPad
    and not elsewhere.** There the prototype's canvas keeps it busy 4 % of the
    time and Flutter 18 %: Flutter's small processor figure is partly work done
    elsewhere. On the Mac the prototype is lighter on both processors; on the
    Android tablet it is heavier on both. See
    [below](#the-graphics-processors-load).
-6. **Where little is redrawn, the prototype wins everywhere.** Its engraved page
+5. **Where little is redrawn, the prototype wins everywhere.** Its engraved page
    (Partition) costs 9 to 14 % of a core where Flutter's costs 34 to 54 % — and
-   on the Android tablet it is Flutter that drops frames there (43 to 53 a
+   on the Android tablet it is Flutter that drops frames there (43 to 51 a
    second on the simple piece, 23 on the dense one). The prototype's own figure on
    the simple piece was 59 with a package marked debuggable and is 49 to 53
    without the mark — a frame request of nsh's that arrives late, not load
-   (see 10); on the dense one it holds 58.
-7. **On a 2022 Android phone with a 120 Hz screen, the same as on the tablet,
-   at twice the frames.** Flutter's Cascade holds 109 to 118 frames a second
+   (see 9); on the dense one it holds 58.
+6. **On a 2022 Android phone with a 120 Hz screen, the same as on the tablet,
+   at twice the frames.** Flutter's Cascade holds 107 to 118 frames a second
    of 120, the prototype's half of that; in the Staff view the two are level,
    and the prototype ahead on the dense piece. See
    [below](#on-an-android-phone).
-8. **With the halos left out on both sides, the prototype is level or ahead on
+7. **With the halos left out on both sides, the prototype is level or ahead on
    four devices of five.** Ahead in every view on the Mac (Cascade 27–32 % of a
-   core against 56 %), level on an iPhone (46–49 % against 48–51 %) and on the
-   Android tablet (60 frames a second each, where it gave 46–50 with halos),
-   behind in the Cascade only on the iPad (45 % against 33 %). On the 120 Hz
-   Android phone it still drops a frame in five (97–99 a second against
-   115–120) — a request of nsh's that arrives late, not the drawing (item 10).
+   core against 56–57 %), level on an iPhone (46–49 % against 48–50 %) and on
+   the Android tablet (60 frames a second each, where it gave 46–50 with
+   halos), behind in the Cascade only on the iPad (45 % against 33 %). On the
+   120 Hz Android phone it still drops a frame in five (97–99 a second against
+   116–119) — a request of nsh's that arrives late, not the drawing (item 9).
    See [below](#without-halos-on-both-sides).
-9. **Lighter and quicker on Apple's systems, not on Android.** A third to a half
+8. **Lighter and quicker on Apple's systems, not on Android.** A third to a half
    of the memory and a start-up 60 to 165 ms shorter on the Mac and the iPad;
    on the tablet the two start alike and the prototype's Cascade holds three
-   times the twin's memory.
-10. **On Android, a surface of the app's own gives the prototype the graphics
-    processor — halos included.** A native `SurfaceView` registered with nsh
-    and drawn with wgpu shows the Cascade *with its halos* at 60 pictures a
-    second on the tablet for 83–86 % of a core, where Flutter takes
-    147–152 % and nsh's canvas 168 % for 50; and at 118–119 of 120 on the
-    phone for 63–74 %, where Flutter's player takes 107–137 % and falls to
-    89–99 pictures on the dense piece. On the way it showed why light views
-    lost a frame in five on both devices: nsh asks for its next frame by a
-    message Android holds back behind a pending redraw. One line in nsh cures
-    it (the screen's rate everywhere it was tried, in a local copy — on the
-    phone the canvas without halos goes from 97–104 frames a second to
-    119–120); what the repository builds does without, the surface keeping
-    time itself. See
-    [below](#the-cascade-on-a-surface-of-its-own-on-android).
+   times Flutter's memory.
+9. **On Android, a surface of the app's own gives the prototype the graphics
+   processor — halos included.** A native `SurfaceView` registered with nsh
+   and drawn with wgpu shows the Cascade *with its halos* at 60 pictures a
+   second on the tablet for 83–86 % of a core, where Flutter takes
+   141–152 % and nsh's canvas 168 % for 50; and at 118–119 of 120 on the
+   phone for 63–74 %, where Flutter takes 107–137 % and falls to
+   89–99 pictures on the dense piece. On the way it showed why light views
+   lost a frame in five on both devices: nsh asks for its next frame by a
+   message Android holds back behind a pending redraw. One line in nsh cures
+   it (the screen's rate everywhere it was tried, in a local copy — on the
+   phone the canvas without halos goes from 97–104 frames a second to
+   119–120); what the repository builds does without, the surface keeping
+   time itself. See
+   [below](#the-cascade-on-a-surface-of-its-own-on-android).
 
 Read the [limits](#what-this-does-not-say) before quoting any of it.
 
@@ -105,25 +99,25 @@ first *Arabesque* the dense one.
 
 ![Processor time while playing, on the Mac](docs/perf-cpu-mac.svg)
 
-| | Flutter app | Flutter twin | nsh prototype |
-|---|---|---|---|
-| **Asked for → the program's own `main`** | 244–254 ms | 232–246 ms | 57–66 ms |
-| **Asked for → first screen drawn** | 347–355 ms (the entry screen) | 351–366 ms (the library) | 290–300 ms (the library) |
-| **Left alone on that screen** | 0.8 % of a core, 165 MB, 44 threads | 0.7 %, 153 MB, 42 threads | 0.7 %, 92 MB, 14 threads |
-| ***Ode to Joy*, Cascade** — processor | 61–62 % of a core | 61–62 % | 43–44 % |
-| … memory | 422–425 MB | 396–399 MB | 144 MB |
-| ***Ode to Joy*, Staff** | 47 %, 329–340 MB | 47 %, 282–289 MB | 34 %, 138–146 MB |
-| ***Ode to Joy*, Partition** | 42 %, 265–272 MB | 42 %, 242–246 MB | 9 %, 173 MB |
-| ***Arabesque*, Cascade** | 68–69 %, 439–455 MB | 68–69 %, 413–415 MB | 48 %, 146–148 MB |
-| ***Arabesque*, Staff** | 47–49 %, 289–317 MB | 49 %, 266–291 MB | 39–40 %, 152–154 MB |
-| ***Arabesque*, Partition** | 52–54 %, 274–278 MB | 54 %, 253–256 MB | 12 %, 424–425 MB |
-| **Frames** | 120 a second, none late | 120 a second, none late | 120 a second; at most 1 late in 1 800, except on the page (up to 3, and 4 to 8 with the *Arabesque*) |
+| | Flutter | nsh prototype |
+|---|---|---|
+| **Asked for → the program's own `main`** | 232–246 ms | 57–66 ms |
+| **Asked for → first screen drawn** | 351–366 ms (the library) | 290–300 ms (the library) |
+| **Left alone on that screen** | 0.7 % of a core, 153 MB, 42 threads | 0.7 %, 92 MB, 14 threads |
+| ***Ode to Joy*, Cascade** — processor | 61–62 % of a core | 43–44 % |
+| … memory | 396–399 MB | 144 MB |
+| ***Ode to Joy*, Staff** | 47 %, 282–289 MB | 34 %, 138–146 MB |
+| ***Ode to Joy*, Partition** | 42 %, 242–246 MB | 9 %, 173 MB |
+| ***Arabesque*, Cascade** | 68–69 %, 413–415 MB | 48 %, 146–148 MB |
+| ***Arabesque*, Staff** | 49 %, 266–291 MB | 39–40 %, 152–154 MB |
+| ***Arabesque*, Partition** | 54 %, 253–256 MB | 12 %, 424–425 MB |
+| **Frames** | 120 a second, none late | 120 a second; at most 1 late in 1 800, except on the page (up to 3, and 4 to 8 with the *Arabesque*) |
 
 Ranges are the lowest and highest of the runs: five start-ups after a discarded
-first one; three runs of 15 seconds in Cascade, two in each other view, the three
+first one; three runs of 15 seconds in Cascade, two in each other view, the two
 programs taking turns.
 
-On this machine nobody would tell the three apart by eye, and the prototype does
+On this machine nobody would tell the two apart by eye, and the prototype does
 it with 70 to 80 % of Flutter's processor time where everything moves and a fifth
 of it on the page. The dense piece costs everyone a little more and changes no ranking.
 One figure goes the other way: the prototype's page holds the whole score as one
@@ -141,19 +135,19 @@ windows.
 
 ![Processor time while playing, on the iPad](docs/perf-cpu-ipad.svg)
 
-| | Flutter app | Flutter twin | nsh prototype |
-|---|---|---|---|
-| **Process started → the program's own `main`** | 128–130 ms | 113–140 ms | 14–16 ms |
-| **Process started → first screen drawn** (the library) | 296–316 ms | 299–317 ms | 139–145 ms |
-| **Left alone on that screen** | 1 % of a core, 224–291 MB | 1 %, 215–220 MB | 1 %, 79–80 MB |
-| ***Ode to Joy*, Cascade** — processor | 34 % of a core | 34 % | **162 %** |
-| … memory | 313–321 MB | 311 MB | 149–150 MB |
-| ***Ode to Joy*, Staff** | 38 %, 317–318 MB | 36–37 %, 308–309 MB | 47 %, 149 MB |
-| ***Ode to Joy*, Partition** | 34 %, 331–332 MB | 34 %, 325–327 MB | 10 %, 229 MB |
-| ***Arabesque*, Cascade** | 39 %, 343–345 MB | 39 %, 335–336 MB | **106 %**, 151 MB |
-| ***Arabesque*, Staff** | 38 %, 348–349 MB | 38 %, 334–335 MB | 46 %, 147–151 MB |
-| ***Arabesque*, Partition** | 43 %, 341 MB | 42 %, 331–333 MB | 14 %, 635–637 MB |
-| **Frames** | 60 a second, none late | 60 a second, at most 1 late in 900 | 60 a second, none late — except the *Arabesque*'s page: 59.4, 21 to 25 late in 891 |
+| | Flutter | nsh prototype |
+|---|---|---|
+| **Process started → the program's own `main`** | 113–140 ms | 14–16 ms |
+| **Process started → first screen drawn** (the library) | 299–317 ms | 139–145 ms |
+| **Left alone on that screen** | 1 % of a core, 215–220 MB | 1 %, 79–80 MB |
+| ***Ode to Joy*, Cascade** — processor | 34 % of a core | **162 %** |
+| … memory | 311 MB | 149–150 MB |
+| ***Ode to Joy*, Staff** | 36–37 %, 308–309 MB | 47 %, 149 MB |
+| ***Ode to Joy*, Partition** | 34 %, 325–327 MB | 10 %, 229 MB |
+| ***Arabesque*, Cascade** | 39 %, 335–336 MB | **106 %**, 151 MB |
+| ***Arabesque*, Staff** | 38 %, 334–335 MB | 46 %, 147–151 MB |
+| ***Arabesque*, Partition** | 42 %, 331–333 MB | 14 %, 635–637 MB |
+| **Frames** | 60 a second, at most 1 late in 900 | 60 a second, none late — except the *Arabesque*'s page: 59.4, 21 to 25 late in 891 |
 
 Five start-ups after a discarded first one; three runs of 15 seconds in Cascade
 and two in each other view, the programs taking turns.
@@ -169,54 +163,50 @@ Flutter's frames, opened up: 3.1 ms to build and 1.1 ms to draw in Cascade (99
 in 100 under 4 ms and 2 ms), against 16.7 ms available.
 
 A start-up after a pause, or right after an install, is another matter: 0.2 to
-0.8 s for the prototype and 0.75 to 1.6 s for the app, from a handful of launches
-nobody controlled. The table is for an app opened again shortly after it was
-closed.
+0.8 s for the prototype, from a handful of launches nobody controlled. The
+table is for an app opened again shortly after it was closed.
 
 ## On an Android tablet
 
 Samsung Galaxy Tab S6 Lite (2020: Exynos 9611, eight cores of which four are
 fast, 4 GB), Android 13, 60 Hz, 2000 × 1200 pixels, landscape. The kind of
 device the two Apple machines hide. Two series, hours apart: the first stopped
-when the tablet locked itself (the twin and the prototype on *Ode to Joy*), the
-second ran all three programs on both pieces with the graphics processor's load
-read beside them. The prototype has neither piano nor sound on Android yet; the
-twin was run with its sound off and with it on, the whole app with it on.
+when the tablet locked itself (*Ode to Joy* only), the second ran both
+programs on both pieces with the graphics processor's load read beside them.
+The prototype has neither piano nor sound on Android yet; Flutter was run with
+its sound off and with it on.
 
 ![Processor time while playing, on the Android tablet](docs/perf-cpu-android.svg)
 
 ![Frames a second on the Android tablet](docs/perf-fps-android.svg)
 
-| *Ode to Joy* | Flutter app (whole) | Flutter twin | nsh prototype |
-|---|---|---|---|
-| **First window shown, as the system times it** | 457–583 ms | 491–563 ms | 467–524 ms |
-| **Left alone on the library** | — | 0 % of a core, 111–117 MB | 0 %, 100–109 MB |
-| **Cascade** — processor | 147–152 % of a core | 141–152 % | 179–183 % |
-| … frames | 60.1 a second, none late | 60.0–60.1, none late | **45.9–46.9 a second, 192 to 208 late in 700** |
-| … memory | 242–245 MB | 150–171 MB silent, 221 with sound | 527–572 MB |
-| **Staff** — processor | 157 % | 156–161 % | 168–172 % |
-| … frames | 59.3 a second, 11 late | 58.6–59.1, 14 to 22 late | 58.5–59.4, 10 to 22 late |
-| … memory | 245 MB | 172–175 MB silent, 223 with sound | 195–199 MB |
-| **Partition** — processor | 119–132 % | 109–125 % | 119–122 % |
-| … frames | **49.2–53.2 a second, 82 to 157 late** | **42.9–50.5 a second, 140 to 235 late** | 58.6–58.9, 18 to 22 late |
-| … memory | 198–257 MB | 166–177 MB silent, 223 with sound | 108–114 MB |
+| *Ode to Joy* | Flutter | nsh prototype |
+|---|---|---|
+| **First window shown, as the system times it** | 491–563 ms | 467–524 ms |
+| **Left alone on the library** | 0 % of a core, 111–117 MB | 0 %, 100–109 MB |
+| **Cascade** — processor | 141–152 % of a core | 179–183 % |
+| … frames | 60.0–60.1 a second, none late | **45.9–46.9 a second, 192 to 208 late in 700** |
+| … memory | 150–171 MB silent, 221 with sound | 527–572 MB |
+| **Staff** — processor | 156–161 % | 168–172 % |
+| … frames | 58.6–59.1 a second, 14 to 22 late | 58.5–59.4, 10 to 22 late |
+| … memory | 172–175 MB silent, 223 with sound | 195–199 MB |
+| **Partition** — processor | 109–125 % | 119–122 % |
+| … frames | **42.9–50.5 a second, 140 to 235 late** | 58.6–58.9, 18 to 22 late |
+| … memory | 166–177 MB silent, 223 with sound | 108–114 MB |
 
-| *Arabesque* | Flutter app (whole) | Flutter twin | nsh prototype |
-|---|---|---|---|
-| **Cascade** — processor | 167–177 % | 165–168 % | 182 % |
-| … frames | 59.3–59.6 a second, 7 to 11 late | 58.7–59.7, 20 late | **39.3 a second, 281 late in 590** |
-| **Staff** — processor | 155 % | 151 % | 156 % |
-| … frames | **47.5 a second, 187 late** | **50.3 a second, 144 late** | 56.8, 47 late |
-| **Partition** — processor | 130 % | 112 % | 138 % |
-| … frames | **23.3 a second** | **22.6 a second** | 59.0, 15 late |
+| *Arabesque* | Flutter | nsh prototype |
+|---|---|---|
+| **Cascade** — processor | 165–168 % | 182 % |
+| … frames | 58.7–59.7 a second, 20 late | **39.3 a second, 281 late in 590** |
+| **Staff** — processor | 151 % | 156 % |
+| … frames | **50.3 a second, 144 late** | 56.8, 47 late |
+| **Partition** — processor | 112 % | 138 % |
+| … frames | **22.6 a second** | 59.0, 15 late |
 
 Runs of 15 seconds: on *Ode to Joy* three to five in Cascade for each program and
 two to four in each other view; on the *Arabesque* one or two. Memory is what
-`dumpsys meminfo` charges the app, graphics included. The whole app's two first
-runs after its first launch never started the piece and are not counted.
-
-**The whole app is its twin here too**: the same processor time and the same
-frames, view for view. Sound costs 50 to 70 MB and next to no processor time.
+`dumpsys meminfo` charges the app, graphics included. Sound costs Flutter 50
+to 70 MB and next to no processor time.
 
 Both programs work hard — more than a core each in every view — and **each has
 views it cannot hold**:
@@ -227,7 +217,7 @@ views it cannot hold**:
 - Flutter's page: it rebuilds its page on every frame, 12 ms at the median and
   33 ms for one frame in a hundred on the simple piece, where 16.7 ms is all
   there is — and **31 ms at the median on the dense one, which leaves 23 frames
-  a second**. Its Staff view drops to 48–50 on the dense piece for the same
+  a second**. Its Staff view drops to 50 on the dense piece for the same
   reason (13 ms a build). The prototype's page and staff hold 57 to 59.
 
 ## On an Android phone
@@ -241,38 +231,37 @@ the same on every device.
 
 ![Frames a second on the Android phone](docs/perf-fps-phone.svg)
 
-| | Flutter app (whole) | Flutter twin | nsh prototype |
-|---|---|---|---|
-| **Cascade**, *Ode to Joy* — frames, of 120 | 109–118 a second | 107–118 | **56–57, and 36 once warm** |
-| … processor | 117–133 % of a core | 114–130 % | 134–149 % |
-| … memory | 243–260 MB | 211–224 MB | 471–499 MB |
-| **Staff**, *Ode to Joy* — frames | 88–104 | 92–104 | 84–105 |
-| … processor | 120–152 % | 122–152 % | 122–130 % |
-| **Cascade**, *Arabesque* — frames | 74 | 74 | **35–59** |
-| … processor | 117 % | 117 % | 127–149 % |
-| **Staff**, *Arabesque* — frames | **57** | **58** | 79–107 |
-| … processor | 114 % | 114 % | 126–150 % |
-| **Partition** — frames | not offered | not offered | 85–90 (*Ode to Joy*), 76–107 (*Arabesque*) |
-| **Cascade**, halos as outlines / none — frames | | | 76–106 / 93–107 |
-| **Graphics processor busy**, Cascade | 39–42 % at 250–270 MHz | 40–50 % at 270–310 MHz | 32–67 % at 250–390 MHz |
+| | Flutter | nsh prototype |
+|---|---|---|
+| **Cascade**, *Ode to Joy* — frames, of 120 | 107–118 a second | **56–57, and 36 once warm** |
+| … processor | 114–130 % of a core | 134–149 % |
+| … memory | 211–224 MB | 471–499 MB |
+| **Staff**, *Ode to Joy* — frames | 92–104 | 84–105 |
+| … processor | 122–152 % | 122–130 % |
+| **Cascade**, *Arabesque* — frames | 74 | **35–59** |
+| … processor | 117 % | 127–149 % |
+| **Staff**, *Arabesque* — frames | **58** | 79–107 |
+| … processor | 114 % | 126–150 % |
+| **Partition** — frames | not offered | 85–90 (*Ode to Joy*), 76–107 (*Arabesque*) |
+| **Cascade**, halos as outlines / none — frames | | 76–106 / 93–107 |
+| **Graphics processor busy**, Cascade | 40–50 % at 270–310 MHz | 32–67 % at 250–390 MHz |
 
-Runs of 15 seconds; one to five a cell for the prototype, one or two for the
-Flutter builds, all with sound on the Flutter side.
+Runs of 15 seconds; one to five a cell for the prototype, one or two for
+Flutter, its sound on.
 
 - **Neither holds 120 everywhere.** Flutter does in the Cascade on the simple
-  piece and falls to 74 on the dense one; its Staff view gives 90 to 104, and
-  57 on the dense piece (a build takes 12 ms there, where 8.3 ms is a frame).
+  piece and falls to 74 on the dense one; its Staff view gives 92 to 104, and
+  58 on the dense piece (a build takes 12 ms there, where 8.3 ms is a frame).
 - **The prototype's Cascade shows one frame in two** — 56 of 120 — and fewer
   when the phone is warm or the piece dense. It is the halos again: as outlines
   it shows 106.
 - **In the Staff view the two are level on the simple piece, and the prototype
   ahead on the dense one**, as on the tablet.
-- **The whole app is its twin**, once more.
 - **The phone warms up, and slows down.** Its battery went from 28 °C to 33 °C
   over the runs, the system began to hold it back ("light" throttling, by its
   own account), and the same run then gave less: the prototype's Staff 105
-  frames a second cold, 84 warm; its Cascade 57, then 36 to 44; the twin's
-  Cascade 118, then 107. The ranges above are that, not noise — and the three
+  frames a second cold, 84 warm; its Cascade 57, then 36 to 44; Flutter's
+  Cascade 118, then 107. The ranges above are that, not noise — and the two
   programs were run turn about so that each met the same heat.
 
 ## What the halos cost
@@ -286,7 +275,7 @@ strokes, no filter.
 
 ![What the halos cost the prototype](docs/perf-halo.svg)
 
-| Cascade, percent of a core | Flutter twin | nsh, blurred | nsh, outlines | nsh, none |
+| Cascade, percent of a core | Flutter | nsh, blurred | nsh, outlines | nsh, none |
 |---|---|---|---|---|
 | Mac, *Ode to Joy* | 61–62 | 43–44 | 36 | 28 |
 | Mac, *Arabesque* | 68–69 | 48 | 43 | 34 |
@@ -304,8 +293,8 @@ What the same views cost when neither side draws a halo is
 ## Without halos, on both sides
 
 The halo is decoration: the app can do without it. So a third pass draws none on
-either side — the prototype with `CYMBRA_FLAT`, the two Flutter programs with a
-switch put in the app's three painters that blur something
+either side — the prototype with `CYMBRA_FLAT`, Flutter with a switch put in
+the app's three painters that blur something
 ([`flutter/tool/flat.py`](flutter/tool/flat.py): the falling note's halo, the
 glow under a lit key, the one behind an emphasised note on the staff). Same
 picture on both sides again, a plainer one, on five devices: an iPhone 15 Pro
@@ -323,17 +312,17 @@ Max (120 Hz) joined the other four for it.
 
 ![Without halos, on the iPhone](docs/perf-nohalo-iphone.svg)
 
-Percent of a core, whole app / twin / prototype; every frame is on time in every
+Percent of a core, Flutter / prototype; every frame is on time in every
 cell (120 a second on the Mac and the iPhone, 60 on the iPad).
 
 | | Cascade | Staff | Partition |
 |---|---|---|---|
-| Mac, *Ode to Joy* | 56 / 56–57 / **27–32** | 42 / 42–43 / **30–31** | 42 / 42 / **11–12** |
-| Mac, *Arabesque* | 63–64 / 63–64 / **36** | 45–46 / 46 / **37** | 53–54 / 53 / **14** |
-| iPad, *Ode to Joy* | **33–34** / 32–33 / 45 | 37 / 37 / **34** | 34 / 34 / **10** |
-| iPad, *Arabesque* | **34** / 34 / 38 | 36 / 35–36 / 37–38 | 43 / 42–43 / **14** |
-| iPhone, *Ode to Joy* | 48–49 / 48–50 / 46 | 48–49 / 49 / 49 | — / — / 49 |
-| iPhone, *Arabesque* | 50 / 50 / 47–48 | 50–51 / 49–50 / 49 | — / — / 48 |
+| Mac, *Ode to Joy* | 56–57 / **27–32** | 42–43 / **30–31** | 42 / **11–12** |
+| Mac, *Arabesque* | 63–64 / **36** | 46 / **37** | 53 / **14** |
+| iPad, *Ode to Joy* | **32–33** / 45 | 37 / **34** | 34 / **10** |
+| iPad, *Arabesque* | **34** / 38 | 35–36 / 37–38 | 42–43 / **14** |
+| iPhone, *Ode to Joy* | 48–50 / 46 | 49 / 49 | — / 49 |
+| iPhone, *Arabesque* | 50 / 47–48 | 49–50 / 49 | — / 48 |
 
 - **On the Mac the prototype is ahead in every view**: half of Flutter's
   processor time where notes fall, 70 to 80 % of it on the staff, a quarter on
@@ -348,10 +337,10 @@ cell (120 a second on the Mac and the iPhone, 60 on the iPad).
   machines. That looks like a system fitting the core's clock to the load, which
   would make this figure a poor judge on a phone; it was not looked into.
 - **The halos cost Flutter little processor time**: 62 → 56 % in the Mac's
-  Cascade, 34 → 33 % on the iPad, 54–56 → 48–49 % on the iPhone. Leaving them
+  Cascade, 34 → 33 % on the iPad, 53–55 → 48–50 % on the iPhone. Leaving them
   out moves the prototype, not Flutter.
 - **Memory does not move**: the prototype holds 97–150 MB where Flutter holds
-  255–430 MB in the views that move; its page is still one large drawing on a
+  237–396 MB in the views that move; its page is still one large drawing on a
   dense piece (422 MB on the Mac, 637 MB on the iPad).
 
 ### On the two Android devices
@@ -360,36 +349,36 @@ cell (120 a second on the Mac and the iPhone, 60 on the iPad).
 
 ![Without halos, on the Android phone](docs/perf-nohalo-phone.svg)
 
-Frames a second, whole app / twin / prototype (of 60 on the tablet, of 120 on
-the phone):
+Frames a second, Flutter / prototype (of 60 on the tablet, of 120 on the
+phone):
 
 | | Cascade | Staff | Partition |
 |---|---|---|---|
-| Tablet, *Ode to Joy* | 59.7–60.0 / 60.0–60.1 / 58.1–60.0 | 58.9–59.9 / 58.8–59.7 / 57.3–59.9 | 51.3–53.4 / 42.1–51.1 / 52.2–52.7 |
-| Tablet, *Arabesque* | 58.7–59.1 / 58.8–59.0 / 58.5–58.7 | **48.5–50.4** / 47.3–49.5 / 58.0–58.2 | **22.7–23.1** / 23.1 / 57.8–58.2 |
-| Phone, *Ode to Joy* | 115–120 / 116–119 / **97–99** | 108–114 / 107–116 / **89–100** | — / — / 84–100 |
-| Phone, *Arabesque* | 72–107 / 102–110 / **86–87** | **57–68** / 52–64 / 84–88 | — / — / 88–97 |
+| Tablet, *Ode to Joy* | 60.0–60.1 / 58.1–60.0 | 58.8–59.7 / 57.3–59.9 | **42.1–51.1** / 52.2–52.7 |
+| Tablet, *Arabesque* | 58.8–59.0 / 58.5–58.7 | **47.3–49.5** / 58.0–58.2 | **23.1** / 57.8–58.2 |
+| Phone, *Ode to Joy* | 116–119 / **97–99** | 107–116 / **89–100** | — / 84–100 |
+| Phone, *Arabesque* | 102–110 / **86–87** | **52–64** / 84–88 | — / 88–97 |
 
 - **On the tablet the falling notes are level, at the screen's rate**: the
   prototype's frames come back (46–50 with its halos), for 100–116 % of a core
-  against Flutter's 86–111 %, and a third less memory than Flutter instead of
-  three times more (96–101 MB against 148–184 MB).
-- **What is left on the tablet is Flutter's**: its Staff on the dense piece (48
+  against Flutter's 85–112 %, and a third less memory than Flutter instead of
+  three times more (96–101 MB against 148–163 MB).
+- **What is left on the tablet is Flutter's**: its Staff on the dense piece (47
   to 50 frames a second, the prototype 58) and its Partition (23 on the dense
-  piece, the prototype 58). On the simple piece's Partition both give 52.
+  piece, the prototype 58). On the simple piece's Partition neither holds 60:
+  Flutter gives 42 to 51, the prototype 52 to 53.
 - **On the 120 Hz phone the prototype still drops a frame in five** where notes
-  fall or the staff scrolls: 97–99 frames a second against Flutter's 115–120.
+  fall or the staff scrolls: 97–99 frames a second against Flutter's 116–119.
   Not its canvas failing to fit in 8.3 ms: it is the late frame request found
   since on the tablet ([below](#one-frame-in-five-was-missing-and-why)) — with
   that one line changed in a local copy of nsh, the same canvas shows 119–120
   on this phone. On the dense piece's Staff it is Flutter that
-  falls, to 57–68, and the prototype holds 84–88.
+  falls, to 52–64, and the prototype holds 84–88.
 - **Here the halos cost Flutter processor time too**, unlike on Apple's
-  systems: its Cascade went from 141–152 % of a core to 86–111 % on the tablet
-  and from 117–133 % to 87–99 % on the phone, at the same frames.
-- **The phone warmed up over the series** (27 to 31 °C) and one run shows it:
-  the whole app's second Cascade on the dense piece gave 72 frames a second with
-  hardly a late one, the screen itself having slowed down.
+  systems: its Cascade went from 141–152 % of a core to 85–112 % on the tablet
+  and from 114–130 % to 88–100 % on the phone, at the same frames.
+- **The phone warmed up over the series** (27 to 31 °C), the two programs run
+  turn about.
 - **The prototype's Partition on the tablet reads lower than before**: 52 where
   the earlier series had 59. Not the halos — the package
   ([the debuggable mark](#how-it-was-measured)), and under it a frame request
@@ -400,10 +389,10 @@ the phone):
 
 The device was not in the earlier passes:
 the prototype's Cascade shows **one frame in two** — 60 of 120, for 153 % of a
-core; 80 on the dense piece, for 139 % — where Flutter shows 120 for 54–56 %.
+core; 80 on the dense piece, for 139 % — where Flutter shows 120 for 53–55 %.
 Its Staff holds 119–120 for 75 % against Flutter's 54 %. It starts sooner there
-too: first frame 116–136 ms after the process starts against 268–282 ms, and
-76 MB on the first screen against 150–160 MB.
+too: first frame 116–136 ms after the process starts against 272–282 ms, and
+76 MB on the first screen against 148–153 MB.
 
 ## The cascade on the graphics processor
 
@@ -423,7 +412,7 @@ the keyboard under the notes stays a canvas.
 
 ![The Cascade drawn by the graphics processor](docs/perf-gpu.svg)
 
-| Cascade | Flutter twin | nsh, canvas | nsh, GPU view | nsh, GPU view, four surfaces |
+| Cascade | Flutter | nsh, canvas | nsh, GPU view | nsh, GPU view, four surfaces |
 |---|---|---|---|---|
 | Mac, *Ode to Joy*: percent of a core | 61–62 | 43–44 | 25 | 29–30 |
 | — pictures a second (screen: 120) | 120 | 120 | **80** | 120 |
@@ -555,14 +544,14 @@ tablet's screen.
 
 ![The cascade on a surface of its own, on the Android tablet](docs/perf-surface-android.svg)
 
-| Cascade with its halos, Android tablet | Flutter (whole app) | nsh, canvas | nsh, canvas, no halo | nsh, own surface |
+| Cascade with its halos, Android tablet | Flutter | nsh, canvas | nsh, canvas, no halo | nsh, own surface |
 |---|---|---|---|---|
 | *Ode to Joy* — pictures a second, of 60 | 60 | 50–51 | 60 | **60** |
-| … processor, percent of a core | 147–152 | 168 | 109–110 | **83–86** |
-| … memory | 242–245 MB (its twin, silent: 150–171) | 551 MB | 99–104 MB | 129–132 MB |
-| … graphics processor busy | 28–34 % at 260–320 MHz | 35–37 % at 510–540 MHz | 33–35 % at 440–490 MHz | 35–40 % at 530–600 MHz |
-| *Arabesque* — pictures a second | 59.3–59.6 | 43–44 | 59 | **60** |
-| … processor, percent of a core | 167–177 | 179–180 | 148–152 | **88–92** |
+| … processor, percent of a core | 141–152 | 168 | 109–110 | **83–86** |
+| … memory | 150–171 MB silent, 221 with sound | 551 MB | 99–104 MB | 129–132 MB |
+| … graphics processor busy | 34 % at 260–270 MHz | 35–37 % at 510–540 MHz | 33–35 % at 440–490 MHz | 35–40 % at 530–600 MHz |
+| *Arabesque* — pictures a second | 58.7–59.7 | 43–44 | 59 | **60** |
+| … processor, percent of a core | 165–168 | 179–180 | 148–152 | **88–92** |
 
 One to three runs of 15 seconds each, the prototype's on the same afternoon in
 the same package; Flutter's figures are those of the full series
@@ -572,7 +561,7 @@ quarter: with or without halos it reads the same (80–81 % without).
 
 ![The cascade on a surface of its own, on the Android phone](docs/perf-surface-phone.svg)
 
-| Cascade with its halos, Android phone | Flutter twin | nsh, canvas | nsh, canvas, no halo | nsh, own surface |
+| Cascade with its halos, Android phone | Flutter | nsh, canvas | nsh, canvas, no halo | nsh, own surface |
 |---|---|---|---|---|
 | *Ode to Joy* — pictures a second, of 120 | 115–118 | 40–54 | 97–104 | **118–119** |
 | … processor, percent of a core | 107–124 | 140 | 74–93 | **63–69** |
@@ -583,8 +572,7 @@ quarter: with or without halos it reads the same (80–81 % without).
 
 The phone, plugged in again later: two runs of 15 seconds a cell, the four
 programs turn about within half an hour, the battery at 29 to 30 °C; Mali-G68,
-Vulkan. The Flutter side is the twin, silent like the prototype (on this phone
-too the whole app is its twin, [above](#on-an-android-phone)). At 120 Hz the
+Vulkan. Flutter was run silent, like the prototype. At 120 Hz the
 surface is ahead of Flutter on pictures as well once the piece is dense, for
 half the processor time. And of some 1790 pictures, 20 to 64 came late (1 to
 4 %), where the tablet had none.
@@ -610,7 +598,7 @@ package with a switch, `dumpsys meminfo` after ten seconds of play, no halos:
 Vulkan alone rather than Vulkan and GL, or one picture waiting rather than
 two, change nothing on either device. The repository now asks for the sparing
 setting (one line in `surface.rs`), and the usual runs on the phone give 134 MB
-with the halos where Flutter's twin, turn about with it, holds 153–161;
+with the halos where Flutter, turn about with it, holds 153–161;
 103–106 MB without halos, the canvas 101–105; 155–165 MB on the dense piece
 with halos, 221–222 before. Pictures and processor time are what they were
 (119.5 a second, 60–66 % of a core). The 30 MB the halos add on both devices
@@ -777,7 +765,7 @@ picture misses. On **nsh as published**:
 
 The first passes read the processor only, and said so: Flutter hands its drawing
 to the graphics processor, where nothing was looking. This pass looks — with a
-different instrument on each machine, each the same for the three programs:
+different instrument on each machine, each the same for both programs:
 
 | | What is read | How |
 |---|---|---|
@@ -789,37 +777,37 @@ different instrument on each machine, each the same for the three programs:
 
 **iPad** — share of the time the graphics processor is busy, *Ode to Joy*:
 
-| | Flutter app (whole) | Flutter twin | nsh, canvas | nsh, GPU view |
-|---|---|---|---|---|
-| Cascade: the app's own commands | 9.3 % | 8.5–9.3 % | 0 | 12.8–13.6 % |
-| … the system's, showing it | 9.3 % | 9.0–9.2 % | 4.3–4.6 % | 4.1–4.8 % |
-| … busy in all | **18.5 %** | **17.4–18.3 %** | **4.3–4.6 %** | **17.6–18.3 %** |
-| … and the processor, percent of a core | 36 | 36–38 | 160–163 | 17 |
-| Staff: busy in all | 18.4 % | 17.4 % | 6.4 % | — |
-| Partition: busy in all | 19.2 % | 17.5 % | 5.7 % | — |
+| | Flutter | nsh, canvas | nsh, GPU view |
+|---|---|---|---|
+| Cascade: the app's own commands | 8.5–9.3 % | 0 | 12.8–13.6 % |
+| … the system's, showing it | 9.0–9.2 % | 4.3–4.6 % | 4.1–4.8 % |
+| … busy in all | **17.4–18.3 %** | **4.3–4.6 %** | **17.6–18.3 %** |
+| … and the processor, percent of a core | 36–38 | 160–163 | 17 |
+| Staff: busy in all | 17.4 % | 6.4 % | — |
+| Partition: busy in all | 17.5 % | 5.7 % | — |
 
 **Mac** — share of the window the graphics processor spent on each one's
 commands, *Ode to Joy*, two runs (WindowServer alone, nothing playing: 4 to 6 %):
 
-| | Flutter app (whole) | Flutter twin | nsh, canvas | nsh, GPU view |
-|---|---|---|---|---|
-| Cascade: the app | 29–30 % | 30 % | 9–11 % | 5–6 % |
-| … WindowServer | 16–17 % | 17–19 % | 16–17 % | 11–12 % |
-| Staff: the app | 13 % | 14 % | 5 % | — |
-| … WindowServer | 17 % | 17 % | 16 % | — |
-| Partition: the app | 6–7 % | 6–7 % | 0 | — |
-| … WindowServer | 17–18 % | 17–18 % | 15–16 % | — |
+| | Flutter | nsh, canvas | nsh, GPU view |
+|---|---|---|---|
+| Cascade: the app | 30 % | 9–11 % | 5–6 % |
+| … WindowServer | 17–19 % | 16–17 % | 11–12 % |
+| Staff: the app | 14 % | 5 % | — |
+| … WindowServer | 17 % | 16 % | — |
+| Partition: the app | 6–7 % | 0 | — |
+| … WindowServer | 17–18 % | 15–16 % | — |
 
 **Android tablet** — share of the time the graphics processor is busy, and its
 clock:
 
-| | Flutter app (whole) | Flutter twin | nsh |
-|---|---|---|---|
-| Cascade, *Ode to Joy* | 28.5 % at 290–320 MHz | 34 % at 260–270 MHz | **34–48 % at 540–690 MHz** |
-| … halos as outlines / none | | | 47 % at 650 MHz / 34 % at 420 MHz |
-| Staff | 27.5 % at 355 MHz | 32–39 % at 380–415 MHz | 43 % at 560 MHz |
-| Partition | 26–30 % at 260–350 MHz | 24–31 % at 290–305 MHz | 20–24 % at 200–265 MHz |
-| Cascade, *Arabesque* | 29 % at 290–300 MHz | 27 % at 250 MHz | 31 % at 370 MHz |
+| | Flutter | nsh |
+|---|---|---|
+| Cascade, *Ode to Joy* | 34 % at 260–270 MHz | **34–48 % at 540–690 MHz** |
+| … halos as outlines / none | | 47 % at 650 MHz / 34 % at 420 MHz |
+| Staff | 32–39 % at 380–415 MHz | 43 % at 560 MHz |
+| Partition | 24–31 % at 290–305 MHz | 20–24 % at 200–265 MHz |
+| Cascade, *Arabesque* | 27 % at 250 MHz | 31 % at 370 MHz |
 
 What it says:
 
@@ -828,7 +816,7 @@ What it says:
    busy; Flutter keeps it busy 18 % of the time and a third of a core. Neither
    figure alone was the cost of the Cascade.
 2. **Flutter's graphics load on the iPad does not depend on the view**: 17 to
-   19 % in all three, half its own and half the system's. That is what a
+   18 % in all three views, half its own and half the system's. That is what a
    full-screen surface redrawn and shown sixty times a second costs, whatever
    is on it — the price of owning the renderer. The prototype's page, which
    redraws next to nothing, costs 6 %.
@@ -843,7 +831,6 @@ What it says:
    (Android's canvas is hardware-accelerated), and loads it more than Flutter:
    busy as often or more, at twice the clock. There the prototype is the
    heavier on both processors, and the one that drops frames.
-6. **The whole app is its twin on the graphics processor too.**
 
 What it does not say:
 
@@ -865,16 +852,16 @@ What it does not say:
 
 ## The first pass
 
-Before the prototype drew halos, gradients and rings, on the same Mac and iPad,
-against the whole app only:
+Before the prototype drew halos, gradients and rings, on the same Mac and iPad
+(Flutter's column is this pass's):
 
-| Processor, *Ode to Joy* | Flutter app | nsh prototype then | nsh prototype now |
+| Processor, *Ode to Joy* | Flutter | nsh prototype then | nsh prototype now |
 |---|---|---|---|
-| Mac, Cascade | 56–59 % | 23–24 % | 43–44 % |
+| Mac, Cascade | 61–62 % | 23–24 % | 43–44 % |
 | Mac, Staff | 47 % | 27 % | 34 % |
-| Mac, Partition | 43 % | 7 % | 9 % |
-| iPad, Cascade | 34–35 % | 32–33 % | 162 % |
-| iPad, Staff | 38–39 % | 33–34 % | 47 % |
+| Mac, Partition | 42 % | 7 % | 9 % |
+| iPad, Cascade | 34 % | 32–33 % | 162 % |
+| iPad, Staff | 36–37 % | 33–34 % | 47 % |
 | iPad, Partition | 34 % | 5 % | 10 % |
 
 It said "half the processor time on the Mac, about level on the iPad" and warned
@@ -883,10 +870,10 @@ became five times as much.
 
 ## What this does not say
 
-1. **The prototype is still not the product.** The twin shows that the rest of
-   the app costs a playing frame nothing; it says nothing of what accounts,
-   purchases or a catalogue would cost *in nsh*.
-2. **The twin is the app's code, not a rewrite.** It keeps what lives inside
+1. **The prototype is still not the product.** Both sides are a player and
+   nothing else; nothing here says what accounts, purchases or a catalogue
+   would cost *in nsh*.
+2. **The Flutter program is the app's code, not a rewrite.** It keeps what lives inside
    the files it borrows whole — the app's keyboard shortcuts, its on-screen
    keyboard, four languages compiled in — none of which runs during a
    measurement ([its README](flutter/README.md) lists them). The prototype's
@@ -903,9 +890,9 @@ became five times as much.
    notes' on both sides.
 5. **Two Android devices, both Samsung, both mid-range.** A tablet of 2020 and
    a phone of 2022; a current high-end phone would say something else again,
-   and so might another maker's. The prototype has no sound on Android; the
-   whole app was run with its sound on, the twin both ways. The phone's
-   figures move with its temperature.
+   and so might another maker's. The prototype has no sound on Android;
+   Flutter was run with its sound and without. The phone's figures move with
+   its temperature.
 6. **Frames are counted where each framework says they began**, not where they
    reached the glass: Flutter's own frame timings on one side, the instants nsh
    hands the app's animation loop on the other. The graphics processor's load
@@ -920,13 +907,10 @@ became five times as much.
    machine, not across machines.
 9. **The delay between a key and its sound was not measured.** Both use the
    same synthesizer and the same audio library, in Rust.
-10. **The Flutter builds are not the ones in the stores.** They run under
-    throwaway identifiers so that they share nothing with the real app's data;
-    the app's backend is `localhost`, where nothing answers. On the Mac the
-    whole app is unsigned, forgets its guest session and opens on the entry
-    screen rather than the library. They are built with a newer Flutter than
-    CI's (3.47.5), and the whole app's iOS build carries a change to how it
-    declares its window, without which it does not start at all (below).
+10. **The Flutter build is not the one in the stores.** It is the app's
+    player with stand-ins around it, under a throwaway identifier so that it
+    shares nothing with the real app's data, built with a newer Flutter than
+    CI's (3.47.5).
 11. **Two pieces, a few runs each, one day**, other programs open on the Mac
     (load average 2 to 5).
 
@@ -937,12 +921,12 @@ says when things happen — one line each, `PERF <microseconds since 1970> <what
 
 | | |
 |---|---|
-| `perf/flutter_perf_main.dart` | the Flutter side, for the whole app and the twin alike: the app's own `main`, unchanged, with the script beside it. It finds widgets in the tree and presses them through the same call a finger's touch arrives by, and reads Flutter's frame timings. Built with `-t`, never part of the app |
+| `perf/flutter_perf_main.dart` | the Flutter side: the program's own `main`, unchanged, with the script beside it. It finds widgets in the tree and presses them through the same call a finger's touch arrives by, and reads Flutter's frame timings. Built with `-t`, never part of the app |
 | `nsh/src/measure.rs` | the prototype's side: with `CYMBRA_MEASURE` the app opens on a score, already running, and counts the frames of its own animation loop |
-| `flutter/` | the twin: `sync.sh` assembles it from `apps/music/lib` and its own stand-ins |
-| `flutter/tool/flat.py` | puts the no-halo switch in the app's three painters that blur something — in the twin's copy every time, in the app's own `lib` for the time of a build. `perf/flutter_perf_flat.dart` holds the switch, which the script sets from `PERF_FLAT` |
+| `flutter/` | the Flutter program measured (the *twin*, in the tools' names): `sync.sh` assembles it from `apps/music/lib` and its own stand-ins |
+| `flutter/tool/flat.py` | puts the no-halo switch in the app's three painters that blur something, in the copy `sync.sh` makes. `perf/flutter_perf_flat.dart` holds the switch, which the script sets from `PERF_FLAT` |
 | `perf/nsh-bundle.sh` | wraps the prototype's binary as an app bundle, so that all are opened the same way |
-| `perf/measure.sh` | one run on the Mac, from outside: opens the app the way the Finder would (which also brings it to the front), waits for the lines above, reads processor time and memory with `ps` and `top` — the same way for all three |
+| `perf/measure.sh` | one run on the Mac, from outside: opens the app the way the Finder would (which also brings it to the front), waits for the lines above, reads processor time and memory with `ps` and `top` — the same way for both |
 | `perf/device.sh` | one run on an iPhone or an iPad: launches the installed app through `devicectl` with its script; each app accounts for itself |
 | `perf/android.sh` | one run on an Android device: the switches are system properties (`debug.perf.*`), the lines come back through the system log, and the system's own timing of the first window and its account of the memory are added from outside |
 | `perf/gpu-time.sh` | the graphics processor's time charged to one process on the Mac, from the driver's count; `perf/measure.sh` reads it for the app and for WindowServer |
@@ -956,10 +940,10 @@ What was found on the way:
   window stayed behind the others and the prototype's came to the front; the
   first figures compared a hidden window with a visible one. All are now opened
   with `open`.
-- **An app left running costs the next one.** One series never closed the
-  twin's windows: some twenty of them were playing behind the others by the end, and
-  every figure of that series was thrown away. The series now closes the three
-  before each run.
+- **An app left running costs the next one.** One series never closed
+  Flutter's windows: some twenty of them were playing behind the others by the
+  end, and every figure of that series was thrown away. The series now closes
+  every program before each run.
 - **A tablet that locks keeps answering.** Behind its lock screen an app is
   launched, plays and reports — a third of the processor time, every frame "on
   time". The runs made after the tablet locked were recognised by the system
@@ -988,14 +972,14 @@ What was found on the way:
   `CADisableMinimumFrameDurationOnPhone` in its `Info.plist`, whatever its
   display link asks for. Flutter's template has the key; the prototype's
   hand-written `Info.plist` did not (`nsh package` sets it), so its first
-  iPhone series drew half the frames of the other two, for less processor time
+  iPhone series drew half of Flutter's frames, for less processor time
   — a flattering figure once more. Those runs were made again with the key.
 - **A phone that warms up slows down.** See [above](#on-an-android-phone): the
   programs are run turn about, and the temperature noted with each run.
 - **A tablet kept awake has to be touched.** The second series sends a tap to
   an empty corner before each run; a wake-up key alone had not kept the first
   one from locking.
-- **The whole app's script looks for English, and the tablet speaks French.** On
+- **The Flutter script looks for English, and the tablet speaks French.** On
   Android the app's own language was set to English for the measured copy
   (`cmd locale set-app-locales`), which touches nothing else on the device.
 - **The Flutter app remembers the last view used.** The script asks for its
@@ -1006,20 +990,20 @@ What was found on the way:
 - **The Flutter tool CI pins (3.41) cannot build for macOS on this Mac**: its
   check of a framework's architectures does not get on with this Xcode's `lipo`.
   The code generators ran on 3.41.9 and the builds on 3.47.5 (Impeller, Metal).
-- **The Flutter app, built with Xcode 27, does not start on iPadOS 27.** An app
-  built against this SDK has to declare its windows the newer way (the scene
-  life cycle), and this one does not yet. The builds in the stores are made with
-  Xcode 26 and are not concerned — until CI's machine, which is not pinned to an
-  Xcode, moves on. The measured copy carries the change; it was undone
-  afterwards and is the app's own work to do. The twin, made from a current
-  template, and the prototype start as they are.
+- **The whole Flutter app, built with Xcode 27, does not start on iPadOS 27.**
+  Seen while it was still timed beside the other two. An app built against
+  this SDK has to declare its windows the newer way (the scene life cycle),
+  and this one does not yet. The builds in the stores are made with Xcode 26
+  and are not concerned — until CI's machine, which is not pinned to an Xcode,
+  moves on. That is the app's own work to do; its player built alone, made
+  from a current template, and the prototype start as they are.
 - **A launched app has no environment, on iOS as Dart sees it and on Android at
   all.** On iOS the script asks the system (`getenv`); on Android each switch is
   a system property and each line a line of the log.
 - **The iPad's language reaches the script.** It finds screens by their English
   wording, and the iPad speaks French: the apps are launched in English.
 - **On Android the two "first frames" are not the same instant.** The prototype
-  says its own two frames after its view is mounted, the twin when Flutter
+  says its own two frames after its view is mounted, Flutter when it
   rasterises one; the table gives the system's timing of the first window
   instead, the same for both.
 
@@ -1029,29 +1013,19 @@ What was found on the way:
 # From apps/music-rust-ui. The prototype, as an app bundle.
 perf/nsh-bundle.sh /tmp/perf
 
-# The twin (the app's generated files must exist: melos run generate).
+# Flutter's player alone, the "twin" (the app's generated files must exist:
+# melos run generate).
 (cd flutter && ./sync.sh && flutter pub get &&
   flutter build macos --release -t lib/perf_main.dart)
 
-# The whole app with the script beside its main. Do it on a copy of the
-# repository or undo it afterwards: a macOS build rewrites files under
-# apps/music/macos, and the identifier and signing are changed by hand
-# (PRODUCT_BUNDLE_IDENTIFIER in macos/Runner/Configs/AppInfo.xcconfig,
-# CODE_SIGNING_ALLOWED = NO in Release.xcconfig).
-cp perf/flutter_perf_main.dart ../music/lib/perf_main.dart
-cp perf/flutter_perf_flat.dart ../music/lib/perf_flat.dart
-python3 flutter/tool/flat.py ../music/lib
-(cd ../music && flutter build macos --release -t lib/perf_main.dart)
-
 # One run of each.
-perf/measure.sh flutter <music.app> play:cascade /tmp/flutter.log
 perf/measure.sh twin flutter/build/macos/Build/Products/Release/MusicTwin.app play:cascade /tmp/twin.log
 PERF_ALONE=1 perf/measure.sh nsh /tmp/perf/ScoreSpike.app play:cascade /tmp/nsh.log
 ```
 
 `start` instead of `play:cascade` measures a start-up; `staff` and `partition`
 are the other two views. `PERF_SCORE=arabesque-l-66-no-1-in-e-major` plays the
-dense piece; `PERF_FLAT=1` leaves the halos out of all three and `PERF_RINGS=1`
+dense piece; `PERF_FLAT=1` leaves the halos out on both sides and `PERF_RINGS=1`
 draws the prototype's as outlines, and
 `PERF_GPU=1` has its Cascade drawn by the graphics processor (Mac and iPad; the
 log then has a `drawn` line, the pictures its render thread encoded);
@@ -1072,15 +1046,11 @@ On an iPhone or an iPad, unlocked and plugged in:
 (cd nsh && ios/bundle.sh device)
 xcrun devicectl device install app --device <device> nsh/target/ios/device/ScoreSpike.app
 
-# The Flutter builds: built unsigned, the whole app given another identifier
-# than the real one's (CFBundleIdentifier in the built Runner.app/Info.plist),
-# then signed like the prototype — each framework under Frameworks/, then the
-# app with the profile's entitlements — so that they install beside the real one.
-(cd ../music && flutter build ios --release --no-codesign -t lib/perf_main.dart)
+# The Flutter build: built unsigned, then signed like the prototype — each
+# framework under Frameworks/, then the app with the profile's entitlements.
 (cd flutter && flutter build ios --release --no-codesign -t lib/perf_main.dart)
 
-# One run of each; the whole app's first run is `onboard`.
-perf/device.sh flutter <device> play:cascade /tmp/flutter.log
+# One run of each.
 perf/device.sh twin <device> play:cascade /tmp/twin.log
 PERF_ALONE=1 perf/device.sh nsh <device> play:cascade /tmp/nsh.log
 
@@ -1103,9 +1073,9 @@ PERF_ALONE=1 perf/android.sh nsh <serial> play:cascade /tmp/nsh.log
 PERF_ALONE=1 perf/android-gpu.sh nsh <serial> play:cascade /tmp/nsh-gpu.log
 ```
 
-The whole app installs there under another `applicationId` than the real one's
-(and the matching `package_name` in its `google-services.json`), both put back
-once the package is built.
+The three scripts also take `flutter` for the whole app, built with the same
+script beside its `main` under another identifier than the real one's; its
+figures are no longer reported here.
 
 The prototype's Android package claims the address the real app's Google sign-in
 comes back to: uninstall it from a device that has the real app once the runs
@@ -1123,4 +1093,3 @@ are over.
   screen turned off and on; what the 30 MB its halos add are made of.
 - Energy, and the graphics processor's clock on the Mac and the iPad.
 - The delay from key to sound.
-- A signed Flutter build of the whole app that opens on its library on the Mac.
