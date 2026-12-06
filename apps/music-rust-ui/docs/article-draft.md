@@ -1,0 +1,177 @@
+# I rebuilt my Flutter app's player in Rust and timed both. The winner depends on the device.
+
+*Draft. Figures and method: [PERF.md](../PERF.md). Charts: `docs/perf-*.svg`
+(Medium takes neither SVG nor tables — export the charts as PNG and turn the
+tables into pictures or lists).*
+
+---
+
+I build a piano-learning app in Flutter. Notes fall onto a keyboard, a staff
+scrolls under a cursor, an engraved page follows the music; a Rust engine parses
+the scores and makes the sound. It works, it ships on phones, tablets and
+desktops, and I had no reason to leave Flutter.
+
+Then I tried [nsh](https://nsh.dev), a young Rust GUI framework that drives each
+platform's own views instead of painting everything itself. In a couple of days I had
+a prototype of the app's two main screens — the library and the player — running
+from one Rust code base on macOS, iOS and Android. The obvious next question was
+the one every "should we rewrite it in X" conversation ends on: **is it faster?**
+
+I measured it. Twice. The first answer was flattering and wrong. The second is
+more interesting.
+
+## The first answer: "half the CPU"
+
+Same Mac, same window size, same piece, both built optimised, driven by a script
+so nobody clicks. The prototype used **23 % of a core where the Flutter app used
+57 %**, with a third of the memory. Both drew every frame at 120 a second.
+
+Half the CPU is the kind of number that ends up in a slide. It had two holes,
+and I knew about both:
+
+- **The two programs were not the same size.** The Flutter app is a product:
+  accounts, purchases, feature flags, analytics, four languages. The prototype
+  is a library and a player.
+- **The prototype drew less.** The app puts a soft glow around every falling
+  note and every lit key. Mine had flat rectangles.
+
+So I closed both holes.
+
+## Closing the holes
+
+**The same scene.** I ported the missing drawing to the prototype: the glows,
+the gradients, the ring a judged key leaves behind, the score pill. Screenshot
+against screenshot, they now show the same thing.
+
+**The same scope.** I built a third program: a *twin* of the Flutter app cut
+down to exactly what the prototype does. Not a rewrite — the app's own player,
+state and painters, with everything out of scope (accounts, store, Firebase,
+analytics…) replaced by stand-ins that do nothing. Same frame code, a tenth of
+the product.
+
+Then three devices instead of one — a MacBook Pro (M2 Max, 120 Hz), an iPad Air
+13" (M2, 60 Hz) and a five-year-old mid-range Android tablet (Galaxy Tab S6
+Lite) — and two pieces: a simple one (*Ode to Joy*) and a dense one (Debussy's
+first *Arabesque*).
+
+## Finding 1: the rest of the app costs a frame nothing
+
+The twin uses the same processor time as the whole app while playing, **to the
+percent**, on the Mac and on the iPad. It starts no faster. It holds a little
+less memory.
+
+I expected the product's weight to show somewhere. It doesn't, not in a frame:
+what a Flutter app pays at start-up and in memory is mostly the engine, and what
+it pays per frame is its own drawing code. If you are tempted to blame your
+frame times on "all the stuff the app carries", measure first.
+
+## Finding 2: on the Mac, Rust still wins — by less
+
+*[chart: perf-cpu-mac]*
+
+Drawing the same scene, the prototype's "half" became **about 70 %** of
+Flutter's processor time in the views that move all the time (44 % of a core
+against 62 %), and a fifth of it on the engraved page. A third of the memory,
+60 ms sooner on screen. Nobody could tell the three windows apart by eye.
+
+Had I stopped at the laptop, this would be an article about Rust being faster.
+
+## Finding 3: on the iPad, it is the other way round — by a lot
+
+*[chart: perf-cpu-ipad]*
+
+Four times the pixels, and the falling-notes view goes to **162 % of a core for
+the prototype against 34 % for Flutter**. Both still deliver 60 frames a second,
+so the eye sees nothing. The battery does.
+
+The simple piece costs *more* than the dense one. That was the clue: the cost
+follows the area of the glows, not the number of notes.
+
+## Finding 4: on a mid-range Android tablet, each one drops frames somewhere
+
+*[charts: perf-cpu-android, perf-fps-android]*
+
+This is the device that matters, and the one laptops and M-series iPads hide.
+Both programs keep more than a core busy in every view. The prototype cannot
+hold its falling notes (**47 frames a second**, a quarter of them late). Flutter
+cannot hold its engraved page (**43 to 49**): it rebuilds that page on every
+frame, and on a slow core the rebuild alone overruns the 16.7 ms it has.
+
+Neither framework "is slow on Android". Each program has a view written in a
+way the device does not forgive.
+
+## The glow
+
+*[chart: perf-halo]*
+
+I added a switch to draw no glow at all. On the iPad the prototype falls from
+162 % to 45 %. Three quarters of its cost was one visual effect.
+
+The reason is in how each side draws. Flutter hands the whole frame, blur
+included, to the GPU. nsh's canvas — as far as its sources say; I did not
+profile it — replays the drawing with Core Graphics on Apple's systems, on the
+CPU. A blur there is arithmetic on every pixel it covers, sixty times a second,
+and an iPad has a lot of pixels.
+
+It is fixable from the app's side. Drawing each glow as six stacked outlines,
+ever wider and fainter, instead of a blur, **halves the cost** (86 %) and is
+hard to tell from the real thing around a note. It does not close the gap: even
+with no glow at all, the prototype costs more than Flutter does with them. The
+real fix is the one the prototype's own page view already uses and that makes it
+so cheap there — draw the notes once and move the drawing, instead of redrawing
+them every frame.
+
+In Flutter, the naive code was fast. In nsh, the naive port of the same code
+was not, and the idiomatic one probably is. That is a statement about where each
+framework puts the work, not about Rust and Dart.
+
+## What stays true for the Rust side
+
+- **Start-up**: 140 ms to the first screen on the iPad against 300. Flutter's
+  floor is its engine, and the twin proves it — cutting the product out changed
+  nothing.
+- **Memory** on Apple's systems: a third to a half. (On the Android tablet the
+  falling-notes view reversed that too: 550 MB against 160.)
+- **Anything that mostly stands still**: the page view costs 10 % of a core
+  where Flutter's costs 34 %.
+
+## Three ways I measured the wrong thing first
+
+Each of these produced clean, plausible numbers.
+
+1. **A window behind another one costs less.** Launched from a shell, one app's
+   window stayed in the background. My first comparison was a hidden window
+   against a visible one.
+2. **An app left running costs the next one.** One series never closed the
+   twin's windows. By the end, twenty of them were playing behind the others.
+3. **A locked tablet keeps answering.** Behind its lock screen an app launches,
+   "plays" and reports every frame on time, at a third of the CPU. Wonderful
+   numbers.
+
+And the big one, which is not a bug: **the prototype that draws less looks
+faster.** The 23 % was real. It just was not a measurement of the same thing.
+
+## So, is it faster?
+
+It depends on the device, the view, and one blur.
+
+If I had to compress it: a framework that drives native views and rasterises
+its canvas on the CPU starts quicker, weighs less, and is excellent at
+interfaces that mostly stand still; a framework that owns a GPU renderer costs
+more to load and then does not care how many pixels you animate. A player with
+notes falling at 60 frames a second on a tablet is the second kind of problem.
+
+I am not rewriting the app. I did learn where its own weak spot is — that page
+view on Android — which no amount of looking at a MacBook would have shown me.
+
+## Limits, stated once
+
+One day, a few runs of 15 seconds each, three devices, no phone. The whole
+Flutter app was not run on the Android tablet, only its twin, and only on the
+simple piece. Frames are counted where each framework says they began, not
+where they reached the glass. Nobody measured the GPU's load or the energy —
+which is exactly where Flutter puts the work. The key-to-sound delay was not
+measured. nsh is at 0.8; what I say about its internals comes from reading its
+source, not from a profiler.
+
+The scripts, the twin, the figures and the charts are in the repository.
