@@ -116,14 +116,37 @@ and an iPad has a lot of pixels.
 It is fixable from the app's side. Drawing each glow as six stacked outlines,
 ever wider and fainter, instead of a blur, **halves the cost** (86 %) and is
 hard to tell from the real thing around a note. It does not close the gap: even
-with no glow at all, the prototype costs more than Flutter does with them. The
-real fix is the one the prototype's own page view already uses and that makes it
-so cheap there — draw the notes once and move the drawing, instead of redrawing
-them every frame.
+with no glow at all, the prototype costs more than Flutter does with them.
+
+## Then I gave nsh the GPU too
+
+*[chart: perf-gpu]*
+
+nsh has a second kind of view: one the app draws itself with wgpu, on a render
+thread the framework runs. I rewrote the falling notes as one of those — every
+note, glow and ring a rectangle handed to the GPU, a small shader working out
+each pixel's distance to the shape's edge. Same picture, a couple of hundred
+lines.
+
+The processor's cost fell to **16 % of a core on the iPad**. From 162 %. Half of
+Flutter's.
+
+And the view showed **40 frames a second on a 60 Hz screen**. Exactly two in
+three; 80 on the 120 Hz Mac. The main thread asked for every frame; a third
+never came. The reason is in nsh's source: a GPU view cycles through three
+surfaces and skips a frame when the window server has not let one go, which at
+one frame per refresh happens every third time. I changed that one constant to
+four in a local copy: every frame arrives, for 19 %. That is a fix for nsh to
+make, not something an app can ship — and on Android, the device that needed it
+most, nsh draws nothing for such a view yet.
+
+So the Rust side *can* be the cheapest of the three, by a wide margin, once it
+draws the way Flutter does. It just cannot do it smoothly today.
 
 In Flutter, the naive code was fast. In nsh, the naive port of the same code
-was not, and the idiomatic one probably is. That is a statement about where each
-framework puts the work, not about Rust and Dart.
+was not, and the fast one meant writing a shader and reading the framework's
+source. That is a statement about where each framework puts the work, and how
+old each one is — not about Rust and Dart.
 
 ## What stays true for the Rust side
 
@@ -172,6 +195,7 @@ simple piece. Frames are counted where each framework says they began, not
 where they reached the glass. Nobody measured the GPU's load or the energy —
 which is exactly where Flutter puts the work. The key-to-sound delay was not
 measured. nsh is at 0.8; what I say about its internals comes from reading its
-source, not from a profiler.
+source, not from a profiler. The GPU view was tried on the Mac and the iPad
+only, and its frames are counted where the render thread encodes them.
 
 The scripts, the twin, the figures and the charts are in the repository.
