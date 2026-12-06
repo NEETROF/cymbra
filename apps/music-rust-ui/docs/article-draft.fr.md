@@ -31,8 +31,8 @@ qui pilote les vues natives de chaque plateforme au lieu de tout peindre
 lui-même. En deux jours j'avais un prototype des deux écrans principaux de
 l'app — la bibliothèque et le lecteur — tournant depuis une seule base de code
 Rust sur macOS, iOS et Android. La question suivante allait de soi, celle sur
-laquelle finit toute conversation du genre « et si on le réécrivait en X » :
-**est-ce plus rapide ?**
+laquelle finit toute conversation du genre « et si on le réécrivait dans un
+autre langage » : **est-ce plus rapide ?**
 
 Je l'ai mesuré. Deux fois. La première réponse était flatteuse et fausse. La
 seconde est plus intéressante.
