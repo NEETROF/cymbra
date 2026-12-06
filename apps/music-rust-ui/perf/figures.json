@@ -31,6 +31,10 @@
     "shader": {
       "label": "nsh, shader view",
       "colour": "#7b5cd6"
+    },
+    "surface": {
+      "label": "nsh, own surface",
+      "colour": "#d1495b"
     }
   },
   "charts": [
@@ -945,6 +949,56 @@
           "values": {
             "flutter": 117.6,
             "nsh": 97.4
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-surface-android",
+      "title": "The cascade with its halos on a surface of its own — Galaxy Tab S6 Lite, Ode to Joy",
+      "subtitle": "Processor time while playing, percent of a core. Under each: the pictures shown a second, of 60.",
+      "unit": "percent of a core",
+      "series": [
+        "flutter",
+        "nsh",
+        "flat",
+        "surface"
+      ],
+      "groups": [
+        {
+          "label": "Flutter\n60 a second",
+          "values": {
+            "flutter": 150,
+            "nsh": null,
+            "flat": null,
+            "surface": null
+          }
+        },
+        {
+          "label": "nsh, canvas\n50 a second",
+          "values": {
+            "flutter": null,
+            "nsh": 168,
+            "flat": null,
+            "surface": null
+          }
+        },
+        {
+          "label": "nsh, canvas, no halo\n60 a second",
+          "values": {
+            "flutter": null,
+            "nsh": null,
+            "flat": 110,
+            "surface": null
+          }
+        },
+        {
+          "label": "nsh, own surface\n60 a second",
+          "values": {
+            "flutter": null,
+            "nsh": null,
+            "flat": null,
+            "surface": 83
           }
         }
       ]

@@ -1,11 +1,11 @@
 <!--
 A note to send to nsh's maintainers (https://github.com/longbridge/nsh) before
-the article goes out: four things measured, each with what I read in the source
+the article goes out: five things measured, each with what I read in the source
 and a question. Figures and method: ../PERF.md. The source references are to the
 crates as published, version 0.8.0.
 -->
 
-# Animating a canvas at the screen's rate with nsh 0.8: four things I measured
+# Animating a canvas at the screen's rate with nsh 0.8: five things I measured
 
 I ported the player of a Flutter piano app to nsh 0.8.0 (macOS, iOS, Android,
 one code base) and timed both, drawing the same scene: notes falling onto a
@@ -69,7 +69,8 @@ Questions:
   offset above a bad idea on either backend?
 - On a 120 Hz Android phone, is there something a canvas of a hundred plain
   shapes can do to fit in 8.3 ms — or is replaying the ops in `CanvasPainter.java`
-  the floor today?
+  the floor today? (Or is it point 5: I did not have the phone when I found
+  that one.)
 - On Android, would a `BlurMaskFilter` or a `RenderEffect` do better than
   `setShadowLayer` here? The memory figure (500 MB against 105 without shadows)
   suggests one layer per shadowed shape.
@@ -93,6 +94,15 @@ a surface instead of skipping, be acceptable?
 `MountItem::GpuView { .. } => {}` in `nsh-platform-android/src/encode.rs`. Is
 this planned? It is the device class where the canvas above needs it most.
 
+What an app can do today, and what it gives: register its own native component
+(`nsh_platform_android::components!`) whose view is an `android.view.SurfaceView`,
+hand the surface's `ANativeWindow` to wgpu and draw from a thread of its own, the
+element being `native(name).prop("frame", …)` with a number that changes at every
+frame. The picture is right (Vulkan, on a Mali-G72): with the halos, 60 pictures a
+second on the tablet for 83 % of a core and 130 MB, where the canvas gives 50
+for 168 % and 551 MB, and Flutter 60 for about 150 %. Getting all 60 took a
+detour, which is point 5.
+
 ## 4. A `shader` view on Android is slower than the canvas
 
 The same scene as one WGSL `shade` function, the notes passed as a uniform
@@ -112,11 +122,71 @@ Questions:
 - The 4096-byte limit on uniforms held 126 shapes at two `vec4f` each. Is a
   texture or a storage buffer as input something you would consider?
 
+## 5. On Android, the request for the next frame waits behind a pending redraw
+
+This one cost the most frames for the least reason, and I think it is one line.
+
+An app task that loops on `next_frame().await` gets 48 to 49 frames a second on
+the 60 Hz tablet whenever the frame itself is cheap to draw: the engraved page
+that only moves a cursor, or the `SurfaceView` above. One frame in five is
+missing, at any load, and the cores' clocks are the same as in a run that holds
+60.
+
+What the system's trace shows (`atrace gfx view sched`), on the frames that go
+missing:
+
+```
+ 0.00  main    Choreographer#doFrame
+ 0.05  main      animation          <- jsFrame: Native.frame, the engine thread wakes
+ 0.18  main      traversal
+ 0.35  main        Record View#draw()
+ 0.63  main          Choreographer#scheduleVsyncLocked   <- a view invalidates: a traversal is scheduled
+ 1.19  engine  the turn is over: requestJsFrame -> main.post(...)
+16.47  main    Choreographer#doFrame
+16.56  main      traversal          <- no `animation`: the frame callback was never posted
+18.22  main    Choreographer#scheduleVsyncLocked          <- the posted request runs only now
+33.21  main    Choreographer#doFrame
+33.27  main      animation          <- one display frame late
+```
+
+What I read: `NshView.requestJsFrame` is
+`main.post(() -> Choreographer.getInstance().postFrameCallback(jsFrame))`. A
+`Handler.post` is a synchronous message, and `ViewRootImpl.scheduleTraversals`
+puts a sync barrier on the main looper until the traversal has run, at the next
+vsync. A request posted after the barrier therefore runs after that vsync, and
+its callback fires on the one after. A canvas that takes a few milliseconds to
+record hides it: the engine's turn ends, and posts, before the view invalidates.
+
+With the message made asynchronous in a local copy —
+
+```java
+void requestJsFrame() {
+    Message request = Message.obtain(main, () -> Choreographer.getInstance().postFrameCallback(jsFrame));
+    request.setAsynchronous(true);
+    main.sendMessage(request);
+}
+```
+
+— everything that was losing frames for no load holds the screen's rate on the
+tablet: the `SurfaceView` goes from 48.5–48.9 frames a second to 60.0–60.1, the
+engraved page from 49–53 to 60.1. The canvases that held 60 still do, and the
+one that is slow for its blur (point 1) stays at 50.
+
+What the prototype does meanwhile, on nsh as published: the render thread is
+handed the game's state rather than a list of marks, and moves the notes on by
+itself at every refresh. 60 pictures a second, while `next_frame()` still comes
+49 times.
+
+Question: is there a reason for the request to be an ordinary message? (The same
+may be worth a look for `requestFrames` callers on other threads, and for iOS,
+which I did not trace.)
+
 ## What I can send
 
 The prototype, the scripts that drive and time the three programs, the raw
 figures and the charts. A reduced case for point 1 is a canvas of a hundred
 blurred rounded rectangles moved by one point per frame.
 
-What is not measured: energy, an iPhone, a high-end Android phone. Frames are
+What is not measured: energy, a high-end Android phone; point 5 and the
+`SurfaceView` on the tablet only. Frames are
 counted where each framework says they began, not where they reached the glass.

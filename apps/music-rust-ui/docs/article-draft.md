@@ -228,6 +228,46 @@ was not, and the fast one meant writing a shader and reading the framework's
 source. That is a statement about where each framework puts the work, and how
 old each one is — not about Rust and Dart.
 
+## On Android, I drew on my own surface — and found a missing frame
+
+*[chart: perf-surface-android]*
+
+The question I should have asked on the first day: can't I just get a canvas
+and draw on it from Rust, like a texture in Flutter? On Android nsh does not
+offer one. But it lets an app register a native view of its own, and Android
+has exactly that view: a `SurfaceView`. Three hundred lines later,
+the prototype hands that surface to wgpu and draws the falling notes with the
+shader I had already written for the iPad.
+
+Right picture, halos included, 80 % of a core where the canvas took 168 % — and
+**48.5 frames a second**. Not 60. With halos, without halos, drawing nothing at
+all: 48.5. My render thread needed 3 ms a frame and waited for nothing.
+
+Android's own trace showed it. nsh wakes the app at each display frame and the
+app asks for the next one — by an ordinary message to the main thread. When a
+view has just asked to be redrawn, Android holds ordinary messages back until
+that redraw has run. The request waits one refresh; the frame comes one refresh
+late. One time in five, on this scene.
+
+It is the cheap frames that lose. A canvas that takes four milliseconds to
+replay asks for its redraw *after* the app has posted its request, and never
+notices. That was the answer to a figure I had filed under "unexplained": the
+engraved page, the lightest view of all, giving 52 frames a second on this
+tablet — and 59 in a debuggable package, where Java runs slower.
+
+Marking that message asynchronous — one line, in a local copy of nsh — gives 60
+everywhere it was missing. That is for nsh to ship. What an app can ship is not
+to depend on it: my render thread now gets the game's state rather than a list
+of rectangles, and moves the notes on by itself at every refresh. **60 pictures
+a second, none late, on nsh as published, for 83 % of a core — where Flutter
+takes 150 % for the same picture.** The game's logic still ticks 49 times a
+second underneath; I could not see it.
+
+So the earlier sentence needs amending. On Android the Rust side can be the
+cheapest of the three *and* smooth today — if the app brings its own surface,
+its own shader and its own clock. That is a game engine's way of working, more
+than a UI framework's.
+
 ## And what was the GPU doing all along?
 
 *[chart: perf-gpu-load]*
@@ -293,7 +333,8 @@ One I feared and that mostly did not matter: the prototype's Android package was
 still marked debuggable. Run for run against one that was not, on the phone, the
 frames were the same and the CPU 5 % lower. On the tablet one view went the
 other way — the engraved page gives 59 frames a second with the mark and 52
-without — and I do not know why.
+without. It took a system trace, much later, to see why (the missing frame,
+above).
 
 And the big one, which is not a bug: **the prototype that draws less looks
 faster.** The 23 % was real. It just was not a measurement of the same thing.
@@ -322,6 +363,8 @@ different ways on three systems, and as time busy, not work done. Nobody
 measured the energy. The key-to-sound delay was not measured. nsh is at 0.8; what I say about its internals comes from reading its
 source, not from a profiler. The GPU view was tried on the Mac and the iPad
 only, and its frames are counted where the render thread encodes them; the
-shader view on the tablet only.
+shader view and the app's own surface on the tablet only — the 120 Hz phone,
+where the canvas still drops a frame in five, was not at hand for that last
+trial.
 
 The scripts, the twin, the figures and the charts are in the repository.
