@@ -139,13 +139,31 @@ and an iPad has a lot of pixels.
 
 It is fixable from the app's side. Drawing each glow as six stacked outlines,
 ever wider and fainter, instead of a blur, **halves the cost** (86 %) and is
-hard to tell from the real thing around a note. It does not close the gap: even
-with no glow at all, the prototype costs more than Flutter does with them.
+hard to tell from the real thing around a note. On the iPad it does not close
+the gap: even with no glow at all, the prototype costs more than Flutter does
+with them (45 % against 34 %).
 
 On the Android tablet the same trick does something else: the processor's time
 does not move, and the falling notes go back to **60 frames a second** (58 on
 the dense piece), with a third of the memory. There the blur was not slow
-arithmetic, it was the one thing the device could not finish in time.
+arithmetic, it was the one thing the device could not finish in time. With no
+glow at all the tablet holds its 60 as well — one late frame in a run — for
+about 115 % of a core instead of 175 %, and 105 MB instead of 500.
+
+*[charts: perf-flat-cpu, perf-flat-fps]*
+
+Which begs for the unfair comparison, so here it is: the Flutter app as it
+ships, glows and all, against the prototype drawing none. Not the same picture —
+this is the first measurement's mistake, made on purpose this time. The
+prototype is then the lighter of the two on the Mac (28 % of a core against
+62 %), on the tablet (123 % against 150 %) and on the phone (90 % against
+124 %), and still the heavier on the iPad. Every frame is on time everywhere but
+on the phone, where it gives 93 to 107 frames a second of 120 against Flutter's
+109 to 118.
+
+So the canvas is not slow, and neither is the Rust behind it. One effect is, on
+the path nsh takes to draw it — and it happens to be the effect this app is made
+of.
 
 ## Then I gave nsh the GPU too
 
@@ -269,7 +287,8 @@ Android phone — and on the dense piece one or two runs only. Frames are counte
 they began, not where they reached the glass. The GPU's load was read three
 different ways on three systems, and as time busy, not work done. Nobody
 measured the energy. The key-to-sound delay was not measured. nsh is at 0.8; what I say about its internals comes from reading its
-source, not from a profiler. The GPU view was tried on the Mac and the iPad
+source, not from a profiler. The comparison without glows sets two different
+pictures side by side. The GPU view was tried on the Mac and the iPad
 only, and its frames are counted where the render thread encodes them; the
 shader view on the tablet only.
 
