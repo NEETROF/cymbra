@@ -260,9 +260,14 @@ fn draw(
         ..Default::default()
     }))
     .map_err(|why| format!("no adapter: {why}"))?;
-    let (device, queue) =
-        pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
-            .map_err(|why| format!("no device: {why}"))?;
+    // wgpu's own choice reserves the graphics memory 64 MB at a time, for the
+    // half megabyte the marks take; some drivers charge the app the whole
+    // block (a Mali-G68's does, a Mali-G72's does not).
+    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        memory_hints: wgpu::MemoryHints::MemoryUsage,
+        ..Default::default()
+    }))
+    .map_err(|why| format!("no device: {why}"))?;
     // A surface taken away between two checks is an error to note, not one to
     // end the thread on: wgpu's own handler panics, and the view then stays
     // black for good.
