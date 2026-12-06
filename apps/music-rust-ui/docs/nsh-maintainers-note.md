@@ -98,8 +98,8 @@ element being `native(name).prop("frame", …)` with a number that changes at ev
 frame. The picture is right (Vulkan, on a Mali-G72): with the halos, 60 pictures a
 second on the tablet for about 85 % of a core and 130 MB, where the canvas
 gives 50 for 168 % and 551 MB, and Flutter 60 for about 150 %; on the 120 Hz
-phone (Mali-G68) 118 to 119 for about 65 % of a core and 200 MB, where Flutter
-gives 115 to 118 for 107 to 124 %. Getting them all took a detour, which is
+phone (Mali-G68) 118 to 119 for about 65 % of a core and 135 MB, where Flutter
+gives 115 to 118 for 107 to 124 % and 155 to 160 MB. Getting them all took a detour, which is
 point 5.
 
 One thing I had to poll for: Android destroys the view's surface when the app

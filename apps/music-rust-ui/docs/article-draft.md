@@ -316,15 +316,21 @@ simple piece:
 | … memory | 150–170 MB | 550 MB | **130 MB** |
 | Phone, 120 Hz — pictures a second | 115–118 | 40–54 | **118–119** |
 | … processor, percent of a core | 107–124 | 140 | **63–69** |
-| … memory | **160 MB** | 480–530 MB | 200 MB |
+| … memory | 155–160 MB | 480–530 MB | **135 MB** |
 
 (Memory with the sound off on both sides; with it on, Flutter holds 240 MB on
 the tablet.) On the dense piece Flutter falls to 89–99 pictures a second on the
-phone for 135 % of a core; the surface stays at 118–119 for 65–74 %. Two
-reserves: on the phone the surface holds more memory than Flutter — I did not
-look into why — and 1 to 4 % of its pictures come late there, none on the
-tablet. And the game's logic still ticks 49 times a second underneath on the
-tablet; I could not see it.
+phone for 135 % of a core; the surface stays at 118–119 for 65–74 %. One
+reserve: on the phone 1 to 4 % of its pictures come late, none on the tablet.
+And the game's logic still ticks 49 times a second underneath on the tablet; I
+could not see it.
+
+That phone figure for memory was 200 MB at first — more than Flutter. wgpu,
+left to itself, reserves GPU memory 64 MB at a time: a desktop's habit, for the half megabyte my rectangles need. The
+tablet's driver does not bill a block until it is used; the phone's bills all
+of it at once. One line — `memory_hints: wgpu::MemoryHints::MemoryUsage` — and
+65 MB were gone, for the same frames. Defaults are tuned for somebody's
+machine; it is worth asking whose.
 
 Owning the surface means owning its life, too. The first time I left the app
 and came back, the notes' half of the screen was black for good: Android had
@@ -380,7 +386,7 @@ clock.
 - **Memory** on Apple's systems: a third to a half. (On Android it depends how
   the notes are drawn. With their glow on nsh's canvas: 550 MB against
   Flutter's 160 on the tablet. On a surface of the app's own: 130 MB there, and
-  200 against 160 on the phone.)
+  135 against 155–160 on the phone.)
 - **Anything that mostly stands still**: the page view costs 10 % of a core
   where Flutter's costs 34 %.
 

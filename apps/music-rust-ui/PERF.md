@@ -572,7 +572,7 @@ quarter: with or without halos it reads the same (80–81 % without).
 |---|---|---|---|---|
 | *Ode to Joy* — pictures a second, of 120 | 115–118 | 40–54 | 97–104 | **118–119** |
 | … processor, percent of a core | 107–124 | 140 | 74–93 | **63–69** |
-| … memory | 159–165 MB | 480–529 MB | 102–104 MB | 197–201 MB |
+| … memory | 159–165 MB | 480–529 MB | 102–104 MB | 134 MB (197–201 at first, see under the table) |
 | … graphics processor busy | 37–41 % at 280–310 MHz | 37–45 % at 230–300 MHz | 43 % at 360–380 MHz | 45–50 % at 340 MHz |
 | *Arabesque* — pictures a second | 89–99 | 37–56 | 94–95 | **118–119** |
 | … processor, percent of a core | 134–137 | 141 | 84–114 | **65–74** |
@@ -582,9 +582,36 @@ programs turn about within half an hour, the battery at 29 to 30 °C; Mali-G68,
 Vulkan. The Flutter side is the twin, silent like the prototype (on this phone
 too the whole app is its twin, [above](#on-an-android-phone)). At 120 Hz the
 surface is ahead of Flutter on pictures as well once the piece is dense, for
-half the processor time. It holds more memory than Flutter here — about
-200 MB against 160 — which it did not on the tablet; not looked into. And of
-some 1790 pictures, 20 to 64 came late (1 to 4 %), where the tablet had none.
+half the processor time. And of some 1790 pictures, 20 to 64 came late (1 to
+4 %), where the tablet had none.
+
+**The memory, and 64 MB of it that nothing used.** The surface first held more
+than Flutter on this phone — 197–201 MB against 159–165 — which it did not on
+the tablet. It was wgpu's allocator: left to itself it reserves the graphics
+memory by blocks of 64 MB (128 MB for the kind the processor cannot read), a
+desktop's sizes, and the painter takes half a megabyte of the first one. The
+phone's driver (Mali-G68) charges the app the whole block the moment it is
+reserved; the tablet's (Mali-G72) does not, so nothing showed there. One
+package with a switch, `dumpsys meminfo` after ten seconds of play, no halos:
+
+| | wgpu's own choice | `MemoryHints::MemoryUsage` |
+|---|---|---|
+| Reserved, by the allocator's own report | 65 536 KB in one block | 4 096 KB in one block |
+| … of which used | 534 KB | 534 KB |
+| Phone: graphics memory charged to the app | 96–101 MB | 35 MB |
+| … all its memory | 155–159 MB | 96 MB |
+| Tablet: graphics memory charged to the app | 23 MB | 23 MB |
+| … all its memory | 104 MB | 102 MB |
+
+Vulkan alone rather than Vulkan and GL, or one picture waiting rather than
+two, change nothing on either device. The repository now asks for the sparing
+setting (one line in `surface.rs`), and the usual runs on the phone give 134 MB
+with the halos where Flutter's twin, turn about with it, holds 153–161;
+103–106 MB without halos, the canvas 101–105; 155–165 MB on the dense piece
+with halos, 221–222 before. Pictures and processor time are what they were
+(119.5 a second, 60–66 % of a core). The 30 MB the halos add on both devices
+were not looked into: under the surface the keyboard is still a canvas of
+nsh's, and its lit keys glow.
 
 ### One frame in five was missing, and why
 
@@ -1089,8 +1116,7 @@ are over.
 - The Staff view and the keyboard drawn by the graphics processor. The shader
   view on the phone, and what part of its cost is the round trip.
 - The app's own surface in a split screen, on a second display, with the
-  screen turned off and on; why it holds more memory on the phone than on the
-  tablet.
+  screen turned off and on; what the 30 MB its halos add are made of.
 - Energy, and the graphics processor's clock on the Mac and the iPad.
 - The delay from key to sound.
 - A signed Flutter build of the whole app that opens on its library on the Mac.
