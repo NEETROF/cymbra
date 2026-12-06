@@ -1,10 +1,20 @@
-# I rebuilt my Flutter app's player in Rust and timed both. The winner depends on the device.
-
-*Draft. Figures and method: [PERF.md](../PERF.md). Charts: `docs/perf-*.svg`
-(Medium takes neither SVG nor tables — export the charts as PNG and turn the
-tables into pictures or lists).*
-
 ---
+title: "I rebuilt my Flutter app's player in Rust and timed both. The winner depends on the device."
+published: false
+description: "A Flutter app, a cut-down twin of it and a Rust (nsh) prototype, timed on a Mac, an iPad and an old Android tablet: processor, graphics processor, frames, memory."
+tags: rust, flutter, performance, mobile
+---
+
+<!--
+Draft for dev.to: this file pastes as it is (the block above is dev.to's front
+matter; `published: false` keeps it a draft there). Figures and method:
+../PERF.md. Each `[chart: name]` or `[charts: …]` line is a picture to upload in dev.to's
+editor, as a PNG made from docs/name.svg:
+
+    for c in docs/perf-*.svg; do rsvg-convert -z 2 "$c" -o "/tmp/$(basename "${c%.svg}").png"; done
+
+dev.to takes tables, so any of PERF.md's can be pasted in beside a chart.
+-->
 
 I build a piano-learning app in Flutter. Notes fall onto a keyboard, a staff
 scrolls under a cursor, an engraved page follows the music; a Rust engine parses
