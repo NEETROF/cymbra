@@ -358,6 +358,25 @@ pub(crate) fn on_gpu() -> bool {
     *GPU.get_or_init(|| switch("CYMBRA_GPU").is_some())
 }
 
+/// Whether the cascade is drawn by a shader view (`CYMBRA_SHADER`) rather
+/// than on a canvas — a trial, of the way nsh's Android backend has to the
+/// graphics processor (`crate::shade`) — and how many times smaller than its
+/// picture the view then is: 1 unless the switch names a larger number, for a
+/// view of fewer pixels shown enlarged.
+pub(crate) fn shader_zoom() -> Option<f32> {
+    static SHADER: std::sync::OnceLock<Option<f32>> = std::sync::OnceLock::new();
+    *SHADER.get_or_init(|| {
+        let asked = switch("CYMBRA_SHADER")?;
+        Some(
+            asked
+                .parse()
+                .ok()
+                .filter(|zoom| *zoom >= 1.0)
+                .unwrap_or(1.0),
+        )
+    })
+}
+
 /// The pictures a render thread finished encoding, when a view is drawn by the
 /// graphics processor: the frames [`frame`] counts are then only the main
 /// thread's, which lists what to draw and draws nothing.

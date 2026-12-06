@@ -30,7 +30,8 @@ case "$app" in
     [[ -n "${PERF_ALONE:-}" ]] && env+=(CYMBRA_ALONE=1)
     [[ -n "${PERF_FLAT:-}" ]] && env+=(CYMBRA_FLAT=1)
     [[ -n "${PERF_RINGS:-}" ]] && env+=(CYMBRA_RINGS=1)
-    [[ -n "${PERF_GPU:-}" ]] && env+=(CYMBRA_GPU=1) ;;
+    [[ -n "${PERF_GPU:-}" ]] && env+=(CYMBRA_GPU=1)
+    [[ -n "${PERF_SHADER:-}" ]] && env+=(CYMBRA_SHADER="$PERF_SHADER") ;;
   *) echo "unknown app $app" >&2; exit 2 ;;
 esac
 

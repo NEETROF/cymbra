@@ -39,7 +39,10 @@ both sides, and a Flutter program of the same scope.**
    the iPad (Flutter: 34 %) and 25 % on the Mac (Flutter: 62 %), but only 40
    pictures a second reach a 60 Hz screen, 80 a 120 Hz one. The cause is one
    constant in nsh; with it raised in a local copy, every frame is there, for
-   19 % and 30 %. See [below](#the-cascade-on-the-graphics-processor).
+   19 % and 30 %. See [below](#the-cascade-on-the-graphics-processor). On
+   Android nsh has no such view; its other way to the graphics processor, a
+   shader view, shows the same picture at 20 frames a second where the canvas
+   gives 50 ([below](#the-cascade-as-a-shader-view-on-android)).
 5. **Read with the graphics processor's load, the picture changes on the iPad
    and not elsewhere.** There the prototype's canvas keeps it busy 4 % of the
    time and Flutter 18 %: Flutter's small processor figure is partly work done
@@ -356,7 +359,8 @@ What this trial is not:
 
 - **Not on Android.** nsh's Android backend draws nothing for a GPU view yet
   (`nsh-platform-android/src/encode.rs` says so), and the tablet is where the
-  Cascade dropped frames.
+  Cascade dropped frames. A shader view was tried there instead
+  ([below](#the-cascade-as-a-shader-view-on-android)).
 - **Not a measure of the graphics processor.** Its load went up by what the
   processor's went down, and nothing here reads it — for nsh or for Flutter.
 - **Not the frames on the glass.** `drawn` counts the pictures the render thread
@@ -366,6 +370,69 @@ What this trial is not:
   pictures are not told apart.
 - **Not the whole player.** Only the Cascade's own view; the Staff view and the
   keyboard are canvases as before.
+
+## The cascade as a shader view, on Android
+
+nsh's Android backend draws nothing for a GPU view, but it has another way to
+the graphics processor: a **shader view**, whose box one function, run for
+every pixel, draws — `fn shade(uv) -> colour`, in WGSL, with a few numbers the
+app sets. The same Cascade was written as one of those (`nsh/src/shade.rs`,
+behind `CYMBRA_SHADER`):
+
+- The picture is that one function. It is handed the parts of the cascade — the
+  notes, the glows of the lit keys, the rings — as a list of numbers, and works
+  out for its pixel what each lays there: a note's halo (the same closed form
+  as the GPU view's), the hairline around it, its bar, its bright edge.
+- nsh lets a shader's numbers take 4096 bytes: the list holds 126 parts, and a
+  denser moment would lose its last ones (not checked on the *Arabesque*).
+- Every pixel goes through the whole list, so a part far from the pixel is
+  passed over at once.
+
+It shows the same picture, on the iPad simulator and on the tablet. And on the
+tablet it is **slower than the canvas**:
+
+![The cascade as a shader view on the Android tablet](docs/perf-shader-android.svg)
+
+| Cascade, Android tablet | nsh, canvas | nsh, shader view | … a quarter of the pixels | … a sixteenth |
+|---|---|---|---|---|
+| *Ode to Joy* — frames a second, of 60 | 49–50 | **20–21** | 36–37 | 48 |
+| … processor, percent of a core | 164–170 | 108–109 | 111–115 | 130 |
+| … memory | 511–552 MB | 164–169 MB | 137–140 MB | 132 MB |
+| … graphics processor busy | 34–36 % at 480 MHz | 29–31 % at 510–600 MHz | 24–29 % at 440 MHz | 26 % at 370 MHz |
+| *Arabesque* — frames a second | 43 | 27 | | |
+
+One or two runs of 15 seconds each, the canvas runs in the same package and the
+same minutes. "A quarter of the pixels" is the view made half as wide and half
+as high and shown enlarged twice (`CYMBRA_SHADER=2`): a way to see what the
+cost follows, not a picture to ship — the notes' edges are no longer sharp.
+
+Why, as nsh's sources say (`nsh-engine/src/shader.rs`,
+`nsh-platform-android/src/shader.rs`): on Android a shader view's frame is
+rendered off screen, **read back from the graphics processor into memory,
+copied into a bitmap** and drawn by the view like any picture — on the thread
+that runs everything else. Nothing stays on the graphics processor. The cost
+follows the pixels: 49 ms a frame at full size, 27 ms at a quarter, 21 ms at a
+sixteenth, where the canvas takes 20 ms for the whole frame. The graphics
+processor is busy a third of the time: it is not what the frames wait for. How
+much of those milliseconds is the function itself and how much the way back was
+not separated.
+
+So on Android, today, nsh has no way to the graphics processor that beats its
+canvas for a full-screen picture that moves: the GPU view draws nothing, the
+shader view pays for the round trip. What the shader view does give is memory
+(a third of the canvas's) and processor time (two thirds) — at two frames in
+five.
+
+- **The frames are counted where they are handed to the screen**: a local copy
+  of nsh's Android backend, with one line added that logs each frame it gives
+  the view. Like the four-surface copy above, it is not what the repository
+  builds.
+- **A shader view's picture is late by a frame or two** (the engine says so:
+  rendered, then read back on a later tick), while the keyboard under it is a
+  canvas. Not measured, and not visible at 20 frames a second.
+- **The tablet only.** Not the phone; and on Apple's systems, where the engine
+  can keep a shader view's frames on the graphics processor, it was only looked
+  at.
 
 ## The graphics processor's load
 
@@ -629,7 +696,9 @@ PERF_ALONE=1 perf/measure.sh nsh /tmp/perf/ScoreSpike.app play:cascade /tmp/nsh.
 are the other two views. `PERF_SCORE=arabesque-l-66-no-1-in-e-major` plays the
 dense piece; `PERF_FLAT=1` and `PERF_RINGS=1` change the prototype's halos, and
 `PERF_GPU=1` has its Cascade drawn by the graphics processor (Mac and iPad; the
-log then has a `drawn` line, the pictures its render thread encoded). The
+log then has a `drawn` line, the pictures its render thread encoded);
+`PERF_SHADER=1` has it drawn by a shader view, on any device (`PERF_SHADER=2`:
+a view of half the size each way, shown enlarged). The
 apps play out loud. Give the bundles' paths without `..` in them: the script
 finds the process by its path. A playing run's line has
 `gpu[app% windowserver%]`: the share of the window the graphics processor spent
@@ -687,7 +756,8 @@ are over.
 - The falling notes drawn once and moved, in the prototype — the other remedy
   the halos point at.
 - The Staff view and the keyboard drawn by the graphics processor, and any GPU
-  view on Android, where nsh draws none yet.
+  view on Android, where nsh draws none yet. The shader view on the phone, and
+  what part of its cost is the round trip.
 - Energy, and the graphics processor's clock on the Mac and the iPad.
 - The delay from key to sound.
 - A signed Flutter build of the whole app that opens on its library on the Mac.

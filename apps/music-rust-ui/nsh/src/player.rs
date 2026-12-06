@@ -48,7 +48,7 @@ use crate::setup::{Facts, setup_dialog};
 use crate::sound::{self, SCORE_VELOCITY, Sound, Voice};
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 use crate::stage::cascade_marks;
-use crate::stage::{Icon, cascade, icon, keyboard, staff};
+use crate::stage::{Icon, cascade, cascade_parts, icon, keyboard, staff};
 use crate::theme::{self, c, ca};
 use crate::{FontState, GlyphMode, Inks, bravura, draw_in};
 
@@ -525,6 +525,55 @@ pub(crate) fn player_view(
                             .test_id(CASCADE_TEST_ID)
                             .flex_1()
                             .into_element()
+                    }
+                    Mode::Cascade if measure::shader_zoom().is_some() => {
+                        let zoom = measure::shader_zoom().unwrap_or(1.0);
+                        let draws = crate::shade::program().map(|program| {
+                            let [r, g, b] = crate::shade::rgb(theme::BACKGROUND);
+                            let [lr, lg, lb] = crate::shade::rgb(theme::OUTLINE_VARIANT);
+                            shader()
+                                .source(program)
+                                .uniform("ground", [r, g, b, 1.0])
+                                .uniform("rule", [lr, lg, lb, 0.6])
+                                // Listed again whenever the session moves,
+                                // which is what asks the view for a picture.
+                                .uniform("parts", move || {
+                                    let (size, piano) = (stage.get(), piano.get());
+                                    session.with(|session| {
+                                        crate::shade::listed(
+                                            &cascade_parts(&piano, size.1, session),
+                                            zoom,
+                                        )
+                                    })
+                                })
+                                .test_id(CASCADE_TEST_ID)
+                        });
+                        // A view of fewer pixels, enlarged to the picture's
+                        // size, when asked for.
+                        let draws = draws.map(|picture| {
+                            if zoom > 1.0 {
+                                let small = picture
+                                    .absolute()
+                                    .top(px(0.0))
+                                    .left(px(0.0))
+                                    .size(relative(1.0 / zoom))
+                                    .scale(zoom)
+                                    .origin_top_left();
+                                view().flex_1().child(small).into_element()
+                            } else {
+                                picture.flex_1().into_element()
+                            }
+                        });
+                        // Without a shader compiler, the canvas.
+                        draws.unwrap_or_else(|| {
+                            canvas(move || {
+                                let (size, piano) = (stage.get(), piano.get());
+                                session.with(|session| cascade(&piano, size, session))
+                            })
+                            .test_id(CASCADE_TEST_ID)
+                            .flex_1()
+                            .into_element()
+                        })
                     }
                     Mode::Cascade => canvas(move || {
                         let (size, piano) = (stage.get(), piano.get());

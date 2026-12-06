@@ -39,6 +39,7 @@ pub mod play;
 pub mod player;
 pub mod settings;
 pub mod setup;
+mod shade;
 pub mod shop;
 pub mod sound;
 mod stage;

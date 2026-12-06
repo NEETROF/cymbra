@@ -262,15 +262,117 @@ fn lay(p: Painter, mark: &Mark) -> Painter {
     }
 }
 
+/// One thing the cascade shows, before it is broken into marks: what a shader
+/// is given (`crate::shade`), and what [`Part::marks`] turns into the marks a
+/// canvas replays.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Part {
+    /// A note on its way down: its bar, in its colour.
+    Note {
+        x: f32,
+        top: f32,
+        w: f32,
+        length: f32,
+        colour: u32,
+    },
+    /// The glow of a lit key, rising from under the line at `y`.
+    Glow { x: f32, y: f32, w: f32, colour: u32 },
+    /// The ring a judged key leaves, `fade` gone (0 to 1), with or without
+    /// the disc inside it.
+    Ring {
+        x: f32,
+        y: f32,
+        radius: f32,
+        colour: u32,
+        fade: f32,
+        filled: bool,
+    },
+}
+
+/// How soft a note's halo is, and a lit key's.
+pub(crate) const NOTE_HALO: f32 = 8.0;
+pub(crate) const GLOW_HALO: f32 = 12.0;
+/// How far down a lit key's glow reaches under the line.
+pub(crate) const GLOW_DEPTH: f32 = 64.0;
+
+impl Part {
+    /// The marks it is drawn with, in the order they are laid down.
+    fn marks(self, marks: &mut Vec<Mark>) {
+        match self {
+            Part::Note {
+                x,
+                top,
+                w,
+                length,
+                colour,
+            } => {
+                let body = Shape::rounded(x, top, w, length, 4.0);
+                let cap = 4.0_f32.min(length * 0.3);
+                marks.extend([
+                    Mark {
+                        shape: body,
+                        paint: Paint::Halo(ca(colour, 0.55), NOTE_HALO),
+                    },
+                    // A hairline of background keeps the edge crisp over a
+                    // neighbour's halo.
+                    Mark {
+                        shape: Shape::rounded(x - 0.75, top - 0.75, w + 1.5, length + 1.5, 4.75),
+                        paint: Paint::Stroke(c(theme::BACKGROUND), 1.5),
+                    },
+                    // Lighter at the top: a little volume.
+                    Mark {
+                        shape: body,
+                        paint: Paint::Fade(ca(colour, 0.85), c(colour)),
+                    },
+                    // The edge that strikes the key, brighter.
+                    Mark {
+                        shape: Shape::below(x, top + length - cap, w, cap),
+                        paint: Paint::Fill(c(theme::mix(colour, theme::WHITE, 0.45))),
+                    },
+                ]);
+            }
+            Part::Glow { x, y, w, colour } => marks.push(Mark {
+                shape: Shape::below(x, y, w, GLOW_DEPTH),
+                paint: Paint::Halo(c(colour), GLOW_HALO),
+            }),
+            Part::Ring {
+                x,
+                y,
+                radius,
+                colour,
+                fade,
+                filled,
+            } => {
+                marks.push(Mark {
+                    shape: Shape::Disc { x, y, radius },
+                    paint: Paint::Stroke(ca(colour, 1.0 - fade), 2.0),
+                });
+                if filled {
+                    marks.push(Mark {
+                        shape: Shape::Disc {
+                            x,
+                            y,
+                            radius: radius * 0.5,
+                        },
+                        paint: Paint::Fill(ca(colour, (1.0 - fade) * 0.35)),
+                    });
+                }
+            }
+        }
+    }
+}
+
 /// What lies along the line the notes fall to, at the bottom of a canvas `h`
 /// high over the keyboard: the glow of the lit keys rising from under it, and
 /// a ring that opens and fades where each key was just judged.
-fn hit_marks(piano: &Piano, h: f32, session: &Session) -> Vec<Mark> {
-    let mut marks = Vec::new();
+fn hit_parts(piano: &Piano, h: f32, session: &Session) -> Vec<Part> {
+    let mut parts = Vec::new();
     for (key, colour) in lit_keys(piano, session) {
-        marks.push(Mark {
-            shape: Shape::below(key.x as f32, h, key.width as f32, 64.0),
-            paint: Paint::Halo(c(colour), 12.0),
+        parts.push(Part::Glow {
+            x: key.x as f32,
+            y: h,
+            w: key.width as f32,
+            colour,
         });
     }
     for spark in session.sparks() {
@@ -278,46 +380,32 @@ fn hit_marks(piano: &Piano, h: f32, session: &Session) -> Vec<Mark> {
             continue;
         };
         let age = spark.age as f32;
-        let (x, y, radius) = (key.center() as f32, h - 2.0, 8.0 + age * 16.0);
-        let colour = verdict_colour(spark.verdict);
-        marks.push(Mark {
-            shape: Shape::Disc { x, y, radius },
-            paint: Paint::Stroke(ca(colour, 1.0 - age), 2.0),
+        parts.push(Part::Ring {
+            x: key.center() as f32,
+            y: h - 2.0,
+            radius: 8.0 + age * 16.0,
+            colour: verdict_colour(spark.verdict),
+            fade: age,
+            filled: !matches!(spark.verdict, Verdict::Missed | Verdict::Wrong),
         });
-        if !matches!(spark.verdict, Verdict::Missed | Verdict::Wrong) {
-            marks.push(Mark {
-                shape: Shape::Disc {
-                    x,
-                    y,
-                    radius: radius * 0.5,
-                },
-                paint: Paint::Fill(ca(colour, (1.0 - age) * 0.35)),
-            });
-        }
     }
-    marks
+    parts
 }
 
-/// [`hit_marks`] on a canvas.
+/// [`hit_parts`] on a canvas.
 fn hit_line(p: Painter, piano: &Piano, h: f32, session: &Session) -> Painter {
-    hit_marks(piano, h, session).iter().fold(p, lay)
+    let mut marks = Vec::new();
+    for part in hit_parts(piano, h, session) {
+        part.marks(&mut marks);
+    }
+    marks.iter().fold(p, lay)
 }
 
-/// The notes on their way down to the keyboard, whose top is the bottom edge:
-/// every mark of the picture, in the order it is laid down.
-pub(crate) fn cascade_marks(piano: &Piano, (w, h): (f32, f32), session: &Session) -> Vec<Mark> {
-    let mut marks = vec![
-        Mark {
-            shape: Shape::rect(0.0, 0.0, w, h),
-            paint: Paint::Fill(c(theme::BACKGROUND)),
-        },
-        // The line the notes fall to.
-        Mark {
-            shape: Shape::rect(0.0, h - 1.5, w, 1.0),
-            paint: Paint::Fill(ca(theme::OUTLINE_VARIANT, 0.6)),
-        },
-    ];
-
+/// The notes on their way down to a keyboard whose top is the bottom edge of a
+/// picture `h` high, then what lies along the line they fall to: everything
+/// the cascade shows over its ground, in the order it is laid down.
+pub(crate) fn cascade_parts(piano: &Piano, h: f32, session: &Session) -> Vec<Part> {
+    let mut parts = Vec::new();
     let now = session.elapsed_ms();
     let per_ms = f64::from(h) / WINDOW_MS;
     let held = session.held();
@@ -355,34 +443,35 @@ pub(crate) fn cascade_marks(piano: &Piano, (w, h): (f32, f32), session: &Session
             (false, _) => hand,
         };
         let inset = key.width * 0.12;
-        let (x, bar) = ((key.x + inset) as f32, (key.width - 2.0 * inset) as f32);
-        let (top, bottom, length) = ((bottom - length) as f32, bottom as f32, length as f32);
-        let body = Shape::rounded(x, top, bar, length, 4.0);
-        let cap = 4.0_f32.min(length * 0.3);
-        marks.extend([
-            Mark {
-                shape: body,
-                paint: Paint::Halo(ca(colour, 0.55), 8.0),
-            },
-            // A hairline of background keeps the edge crisp over a neighbour's
-            // halo.
-            Mark {
-                shape: Shape::rounded(x - 0.75, top - 0.75, bar + 1.5, length + 1.5, 4.75),
-                paint: Paint::Stroke(c(theme::BACKGROUND), 1.5),
-            },
-            // Lighter at the top: a little volume.
-            Mark {
-                shape: body,
-                paint: Paint::Fade(ca(colour, 0.85), c(colour)),
-            },
-            // The edge that strikes the key, brighter.
-            Mark {
-                shape: Shape::below(x, bottom - cap, bar, cap),
-                paint: Paint::Fill(c(theme::mix(colour, theme::WHITE, 0.45))),
-            },
-        ]);
+        parts.push(Part::Note {
+            x: (key.x + inset) as f32,
+            top: (bottom - length) as f32,
+            w: (key.width - 2.0 * inset) as f32,
+            length: length as f32,
+            colour,
+        });
     }
-    marks.extend(hit_marks(piano, h, session));
+    parts.extend(hit_parts(piano, h, session));
+    parts
+}
+
+/// The cascade's ground and the line the notes fall to, then [`cascade_parts`]:
+/// every mark of the picture, in the order it is laid down.
+pub(crate) fn cascade_marks(piano: &Piano, (w, h): (f32, f32), session: &Session) -> Vec<Mark> {
+    let mut marks = vec![
+        Mark {
+            shape: Shape::rect(0.0, 0.0, w, h),
+            paint: Paint::Fill(c(theme::BACKGROUND)),
+        },
+        // The line the notes fall to.
+        Mark {
+            shape: Shape::rect(0.0, h - 1.5, w, 1.0),
+            paint: Paint::Fill(ca(theme::OUTLINE_VARIANT, 0.6)),
+        },
+    ];
+    for part in cascade_parts(piano, h, session) {
+        part.marks(&mut marks);
+    }
     marks
 }
 

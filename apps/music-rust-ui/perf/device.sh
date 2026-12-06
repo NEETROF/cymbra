@@ -18,6 +18,9 @@
 #   PERF_FLAT      set, the prototype draws no halo
 #   PERF_RINGS     set, the prototype draws its halos as stacked outlines, no blur
 #   PERF_GPU       set, the prototype's cascade is drawn by the graphics processor
+#   PERF_SHADER    set, the prototype's cascade is drawn by a shader view; a
+#                  number above 1 makes the view that many times smaller than
+#                  its picture, shown enlarged
 set -uo pipefail
 
 if [[ $# -ne 4 ]]; then
@@ -40,6 +43,7 @@ case "$kind" in
     [[ -n "${PERF_FLAT:-}" ]] && alone="$alone,\"CYMBRA_FLAT\":\"1\""
     [[ -n "${PERF_RINGS:-}" ]] && alone="$alone,\"CYMBRA_RINGS\":\"1\""
     [[ -n "${PERF_GPU:-}" ]] && alone="$alone,\"CYMBRA_GPU\":\"1\""
+    [[ -n "${PERF_SHADER:-}" ]] && alone="$alone,\"CYMBRA_SHADER\":\"$PERF_SHADER\""
     env="{\"CYMBRA_MEASURE\":\"$asked\",\"PERF_SECONDS\":\"$seconds\",\"PERF_EXIT\":\"1\"$alone}" ;;
   flutter | twin)
     id="${FLUTTER_ID:-com.example.cymbramusicperf}"

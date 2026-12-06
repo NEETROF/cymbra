@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="760" height="300" fill="#ffffff"/>
+<text x="20" y="30" font-size="17" font-weight="600" fill="#1b2333">The cascade as a shader view — Galaxy Tab S6 Lite, Ode to Joy</text>
+<text x="20" y="50" font-size="12.5" fill="#5b6577">Frames a second, of 60. The fewer pixels the view has, the more frames: each one is read back and copied.</text>
+<rect x="20" y="64" width="11" height="11" rx="2" fill="#e8833a"/>
+<text x="36" y="74" font-size="12" fill="#1b2333">nsh prototype</text>
+<rect x="149" y="64" width="11" height="11" rx="2" fill="#7b5cd6"/>
+<text x="165" y="74" font-size="12" fill="#1b2333">nsh, shader view</text>
+<line x1="150.0" y1="90" x2="150.0" y2="260" stroke="#dfe3ea"/>
+<text x="150.0" y="276" font-size="11" fill="#5b6577" text-anchor="middle">0</text>
+<line x1="240.0" y1="90" x2="240.0" y2="260" stroke="#dfe3ea"/>
+<text x="240.0" y="276" font-size="11" fill="#5b6577" text-anchor="middle">10</text>
+<line x1="330.0" y1="90" x2="330.0" y2="260" stroke="#dfe3ea"/>
+<text x="330.0" y="276" font-size="11" fill="#5b6577" text-anchor="middle">20</text>
+<line x1="420.0" y1="90" x2="420.0" y2="260" stroke="#dfe3ea"/>
+<text x="420.0" y="276" font-size="11" fill="#5b6577" text-anchor="middle">30</text>
+<line x1="510.0" y1="90" x2="510.0" y2="260" stroke="#dfe3ea"/>
+<text x="510.0" y="276" font-size="11" fill="#5b6577" text-anchor="middle">40</text>
+<line x1="600.0" y1="90" x2="600.0" y2="260" stroke="#dfe3ea"/>
+<text x="600.0" y="276" font-size="11" fill="#5b6577" text-anchor="middle">50</text>
+<line x1="690.0" y1="90" x2="690.0" y2="260" stroke="#dfe3ea"/>
+<text x="690.0" y="276" font-size="11" fill="#5b6577" text-anchor="middle">60</text>
+<text x="420.0" y="292" font-size="11.5" fill="#5b6577" text-anchor="middle">frames a second</text>
+<text x="138" y="111.0" font-size="12.5" fill="#1b2333" text-anchor="end">Canvas</text>
+<rect x="150" y="96" width="447.3" height="18" rx="2" fill="#e8833a"/>
+<text x="603.3" y="109" font-size="11.5" fill="#1b2333">49.7</text>
+<text x="138" y="151.0" font-size="12.5" fill="#1b2333" text-anchor="end">Shader view</text>
+<rect x="150" y="136" width="183.6" height="18" rx="2" fill="#7b5cd6"/>
+<text x="339.6" y="149" font-size="11.5" fill="#1b2333">20.4</text>
+<text x="138" y="183.5" font-size="12.5" fill="#1b2333" text-anchor="end">Shader view,</text>
+<text x="138" y="198.5" font-size="12.5" fill="#1b2333" text-anchor="end">1/4 of the pixels</text>
+<rect x="150" y="176" width="327.6" height="18" rx="2" fill="#7b5cd6"/>
+<text x="483.6" y="189" font-size="11.5" fill="#1b2333">36.4</text>
+<text x="138" y="223.5" font-size="12.5" fill="#1b2333" text-anchor="end">Shader view,</text>
+<text x="138" y="238.5" font-size="12.5" fill="#1b2333" text-anchor="end">1/16 of the pixels</text>
+<rect x="150" y="216" width="432.9" height="18" rx="2" fill="#7b5cd6"/>
+<text x="588.9" y="229" font-size="11.5" fill="#1b2333">48.1</text>
+</svg>

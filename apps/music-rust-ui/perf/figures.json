@@ -27,6 +27,10 @@
     "gpu4": {
       "label": "nsh, GPU view, 4 surfaces",
       "colour": "#8fd3c9"
+    },
+    "shader": {
+      "label": "nsh, shader view",
+      "colour": "#7b5cd6"
     }
   },
   "charts": [
@@ -510,6 +514,46 @@
             "flutter": 56.9,
             "twin": 57.7,
             "nsh": 79.0
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-shader-android",
+      "title": "The cascade as a shader view — Galaxy Tab S6 Lite, Ode to Joy",
+      "subtitle": "Frames a second, of 60. The fewer pixels the view has, the more frames: each one is read back and copied.",
+      "unit": "frames a second",
+      "series": [
+        "nsh",
+        "shader"
+      ],
+      "groups": [
+        {
+          "label": "Canvas",
+          "values": {
+            "nsh": 49.7,
+            "shader": null
+          }
+        },
+        {
+          "label": "Shader view",
+          "values": {
+            "nsh": null,
+            "shader": 20.4
+          }
+        },
+        {
+          "label": "Shader view,\n1/4 of the pixels",
+          "values": {
+            "nsh": null,
+            "shader": 36.4
+          }
+        },
+        {
+          "label": "Shader view,\n1/16 of the pixels",
+          "values": {
+            "nsh": null,
+            "shader": 48.1
           }
         }
       ]

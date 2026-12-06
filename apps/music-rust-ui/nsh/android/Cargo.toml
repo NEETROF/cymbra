@@ -16,4 +16,4 @@ crate-type = ["cdylib"]
 [target.'cfg(target_os = "android")'.dependencies]
 music-ui-nsh = { path = ".." }
 nsh-core = "=0.8.0"
-nsh_platform_android = { package = "nsh-platform-android", version = "=0.8.0", default-features = false, features = ["svg"] }
+nsh_platform_android = { package = "nsh-platform-android", version = "=0.8.0", default-features = false, features = ["svg", "shader"] }
