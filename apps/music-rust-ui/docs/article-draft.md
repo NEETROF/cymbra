@@ -39,28 +39,30 @@ the one every "should we rewrite it in X" conversation ends on: **is it faster?*
 I measured it. Twice. The first answer was flattering and wrong. The second is
 more interesting.
 
+## What is compared
+
+A prototype beside a product would say nothing: the app carries accounts,
+purchases, feature flags, analytics and four languages; the prototype is a
+library and a player. So the Flutter side is the app's own player built alone.
+Not a rewrite — the same player, state and painters, with everything else
+replaced by stand-ins that do nothing. Same frame code, a tenth of the product.
+**Every "Flutter" figure below is that program.**
+
 ## The first answer: "half the CPU"
 
 Same Mac, same window size, same piece, both built optimised, driven by a script
-so nobody clicks. The prototype used **23 % of a core where the Flutter app used
-57 %**, with a third of the memory. Both drew every frame at 120 a second.
+so nobody clicks. The prototype used **23 % of a core where Flutter used about
+60 %**, with a third of the memory. Both drew every frame at 120 a second.
 
-Half the CPU is the kind of number that ends up in a slide. It had two holes,
-and I knew about both:
+Half the CPU is the kind of number that ends up in a slide. It had a hole, and
+I knew about it: **the prototype drew less.** The app puts a soft glow around
+every falling note and every lit key. Mine had flat rectangles.
 
-- **The two programs were not the same size.** The Flutter app is a product:
-  accounts, purchases, feature flags, analytics, four languages. The prototype
-  is a library and a player.
-- **The prototype drew less.** The app puts a soft glow around every falling
-  note and every lit key. Mine had flat rectangles.
+## Closing the hole
 
-So I closed both holes.
-
-## Closing the holes
-
-**The same scene.** I ported the missing drawing to the prototype: the glows,
-the gradients, the ring a judged key leaves behind, the score pill. Screenshot
-against screenshot, they now show the same thing.
+I ported the missing drawing to the prototype: the glows, the gradients, the
+ring a judged key leaves behind, the score pill. Screenshot against screenshot,
+they now show the same thing.
 
 ![The falling notes: Flutter on the left, the nsh prototype on the right](article/screens-cascade.png)
 *The falling notes (Cascade). Flutter on the left, the Rust prototype on the
@@ -71,14 +73,6 @@ right, on the same iPad simulator.*
 
 ![The engraved page: Flutter on the left, the nsh prototype on the right](article/screens-partition.png)
 *The engraved page (Partition).*
-
-**The same scope.** I cut the Flutter side down to exactly what the prototype
-does. Not a rewrite — the app's own player, state and painters, with everything
-out of scope (accounts, store, Firebase, analytics…) replaced by stand-ins that
-do nothing. Same frame code, a tenth of the product. **Every "Flutter" figure
-below is that program.** (I timed the whole app beside it as well: the same
-processor time while playing, to the percent. So it is left out of what
-follows.)
 
 Then three devices instead of one — a MacBook Pro (M2 Max, 120 Hz), an iPad Air
 13" (M2, 60 Hz) and a five-year-old mid-range Android tablet (Galaxy Tab S6
