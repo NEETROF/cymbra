@@ -48,6 +48,12 @@ part of the cost — on Android in particular.
 | Android tablet, memory in MB | 150–221 | 501–572 | 209 | 105–121 |
 | Android phone, frames a second of 120 | 109–118 | **56** | 106 | 93–107 |
 
+With the halo taken out of both programs (the fair comparison, since the app
+can do without it), the canvas is level with Flutter or ahead on a Mac, an
+iPhone 15 Pro Max and the Android tablet, behind on the iPad in this one view
+(45 % of a core against 34 %), and on the 120 Hz Android phone it still shows
+97 to 99 frames a second where Flutter shows 115 to 120.
+
 What I read, without profiling: on Apple's systems the canvas ops are replayed
 with Core Graphics (`nsh-platform-ios/src/canvas.rs`, the shadow state at
 `CanvasOp::ShadowBlur`), so the blur is computed on the CPU for every pixel it
@@ -61,6 +67,9 @@ Questions:
 - Is there a cheaper way to ask for a blurred shape that I missed — a blur
   filter on a fill, a cached blurred shape that is only moved? Is the far
   offset above a bad idea on either backend?
+- On a 120 Hz Android phone, is there something a canvas of a hundred plain
+  shapes can do to fit in 8.3 ms — or is replaying the ops in `CanvasPainter.java`
+  the floor today?
 - On Android, would a `BlurMaskFilter` or a `RenderEffect` do better than
   `setShadowLayer` here? The memory figure (500 MB against 105 without shadows)
   suggests one layer per shadowed shape.

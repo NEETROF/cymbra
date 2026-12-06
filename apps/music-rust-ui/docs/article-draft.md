@@ -1,7 +1,7 @@
 ---
 title: "I rebuilt my Flutter app's player in Rust and timed both. The winner depends on the device."
 published: false
-description: "A Flutter app, a cut-down twin of it and a Rust (nsh) prototype, timed on a Mac, an iPad and an old Android tablet: processor, graphics processor, frames, memory."
+description: "A Flutter app, a cut-down twin of it and a Rust (nsh) prototype, timed on a Mac, an iPad, an iPhone and two Android devices: processor, graphics processor, frames, memory."
 tags: rust, flutter, performance, mobile
 ---
 
@@ -150,20 +150,44 @@ arithmetic, it was the one thing the device could not finish in time. With no
 glow at all the tablet holds its 60 as well — one late frame in a run — for
 about 115 % of a core instead of 175 %, and 105 MB instead of 500.
 
-*[charts: perf-flat-cpu, perf-flat-fps]*
+## Without the glow, on both sides
 
-Which begs for the unfair comparison, so here it is: the Flutter app as it
-ships, glows and all, against the prototype drawing none. Not the same picture —
-this is the first measurement's mistake, made on purpose this time. The
-prototype is then the lighter of the two on the Mac (28 % of a core against
-62 %), on the tablet (123 % against 150 %) and on the phone (90 % against
-124 %), and still the heavier on the iPad. Every frame is on time everywhere but
-on the phone, where it gives 93 to 107 frames a second of 120 against Flutter's
-109 to 118.
+*[charts: perf-nohalo-cascade-cpu, perf-nohalo-cascade-fps]*
 
-So the canvas is not slow, and neither is the Rust behind it. One effect is, on
-the path nsh takes to draw it — and it happens to be the effect this app is made
-of.
+The glow is decoration. The app can live without it, so the honest next step
+was to take it out of *both* programs — a switch in the three Flutter painters
+that blur something, the same switch in the prototype — and run everything
+again. Same picture on both sides, a plainer one. An iPhone 15 Pro Max joined
+for this pass.
+
+While the notes fall, on the simple piece:
+
+| | Flutter | nsh prototype |
+|---|---|---|
+| Mac, 120 Hz | 56 % of a core, 120 fps | **30 %**, 120 fps |
+| iPad, 60 Hz | **34 %**, 60 fps | 45 %, 60 fps |
+| iPhone, 120 Hz | 48 %, 120 fps | 46 %, 120 fps |
+| Android tablet, 60 Hz | 60 fps | 59–60 fps |
+| Android phone, 120 Hz | **115–120 fps** | 97–99 fps |
+
+On Apple's three devices nobody drops a frame any more, in any view. The
+prototype is ahead everywhere on the Mac, level on the iPhone, and behind in
+exactly one view on the iPad. On the Android tablet the falling notes are level
+at the screen's rate, and what still drops frames there is Flutter's: its staff
+on the dense piece (49 frames a second against 58) and its engraved page (23
+against 58). Only the 120 Hz Android phone still says no to the prototype: a
+frame in five is late where notes fall, blur or no blur.
+
+Two things I did not expect. Taking the glow out barely moves Flutter on Apple's
+systems (62 % to 56 % on the Mac, 34 % to 33 % on the iPad) — it was the GPU's
+work all along — but it does on Android, where Flutter's falling notes go from
+150 % of a core to about 100 %. And on the iPhone every program, in every view,
+lands between 46 and 51 % of a core, which looks like the system fitting the
+core's clock to the load: a figure that cannot rank much.
+
+So the canvas is not slow, and neither is the Rust behind it. One effect was, on
+the path nsh takes to draw it — and it happened to be the effect this app was
+made of.
 
 ## Then I gave nsh the GPU too
 
@@ -247,7 +271,7 @@ clock.
 - **Anything that mostly stands still**: the page view costs 10 % of a core
   where Flutter's costs 34 %.
 
-## Three ways I measured the wrong thing first
+## Four ways I measured the wrong thing first
 
 Each of these produced clean, plausible numbers.
 
@@ -260,16 +284,25 @@ Each of these produced clean, plausible numbers.
    "plays" and reports every frame on time, at a third of the CPU. Wonderful
    numbers.
 
-One I feared and that turned out not to matter: the prototype's Android package
-was still marked debuggable. Run for run against one that was not, the frames
-were the same and the CPU 5 % lower.
+4. **A 120 Hz iPhone shows 60 frames a second unless the app asks.** One key in
+   `Info.plist`, which Flutter's template has and my hand-written one did not.
+   The prototype's first iPhone series drew half the frames of the other two,
+   for less CPU. Flattering, again.
+
+One I feared and that mostly did not matter: the prototype's Android package was
+still marked debuggable. Run for run against one that was not, on the phone, the
+frames were the same and the CPU 5 % lower. On the tablet one view went the
+other way — the engraved page gives 59 frames a second with the mark and 52
+without — and I do not know why.
 
 And the big one, which is not a bug: **the prototype that draws less looks
 faster.** The 23 % was real. It just was not a measurement of the same thing.
 
 ## So, is it faster?
 
-It depends on the device, the view, and one blur.
+It depends on the device, the view, and one blur. Without the blur it is level
+or ahead on four devices of five, and it keeps its edge in start-up and memory
+on Apple's systems.
 
 If I had to compress it: a framework that drives native views and rasterises
 its canvas on the CPU starts quicker, weighs less, and is excellent at
@@ -282,13 +315,12 @@ view on Android — which no amount of looking at a MacBook would have shown me.
 
 ## Limits, stated once
 
-One day, a few runs of 15 seconds each, four devices — no iPhone, no high-end
-Android phone — and on the dense piece one or two runs only. Frames are counted where each framework says
+Two days, a few runs of 15 seconds each, five devices — no high-end Android
+phone — and on the dense piece two runs only. Frames are counted where each framework says
 they began, not where they reached the glass. The GPU's load was read three
 different ways on three systems, and as time busy, not work done. Nobody
 measured the energy. The key-to-sound delay was not measured. nsh is at 0.8; what I say about its internals comes from reading its
-source, not from a profiler. The comparison without glows sets two different
-pictures side by side. The GPU view was tried on the Mac and the iPad
+source, not from a profiler. The GPU view was tried on the Mac and the iPad
 only, and its frames are counted where the render thread encodes them; the
 shader view on the tablet only.
 
