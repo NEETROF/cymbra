@@ -21,8 +21,24 @@ by a script. "Percent of a core" is the process's processor time over the run.
 ## 1. A blurred shadow in a `canvas`, redrawn every frame
 
 The scene is a `canvas` whose draw closure emits from a few dozen to over a
-hundred rounded rectangles per frame, each with a shadow blurred by 8 to 12
-points.
+hundred rounded rectangles per frame, each with a halo: a shadow of blur 16 to
+24 points. To get the halo without the shape (Flutter's `MaskFilter.blur`), the
+shape is filled 8192 points to the left of the canvas and its shadow is offset
+back by as much:
+
+```rust
+p.save()
+    .shadow(colour, px(sigma * 2.0), point(px(AWAY), px(0.0)))  // AWAY = 8192
+    .translate(-AWAY, 0.0)
+    .fill_color(white)
+    .begin_path()
+    /* the shape */
+    .fill()
+    .restore()
+```
+
+I have not measured a shadow left under its own shape, so that detour may be
+part of the cost — on Android in particular.
 
 | Falling notes, simple piece | Flutter | nsh, blurred | nsh, six outlines instead | nsh, no shadow |
 |---|---|---|---|---|
@@ -42,8 +58,9 @@ Questions:
 
 - Is a canvas that changes on every frame a supported use, or is it meant for
   drawings that change now and then?
-- Is there a cheaper way to ask for a soft glow that I missed — a layer-backed
-  shadow, a cached blurred shape that is only moved?
+- Is there a cheaper way to ask for a blurred shape that I missed — a blur
+  filter on a fill, a cached blurred shape that is only moved? Is the far
+  offset above a bad idea on either backend?
 - On Android, would a `BlurMaskFilter` or a `RenderEffect` do better than
   `setShadowLayer` here? The memory figure (500 MB against 105 without shadows)
   suggests one layer per shadowed shape.
