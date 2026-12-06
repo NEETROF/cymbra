@@ -12,10 +12,11 @@ matter; `published: false` keeps it a draft there). Figures and method:
 
 The pictures are in docs/article/, linked by a relative path: GitHub shows
 them, dev.to will not. For dev.to, either upload each one in its editor and
-paste the address it gives, or point the links at the repository (the branch
-named must still exist when the article is read — `main` once this is merged):
+paste the address it gives, or point the links at this branch of the
+repository, which is not meant to be merged (it must still exist when the
+article is read: do not delete it):
 
-    sed 's#](article/#](https://raw.githubusercontent.com/NEETROF/cymbra/main/apps/music-rust-ui/docs/article/#' docs/article-draft.md
+    sed 's#](article/#](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/#' docs/article-draft.md
 
 - perf-*.png: the charts, from docs/perf-*.svg
   (`rsvg-convert -z 2 -b white docs/NAME.svg -o docs/article/NAME.png`).
@@ -24,7 +25,7 @@ named must still exist when the article is read — `main` once this is merged):
 
 dev.to takes tables, so any of PERF.md's can be pasted in beside a chart.
 
-The two links to the repository at the end point at `main` as well.
+The two links to the repository at the end point at the same branch.
 
 article-draft.fr.md is this text in French, sentence for sentence: a change to
 one is to be carried into the other.
@@ -468,5 +469,5 @@ shader view on the tablet only. The app's own surface was never tried with the
 screen turned off, split, or on a second display.
 
 The scripts, both programs, the figures and the charts are in
-[the repository](https://github.com/NEETROF/cymbra/tree/main/apps/music-rust-ui); the full write-up, with every table and the
-method, is [PERF.md](https://github.com/NEETROF/cymbra/blob/main/apps/music-rust-ui/PERF.md).
+[the repository](https://github.com/NEETROF/cymbra/tree/philip/hopeful-fermat-a09528/apps/music-rust-ui); the full write-up, with every table and the
+method, is [PERF.md](https://github.com/NEETROF/cymbra/blob/philip/hopeful-fermat-a09528/apps/music-rust-ui/PERF.md).

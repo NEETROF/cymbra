@@ -13,13 +13,13 @@ anglais).
 Les images sont celles de la version anglaise (docs/article/), titres des
 graphiques en anglais compris. Elles sont liées par un chemin relatif : GitHub
 les affiche, dev.to non. Pour dev.to, soit téléverser chacune dans son éditeur
-et coller l'adresse qu'il donne, soit faire pointer les liens vers le dépôt (la
-branche nommée doit encore exister quand l'article sera lu — `main` une fois
-ceci fusionné) :
+et coller l'adresse qu'il donne, soit faire pointer les liens vers cette
+branche du dépôt, qui n'a pas vocation à être fusionnée (elle doit encore
+exister quand l'article sera lu : ne pas la supprimer) :
 
-    sed 's#](article/#](https://raw.githubusercontent.com/NEETROF/cymbra/main/apps/music-rust-ui/docs/article/#' docs/article-draft.fr.md
+    sed 's#](article/#](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/#' docs/article-draft.fr.md
 
-Les deux liens vers le dépôt, à la fin, visent `main` eux aussi.
+Les deux liens vers le dépôt, à la fin, visent la même branche.
 -->
 
 Je développe une app d'apprentissage du piano en Flutter. Des notes tombent sur
@@ -498,5 +498,5 @@ tablette seulement. La surface propre à l'app n'a jamais été essayée écran
 éteint, en écran partagé ou sur un second écran.
 
 Les scripts, les deux programmes, les chiffres et les graphiques sont dans
-[le dépôt](https://github.com/NEETROF/cymbra/tree/main/apps/music-rust-ui) ; le compte rendu complet, avec tous les tableaux et la
-méthode, est dans [PERF.md](https://github.com/NEETROF/cymbra/blob/main/apps/music-rust-ui/PERF.md) (en anglais).
+[le dépôt](https://github.com/NEETROF/cymbra/tree/philip/hopeful-fermat-a09528/apps/music-rust-ui) ; le compte rendu complet, avec tous les tableaux et la
+méthode, est dans [PERF.md](https://github.com/NEETROF/cymbra/blob/philip/hopeful-fermat-a09528/apps/music-rust-ui/PERF.md) (en anglais).
