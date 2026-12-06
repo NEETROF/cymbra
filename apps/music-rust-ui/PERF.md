@@ -3,7 +3,8 @@
 The trials before this one asked whether things can be done at all
 ([HUB.md](HUB.md), [SHOP.md](SHOP.md), [PUSH.md](PUSH.md)). This one asks **what
 they cost to run**: three programs, built optimised, opening the same screens and
-playing the same two pieces on three machines.
+playing the same two pieces on a Mac, an iPad, an iPhone and two Android
+devices.
 
 | | |
 |---|---|
@@ -52,18 +53,21 @@ both sides, and a Flutter program of the same scope.**
 6. **Where little is redrawn, the prototype wins everywhere.** Its engraved page
    (Partition) costs 9 to 14 % of a core where Flutter's costs 34 to 54 % — and
    on the Android tablet it is Flutter that drops frames there (43 to 53 a
-   second on the simple piece, 23 on the dense one).
+   second on the simple piece, 23 on the dense one) The prototype's own figure on
+   the simple piece was 59 with a package marked debuggable and is 52 without
+   the mark; on the dense one it holds 58.
 7. **On a 2022 Android phone with a 120 Hz screen, the same as on the tablet,
    at twice the frames.** Flutter's Cascade holds 109 to 118 frames a second
    of 120, the prototype's half of that; in the Staff view the two are level,
    and the prototype ahead on the dense piece. See
    [below](#on-an-android-phone).
-8. **With the halos left out on both sides, nobody drops a frame and the
-   prototype is level or ahead nearly everywhere measured so far.** Ahead in
-   every view on the Mac (Cascade 27–32 % of a core against 56 %), level on an
-   iPhone (46–49 % against 48–51 %), and on the iPad behind in the Cascade only
-   (45 % against 33 %). The Android devices are still to be run that way. See
-   [below](#without-halos-on-both-sides).
+8. **With the halos left out on both sides, the prototype is level or ahead on
+   four devices of five.** Ahead in every view on the Mac (Cascade 27–32 % of a
+   core against 56 %), level on an iPhone (46–49 % against 48–51 %) and on the
+   Android tablet (60 frames a second each, where it gave 46–50 with halos),
+   behind in the Cascade only on the iPad (45 % against 33 %). On the 120 Hz
+   Android phone it still drops a frame in five (97–99 a second against
+   115–120). See [below](#without-halos-on-both-sides).
 9. **Lighter and quicker on Apple's systems, not on Android.** A third to a half
    of the memory and a start-up 60 to 165 ms shorter on the Mac and the iPad;
    on the tablet the two start alike and the prototype's Cascade holds three
@@ -273,52 +277,8 @@ strokes, no filter.
 | Android tablet, *Arabesque* | 165–168 | 182–184 | 176 | 159 |
 | — frames a second | 59 | **39–43** | 58 | 58.5 |
 
-Against the whole Flutter app, which keeps its halos, the prototype without any:
-
-![Processor time, Flutter app against the prototype without halos](docs/perf-flat-cpu.svg)
-
-![Frames a second, Flutter app against the prototype without halos](docs/perf-flat-fps.svg)
-
-Lighter than Flutter on the Mac and on both Android devices, still heavier on
-the iPad (45 % against 34 %), and every frame on time everywhere but on the
-phone, where it gives 93 to 107 frames a second of 120 against Flutter's 109 to
-118. It is not a fair match — one of the two draws less — but it says what the
-halos hide: with them gone, the prototype's canvas is no longer the one that
-drops frames on the tablet.
-
-In the Staff view the outlines bring the prototype level with Flutter on the
-iPad (35 % against 37 % for the simple piece, 40 % against 38 % for the dense
-one).
-
-On the tablet the outlines change nothing of the processor's time and everything
-of the frames: the blur there is Android's own (`setShadowLayer`, drawn into
-layers the app is charged the memory of — 570 MB against 209), and it is what
-the tablet cannot finish in time.
-
-Why, as far as the sources say (nsh 0.8.0; none of it was profiled):
-
-- On Apple's systems nsh replays a `<canvas>` with **Core Graphics, on the
-  processor** (`nsh-platform-ios/src/canvas.rs`, `drawRect:`; on macOS
-  `drawLayer:inContext:`, where a drawing with a blurred shadow also loses the
-  shortcut that keeps its unchanging part). A blur there is arithmetic on every
-  pixel it covers, on every frame — which is why the cost follows the screen's
-  size and the notes' area.
-- On Android it replays it with the system's `Canvas` and `setShadowLayer`
-  (`CanvasPainter.java`).
-- Flutter hands the whole frame to the graphics processor (Impeller), blur
-  included.
-
-So the first pass's reading holds, and has a number now: the prototype's drawing
-costs the processor by the pixel, Flutter's does not. The outlines are the
-cheapest remedy and the least: even with no halo at all the prototype's Cascade
-costs more than Flutter's with them on the iPad (45 % against 34 %). Two remedies
-go further. One was tried, [next](#the-cascade-on-the-graphics-processor): hand
-the drawing to the graphics processor, as Flutter does. The other was not: what
-the prototype's own page already does — draw the falling notes once and move the
-drawing, instead of drawing them again sixty times a second.
-
-The outlines are not quite a blur: around a note nobody would tell; under a lit
-key, where the glow is widest, faint steps show.
+What the same views cost when neither side draws a halo is
+[the next part](#without-halos-on-both-sides).
 
 ## Without halos, on both sides
 
@@ -327,8 +287,14 @@ either side — the prototype with `CYMBRA_FLAT`, the two Flutter programs with 
 switch put in the app's three painters that blur something
 ([`flutter/tool/flat.py`](flutter/tool/flat.py): the falling note's halo, the
 glow under a lit key, the one behind an emphasised note on the staff). Same
-picture on both sides again, a plainer one. An iPhone 15 Pro Max (120 Hz) joined
-the Mac and the iPad for it; the two Android devices are still to be run.
+picture on both sides again, a plainer one, on five devices: an iPhone 15 Pro
+Max (120 Hz) joined the other four for it.
+
+![Falling notes without halos, processor time](docs/perf-nohalo-cascade-cpu.svg)
+
+![Falling notes without halos, frames a second](docs/perf-nohalo-cascade-fps.svg)
+
+### On Apple's three
 
 ![Without halos, on the Mac](docs/perf-nohalo-mac.svg)
 
@@ -367,7 +333,47 @@ cell (120 a second on the Mac and the iPhone, 60 on the iPad).
   255–430 MB in the views that move; its page is still one large drawing on a
   dense piece (422 MB on the Mac, 637 MB on the iPad).
 
-**With its halos, on the iPhone** (the device was not in the earlier passes):
+### On the two Android devices
+
+![Without halos, on the Android tablet](docs/perf-nohalo-android.svg)
+
+![Without halos, on the Android phone](docs/perf-nohalo-phone.svg)
+
+Frames a second, whole app / twin / prototype (of 60 on the tablet, of 120 on
+the phone):
+
+| | Cascade | Staff | Partition |
+|---|---|---|---|
+| Tablet, *Ode to Joy* | 59.7–60.0 / 60.0–60.1 / 58.1–60.0 | 58.9–59.9 / 58.8–59.7 / 57.3–59.9 | 51.3–53.4 / 42.1–51.1 / 52.2–52.7 |
+| Tablet, *Arabesque* | 58.7–59.1 / 58.8–59.0 / 58.5–58.7 | **48.5–50.4** / 47.3–49.5 / 58.0–58.2 | **22.7–23.1** / 23.1 / 57.8–58.2 |
+| Phone, *Ode to Joy* | 115–120 / 116–119 / **97–99** | 108–114 / 107–116 / **89–100** | — / — / 84–100 |
+| Phone, *Arabesque* | 72–107 / 102–110 / **86–87** | **57–68** / 52–64 / 84–88 | — / — / 88–97 |
+
+- **On the tablet the falling notes are level, at the screen's rate**: the
+  prototype's frames come back (46–50 with its halos), for 100–116 % of a core
+  against Flutter's 86–111 %, and a third less memory than Flutter instead of
+  three times more (96–101 MB against 148–184 MB).
+- **What is left on the tablet is Flutter's**: its Staff on the dense piece (48
+  to 50 frames a second, the prototype 58) and its Partition (23 on the dense
+  piece, the prototype 58). On the simple piece's Partition both give 52.
+- **On the 120 Hz phone the prototype still drops a frame in five** where notes
+  fall or the staff scrolls: 97–99 frames a second against Flutter's 115–120.
+  Its canvas, replayed by Android's own drawing calls, does not fit in 8.3 ms
+  there even without a blur. On the dense piece's Staff it is Flutter that
+  falls, to 57–68, and the prototype holds 84–88.
+- **Here the halos cost Flutter processor time too**, unlike on Apple's
+  systems: its Cascade went from 141–152 % of a core to 86–111 % on the tablet
+  and from 117–133 % to 87–99 % on the phone, at the same frames.
+- **The phone warmed up over the series** (27 to 31 °C) and one run shows it:
+  the whole app's second Cascade on the dense piece gave 72 frames a second with
+  hardly a late one, the screen itself having slowed down.
+- **The prototype's Partition on the tablet reads lower than before**: 52 where
+  the earlier series had 59. Not the halos — the package. See
+  [the debuggable mark](#how-it-was-measured) below.
+
+### With its halos, on the iPhone
+
+The device was not in the earlier passes:
 the prototype's Cascade shows **one frame in two** — 60 of 120, for 153 % of a
 core; 80 on the dense piece, for 139 % — where Flutter shows 120 for 54–56 %.
 Its Staff holds 119–120 for 75 % against Flutter's 54 %. It starts sooner there
@@ -703,8 +709,14 @@ What was found on the way:
   unoptimised and checks every call into its library, and the prototype's
   canvas is replayed by Java. Run for run against the same package without the
   mark, on the phone: the same frames, about 5 % less processor time, and a
-  first window in 300 ms instead of 600. The tablet's figures were taken with
-  the mark and stand, to that 5 %. The package is no longer marked
+  first window in 300 ms instead of 600. The tablet's first figures were taken
+  with the mark, and for one view it mattered the other way round: the
+  prototype's Partition on the simple piece gives **58–59 frames a second with
+  the mark and 52–53 without**, run turn about on the same afternoon, halos or
+  not (the earlier, unmarked package gives 53 too). The lighter view is the one
+  that loses frames, and loses them when the package does less work — which
+  reads like a core left at a low clock; that was not looked into. The no-halo
+  series is unmarked throughout. The package is no longer marked
   (`ANDROID_DEBUGGABLE` puts it back).
 - **A phone is not laid out like a tablet.** The Flutter app's view toggle
   shows icons instead of names there, and no Partition; the script looks for
@@ -836,7 +848,8 @@ are over.
 
 ## What was left out
 
-- An iPhone, a high-end Android phone, another maker's.
+- A high-end Android phone, another maker's; the iPhone with its halos beyond
+  one or two runs a view.
 - The falling notes drawn once and moved, in the prototype — the other remedy
   the halos point at.
 - The Staff view and the keyboard drawn by the graphics processor, and any GPU

@@ -559,86 +559,6 @@
       ]
     },
     {
-      "file": "perf-flat-cpu",
-      "title": "Flutter app against the prototype without halos — Cascade, Ode to Joy",
-      "subtitle": "Percent of one core. Not the same picture: Flutter draws its halos, the prototype here draws none.",
-      "unit": "% of one core",
-      "series": [
-        "flutter",
-        "flat"
-      ],
-      "groups": [
-        {
-          "label": "Mac\n120 Hz",
-          "values": {
-            "flutter": 62,
-            "flat": 28
-          }
-        },
-        {
-          "label": "iPad\n60 Hz",
-          "values": {
-            "flutter": 34,
-            "flat": 45
-          }
-        },
-        {
-          "label": "Android tablet\n60 Hz",
-          "values": {
-            "flutter": 150,
-            "flat": 123
-          }
-        },
-        {
-          "label": "Android phone\n120 Hz",
-          "values": {
-            "flutter": 124,
-            "flat": 90
-          }
-        }
-      ]
-    },
-    {
-      "file": "perf-flat-fps",
-      "title": "Frames a second — Flutter app against the prototype without halos",
-      "subtitle": "Cascade, Ode to Joy. The screen's rate is every frame on time; the phone's figures move with its temperature.",
-      "unit": "frames a second",
-      "series": [
-        "flutter",
-        "flat"
-      ],
-      "groups": [
-        {
-          "label": "Mac\n120 Hz",
-          "values": {
-            "flutter": 120,
-            "flat": 120
-          }
-        },
-        {
-          "label": "iPad\n60 Hz",
-          "values": {
-            "flutter": 60,
-            "flat": 60
-          }
-        },
-        {
-          "label": "Android tablet\n60 Hz",
-          "values": {
-            "flutter": 60.1,
-            "flat": 60.0
-          }
-        },
-        {
-          "label": "Android phone\n120 Hz",
-          "values": {
-            "flutter": 114,
-            "flat": 100
-          }
-        }
-      ]
-    },
-    {
       "file": "perf-nohalo-mac",
       "title": "Without halos on either side — MacBook Pro (M2 Max), 120 Hz",
       "subtitle": "Percent of one core, no halo drawn by any of the three. Every frame on time.",
@@ -813,6 +733,218 @@
           "label": "Arabesque\nPartition",
           "values": {
             "nsh": 48
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-nohalo-android",
+      "title": "Without halos on either side — Galaxy Tab S6 Lite (2020), 60 Hz",
+      "subtitle": "Frames a second, of 60. No halo drawn by any of the three.",
+      "unit": "frames a second",
+      "series": [
+        "flutter",
+        "twin",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Ode to Joy\nCascade",
+          "values": {
+            "flutter": 59.9,
+            "twin": 60.1,
+            "nsh": 59.3
+          }
+        },
+        {
+          "label": "Ode to Joy\nStaff",
+          "values": {
+            "flutter": 59.4,
+            "twin": 59.2,
+            "nsh": 59.0
+          }
+        },
+        {
+          "label": "Ode to Joy\nPartition",
+          "values": {
+            "flutter": 52.5,
+            "twin": 48.0,
+            "nsh": 52.4
+          }
+        },
+        {
+          "label": "Arabesque\nCascade",
+          "values": {
+            "flutter": 58.9,
+            "twin": 58.9,
+            "nsh": 58.6
+          }
+        },
+        {
+          "label": "Arabesque\nStaff",
+          "values": {
+            "flutter": 49.5,
+            "twin": 48.4,
+            "nsh": 58.1
+          }
+        },
+        {
+          "label": "Arabesque\nPartition",
+          "values": {
+            "flutter": 22.9,
+            "twin": 23.1,
+            "nsh": 58.0
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-nohalo-phone",
+      "title": "Without halos on either side — Galaxy A53 5G (2022), 120 Hz",
+      "subtitle": "Frames a second, of 120. No halo drawn by any of the three; on a phone the Flutter app has no Partition view. The phone warmed from 27 to 31 °C over the series.",
+      "unit": "frames a second",
+      "series": [
+        "flutter",
+        "twin",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Ode to Joy\nCascade",
+          "values": {
+            "flutter": 117.6,
+            "twin": 117.8,
+            "nsh": 97.4
+          }
+        },
+        {
+          "label": "Ode to Joy\nStaff",
+          "values": {
+            "flutter": 110.5,
+            "twin": 109.6,
+            "nsh": 93.5
+          }
+        },
+        {
+          "label": "Ode to Joy\nPartition",
+          "values": {
+            "nsh": 91.1
+          }
+        },
+        {
+          "label": "Arabesque\nCascade",
+          "values": {
+            "flutter": 89.6,
+            "twin": 106.0,
+            "nsh": 86.9
+          }
+        },
+        {
+          "label": "Arabesque\nStaff",
+          "values": {
+            "flutter": 62.7,
+            "twin": 57.9,
+            "nsh": 85.9
+          }
+        },
+        {
+          "label": "Arabesque\nPartition",
+          "values": {
+            "nsh": 92.3
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-nohalo-cascade-cpu",
+      "title": "Falling notes without halos on either side — processor time",
+      "subtitle": "Cascade, Ode to Joy. Percent of one core; not comparable from one device to the next.",
+      "unit": "% of one core",
+      "series": [
+        "flutter",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Mac\n120 Hz",
+          "values": {
+            "flutter": 56,
+            "nsh": 30
+          }
+        },
+        {
+          "label": "iPad\n60 Hz",
+          "values": {
+            "flutter": 34,
+            "nsh": 45
+          }
+        },
+        {
+          "label": "iPhone\n120 Hz",
+          "values": {
+            "flutter": 48,
+            "nsh": 46
+          }
+        },
+        {
+          "label": "Android tablet\n60 Hz",
+          "values": {
+            "flutter": 102,
+            "nsh": 110
+          }
+        },
+        {
+          "label": "Android phone\n120 Hz",
+          "values": {
+            "flutter": 93,
+            "nsh": 78
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-nohalo-cascade-fps",
+      "title": "Falling notes without halos on either side — frames a second",
+      "subtitle": "Cascade, Ode to Joy. The screen's rate is every frame on time.",
+      "unit": "frames a second",
+      "series": [
+        "flutter",
+        "nsh"
+      ],
+      "groups": [
+        {
+          "label": "Mac\n120 Hz",
+          "values": {
+            "flutter": 120,
+            "nsh": 120
+          }
+        },
+        {
+          "label": "iPad\n60 Hz",
+          "values": {
+            "flutter": 60,
+            "nsh": 60
+          }
+        },
+        {
+          "label": "iPhone\n120 Hz",
+          "values": {
+            "flutter": 120,
+            "nsh": 120
+          }
+        },
+        {
+          "label": "Android tablet\n60 Hz",
+          "values": {
+            "flutter": 59.9,
+            "nsh": 59.3
+          }
+        },
+        {
+          "label": "Android phone\n120 Hz",
+          "values": {
+            "flutter": 117.6,
+            "nsh": 97.4
           }
         }
       ]
