@@ -31,6 +31,23 @@ use crate::score_rating::{
     FakeScoreRatingRepo, RatingConfig, ScoreRatingRepo, is_flagged_for_review,
 };
 
+/// Catalog sources whose licences are declared by the uploader and verified by
+/// nobody (change: restrict-rating-deck-unreviewed-sources). A `pending` score from
+/// one of these stays out of the community's reach until a moderator accepts it.
+pub const REVIEW_FIRST_SOURCES: [&str; 1] = ["pdmx"];
+
+/// Whether the community may rate and preview a score: `accepted` always, `pending`
+/// unless it comes from one of [`REVIEW_FIRST_SOURCES`], anything else never. The
+/// single rule behind the deck listing, the preview bytes and the rating itself;
+/// the Postgres deck query mirrors it.
+pub fn is_community_rateable(moderation_status: &str, source: &str) -> bool {
+    match moderation_status {
+        "accepted" => true,
+        "pending" => !REVIEW_FIRST_SOURCES.contains(&source),
+        _ => false,
+    }
+}
+
 /// One catalog score as surfaced by search or the saved list: attribution-
 /// complete, but WITHOUT bytes (bytes are fetched separately, by id).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -342,7 +359,8 @@ pub trait CatalogSearchRepo: Send + Sync {
 
     /// The rating deck's source (change: improve-rating-deck-sourcing, widened by
     /// rate-pending-scores): the caller's **un-rated** `pending` + `accepted` scores
-    /// (never `rejected`), ordered **least-rated first** (fewest existing ratings, so
+    /// (never `rejected`, nor a `pending` one from [`REVIEW_FIRST_SOURCES`]), ordered
+    /// **least-rated first** (fewest existing ratings, so
     /// the scores that most need community signal come first) with an `id` tiebreak,
     /// paginated. Sourcing pending too lets community ratings feed the moderation
     /// backlog. A score `user_id` has already rated is excluded, so the deck reaches
@@ -450,6 +468,12 @@ impl FakeCatalogRow {
     /// moderation-gating tests.
     pub fn with_moderation_status(mut self, status: &str) -> Self {
         self.moderation_status = status.into();
+        self
+    }
+
+    /// Override the origin dataset (`new()` seeds `pdmx`).
+    pub fn with_source(mut self, source: &str) -> Self {
+        self.source = source.into();
         self
     }
 
@@ -906,8 +930,7 @@ impl CatalogSearchRepo for FakeCatalogSearchRepo {
         let mut candidates: Vec<&FakeCatalogRow> = rows
             .iter()
             .filter(|r| {
-                // `pending` + `accepted` (never `rejected`) — change: rate-pending-scores.
-                (r.moderation_status == "pending" || r.moderation_status == "accepted")
+                is_community_rateable(&r.moderation_status, &r.source)
                     && (r.instrument != Some(crate::repo::Instrument::Percussion)
                         || eligible_for_percussion)
                     // The rater's own choice of family narrows further. A row

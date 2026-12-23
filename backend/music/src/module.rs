@@ -31,7 +31,9 @@ use sha2::{Digest, Sha256};
 
 use crate::catalog_daily_access::{AccessState, CatalogDailyAccess, OpenDecision};
 use crate::catalog_edit::{CurrentMeta, MetadataChanges, plan_edit};
-use crate::catalog_search::{CatalogHit, CatalogQuery, CatalogSearchParams, CatalogSearchRepo};
+use crate::catalog_search::{
+    CatalogHit, CatalogQuery, CatalogSearchParams, CatalogSearchRepo, is_community_rateable,
+};
 use crate::content_report::{ContentReportRepo, ReportTarget, validate as validate_report};
 use crate::curation_rewards::CurationRewardsSink;
 use crate::offline_secret::{FakeOfflineSecretRepo, OfflineSecretRepo, generate_offline_secret};
@@ -1434,8 +1436,9 @@ impl ScoreModule {
         };
         // A `pending` or `accepted` score is rateable (change: rate-pending-scores):
         // the community rates candidates too, so ratings feed the moderation backlog.
-        // A `rejected` or unknown id is not rateable → not-found.
-        if !self.is_pending_or_accepted(catalog_id).await? {
+        // A `rejected` or unknown id, or a `pending` one from a review-first source,
+        // is not rateable → not-found.
+        if !self.is_rateable(catalog_id).await? {
             return Err(AppError::NotFound("catalog score not found".into()));
         }
         // Coverage points are sized by how covered the score ALREADY is — capture the
@@ -1477,7 +1480,7 @@ impl ScoreModule {
         user_id: &str,
         catalog_id: &str,
     ) -> Result<Option<UserRating>> {
-        if !self.is_pending_or_accepted(catalog_id).await? {
+        if !self.is_rateable(catalog_id).await? {
             return Ok(None);
         }
         self.ratings.find_by_user(user_id, catalog_id).await
@@ -1662,12 +1665,10 @@ impl ScoreModule {
         })
     }
 
-    /// Whether `catalog_id` exists and is in a status the community may rate or
-    /// preview — `pending` or `accepted`, never `rejected` (change:
-    /// rate-pending-scores). Shared gate for [`Self::submit_rating`] and
-    /// [`Self::rating_preview_bytes`]; resolves the score in any status and checks
-    /// its moderation status, so an unknown/`rejected` id is not rateable.
-    async fn is_pending_or_accepted(&self, catalog_id: &str) -> Result<bool> {
+    /// Whether the community may rate or preview `catalog_id` (see
+    /// [`is_rateable_catalog_score`]). Shared gate for [`Self::submit_rating`] and
+    /// [`Self::rating_preview_bytes`]; an unknown id is not rateable.
+    async fn is_rateable(&self, catalog_id: &str) -> Result<bool> {
         is_rateable_catalog_score(self.catalog.as_ref(), catalog_id).await
     }
 
@@ -1688,14 +1689,14 @@ impl ScoreModule {
         // the deck listing — it must hold the same line the deck does.
         self.guard_catalog_drums(catalog_id, eligible_for_percussion)
             .await?;
-        if !self.is_pending_or_accepted(catalog_id).await? {
+        if !self.is_rateable(catalog_id).await? {
             return Err(AppError::NotFound("catalog score not found".into()));
         }
         // Previewing a score IS the engagement signal that gates coverage points
         // (change: add-curation-rewards): record it so a later rating of this score
         // is eligible. Best-effort — failing to record must not block the preview.
         self.record_engagement(user_id, catalog_id).await;
-        // Status is already gated to pending/accepted here, so resolving the bytes in
+        // The score is already gated as rateable here, so resolving the bytes in
         // any status (`true`) can only reach a previewable score. The preview always
         // wants the full bytes, so no conditional hash is supplied.
         Ok(self.get_catalog_bytes(catalog_id, true, None).await?.data)
@@ -1763,11 +1764,7 @@ impl ScoreModule {
                 }
             }
         };
-        if self
-            .is_pending_or_accepted(catalog_id)
-            .await
-            .unwrap_or(false)
-        {
+        if self.is_rateable(catalog_id).await.unwrap_or(false) {
             self.record_engagement(&caller.user_id, catalog_id).await;
         }
         let bytes = self.serve_catalog_object(obj, if_none_match).await?;
@@ -1837,8 +1834,8 @@ impl ScoreModule {
     }
 }
 
-/// Whether `id` is a catalog score the community may rate or preview — it exists
-/// in the catalog AND its moderation status is `pending` or `accepted`.
+/// Whether `id` is a catalog score the community may rate or preview — it exists in
+/// the catalog and [`is_community_rateable`] allows its status and source.
 ///
 /// Free-standing (rather than a `ScoreModule` method) because the play-ingest path
 /// needs the same gate without owning a score module: an id that merely *looks*
@@ -1847,10 +1844,10 @@ impl ScoreModule {
 /// violates `score_engagements`' foreign key into the catalog (change:
 /// add-post-play-rating-prompt).
 pub async fn is_rateable_catalog_score(catalog: &dyn CatalogSearchRepo, id: &str) -> Result<bool> {
-    Ok(matches!(
-        catalog.hit_by_id(id, true).await?.and_then(|h| h.moderation_status),
-        Some(ref s) if s == "pending" || s == "accepted"
-    ))
+    Ok(catalog.hit_by_id(id, true).await?.is_some_and(|h| {
+        h.moderation_status
+            .is_some_and(|status| is_community_rateable(&status, &h.source))
+    }))
 }
 
 /// The canonical MusicXML bytes: the decoded payload for a `.mxl`, else the input.
@@ -2698,6 +2695,7 @@ mod tests {
                 Some("advanced"),
             ),
             FakeCatalogRow::new(PENDING_ID, "Pending Piece", "Anon", Some("beginner"))
+                .with_source("mutopia")
                 .with_moderation_status("pending"),
             FakeCatalogRow::new(REJECTED_ID, "Rejected Piece", "Anon", Some("beginner"))
                 .with_moderation_status("rejected"),
@@ -3249,6 +3247,7 @@ mod tests {
                 Some("advanced"),
             ),
             FakeCatalogRow::new(PENDING_ID, "Pending Piece", "Anon", Some("beginner"))
+                .with_source("mutopia")
                 .with_moderation_status("pending"),
             FakeCatalogRow::new(REJECTED_ID, "Rejected Piece", "Anon", Some("beginner"))
                 .with_moderation_status("rejected"),
@@ -3415,6 +3414,7 @@ mod tests {
             FakeCatalogRow::new(DEBUSSY_1, "A", "X", Some("beginner")).piano(),
             FakeCatalogRow::new(PENDING_ID, "P", "Q", Some("beginner"))
                 .piano()
+                .with_source("mutopia")
                 .with_moderation_status("pending"),
             FakeCatalogRow::new(REJECTED_ID, "R", "S", Some("beginner"))
                 .piano()
@@ -3438,6 +3438,68 @@ mod tests {
         assert!(ids.contains(&PENDING_ID));
         assert!(!ids.contains(&REJECTED_ID));
         assert_eq!(ids.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn pending_score_from_a_review_first_source_is_out_of_the_communitys_reach() {
+        // change: restrict-rating-deck-unreviewed-sources — hiding the card is not
+        // enough: the id must not yield bytes or take a rating either, or a client
+        // holding an older deck page would still fetch the score.
+        let ratings = Arc::new(FakeScoreRatingRepo::default());
+        let catalog = Arc::new(FakeCatalogSearchRepo::with(vec![
+            FakeCatalogRow::new(DEBUSSY_1, "Accepted", "X", None).with_source("pdmx"),
+            FakeCatalogRow::new(PENDING_ID, "Unreviewed", "Y", None)
+                .with_source("pdmx")
+                .with_moderation_status("pending"),
+            FakeCatalogRow::new(SATIE, "Proposed", "Z", None)
+                .proposed_by("u9")
+                .with_moderation_status("pending"),
+        ]));
+        catalog.set_rating_view(ratings.clone());
+        let store = Arc::new(FakeStore::default());
+        for id in [DEBUSSY_1, PENDING_ID, SATIE] {
+            store
+                .put(&format!("safe/pdmx/{id}.mxl"), b"<score/>".to_vec())
+                .await
+                .unwrap();
+        }
+        let m = ScoreModule::new(
+            Arc::new(FakeUserScoreRepo::default()),
+            catalog,
+            Arc::new(FakeUserLibraryRepo::default()),
+            ratings.clone(),
+            store,
+            5,
+            7,
+            8 * 1024 * 1024,
+        );
+        let deck = m.list_rating_deck("u1", 50, 0, false, None).await.unwrap();
+        assert_eq!(
+            deck.iter().map(|h| h.id.as_str()).collect::<Vec<_>>(),
+            [DEBUSSY_1, SATIE]
+        );
+        assert!(matches!(
+            m.rating_preview_bytes("u1", PENDING_ID, false).await,
+            Err(AppError::NotFound(_))
+        ));
+        assert!(matches!(
+            m.submit_rating("u1", PENDING_ID, "like", None, false).await,
+            Err(AppError::NotFound(_))
+        ));
+        assert!(ratings.is_empty());
+        for id in [DEBUSSY_1, SATIE] {
+            m.rating_preview_bytes("u1", id, false).await.unwrap();
+        }
+        // A moderator still opens it, and accepting it brings it back.
+        m.get_catalog_bytes(PENDING_ID, true, None).await.unwrap();
+        m.set_moderation_status("mod-1", PENDING_ID, "accepted", None)
+            .await
+            .unwrap();
+        m.rating_preview_bytes("u1", PENDING_ID, false)
+            .await
+            .unwrap();
+        let deck = m.list_rating_deck("u1", 50, 0, false, None).await.unwrap();
+        assert!(deck.iter().any(|h| h.id == PENDING_ID));
     }
 
     #[tokio::test]
@@ -4308,7 +4370,8 @@ mod tests {
 
     #[tokio::test]
     async fn search_all_statuses_and_source_filter() {
-        // moderated_module seeds accepted + pending + rejected rows (all source "pdmx").
+        // moderated_module seeds accepted + rejected `pdmx` rows and a pending
+        // `mutopia` one.
         let m = moderated_module().await;
         // `all_statuses` (privileged): every moderation status is returned.
         let (all, _) = m
@@ -4320,7 +4383,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(all.len(), 3);
-        // Source filter composes: `pdmx` keeps all three, `user-proposal` keeps none.
+        // Source filter composes: `pdmx` keeps its two, `user-proposal` keeps none.
         let (pdmx, _) = m
             .search_catalog(CatalogQuery {
                 all_statuses: true,
@@ -4330,7 +4393,7 @@ mod tests {
             })
             .await
             .unwrap();
-        assert_eq!(pdmx.len(), 3);
+        assert_eq!(pdmx.len(), 2);
         let (proposals, _) = m
             .search_catalog(CatalogQuery {
                 all_statuses: true,

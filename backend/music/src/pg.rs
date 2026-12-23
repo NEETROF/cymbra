@@ -833,7 +833,10 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
             return Ok(Vec::new()); // malformed identity → nothing to rate
         };
         // The caller's un-rated `pending` + `accepted` scores, least-rated first —
-        // `rejected` is never sourced (change: rate-pending-scores). A LEFT JOIN to
+        // `rejected` is never sourced (change: rate-pending-scores), nor a `pending`
+        // score from a review-first source: the WHERE mirrors
+        // `is_community_rateable` (change: restrict-rating-deck-unreviewed-sources).
+        // A LEFT JOIN to
         // the caller's own ratings + `r.user_id IS NULL` excludes what they already
         // rated; the correlated COUNT orders by how many ratings each score has
         // (fewest first — those most need signal), with an `id` tiebreak for stable
@@ -842,7 +845,8 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
             "SELECT {HIT_COLS} FROM music.catalog_scores cs \
              LEFT JOIN music.score_ratings r \
                ON r.catalog_score_id = cs.id AND r.user_id = $1 \
-             WHERE cs.moderation_status IN ('pending', 'accepted') \
+             WHERE (cs.moderation_status = 'accepted' \
+                    OR (cs.moderation_status = 'pending' AND cs.source <> ALL($6::text[]))) \
                AND (cs.instrument <> 'percussion' OR $4::bool) \
                AND ($5::text IS NULL OR cs.instrument = $5::text) \
                AND r.user_id IS NULL \
@@ -856,6 +860,7 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
         .bind(eligible_for_percussion)
         // The rater's chosen family, as the stored text; NULL = deal anything.
         .bind(instrument.map(|i| i.as_str().to_string()))
+        .bind(&crate::catalog_search::REVIEW_FIRST_SOURCES[..])
         .fetch_all(&self.pool)
         .await
         .map_err(search_internal)?;
