@@ -19,6 +19,7 @@ import 'package:grpc/grpc.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../src/grpc/score.pbgrpc.dart' as score;
+import '../state/catalog_names.dart';
 import '../state/score_catalog.dart'
     show PracticeLevel, ScoreInstrument, scoreInstrumentFromWire;
 import 'catalog_access_state.dart';
@@ -38,6 +39,11 @@ class CatalogHit {
   final String id;
   final String? title;
   final String? composer;
+
+  /// Title and composer by language code, as the server sends them: every
+  /// language, so the app can switch without asking again (change:
+  /// localize-music-catalog-names).
+  final Map<String, LocalizedName> localizedNames;
 
   /// Difficulty when the catalog carries one; `null` if unleveled.
   final PracticeLevel? level;
@@ -85,6 +91,7 @@ class CatalogHit {
     required this.source,
     this.title,
     this.composer,
+    this.localizedNames = const {},
     this.level,
     this.arranger,
     this.minNoteValue,
@@ -252,6 +259,13 @@ class GrpcCatalogService implements CatalogService {
     id: h.id,
     title: h.hasTitle() ? h.title : null,
     composer: h.hasComposer() ? h.composer : null,
+    localizedNames: {
+      for (final n in h.localizedNames)
+        n.lang: LocalizedName(
+          title: n.hasTitle() ? n.title : null,
+          composer: n.hasComposer() ? n.composer : null,
+        ),
+    },
     level: h.hasLevel() ? practiceLevelFromWire(h.level) : null,
     license: h.license,
     source: h.source,

@@ -24,6 +24,7 @@ import '../services/audio_service.dart';
 import '../services/midi_service.dart';
 import '../src/rust/api/midi.dart';
 import '../src/rust/api/musicxml.dart';
+import 'app_locale.dart';
 import 'countdown.dart';
 import 'notation_data.dart';
 import 'notation_notifier.dart';
@@ -294,7 +295,7 @@ class Player extends _$Player {
     final entry = ref.read(selectedScoreProvider);
     _scorer.startRun(
       pieceId: _pieceIdentity(),
-      title: entry?.title ?? s.title ?? 'Demo',
+      title: _runTitle(entry, s.title),
       // hands / feet / both on a drum score — the selection the run was
       // actually judged over (change: add-drum-scoring).
       hands: s.handsSelectionName,
@@ -308,6 +309,16 @@ class Player extends _$Player {
       // add-acoustic-piano-input).
       acousticInput: s.usesMicrophoneInput,
     );
+  }
+
+  /// The title a run is recorded under: the opened score's, in the app's language
+  /// (change: localize-music-catalog-names), else what the document says.
+  String _runTitle(CatalogEntry? entry, String? documentTitle) {
+    if (entry == null) return documentTitle ?? 'Demo';
+    final name = entry.localizedNames.isEmpty
+        ? entry.title
+        : entry.titleIn(ref.read(appLocaleProvider).languageCode);
+    return name.isEmpty ? documentTitle ?? '' : name;
   }
 
   /// The identity the scored-run, practice-activity and per-score-settings paths

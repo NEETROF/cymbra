@@ -151,7 +151,14 @@ export interface MetadataEdit {
   composer?: string;
   arranger?: string;
   level?: string;
+  /** Translated names (change: localize-music-catalog-names): in each entry an absent
+   * field is left unchanged and an empty one is cleared. */
+  localizedNames?: { lang: NameLang; title?: string; composer?: string }[];
 }
+
+/** The app's languages, in which a score can be named besides its original names. */
+export const NAME_LANGS = ["en", "fr", "es", "it"] as const;
+export type NameLang = (typeof NAME_LANGS)[number];
 
 /** Persist a curatorial metadata edit (raw RPC behind the api() seam). The backend
  * recomputes the derived search keys and audits the change; the caller refreshes the

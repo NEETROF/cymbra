@@ -4,7 +4,7 @@
 
 - [x] 1.1 Add the search-text function and the query splitter (D3, D4), leaving `normalize_text`
       untouched
-- [ ] 1.2 Add the shared table of cases (accents, `œ`, opus and number markers, link words, wildcards,
+- [x] 1.2 Add the shared table of cases (accents, `œ`, opus and number markers, link words, wildcards,
       word cap) and run it from the Rust tests
 
 ## 2. Database (`backend/music`)
@@ -43,21 +43,21 @@
 ## 7. Back office
 
 - [x] 7.1 Accept, validate and audit translated names in the edit operation
-- [ ] 7.2 Edit form: original and four languages side by side, through the store; English and French
+- [x] 7.2 Edit form: original and four languages side by side, through the store; English and French
       labels; unit and end-to-end tests
 
 ## 8. App (`apps/music`)
 
-- [ ] 8.1 Carry the localized names on `CatalogEntry`; one resolver (app language, English, original)
+- [x] 8.1 Carry the localized names on `CatalogEntry`; one resolver (app language, English, original)
       used by every screen that shows a catalogue score
-- [ ] 8.2 Keep them in the offline favourites index, reading older files without error
-- [ ] 8.3 Replace the hard-coded "Sans titre" with a label in the four languages
-- [ ] 8.4 Word matching for the user's uploads, tested with the shared table of cases
-- [ ] 8.5 Widget tests: French display, English fallback, language change without a new request
+- [x] 8.2 Keep them in the offline favourites index, reading older files without error
+- [x] 8.3 Replace the hard-coded "Sans titre" with a label in the four languages
+- [x] 8.4 Word matching for the user's uploads, tested with the shared table of cases
+- [x] 8.5 Widget tests: French display, English fallback, language change without a new request
 
 ## 9. Checks
 
 - [ ] 9.1 Rust: format, clippy with warnings denied, coverage of at least 80%
-- [ ] 9.2 Flutter: code generation, analyze, custom lint, format, coverage of at least 80%
-- [ ] 9.3 Back office: lint, types, unit and end-to-end tests
+- [x] 9.2 Flutter: code generation, analyze, custom lint, format, coverage of at least 80%
+- [x] 9.3 Back office: lint, types, unit and end-to-end tests
 - [ ] 9.4 Try on a device in French: "lettre a elise", "beethoven elise", "nocturn chopn", "op 9"
