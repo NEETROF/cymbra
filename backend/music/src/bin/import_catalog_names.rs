@@ -27,7 +27,9 @@ async fn main() -> Result<()> {
         }
     }
     let file = file.context("--file is required (try --help)")?;
-    let text = std::fs::read_to_string(&file).with_context(|| format!("reading {file}"))?;
+    let text = tokio::fs::read_to_string(&file)
+        .await
+        .with_context(|| format!("reading {file}"))?;
     let rows = parse_name_list(&text)?;
 
     let cfg = Config::from_env()?;

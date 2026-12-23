@@ -255,17 +255,21 @@ class GrpcCatalogService implements CatalogService {
   final score.ScoreServiceClient _client;
   final AuthedRunner _authed;
 
+  Map<String, LocalizedName> _toNames(
+    Iterable<score.CatalogLocalizedName> names,
+  ) => {
+    for (final n in names)
+      n.lang: LocalizedName(
+        title: n.hasTitle() ? n.title : null,
+        composer: n.hasComposer() ? n.composer : null,
+      ),
+  };
+
   CatalogHit _toHit(score.CatalogHit h) => CatalogHit(
     id: h.id,
     title: h.hasTitle() ? h.title : null,
     composer: h.hasComposer() ? h.composer : null,
-    localizedNames: {
-      for (final n in h.localizedNames)
-        n.lang: LocalizedName(
-          title: n.hasTitle() ? n.title : null,
-          composer: n.hasComposer() ? n.composer : null,
-        ),
-    },
+    localizedNames: _toNames(h.localizedNames),
     level: h.hasLevel() ? practiceLevelFromWire(h.level) : null,
     license: h.license,
     source: h.source,
