@@ -1,0 +1,47 @@
+# Tasks
+
+## 1. Decisions and missing drawings
+
+- [ ] 1.1 Take the learning tunnel's lessons under Path, without its two doors and its stars
+- [ ] 1.2 Draw the "Blocking" screens listed in the design, in both themes and three formats
+- [ ] 1.3 Check that the rating deck has been removed from the app (separate change, before this one); derive the "Derivable" screens
+- [x] 1.4 Synchronise the approved design into `design/music/`: sources, layout file, approved version; script to repeat it and list the differences
+- [ ] 1.5 Add the rule to `CLAUDE.md` and the pull request template: approved drawing named, screen shown next to it
+- [ ] 1.6 Check in CI that a pull request changing a screen names its approved drawing
+
+## 2. Foundation
+
+- [ ] 2.1 Theme tokens with both values, bundled fonts and their licences
+- [ ] 2.2 Contrast test over every token pair in use
+- [ ] 2.3 Theme choice: device / light / dark, persisted
+- [ ] 2.4 Shared components: buttons, chips, cards, progress bar, tabs, dialogs, empty and error states
+- [ ] 2.5 Lint rules in a `packages/` custom_lint package: direct styling in a screen, exception without a reason; tests; unit added to the CI paths
+- [ ] 2.6 Repeated-structure check over `lib/`, with its message and tests; run by the same CI job
+- [ ] 2.7 Component catalogue in both themes, covered by golden images; rule added to the Flutter architecture skill
+
+## 3. Navigation
+
+- [ ] 3.1 Rail for phone, tablet and desktop, with the instrument switch and the profile
+- [ ] 3.2 Map every former entry point to its new place; test each one
+- [ ] 3.3 Guest states of the signed-in areas
+
+## 4. Screens
+
+- [ ] 4.1 Home, catalogue and filters, path, sounds, profile
+- [ ] 4.2 Player: cascade, staff and full score for the piano; cascade, staff and stage for the drums; painters take their colours as parameters
+- [ ] 4.3 Settings, bar selection, end-of-piece summary, mistake replay
+- [ ] 4.4 Lessons, leaderboards, first launch, account
+- [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
+
+## 5. Verification
+
+- [ ] 5.1 Golden images refreshed in both themes; rail and settings in the four languages
+- [ ] 5.2 Text at 130 %, screen reader labels, reduced motion, tall window on iPad
+- [ ] 5.3 Frame times of the cascade on a mid-range Android device, no worse than before
+- [ ] 5.4 Every screen compared with its approved drawing, in three formats and both themes
+- [ ] 5.5 Format, analyze, custom_lint, tests with coverage at or above 80 %
+- [ ] 5.6 Store screenshots and the site showcase
+
+## 6. Follow-up, once the redesign is done
+
+- [ ] 6.1 Open a separate change to review the lesson content: some wording is not understandable for a beginner (starting points in the design, "Lesson content review")

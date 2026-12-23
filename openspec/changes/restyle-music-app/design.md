@@ -1,0 +1,210 @@
+# Design
+
+## Context
+
+Design source: two private design documents: "Cymbra Music, écrans et refonte" (piano and shared screens) and "Cymbra Music, refonte batterie" (drums). A document holds 512 files at most, hence the split. "Drums N" below is column N of the second one.
+
+Colours are static constants in `apps/music/lib/theme/cymbra_theme.dart`, always dark, and
+about 90 Dart files use them or raw colours. No font is bundled for text. The app is locked in
+landscape, which the drawings assume.
+
+## Goals / Non-Goals
+
+**Goals:** both themes on every screen; no screen left in the old look in a release.
+
+**Non-Goals:** the three places and My scores; changing the colour convention of the hands.
+
+## Decisions
+
+1. **Semantic tokens in a theme extension**, read from the context, replace the static
+   constants. A static constant cannot follow a theme change. Painters receive their colours
+   as parameters, so they repaint when the theme changes.
+
+   | Token | Dark | Light |
+   |---|---|---|
+   | background | `#15121B` | `#E8E4EE` |
+   | surface | `#1F1B28` | `#FAF9FC` |
+   | raised | `#2C2738` | `#DDD6E8` |
+   | line | `#3D364C` | `#C9C0D6` |
+   | text | `#F5F0E6` | `#1D1726` |
+   | muted text | `#B8AFC2` | `#5D5369` |
+   | accent / on accent | `#C6ABFF` / `#1D1230` | `#5B2BC4` / `#FFFFFF` |
+   | right hand | `#7FB2FF` | `#1D5FD6` |
+   | left hand | `#FFB454` | `#A85E00` |
+   | success | `#79E2B0` | `#0E7D52` |
+   | paper | `#F7F1E3` | `#FFFBF0` |
+
+2. **Fonts are bundled, not downloaded** (Bricolage Grotesque for titles, Instrument Sans for
+   text), because guests are fully offline. Their licences join the licences screen.
+3. **The app theme and the notation theme stay separate settings.** The paper / dark choice
+   for sheet music already exists and is not overridden by the app theme.
+4. **The rail follows existing visibility rules**: drums hidden when their flag is off,
+   signed-in destinations offer sign-in to a guest instead of disappearing.
+5. **Migrate by screen, behind a build-time switch** on a long branch, and remove the switch
+   at the end. Releasing screen by screen would show two looks side by side.
+
+## Screens without a drawing
+
+These exist in the app and must be drawn, or explicitly derived from a drawn screen, before
+their task starts:
+
+| Priority | Screens |
+|---|---|
+| Derivable | Licences, legal links, report sheet, connected accounts, deletion |
+
+The rating deck (scores rated in a row by swiping) gets no drawing: it is removed from the app before
+this redesign starts, in a change of its own. Rating a piece after playing it is a different feature
+and stays, as the points page says.
+
+Drawn since: sign-in, e-mail account and code (piano page, columns 55 to 59); score import
+(columns 60 to 66). The import goes from three steps to two: pick the file, then check, declare
+and add on one page. The rights choices and the certification keep their meaning; neither is
+pre-selected in the app, whatever the drawing shows. On a phone in landscape, the sign-in form
+stays entirely above the on-screen keyboard.
+
+First launch (columns 67 to 73) and forgotten password (columns 74 to 76) are drawn too. The
+e-mailed code is a UUID, so both code screens offer a paste action rather than digit boxes.
+
+The piano staff (columns 77 and 78) and the full-score page (79 and 80) are drawn. As today, the
+page view has no keyboard and is not offered on a phone. The drums have the same page (drum
+columns 39 and 40): no kit, two bars a line, the names of the pieces beside the first line only,
+and the count written under the current bar.
+
+Empty, loading, offline and out-of-order states are drawn (columns 81 to 93). They share one
+pattern: say what is missing, then offer what can still be played. They assume that the pieces
+holding a place are kept on the device.
+
+Lessons (columns 94 to 110) and leaderboards (111 to 117) are drawn. In a lesson the question is
+on the paper and the answer below it: keyboard, choices or tap pad. The skip action keeps its
+delay. Two details are new: a wrong key is named after the second miss, and a rhythm to redo
+shows which tap was missed (the grading already knows it). The image, video, diagram and
+single-key steps have no drawing of their own yet.
+
+Mistake review (columns 118 to 120, drums 41) shows one mistake at a time, in words, on the two
+bars around it, with previous and next. It can play the run or the score: playing the score is
+new. Still to word: a wrong note, a note held too short, and the reaction time of wait mode.
+
+Pieces longer than a page (columns 121 to 123, drums 42) change what the page does today. Today
+the page scrolls by one line while the player reads. In the drawing no line moves: a line that
+has been played is replaced by the next one not yet shown, on a tinted band marked as what comes
+next, and reading goes back to the top after the last line. With a repeat, "next" means next in
+playing order. To try on a real tablet before it is kept.
+
+These two sets are approved and copied to `design/music`.
+
+Kit setup (drums 43 to 46) keeps the steps of today's guided pass, on a picture of the kit. A piece
+to learn is dashed, a learned one has a check mark, a piece the kit lacks is a plain outline. The
+note numbers leave this screen and stay on the live strokes screen. New: a stroke lights its piece
+so the player can check the result, and a tap on a row learns that piece alone. The pass still asks
+for the pieces of the loaded score, with the same extra zones and auxiliary pads as today. Clearing
+the whole kit and clearing one piece have no button in the drawing: "start again" and the row
+replace them.
+
+Microphone (columns 124 to 127) stays behind its feature flag, off by default, and is for piano
+only. Free play needs a measured delay of 114 ms or less (160 ms window minus 46 ms to confirm a
+note); wait mode is always open. "Cancel" during the measure is new. The desktop choice of the input
+device has no drawing yet. These outcomes reuse the layout of column 127, with words still to write:
+delay too long, microphone access refused, Bluetooth microphone refused.
+
+These two sets are approved and copied to `design/music`.
+
+Help and signs (columns 128 to 132, drums 47 and 48) replace the text-only help and glossary. Help
+is a list of questions that open in place, beside the sign list and the guided tour, which is
+still armed for the next opened score. The help answers must describe the three places and the 60 %
+threshold, not the rating deck. The sign list draws every sign on a staff, grouped by theme, and
+follows the current instrument; the last groups (clefs and marks, repeats, dynamics) have a filter
+in the drawing but their signs are not drawn. A long press on a sign keeps opening its explanation
+over the score. New: the search, hearing a sign, hearing the bar from the explanation, and playback
+pausing while the explanation is open. The drums name each piece of the kit and light it on a
+picture of the kit. The answers other than the first are still to write.
+
+These drawings are approved and copied to `design/music`.
+
+Streak, badges and points (columns 133 to 144) are approved. The streak window
+opens from the week card on the home and from the streak on the profile. It keeps the existing rules:
+one missed day, 30 points by default, never a silent debit, and an offer that stays reachable after
+"not now". The badge page shows one seal per track, grouped by the six server families, with the
+steps of the selected badge beside it. The badge names and thresholds are the server's; the app keeps
+no list of its own. The family titles are simplified in the drawing. A new badge or level is
+announced over the end-of-piece screen, one at a time. The points page answers "how do I earn
+points" and lists the latest movements.
+
+On the phone, the home shows the streak and the profile at the top right, for piano and drums: a flame
+with the number of days, which opens the streak window and is muted at zero, then the profile. The
+week card stays the way in on tablet and desktop. The end-of-piece screens show the points the
+current scale really gives: 12 for the first run over 60 % of an intermediate piece, 5 for the
+second.
+
+These corrected drawings are approved and copied to `design/music`.
+
+Live notes (piano columns 144 to 147, drums columns 48 to 50) are approved and copied to `design/music`. The screen
+still changes nothing in the input path; it only shows what arrives. Piano: the last note by name, on
+the staff and on the keys, with its strength in words, then the latest notes. Drums: the piece lights
+on the kit; a number changed by the player's setup is marked as such, a piece absent from the piece
+being played is greyed, and an unknown pad says that it does not count and leads to the kit setup.
+The raw number, strength and channel stay visible in small type, for support. New: a "nothing
+received" help, and an unplugged state that offers the on-screen keys or the microphone. Note
+releases no longer have rows of their own: a held note is marked "Tenue".
+
+The new first launch is specified in `ask-music-instrument-at-first-launch`.
+
+## Design source
+
+The design document stays the place where drawings are made and approved. The repository copy
+under `design/music/` is taken from it after approval, never edited by hand, and records the
+approved version. Golden tests keep the built screens stable, but do not prove that they match
+a drawing: fonts and rendering differ, so the comparison is made by eye in the pull request.
+
+## Component check
+
+Two tools, because one cannot see both problems:
+
+- **custom_lint rules**, in the job that already runs `custom_lint`: colours, text styles, shapes
+  and `styleFrom` written outside the theme and the shared components. Shows up in the editor.
+- **A repeated-structure check** over the whole of `lib/`: it compares widget trees by shape,
+  ignoring texts, sizes and callbacks, and reports the same shape in two places. A lint rule sees
+  one file at a time, so it cannot do this.
+
+The second one is a heuristic: it finds look-alikes, not every duplicate, and may flag chance
+resemblances, hence the written exception. Its size threshold is tuned on the existing code before
+it blocks anything. Existing findings are recorded as a baseline that can only shrink, and it is
+empty at the end of the redesign. Whether the theme could have been enough stays a human judgement
+in review; the check only asks the question.
+
+Painters (staff, cascade, kit) are excluded from the styling rule: they take their colours as
+parameters.
+
+## Risks / Trade-offs
+
+- **The learning tunnel branch** (`claude/music-learning-tunnel-proposals`, not merged) gives
+  the home two doors, Play and Learn, which duplicate the rail. → Decided on 2026-12-23: its
+  lessons, daily session and placement live under Path; the doors and the stars are dropped.
+  That branch must be reworked before it is merged.
+- The hand colours differ per theme. → Contrast is tested against every surface they sit on.
+- Italian and Spanish labels are longer than French ones. → Golden images in all four languages
+  for the rail and the settings.
+- iPadOS 26 ignores the landscape lock, so a tall window is possible. → The rail and the home
+  must not overflow there, even if undrawn.
+
+## Lesson content review (after the redesign)
+
+Not part of this change: the redesign keeps the lesson texts as they are. Once it is done, a
+separate change reviews every lesson in `backend/content/courses/`, in its four languages,
+because some wording is not understandable for a beginner.
+
+Rule to apply: a musical word is explained the first time it appears, or replaced by an everyday
+word. Images do not replace the explanation. One instruction says one thing to do.
+
+Starting points, read in the French texts of units 1 to 3 only:
+
+| Lesson | Wording | Problem |
+|---|---|---|
+| u1-03 | « La clé de sol s'enroule autour de la deuxième ligne et la baptise sol » | An image instead of an explanation; nothing says that lines are counted from the bottom |
+| u1-06 | « sol sur la ligne de la clé » | Assumes the learner remembers which line the clef names |
+| u2-01 | « Tape sur le pavé » | "Pad" is our word; the redesign shows a "Tape ici" area |
+| u2-03 | « toute la mesure à 4/4 » | 4/4 is never explained; the top figure is explained two lessons later, for 3/4 |
+| u2-04 | « tape, attends — garde la pulsation pendant les vides » | Several ideas in one instruction |
+| u3-02 | « Huit degrés au-dessus du do central », « Grimpe l'arpège » | "Degré" and "arpège" are not explained in the text |
+| u3-05 | « c'est une seconde ; sauter une note, c'est une tierce » | "Seconde" can be read as a duration |
+
+To test with someone who has never read music, not only by rereading.
