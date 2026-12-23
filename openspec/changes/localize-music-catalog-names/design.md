@@ -67,8 +67,10 @@ could not use a single index over title and composer.
 The query is split into words, and **every** word must match, in any order:
 
 - a number must equal a whole word, so "op 9" does not return Op. 29;
-- another word matches as a part of a word, which keeps search-as-you-type working;
-- a word of four letters or more also matches with a small typo (`pg_trgm` word similarity);
+- another word matches as a part of a word, which keeps search-as-you-type working; one or two
+  letters match only the beginning of a word, so that "op" is not found in "Chopin";
+- a word of four letters or more also matches with a small typo (`pg_trgm` word similarity of at
+  least 0.5);
 - link words of the four languages ("de", "la", "of", "di"…) are ignored when other words remain.
 
 `%` and `_` typed by the player are treated as text. The number of words is capped at 8.
@@ -118,6 +120,20 @@ two from drifting.
 - **[Few scores translated at first]** → English then original fallback; no empty title.
 - **[SQL and Rust texts differ slightly before the rebuild]** → results stay at least as good as
   today; the rebuild is part of the rollout.
+
+## Measurements
+
+Postgres 16 in a local container, 150,000 real PDMX titles, 27 queries from one letter to eight
+words, ten runs each, timed at the repository (search, count and names):
+
+| Published scores | Median | 95th percentile | Slowest query |
+|---|---|---|---|
+| 1,975 of 150,000 (a player's search) | 5 ms | 8.5 ms | 9 ms |
+| all 150,000 (upper bound, back office) | 8 ms | 154 ms | "the", 168 ms |
+
+In the second case only the queries matching more than 30,000 rows exceed 100 ms: an empty query
+(unchanged by this work, 125 ms), one letter, or "the". The word conditions use a bitmap scan of
+`catalog_scores_search_text_trgm_idx`. The migration takes about 8 seconds on 150,000 rows.
 
 ## Migration Plan
 

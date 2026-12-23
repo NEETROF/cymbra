@@ -517,13 +517,17 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
         for word in &words {
             query = query.bind(word);
         }
-        // `<%` reads its threshold from a setting, scoped here to this transaction.
+        // Scoped to this transaction: `<%` reads its threshold from a setting, and
+        // compiling the statement (JIT) costs far more than it saves on a search.
         let mut tx = self.pool.begin().await.map_err(search_internal)?;
-        sqlx::query("SELECT set_config('pg_trgm.word_similarity_threshold', $1, true)")
-            .bind(crate::catalog_search::TYPO_THRESHOLD.to_string())
-            .execute(&mut *tx)
-            .await
-            .map_err(search_internal)?;
+        sqlx::query(
+            "SELECT set_config('pg_trgm.word_similarity_threshold', $1, true), \
+                    set_config('jit', 'off', true)",
+        )
+        .bind(crate::catalog_search::TYPO_THRESHOLD.to_string())
+        .execute(&mut *tx)
+        .await
+        .map_err(search_internal)?;
         let rows = query.fetch_all(&mut *tx).await.map_err(search_internal)?;
         tx.commit().await.map_err(search_internal)?;
         // The window count is identical on every row; an empty page (e.g. offset
@@ -1507,7 +1511,7 @@ mod tests {
             "search_text",
             &mut binds,
         );
-        assert_eq!(binds, ["%nocturne%", "nocturne", "%op%", "% 9 %"]);
+        assert_eq!(binds, ["%nocturne%", "nocturne", "% op%", "% 9 %"]);
         assert_eq!(
             m.matches,
             "true AND (search_text LIKE $20::text OR $21::text <% search_text) \

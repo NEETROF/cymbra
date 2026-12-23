@@ -30,6 +30,9 @@ pub const MAX_QUERY_WORDS: usize = 8;
 /// Fewest letters a word needs before a small misspelling is tolerated.
 pub const MIN_TYPO_LETTERS: usize = 4;
 
+/// Fewest letters a word needs to match in the middle of another one.
+pub const MIN_INNER_LETTERS: usize = 3;
+
 /// Words that only link others in English, French, Spanish and Italian.
 const LINK_WORDS: &[&str] = &[
     "a", "al", "an", "and", "au", "aux", "by", "con", "d", "da", "de", "degli", "dei", "del",
@@ -104,7 +107,9 @@ fn distinct(it: impl Iterator<Item = String>) -> Vec<String> {
 pub enum SearchWord {
     /// Matches the same whole number only: "9" is not in "Op. 29".
     Number(String),
-    /// Matches any part of a word, so results follow the typing.
+    /// Matches any part of a word, so results follow the typing. One or two letters
+    /// match only the beginning of a word: inside words they are nearly everywhere,
+    /// which is both slow and useless ("op" is in "Chopin").
     Text(String),
 }
 
@@ -120,6 +125,7 @@ impl SearchWord {
     pub fn fragment(&self) -> String {
         match self {
             Self::Number(w) => format!(" {w} "),
+            Self::Text(w) if w.chars().count() < MIN_INNER_LETTERS => format!(" {w}"),
             Self::Text(w) => w.clone(),
         }
     }

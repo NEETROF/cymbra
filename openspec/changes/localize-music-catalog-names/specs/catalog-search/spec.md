@@ -19,7 +19,8 @@ catalogue as well as new ones.
 ### Requirement: Queries match word by word
 
 Every word of a query SHALL match, in any order and across title and composer. Matching SHALL ignore
-case, accents and punctuation, accept partial words, and tolerate a small misspelling in words of
+case, accents and punctuation, accept partial words
+(one or two letters: only the beginning of a word), and tolerate a small misspelling in words of
 four letters or more. A number SHALL match only the same whole number. Link words ("de", "la", "of")
 SHALL be ignored when other words remain.
 

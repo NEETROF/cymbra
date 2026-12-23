@@ -152,7 +152,10 @@ async fn searches_every_language_and_tolerates_typos() {
     assert_eq!(ids(&pool, source, "beetoven").await, [elise.as_str()]);
     assert_eq!(ids(&pool, source, "elize").await, [elise.as_str()]);
     // Browsing stays on the original title.
-    assert_eq!(ids(&pool, source, "").await, [elise, op29, op9, swan.clone()]);
+    assert_eq!(
+        ids(&pool, source, "").await,
+        [elise, op29, op9, swan.clone()]
+    );
 
     let hits = search(&pool, source, "", "Tchaïkovski").await;
     assert_eq!(hits.len(), 1);
