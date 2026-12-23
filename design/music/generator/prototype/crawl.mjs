@@ -4,8 +4,8 @@ const ch=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['
 const zz=ms=>new Promise(r=>setTimeout(r,ms));
 try{
 let t;for(let i=0;i<40;i++){await zz(300);try{t=(await(await fetch('http://127.0.0.1:9333/json')).json()).find(x=>x.type==='page');if(t)break}catch{}}
-const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const P={},errs=[];ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id)P[d.id](d.result||d.error);else if(d.method==='Runtime.exceptionThrown')errs.push(d.params.exceptionDetails.exception?.description?.slice(0,300));};
-const C=(method,params={})=>new Promise(r=>{P[++id]=r;ws.send(JSON.stringify({id,method,params}))});
+const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const P=new Map(),errs=[];ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id){const done=P.get(d.id);P.delete(d.id);if(typeof done==='function')done(d.result||d.error);}else if(d.method==='Runtime.exceptionThrown')errs.push(d.params.exceptionDetails.exception?.description?.slice(0,300));};
+const C=(method,params={})=>new Promise(r=>{P.set(++id,r);ws.send(JSON.stringify({id,method,params}))});
 const J=async e=>{const r=await C('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)errs.push(r.exceptionDetails.exception?.description);return r.result?.value};
 const view=(w,h)=>C('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});
 const shot=async n=>writeFileSync('ref/'+n+'.png',Buffer.from((await C('Page.captureScreenshot',{format:'png'})).data,'base64'));
