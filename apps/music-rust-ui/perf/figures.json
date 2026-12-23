@@ -994,7 +994,7 @@
     {
       "file": "perf-0101-cascade",
       "title": "The Cascade with its halos, nsh 0.8.0 and nsh 0.10.1 — processor time",
-      "subtitle": "Percent of one core, Ode to Joy. On 0.8.0 the GPU view shows two frames in three, and the phone's canvas 46 of 120.",
+      "subtitle": "Percent of one core, Ode to Joy. On 0.8.0 the GPU view shows two frames in three, and the canvas loses frames on both Android devices.",
       "unit": "% of one core",
       "series": [
         "twin",
@@ -1042,13 +1042,22 @@
             "new": 84,
             "newgpu": 102
           }
+        },
+        {
+          "label": "Android tablet",
+          "values": {
+            "twin": 114,
+            "old": 125,
+            "new": 90,
+            "newgpu": 106
+          }
         }
       ]
     },
     {
       "file": "perf-0101-views",
       "title": "The Staff with its halos, nsh 0.8.0 and nsh 0.10.1 — processor time",
-      "subtitle": "Percent of one core, the same session for all. On the Android phone neither Flutter nor 0.8.0 holds the screen's rate.",
+      "subtitle": "Percent of one core, the same session for all. On the Android devices not every program holds the screen's rate.",
       "unit": "% of one core",
       "series": [
         "twin",
@@ -1119,6 +1128,22 @@
             "old": 127,
             "new": 103
           }
+        },
+        {
+          "label": "Android tablet\nOde to Joy",
+          "values": {
+            "twin": 120,
+            "old": 121,
+            "new": 87
+          }
+        },
+        {
+          "label": "Android tablet\nArabesque",
+          "values": {
+            "twin": 149,
+            "old": 161,
+            "new": 129
+          }
         }
       ]
     },
@@ -1177,6 +1202,67 @@
           "values": {
             "old": 83,
             "new": 114
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-0101-tablet",
+      "title": "Frames a second, nsh 0.8.0 and nsh 0.10.1 — Galaxy Tab S6 Lite, 60 Hz",
+      "subtitle": "60 is every frame on time. With halos, two rounds, the three taking turns; the tablet at 23 to 26 °C.",
+      "unit": "frames a second",
+      "series": [
+        "twin",
+        "old",
+        "new"
+      ],
+      "groups": [
+        {
+          "label": "Cascade\nOde to Joy",
+          "values": {
+            "twin": 60,
+            "old": 33,
+            "new": 59
+          }
+        },
+        {
+          "label": "Cascade\nArabesque",
+          "values": {
+            "twin": 58,
+            "old": 40,
+            "new": 58
+          }
+        },
+        {
+          "label": "Staff\nOde to Joy",
+          "values": {
+            "twin": 60,
+            "old": 55,
+            "new": 59
+          }
+        },
+        {
+          "label": "Staff\nArabesque",
+          "values": {
+            "twin": 52,
+            "old": 58,
+            "new": 58
+          }
+        },
+        {
+          "label": "Partition\nOde to Joy",
+          "values": {
+            "twin": 49,
+            "old": 50,
+            "new": 60
+          }
+        },
+        {
+          "label": "Partition\nArabesque",
+          "values": {
+            "twin": 22,
+            "old": 58,
+            "new": 60
           }
         }
       ]
