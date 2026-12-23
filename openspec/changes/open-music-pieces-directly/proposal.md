@@ -35,4 +35,4 @@ delay the only thing the player came for: the first note.
 
 - **Music** (`apps/music`): player entry, transport, settings modal, local preferences.
 - **ID / Live / back office / site**: none. No backend and no `.proto` change.
-- First of four redesign changes, and independent of the other three.
+- Independent of the other redesign changes. See "Order of the redesign" in `restyle-music-app`.

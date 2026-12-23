@@ -43,6 +43,19 @@ landscape, which the drawings assume.
 5. **Migrate by screen, behind a build-time switch** on a long branch, and remove the switch
    at the end. Releasing screen by screen would show two looks side by side.
 
+## Order of the redesign
+
+| Step | Changes | Server work |
+|---|---|---|
+| 0 | remove the rating deck (separate change) | none |
+| 1 | `add-music-opening-notes` | summary, completion pass; deployed before step 2 |
+| 2 | `restyle-music-app`, `open-music-pieces-directly`, `ask-music-instrument-at-first-launch` | none |
+| 3 | `add-music-practice-places`, on the device first, then synchronised | progress record, second part only |
+| 4 | choice of the sound pictures in the back office | one field; the default pictures ship in step 2 |
+
+`make-music-free` is independent and can ship at any step. Between steps 2 and 3 the home has no
+places: that temporary home must be drawn and approved before step 2 is released.
+
 ## Screens without a drawing
 
 These exist in the app and must be drawn, or explicitly derived from a drawn screen, before

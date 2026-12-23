@@ -28,6 +28,9 @@ hands, is pruned after a retention period.
    piece costs nothing. With three places taken, playing a new piece asks which one leaves.
 5. **Existing players start with their history.** The record is filled from past sessions;
    the three most recent pieces under 60 % take the places, the rest is set aside.
+6. **Delivered in two parts**: first on the device alone, then with the server record. Until the
+   second part, places and scores do not follow the player to another device and are lost when
+   the app is removed; the app must not promise otherwise. The change is archived after the second.
 
 ## Rules decided on 2026-12-23
 

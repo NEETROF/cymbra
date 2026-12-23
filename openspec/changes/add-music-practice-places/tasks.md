@@ -6,18 +6,19 @@
 - [x] 1.2 Draw the explanations of a place that stays taken: summary, home card, swap window, settings
 - [ ] 1.3 Read the score distribution of existing sessions to check the 60 and 90 % steps
 
-## 2. Backend
+## 2. Backend (second part)
 
 - [ ] 2.1 Migration: progress per player, piece and instrument; filled from existing sessions
 - [ ] 2.2 Update it when a session is recorded, idempotently
 - [ ] 2.3 Additive RPC: read progress, set places; `buf breaking` clean
 - [ ] 2.4 Erase it with the account; keep it when sessions are pruned
-- [ ] 2.5 Deploy before the app release
+- [ ] 2.5 Deploy before the app release that synchronises
 
 ## 3. App logic
 
 - [ ] 3.1 Pure rules: taking, freeing, swapping, steps, groups; unit tests at 59 / 60 / 89 / 90 % and around normal speed
-- [ ] 3.2 Local record for guests and offline use; merge on sign-in and between devices
+- [ ] 3.2 First part: local record for everyone, no promise of synchronisation in the texts
+- [ ] 3.2b Second part: merge on sign-in and between devices
 - [ ] 3.3 Both steps read from configuration
 
 ## 4. Screens

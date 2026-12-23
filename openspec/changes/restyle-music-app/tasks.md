@@ -9,6 +9,8 @@
 - [ ] 1.5 Add the rule to `CLAUDE.md` and the pull request template: approved drawing named, screen shown next to it
 - [ ] 1.6 Check in CI that a pull request changing a screen names its approved drawing
 
+- [ ] 1.7 Draw the temporary home without places, shown until `add-music-practice-places` ships
+
 ## 2. Foundation
 
 - [ ] 2.1 Theme tokens with both values, bundled fonts and their licences
@@ -28,7 +30,8 @@
 ## 4. Screens
 
 - [ ] 4.1 Home, catalogue and filters, path, sounds, profile
-- [ ] 4.1a Sound pictures: optional model on a catalogue font (migration, listing, admin update with its checks), choice in the back office, the two painters with their default; the existing catalogue fonts given a model
+- [ ] 4.1a Sound pictures: the two painters with the default picture of each instrument, and the picture of sounds the player added
+- [ ] 4.1b Later, step 4 of the order: optional model on a catalogue font (migration, listing, admin update with its checks), choice in the back office; the existing catalogue fonts given a model
 - [ ] 4.2 Player: cascade, staff and full score for the piano; cascade, staff and stage for the drums; painters take their colours as parameters
 - [ ] 4.3 Settings, tempo shown with the speed and following it, bar selection, end-of-piece summary, mistake replay; the score shows about two seconds before a badge or level announcement, with a test of the order
 - [ ] 4.4 Lessons, leaderboards, first launch, account

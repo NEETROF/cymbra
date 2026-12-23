@@ -53,4 +53,5 @@ Other screen behaviours stay as specified.
   admin update; a migration. Additive for installed apps.
 - **Back office**: a picture choice in the sound form.
 - **ID / Live**: none.
-- Independent of `open-music-pieces-directly`; `add-music-practice-places` builds on it.
+- Needs `add-music-opening-notes` for the cards. Independent of `open-music-pieces-directly`;
+  `add-music-practice-places` builds on it. See design, "Order of the redesign".
