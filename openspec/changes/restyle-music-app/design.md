@@ -136,6 +136,13 @@ text (15 for the tabs, 13 for the labels, 12 for the choices, 14 for the main bu
 panel, with touch areas kept at 44. Both are approved. The measure bars at the top of the player stay:
 their height is the number of notes in the measure.
 
+Sound pictures are code, not image files: one painter for keyboards and one for kits, each fed by a
+small recipe per model (colours, felt strip, second keyboard, number of toms, cymbals). The recipes of
+the approved drawings are in `design/music/generator/new.mjs` (`KB` and `KT`). The model travels as a
+text key, so an installed app that does not know a new one falls back to the default picture. Guessing
+from the name was rejected: names are free text in any language. "Home piano" and "own kit" are for
+sounds the player added, as drawn.
+
 On the phone, the home shows the streak and the profile at the top right, for piano and drums: a flame
 with the number of days, which opens the streak window and is muted at zero, then the profile. The
 week card stays the way in on tablet and desktop. The end-of-piece screens show the points the

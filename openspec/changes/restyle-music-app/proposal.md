@@ -16,6 +16,8 @@ light theme as well as a dark one.
 - **Every screen takes the new look**, including those not drawn yet (see design, "Screens
   without a drawing").
 
+- **Each sound has a picture of its kind**, drawn by the app from a fixed set of models. The model
+  is chosen in the back office; a sound without one gets the default picture of its instrument.
 - **The design comes first.** Every screen change is drawn and approved before it is coded, the
   app matches the drawing, and the approved design is synchronised into the repository.
 - **Elements are built once.** What the theme can style stays a Flutter widget; anything else used
@@ -30,12 +32,15 @@ light theme as well as a dark one.
   the approved design is kept in the repository.
 - `music-ui-components`: theme first, one shared component from the second use, and an automated
   check that asks for it.
+- `music-sound-pictures`: the picture shown for each sound, and the default one.
 
 ### Modified Capabilities
 
 - `reward-unlocks`: at the end of a piece, the score is seen before a badge or level is announced.
 - `metronome`: the tempo is shown with the speed, and the metronome switch moves from the player
   header to the play settings.
+
+- `soundfont-catalog-admin`: a catalogue font records its picture model.
 
 Other screen behaviours stay as specified.
 
@@ -44,5 +49,8 @@ Other screen behaviours stay as specified.
 - **Music** (`apps/music`): theme, about 90 Dart files that use colours directly, painters,
   golden images, store screenshots.
 - **site**: the showcase video and images show the old look and need a refresh afterwards.
-- **ID / Live / back office**: none. No backend change.
+- **Music catalogue** (`backend/music`): one optional field on a font, added to the listing and to the
+  admin update; a migration. Additive for installed apps.
+- **Back office**: a picture choice in the sound form.
+- **ID / Live**: none.
 - Independent of `open-music-pieces-directly`; `add-music-practice-places` builds on it.
