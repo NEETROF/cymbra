@@ -1,12 +1,23 @@
+## ADDED Requirements
+
+### Requirement: The first courses are shipped in the app
+
+The first piano courses, and only them, SHALL also be shipped in the app, so a player without an
+account or a network can take them. For a signed-in player the server's version SHALL prevail.
+
+#### Scenario: First lesson without an account
+
+- **WHEN** a player without an account opens the first piano course offline
+- **THEN** it opens from the copy shipped in the app
+
 ## MODIFIED Requirements
 
 ### Requirement: Courses are stored on the server and delivered to the app
 
 Course content SHALL be stored **server-side in the database** as a manifest (a JSON blob) with
 metadata, and delivered to the app over gRPC (a list endpoint and a fetch-by-id endpoint). The app
-SHALL fetch courses from the server and MAY cache them locally for offline use. The first piano
-courses, and only them, SHALL also be shipped in the app, so a player without an account or a
-network can take them; for a signed-in player the server's version SHALL prevail. First-party courses SHALL be provisioned by seeding the
+SHALL fetch courses from the server and MAY cache them locally for offline use. See "The first
+courses are shipped in the app" for the one exception. First-party courses SHALL be provisioned by seeding the
 database.
 
 #### Scenario: The app lists courses from the server
@@ -23,8 +34,3 @@ database.
 
 - **WHEN** the device is offline and a course was previously fetched
 - **THEN** the cached course can still be opened and taken
-
-#### Scenario: First lesson without an account
-
-- **WHEN** a player without an account opens the first piano course offline
-- **THEN** it opens from the copy shipped in the app
