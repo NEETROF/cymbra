@@ -351,8 +351,9 @@ pub(crate) fn halos() -> Halos {
 }
 
 /// Whether the cascade is drawn by the graphics processor (`CYMBRA_GPU`) rather
-/// than on a canvas: a trial, on Apple's systems (`crate::gpu`).
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+/// than on a canvas: a trial (`crate::gpu`). On Android nsh shows such a view
+/// since 0.10.0.
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
 pub(crate) fn on_gpu() -> bool {
     static GPU: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *GPU.get_or_init(|| switch("CYMBRA_GPU").is_some())

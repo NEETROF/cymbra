@@ -21,6 +21,8 @@
 #   PERF_ALONE     set, the prototype runs without its three trial sections
 #   PERF_FLAT      set, no halo is drawn, by any of the three
 #   PERF_RINGS     set, the prototype draws its halos as stacked outlines, no blur
+#   PERF_GPU       set, the prototype's cascade is drawn by the graphics processor,
+#                  in a GPU view of nsh's (shown on Android since nsh 0.10.0)
 #   PERF_SHADER    set, the prototype's cascade is drawn by a shader view; a
 #                  number above 1 makes the view that many times smaller than
 #                  its picture, shown enlarged
@@ -56,6 +58,7 @@ case "$kind" in
     [[ -n "${PERF_ALONE:-}" ]] && switches+=("cymbra_alone=1")
     [[ -n "${PERF_FLAT:-}" ]] && switches+=("cymbra_flat=1")
     [[ -n "${PERF_RINGS:-}" ]] && switches+=("cymbra_rings=1")
+    [[ -n "${PERF_GPU:-}" ]] && switches+=("cymbra_gpu=1")
     [[ -n "${PERF_SHADER:-}" ]] && switches+=("cymbra_shader=$PERF_SHADER")
     [[ -n "${PERF_SURFACE:-}" ]] && switches+=("cymbra_surface=$PERF_SURFACE") ;;
   flutter | twin)

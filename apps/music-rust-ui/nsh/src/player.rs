@@ -516,7 +516,7 @@ pub(crate) fn player_view(
                     stage.set((frame.size.width.0, frame.size.height.0));
                 })
                 .child(dynamic(move || match shown.get() {
-                    #[cfg(any(target_os = "macos", target_os = "ios"))]
+                    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
                     Mode::Cascade if measure::on_gpu() => {
                         use nsh_gpu::GpuViewExt;
                         let board = crate::gpu::Board::default();
@@ -537,9 +537,9 @@ pub(crate) fn player_view(
                             .flex_1()
                             .into_element()
                     }
-                    // On Android nsh draws nothing for a GPU view: the same
-                    // marks go to a surface of the app's own, a native
-                    // component the Android crate registers.
+                    // On Android nsh drew nothing for a GPU view before 0.10.0:
+                    // the same marks can go to a surface of the app's own, a
+                    // native component the Android crate registers.
                     #[cfg(target_os = "android")]
                     Mode::Cascade if measure::on_surface() => {
                         let listed = crate::gpu::Board::shared();

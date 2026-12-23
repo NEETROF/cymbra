@@ -26,9 +26,11 @@
 //! The main thread lists the marks of each frame onto a [`Board`]; the render
 //! thread draws what the board holds.
 //!
-//! On Android, where nsh draws nothing for such a view, the same [`Painter`]
-//! draws onto a surface of the app's own, behind `CYMBRA_SURFACE`
-//! (`android/src/surface.rs`). There the board can also be left a picture that
+//! On Android nsh drew nothing for such a view before 0.10.0; it does since,
+//! and `CYMBRA_GPU` gives the same view there. From the time it did not, the
+//! same [`Painter`] also draws onto a surface of the app's own, behind
+//! `CYMBRA_SURFACE` (`android/src/surface.rs`), which is still the cheaper of
+//! the two (see `PERF.md`). There the board can also be left a picture that
 //! moves by itself ([`Board::play`]): the render thread then draws a frame at
 //! every refresh of the screen, whether or not the main thread listed one.
 
@@ -37,7 +39,7 @@ use std::time::{Duration, Instant};
 
 use nsh_core::prelude::*;
 pub use nsh_gpu::wgpu;
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
 use nsh_gpu::{GpuFrame, GpuRenderer};
 
 use crate::stage::{Mark, Paint, Shape};
@@ -476,17 +478,17 @@ impl Painter {
 }
 
 /// The cascade's renderer in a view of nsh's: draws what its [`Board`] holds.
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
 pub(crate) struct Cascade(Painter);
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
 impl Cascade {
     pub(crate) fn new(board: Board) -> Self {
         Self(Painter::new(board))
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
 impl GpuRenderer for Cascade {
     fn render(&mut self, frame: &mut GpuFrame<'_>) {
         crate::measure::drawn();

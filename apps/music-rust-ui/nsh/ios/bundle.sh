@@ -19,6 +19,10 @@
 #                       covers IOS_BUNDLE_ID and includes the device
 #   IOS_BUNDLE_ID       the bundle identifier (default: com.example.cymbrascorespike)
 #
+# Either kind follows the way the device is held. For a measurement beside the
+# Flutter app, which is held in landscape on a phone and on a tablet:
+#   IOS_ORIENTATION=landscape   the app takes the whole screen, in landscape only
+#
 # Then install it:  xcrun devicectl device install app --device <name> <the .app>
 set -euo pipefail
 
@@ -94,6 +98,13 @@ mkdir -p "$app"
 cp "target/$triple/$profile_dir/music-ui-nsh" "$app/music-ui-nsh"
 sed -e "s/__BUNDLE_ID__/$bundle_id/" -e "s/__PLATFORM__/$platform/" ios/Info.plist > "$app/Info.plist"
 printf 'APPL????' > "$app/PkgInfo"
+if [[ "${IOS_ORIENTATION:-}" == landscape ]]; then
+  sides='["UIInterfaceOrientationLandscapeLeft","UIInterfaceOrientationLandscapeRight"]'
+  plutil -replace UISupportedInterfaceOrientations -json "$sides" "$app/Info.plist"
+  plutil -replace 'UISupportedInterfaceOrientations~ipad' -json "$sides" "$app/Info.plist"
+  # Without this an iPad lets the app be turned and resized whatever it lists.
+  plutil -replace UIRequiresFullScreen -bool true "$app/Info.plist"
+fi
 
 # The piano's sound: the app's own SoundFont (CC0), beside the binary where
 # src/sound.rs looks for it, with its licence.
