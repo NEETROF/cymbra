@@ -126,7 +126,8 @@ one missed day, 30 points by default, never a silent debit, and an offer that st
 "not now". The badge page shows one seal per track, grouped by the six server families, with the
 steps of the selected badge beside it. The badge names and thresholds are the server's; the app keeps
 no list of its own. The family titles are simplified in the drawing. A new badge or level is
-announced over the end-of-piece screen, one at a time. The points page answers "how do I earn
+announced over the end-of-piece screen, one at a time, about two seconds after the score appears:
+opened at once, the window hides part of the score. The points page answers "how do I earn
 points" and lists the latest movements.
 
 On the phone, the home shows the streak and the profile at the top right, for piano and drums: a flame

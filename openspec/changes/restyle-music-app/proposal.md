@@ -33,7 +33,9 @@ light theme as well as a dark one.
 
 ### Modified Capabilities
 
-None. Screen behaviours stay as specified.
+- `reward-unlocks`: at the end of a piece, the score is seen before a badge or level is announced.
+
+Other screen behaviours stay as specified.
 
 ## Impact
 

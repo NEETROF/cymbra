@@ -29,7 +29,7 @@
 
 - [ ] 4.1 Home, catalogue and filters, path, sounds, profile
 - [ ] 4.2 Player: cascade, staff and full score for the piano; cascade, staff and stage for the drums; painters take their colours as parameters
-- [ ] 4.3 Settings, bar selection, end-of-piece summary, mistake replay
+- [ ] 4.3 Settings, bar selection, end-of-piece summary, mistake replay; the score shows about two seconds before a badge or level announcement, with a test of the order
 - [ ] 4.4 Lessons, leaderboards, first launch, account
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 
