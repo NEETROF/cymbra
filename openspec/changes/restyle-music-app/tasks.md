@@ -11,6 +11,8 @@
 
 - [ ] 1.7 Draw the temporary home without places, shown until `add-music-practice-places` ships
 
+- [ ] 1.8 Redraw the invitation after the first run and the sign-in page: no promise about what was played before; draw the guest catalogue
+
 ## 2. Foundation
 
 - [ ] 2.1 Theme tokens with both values, bundled fonts and their licences
@@ -25,7 +27,7 @@
 
 - [ ] 3.1 Rail for phone, tablet and desktop, with the instrument switch and the profile
 - [ ] 3.2 Map every former entry point to its new place; test each one
-- [ ] 3.3 Guest states of the signed-in areas
+- [ ] 3.3 Guest states of the signed-in areas; the first lessons shipped in the app
 
 ## 4. Screens
 

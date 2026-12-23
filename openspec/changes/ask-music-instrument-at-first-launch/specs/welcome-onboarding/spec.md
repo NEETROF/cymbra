@@ -77,14 +77,19 @@ straight to the piano pieces, without waiting for the network.
 - **WHEN** drums become visible after the piano pieces are displayed
 - **THEN** the page does not change
 
-### Requirement: The first score invites sign-in once
+### Requirement: The first run invites sign-in once
 
-After the first finished run of a first launch, a guest SHALL be offered to keep the score with
-an account, once. Declining SHALL keep the score on the device and open the app as a guest.
+After the first finished run of a first launch, a guest SHALL be offered an account, once. The offer
+SHALL say that scores are kept from the moment the account exists, and SHALL NOT suggest that the
+run just played will be kept in it. Declining SHALL open the app as a guest.
 
 #### Scenario: Declining
 - **WHEN** the user picks "Later"
-- **THEN** the app opens as a guest, the score is kept on the device, and the offer is not repeated
+- **THEN** the app opens as a guest, and the offer is not repeated
+
+#### Scenario: Accepting
+- **WHEN** the user creates an account from the offer
+- **THEN** the home opens with no score and no piece in progress
 
 ## REMOVED Requirements
 

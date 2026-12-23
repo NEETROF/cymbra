@@ -56,6 +56,21 @@ landscape, which the drawings assume.
 `make-music-free` is independent and can ship at any step. Between steps 2 and 3 the home has no
 places: that temporary home must be drawn and approved before step 2 is released.
 
+## Decisions after the impact review
+
+An audit compared every drawing with what the app and the server can provide. Its points are settled
+one by one with the product owner.
+
+**Without an account** (2026-12-23):
+
+- **Nothing played before the account is kept in it**: no score, point, streak day or place. It
+  avoids mixing two people on a shared device. The drawings that say otherwise ("Garde ce premier
+  score", "Tes scores resteront sur cet appareil") must be redrawn.
+- **The first lessons are open and shipped in the app**, so they work offline; the next ones ask for
+  an account. No server change: a guest stays fully offline.
+- **The catalogue shows the included pieces**, then invites to create an account, with the number of
+  scores that opens. The wording and the source of that number are being settled.
+
 ## Screens without a drawing
 
 These exist in the app and must be drawn, or explicitly derived from a drawn screen, before

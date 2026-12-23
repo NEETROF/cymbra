@@ -107,11 +107,18 @@ pieces in progress.
 - **WHEN** a player with three pieces in progress replays a piece whose best is 78 %
 - **THEN** it opens directly, with no swap
 
-### Requirement: Places work without an account and follow it
-Places SHALL work offline and for a guest. On sign-in, the guest's progress SHALL be merged
-into the account, keeping the best score of each piece. When merging leaves more than three
-pieces in progress, the three most recently played SHALL keep their places and the others
-SHALL be set aside with their scores.
+### Requirement: Places work without an account
+Places SHALL work offline and for a guest. Nothing a guest played SHALL be added to an account:
+after sign-in, the app SHALL show the places and scores of the account alone.
+
+#### Scenario: Guest signs in
+- **WHEN** a guest with a piece at 72 % signs in to an account, new or existing
+- **THEN** the account's own places and scores are shown, and the 72 % is not added to them
+
+### Requirement: The places of one account meet across devices
+When the devices of an account together hold more than three pieces in progress, the three most
+recently played SHALL keep their places and the others SHALL be set aside with their scores. The
+best score of each piece SHALL be kept.
 
 #### Scenario: Two devices offline
 - **WHEN** two devices each filled three different places offline and then connect

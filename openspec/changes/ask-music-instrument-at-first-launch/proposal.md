@@ -12,8 +12,8 @@ straight to a piece.
 - **One first page**: "What do you want to play?", piano or drums. The language follows the
   device and is changed on that same page.
 - **Three included pieces** for the chosen instrument, each opening the player in one tap.
-- **Keep the first score**: after the first finished run, the sign-in surface is offered once,
-  and can be declined.
+- **Invitation after the first run**: the sign-in surface is offered once and can be declined. What
+  was played before the account is not carried into it, and the offer does not claim otherwise.
 - **BREAKING (first run)**: the separate language step and the three welcome pages disappear.
 - Skipping, and signing in to an existing account, stay available from the first page.
 
