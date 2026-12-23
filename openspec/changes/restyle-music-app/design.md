@@ -130,6 +130,12 @@ announced over the end-of-piece screen, one at a time, about two seconds after t
 opened at once, the window hides part of the score. The points page answers "how do I earn
 points" and lists the latest movements.
 
+The tempo sits under the speed in the player bar and in the passage chooser, and in words in the play
+settings; the metronome switch is in the play settings. On the phone, the play settings use smaller
+text (15 for the tabs, 13 for the labels, 12 for the choices, 14 for the main button) and a narrower
+panel, with touch areas kept at 44. Both are approved. The measure bars at the top of the player stay:
+their height is the number of notes in the measure.
+
 On the phone, the home shows the streak and the profile at the top right, for piano and drums: a flame
 with the number of days, which opens the streak window and is muted at zero, then the profile. The
 week card stays the way in on tablet and desktop. The end-of-piece screens show the points the

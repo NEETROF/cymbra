@@ -34,6 +34,8 @@ light theme as well as a dark one.
 ### Modified Capabilities
 
 - `reward-unlocks`: at the end of a piece, the score is seen before a badge or level is announced.
+- `metronome`: the tempo is shown with the speed, and the metronome switch moves from the player
+  header to the play settings.
 
 Other screen behaviours stay as specified.
 
