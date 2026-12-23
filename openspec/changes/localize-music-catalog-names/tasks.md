@@ -21,7 +21,7 @@
       author filter; keep every other filter and the visibility gates
 - [x] 3.2 Default ranking (D5); explicit sorts and browsing unchanged
 - [x] 3.3 Mirror the rules in the in-memory fake
-- [ ] 3.4 Real-Postgres tests: the spec scenarios, plus 150,000 rows with the query plan and the
+- [x] 3.4 Real-Postgres tests: the spec scenarios, plus 150,000 rows with the query plan and the
       latency target of the design recorded in the pull request
 
 ## 4. API
