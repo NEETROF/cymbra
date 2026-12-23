@@ -41,11 +41,11 @@
       "colour": "#e8833a"
     },
     "oldgpu": {
-      "label": "nsh 0.8.0, GPU view (2 frames in 3)",
+      "label": "nsh 0.8.0, GPU view",
       "colour": "#8fd3c9"
     },
     "newgpu": {
-      "label": "nsh 0.10.1, GPU view (every frame)",
+      "label": "nsh 0.10.1, GPU view",
       "colour": "#2a9d8f"
     }
   },
@@ -993,8 +993,8 @@
     },
     {
       "file": "perf-0101-cascade",
-      "title": "The Cascade with its halos, nsh 0.8.0 and nsh 0.10.1",
-      "subtitle": "Percent of one core, the same session for all. On 0.8.0 the GPU view shows two frames in three; on 0.10.1, all.",
+      "title": "The Cascade with its halos, nsh 0.8.0 and nsh 0.10.1 — processor time",
+      "subtitle": "Percent of one core, Ode to Joy. On 0.8.0 the GPU view shows two frames in three, and the phone's canvas 46 of 120.",
       "unit": "% of one core",
       "series": [
         "twin",
@@ -1005,7 +1005,7 @@
       ],
       "groups": [
         {
-          "label": "Mac\nOde to Joy",
+          "label": "Mac",
           "values": {
             "twin": 61,
             "old": 47,
@@ -1015,41 +1015,40 @@
           }
         },
         {
-          "label": "Mac\nArabesque",
-          "values": {
-            "twin": 66,
-            "old": 51,
-            "new": 39,
-            "oldgpu": 25,
-            "newgpu": 31
-          }
-        },
-        {
-          "label": "iPad\nOde to Joy",
+          "label": "iPad",
           "values": {
             "twin": 35,
-            "old": 170,
-            "new": 67,
+            "old": 158,
+            "new": 59,
             "oldgpu": 16,
-            "newgpu": 19
+            "newgpu": 21
           }
         },
         {
-          "label": "iPad\nArabesque",
+          "label": "iPhone",
           "values": {
-            "twin": 39,
-            "old": 123,
-            "new": 54,
-            "oldgpu": 20,
-            "newgpu": 22
+            "twin": 55,
+            "old": 159,
+            "new": 47,
+            "oldgpu": 24,
+            "newgpu": 25
+          }
+        },
+        {
+          "label": "Android phone",
+          "values": {
+            "twin": 109,
+            "old": 136,
+            "new": 84,
+            "newgpu": 102
           }
         }
       ]
     },
     {
       "file": "perf-0101-views",
-      "title": "Every view with its halos, nsh 0.8.0 and nsh 0.10.1 — Ode to Joy",
-      "subtitle": "Percent of one core, canvas, the same session for all. Only what has halos moves: the Cascade, and the Staff a little.",
+      "title": "The Staff with its halos, nsh 0.8.0 and nsh 0.10.1 — processor time",
+      "subtitle": "Percent of one core, the same session for all. On the Android phone neither Flutter nor 0.8.0 holds the screen's rate.",
       "unit": "% of one core",
       "series": [
         "twin",
@@ -1058,15 +1057,7 @@
       ],
       "groups": [
         {
-          "label": "Mac\nCascade",
-          "values": {
-            "twin": 61,
-            "old": 47,
-            "new": 31
-          }
-        },
-        {
-          "label": "Mac\nStaff",
+          "label": "Mac\nOde to Joy",
           "values": {
             "twin": 48,
             "old": 32,
@@ -1074,35 +1065,118 @@
           }
         },
         {
-          "label": "Mac\nPartition",
+          "label": "Mac\nArabesque",
           "values": {
-            "twin": 47,
-            "old": 11,
-            "new": 11
+            "twin": 49,
+            "old": 40,
+            "new": 37
           }
         },
         {
-          "label": "iPad\nCascade",
-          "values": {
-            "twin": 35,
-            "old": 170,
-            "new": 67
-          }
-        },
-        {
-          "label": "iPad\nStaff",
+          "label": "iPad\nOde to Joy",
           "values": {
             "twin": 38,
-            "old": 46,
+            "old": 47,
             "new": 34
           }
         },
         {
-          "label": "iPad\nPartition",
+          "label": "iPad\nArabesque",
           "values": {
-            "twin": 34,
-            "old": 7,
-            "new": 7
+            "twin": 38,
+            "old": 46,
+            "new": 38
+          }
+        },
+        {
+          "label": "iPhone\nOde to Joy",
+          "values": {
+            "twin": 55,
+            "old": 84,
+            "new": 49
+          }
+        },
+        {
+          "label": "iPhone\nArabesque",
+          "values": {
+            "twin": 53,
+            "old": 69,
+            "new": 48
+          }
+        },
+        {
+          "label": "Android phone\nOde to Joy",
+          "values": {
+            "twin": 123,
+            "old": 113,
+            "new": 87
+          }
+        },
+        {
+          "label": "Android phone\nArabesque",
+          "values": {
+            "twin": 108,
+            "old": 127,
+            "new": 103
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-0101-phone",
+      "title": "Frames a second, nsh 0.8.0 and nsh 0.10.1 — Galaxy A53 5G, 120 Hz",
+      "subtitle": "120 is every frame on time. With halos, two rounds, the three taking turns; the phone at 32 to 35 °C throughout.",
+      "unit": "frames a second",
+      "series": [
+        "twin",
+        "old",
+        "new"
+      ],
+      "groups": [
+        {
+          "label": "Cascade\nOde to Joy",
+          "values": {
+            "twin": 113,
+            "old": 46,
+            "new": 119
+          }
+        },
+        {
+          "label": "Cascade\nArabesque",
+          "values": {
+            "twin": 71,
+            "old": 40,
+            "new": 112
+          }
+        },
+        {
+          "label": "Staff\nOde to Joy",
+          "values": {
+            "twin": 105,
+            "old": 87,
+            "new": 119
+          }
+        },
+        {
+          "label": "Staff\nArabesque",
+          "values": {
+            "twin": 58,
+            "old": 79,
+            "new": 111
+          }
+        },
+        {
+          "label": "Partition\nOde to Joy",
+          "values": {
+            "old": 86,
+            "new": 120
+          }
+        },
+        {
+          "label": "Partition\nArabesque",
+          "values": {
+            "old": 83,
+            "new": 114
           }
         }
       ]
