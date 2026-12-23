@@ -11,7 +11,7 @@
 
 - [ ] 1.7 Draw the temporary home without places, shown until `add-music-practice-places` ships
 
-- [ ] 1.8 Redraw the invitation after the first run and the sign-in page: no promise about what was played before; draw the guest catalogue
+- [ ] 1.8 Redraw the invitation after the first run and the sign-in page: no promise about what was played before; draw the guest catalogue with the number of scores an account opens
 
 ## 2. Foundation
 

@@ -9,7 +9,7 @@
 ## 2. First piece
 
 - [ ] 2.1 Three included pieces per instrument, opening the player in one tap
-- [ ] 2.2 After the first finished run, offer sign-in once; declining goes to the home as a guest
+- [ ] 2.2 After the first finished run, offer an account once, with the rounded number of scores it opens and "your scores are kept from then on"; declining goes to the home as a guest
 - [ ] 2.3 Remove the language step and the three welcome pages, with their unused texts
 
 ## 3. Verification
