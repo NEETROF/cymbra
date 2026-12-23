@@ -40,6 +40,7 @@ light theme as well as a dark one.
 - `metronome`: the tempo is shown with the speed, and the metronome switch moves from the player
   header to the play settings.
 
+- `notation-courses`: the first piano lessons are also shipped in the app.
 - `soundfont-catalog-admin`: a catalogue font records its picture model.
 
 Other screen behaviours stay as specified.

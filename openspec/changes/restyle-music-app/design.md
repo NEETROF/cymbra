@@ -48,6 +48,7 @@ landscape, which the drawings assume.
 | Step | Changes | Server work |
 |---|---|---|
 | 0 | remove the rating deck (separate change) | none |
+| 0 | `include-catalogue-scores-in-music`, independent, as early as possible | a mark and its checks |
 | 1 | `add-music-opening-notes` | summary, completion pass; deployed before step 2 |
 | 2 | `restyle-music-app`, `open-music-pieces-directly`, `ask-music-instrument-at-first-launch` | none |
 | 3 | `add-music-practice-places`, on the device first, then synchronised | progress record, second part only |
@@ -73,6 +74,14 @@ one by one with the product owner.
   in the app and refreshed at each release, so a guest makes no call. When it is too small to be an
   argument, the text says "discover all the drum scores" without a number. It is shown only once
   the app is free, because until then an account does not open everything.
+
+**Included content** (2026-12-23):
+
+- Ten pieces, five per instrument, all copies of catalogue scores: see
+  `include-catalogue-scores-in-music`.
+- The two default sounds stay in the app. Downloading them would delay the first note.
+- Rejected for now: a server flag opening chosen content without an account. The files are small, and
+  a guest would no longer be offline.
 
 ## Screens without a drawing
 
