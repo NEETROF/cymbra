@@ -57,7 +57,7 @@
 
 ## 9. Checks
 
-- [ ] 9.1 Rust: format, clippy with warnings denied, coverage of at least 80%
+- [x] 9.1 Rust: format, clippy with warnings denied, coverage of at least 80%
 - [x] 9.2 Flutter: code generation, analyze, custom lint, format, coverage of at least 80%
 - [x] 9.3 Back office: lint, types, unit and end-to-end tests
 - [ ] 9.4 Try on a device in French: "lettre a elise", "beethoven elise", "nocturn chopn", "op 9"
