@@ -1,0 +1,45 @@
+{
+  "comment": "Shared by the Rust tests (crates/musicxml-core/src/search_text.rs) and the Dart tests of apps/music: both sides must agree on every case. `typo` marks a match that needs the server's typo tolerance, which the app does not have.",
+  "fold": [
+    {"in": "La Lettre à Élise", "out": ["la", "lettre", "a", "elise"]},
+    {"in": "Cœur de Fée, Ægir & Straße", "out": ["coeur", "de", "fee", "aegir", "strasse"]},
+    {"in": "Søren Łódź", "out": ["soren", "lodz"]},
+    {"in": "L'Île joyeuse", "out": ["l", "ile", "joyeuse"]},
+    {"in": "Nocturne Opus 9 No. 2", "out": ["nocturne", "op", "9", "2"]},
+    {"in": "Nocturne Op.9 n°2", "out": ["nocturne", "op", "9", "2"]},
+    {"in": "Nocturne op9 nº 2", "out": ["nocturne", "op", "9", "2"]},
+    {"in": "Sonate numéro 14", "out": ["sonate", "14"]},
+    {"in": "BWV846", "out": ["bwv", "846"]},
+    {"in": "No Surprises", "out": ["no", "surprises"]},
+    {"in": "100%_sure", "out": ["100", "sure"]},
+    {"in": "Чайковский", "out": ["чаиковскии"]},
+    {"in": " -- ", "out": []}
+  ],
+  "query": [
+    {"in": "", "out": []},
+    {"in": "lettre a elise", "out": ["lettre", "elise"]},
+    {"in": "la", "out": ["la"]},
+    {"in": "de la", "out": ["de", "la"]},
+    {"in": "no", "out": ["no"]},
+    {"in": "nocturne no", "out": ["nocturne"]},
+    {"in": "no 5", "out": ["5"]},
+    {"in": "elise Élise", "out": ["elise"]},
+    {"in": "one two three four five six seven eight nine", "out": ["one", "two", "three", "four", "five", "six", "seven", "eight"]}
+  ],
+  "match": [
+    {"names": ["Für Elise", "Ludwig van Beethoven"], "query": "beethoven elise", "matches": true},
+    {"names": ["Für Elise", "Ludwig van Beethoven"], "query": "elise beethoven", "matches": true},
+    {"names": ["Für Elise", "Ludwig van Beethoven"], "query": "chopin elise", "matches": false},
+    {"names": ["Für Elise", "La Lettre à Élise"], "query": "lettre a elise", "matches": true},
+    {"names": ["Für Elise", "La Lettre à Élise"], "query": "lett", "matches": true},
+    {"names": ["Nocturne Op. 9 No. 2", "Frédéric Chopin"], "query": "chopin op 9", "matches": true},
+    {"names": ["Nocturne Op. 9 No. 2", "Frédéric Chopin"], "query": "opus 9 n° 2", "matches": true},
+    {"names": ["Mazurka Op. 29", "Frédéric Chopin"], "query": "chopin op 9", "matches": false},
+    {"names": ["Nocturne", "Frédéric Chopin"], "query": "nocturn chopn", "matches": false, "typo": true},
+    {"names": ["Symphony", "Ludwig van Beethoven"], "query": "beetoven", "matches": false, "typo": true},
+    {"names": ["Requiem", "Gabriel Fauré"], "query": "faure", "matches": true},
+    {"names": ["Requiem", "Gabriel Fauré"], "query": "%", "matches": false},
+    {"names": ["Requiem", "Gabriel Fauré"], "query": "_equiem", "matches": true},
+    {"names": ["Requiem", "Gabriel Fauré"], "query": "", "matches": true}
+  ]
+}

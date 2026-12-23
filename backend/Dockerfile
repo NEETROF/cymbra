@@ -57,6 +57,8 @@ COPY --from=builder /usr/local/bin/backfill-titles /usr/local/bin/backfill-title
 COPY --from=builder /usr/local/bin/reconcile-corpus /usr/local/bin/reconcile-corpus
 COPY --from=builder /usr/local/bin/backfill-instruments /usr/local/bin/backfill-instruments
 COPY --from=builder /usr/local/bin/backfill-score-previews /usr/local/bin/backfill-score-previews
+COPY --from=builder /usr/local/bin/rebuild-catalog-search /usr/local/bin/rebuild-catalog-search
+COPY --from=builder /usr/local/bin/import-catalog-names /usr/local/bin/import-catalog-names
 COPY --from=builder /usr/local/bin/verify-soundfont-families /usr/local/bin/verify-soundfont-families
 USER 1000:1000
 # Overridden per service in docker-compose (server vs worker).
