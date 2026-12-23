@@ -21,6 +21,12 @@ the app; its figures are [kept below](#the-first-pass) because they read
 differently now. This is the second pass: **the same scene on both sides, and a
 Flutter program of the same scope.**
 
+**Since then nsh has moved on.** Everything below was measured on nsh 0.8.0. On
+2026-12-23 the Mac and the iPad were measured again on nsh 0.10.1, which changes
+what items 1 to 3 say for those two machines: see
+[Again, on nsh 0.10.1](#again-on-nsh-0101). The iPhone and the two Android
+devices were not measured again.
+
 ## What came out
 
 1. **Drawing the same scene, who is ahead depends on the machine.** In the view
@@ -89,6 +95,124 @@ Flutter program of the same scope.**
    [below](#the-cascade-on-a-surface-of-its-own-on-android).
 
 Read the [limits](#what-this-does-not-say) before quoting any of it.
+
+## Again, on nsh 0.10.1
+
+nsh 0.9.0 (2026-12-09), 0.10.0 and 0.10.1 (2026-12-18) came out after the rest
+of this page was written. Several of their changes answer what it found, and
+nsh's own descriptions of them quote these figures:
+
+| What was found here, on 0.8.0 | What nsh changed | In |
+|---|---|---|
+| A canvas's halos are blurred by the processor on every frame (item 2) | On macOS and iOS the blurred shadow of a filled shape is blurred once into a small image, kept, and drawn again (longbridge/nsh#4750, #4788); a replayed drawing reuses its colours and draws rectangles as rectangles (#5053) | 0.9.0 |
+| A GPU view shows two frames in three (item 3) | Four surfaces instead of three (#4307) | 0.9.0 |
+| On Android the next frame is asked for by a message the system holds back (item 9) | Asked for past that barrier (#4741) | 0.9.0 |
+| On Android the app goes on playing off screen | Frames are parked while the window is hidden (#4753) | 0.9.0 |
+| On Android a shader view's picture is read back and copied on every frame | A shader that fills its view presents to a surface of its own (#4786) | 0.9.0 |
+| On Android a GPU view shows nothing | GPU views' frames are shown (#5645) | 0.10.0 |
+
+**What was done.** The prototype was moved from nsh 0.8.0 to 0.10.1 and
+nothing of its drawing was touched: two lines changed (the wgpu nsh brings went
+from 29 to 30: a vertex layout is now an `Option`, and the Android surface
+hands its finished picture to the queue), and nsh's sign-in
+module, whose latest release is built on nsh 0.9, is a copy beside the app with
+that one requirement moved (`nsh/vendor/nsh-oauth2`). Then three programs took
+turns on the same Mac and the same iPad as before, the same day: Flutter's
+player (the build of the earlier pass), the prototype on nsh 0.8.0 as it was
+committed, and the prototype on nsh 0.10.1. Two rounds, 15 seconds a cell. The
+columns below are this session's own; they differ a little from the earlier
+ones (on the iPad the 0.8.0 Cascade now reads 169–170 % and loses frames,
+where it read 162 % and lost none).
+
+![The Cascade with its halos, on nsh 0.8.0 and on nsh 0.10.1](docs/perf-0101-cascade.svg)
+
+![Every view with its halos, on nsh 0.8.0 and on nsh 0.10.1](docs/perf-0101-views.svg)
+
+**With the halos**, percent of a core, Flutter / nsh 0.8.0 / nsh 0.10.1. Every
+frame is on time unless said:
+
+| | Cascade | Staff | Partition |
+|---|---|---|---|
+| Mac, *Ode to Joy* | 60–61 / 47 / **31** | 47–48 / 30–33 / **27–29** | 47 / 10–11 / 11 |
+| Mac, *Arabesque* | 66 / 50–51 / **38–39** | 48–49 / 40 / **37** | 58–59 / 13 / 13–14 |
+| iPad, *Ode to Joy* | 35 / 169–170 (56 frames a second of 60) / **67** | 38 / 46 / **34** | 34 / 5–9 / 5–9 |
+| iPad, *Arabesque* | 39 / 123 (59 of 60) / **54** | 38 / 45–46 / **38** | 42 / 13 / 12–13 |
+
+**Without the halos**, the same three:
+
+| | Cascade | Staff | Partition |
+|---|---|---|---|
+| Mac, *Ode to Joy* | 59–61 / 25–27 / 27–28 | 45–48 / 26–27 / 26 | 44–45 / 10 / 11 |
+| Mac, *Arabesque* | 67 / 35 / 34–35 | 49–50 / 37 / 35–37 | 59 / 13 / 13 |
+| iPad, *Ode to Joy* | 34 / 46 / 46 | 37 / 35–37 / 36–37 | 34 / 9 / 9 |
+| iPad, *Arabesque* | 34–35 / 40 / 39–40 | 35 / 37 / 37 | 42 / 12–13 / 12–13 |
+
+**The Cascade as a GPU view** (`CYMBRA_GPU`), with its halos. "Drawn" is the
+pictures the render thread encoded; the main thread's own frames are all there
+in every cell:
+
+| | Flutter | nsh 0.8.0 | nsh 0.10.1 |
+|---|---|---|---|
+| Mac, *Ode to Joy*: percent of a core | 60–61 | 21–22 | 25–29 |
+| — pictures drawn a second (screen: 120) | 120 | **80** | **120** |
+| Mac, *Arabesque*: percent of a core | 66 | 25 | 31 |
+| — pictures drawn a second | 120 | **80** | **120** |
+| iPad, *Ode to Joy*: percent of a core | 35 | 16 | 19 |
+| — pictures drawn a second (screen: 60) | 60 | **40** | **59.5–59.8** |
+| iPad, *Arabesque*: percent of a core | 39 | 20 | 22 |
+| — pictures drawn a second | 60 | **40** | **59.8–59.9** |
+| iPad, *Ode to Joy*: memory, MB | 309–311 | 164 | 187–189 |
+| iPad, *Ode to Joy*: the graphics processor busy | 17.4 % | 19.0 % | 28.0 % |
+
+What it says:
+
+- **The halos of a canvas cost a fifth of what they did on the iPad.** They
+  added 124 points of a core to the Cascade there (46 → 170); they now add 21
+  (46 → 67), and the frames 0.8.0 lost this time are back. On the Mac they
+  added 20 points and now add 4. The Staff view, whose lit notes have halos
+  too, goes from over Flutter's figure to level with it or under on the iPad
+  (34 against 38, 38 against 38).
+- **The iPad's Cascade as a canvas is still behind Flutter**: 67 % of a core
+  against 35 %, and 46 % against 34 % with no halo at all, which no release
+  moved. What is left is the canvas itself, replayed by the processor on every
+  frame: the graphics processor is busy 4.5 % of the time under it (4.3 % on
+  0.8.0) and 17.4 % under Flutter.
+- **The GPU view now shows every frame, with nsh as published.** 120 pictures
+  a second on the Mac and 59.5 to 59.9 of 60 on the iPad, for 25–31 % and
+  19–22 % of a core — under half of Flutter's on the Mac, a little over half on
+  the iPad. That is what the local copy with four surfaces had given
+  ([below](#the-cascade-on-the-graphics-processor)): the cause was that
+  constant. It is not free: on the iPad the graphics processor is busy 28 % of
+  the time (Flutter: 17.4 %; 0.8.0 at 40 pictures: 19 %), and the fourth
+  surface is 25 MB.
+- **Nothing else moved.** The Partition, every cell without halos and the
+  memory are within two points or a few megabytes of 0.8.0's (Mac, Cascade:
+  133–136 MB against 141–145; iPad: 151–152 against 150–152). Start-up too:
+  the first frame 269–300 ms after the app is asked for on the Mac (0.8.0:
+  299–310; Flutter: 304–368) and 135–162 ms after the process starts on the
+  iPad (0.8.0: 123–217; Flutter: 304–316).
+
+So for these two machines items 1 to 3 above now read: on the Mac the prototype
+is ahead in every view, by more than before; on the iPad its canvas Cascade
+takes twice Flutter's processor time instead of five times, and its GPU view
+takes about half of it at the screen's rate.
+
+What this pass does not say:
+
+- **The iPhone and the two Android devices were not measured.** Four of nsh's
+  six changes above are Android's. The prototype still carries what it did
+  about them on 0.8.0 — a surface of its own for the Cascade, and its own check
+  for the background — and its Android package builds on 0.10.1 but was not
+  run.
+- **Sign-in was not tried** with the copied module; the measured runs do not
+  use it.
+- **A start-up oddity, on the Mac, that day.** In some runs of launches the
+  first frame came 3.9 to 4.9 seconds after the app was asked for instead of
+  0.3 — the 0.10.1 build in one series, the 0.8.0 build in the next, depending
+  on which was opened after which. It was not seen in the earlier pass, is not
+  tied to a version, and was not looked into; the start-up figures above are
+  from launches without it. An external screen was plugged into the Mac this
+  time; the windows were on the built-in one, at 120 Hz.
 
 ## On a Mac
 

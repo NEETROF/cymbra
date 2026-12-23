@@ -46,7 +46,16 @@ def chart(spec, series):
     names = [name for name in spec["series"]]
     groups = spec["groups"]
     rows = sum(len([n for n in names if group["values"].get(n) is not None]) for group in groups)
-    height = TOP + rows * (BAR + GAP) + len(groups) * GROUP_GAP + 44
+    # Where each legend entry goes: on a new line when the row is full.
+    legend, x, line = [], 20, 0
+    for name in names:
+        wide = 16 + 7 * len(series[name]["label"])
+        if x > 20 and x + wide > WIDTH - 20:
+            x, line = 20, line + 1
+        legend.append((name, x, line))
+        x += wide + 22
+    start = TOP + 18 * line
+    height = start + rows * (BAR + GAP) + len(groups) * GROUP_GAP + 44
     top, step = nice(max(v for g in groups for v in g["values"].values() if v is not None) * 1.08)
     plot = WIDTH - LEFT - RIGHT
     scale = plot / top
@@ -59,18 +68,16 @@ def chart(spec, series):
         f'<text x="20" y="50" font-size="12.5" fill="{SOFT}">{escape(spec["subtitle"])}</text>',
     ]
     # The legend, under the subtitle.
-    x = 20
-    for name in names:
-        label = series[name]["label"]
-        out.append(f'<rect x="{x}" y="64" width="11" height="11" rx="2" fill="{series[name]["colour"]}"/>')
-        out.append(f'<text x="{x + 16}" y="74" font-size="12" fill="{INK}">{escape(label)}</text>')
-        x += 16 + 7 * len(label) + 22
+    for name, x, line in legend:
+        label, y = series[name]["label"], 64 + 18 * line
+        out.append(f'<rect x="{x}" y="{y}" width="11" height="11" rx="2" fill="{series[name]["colour"]}"/>')
+        out.append(f'<text x="{x + 16}" y="{y + 10}" font-size="12" fill="{INK}">{escape(label)}</text>')
     # The rules.
     bottom = height - 40
     value = 0
     while value <= top + 1e-9:
         gx = LEFT + value * scale
-        out.append(f'<line x1="{gx:.1f}" y1="{TOP - 6}" x2="{gx:.1f}" y2="{bottom}" stroke="{RULE}"/>')
+        out.append(f'<line x1="{gx:.1f}" y1="{start - 6}" x2="{gx:.1f}" y2="{bottom}" stroke="{RULE}"/>')
         out.append(
             f'<text x="{gx:.1f}" y="{bottom + 16}" font-size="11" fill="{SOFT}" '
             f'text-anchor="middle">{value:g}</text>'
@@ -81,7 +88,7 @@ def chart(spec, series):
         f'text-anchor="middle">{escape(spec["unit"])}</text>'
     )
     # The bars.
-    y = TOP
+    y = start
     for group in groups:
         shown = [n for n in names if group["values"].get(n) is not None]
         middle = y + len(shown) * (BAR + GAP) / 2

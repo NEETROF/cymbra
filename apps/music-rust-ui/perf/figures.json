@@ -31,6 +31,22 @@
     "surface": {
       "label": "nsh, own surface",
       "colour": "#d1495b"
+    },
+    "old": {
+      "label": "nsh 0.8.0, canvas",
+      "colour": "#f3b783"
+    },
+    "new": {
+      "label": "nsh 0.10.1, canvas",
+      "colour": "#e8833a"
+    },
+    "oldgpu": {
+      "label": "nsh 0.8.0, GPU view (2 frames in 3)",
+      "colour": "#8fd3c9"
+    },
+    "newgpu": {
+      "label": "nsh 0.10.1, GPU view (every frame)",
+      "colour": "#2a9d8f"
     }
   },
   "charts": [
@@ -971,6 +987,122 @@
             "nsh": null,
             "flat": null,
             "surface": 66
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-0101-cascade",
+      "title": "The Cascade with its halos, nsh 0.8.0 and nsh 0.10.1",
+      "subtitle": "Percent of one core, the same session for all. On 0.8.0 the GPU view shows two frames in three; on 0.10.1, all.",
+      "unit": "% of one core",
+      "series": [
+        "twin",
+        "old",
+        "new",
+        "oldgpu",
+        "newgpu"
+      ],
+      "groups": [
+        {
+          "label": "Mac\nOde to Joy",
+          "values": {
+            "twin": 61,
+            "old": 47,
+            "new": 31,
+            "oldgpu": 22,
+            "newgpu": 28
+          }
+        },
+        {
+          "label": "Mac\nArabesque",
+          "values": {
+            "twin": 66,
+            "old": 51,
+            "new": 39,
+            "oldgpu": 25,
+            "newgpu": 31
+          }
+        },
+        {
+          "label": "iPad\nOde to Joy",
+          "values": {
+            "twin": 35,
+            "old": 170,
+            "new": 67,
+            "oldgpu": 16,
+            "newgpu": 19
+          }
+        },
+        {
+          "label": "iPad\nArabesque",
+          "values": {
+            "twin": 39,
+            "old": 123,
+            "new": 54,
+            "oldgpu": 20,
+            "newgpu": 22
+          }
+        }
+      ]
+    },
+    {
+      "file": "perf-0101-views",
+      "title": "Every view with its halos, nsh 0.8.0 and nsh 0.10.1 — Ode to Joy",
+      "subtitle": "Percent of one core, canvas, the same session for all. Only what has halos moves: the Cascade, and the Staff a little.",
+      "unit": "% of one core",
+      "series": [
+        "twin",
+        "old",
+        "new"
+      ],
+      "groups": [
+        {
+          "label": "Mac\nCascade",
+          "values": {
+            "twin": 61,
+            "old": 47,
+            "new": 31
+          }
+        },
+        {
+          "label": "Mac\nStaff",
+          "values": {
+            "twin": 48,
+            "old": 32,
+            "new": 28
+          }
+        },
+        {
+          "label": "Mac\nPartition",
+          "values": {
+            "twin": 47,
+            "old": 11,
+            "new": 11
+          }
+        },
+        {
+          "label": "iPad\nCascade",
+          "values": {
+            "twin": 35,
+            "old": 170,
+            "new": 67
+          }
+        },
+        {
+          "label": "iPad\nStaff",
+          "values": {
+            "twin": 38,
+            "old": 46,
+            "new": 34
+          }
+        },
+        {
+          "label": "iPad\nPartition",
+          "values": {
+            "twin": 34,
+            "old": 7,
+            "new": 7
           }
         }
       ]
