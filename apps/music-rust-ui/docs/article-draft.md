@@ -27,6 +27,10 @@ The two links to the repository at the end point at the same branch.
 
 article-draft.fr.md is this text in French, sentence for sentence: a change to
 one is to be carried into the other.
+
+Updated on 2026-12-23 for nsh 0.10.1: the note under the introduction, the
+section "Less than three weeks later", the conclusion and a sentence of the
+limits. Everything else is as first published, on nsh 0.8.0, on purpose.
 -->
 
 I build a piano-learning app in Flutter. Notes fall onto a keyboard, a staff
@@ -42,6 +46,12 @@ the one every "should we rewrite it in X" conversation ends on: **is it faster?*
 
 I measured it. Twice. The first answer was flattering and wrong. The second is
 more interesting.
+
+> **Update, 23 December 2026 — nsh 0.10.1.** This article was written on nsh
+> 0.8.0. nsh's maintainers answered it with fixes for most of what it found,
+> and I ran the five devices again on nsh 0.10.1. The story below is as first
+> published; what changed is in "Less than three weeks later", near the end,
+> and the conclusion is rewritten.
 
 ## What is compared
 
@@ -435,26 +445,111 @@ above).
 And the big one, which is not a bug: **the prototype that draws less looks
 faster.** The 23 % was real. It just was not a measurement of the same thing.
 
+## Less than three weeks later: nsh 0.10.1
+
+I sent these findings to nsh's maintainers. Versions 0.9.0, 0.10.0 and 0.10.1
+followed, and several of their changes quote the figures above:
+
+| What I had found on nsh 0.8.0 | What nsh changed |
+|---|---|
+| A canvas's glow is blurred on the CPU at every frame | A shape's blurred shadow is blurred once, kept, and drawn again — on Apple's systems and on Android |
+| A GPU view shows two frames in three | Four surfaces instead of three |
+| On Android, the request for the next frame waits behind a redraw | It is sent past that barrier |
+| On Android, a GPU view shows nothing | It shows |
+| On Android, a shader view's picture is read back and copied | A shader that fills its view draws to a surface of its own |
+| On Android, the app goes on playing in the background | Frames are parked while the window is hidden |
+
+So I ran everything again. The prototype moved from nsh 0.8.0 to 0.10.1 with
+two lines changed, neither of them in its drawing. On each of the five devices
+three programs took turns in one session: Flutter's player, the prototype on
+nsh 0.8.0 as I had left it, and the same prototype on nsh 0.10.1.
+
+![The falling notes with their glow, on nsh 0.8.0 and on nsh 0.10.1](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-0101-cascade.png)
+
+The falling notes with their glow, on the simple piece:
+
+| | Flutter | nsh 0.8.0 | nsh 0.10.1 |
+|---|---|---|---|
+| Mac, 120 Hz | 60 % of a core | 47 % | **31 %** |
+| iPad, 60 Hz | **35 %** | 158 % | 59 % |
+| iPhone, 120 Hz | 55 %, 120 fps | 159 %, 102–108 fps | **47 %**, 120 fps |
+| Android phone, 120 Hz | 107–120 fps | 39–52 fps | **118–120 fps** |
+| Android tablet, 60 Hz | 60 fps | 20–47 fps | 58–59.5 fps |
+
+**The blur is no longer the bill.** On the iPad the glow used to add 113 points
+of a core to the falling notes; it now adds 14. On the iPhone the view costs
+the same with its glow as without. On both Android devices the canvas holds the
+screen's rate with its glow, in a quarter of the memory or less: about 100 MB
+where it took about 500, and less than Flutter.
+
+**The GPU view shows every frame**, with nsh as published: 120 of 120 on the
+Mac and 60 of 60 on the iPad, for a quarter and a fifth of a core — under half
+of Flutter's on the Mac, a little over half on the iPad. On the iPhone it shows
+112 to 119 of 120. It now shows on Android too, where it turns out to be the
+dearest way to draw this scene: a whole core.
+
+**The missing frame is back.** The phone's canvas without any glow goes from
+88 frames a second to 119–120, and the tablet's engraved page from 49 to 60 —
+what my one-method change had given in a local copy.
+
+![Frames a second on the Android phone, on nsh 0.8.0 and on nsh 0.10.1](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-0101-phone.png)
+
+![Frames a second on the Android tablet, on nsh 0.8.0 and on nsh 0.10.1](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-0101-tablet.png)
+
+**On Android it is now Flutter that drops frames.** On the phone, on the dense
+piece, Flutter's falling notes show 61 to 81 frames a second and its staff 57;
+the prototype's show 112 and 110. On the tablet Flutter's engraved page still
+gives 49, and 22 on the dense piece; the prototype holds 58 to 60 in all three
+views, on both pieces.
+
+**My own surface is no longer needed.** It was the only way to 120 frames a
+second on the phone. The plain canvas gets there now, for about the same
+processor time, and keeps the GPU busy 22 % of the time where Flutter keeps it
+busy 52 %. The surface, the shader and the clock of the section above are code
+I could delete.
+
+**What did not move.** The iPad's falling notes on the canvas still cost more
+than Flutter's: 59 % of a core against 35 %, and 45 % against 34 % with no glow
+at all. A canvas replayed on the CPU is still that; the GPU is busy 4 % of the
+time under it. The GPU view is the answer there, at 20 %. Start-up and memory
+are where they were, on the prototype's side. I did not try again leaving the
+app and coming back.
+
+**And a fifth way to measure the wrong thing.** Flutter's player holds the
+screen in landscape. The prototype followed the way the device lay, and that
+day the iPad and the iPhone lay in portrait: my first series compared a tall
+window with a wide one. Clean, plausible numbers, once more. I threw them
+away, held both in landscape and ran the two devices again.
+
 ## So, is it faster?
 
-It depends on the device, the view, and one blur. Without the blur it is level
-or ahead on four devices of five, and it keeps its edge in start-up and memory
-on Apple's systems. The fifth device, the 120 Hz Android phone, was losing its
-frames to a message that arrived late inside the framework, not to the drawing.
-And with a surface of its own the prototype is the cheaper of the two on both
-Android devices, glow included — for code a UI framework is supposed to spare
-me.
+On nsh 0.8.0 it depended on the device, the view, and one blur. Without the
+blur the prototype was level or ahead on four devices of five; the fifth, the
+120 Hz Android phone, was losing its frames to a message that arrived late
+inside the framework, not to the drawing. And only a surface of its own made
+the prototype the cheaper of the two on Android, glow included — for code a UI
+framework is supposed to spare me.
+
+On nsh 0.10.1 the blur and the message are out of the answer. With the glow,
+on the canvas, the prototype is level or ahead in every view on four devices of
+five, and on the two Android devices it holds frames that Flutter drops. The
+fifth is the iPad, where its falling notes still cost more than Flutter's — and
+a little over half of Flutter's as a GPU view. It starts sooner and weighs less
+on all five.
 
 If I had to compress it: a framework that drives native views and rasterises
 its canvas on the CPU starts quicker, weighs less, and is excellent at
 interfaces that mostly stand still; a framework that owns a GPU renderer costs
 more to load and then does not care how many pixels you animate. A player with
 notes falling at 60 frames a second on a tablet is the second kind of problem.
+The iPad still says so. The other four say how much of that gap a framework can
+close in three weeks.
 
 One thing no chart shows: I was very surprised by how easily these two screens
 moved to nsh, and by how mature this very young framework already is — it is at
 version 0.8.0. The two flaws I ran into in it come down to one constant and one
-method.
+method. Both were fixed, and the blur with them, less than three weeks after I
+wrote that sentence.
 
 That said, I am not rewriting the app. I did learn where its own weak spot is — that page
 view on Android — which no amount of looking at a MacBook would have shown me.
@@ -469,7 +564,9 @@ measured the energy. The key-to-sound delay was not measured. nsh is at 0.8; wha
 source, not from a profiler. The GPU view was tried on the Mac and the iPad
 only, and its frames are counted where the render thread encodes them; the
 shader view on the tablet only. The app's own surface was never tried with the
-screen turned off, split, or on a second display.
+screen turned off, split, or on a second display. The pass on nsh 0.10.1 is one
+day and two rounds a device, with a warm phone; sign-in and going to the
+background were not tried again on it.
 
 The scripts, both programs, the figures and the charts are in
 [the repository](https://github.com/NEETROF/cymbra/tree/philip/hopeful-fermat-a09528/apps/music-rust-ui); the full write-up, with every table and the

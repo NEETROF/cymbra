@@ -18,6 +18,10 @@ sera lu, ne pas la supprimer. (Téléverser chaque image dans l'éditeur de dev.
 et coller l'adresse qu'il donne libérerait l'article de la branche.)
 
 Les deux liens vers le dépôt, à la fin, visent la même branche.
+
+Mis à jour le 2026-12-23 pour nsh 0.10.1 : la note sous l'introduction, la
+section « Moins de trois semaines plus tard », la conclusion et une phrase des
+limites. Tout le reste est tel que publié d'abord, sur nsh 0.8.0, à dessein.
 -->
 
 Je développe une app d'apprentissage du piano en Flutter. Des notes tombent sur
@@ -36,6 +40,13 @@ autre langage » : **est-ce plus rapide ?**
 
 Je l'ai mesuré. Deux fois. La première réponse était flatteuse et fausse. La
 seconde est plus intéressante.
+
+> **Mise à jour du 23 décembre 2026 — nsh 0.10.1.** Cet article a été écrit sur
+> nsh 0.8.0. Les mainteneurs de nsh y ont répondu par des correctifs pour
+> presque tout ce qu'il avait trouvé, et j'ai refait la mesure des cinq
+> appareils sur nsh 0.10.1. Le récit ci-dessous est tel que publié d'abord ; ce
+> qui a changé est dans « Moins de trois semaines plus tard », vers la fin, et
+> la conclusion est réécrite.
 
 ## Ce qui est comparé
 
@@ -458,28 +469,120 @@ Et la grande, qui n'est pas un bogue : **le prototype qui dessine moins paraît
 plus rapide.** Les 23 % étaient réels. Ce n'était simplement pas une mesure de
 la même chose.
 
+## Moins de trois semaines plus tard : nsh 0.10.1
+
+J'ai transmis ces constats aux mainteneurs de nsh. Les versions 0.9.0, 0.10.0
+et 0.10.1 ont suivi, et plusieurs de leurs changements citent les chiffres
+ci-dessus :
+
+| Ce que j'avais trouvé sur nsh 0.8.0 | Ce que nsh a changé |
+|---|---|
+| Le halo d'un canevas est flouté par le processeur à chaque image | L'ombre floue d'une forme est floutée une fois, gardée, et redessinée — sur les systèmes d'Apple et sur Android |
+| Une vue GPU montre deux images sur trois | Quatre surfaces au lieu de trois |
+| Sur Android, la demande de l'image suivante attend derrière un redessin | Elle passe cette barrière |
+| Sur Android, une vue GPU ne montre rien | Elle s'affiche |
+| Sur Android, l'image d'une vue shader est relue et copiée | Un shader qui remplit sa vue dessine sur une surface à lui |
+| Sur Android, l'app continue de jouer en arrière-plan | Les images sont mises en attente tant que la fenêtre est cachée |
+
+J'ai donc tout refait. Le prototype est passé de nsh 0.8.0 à nsh 0.10.1 avec
+deux lignes changées, aucune dans son dessin. Sur chacun des cinq appareils
+trois programmes se sont relayés dans une même séance : le lecteur de Flutter,
+le prototype sur nsh 0.8.0 tel que je l'avais laissé, et le même prototype sur
+nsh 0.10.1.
+
+![Les notes qui tombent avec leur halo, sur nsh 0.8.0 et sur nsh 0.10.1](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-0101-cascade.png)
+
+Les notes qui tombent avec leur halo, sur le morceau simple :
+
+| | Flutter | nsh 0.8.0 | nsh 0.10.1 |
+|---|---|---|---|
+| Mac, 120 Hz | 60 % d'un cœur | 47 % | **31 %** |
+| iPad, 60 Hz | **35 %** | 158 % | 59 % |
+| iPhone, 120 Hz | 55 %, 120 images/s | 159 %, 102–108 images/s | **47 %**, 120 images/s |
+| Téléphone Android, 120 Hz | 107–120 images/s | 39–52 images/s | **118–120 images/s** |
+| Tablette Android, 60 Hz | 60 images/s | 20–47 images/s | 58–59,5 images/s |
+
+**Le flou n'est plus la facture.** Sur l'iPad le halo ajoutait 113 points d'un
+cœur aux notes qui tombent ; il en ajoute 14. Sur l'iPhone la vue coûte autant
+avec son halo que sans. Sur les deux appareils Android le canevas tient le
+rythme de l'écran avec son halo, dans un quart de la mémoire ou moins : environ
+100 Mo là où il en prenait environ 500, et moins que Flutter.
+
+**La vue GPU montre chaque image**, avec nsh tel que publié : 120 sur 120 sur
+le Mac et 60 sur 60 sur l'iPad, pour un quart et un cinquième d'un cœur — moins
+de la moitié de Flutter sur le Mac, un peu plus de la moitié sur l'iPad. Sur
+l'iPhone elle en montre 112 à 119 sur 120. Elle s'affiche maintenant sur
+Android aussi, où elle se révèle la façon la plus chère de dessiner cette
+scène : un cœur entier.
+
+**L'image manquante est revenue.** Le canevas du téléphone sans aucun halo
+passe de 88 images par seconde à 119–120, et la page gravée de la tablette de
+49 à 60 — ce que mon changement d'une méthode avait donné dans une copie
+locale.
+
+![Images par seconde sur le téléphone Android, sur nsh 0.8.0 et sur nsh 0.10.1](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-0101-phone.png)
+
+![Images par seconde sur la tablette Android, sur nsh 0.8.0 et sur nsh 0.10.1](https://raw.githubusercontent.com/NEETROF/cymbra/philip/hopeful-fermat-a09528/apps/music-rust-ui/docs/article/perf-0101-tablet.png)
+
+**Sur Android, c'est maintenant Flutter qui perd des images.** Sur le
+téléphone, sur le morceau dense, les notes qui tombent de Flutter montrent 61 à
+81 images par seconde et sa portée 57 ; celles du prototype en montrent 112 et
+110. Sur la tablette la page gravée de Flutter donne toujours 49, et 22 sur le
+morceau dense ; le prototype tient 58 à 60 dans les trois vues, sur les deux
+morceaux.
+
+**Ma propre surface n'est plus nécessaire.** Elle était le seul chemin vers
+120 images par seconde sur le téléphone. Le canevas simple y arrive maintenant,
+pour à peu près le même temps de processeur, et occupe le GPU 22 % du temps là
+où Flutter l'occupe 52 %. La surface, le shader et l'horloge de la section
+précédente sont du code que je pourrais supprimer.
+
+**Ce qui n'a pas bougé.** Les notes qui tombent de l'iPad, sur le canevas,
+coûtent toujours plus cher que celles de Flutter : 59 % d'un cœur contre 35 %,
+et 45 % contre 34 % sans aucun halo. Un canevas rejoué par le processeur reste
+cela ; le GPU est occupé 4 % du temps sous lui. La vue GPU est la réponse
+là-bas, à 20 %. Le démarrage et la mémoire sont où ils étaient, à l'avantage du
+prototype. Je n'ai pas réessayé de quitter l'app et d'y revenir.
+
+**Et une cinquième façon de mesurer la mauvaise chose.** Le lecteur de Flutter
+tient l'écran en paysage. Le prototype suivait la façon dont l'appareil était
+posé, et ce jour-là l'iPad et l'iPhone étaient posés en portrait : ma première
+série comparait une fenêtre haute à une fenêtre large. Des chiffres propres et
+plausibles, une fois de plus. Je les ai jetés, j'ai tenu les deux en paysage et
+j'ai refait les deux appareils.
+
 ## Alors, est-ce plus rapide ?
 
-Cela dépend de l'appareil, de la vue, et d'un flou. Sans le flou il est à
-égalité ou devant sur quatre appareils sur cinq, et il garde son avance au
-démarrage et en mémoire sur les systèmes d'Apple. Le cinquième appareil, le
-téléphone Android à 120 Hz, perdait ses images à cause d'un message arrivé en
-retard à l'intérieur du framework, pas à cause du dessin. Et avec une surface à
-lui le prototype est le moins cher des deux sur les deux appareils Android,
-halo compris — au prix d'un code qu'un framework d'interface est censé
+Sur nsh 0.8.0 cela dépendait de l'appareil, de la vue, et d'un flou. Sans le
+flou le prototype était à égalité ou devant sur quatre appareils sur cinq ; le
+cinquième, le téléphone Android à 120 Hz, perdait ses images à cause d'un
+message arrivé en retard à l'intérieur du framework, pas à cause du dessin. Et
+seule une surface à lui faisait du prototype le moins cher des deux sur
+Android, halo compris — au prix d'un code qu'un framework d'interface est censé
 m'épargner.
+
+Sur nsh 0.10.1 le flou et le message sont sortis de la réponse. Avec le halo,
+sur le canevas, le prototype est à égalité ou devant dans toutes les vues sur
+quatre appareils sur cinq, et sur les deux appareils Android il tient des
+images que Flutter perd. Le cinquième est l'iPad, où ses notes qui tombent
+coûtent toujours plus cher que celles de Flutter — et un peu plus de la moitié
+de celles de Flutter en vue GPU. Il démarre plus tôt et pèse moins sur les
+cinq.
 
 S'il fallait le résumer : un framework qui pilote des vues natives et calcule
 son canevas sur le processeur démarre plus vite, pèse moins, et excelle dans
 les interfaces qui restent le plus souvent immobiles ; un framework qui possède
 un moteur de rendu sur GPU coûte plus cher à charger, puis se moque du nombre
 de pixels qu'on anime. Un lecteur dont les notes tombent à 60 images par
-seconde sur une tablette est un problème de la seconde espèce.
+seconde sur une tablette est un problème de la seconde espèce. L'iPad le dit
+encore. Les quatre autres disent quelle part de cet écart un framework peut
+refermer en trois semaines.
 
 Une chose qu'aucun graphique ne montre : j'ai été très surpris par la facilité
 avec laquelle ces deux écrans ont migré vers nsh, et par la maturité de ce très
 jeune framework — il en est à la version 0.8.0. Les deux défauts que j'y ai
-rencontrés tiennent en une constante et une méthode.
+rencontrés tiennent en une constante et une méthode. Les deux ont été corrigés,
+et le flou avec eux, moins de trois semaines après que j'ai écrit cette phrase.
 
 Pour autant, je ne réécris pas l'app. J'ai en revanche appris où se trouve son
 propre point faible — cette vue de la page sur Android — ce qu'aucun temps passé à regarder
@@ -498,7 +601,9 @@ je dis de son fonctionnement interne vient de la lecture de ses sources, pas
 d'un profileur. La vue GPU n'a été essayée que sur le Mac et l'iPad, et ses
 images sont comptées là où le fil de rendu les encode ; la vue shader sur la
 tablette seulement. La surface propre à l'app n'a jamais été essayée écran
-éteint, en écran partagé ou sur un second écran.
+éteint, en écran partagé ou sur un second écran. La mesure sur nsh 0.10.1 tient
+en une journée et deux passages par appareil, avec un téléphone chaud ; la
+connexion et le passage en arrière-plan n'y ont pas été réessayés.
 
 Les scripts, les deux programmes, les chiffres et les graphiques sont dans
 [le dépôt](https://github.com/NEETROF/cymbra/tree/philip/hopeful-fermat-a09528/apps/music-rust-ui) ; le compte rendu complet, avec tous les tableaux et la
