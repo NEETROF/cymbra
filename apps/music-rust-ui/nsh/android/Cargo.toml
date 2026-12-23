@@ -15,8 +15,8 @@ crate-type = ["cdylib"]
 # Empty on every other target, so that the workspace still builds there.
 [target.'cfg(target_os = "android")'.dependencies]
 music-ui-nsh = { path = ".." }
-nsh-core = "=0.8.0"
-nsh_platform_android = { package = "nsh-platform-android", version = "=0.8.0", default-features = false, features = ["svg", "shader"] }
+nsh-core = "=0.10.1"
+nsh_platform_android = { package = "nsh-platform-android", version = "=0.10.1", default-features = false, features = ["svg", "shader"] }
 # The cascade on a surface of the app's own, a trial (`src/surface.rs`): the
 # view is made and its surface taken through JNI (the `jni` nsh's backend is
 # built with, whose types its component trait names), and wgpu — the one nsh

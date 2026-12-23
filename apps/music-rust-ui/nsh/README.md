@@ -18,9 +18,15 @@ reduced to what the spike uses:
   for iOS, on the UIKit one (`ios/bundle.sh` wraps that binary in an `.app`).
 - It is **its own Cargo workspace** (`[workspace]` in `Cargo.toml`): `nsh init`
   generates it that way, so the spike's workspace excludes it.
-- The `nsh-*` crates are pinned to `=0.8.0`, the version of the `nsh` tool the spike
-  was written against. The generated manifest had caret requirements, which resolve
-  to a newer release than the tool on the day one is published.
+- The `nsh-*` crates are pinned to one version: `=0.8.0` at first, the version of the
+  `nsh` tool the spike was written against, and `=0.10.1` since the measurements were
+  done again ([`../PERF.md`](../PERF.md)). The generated manifest had caret
+  requirements, which resolve to a newer release than the tool on the day one is
+  published.
+- `vendor/nsh-oauth2` is nsh's sign-in module, release 0.3.0 (Apache-2.0, from
+  crates.io), with the nsh it asks for moved from 0.9 to 0.10 and nothing else
+  changed: its latest release would bring a second nsh in. To be dropped when a
+  release follows nsh 0.10.
 - The generated TypeScript test (`App.test.tsx`) and `tsconfig.json` were removed:
   the shell is tested from Rust (`tests/headless.rs`, `nsh-testing`).
 

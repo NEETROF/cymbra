@@ -373,7 +373,7 @@ fn draw(
             },
         );
         queue.submit([encoder.finish()]);
-        picture.present();
+        queue.present(picture);
         music_ui_nsh::measure::drawn();
     }
     Ok(())

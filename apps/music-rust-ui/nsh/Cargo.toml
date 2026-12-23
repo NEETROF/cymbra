@@ -9,8 +9,8 @@ publish = false
 members = ["android"]
 
 [dependencies]
-nsh-core = "=0.8.0"
-nsh-base = "=0.8.0"
+nsh-core = "=0.10.1"
+nsh-base = "=0.10.1"
 env_logger = "0.11"
 log = "0.4"
 music-ui-paint = { path = "../paint" }
@@ -19,7 +19,7 @@ music-ui-play = { path = "../play" }
 # own module, by nsh's publisher (ASWebAuthenticationSession on iOS, a Custom Tab
 # on Android, the system browser on the desktops).
 music-ui-online = { path = "../online" }
-nsh-oauth2 = "0.2"
+nsh-oauth2 = "0.3"
 
 # The keyboard, on Apple platforms: CoreMIDI, read in `src/midi.rs`. And the sound,
 # in `src/sound.rs`: the app's own pair (apps/music/rust) — rustysynth plays the
@@ -39,17 +39,17 @@ opt-level = 3
 # drawing goes to a surface of the app's own (`android/src/surface.rs`), with
 # the wgpu this crate hands on.
 [target.'cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))'.dependencies]
-nsh-gpu = "=0.8.0"
+nsh-gpu = "=0.10.1"
 
 # What the system says of this process, for measurements (`src/measure.rs`).
 [target.'cfg(any(target_vendor = "apple", target_os = "android"))'.dependencies]
 libc = "0.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-nsh-platform-linux = { version = "=0.8.0", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net", "sound"] }
+nsh-platform-linux = { version = "=0.10.1", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net", "sound"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-nsh-platform-macos = { version = "=0.8.0", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg"] }
+nsh-platform-macos = { version = "=0.10.1", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg"] }
 
 # iOS: the UIKit backend, built from source like the desktop ones. `ios/bundle.sh`
 # wraps the binary in an .app (nsh's own packaging would do it from a prebuilt
@@ -62,11 +62,11 @@ objc2-avf-audio = { version = "0.3", default-features = false, features = ["std"
 # itself is reached from Swift (`ios/store.swift`, compiled by `build.rs`).
 objc2 = { version = "0.6", features = ["exception"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSBundle", "NSData", "NSError", "NSString", "NSURL"] }
-nsh-platform-ios = { version = "=0.8.0", default-features = false, features = ["svg", "shader"] }
+nsh-platform-ios = { version = "=0.10.1", default-features = false, features = ["svg", "shader"] }
 # Pushes, in `src/apns.rs`: nsh's own. Its iOS backend already depends on both;
 # they are named here because the app's crate calls them — the notification
 # centre nsh shares with macOS, and UIKit's one call for the device's address.
-nsh-platform-apple = "=0.8.0"
+nsh-platform-apple = "=0.10.1"
 objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "UIApplication", "UIResponder"] }
 # Firebase, in `src/fcm.rs`: its own Objective-C library, whose one answer comes
 # back in a block and whose one complaint is an exception. Both crates are of the
@@ -74,10 +74,16 @@ objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "
 block2 = "0.6"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-nsh-platform-windows = { version = "=0.8.0", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net"] }
+nsh-platform-windows = { version = "=0.10.1", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net"] }
 
 [dev-dependencies]
 mockall = "0.13"
 music-ui-online = { path = "../online", features = ["mock"] }
-nsh-engine = "=0.8.0"
-nsh-testing = "=0.8.0"
+nsh-engine = "=0.10.1"
+nsh-testing = "=0.10.1"
+
+# nsh-oauth2 0.3.0, the latest, is built on nsh 0.9: a second nsh would come in
+# with it. `vendor/nsh-oauth2` is that release with its nsh requirement moved to
+# 0.10 and nothing else changed; to be dropped when a release follows nsh 0.10.
+[patch.crates-io]
+nsh-oauth2 = { path = "vendor/nsh-oauth2" }

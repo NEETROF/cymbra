@@ -215,7 +215,8 @@ goes through the views; on a real platform the steps are the platform's own taps
 and it leaves a picture of each screen in `target/e2e/`.
 
 ```bash
-# from apps/music-rust-ui/nsh, with the nsh command-line tool at the crates' version (0.8.0)
+# from apps/music-rust-ui/nsh, with the nsh command-line tool at the crates' version
+# (these were run on 0.8.0; not again since the crates moved to 0.10.1)
 nsh test                                        # without a screen, a few seconds
 nsh test --target ios --device "<simulator>"    # the app in a booted iOS simulator
 nsh test --target android                       # on a running emulator or a plugged device

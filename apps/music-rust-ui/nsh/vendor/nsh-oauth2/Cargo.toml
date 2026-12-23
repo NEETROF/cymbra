@@ -1,0 +1,40 @@
+[package]
+name = "nsh-oauth2"
+description = "OAuth 2 sign-in sessions for Native Shell (NSH) apps, an nshm: ASWebAuthenticationSession on iOS, a Custom Tab on Android, the system browser on the desktops."
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.97"
+license = "Apache-2.0"
+repository = "https://github.com/native-shell/nsh-oauth2"
+readme = "README.md"
+keywords = ["nshm", "nsh", "oauth2", "oauth"]
+categories = ["authentication", "gui"]
+
+[dependencies]
+nsh-core = "0.10"
+log = "0.4"
+tokio = { version = "1", default-features = false, features = ["sync", "macros"] }
+url = "2"
+
+[target.'cfg(target_os = "ios")'.dependencies]
+nsh-platform-ios = "0.10"
+block2 = "0.6.2"
+objc2 = "0.6.5"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSError", "NSObject", "NSString", "NSURL"] }
+objc2-ui-kit = { version = "0.3.2", default-features = false, features = ["std", "UIResponder", "UIView", "UIViewController", "UIWindow"] }
+objc2-authentication-services = { version = "0.3.2", default-features = false, features = ["std", "block2", "ASWebAuthenticationSession"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+nsh-platform-android = "0.10"
+
+[dev-dependencies]
+# Runs a Rust app headless: the desktop flow (browser, callback link).
+nsh-engine = { version = "0.10", default-features = false }
+nsh-testing = { version = "0.10", default-features = false }
+
+# Android 11+ hides other apps unless the manifest asks to see them: without
+# this, no browser resolves the sign-in page's intent, so no Custom Tab opens.
+[package.metadata.nsh.android]
+queries = [
+  '<intent><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https"/></intent>',
+]
