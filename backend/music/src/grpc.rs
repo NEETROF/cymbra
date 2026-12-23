@@ -1669,6 +1669,7 @@ mod tests {
                 .piano(),
             FakeCatalogRow::new(SATIE, "Gymnopédie", "Erik Satie", Some("beginner")).piano(),
             FakeCatalogRow::new(PENDING, "Pending Piece", "Anon", Some("beginner"))
+                .with_source("mutopia")
                 .with_moderation_status("pending"),
             FakeCatalogRow::new(REJECTED, "Rejected Piece", "Anon", Some("beginner"))
                 .with_moderation_status("rejected"),
