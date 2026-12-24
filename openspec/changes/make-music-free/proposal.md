@@ -23,6 +23,7 @@ has to be migrated or refunded is checked before the subscriptions are withdrawn
 
 ### Modified Capabilities
 
+- `offline-score-cache`: the plan condition applies only while the offer is on.
 - `music-premium-paywall`: downloads are no longer deleted when a plan ends while the offer is
   off. The other paywall requirements apply when the offer is switched on.
 

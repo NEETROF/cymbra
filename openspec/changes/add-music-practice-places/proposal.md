@@ -17,6 +17,7 @@ shows neither which pieces are in progress nor the score reached on each.
   without taking a place.
 - **My scores**: every piece played, grouped as In progress, To polish, Set aside, Mastered,
   with the best score, the tries and their curve.
+- **What you played stays playable without a network**: places, favourites and the last 200 pieces.
 - **Scores in the catalogue and the end-of-piece summary**, with the step just reached.
 
 ## Capabilities
@@ -27,7 +28,9 @@ shows neither which pieces are in progress nor the score reached on each.
 
 ### Modified Capabilities
 
-None. The home content of `score-library` (favourites, own scores) stays reachable.
+- `offline-score-cache`: played pieces are kept on the device, not only the favourites.
+
+The home content of `score-library` (favourites, own scores) stays reachable.
 
 ## Impact
 
@@ -35,4 +38,5 @@ None. The home content of `score-library` (favourites, own scores) stays reachab
 - **Music backend**: a per-piece progress record and an additive RPC. Existing leaderboard
   bests are kept per mode and carry no speed, so they cannot provide these steps.
 - **ID / Live / back office / site**: none. Consumes the existing account and play sync.
-- Needs `restyle-music-app` for its screens.
+- Needs `restyle-music-app` for its screens, and `make-music-free` for the offline copies: until the
+  offer is off, catalogue copies still depend on the plan.

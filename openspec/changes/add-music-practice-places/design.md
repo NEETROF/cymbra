@@ -32,6 +32,12 @@ hands, is pruned after a retention period.
    second part, places and scores do not follow the player to another device and are lost when
    the app is removed; the app must not promise otherwise. The change is archived after the second.
 
+7. **Keep what was played, up to 200 pieces** (2026-12-24). Today only favourites are kept, while the
+   approved offline drawings say "your pieces stay playable". A published piano score weighs 15 kB on
+   average and 59 kB at the 95th percentile, so 200 take about 3 MB. The existing encrypted cache is
+   reused. Its orphan sweep, which today deletes everything that is not a favourite, must keep the
+   three sets. Rejected: places and favourites only, because "replay when you like" would fail offline.
+
 ## Rules decided on 2026-12-23
 
 | Case | Rule | Why |
