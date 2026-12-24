@@ -556,31 +556,20 @@ reports `updated: 0`.
 ### Maintenance: catalogue names and search text
 
 The catalogue search reads one stored text per score, holding its titles and composers in every
-language. The migration fills it for existing rows; two bins of the backend image finish the job.
-Both are dry runs without `--apply`, and safe to repeat.
+language. The migration fills it for existing rows; one bin of the backend image aligns it
+with the app. It is a dry run without `--apply`, and safe to repeat. Run it again after writing to
+`music.catalog_score_names` by hand.
 
 ```bash
 cd /opt/cymbra/backend/deploy
 ./backup.sh                                                   # snapshot the DB first
 
-# 1. align the search text with the names, and make every displayed title searchable
+# align the search text with the names, and make every displayed title searchable
 docker compose -f docker-compose.prod.yml run --rm server rebuild-catalog-search
 docker compose -f docker-compose.prod.yml run --rm server rebuild-catalog-search --apply
-
-# 2. fill missing translated names from a reviewed list, mounted read-only
-docker compose -f docker-compose.prod.yml run --rm -v /path/to/names.csv:/names.csv:ro \
-  server import-catalog-names --file /names.csv
-docker compose -f docker-compose.prod.yml run --rm -v /path/to/names.csv:/names.csv:ro \
-  server import-catalog-names --file /names.csv --apply
 ```
 
-The list needs the columns `source` and `source_item_id`, and any of `title_en`, `title_fr`,
-`title_es`, `title_it`, `composer_en`, `composer_fr`, `composer_es`, `composer_it`, separated by `,`
-or `;`. The import only fills gaps: it never replaces a name, the original title or composer, nor
-the moderation status. Lines whose score is not in the catalogue are listed in the output. The file
-must be readable by user 1000, and is never committed.
-
-Verify: the dry run of step 1 reports `would rebuild 0`, then search a French title in the app.
+Verify: a second dry run reports `would rebuild 0`, then search a French title in the app.
 
 ### Maintenance: re-derive each score's instrument (before any drum rollout)
 

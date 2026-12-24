@@ -38,7 +38,6 @@ pub mod leaderboard_core;
 pub mod leaderboard_grpc;
 pub mod leaderboard_module;
 pub mod module;
-pub mod names_import;
 pub mod object_stores;
 pub mod offline_secret;
 pub mod ops;
@@ -140,9 +139,6 @@ pub use module::{
     DrumsEligibility, FixedScoreQuotas, ScoreBytes, ScoreModule, ScoreQuotaSource, ScoreQuotas,
     UploadInput,
 };
-pub use names_import::{
-    NameImportRepo, NameImportReport, NameListRow, NamedScore, parse_name_list, run_name_import,
-};
 pub use offline_secret::{
     FakeOfflineSecretRepo, OFFLINE_SECRET_LEN, OfflineSecretRepo, generate_offline_secret,
 };
@@ -152,7 +148,7 @@ pub use pg::{
 };
 pub use pg_badges::PgBadgeRepo;
 pub use pg_catalog_daily_access::PgCatalogDayAccessRepo;
-pub use pg_catalog_names::{PgNameImportRepo, PgSearchRebuildRepo};
+pub use pg_catalog_names::PgSearchRebuildRepo;
 pub use pg_content_report::PgContentReportRepo;
 pub use pg_curation_rewards::PgCurationRewardsRepo;
 pub use pg_global_leaderboard::PgGlobalLeaderboardRepo;

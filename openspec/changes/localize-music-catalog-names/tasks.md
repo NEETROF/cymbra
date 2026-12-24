@@ -11,7 +11,7 @@
 
 - [x] 2.1 Migration: names table, two search columns, SQL fill of existing rows, trigram indexes
 - [x] 2.2 Rebuild the search columns in the same transaction on every write path: crawler ingest,
-      catalogue proposal, edit, import
+      catalogue proposal, edit
 - [x] 2.3 Maintenance command: rebuild search columns, repair missing `title_norm` and `work_key`;
       dry run by default, idempotent
 
@@ -34,11 +34,9 @@
 
 - [x] 5.1 Derive `title_norm` and `work_key` from the title actually kept, including the source's
 
-## 6. Import
+## 6. Rebuild command
 
-- [x] 6.1 `import_catalog_names`: dry run by default, fills gaps only, reports unmatched rows, never
-      touches the moderation status
-- [x] 6.2 Document the rebuild and the import in `backend/deploy/DEPLOY.md`
+- [x] 6.1 Document the rebuild in `backend/deploy/DEPLOY.md`
 
 ## 7. Back office
 

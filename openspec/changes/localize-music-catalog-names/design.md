@@ -56,7 +56,7 @@ used on the query: accents and case removed, punctuation turned into spaces, `œ
 stored once, with a space on each side so that whole words can be matched.
 
 `normalize_text` is not changed: `work_key` depends on it, and altering it would regroup the
-catalogue. Every write path (crawler ingest, proposal, edit, import) rebuilds the two columns in the
+catalogue. Every write path (crawler ingest, proposal, edit) rebuilds the two columns in the
 same transaction as the names.
 
 *Alternative:* joining the names table in the search query. The join would run on every keystroke and
@@ -88,14 +88,13 @@ for `composer_norm`, so search works as soon as it is applied. A maintenance com
 them with the Rust function and repairs rows that have a title but no `title_norm`. It is idempotent
 and has a dry run.
 
-### D7. Import
+### D7. First names loaded by a one-off script
 
-`import_catalog_names --file <csv> [--apply]`, in `backend/music/src/bin`. Rows are matched by
-`source` and `source_item_id`. The default is a dry run reporting matched, unmatched, filled and
-skipped rows. It fills missing languages only, writes nothing else, and never touches the moderation
-status. Because it only fills gaps, it is also safe on rows marked as manually edited. The list is
-passed by path and is not committed: the repository is public and the list includes scores still
-under review.
+The first reviewed list is loaded once, by a script kept out of the repository, followed by the
+rebuild command. An import tool in the backend image was built, then removed before any release that
+could run it: a single load does not justify code that ships with the server. Later corrections go
+through the back office. The list is not committed: the repository is public and the list includes
+scores still under review.
 
 ### D8. Back office
 
@@ -115,7 +114,7 @@ two from drifting.
   with 150,000 rows before merge, target under 100 ms at the 95th percentile.
 - **[Typo tolerance returns too much]** → exact matches first; four-letter minimum; threshold tested
   against a fixed list of real queries.
-- **[A translation is wrong]** → reviewed before import, correctable in the back office, original
+- **[A translation is wrong]** → reviewed before loading, correctable in the back office, original
   always kept and searchable.
 - **[Few scores translated at first]** → English then original fallback; no empty title.
 - **[SQL and Rust texts differ slightly before the rebuild]** → results stay at least as good as
@@ -138,8 +137,8 @@ In the second case only the queries matching more than 30,000 rows exceed 100 ms
 ## Migration Plan
 
 1. Deploy the backend: the migration runs and installed apps get the better search.
-2. Run the rebuild command, dry run first.
-3. Import the reviewed list, dry run first.
+2. Load the reviewed list with a one-off script, dry run first.
+3. Run the rebuild command, dry run first.
 4. Release the app that displays the translated names.
 
 To go back, redeploy the previous image: it ignores the new table and columns.

@@ -7,7 +7,6 @@ use sqlx::{PgPool, Postgres, Row, Transaction, postgres::PgRow};
 
 use crate::catalog_names::{LocalizedName, SearchTexts, SearchableRow};
 use crate::catalog_search::CatalogHit;
-use crate::names_import::{NameImportRepo, NamedScore};
 use crate::search_rebuild::SearchRebuildRepo;
 
 /// The columns [`searchable_row`] reads; the names come from a second query.
@@ -192,76 +191,6 @@ impl SearchRebuildRepo for PgSearchRebuildRepo {
         refresh_search_text(&mut tx, id)
             .await
             .context("search rebuild update")?;
-        tx.commit().await?;
-        Ok(())
-    }
-}
-
-/// Postgres-backed [`NameImportRepo`].
-pub struct PgNameImportRepo {
-    pool: PgPool,
-}
-
-impl PgNameImportRepo {
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
-    }
-}
-
-#[async_trait]
-impl NameImportRepo for PgNameImportRepo {
-    async fn find(&self, source: &str, source_item_id: &str) -> Result<Vec<NamedScore>> {
-        let ids: Vec<uuid::Uuid> = sqlx::query_scalar(
-            "SELECT id FROM music.catalog_scores WHERE source = $1 AND source_item_id = $2 \
-             ORDER BY id",
-        )
-        .bind(source)
-        .bind(source_item_id)
-        .fetch_all(&self.pool)
-        .await
-        .context("name import lookup")?;
-        let names = names_of(&self.pool, &ids)
-            .await
-            .context("name import names")?;
-        Ok(ids
-            .into_iter()
-            .map(|id| NamedScore {
-                id: id.to_string(),
-                names: names
-                    .iter()
-                    .filter(|(owner, _)| *owner == id)
-                    .map(|(_, n)| n.clone())
-                    .collect(),
-            })
-            .collect())
-    }
-
-    async fn fill(&self, id: &str, names: &[LocalizedName]) -> Result<()> {
-        let id = uuid::Uuid::parse_str(id).context("name import: bad id")?;
-        let mut tx = self.pool.begin().await?;
-        for name in names {
-            // The existing value wins, whatever was read before this transaction.
-            sqlx::query(
-                "INSERT INTO music.catalog_score_names AS stored \
-                    (catalog_score_id, lang, title, composer, title_norm) \
-                 VALUES ($1, $2, $3, $4, $5) \
-                 ON CONFLICT (catalog_score_id, lang) DO UPDATE \
-                    SET title = COALESCE(stored.title, EXCLUDED.title), \
-                        composer = COALESCE(stored.composer, EXCLUDED.composer), \
-                        title_norm = COALESCE(stored.title_norm, EXCLUDED.title_norm)",
-            )
-            .bind(id)
-            .bind(&name.lang)
-            .bind(&name.title)
-            .bind(&name.composer)
-            .bind(title_norm(name))
-            .execute(&mut *tx)
-            .await
-            .context("name import write")?;
-        }
-        refresh_search_text(&mut tx, id)
-            .await
-            .context("name import search text")?;
         tx.commit().await?;
         Ok(())
     }

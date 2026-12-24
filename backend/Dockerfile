@@ -27,7 +27,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     && cp target/release/cymbra-server target/release/cymbra-worker \
           target/release/backfill-titles target/release/reconcile-corpus \
           target/release/backfill-instruments target/release/backfill-score-previews \
-          target/release/rebuild-catalog-search target/release/import-catalog-names \
+          target/release/rebuild-catalog-search \
           target/release/verify-soundfont-families /usr/local/bin/ \
     # Strip debug symbols here (Dockerfile-scoped) rather than via a workspace-wide
     # [profile.release] strip=true, which would also touch the Flutter FFI crates'
@@ -35,7 +35,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     && strip --strip-all /usr/local/bin/cymbra-server /usr/local/bin/cymbra-worker \
              /usr/local/bin/backfill-titles /usr/local/bin/reconcile-corpus \
              /usr/local/bin/backfill-instruments /usr/local/bin/backfill-score-previews \
-             /usr/local/bin/rebuild-catalog-search /usr/local/bin/import-catalog-names \
+             /usr/local/bin/rebuild-catalog-search \
              /usr/local/bin/verify-soundfont-families
 
 # Distroless "cc" runtime: glibc + libgcc + libstdc++ + ca-certificates, no shell,
@@ -60,7 +60,6 @@ COPY --from=builder /usr/local/bin/reconcile-corpus /usr/local/bin/reconcile-cor
 COPY --from=builder /usr/local/bin/backfill-instruments /usr/local/bin/backfill-instruments
 COPY --from=builder /usr/local/bin/backfill-score-previews /usr/local/bin/backfill-score-previews
 COPY --from=builder /usr/local/bin/rebuild-catalog-search /usr/local/bin/rebuild-catalog-search
-COPY --from=builder /usr/local/bin/import-catalog-names /usr/local/bin/import-catalog-names
 COPY --from=builder /usr/local/bin/verify-soundfont-families /usr/local/bin/verify-soundfont-families
 USER 1000:1000
 # Overridden per service in docker-compose (server vs worker).

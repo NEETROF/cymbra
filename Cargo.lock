@@ -1137,7 +1137,6 @@ dependencies = [
  "axum",
  "chrono",
  "chrono-tz",
- "csv",
  "cymbra-discord",
  "cymbra-feature-flags",
  "cymbra-jobs",

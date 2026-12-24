@@ -1,14 +1,11 @@
 //! The catalogue's names and search against a real Postgres (change:
-//! localize-music-catalog-names): the migration, every write path, the ranking, the
-//! import and the rebuild. The in-memory fake mirrors these rules; this is where the
+//! localize-music-catalog-names): the migration, every write path, the ranking
+//! and the rebuild. The in-memory fake mirrors these rules; this is where the
 //! mirror is checked against the original.
 
 use cymbra_music::catalog_edit::MetadataChanges;
 use cymbra_music::catalog_search::{CatalogHit, CatalogSearchParams, CatalogSearchRepo};
-use cymbra_music::{
-    LocalizedName, NameListRow, PgCatalogSearchRepo, PgNameImportRepo, PgSearchRebuildRepo,
-    run_name_import, run_search_rebuild,
-};
+use cymbra_music::{LocalizedName, PgCatalogSearchRepo, PgSearchRebuildRepo, run_search_rebuild};
 use cymbra_musicxml_core::SearchQuery;
 use sqlx::PgPool;
 
@@ -80,12 +77,20 @@ fn name(lang: &str, title: Option<&str>, composer: Option<&str>) -> LocalizedNam
     }
 }
 
-fn listed(source: &str, item: &str, names: Vec<LocalizedName>) -> NameListRow {
-    NameListRow {
-        source: source.into(),
-        source_item_id: item.into(),
-        names,
-    }
+/// Store a name the way a one-off SQL script does: the search text is left stale, for
+/// the rebuild to align.
+async fn store_name(pool: &PgPool, id: &str, name: LocalizedName) {
+    sqlx::query(
+        "INSERT INTO music.catalog_score_names (catalog_score_id, lang, title, composer, title_norm) \
+         VALUES ($1::uuid, $2, $3, $4, lower($3))",
+    )
+    .bind(id)
+    .bind(&name.lang)
+    .bind(&name.title)
+    .bind(&name.composer)
+    .execute(pool)
+    .await
+    .expect("store name");
 }
 
 #[tokio::test]
@@ -106,36 +111,20 @@ async fn searches_every_language_and_tolerates_typos() {
     assert_eq!(report.errors, 0);
     assert_eq!(ids(&pool, source, "elise").await, [elise.as_str()]);
 
-    // Import: a dry run stores nothing, a second pass changes nothing.
-    let list = [
-        listed(
-            source,
-            &elise,
-            vec![
-                name("fr", Some("La Lettre à Élise"), None),
-                name("es", Some("Para Elisa"), None),
-            ],
-        ),
-        listed(
-            source,
-            &swan,
-            vec![name("fr", None, Some("Piotr Ilitch Tchaïkovski"))],
-        ),
-        listed(source, "gone", vec![name("fr", Some("Rien"), None)]),
-    ];
-    let import = PgNameImportRepo::new(pool.clone());
-    run_name_import(&import, &list, false).await.unwrap();
+    // Names stored outside the app are found once the rebuild has aligned the text.
+    store_name(&pool, &elise, name("fr", Some("La Lettre à Élise"), None)).await;
+    store_name(&pool, &elise, name("es", Some("Para Elisa"), None)).await;
+    store_name(
+        &pool,
+        &swan,
+        name("fr", None, Some("Piotr Ilitch Tchaïkovski")),
+    )
+    .await;
     assert!(ids(&pool, source, "lettre").await.is_empty());
-    let report = run_name_import(&import, &list, true).await.unwrap();
-    assert_eq!((report.filled, report.names, report.errors), (2, 3, 0));
-    assert_eq!(report.unmatched, [format!("{source}/gone")]);
-    let again = [listed(
-        source,
-        &elise,
-        vec![name("fr", Some("Autre"), None)],
-    )];
-    let report = run_name_import(&import, &again, true).await.unwrap();
-    assert_eq!((report.filled, report.skipped), (0, 1));
+    let report = run_search_rebuild(&rebuild, false, 2).await.unwrap();
+    assert!(report.updated >= 2, "{report:?}");
+    assert!(ids(&pool, source, "lettre").await.is_empty());
+    run_search_rebuild(&rebuild, true, 2).await.unwrap();
 
     for q in [
         "lettre a elise",
@@ -173,16 +162,9 @@ async fn ranks_exact_matches_then_the_closest_title() {
     let typo = seed(&pool, source, "A Nocturn", "Anon").await;
     let long = seed(&pool, source, "Grand Nocturne for Two Pianos", "Anon").await;
     let close = seed(&pool, source, "Notturno", "Anon").await;
+    store_name(&pool, &close, name("fr", Some("Nocturne"), None)).await;
     let rebuild = PgSearchRebuildRepo::new(pool.clone());
     run_search_rebuild(&rebuild, true, 100).await.unwrap();
-    let list = [listed(
-        source,
-        &close,
-        vec![name("fr", Some("Nocturne"), None)],
-    )];
-    run_name_import(&PgNameImportRepo::new(pool.clone()), &list, true)
-        .await
-        .unwrap();
     assert_eq!(ids(&pool, source, "nocturne").await, [close, long, typo]);
     clean(&pool, source).await;
 }
