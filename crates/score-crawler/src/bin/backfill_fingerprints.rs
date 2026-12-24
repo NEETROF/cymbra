@@ -32,7 +32,7 @@ use anyhow::{Context, Result};
 use clap::Parser;
 use cymbra_music::PgFingerprintBackfillRepo;
 use cymbra_platform::config::Config;
-use score_crawler::backfill::{run_fingerprint_backfill, score_object_store};
+use score_crawler::backfill::{fingerprint_summary, run_fingerprint_backfill, score_object_store};
 use score_crawler::cli::init_tracing;
 
 #[derive(Parser, Debug)]
@@ -76,15 +76,6 @@ async fn main() -> Result<()> {
         cli.page_size,
     )
     .await?;
-    let (mode, verb) = if cli.apply {
-        ("APPLIED", "rewritten")
-    } else {
-        ("DRY RUN, nothing written", "would rewrite")
-    };
-    println!(
-        "fingerprint recompute ({mode}) — scanned: {}, {verb}: {}, unchanged: {}, \
-         unreadable (left as is): {}, errors: {}",
-        r.scanned, r.updated, r.unchanged, r.unreadable, r.errors,
-    );
+    println!("{}", fingerprint_summary(&r, cli.apply));
     Ok(())
 }

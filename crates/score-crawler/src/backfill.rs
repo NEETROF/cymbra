@@ -299,6 +299,21 @@ pub async fn run_fingerprint_backfill(
     Ok(report)
 }
 
+/// The one-line outcome an operator reads, worded so a dry run cannot be taken
+/// for a write.
+pub fn fingerprint_summary(r: &FingerprintBackfillReport, applied: bool) -> String {
+    let (mode, verb) = if applied {
+        ("APPLIED", "rewritten")
+    } else {
+        ("DRY RUN, nothing written", "would rewrite")
+    };
+    format!(
+        "fingerprint recompute ({mode}) — scanned: {}, {verb}: {}, unchanged: {}, \
+         unreadable (left as is): {}, errors: {}",
+        r.scanned, r.updated, r.unchanged, r.unreadable, r.errors,
+    )
+}
+
 async fn stored_fingerprint(storage: &dyn ObjectStorage, row: &FingerprintRow) -> Result<String> {
     let bytes = storage
         .get(&row.object_key)
@@ -753,5 +768,68 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(report.updated, 1); // would rewrite
+    }
+
+    #[test]
+    fn fingerprint_summary_tells_a_dry_run_from_a_write() {
+        let r = FingerprintBackfillReport {
+            scanned: 5,
+            updated: 3,
+            unchanged: 1,
+            unreadable: 1,
+            errors: 0,
+        };
+        let dry = fingerprint_summary(&r, false);
+        assert!(dry.contains("nothing written") && dry.contains("would rewrite: 3"));
+        let applied = fingerprint_summary(&r, true);
+        assert!(applied.contains("APPLIED") && applied.contains("rewritten: 3"));
+    }
+
+    // --- corpus object store -------------------------------------------------
+
+    fn config(extra: &[(&str, &str)]) -> Config {
+        let map = [
+            ("CYMBRA_AUTH_DATABASE_URL", "postgres://a"),
+            ("CYMBRA_USER_DATABASE_URL", "postgres://u"),
+            ("CYMBRA_REDIS_URL", "redis://r"),
+            ("CYMBRA_ALLOWED_AUDIENCES", "music"),
+            ("CYMBRA_TOKEN_SIGNING_KEY_PEM", "PEM"),
+            ("CYMBRA_TOKEN_PUBLIC_KEY_PEM", "PUBPEM"),
+            ("CYMBRA_SMTP_URL", "smtp://s"),
+        ]
+        .iter()
+        .chain(extra)
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+        cymbra_platform::config::config_core::parse(&map).unwrap()
+    }
+
+    #[test]
+    fn object_store_needs_the_bucket_settings() {
+        let Err(err) = score_object_store(&config(&[])) else {
+            panic!("a store was built without a bucket");
+        };
+        assert!(err.to_string().contains("CYMBRA_SCORE_S3_BUCKET"));
+    }
+
+    #[tokio::test]
+    async fn object_store_reads_the_configured_local_root() {
+        let dir = std::env::temp_dir().join(format!("score-store-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.mxl"), b"score").unwrap();
+
+        let store = score_object_store(&config(&[
+            ("CYMBRA_SCORE_LOCAL_ROOT", dir.to_str().unwrap()),
+            ("CYMBRA_SCORE_S3_BUCKET", "scores"),
+            ("CYMBRA_SCORE_S3_ENDPOINT", "http://127.0.0.1:1"),
+            ("CYMBRA_SCORE_S3_REGION", "r"),
+            ("CYMBRA_SCORE_S3_ACCESS_KEY", "ak"),
+            ("CYMBRA_SCORE_S3_SECRET_KEY", "sk"),
+            ("CYMBRA_SCORE_S3_ALLOW_HTTP", "true"),
+        ]))
+        .unwrap();
+        assert_eq!(store.get("a.mxl").await.unwrap(), b"score");
+
+        std::fs::remove_dir_all(&dir).ok();
     }
 }
