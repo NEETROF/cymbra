@@ -1347,6 +1347,70 @@ impl DifficultyBackfillRepo for PgDifficultyBackfillRepo {
     }
 }
 
+use crate::backfill::{FingerprintBackfillRepo, FingerprintRow};
+
+/// Postgres-backed [`FingerprintBackfillRepo`]: the content fingerprint
+/// recompute. Thin SQL glue (coverage-excluded); the orchestration is
+/// host-tested in `score_crawler::backfill`.
+pub struct PgFingerprintBackfillRepo {
+    pool: PgPool,
+}
+
+impl PgFingerprintBackfillRepo {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+#[async_trait]
+impl FingerprintBackfillRepo for PgFingerprintBackfillRepo {
+    async fn page_fingerprints(
+        &self,
+        after: &str,
+        percussion_only: bool,
+        limit: i64,
+    ) -> Result<Vec<FingerprintRow>> {
+        // Keyset paging, as above. `content_fingerprint <> sha256` leaves out
+        // user proposals, which store their sha256 there on purpose.
+        let after_uuid = uuid::Uuid::parse_str(after).ok();
+        let rows = sqlx::query(
+            "SELECT id, object_key, content_fingerprint FROM music.catalog_scores \
+             WHERE ($1::uuid IS NULL OR id > $1) \
+               AND (NOT $2 OR instrument = 'percussion') \
+               AND content_fingerprint <> sha256 \
+             ORDER BY id ASC LIMIT $3",
+        )
+        .bind(after_uuid)
+        .bind(percussion_only)
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await
+        .context("fingerprint backfill page")?;
+        Ok(rows
+            .iter()
+            .map(|r| FingerprintRow {
+                id: r.get::<uuid::Uuid, _>("id").to_string(),
+                object_key: r.get("object_key"),
+                fingerprint: r.get("content_fingerprint"),
+            })
+            .collect())
+    }
+
+    async fn update_fingerprint(&self, id: &str, fingerprint: &str) -> Result<()> {
+        let uuid = uuid::Uuid::parse_str(id).context("fingerprint backfill: bad id")?;
+        sqlx::query(
+            "UPDATE music.catalog_scores SET content_fingerprint = $2 \
+             WHERE id = $1 AND content_fingerprint <> sha256",
+        )
+        .bind(uuid)
+        .bind(fingerprint)
+        .execute(&self.pool)
+        .await
+        .context("fingerprint backfill update")?;
+        Ok(())
+    }
+}
+
 use crate::reconcile::ReconcileRepo;
 
 /// Postgres-backed [`ReconcileRepo`] over an ingestion/admin pool.

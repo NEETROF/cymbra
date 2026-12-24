@@ -83,9 +83,10 @@ pub mod user_soundfont;
 
 pub use backfill::{
     BackfillReport, BackfillRow, DifficultyBackfillRepo, DifficultyBackfillReport, DifficultyRow,
-    InstrumentBackfillRepo, InstrumentBackfillReport, InstrumentRow, ScoreTable, TempoBackfillRepo,
-    TempoBackfillReport, TempoRow, TitleBackfillRepo, TitleUpdate, plan_title_update,
-    run_instrument_backfill, run_tempo_backfill, run_title_backfill,
+    FingerprintBackfillRepo, FingerprintBackfillReport, FingerprintRow, InstrumentBackfillRepo,
+    InstrumentBackfillReport, InstrumentRow, ScoreTable, TempoBackfillRepo, TempoBackfillReport,
+    TempoRow, TitleBackfillRepo, TitleUpdate, plan_title_update, run_instrument_backfill,
+    run_tempo_backfill, run_title_backfill,
 };
 pub use badges::{BadgeRepo, RawBadgeCounters};
 pub use badges_core::{
@@ -144,8 +145,8 @@ pub use offline_secret::{
     FakeOfflineSecretRepo, OFFLINE_SECRET_LEN, OfflineSecretRepo, generate_offline_secret,
 };
 pub use pg::{
-    PgCatalogRepo, PgCatalogSearchRepo, PgDifficultyBackfillRepo, PgInstrumentBackfillRepo,
-    PgScoreRatingRepo, PgTempoBackfillRepo, PgTitleBackfillRepo,
+    PgCatalogRepo, PgCatalogSearchRepo, PgDifficultyBackfillRepo, PgFingerprintBackfillRepo,
+    PgInstrumentBackfillRepo, PgScoreRatingRepo, PgTempoBackfillRepo, PgTitleBackfillRepo,
 };
 pub use pg_badges::PgBadgeRepo;
 pub use pg_catalog_daily_access::PgCatalogDayAccessRepo;
