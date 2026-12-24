@@ -15,8 +15,6 @@ English or German, and the search only looks there. Typing "Lettre à Élise" do
   specification already promises typo tolerance; the implementation never delivered it.
 - **Every displayed title can be found.** Today a score whose title came from its source rather
   than from the file is shown but cannot be found by that title.
-- **A reviewed list can be imported** into scores that already exist, with a dry run first. The
-  import never publishes a score and never replaces an existing translation.
 - **Moderators can correct a translation** in the back office, with the same audit as other edits.
 
 No breaking change: apps already installed keep receiving the original title and also benefit from
@@ -26,7 +24,7 @@ the better search.
 
 ### New Capabilities
 
-- `music-catalog-localized-names`: names per language, the display fallback, and the import.
+- `music-catalog-localized-names`: names per language, and the display fallback.
 
 ### Modified Capabilities
 
@@ -36,7 +34,7 @@ the better search.
 
 ## Impact
 
-- **Music**: consumes the app language setting. New: a migration, the search query, an import tool
+- **Music**: consumes the app language setting. New: a migration, the search query
   (`backend/music`), a shared text function (`crates/musicxml-core`), a crawler correction
   (`crates/score-crawler`), and catalogue display (`apps/music`).
 - **Back office**: consumes the existing edit form and audit. New: the translated fields.
