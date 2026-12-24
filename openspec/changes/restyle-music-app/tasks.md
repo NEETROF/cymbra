@@ -14,7 +14,7 @@
 - [ ] 1.8 Redraw the invitation after the first run and the sign-in page: no promise about what was played before; draw the guest catalogue with the number of scores an account opens
 
 - [x] 1.9 Draw the settings page, with and without an account, the date of birth window and both account confirmations
-- [ ] 1.10 Draw the sign-in methods, the password form and the licences and credits
+- [x] 1.10 Draw the sign-in methods, the password form and the licences and credits
 
 ## 2. Foundation
 

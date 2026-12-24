@@ -1199,5 +1199,38 @@ function homeGuest(f,t,suf,col,title){let b=BODYS[`Refonte-etat-accueil-vide-${s
  two('Accueil sans compte',(t,s,c,h)=>all.forEach(f=>homeGuest(f,t,s,c,h)));
  for(const [k,s] of [['age','Rendre son profil public, vérifier l’âge'],['partout','Se déconnecter partout'],['suppr','Supprimer son compte']])two(s,(t,u,c,h)=>all.forEach(f=>reglDlg(f,t,k,u,c,h)));
  all.forEach(f=>reglDlg(f,dark,'mdp','',c,`${c+1}. Supprimer son compte, avec un mot de passe`));}
+// ================= PAGES OPENED FROM THE SETTINGS
+const subHead=(f,t,s,back)=>{const p=f==='P',{x,y}={D:{x:248,y:28},T:{x:228,y:52},P:{x:152,y:14}}[f],cy=y+(p?22:26);return railP(f,t)+B(x+(p?12:16),cy,24,'back',t.tx,back)+T(x+(p?40:54),cy,s,{z:p?26:42,w:800,f:DISP,c:t.tx,ls:p?-.6:-1.2,tag:'h1'});};
+const SX={D:{x:248,r:1408,gy:112},T:{x:228,r:1352,gy:144},P:{x:152,r:886,gy:70}};
+function linkedBody(f,t,two){const p=f==='P',{x,r,gy}=SX[f],w=p?r-x:760,m=p?16:28,rh=p?72:96;let k='';
+ [['Google',GG(p?24:30),'Relié le 12 mars 2026',two?'Retirer':0],['Apple',G('apple',p?26:32,t.tx),two?'Relié le 4 octobre 2026':'Pas relié',two?'Retirer':'Relier'],['E-mail et mot de passe',G('mail',p?24:30,t.tx),'Pas relié','Ajouter']].forEach(([s,ic,d,a],i)=>{const y=i*rh,cy=y+rh/2,bw=p?100:120;
+  k+=(i?R(m,y,w-2*m,1,`background: ${t.ln}`):'')+R(m,cy-16,32,32,`${flex} justify-content: center`,ic)+T(m+(p?48:56),cy-(p?11:14),s,{z:p?16:20,w:700,c:t.tx,tag:'h2'})+T(m+(p?48:56),cy+(p?11:15),d,{z:p?13:16,c:t.mu})+(a?abtn(w-m-bw,cy-22,bw,44,a==='Retirer'?`color: ${t.tx}; box-shadow: inset 0 0 0 1px ${t.mu}; font-size: ${p?14:16}px; font-weight: 650`:`background: ${t.up}; color: ${t.ac}; font-size: ${p?14:16}px; font-weight: 700`,a,`${a} ${s}`):T(w-m,cy,'Ton seul moyen',{z:p?14:16,w:600,c:t.mu,a:'r'}));});
+ return subHead(f,t,'Moyens de connexion','Retour aux réglages')+R(x,gy,w,3*rh,`background: ${t.sf}; border-radius: ${p?16:24}px; overflow: hidden`,k)+para(x+m,gy+3*rh+(p?14:24),w-2*m,two?'Tous mènent au même compte.':'Relies-en un deuxième : si tu perds l’accès à Google, tu gardes ton compte.',p?14:17,t.mu);}
+function unlinkDlg(f,t,suf,col,title){const p=f==='P',W=p?560:600,H_=p?216:300,m=p?24:36,z=p?15:18,bh=p?48:56,by=H_-bh-(p?20:32),aw=p?170:190,bw=p?120:140;
+ const k=T(m,p?36:56,'Retirer Apple ?',{z:p?24:34,w:800,f:DISP,c:t.tx,ls:p?-.5:-1,tag:'h2'})+para(m,p?58:90,W-2*m,'Tu ne pourras plus te connecter avec Apple. Ton compte et tes scores ne changent pas, et Google reste relié.',z,t.mu,{lh:p?21:27})+cta(W-m-aw,by,aw,bh,'Retirer Apple',t,null,p?16:18)+abtn(W-m-aw-bw-12,by,bw,bh,`background: ${t.up}; color: ${t.tx}; font-size: ${p?16:18}px; font-weight: 650`,'Annuler');
+ put(f,`Refonte-connexions-retirer-${suf}${nm[f]}`,col,title,t,dlg(f,t,(F[f].w-W)/2,(F[f].h-H_)/2,W,H_,'Retirer Apple ?',k,linkedBody(f,t,1)));}
+function addPwd(f,col,title){const p=f==='P';let b=BODYS[`Refonte-connexion-compte-${nm[f]}`];const sw=(a,c)=>{if(b.split(a).length!==2)throw Error('pwd '+f+' '+a);b=b.replace(a,()=>c);};
+ sw('Créer ton compte','Ajouter un mot de passe');sw('Créer mon compte','Recevoir le code');
+ const m=b.match(/<p style="[^"]*">En continuant[\s\S]*?<\/p>/);sw(m[0],m[0].replace(/">En continuant[\s\S]*<\/p>/,'">On t’envoie un code pour vérifier ton adresse. Ensuite, tu pourras aussi te connecter par e-mail.</p>'));
+ put(f,`Refonte-mot-de-passe-ajouter-${nm[f]}`,col,title,dark,b);}
+const CRED={piano:[['Ah ! vous dirai-je, maman','Air traditionnel, arrangement Cymbra','CC0'],['Ode à la joie','Beethoven, arrangement Daniele Sartor','CC0'],['Menuet en sol','Christian Petzold','CC0'],['Gymnopédie n° 1','Erik Satie','Domaine public'],['La lettre à Élise','Beethoven','CC0']],
+ drums:[['Premiers pas','Cymbra','CC0'],['Rock basique','Cymbra','CC0'],['Groove ouvert','Cymbra','CC0'],['Blues shuffle','Cymbra','CC0'],['Autour des fûts','Cymbra','CC0']],
+ sons:[['Piano droit Kawai','FreePats, enregistré par Gonzalo et Roberto','CC0'],['Batterie standard','FluidR3, Frank Wen et Toby Smithe','MIT']],
+ soft:[['Logiciels et polices','Les projets libres utilisés par l’app',0]]};
+const CG=[['piano','Morceaux de piano','piano'],['drums','Morceaux de batterie','drum'],['sons','Sons fournis','wave'],['soft','Logiciels','doc']];
+function credCard(w,t,p,key,ti){const m=p?16:28,rh=p?56:60,top=ti?66:4,L_=CRED[key];let k=ti?T(m,38,ti,{z:24,w:800,f:DISP,c:t.tx,ls:-.5,tag:'h2'}):'';
+ L_.forEach(([a,c,l],i)=>{const y=top+i*rh,cy=y+rh/2,tag=l?'h3':'span';const c0=l?cy:rh/2,q=T(m,c0-(p?10:11),a,{z:p?15:17,w:650,c:t.tx,tag})+T(m,c0+(p?10:12),c,{z:p?13:15,c:t.mu,tag:'span'});k+=(i?R(m,y,w-2*m,1,`background: ${t.ln}`):'')+(l?q+T(w-m,cy,l,{z:p?13:15,w:650,c:t.mu,a:'r'}):`<button aria-label="${a}" style="position: absolute; left: 0; top: ${y}px; width: ${w}px; height: ${rh}px; text-align: left">${q}</button>`+I(w-m-10,cy,20,'right',t.mu));});
+ return[k,top+L_.length*rh+(p?4:12)];}
+function credits(f,t,tab,suf,name,col,title){const p=f==='P',{x,r,gy}=SX[f],w=r-x;let b=subHead(f,t,'Licences et crédits','Retour aux réglages');
+ if(p){const lw=212,px=x+lw+14,pw=r-px;CG.forEach(([k,s,ic],i)=>{const on=k===tab,s_={piano:'Piano',drums:'Batterie',sons:'Sons',soft:'Logiciels'}[k];b+=`<button ${on?'aria-current="true" ':''}style="position: absolute; left: ${x}px; top: ${gy+i*56}px; width: ${lw}px; height: 50px; ${flex} gap: 12px; padding: 0 14px; box-sizing: border-box; border-radius: 14px; background: ${on?t.acs:'none'}; color: ${on?t.ac:t.tx}; font-size: 15px; font-weight: ${on?700:600}">${s_}</button>`;});
+  const [k,h]=credCard(pw,t,1,tab);b+=R(px,gy,pw,h,`background: ${t.sf}; border-radius: 16px; overflow: hidden`,k);if(tab==='sons')b+=para(px+16,gy+h+14,pw-32,'Les autres sons portent leur crédit dans la page Sons.',14,t.mu);}
+ else{const gp=20,cw=(w-gp)/2,c=k=>credCard(cw,t,0,k,CG.find(g=>g[0]===k)[1]),box=(X,Y,[k,h])=>R(X,Y,cw,h,`background: ${t.sf}; border-radius: 24px; overflow: hidden`,k),a=c('piano'),d=c('drums'),s=c('sons'),l=c('soft'),y2=gy+a[1]+gp;b+=box(x,gy,a)+box(x+cw+gp,gy,d)+box(x,y2,s)+box(x+cw+gp,y2,l)+para(x+28,y2+s[1]+16,cw-56,'Les autres sons portent leur crédit dans la page Sons.',15,t.mu);console.log('cred',f,y2+s[1]+40,F[f].h);}
+ put(f,`Refonte-credits-${name}${suf}${nm[f]}`,col,title,t,b);}
+{let c=167;const two=(s,fn)=>[[dark,'',''],[light,'clair-',', thème clair']].forEach(([t,u,q])=>{fn(t,u,c,`${c+1}. ${s}${q}`);c++;}),all=['D','T','P'];
+ two('Moyens de connexion',(t,u,c,h)=>all.forEach(f=>put(f,`Refonte-connexions-${u}${nm[f]}`,c,h,t,linkedBody(f,t,0))));
+ two('Retirer un moyen de connexion',(t,u,c,h)=>all.forEach(f=>unlinkDlg(f,t,u,c,h)));
+ all.forEach(f=>addPwd(f,c,`${c+1}. Ajouter un mot de passe`));c++;
+ two('Licences et crédits',(t,u,c,h)=>all.forEach(f=>credits(f,t,'piano',u,'',c,h)));
+ credits('P',dark,'sons','','sons-',c,`${c+1}. Licences et crédits, sons`);}
 if(process.env.VID==='drum'){const fs=await import('node:fs');DR=true;dcascade('D',{bare:1,anim:1});DR=false;const pn=BODYS['Refonte-batterie-reglages-premiere-fois-ordinateur'],X=DX(DG.D),bl=(x)=>ready('D',dark,{card:1,x:Math.max((X.h+X.c)/2-280,X.h+1440*.115*.55+10),y:120,w:560,ti:['Frappe pour commencer'],...x});
  fs.writeFileSync(ROOT+'/drum.json',JSON.stringify({player:BODYS.dopenD,panel:pn.slice(pn.lastIndexOf('<div role="dialog"')),home:BODYS['Refonte-batterie-accueil-ordinateur'],b1:bl({su:['Crash et grosse caisse ensemble.'],bt:[]}),b2:bl({su:['Crash et grosse caisse ensemble, ou touche lecture.'],v:48,bt:[['Modifier les réglages','tune',0,236]]}),ev:UP(40,0)}));}

@@ -92,6 +92,13 @@ one by one with the product owner.
 - Deletion is confirmed before the identity is checked, the reverse of today: the player reads the
   consequences before being sent to Google or Apple. The two gates remain, so safety is unchanged.
 - The date of birth is three lists, so no keyboard covers the window on a phone in landscape.
+- The pages opened from it are approved too (drawings 168 to 175): sign-in methods, removal of one,
+  adding a password, licences and credits. The last remaining method shows "your only way in" instead
+  of a remove button. Adding a password reuses the account form, then the existing e-mailed code page.
+- **Open point**: someone who already has a password finds "change my password". Proposed: reuse the
+  forgotten-password flow already drawn, which signs every device out. No server change.
+- Credits list the included pieces and sounds with their author and licence. "Blues shuffle" is a
+  working title. The software licences open in the standard Flutter list, which has no drawing.
 - The password version of the deletion window is drawn in dark only; the light one follows the theme.
 
 ## Screens without a drawing
@@ -101,8 +108,7 @@ their task starts:
 
 | Priority | Screens |
 |---|---|
-| To draw | Sign-in methods, adding or changing a password, licences and credits (opened from the settings) |
-| Derivable | Report sheet |
+| Derivable | Report sheet, software licence list |
 
 The rating deck (scores rated in a row by swiping) gets no drawing: it is removed from the app before
 this redesign starts, in a change of its own. Rating a piece after playing it is a different feature

@@ -3,7 +3,7 @@
     "piano": {
       "id": "94332e6a-c1ba-4500-bc95-1d731d3154c5",
       "title": "Cymbra Music, écrans et refonte",
-      "version": "1798140837-61be"
+      "version": "1798141587-eb99"
     },
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
@@ -6975,6 +6975,248 @@
       "w": 956,
       "h": 440,
       "sha256": "8b615516a9a52e643ee604580fe18f898566ac00d4cebd52998ee700eae1f515",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-connexions-ordinateur.dc.html",
+      "title": "168. Moyens de connexion · Ordinateur",
+      "page": "refonte",
+      "x": 253840,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "740fbd9cbd91b31280c75246e571ffb771a88736ded4cfc57ef84a60b7efef55",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-connexions-tablette.dc.html",
+      "title": "168. Moyens de connexion · Tablette",
+      "page": "refonte",
+      "x": 253840,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "86e407110bedb291185d518d168e8a937fb49d3f982864cf474ec80e75b3f668",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-connexions-mobile.dc.html",
+      "title": "168. Moyens de connexion · Mobile",
+      "page": "refonte",
+      "x": 253840,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "75a1f8bad944a908510c8ec1408767880df1edc195886ab6248bf90acbbb852d",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-connexions-clair-ordinateur.dc.html",
+      "title": "169. Moyens de connexion, thème clair · Ordinateur",
+      "page": "refonte",
+      "x": 255360,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "eb872ff9ee157fb0d789b38d87bd1af5fbec46902e52ee2cf93c8354f32a2dc8",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-connexions-clair-tablette.dc.html",
+      "title": "169. Moyens de connexion, thème clair · Tablette",
+      "page": "refonte",
+      "x": 255360,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "856f3913b31f664c91bf47f87c637a913a75a219ad58b786f6d51f73f3cf506e",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-connexions-clair-mobile.dc.html",
+      "title": "169. Moyens de connexion, thème clair · Mobile",
+      "page": "refonte",
+      "x": 255360,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "52664078b25d5b0c3b0961b8a78b9f3871ea0dba932717f3328dad87125a57ee",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-connexions-retirer-ordinateur.dc.html",
+      "title": "170. Retirer un moyen de connexion · Ordinateur",
+      "page": "refonte",
+      "x": 256880,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "fd9b17609294dcd621fc346e5be54a704fc545bbb9bb19bcba1cd96395a150df",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-connexions-retirer-tablette.dc.html",
+      "title": "170. Retirer un moyen de connexion · Tablette",
+      "page": "refonte",
+      "x": 256880,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "7a05ae3de1d06ddbfced65c742395b1c8a6b36844fa86f27c3f821388568a131",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-connexions-retirer-mobile.dc.html",
+      "title": "170. Retirer un moyen de connexion · Mobile",
+      "page": "refonte",
+      "x": 256880,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "2635075b1a50122af76017b8dc1065803ee118a8683df2514be135be5b085a2d",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-connexions-retirer-clair-ordinateur.dc.html",
+      "title": "171. Retirer un moyen de connexion, thème clair · Ordinateur",
+      "page": "refonte",
+      "x": 258400,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "bd23e7517dc31093947cfe7e4f8bacbc49e639917d0ca20507e391ca37e9aba1",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-connexions-retirer-clair-tablette.dc.html",
+      "title": "171. Retirer un moyen de connexion, thème clair · Tablette",
+      "page": "refonte",
+      "x": 258400,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "feb709b955400177c8c9b9709cc19b04d254cfd4faa68683036e3c0e4f9839d5",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-connexions-retirer-clair-mobile.dc.html",
+      "title": "171. Retirer un moyen de connexion, thème clair · Mobile",
+      "page": "refonte",
+      "x": 258400,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "52ede3beffdcdab5e90fc5ad3cdb97aef1417eab5f5298cfafa5ae79043cc6ad",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-mot-de-passe-ajouter-ordinateur.dc.html",
+      "title": "172. Ajouter un mot de passe · Ordinateur",
+      "page": "refonte",
+      "x": 259920,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "c5faf2ab1ff2d7d6287f42e56904b0f99bc969bc328e62e1c4bef570f98fd8fd",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-mot-de-passe-ajouter-tablette.dc.html",
+      "title": "172. Ajouter un mot de passe · Tablette",
+      "page": "refonte",
+      "x": 259920,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "431ed1825535ae966b1c499f6aba02a7747614af8b58c36833dc2ead75428ece",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-mot-de-passe-ajouter-mobile.dc.html",
+      "title": "172. Ajouter un mot de passe · Mobile",
+      "page": "refonte",
+      "x": 259920,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "f463221c3239f98ab6357001494bde16b3bfa8d816b9394f184c70989039752e",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-credits-ordinateur.dc.html",
+      "title": "173. Licences et crédits · Ordinateur",
+      "page": "refonte",
+      "x": 261440,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "651a6298bacf3bc40c361d9d8441123b928dbc69bba919a0988f1127a09c0a7e",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-credits-tablette.dc.html",
+      "title": "173. Licences et crédits · Tablette",
+      "page": "refonte",
+      "x": 261440,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "31d006b8fbfd1b0773a15446353862d9fe4528a9f60ca228c168f50320c0cff3",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-credits-mobile.dc.html",
+      "title": "173. Licences et crédits · Mobile",
+      "page": "refonte",
+      "x": 261440,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "e79d0c6b24a7b21d7cf2a1ab34053bed445c25c7766a0be102816aad970d9ed4",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-credits-clair-ordinateur.dc.html",
+      "title": "174. Licences et crédits, thème clair · Ordinateur",
+      "page": "refonte",
+      "x": 262960,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "9f1ce8d9b595139f9bb5293f807f551b34228f2d55f9cf84f08055cf4910b9ed",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-credits-clair-tablette.dc.html",
+      "title": "174. Licences et crédits, thème clair · Tablette",
+      "page": "refonte",
+      "x": 262960,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "4b199d23ccaca563736bc9c602c922ec2dba6363184162e7e9611d3a14635aa4",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-credits-clair-mobile.dc.html",
+      "title": "174. Licences et crédits, thème clair · Mobile",
+      "page": "refonte",
+      "x": 262960,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "037c9da9d582a2bbc14cdddae529669509fbfe080b7b0f14a7eb8f17fd3be5c5",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-credits-sons-mobile.dc.html",
+      "title": "175. Licences et crédits, sons · Mobile",
+      "page": "refonte",
+      "x": 264480,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "11d067bb5c9e9c4f44bf334322639f76014eb5b4c65d7016e78c49bdae6cb92d",
       "document": "piano"
     }
   ]

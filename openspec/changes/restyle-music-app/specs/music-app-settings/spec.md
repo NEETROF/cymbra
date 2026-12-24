@@ -31,6 +31,15 @@ The settings page SHALL place each setting in the group below, and in no other.
 - **WHEN** the player opens About
 - **THEN** help, terms, privacy policy, licences and credits and the app version are listed there
 
+### Requirement: Credits name every included piece and sound
+The licences and credits page SHALL name each piece and each sound shipped in the app, with its author
+and its licence, and SHALL lead to the licences of the software used. It SHALL be readable without an
+account and offline.
+
+#### Scenario: Reading the credits offline
+- **WHEN** a guest without a connection opens the licences and credits
+- **THEN** every included piece and sound is listed with its author and licence
+
 ### Requirement: Settings are available without an account
 A guest SHALL reach the settings from the home, through a gear next to the sign-in action. The page
 SHALL then show only Appearance and About, with an invitation to sign in. The invitation SHALL speak
