@@ -27,10 +27,30 @@ its leaderboard, ratings and favourites with it (`ON DELETE CASCADE`).
 
 ## Selection
 
-Five per instrument: two beginner, two intermediate, one advanced. Public domain or CC0 first; a CC-BY
+Five per instrument, from beginner to intermediate for the piano; an advanced piece is optional for
+the drums. Public domain or CC0 first; a CC-BY
 score only with its credit shown. Checked one by one: licence, source, playable from start to end,
 readable on a phone, right tempo, correct fingering range for the level. The product owner approves
 the list. The drum grooves written for the project can join the catalogue and be chosen.
+
+### Piano: approved on 2026-12-24
+
+| Piece | Level | Catalogue id | Licence |
+|---|---|---|---|
+| Ah ! vous dirai-je, maman (Twinkle, Twinkle, Little Star) | beginner | to be created | project's own |
+| Ode to Joy, Beethoven, arr. Daniele Sartor | beginner | `01a2a827-6782-71a3-8fa4-37b4e780d276` | CC0 |
+| Minuet in G major, BWV Anh. 114, Petzold | beginner | `01a2a826-90f6-75a3-b0e8-e16f0bbcf6f3` | CC0 |
+| Gymnopédie No. 1, Satie | intermediate | `019f7098-be70-7eb3-b25f-173c9a6d0691` | public domain |
+| Für Elise, Beethoven | intermediate | `01a2a826-62ff-76f2-abc7-cd76cefa0e21` | CC0 |
+
+The first is written for the project from the traditional tune: about twelve bars, two very simple
+hands, fingering on every note. It is released under CC0 and enters the catalogue through the usual
+review before it is included. The source files of the other four were read: complete, both hands
+present. The copies stored by the server still have to be compared with them and listened to.
+
+### Drums: open
+
+The four grooves of the project and a fifth to write are the current suggestion, not approved.
 
 ## Risks / Trade-offs
 

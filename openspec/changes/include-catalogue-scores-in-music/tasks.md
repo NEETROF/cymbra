@@ -2,8 +2,10 @@
 
 ## 1. Selection
 
-- [ ] 1.1 List the catalogue candidates per instrument with licence, source and level
-- [ ] 1.2 Check each candidate, listen to it, and have the ten pieces approved
+- [x] 1.1 Choose the five piano pieces (see `design.md`)
+- [ ] 1.2 Write the project's own "Ah ! vous dirai-je, maman" with fingering, have it approved, and add it to the catalogue with its titles in the four languages
+- [ ] 1.3 Open the server's copy of the other four piano pieces in the app, compare it with the source and listen to it from start to end
+- [ ] 1.4 Choose the five drum pieces, add the project's own to the catalogue, and have the list approved
 
 ## 2. Server and back office
 

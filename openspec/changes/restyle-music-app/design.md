@@ -70,7 +70,7 @@ one by one with the product owner.
 - **The first lessons are open and shipped in the app**, so they work offline; the next ones ask for
   an account. No server change: a guest stays fully offline.
 - **The catalogue shows the included pieces**, then invites to create an account, with the number of
-  scores that opens. The number is per instrument, rounded down ("more than 1,000 scores"), written
+  scores that opens. The number is per instrument, rounded down ("more than 1,500 scores"), written
   in the app and refreshed at each release, so a guest makes no call. When it is too small to be an
   argument, the text says "discover all the drum scores" without a number. It is shown only once
   the app is free, because until then an account does not open everything.
