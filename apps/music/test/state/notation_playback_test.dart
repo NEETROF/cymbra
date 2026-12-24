@@ -41,6 +41,7 @@ ScoreDocument _docWith({
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: TimeSignature(beats: beats, beatType: beatType),
       minWidth: 100,
       directions: directions,
       notes: notes,
@@ -71,11 +72,13 @@ NotationMeasure _measure(
   List<NoteEvent> notes, {
   RepeatMarks? repeats,
   int keyFifths = 0,
+  TimeSignature time = const TimeSignature(beats: 4, beatType: 4),
 }) => NotationMeasure(
   repeats: repeats ?? noRepeats,
   index: index,
   clefs: const [],
   keyFifths: keyFifths,
+  time: time,
   minWidth: 100,
   directions: const [],
   notes: notes,
@@ -94,6 +97,41 @@ void main() {
   });
 
   group('notationToTimedNotes', () {
+    test('each measure lasts as long as its own time signature', () {
+      // 2/4, 3/4 then 4/4, no tempo mark → 90 bpm, a quarter = 666.67ms. The
+      // last metre used to stretch every bar to four beats.
+      const two = TimeSignature(beats: 2, beatType: 4);
+      const three = TimeSignature(beats: 3, beatType: 4);
+      const four = TimeSignature(beats: 4, beatType: 4);
+      NoteEvent fill(int divisions) => noteEvent(
+        durationDivisions: divisions,
+        pitch: const Pitch(step: 'C', octave: 5, alter: 0),
+      );
+      final doc = _docWithMeasures([
+        _measure(0, [fill(8)], time: two),
+        _measure(1, [fill(12)], time: three),
+        _measure(2, [fill(16)], time: four),
+      ]);
+      final d = notationToTimedNotes(doc);
+      expect(d.measureStartMs, [0, 1333, 3333]);
+      expect(d.measureTimes, [two, three, four]);
+      expect(d.songEndMs.round(), 6000);
+      expect(openingTimeOf(doc), two);
+    });
+
+    test('a bar whose content overruns its signature keeps its content', () {
+      final doc = _docWithMeasures([
+        _measure(0, [
+          noteEvent(
+            durationDivisions: 16,
+            pitch: const Pitch(step: 'C', octave: 5, alter: 0),
+          ),
+        ], time: const TimeSignature(beats: 2, beatType: 4)),
+        _measure(1, const []),
+      ]);
+      expect(notationToTimedNotes(doc).measureStartMs, [0, 2667]);
+    });
+
     test('two quarter notes are spaced by one quarter at the given tempo', () {
       // divisions 4, default 90 bpm → quarter = 60000/90 ≈ 666.67 ms.
       final doc = _docWith(
@@ -286,6 +324,7 @@ void main() {
               index: 0,
               clefs: const [],
               keyFifths: 0,
+              time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 100,
               directions: const [],
               notes: [
@@ -301,6 +340,7 @@ void main() {
               index: 1,
               clefs: const [],
               keyFifths: 0,
+              time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 100,
               directions: const [],
               notes: [
@@ -327,6 +367,7 @@ void main() {
         index: index,
         clefs: const [],
         keyFifths: keyFifths,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 100,
         directions: const [],
         notes: [
@@ -430,6 +471,7 @@ void main() {
               index: 0,
               clefs: const [],
               keyFifths: 0,
+              time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 100,
               directions: const [],
               notes: [
@@ -447,6 +489,7 @@ void main() {
               index: 1,
               clefs: const [],
               keyFifths: 0,
+              time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 100,
               directions: const [],
               notes: [
@@ -931,6 +974,7 @@ void main() {
           index: 0,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 100,
           directions: [
             Direction(
@@ -968,6 +1012,7 @@ void main() {
           index: 1,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 100,
           directions: const [],
           notes: [

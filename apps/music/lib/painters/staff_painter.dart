@@ -16,7 +16,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../src/rust/api/musicxml.dart' show BeamState, HeadClass;
+import '../src/rust/api/musicxml.dart' show BeamState, HeadClass, TimeSignature;
 import '../state/drum_kit.dart' show isFootNote, spansMultipleVoices;
 import '../state/note_density_core.dart';
 import '../state/player_data.dart';
@@ -62,6 +62,11 @@ class StaffPainter extends CustomPainter {
   /// a mid-piece modulation is reflected as the score scrolls past it.
   final int keyFifths;
   final List<int> measureKeyFifths;
+
+  /// Time signature in force during each measure, aligned with
+  /// [measureStartMs]: the head shows the metre at the playhead. Empty falls
+  /// back to [beats]/[beatType].
+  final List<TimeSignature> measureTimes;
   final int beats;
   final int beatType;
 
@@ -124,6 +129,7 @@ class StaffPainter extends CustomPainter {
     this.tieContinuations = const [],
     this.keyFifths = 0,
     this.measureKeyFifths = const [],
+    this.measureTimes = const [],
     this.beats = 4,
     this.beatType = 4,
     this.measureStartMs = const [],
@@ -449,13 +455,14 @@ class StaffPainter extends CustomPainter {
       );
     }
     hx += keyW;
+    final (headBeats, headBeatType) = _timeAtPlayhead();
     final timeW = Smufl.drawTimeSignature(
       canvas,
       hx,
       trebleBottom,
       lineGap,
-      beats,
-      beatType,
+      headBeats,
+      headBeatType,
       headColor,
     );
     record(
@@ -465,7 +472,7 @@ class StaffPainter extends CustomPainter {
         timeW,
         systemBottom - systemTop + 2 * lineGap,
       ),
-      SymbolDescriptor.timeSignature(beats: beats, beatType: beatType),
+      SymbolDescriptor.timeSignature(beats: headBeats, beatType: headBeatType),
     );
     if (bassBottom != null) {
       Smufl.drawTimeSignature(
@@ -473,8 +480,8 @@ class StaffPainter extends CustomPainter {
         hx,
         bassBottom,
         lineGap,
-        beats,
-        beatType,
+        headBeats,
+        headBeatType,
         headColor,
       );
     }
@@ -1246,15 +1253,18 @@ class StaffPainter extends CustomPainter {
   /// per-measure data is supplied (e.g. the demo score).
   int _keyFifthsAtPlayhead() {
     if (measureKeyFifths.isEmpty || measureStartMs.isEmpty) return keyFifths;
-    var idx = 0;
-    for (var m = 0; m < measureStartMs.length; m++) {
-      if (measureStartMs[m] <= elapsedMs) {
-        idx = m;
-      } else {
-        break;
-      }
-    }
+    final idx = _slotOf(elapsedMs);
     return idx < measureKeyFifths.length ? measureKeyFifths[idx] : keyFifths;
+  }
+
+  /// Time signature (beats, beat type) in force at the playhead, falling back
+  /// to the fixed [beats]/[beatType] when no per-measure data is supplied.
+  (int, int) _timeAtPlayhead() {
+    final idx = _slotOf(elapsedMs);
+    if (measureStartMs.isEmpty || idx >= measureTimes.length) {
+      return (beats, beatType);
+    }
+    return (measureTimes[idx].beats, measureTimes[idx].beatType);
   }
 
   /// The clef (sign, line) in effect on [staff] at the current playhead — the
@@ -1529,6 +1539,7 @@ class StaffPainter extends CustomPainter {
       old.measureDecors != measureDecors ||
       old.writtenMeasureOf != writtenMeasureOf ||
       old.measureKeyFifths != measureKeyFifths ||
+      old.measureTimes != measureTimes ||
       old.mistakeColors != mistakeColors ||
       old.lookAheadMs != lookAheadMs ||
       old.onsetGapMs != onsetGapMs ||

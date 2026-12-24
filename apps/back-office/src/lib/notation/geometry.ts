@@ -123,6 +123,8 @@ export interface NotationMeasure {
   // <key> change — so the painter draws the right armure per system and a key
   // change where it differs from the previous measure.
   key_fifths: number;
+  /** Time signature in force during this measure (sets the bar's length). */
+  time: TimeSignature;
   min_width: number;
 }
 

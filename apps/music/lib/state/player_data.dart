@@ -15,7 +15,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../painters/keyboard_range.dart';
-import '../src/rust/api/musicxml.dart' show BeamState, HeadClass;
+import '../src/rust/api/musicxml.dart' show BeamState, HeadClass, TimeSignature;
 import '../src/rust/api/score.dart';
 import 'drum_kit.dart';
 import 'note_density_core.dart';
@@ -381,7 +381,8 @@ abstract class PlayerData with _$PlayerData {
     /// Key signature (fifths) of the loaded piece, for the staff armature.
     @Default(0) int keyFifths,
 
-    /// Time signature of the loaded piece (beats / beat-type).
+    /// Opening time signature of the loaded piece (beats / beat-type); see
+    /// [measureTimes] for the one in force at a given measure.
     @Default(4) int beats,
     @Default(4) int beatType,
 
@@ -425,6 +426,10 @@ abstract class PlayerData with _$PlayerData {
     /// [measureStartMs] — so the scrolling staff shows the armure at the playhead
     /// and a mid-piece modulation is reflected. Empty for the demo score.
     @Default(<int>[]) List<int> measureKeyFifths,
+
+    /// Time signature in force during each measure, aligned with
+    /// [measureStartMs]. Empty for the demo score.
+    @Default(<TimeSignature>[]) List<TimeSignature> measureTimes,
 
     /// The written measure each played slot performs, aligned with
     /// [measureStartMs] — a repeated written measure appears once per pass.
@@ -1192,13 +1197,16 @@ abstract class PlayerData with _$PlayerData {
   }
 
   /// Duration (ms) of one beat at playhead [t]: the measure's span divided by
-  /// [beats] when the measure table is known, else derived from [bpm]. Mirrors
+  /// its own beat count when the measure table is known, else derived from [bpm]. Mirrors
   /// how [metronomeBeatsCrossed] derives its ticks, so the reading aid's beat
   /// count and the metronome agree on what a beat is. Returns 0 when neither is
   /// known.
   double beatDurationMsAt(double t) {
     final starts = measureStartMs;
     final m = measureAt(t);
+    final beats = m == null
+        ? this.beats
+        : beatsOfMeasure(measureTimes, m.index, this.beats);
     if (m != null && beats > 0) {
       final start = starts[m.index].toDouble();
       final end = (m.index + 1 < starts.length
@@ -1279,6 +1287,13 @@ abstract class PlayerData with _$PlayerData {
 /// accented downbeat (the first beat of its measure).
 typedef MetronomeBeat = ({double timeMs, bool accent});
 
+/// Beats of played measure [index]: its own signature's when known, else the
+/// piece's opening [fallback].
+int beatsOfMeasure(List<TimeSignature> times, int index, int fallback) =>
+    index < times.length && times[index].beats > 0
+    ? times[index].beats
+    : fallback;
+
 /// The metronome beats crossed by the playhead moving from [from] to [to] (ms),
 /// in order — one tick per beat of the measure, so the number of ticks per
 /// measure follows the time signature ([beats]).
@@ -1286,7 +1301,7 @@ typedef MetronomeBeat = ({double timeMs, bool accent});
 /// Pure and host-testable. Beats are derived from the score's own timing so they
 /// stay in sync with the notes:
 /// - When [measureStartMs] is known, each measure `[start, end)` is divided into
-///   [beats] equal beats; the beat on a measure start is the accented downbeat.
+///   the beats of its own signature ([measureTimes], else [beats]); the beat on a measure start is the accented downbeat.
 ///   This keeps ticks aligned to the engraved measures.
 /// - For the demo score (no [measureStartMs]) it falls back to a steady beat from
 ///   [bpm], accenting every [beats]-th beat from the origin.
@@ -1300,6 +1315,7 @@ List<MetronomeBeat> metronomeBeatsCrossed({
   required double songEndMs,
   required double from,
   required double to,
+  List<TimeSignature> measureTimes = const [],
 }) {
   if (to <= from || beats < 1) return const [];
 
@@ -1311,8 +1327,9 @@ List<MetronomeBeat> metronomeBeatsCrossed({
           ? measureStartMs[i + 1].toDouble()
           : songEndMs);
       if (end <= start) continue;
-      final beatDur = (end - start) / beats;
-      for (var b = 0; b < beats; b++) {
+      final count = beatsOfMeasure(measureTimes, i, beats);
+      final beatDur = (end - start) / count;
+      for (var b = 0; b < count; b++) {
         final t = start + b * beatDur;
         if (from <= t && t < to) result.add((timeMs: t, accent: b == 0));
       }

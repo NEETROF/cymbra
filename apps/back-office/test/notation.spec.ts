@@ -52,6 +52,7 @@ function makeGeometry(): RenderedScore {
         {
           index: 0,
           min_width: 100,
+          time: { beats: 4, beat_type: 4 },
           clefs: [],
           key_fifths: 0,
           notes: [
@@ -97,6 +98,13 @@ const wasmStub = (geo = makeGeometry()) => ({
 });
 
 describe("notation painter", () => {
+  it("sizes a bar with its own metre, not the last one of the piece", () => {
+    const plain = paint(makeGeometry()).svg;
+    const changed = makeGeometry();
+    changed.document.attributes.time = { beats: 3, beat_type: 8 };
+    expect(paint(changed).svg).toBe(plain);
+  });
+
   it("draws staves, a clef, note heads, a stem and a beam", () => {
     const { svg, layout } = paint(makeGeometry());
     expect(svg.startsWith("<svg")).toBe(true);
@@ -134,6 +142,7 @@ describe("notation painter", () => {
     const measure = (index: number, keyFifths: number) => ({
       index,
       min_width: 100,
+      time: { beats: 4, beat_type: 4 },
       clefs: [],
       key_fifths: keyFifths,
       notes: [note({ position_divisions: 0, pitch: { step: "C", octave: 5, alter: 0 } })],

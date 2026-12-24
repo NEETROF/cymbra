@@ -1382,6 +1382,7 @@ const _: fn() = || {
         let _: Vec<crate::api::musicxml::Direction> = NotationMeasure.directions;
         let _: Vec<crate::api::musicxml::Clef> = NotationMeasure.clefs;
         let _: i32 = NotationMeasure.key_fifths;
+        let _: crate::api::musicxml::TimeSignature = NotationMeasure.time;
         let _: f64 = NotationMeasure.min_width;
         let _: crate::api::musicxml::RepeatMarks = NotationMeasure.repeats;
     }
@@ -2061,6 +2062,7 @@ impl SseDecode for crate::api::musicxml::NotationMeasure {
         let mut var_directions = <Vec<crate::api::musicxml::Direction>>::sse_decode(deserializer);
         let mut var_clefs = <Vec<crate::api::musicxml::Clef>>::sse_decode(deserializer);
         let mut var_keyFifths = <i32>::sse_decode(deserializer);
+        let mut var_time = <crate::api::musicxml::TimeSignature>::sse_decode(deserializer);
         let mut var_minWidth = <f64>::sse_decode(deserializer);
         let mut var_repeats = <crate::api::musicxml::RepeatMarks>::sse_decode(deserializer);
         return crate::api::musicxml::NotationMeasure {
@@ -2069,6 +2071,7 @@ impl SseDecode for crate::api::musicxml::NotationMeasure {
             directions: var_directions,
             clefs: var_clefs,
             key_fifths: var_keyFifths,
+            time: var_time,
             min_width: var_minWidth,
             repeats: var_repeats,
         };
@@ -3104,6 +3107,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::musicxml::Notation
             self.0.directions.into_into_dart().into_dart(),
             self.0.clefs.into_into_dart().into_dart(),
             self.0.key_fifths.into_into_dart().into_dart(),
+            self.0.time.into_into_dart().into_dart(),
             self.0.min_width.into_into_dart().into_dart(),
             self.0.repeats.into_into_dart().into_dart(),
         ]
@@ -3998,6 +4002,7 @@ impl SseEncode for crate::api::musicxml::NotationMeasure {
         <Vec<crate::api::musicxml::Direction>>::sse_encode(self.directions, serializer);
         <Vec<crate::api::musicxml::Clef>>::sse_encode(self.clefs, serializer);
         <i32>::sse_encode(self.key_fifths, serializer);
+        <crate::api::musicxml::TimeSignature>::sse_encode(self.time, serializer);
         <f64>::sse_encode(self.min_width, serializer);
         <crate::api::musicxml::RepeatMarks>::sse_encode(self.repeats, serializer);
     }

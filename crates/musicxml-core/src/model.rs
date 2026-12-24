@@ -116,6 +116,19 @@ pub struct TimeSignature {
     pub beat_type: u32,
 }
 
+impl TimeSignature {
+    /// Nominal length of one measure, in divisions. A missing beat type (0)
+    /// reads as a quarter.
+    pub fn measure_divisions(&self, divisions: u32) -> u32 {
+        let beat_type = if self.beat_type == 0 {
+            4
+        } else {
+            self.beat_type
+        };
+        divisions.saturating_mul(self.beats).saturating_mul(4) / beat_type
+    }
+}
+
 /// A measure: its notes and directions in document order, plus the engraving
 /// minimum width computed from note density.
 #[derive(Debug, Clone, PartialEq)]
@@ -134,6 +147,10 @@ pub struct NotationMeasure {
     /// renderer draw the correct armure per system — and a key change where it
     /// differs from the previous measure — for a piece that modulates.
     pub key_fifths: i32,
+    /// Time signature in force during this measure, carried forward from the
+    /// last `<time>` change. Sets the measure's nominal length, so a piece that
+    /// changes metre keeps every bar as long as its own signature says.
+    pub time: TimeSignature,
     /// Minimum engraving width (pixels) from the non-linear spacing function.
     pub min_width: f64,
     /// Repeat notation engraved on this measure (barline repeats, voltas,

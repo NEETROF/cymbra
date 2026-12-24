@@ -715,6 +715,7 @@ void main() {
               index: 0,
               clefs: const [],
               keyFifths: 0,
+              time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 120,
               directions: const [],
               notes: [
@@ -1169,6 +1170,7 @@ void main() {
           index: 0,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 120,
           directions: const [],
           notes: [
@@ -1215,6 +1217,7 @@ void main() {
           index: 0,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 120,
           directions: const [],
           notes: [
@@ -1237,6 +1240,7 @@ void main() {
           index: 1,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 120,
           directions: const [],
           notes: [

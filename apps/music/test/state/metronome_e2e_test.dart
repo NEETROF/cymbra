@@ -47,6 +47,7 @@ ScoreDocument _threeFour() {
     index: index,
     clefs: const [],
     keyFifths: 0,
+    time: const TimeSignature(beats: 3, beatType: 4),
     minWidth: 120,
     directions: const [],
     notes: notes,

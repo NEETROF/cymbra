@@ -202,6 +202,7 @@ ScoreDocument sampleTieSlurDocument() => ScoreDocument(
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 200,
       directions: const [],
       notes: [
@@ -281,6 +282,7 @@ ScoreDocument sampleBeamedDocument() {
         index: 0,
         clefs: const [],
         keyFifths: 0,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 200,
         directions: const [],
         notes: [
@@ -320,6 +322,7 @@ ScoreDocument sampleClefChangeDocument() => ScoreDocument(
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 140,
       directions: const [
         Direction(
@@ -343,6 +346,7 @@ ScoreDocument sampleClefChangeDocument() => ScoreDocument(
       index: 1,
       clefs: const [Clef(staff: 2, sign: ClefSign.f, line: 4)], // → bass clef
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 140,
       directions: const [],
       notes: [
@@ -373,6 +377,7 @@ ScoreDocument tallDocument(int count) => ScoreDocument(
         index: i,
         clefs: const [],
         keyFifths: 0,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 120,
         directions: const [],
         notes: [
@@ -415,6 +420,7 @@ ScoreDocument sampleDrumDocument() => ScoreDocument(
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 120,
       directions: const [
         Direction(
@@ -584,6 +590,7 @@ ScoreDocument sampleOpenGrooveDocument({int keyFifths = 0}) {
         index: 0,
         clefs: const [],
         keyFifths: keyFifths,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 200,
         directions: const [
           Direction(
@@ -637,6 +644,7 @@ ScoreDocument sampleOpenGrooveDocument({int keyFifths = 0}) {
         index: 1,
         clefs: const [],
         keyFifths: keyFifths,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 200,
         directions: const [],
         notes: [
@@ -683,6 +691,7 @@ ScoreDocument samplePercussionSharedPositionDocument() => ScoreDocument(
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 160,
       directions: const [],
       notes: [
@@ -741,6 +750,7 @@ ScoreDocument sampleGrandStaffDocument() => ScoreDocument(
       // declaring 0 under a 3-sharp document is not something a real parse can
       // produce, and it silently cost this fixture its armature coverage.
       keyFifths: 3,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 120,
       directions: const [
         Direction(
@@ -796,6 +806,7 @@ ScoreDocument sampleFourMeasureDocument() => ScoreDocument(
         index: i,
         clefs: const [],
         keyFifths: 0,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 120,
         directions: i == 0
             ? const [
@@ -846,6 +857,7 @@ ScoreDocument sampleRepeatDocument() => ScoreDocument(
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 120,
       directions: const [
         Direction(
@@ -868,6 +880,7 @@ ScoreDocument sampleRepeatDocument() => ScoreDocument(
       index: 1,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 120,
       directions: const [],
       notes: [
@@ -903,6 +916,7 @@ ScoreDocument sampleManyMeasureDocument({int bars = 24}) => ScoreDocument(
         index: i,
         clefs: const [],
         keyFifths: 0,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 120,
         directions: i == 0
             ? const [

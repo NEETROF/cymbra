@@ -982,6 +982,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   songEndMs: data.songEndMs,
                   keyFifths: data.keyFifths,
                   measureKeyFifths: data.measureKeyFifths,
+                  measureTimes: data.measureTimes,
                   beats: data.beats,
                   beatType: data.beatType,
                   measureStartMs: data.measureStartMs,

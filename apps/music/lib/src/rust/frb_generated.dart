@@ -1618,16 +1618,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   NotationMeasure dco_decode_notation_measure(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return NotationMeasure(
       index: dco_decode_u_32(arr[0]),
       notes: dco_decode_list_note_event(arr[1]),
       directions: dco_decode_list_direction(arr[2]),
       clefs: dco_decode_list_clef(arr[3]),
       keyFifths: dco_decode_i_32(arr[4]),
-      minWidth: dco_decode_f_64(arr[5]),
-      repeats: dco_decode_repeat_marks(arr[6]),
+      time: dco_decode_time_signature(arr[5]),
+      minWidth: dco_decode_f_64(arr[6]),
+      repeats: dco_decode_repeat_marks(arr[7]),
     );
   }
 
@@ -2496,6 +2497,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_directions = sse_decode_list_direction(deserializer);
     var var_clefs = sse_decode_list_clef(deserializer);
     var var_keyFifths = sse_decode_i_32(deserializer);
+    var var_time = sse_decode_time_signature(deserializer);
     var var_minWidth = sse_decode_f_64(deserializer);
     var var_repeats = sse_decode_repeat_marks(deserializer);
     return NotationMeasure(
@@ -2504,6 +2506,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       directions: var_directions,
       clefs: var_clefs,
       keyFifths: var_keyFifths,
+      time: var_time,
       minWidth: var_minWidth,
       repeats: var_repeats,
     );
@@ -3433,6 +3436,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_direction(self.directions, serializer);
     sse_encode_list_clef(self.clefs, serializer);
     sse_encode_i_32(self.keyFifths, serializer);
+    sse_encode_time_signature(self.time, serializer);
     sse_encode_f_64(self.minWidth, serializer);
     sse_encode_repeat_marks(self.repeats, serializer);
   }

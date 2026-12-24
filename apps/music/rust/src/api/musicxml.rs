@@ -139,6 +139,10 @@ pub struct _NotationMeasure {
     /// renderer draw the correct armure per system — and a key change where it
     /// differs from the previous measure — for a piece that modulates.
     pub key_fifths: i32,
+    /// Time signature in force during this measure, carried forward from the
+    /// last `<time>` change. Sets the measure's nominal length, so a piece that
+    /// changes metre keeps every bar as long as its own signature says.
+    pub time: TimeSignature,
     /// Minimum engraving width (pixels) from the non-linear spacing function.
     pub min_width: f64,
     /// Repeat notation engraved on this measure (barline repeats, voltas,
