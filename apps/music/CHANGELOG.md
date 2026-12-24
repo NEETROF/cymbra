@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.38.0](https://github.com/NEETROF/cymbra/compare/music-v1.37.0...music-v1.38.0) (2026-12-24)
+
+
+### Features
+
+* **music:** find catalogue scores by their title in four languages ([#1116](https://github.com/NEETROF/cymbra/issues/1116)) ([7413487](https://github.com/NEETROF/cymbra/commit/7413487634a12a732e28d1cdf3ad502e2248c7ce))
+
+
+### Bug Fixes
+
+* **music:** give each bar the length of its own time signature ([#1118](https://github.com/NEETROF/cymbra/issues/1118)) ([12c923d](https://github.com/NEETROF/cymbra/commit/12c923d6643b7efad975e0abe70307a8db5a20cb))
+
 ## [1.37.0](https://github.com/NEETROF/cymbra/compare/music-v1.36.0...music-v1.37.0) (2026-10-15)
 
 
