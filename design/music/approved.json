@@ -3,7 +3,7 @@
     "piano": {
       "id": "94332e6a-c1ba-4500-bc95-1d731d3154c5",
       "title": "Cymbra Music, écrans et refonte",
-      "version": "1798055598-e7fc"
+      "version": "1798140837-61be"
     },
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
@@ -11,7 +11,7 @@
       "version": "1798055604-467f"
     }
   },
-  "approved_on": "2026-12-23",
+  "approved_on": "2026-12-24",
   "drawings": [
     {
       "file": "project/Refonte-accueil-ordinateur.dc.html",
@@ -6480,6 +6480,501 @@
       "w": 1376,
       "h": 1032,
       "sha256": "c7b2954682cfeadd5de2a472a24d359850c575520fc962fac957f21471d166ec",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-ordinateur.dc.html",
+      "title": "149. Réglages de l’app · Ordinateur",
+      "page": "refonte",
+      "x": 224960,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "3b2bdb9e4e95adf21e1d5b22d0c30054364a48453d51d9800a2fe20fc8cc882e",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-tablette.dc.html",
+      "title": "149. Réglages de l’app · Tablette",
+      "page": "refonte",
+      "x": 224960,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "098a13608622e20ac92403da926deb6711dfb9f15edf2d2f03b18b17a63b5954",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-mobile.dc.html",
+      "title": "149. Réglages de l’app · Mobile",
+      "page": "refonte",
+      "x": 224960,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "ae19cee5fe1ce0aef9c182622be69e5f17922f855f98f1c2e4ec002b76ad06fc",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-clair-ordinateur.dc.html",
+      "title": "150. Réglages de l’app, thème clair · Ordinateur",
+      "page": "refonte",
+      "x": 226480,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "4b4d41784216920d8a67bc6c27d3c72935abb7bf36f13566bc480c7637f6bce4",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-clair-tablette.dc.html",
+      "title": "150. Réglages de l’app, thème clair · Tablette",
+      "page": "refonte",
+      "x": 226480,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "c296ec69f046328ac9a7ba26882e5aa1cdb6b2a696ae4e0ce223dfa123991821",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-clair-mobile.dc.html",
+      "title": "150. Réglages de l’app, thème clair · Mobile",
+      "page": "refonte",
+      "x": 226480,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "577433b6820d7d8b6915b3ddefe41fa942e7d8a91d8b9207c34429f5a78eb091",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-compte-mobile.dc.html",
+      "title": "151. Réglages de l’app, mon compte · Mobile",
+      "page": "refonte",
+      "x": 228000,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "a8ee12c02458674c38cdabf40cf1e8a95c45c38187f1bdb7a3e038640751d654",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-compte-clair-mobile.dc.html",
+      "title": "152. Réglages de l’app, mon compte, thème clair · Mobile",
+      "page": "refonte",
+      "x": 229520,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "dbf3a03905dfb5459b52dfae8ebf100f663515594336b365311117bcd99688c5",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-confidentialite-mobile.dc.html",
+      "title": "153. Réglages de l’app, confidentialité · Mobile",
+      "page": "refonte",
+      "x": 231040,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "15f4237ff877e065717c48942373416cbcf5edcb2072477f311c6fcc8d8d62c8",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-confidentialite-clair-mobile.dc.html",
+      "title": "154. Réglages de l’app, confidentialité, thème clair · Mobile",
+      "page": "refonte",
+      "x": 232560,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "2dea2cd9507629c7b3902eebb9e066ce9ebf7c6aad0d535959a4f7cdc83b0bf9",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-a-propos-mobile.dc.html",
+      "title": "155. Réglages de l’app, à propos · Mobile",
+      "page": "refonte",
+      "x": 234080,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "6cb76bdb5cea6f4b0251e88c842ddcd6aea6c7325449bd1a8c8ee1b0388318f6",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-a-propos-clair-mobile.dc.html",
+      "title": "156. Réglages de l’app, à propos, thème clair · Mobile",
+      "page": "refonte",
+      "x": 235600,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "cb9c47099afb4871921d9746854382a374405ffc9be487c54cec7c68bd9c08cc",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-sans-compte-ordinateur.dc.html",
+      "title": "157. Réglages de l’app, sans compte · Ordinateur",
+      "page": "refonte",
+      "x": 237120,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "d5aa7f8d7e09aec308cc0493a9c9277aee1652775dae501bdf868d130b0264a4",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-sans-compte-tablette.dc.html",
+      "title": "157. Réglages de l’app, sans compte · Tablette",
+      "page": "refonte",
+      "x": 237120,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "6472de10e369b0fa58210b9ff4fd9c93fb6d4b58d1f846014ce148cb35ea8c3a",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-sans-compte-mobile.dc.html",
+      "title": "157. Réglages de l’app, sans compte · Mobile",
+      "page": "refonte",
+      "x": 237120,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "ac85cf85da46a4541a3d555287b6859a39bd84a00d391fc27d447de7be160296",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-sans-compte-clair-ordinateur.dc.html",
+      "title": "158. Réglages de l’app, sans compte, thème clair · Ordinateur",
+      "page": "refonte",
+      "x": 238640,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "f53711c59037def229d60eb8bc18520b15bac1954004f5e81fe435780e77c066",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-sans-compte-clair-tablette.dc.html",
+      "title": "158. Réglages de l’app, sans compte, thème clair · Tablette",
+      "page": "refonte",
+      "x": 238640,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "016cf5e40bb65e44382c7bd4d3b8dc1f8454a1243f695cb54e42c52793347b23",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-reglages-app-sans-compte-clair-mobile.dc.html",
+      "title": "158. Réglages de l’app, sans compte, thème clair · Mobile",
+      "page": "refonte",
+      "x": 238640,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "297e483f4d769daad70d1687920a9ce26bfdd2b4b525b990dc5b76c2906e3604",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-accueil-sans-compte-ordinateur.dc.html",
+      "title": "159. Accueil sans compte · Ordinateur",
+      "page": "refonte",
+      "x": 240160,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "826e336fd6e6f84f70b0dff1e097355587c1780418cb6c1d69fda7c5f3581137",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-accueil-sans-compte-tablette.dc.html",
+      "title": "159. Accueil sans compte · Tablette",
+      "page": "refonte",
+      "x": 240160,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "96fcdf0a729b3241d1647eb60fb44f0b488a65a3a54f1bc7a3122fe59573b99c",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-accueil-sans-compte-mobile.dc.html",
+      "title": "159. Accueil sans compte · Mobile",
+      "page": "refonte",
+      "x": 240160,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "2b3fe305f50a14a7be1b0143d93e3d25dbfb3e44283c17ea386e6875971fc2c7",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-accueil-sans-compte-clair-ordinateur.dc.html",
+      "title": "160. Accueil sans compte, thème clair · Ordinateur",
+      "page": "refonte",
+      "x": 241680,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "da44ded77af6a3117ad371b4975d0b842c15b6e6700f1e98558dd402b576b299",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-accueil-sans-compte-clair-tablette.dc.html",
+      "title": "160. Accueil sans compte, thème clair · Tablette",
+      "page": "refonte",
+      "x": 241680,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "c471bc5b2d2b4c606320f85e3377989bb91238d75e1209432b55e03eaf771ee0",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-accueil-sans-compte-clair-mobile.dc.html",
+      "title": "160. Accueil sans compte, thème clair · Mobile",
+      "page": "refonte",
+      "x": 241680,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "2bf21f82ff3bd00ed532eecf050f36ec4ac2df08a534da128b1f571018063f32",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-profil-age-ordinateur.dc.html",
+      "title": "161. Rendre son profil public, vérifier l’âge · Ordinateur",
+      "page": "refonte",
+      "x": 243200,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "4898b110bbc8ec9a52246863af4e29aeabc1f265a7ae6817c68047e5af8c8848",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-profil-age-tablette.dc.html",
+      "title": "161. Rendre son profil public, vérifier l’âge · Tablette",
+      "page": "refonte",
+      "x": 243200,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "277aec297b4914894c2ef744bbb1054611f1fda06ac268a51cbbea8c29983e52",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-profil-age-mobile.dc.html",
+      "title": "161. Rendre son profil public, vérifier l’âge · Mobile",
+      "page": "refonte",
+      "x": 243200,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "4848b77e61606b443339b04ef33d6ec82c67a50194624045ffb41561a1d7f004",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-profil-age-clair-ordinateur.dc.html",
+      "title": "162. Rendre son profil public, vérifier l’âge, thème clair · Ordinateur",
+      "page": "refonte",
+      "x": 244720,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "2bd7ed7cbe5053ec9536ff3210a01a71fd221dce3f97f7dd4cc78a9e0bf0e9c8",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-profil-age-clair-tablette.dc.html",
+      "title": "162. Rendre son profil public, vérifier l’âge, thème clair · Tablette",
+      "page": "refonte",
+      "x": 244720,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "cfbd4e281b14fdcf309526cd4a29769013bee6154c005786315ca3f417d92fc6",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-profil-age-clair-mobile.dc.html",
+      "title": "162. Rendre son profil public, vérifier l’âge, thème clair · Mobile",
+      "page": "refonte",
+      "x": 244720,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "006f8e459a7c8547068fdba11729bee7c569cb786a8d3348953d2770f6c3ce42",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-deconnexion-partout-ordinateur.dc.html",
+      "title": "163. Se déconnecter partout · Ordinateur",
+      "page": "refonte",
+      "x": 246240,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "d7b9be3cd8ad15f87aa8a3772e711be5b4ee50d5a9dea1ae63fa88bf7466585d",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-deconnexion-partout-tablette.dc.html",
+      "title": "163. Se déconnecter partout · Tablette",
+      "page": "refonte",
+      "x": 246240,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "07e002cc95453363cad5c6984b858aa58c536c1cf55f2141cf596d118c5bf207",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-deconnexion-partout-mobile.dc.html",
+      "title": "163. Se déconnecter partout · Mobile",
+      "page": "refonte",
+      "x": 246240,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "5e7d8bbf36e01da3cdef8b69d7b5fde89a27f94f7b8ef3dd76c9d747daff240e",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-deconnexion-partout-clair-ordinateur.dc.html",
+      "title": "164. Se déconnecter partout, thème clair · Ordinateur",
+      "page": "refonte",
+      "x": 247760,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "84e236aa2eec14fc5ff823ad9c293b328a694fe10910df2298fb7f2b3192f298",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-deconnexion-partout-clair-tablette.dc.html",
+      "title": "164. Se déconnecter partout, thème clair · Tablette",
+      "page": "refonte",
+      "x": 247760,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "b0e663ae60b9bd6f280ae32fcf1a33375443f7c2d981b2bf53c6af714ee16d9c",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-deconnexion-partout-clair-mobile.dc.html",
+      "title": "164. Se déconnecter partout, thème clair · Mobile",
+      "page": "refonte",
+      "x": 247760,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "4e4542db61929cf34c7c3e76aa1dd3162281350b9fd9c85232e0d4482971bc06",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-ordinateur.dc.html",
+      "title": "165. Supprimer son compte · Ordinateur",
+      "page": "refonte",
+      "x": 249280,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "d9d37b328f0c4eead9b00b5fac370b13ff0201c8db059e8935bfe2dd982234fe",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-tablette.dc.html",
+      "title": "165. Supprimer son compte · Tablette",
+      "page": "refonte",
+      "x": 249280,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "62af79360f9d8641832e456d8427d2887efd590513fffe1370e458a59b5cc008",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-mobile.dc.html",
+      "title": "165. Supprimer son compte · Mobile",
+      "page": "refonte",
+      "x": 249280,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "0aaafd8248b3392f7b922ef15788fd4eca55b0449a69eb49d5a73106eb362bfa",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-clair-ordinateur.dc.html",
+      "title": "166. Supprimer son compte, thème clair · Ordinateur",
+      "page": "refonte",
+      "x": 250800,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "c33f5f5a6cc1016f7f2aec7e47aa592813bd4d9212734fcfa71ec1eaae0d860f",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-clair-tablette.dc.html",
+      "title": "166. Supprimer son compte, thème clair · Tablette",
+      "page": "refonte",
+      "x": 250800,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "c8814e0edd9a7b99d147369c9be88953068045fbbfa6f2b3bdf99c8a1585cd6d",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-clair-mobile.dc.html",
+      "title": "166. Supprimer son compte, thème clair · Mobile",
+      "page": "refonte",
+      "x": 250800,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "4fa89415147f7e54711d620d4d2896b894994ba8676d0d793c6fdf759b49bfb0",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-mot-de-passe-ordinateur.dc.html",
+      "title": "167. Supprimer son compte, avec un mot de passe · Ordinateur",
+      "page": "refonte",
+      "x": 252320,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "deb40847985a09514348df2aa7ceeaed0c653633724a43cfc8bdf736ae065248",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-mot-de-passe-tablette.dc.html",
+      "title": "167. Supprimer son compte, avec un mot de passe · Tablette",
+      "page": "refonte",
+      "x": 252320,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "f0a13626554d3ddae16e76571565f66c0016beca3ac031e6773114c93b87f6cd",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-mot-de-passe-mobile.dc.html",
+      "title": "167. Supprimer son compte, avec un mot de passe · Mobile",
+      "page": "refonte",
+      "x": 252320,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "8b615516a9a52e643ee604580fe18f898566ac00d4cebd52998ee700eae1f515",
       "document": "piano"
     }
   ]

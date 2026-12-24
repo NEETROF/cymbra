@@ -13,6 +13,9 @@
 
 - [ ] 1.8 Redraw the invitation after the first run and the sign-in page: no promise about what was played before; draw the guest catalogue with the number of scores an account opens
 
+- [x] 1.9 Draw the settings page, with and without an account, the date of birth window and both account confirmations
+- [ ] 1.10 Draw the sign-in methods, the password form and the licences and credits
+
 ## 2. Foundation
 
 - [ ] 2.1 Theme tokens with both values, bundled fonts and their licences
@@ -28,6 +31,8 @@
 - [ ] 3.1 Rail for phone, tablet and desktop, with the instrument switch and the profile
 - [ ] 3.2 Map every former entry point to its new place; test each one
 - [ ] 3.3 Guest states of the signed-in areas; the first lessons shipped in the app
+
+- [ ] 3.4 Settings page: four groups, guest version, public profile switch with the date of birth, sign-out everywhere, deletion confirmed then re-authenticated; the account menu is removed
 
 ## 4. Screens
 

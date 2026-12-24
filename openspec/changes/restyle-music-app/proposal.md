@@ -13,6 +13,8 @@ light theme as well as a dark one.
   bundled font families, one set of sizes, radii and spacings.
 - **One navigation rail**: Play, Path, Catalogue, Leaderboards, Sounds, then the piano / drums
   switch and the profile. It replaces the icons in the library bar.
+- **One settings page** replaces the account menu: appearance, account, privacy, about. A guest
+  reaches it too.
 - **Every screen takes the new look**, including those not drawn yet (see design, "Screens
   without a drawing").
 
@@ -32,6 +34,7 @@ light theme as well as a dark one.
   the approved design is kept in the repository.
 - `music-ui-components`: theme first, one shared component from the second use, and an automated
   check that asks for it.
+- `music-app-settings`: one settings page, with or without an account.
 - `music-sound-pictures`: the picture shown for each sound, and the default one.
 
 ### Modified Capabilities
@@ -41,6 +44,10 @@ light theme as well as a dark one.
   header to the play settings.
 
 - `notation-courses`: the first piano lessons are also shipped in the app.
+- `account-management`: deletion states its consequences and is confirmed first, then the identity is
+  checked. Both stay required.
+- `app-localization`: the language is chosen in the settings page, by name instead of by flag.
+- `legal-links`: the legal links move to the settings and are open to guests.
 - `soundfont-catalog-admin`: a catalogue font records its picture model.
 
 Other screen behaviours stay as specified.
@@ -53,6 +60,6 @@ Other screen behaviours stay as specified.
 - **Music catalogue** (`backend/music`): one optional field on a font, added to the listing and to the
   admin update; a migration. Additive for installed apps.
 - **Back office**: a picture choice in the sound form.
-- **ID / Live**: none.
+- **ID / Live**: no server change; the Music app words the actions on the shared account differently.
 - Needs `add-music-opening-notes` for the cards. Independent of `open-music-pieces-directly`;
   `add-music-practice-places` builds on it. See design, "Order of the redesign".

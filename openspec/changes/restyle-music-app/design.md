@@ -83,6 +83,17 @@ one by one with the product owner.
 - Rejected for now: a server flag opening chosen content without an account. The files are small, and
   a guest would no longer be offline.
 
+**App settings** (2026-12-24, piano drawings 149 to 167):
+
+- One page, four groups, approved in three formats and both themes. No subscription row: the app
+  becomes free. No notifications group: the app declares no category today, so it would be empty.
+- A guest gets Appearance and About. Statistics are not offered to a guest because none are sent
+  without an account.
+- Deletion is confirmed before the identity is checked, the reverse of today: the player reads the
+  consequences before being sent to Google or Apple. The two gates remain, so safety is unchanged.
+- The date of birth is three lists, so no keyboard covers the window on a phone in landscape.
+- The password version of the deletion window is drawn in dark only; the light one follows the theme.
+
 ## Screens without a drawing
 
 These exist in the app and must be drawn, or explicitly derived from a drawn screen, before
@@ -90,7 +101,8 @@ their task starts:
 
 | Priority | Screens |
 |---|---|
-| Derivable | Licences, legal links, report sheet, connected accounts, deletion |
+| To draw | Sign-in methods, adding or changing a password, licences and credits (opened from the settings) |
+| Derivable | Report sheet |
 
 The rating deck (scores rated in a row by swiping) gets no drawing: it is removed from the app before
 this redesign starts, in a change of its own. Rating a piece after playing it is a different feature
