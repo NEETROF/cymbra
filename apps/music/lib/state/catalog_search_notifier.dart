@@ -24,6 +24,7 @@ import 'score_collections.dart';
 import 'saved_catalog_scores.dart';
 import 'instrument_context.dart';
 import 'score_catalog.dart';
+import 'search_text.dart';
 import 'usage_tracking_notifier.dart';
 
 part 'catalog_search_notifier.freezed.dart';
@@ -400,14 +401,11 @@ class CatalogSearch extends _$CatalogSearch {
   /// not available client-side, so they don't constrain uploads).
   bool _matchesFilters(CatalogEntry e) => _matchesText(e) && _matchesFacets(e);
 
-  /// Query / author / level match (the text side of [_matchesFilters]).
+  /// Query / author / level match (the text side of [_matchesFilters]), with the
+  /// catalogue's own word rules so both halves of the list answer alike.
   bool _matchesText(CatalogEntry e) {
-    final q = state.query.trim().toLowerCase();
-    final a = state.author.trim().toLowerCase();
-    final title = e.title.toLowerCase();
-    final composer = e.composer.toLowerCase();
-    if (!(q.isEmpty || title.contains(q) || composer.contains(q))) return false;
-    if (!(a.isEmpty || composer.contains(a))) return false;
+    if (!matchesNames(state.query, [e.title, e.composer])) return false;
+    if (!matchesNames(state.author, [e.composer])) return false;
     if (state.level != null && e.level != state.level) return false;
     return true;
   }

@@ -510,7 +510,9 @@ class _HubCard extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Supprimer cette partition ?'),
-        content: Text('« ${entry.title} » sera définitivement supprimée.'),
+        content: Text(
+          '« ${entry.displayTitle(AppLocalizations.of(dialogContext))} » sera définitivement supprimée.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),

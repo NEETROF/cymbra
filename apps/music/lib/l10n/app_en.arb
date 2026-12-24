@@ -884,6 +884,10 @@
   "@entryLegalSuffix": {
     "description": "Trailing punctuation after the Privacy link in the consent notice."
   },
+  "scoreUntitled": "Untitled",
+  "@scoreUntitled": {
+    "description": "Shown in place of the title for a score that has none in any language."
+  },
   "scoreHubTitle": "Score Hub",
   "@scoreHubTitle": {
     "description": "Title of the Score Hub screen (search/discover catalog scores)."

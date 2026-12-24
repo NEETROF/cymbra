@@ -14,6 +14,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/preferences_service.dart';
+import 'package:music/state/catalog_names.dart';
 import 'package:music/state/favorites_index_store.dart';
 import 'package:music/state/score_catalog.dart';
 
@@ -58,6 +59,42 @@ void main() {
     expect(read[0].level, PracticeLevel.intermediate);
     expect(read[1].contributedId, 'b');
     expect(read[1].uploaderHandle, 'me');
+  });
+
+  test('keeps the names of every language for offline use', () async {
+    final store = FavoritesIndexStore(_FakePrefs());
+    await store.write('u1', [
+      const CatalogEntry(
+        id: 'catalog-a',
+        title: 'Für Elise',
+        composer: 'Beethoven',
+        level: PracticeLevel.beginner,
+        catalogId: 'a',
+        localizedNames: {
+          'fr': LocalizedName(title: 'La Lettre à Élise'),
+          'es': LocalizedName(title: 'Para Elisa', composer: 'L. v. Beethoven'),
+        },
+      ),
+    ]);
+
+    final entry = (await store.read('u1')).single;
+    expect(entry.title, 'Für Elise');
+    expect(entry.titleIn('fr'), 'La Lettre à Élise');
+    expect(entry.titleIn('es'), 'Para Elisa');
+    expect(entry.localizedNames['fr']!.composer, isNull);
+    expect(entry.localizedNames['es']!.composer, 'L. v. Beethoven');
+  });
+
+  test('reads a snapshot written before names were translated', () async {
+    final prefs = _FakePrefs();
+    await prefs.setString(
+      'favorites-index:u1',
+      '[{"id":"catalog-a","title":"Für Elise","composer":"Beethoven",'
+          '"level":"beginner","catalogId":"a"}]',
+    );
+    final entry = (await FavoritesIndexStore(prefs).read('u1')).single;
+    expect(entry.titleIn('fr'), 'Für Elise');
+    expect(entry.localizedNames, isEmpty);
   });
 
   test('is scoped per user', () async {

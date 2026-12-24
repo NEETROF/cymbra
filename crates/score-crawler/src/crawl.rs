@@ -27,6 +27,8 @@ use std::collections::HashSet;
 use sha2::{Digest, Sha256};
 use tracing::warn;
 
+use cymbra_music::catalog_edit::derive_keys;
+
 use crate::difficulty::assess;
 use crate::license::{Confidence, Decision, evaluate};
 use crate::manifest::{ManifestEntry, RejectionRecord};
@@ -232,6 +234,18 @@ impl Orchestrator {
         let meta = metadata::extract(&doc);
         let difficulty = assess(&doc, item.source_grade);
 
+        // A title that only the source gives is displayed, so it must be searchable
+        // too: the keys are derived from the title actually kept (change:
+        // localize-music-catalog-names).
+        let composer = item.composer.clone().or(meta.composer);
+        let (title, title_norm, work_key) = match (meta.title, &item.title) {
+            (None, Some(title)) => {
+                let keys = derive_keys(Some(title), composer.as_deref());
+                (Some(title.clone()), keys.title_norm, keys.work_key)
+            }
+            (title, _) => (title, meta.title_norm, meta.work_key),
+        };
+
         let entry = ManifestEntry {
             // A stable UUID v7 is the score's catalog PK. It is deliberately NOT
             // the object-store key: that one is derived from `sha256` so a
@@ -245,8 +259,8 @@ impl Orchestrator {
             // fall back to the adapter's title when the score carries none. Git
             // corpora name files by an opaque id (OpenScore Lieder: `lc28971056`),
             // so the adapter title is that id — never let it shadow the human title.
-            title: meta.title.or_else(|| item.title.clone()),
-            composer: item.composer.clone().or(meta.composer),
+            title,
+            composer,
             arranger: item.arranger.clone(),
             source: adapter.name().to_string(),
             source_url: item.url.clone(),
@@ -260,8 +274,8 @@ impl Orchestrator {
             conversion_status: converted.status,
             object_key: None, // set at ingest
             size_bytes: converted.mxl.len() as u64,
-            work_key: meta.work_key,
-            title_norm: meta.title_norm,
+            work_key,
+            title_norm,
             instrument: match meta.instrument {
                 cymbra_musicxml_core::InstrumentKind::Keyboard => "keyboard".into(),
                 cymbra_musicxml_core::InstrumentKind::Percussion => "percussion".into(),
@@ -469,6 +483,10 @@ mod tests {
         );
         let out = Orchestrator::new().run(&a, None).await;
         assert_eq!(out.prepared[0].entry.title.as_deref(), Some("Piece x"));
+        // …and make it searchable.
+        let entry = &out.prepared[0].entry;
+        assert_eq!(entry.title_norm.as_deref(), Some("piece x"));
+        assert!(entry.work_key.ends_with("::piece x"), "{}", entry.work_key);
     }
 
     #[tokio::test]

@@ -262,8 +262,9 @@ class _PrePlaySetupDialogState extends ConsumerState<_PrePlaySetupDialog> {
     final entry = ref.watch(selectedScoreProvider);
     final meta = ref.watch(notationProvider).document?.meta;
 
-    final title = entry?.title ?? meta?.title ?? l10n.nowPlaying('').trim();
-    final composer = entry?.composer ?? meta?.composer;
+    final title =
+        entry?.displayTitle(l10n) ?? meta?.title ?? l10n.nowPlaying('').trim();
+    final composer = entry?.displayComposer(l10n) ?? meta?.composer;
     final phone = context.isPhoneLayout;
     final maxHeight = MediaQuery.of(context).size.height * 0.92;
 

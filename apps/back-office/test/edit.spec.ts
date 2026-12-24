@@ -17,6 +17,7 @@ const hit = {
   level: "advanced",
   license: "CC0",
   source: "pdmx",
+  localizedNames: [{ lang: "fr", title: "Clair de lune" }],
   timeSig: "3/4",
   noteCount: 240,
   tempoBpm: 66,
@@ -56,9 +57,23 @@ describe("ScoreEditDrawer", () => {
       composer: "Debussy",
       arranger: "",
       level: "advanced",
+      localizedNames: [
+        { lang: "en", title: "", composer: "" },
+        { lang: "fr", title: "Clair de lune", composer: "" },
+        { lang: "es", title: "", composer: "" },
+        { lang: "it", title: "", composer: "" },
+      ],
     });
-    // Only the four curatorial fields — never a derived facet.
-    expect(Object.keys(payload)).toEqual(["title", "composer", "arranger", "level"]);
+    // Only the curatorial fields — never a derived facet.
+    expect(Object.keys(payload)).toEqual(["title", "composer", "arranger", "level", "localizedNames"]);
+  });
+
+  it("forgets a translation typed for the previous score", async () => {
+    const w = mount(ScoreEditDrawer, { global: withI18n, props: props(), attachTo: document.body });
+    const french = () => document.querySelector<HTMLInputElement>('input[aria-label="Title (French)"]')!;
+    expect(french().value).toBe("Clair de lune");
+    await w.setProps({ hit: { ...hit, id: "s2", localizedNames: [] } as never });
+    expect(french().value).toBe("");
   });
 
   it("renders nothing while closed", () => {
