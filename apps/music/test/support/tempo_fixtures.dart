@@ -64,6 +64,7 @@ ScoreDocument tempoFixtureDocument(String name) {
         staff: c['staff'] as int,
         sign: ClefSign.values.byName((c['sign'] as String).toLowerCase()),
         line: c['line'] as int,
+        positionDivisions: c['position_divisions'] as int,
       ),
   ];
   NoteEvent note(dynamic n) => noteEvent(

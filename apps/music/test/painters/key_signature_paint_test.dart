@@ -38,7 +38,7 @@ ScoreDocument _modulatingDoc() => ScoreDocument(
   staves: 1,
   attributes: const Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0)],
     keyFifths: -1,
     time: TimeSignature(beats: 4, beatType: 4),
   ),

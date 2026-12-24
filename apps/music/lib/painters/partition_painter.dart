@@ -20,7 +20,7 @@ import 'package:flutter/material.dart';
 import '../src/rust/api/musicxml.dart';
 import '../state/drum_kit.dart' show isDrumPieceInFocus, isFootEvent;
 import '../state/notation_playback.dart'
-    show clefSignLetter, measureDivisionsOf, openingTimeOf;
+    show clefInForce, clefSignLetter, measureDivisionsOf, openingTimeOf;
 import '../state/player_data.dart' show Hand, playedMeasureAt;
 import '../state/tempo_timeline.dart';
 import '../theme/cymbra_theme.dart';
@@ -206,10 +206,27 @@ class PartitionPainter extends CustomPainter {
   /// is always on the percussion clef, a second staff on F, the first on G.
   Clef _defaultClefFor(int staff) {
     if (_isPercussion) {
-      return const Clef(staff: 1, sign: ClefSign.percussion, line: 2);
+      return const Clef(
+        staff: 1,
+        sign: ClefSign.percussion,
+        line: 2,
+        positionDivisions: 0,
+      );
     }
-    if (staff >= 2) return const Clef(staff: 2, sign: ClefSign.f, line: 4);
-    return const Clef(staff: 1, sign: ClefSign.g, line: 2);
+    if (staff >= 2) {
+      return const Clef(
+        staff: 2,
+        sign: ClefSign.f,
+        line: 4,
+        positionDivisions: 0,
+      );
+    }
+    return const Clef(
+      staff: 1,
+      sign: ClefSign.g,
+      line: 2,
+      positionDivisions: 0,
+    );
   }
 
   /// Vertical nudge of a rest on a two-voice percussion staff: the feet's
@@ -406,8 +423,8 @@ class PartitionPainter extends CustomPainter {
     }
   }
 
-  /// Clef in effect per staff for each measure index, honouring mid-piece clef
-  /// changes (a measure's `clefs` override the running clef from its start).
+  /// Clef in effect per staff at the start of each measure, honouring mid-piece
+  /// clef changes. A change further inside a measure only shows in the next one.
   List<Map<int, Clef>> _computeClefAt() {
     final running = <int, Clef>{};
     for (final c in document.attributes.clefs) {
@@ -415,16 +432,24 @@ class PartitionPainter extends CustomPainter {
     }
     final out = <Map<int, Clef>>[];
     for (final m in document.measures) {
-      for (final c in m.clefs) {
+      for (final c in m.clefs.where((c) => c.positionDivisions == 0)) {
         running[c.staff] = c;
       }
       out.add(Map<int, Clef>.from(running));
+      for (final c in m.clefs) {
+        running[c.staff] = c;
+      }
     }
     return out;
   }
 
-  Clef _clefFor(Map<int, Clef> clefs, int staff) =>
-      clefs[staff] ??
+  Clef _clefFor(
+    Map<int, Clef> clefs,
+    int staff, {
+    List<Clef> changes = const [],
+    int position = 0,
+  }) =>
+      clefInForce(clefs, changes, staff, position) ??
       // A clef-less percussion export still gets the percussion clef — the
       // treble default below would silently draw a G clef on a drum staff.
       _defaultClefFor(staff);
@@ -805,14 +830,17 @@ class PartitionPainter extends CustomPainter {
   }
 
   /// Draws a clef glyph for [clef] on the staff whose bottom line is at
-  /// [staffBottom] (the clef sign sits on its `line`).
+  /// [staffBottom] (the clef sign sits on its `line`). [size] is the staff
+  /// space it is placed with, [scale] shrinks the glyph on its line.
   void _drawClef(
     Canvas canvas,
     Clef clef,
     double x,
     double staffBottom,
-    double size,
-  ) {
+    double size, {
+    double scale = 1,
+    bool isChange = false,
+  }) {
     // G/F/C clefs sit on their declared `line`; the percussion clef is centred
     // on the middle line whatever line the file declares (its SMuFL origin is
     // the glyph's vertical centre).
@@ -824,14 +852,66 @@ class PartitionPainter extends CustomPainter {
       Smufl.clef(clefSignLetter(clef.sign)),
       x,
       baselineY,
-      size,
+      size * scale,
       _ink,
     );
     _record(
-      Rect.fromLTWH(x - 2, staffBottom - 4 * size - size, size * 3.2, size * 6),
-      SymbolDescriptor.clef(sign: clefSignLetter(clef.sign)),
+      Rect.fromLTWH(
+        x - 2,
+        staffBottom - 4 * size - size,
+        size * scale * 3.2,
+        size * 6,
+      ),
+      SymbolDescriptor.clef(
+        sign: clefSignLetter(clef.sign),
+        isChange: isChange,
+      ),
     );
   }
+
+  /// Size of a clef written inside a bar, relative to the staff.
+  static const double _innerClefScale = 0.7;
+
+  /// Width of the widest clef glyph, in staff spaces at full size.
+  static const double _clefWidth = 2.8;
+
+  /// The visible clef changes written after the start of [measure].
+  Iterable<Clef> _innerClefs(NotationMeasure measure, Map<int, Clef> opening) =>
+      measure.clefs.where((c) {
+        if (c.positionDivisions == 0 || !_showsStaff(c.staff)) return false;
+        final before = _clefFor(
+          opening,
+          c.staff,
+          changes: measure.clefs,
+          position: c.positionDivisions - 1,
+        );
+        // A clef restated for no change is not engraved.
+        return before.sign != c.sign || before.line != c.line;
+      });
+
+  /// How far what starts at [position] on [staff] reaches left of its column,
+  /// clear space included, in staff spaces. Mirrors `extent_of` in the engine
+  /// (`spacing.rs`), which reserved the room.
+  double _leftReach(NotationMeasure measure, int staff, int position) {
+    const clear = 0.25;
+    final notes = measure.notes.where(
+      (n) => n.staff == staff && n.positionDivisions == position,
+    );
+    double own(NoteEvent n) => n.accidental == null ? 0.0 : _accidentalOffset;
+    final principals = notes.where((n) => !n.isGrace);
+    final accidental = principals.map(own).fold(0.0, math.max);
+    return clear +
+        [
+          for (final n in principals) n.isRest ? 0.64 : 0.59 + own(n),
+          for (final n in notes)
+            if (n.isGrace) accidental + 1.65 + 0.41 + own(n),
+        ].fold(0.0, math.max);
+  }
+
+  /// From a clef written after the last note to the bar line, past the repeat
+  /// sign if there is one, in staff spaces.
+  double _innerClefToBarLine(NotationMeasure measure) =>
+      0.4 + (measure.repeats.backwardTimes > 0 ? 1.2 : 0.0);
 
   void _drawStaffLines(
     Canvas canvas,
@@ -845,10 +925,13 @@ class PartitionPainter extends CustomPainter {
     }
   }
 
-  /// Whether [measure] shows its clef change at its start; at the head of a
-  /// line the header already carries it.
-  bool _showsClefChange(NotationMeasure measure, bool isSystemFirst) =>
-      !isSystemFirst && measure.clefs.any((c) => _showsStaff(c.staff));
+  /// The clef changes [measure] shows at its start; at the head of a line the
+  /// header already carries them.
+  List<Clef> _openingClefs(NotationMeasure measure, bool isSystemFirst) => [
+    if (!isSystemFirst)
+      for (final c in measure.clefs)
+        if (c.positionDivisions == 0 && _showsStaff(c.staff)) c,
+  ];
 
   double get _clefLead => _s * 2.6;
 
@@ -869,7 +952,7 @@ class PartitionPainter extends CustomPainter {
   double _leadOf(int idx, {required bool isSystemFirst}) {
     final measure = document.measures[idx];
     final previousKey = idx > 0 ? document.measures[idx - 1].keyFifths : null;
-    return (_showsClefChange(measure, isSystemFirst) ? _clefLead : 0.0) +
+    return (_openingClefs(measure, isSystemFirst).isEmpty ? 0.0 : _clefLead) +
         (_showsKeyChange(measure, isSystemFirst, previousKey)
             ? Smufl.keyChangeWidth(previousKey!, measure.keyFifths, _s)
             : 0.0);
@@ -894,16 +977,22 @@ class PartitionPainter extends CustomPainter {
     _Arcs arcs,
     double? cursorDiv,
   ) {
-    // A mid-system clef change is drawn at the measure start and reserves space
-    // — only for staves that are shown (a collapsed staff draws nothing).
-    final showClefChange = _showsClefChange(measure, isSystemFirst);
-    final clefLead = showClefChange ? _clefLead : 0.0;
-    if (showClefChange) {
-      for (final c in measure.clefs) {
-        if (!_showsStaff(c.staff)) continue;
-        final sb = c.staff >= 2 && _twoStaff ? bassBottom : trebleBottom;
-        _drawClef(canvas, c, measureX + _s * 0.3, sb, _s * 0.9);
-      }
+    double staffBottomOf(int staff) =>
+        staff >= 2 && _twoStaff ? bassBottom : trebleBottom;
+
+    // A mid-system clef change at the start of the bar is drawn there and
+    // reserves space — only for staves that are shown (a collapsed staff draws
+    // nothing).
+    final openingClefs = _openingClefs(measure, isSystemFirst);
+    final clefLead = openingClefs.isEmpty ? 0.0 : _clefLead;
+    for (final c in openingClefs) {
+      _drawClef(
+        canvas,
+        c,
+        measureX + _s * 0.3,
+        staffBottomOf(c.staff),
+        _s * 0.9,
+      );
     }
 
     // A mid-system key change (modulation): cancelling naturals + the new
@@ -945,6 +1034,24 @@ class PartitionPainter extends CustomPainter {
       staffSpace: _s,
     );
     final xForPosition = columns.xAt;
+
+    // Clefs written further inside the bar: the engine left room for them
+    // between the columns.
+    for (final c in _innerClefs(measure, clefs)) {
+      final at = c.positionDivisions;
+      final right = at >= divPerMeasure
+          ? measureX + measureWidth - _innerClefToBarLine(measure) * _s
+          : xForPosition(at) - _leftReach(measure, c.staff, at) * _s;
+      _drawClef(
+        canvas,
+        c,
+        right - _clefWidth * _innerClefScale * _s,
+        staffBottomOf(c.staff),
+        _s,
+        scale: _innerClefScale,
+        isChange: true,
+      );
+    }
 
     // The playhead rides the same column mapping as the note heads.
     final cursorX = cursorDiv == null ? null : xForPosition(cursorDiv);
@@ -1043,8 +1150,7 @@ class PartitionPainter extends CustomPainter {
       // A percussion score never collapses its lone staff — the hand filter
       // hides events by the hands/feet voice convention instead.
       if (_isPercussion && !_showsPercussionEvent(note)) continue;
-      final isBass = note.staff >= 2 && _twoStaff;
-      final staffBottom = isBass ? bassBottom : trebleBottom;
+      final staffBottom = staffBottomOf(note.staff);
       // A grace note shares its principal's position (it occupies no musical
       // time): engrave it smaller, offset left of the principal's column,
       // instead of drawing both full-size on the same spot.
@@ -1074,7 +1180,12 @@ class PartitionPainter extends CustomPainter {
       final unpitched = note.unpitched;
       if (pitch == null && unpitched == null) continue;
 
-      final clef = _clefFor(clefs, note.staff);
+      final clef = _clefFor(
+        clefs,
+        note.staff,
+        changes: measure.clefs,
+        position: note.positionDivisions,
+      );
       // An unpitched note is placed by its WRITTEN position — display step and
       // octave under the treble mapping — never by the General MIDI number
       // (a sound identity, not a position); a note whose number is unresolved

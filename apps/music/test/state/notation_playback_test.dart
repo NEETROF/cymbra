@@ -17,6 +17,7 @@ import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/notation_playback.dart';
 import 'package:music/state/tempo_timeline.dart';
 
+import '../support/inner_clef_document.dart';
 import '../support/notation_fakes.dart';
 
 ScoreDocument _docWith({
@@ -102,6 +103,44 @@ void main() {
   });
 
   group('notationToTimedNotes', () {
+    List<String> leftClefs(ScoreDocument doc) => [
+      for (final n in notationToTimedNotes(doc).notes)
+        if (n.staff == 2) '${n.clefSign}${n.clefLine}',
+    ];
+
+    test('a clef change inside a bar applies from its position', () {
+      expect(leftClefs(innerClefDocument(firstBarClefs: [leftTreble(8)])), [
+        ...['F4', 'F4', 'G2', 'G2'],
+        ...['G2', 'G2', 'G2', 'G2'],
+      ]);
+      expect(
+        leftClefs(
+          innerClefDocument(firstBarClefs: [leftTreble(4), leftBass(12)]),
+        ),
+        [
+          ...['F4', 'G2', 'G2', 'F4'],
+          ...['F4', 'F4', 'F4', 'F4'],
+        ],
+      );
+    });
+
+    test('a clef change at a bar line applies to the whole next bar', () {
+      const expected = [
+        ...['F4', 'F4', 'F4', 'F4'],
+        ...['G2', 'G2', 'G2', 'G2'],
+      ];
+      // Written at the start of the bar, or after the last note of the one
+      // before it.
+      expect(
+        leftClefs(innerClefDocument(secondBarClefs: [leftTreble(0)])),
+        expected,
+      );
+      expect(
+        leftClefs(innerClefDocument(firstBarClefs: [leftTreble(16)])),
+        expected,
+      );
+    });
+
     test('each measure lasts as long as its own time signature', () {
       // 2/4, 3/4 then 4/4, no tempo mark → 90 bpm, a quarter = 666.67ms. The
       // last metre used to stretch every bar to four beats.
@@ -965,7 +1004,14 @@ void main() {
       staves: 1,
       attributes: const Attributes(
         divisions: 2,
-        clefs: [Clef(staff: 1, sign: ClefSign.percussion, line: 2)],
+        clefs: [
+          Clef(
+            staff: 1,
+            sign: ClefSign.percussion,
+            line: 2,
+            positionDivisions: 0,
+          ),
+        ],
         keyFifths: 0,
         time: TimeSignature(beats: 4, beatType: 4),
       ),

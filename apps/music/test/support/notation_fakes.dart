@@ -194,7 +194,7 @@ ScoreDocument sampleTieSlurDocument() => ScoreDocument(
   staves: 1,
   attributes: const Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0)],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -276,7 +276,7 @@ ScoreDocument sampleBeamedDocument() {
     staves: 1,
     attributes: const Attributes(
       divisions: 4,
-      clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+      clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0)],
       keyFifths: 0,
       time: TimeSignature(beats: 4, beatType: 4),
     ),
@@ -316,8 +316,13 @@ ScoreDocument sampleClefChangeDocument() => ScoreDocument(
   attributes: const Attributes(
     divisions: 4,
     clefs: [
-      Clef(staff: 1, sign: ClefSign.g, line: 2),
-      Clef(staff: 2, sign: ClefSign.g, line: 2), // left hand starts in treble
+      Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+      Clef(
+        staff: 2,
+        sign: ClefSign.g,
+        line: 2,
+        positionDivisions: 0,
+      ), // left hand starts in treble
     ],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
@@ -351,7 +356,9 @@ ScoreDocument sampleClefChangeDocument() => ScoreDocument(
     NotationMeasure(
       repeats: noRepeats,
       index: 1,
-      clefs: const [Clef(staff: 2, sign: ClefSign.f, line: 4)], // → bass clef
+      clefs: const [
+        Clef(staff: 2, sign: ClefSign.f, line: 4, positionDivisions: 0),
+      ], // → bass clef
       keyFifths: 0,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 140,
@@ -375,7 +382,7 @@ ScoreDocument tallDocument(int count) => ScoreDocument(
   staves: 1,
   attributes: const Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0)],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -428,7 +435,9 @@ ScoreDocument sampleDrumDocument() => ScoreDocument(
   staves: 1,
   attributes: const Attributes(
     divisions: 2,
-    clefs: [Clef(staff: 1, sign: ClefSign.percussion, line: 2)],
+    clefs: [
+      Clef(staff: 1, sign: ClefSign.percussion, line: 2, positionDivisions: 0),
+    ],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -601,7 +610,14 @@ ScoreDocument sampleOpenGrooveDocument({int keyFifths = 0}) {
     staves: 1,
     attributes: Attributes(
       divisions: 4,
-      clefs: const [Clef(staff: 1, sign: ClefSign.percussion, line: 2)],
+      clefs: const [
+        Clef(
+          staff: 1,
+          sign: ClefSign.percussion,
+          line: 2,
+          positionDivisions: 0,
+        ),
+      ],
       keyFifths: keyFifths,
       time: const TimeSignature(beats: 4, beatType: 4),
     ),
@@ -705,7 +721,9 @@ ScoreDocument samplePercussionSharedPositionDocument() => ScoreDocument(
   staves: 1,
   attributes: const Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.percussion, line: 2)],
+    clefs: [
+      Clef(staff: 1, sign: ClefSign.percussion, line: 2, positionDivisions: 0),
+    ],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -759,8 +777,8 @@ ScoreDocument sampleGrandStaffDocument() => ScoreDocument(
   attributes: const Attributes(
     divisions: 4,
     clefs: [
-      Clef(staff: 1, sign: ClefSign.g, line: 2),
-      Clef(staff: 2, sign: ClefSign.f, line: 4),
+      Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+      Clef(staff: 2, sign: ClefSign.f, line: 4, positionDivisions: 0),
     ],
     keyFifths: 3, // 3 sharps → shows the key signature (armature)
     time: TimeSignature(beats: 4, beatType: 4),
@@ -824,7 +842,7 @@ ScoreDocument sampleFourMeasureDocument() => ScoreDocument(
   staves: 1,
   attributes: const Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0)],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -879,7 +897,7 @@ ScoreDocument sampleRepeatDocument() => ScoreDocument(
   staves: 1,
   attributes: const Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0)],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -942,7 +960,9 @@ ScoreDocument sampleManyMeasureDocument({int bars = 24, int bpm = 60}) =>
       staves: 1,
       attributes: const Attributes(
         divisions: 4,
-        clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+        clefs: [
+          Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+        ],
         keyFifths: 0,
         time: TimeSignature(beats: 4, beatType: 4),
       ),

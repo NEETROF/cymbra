@@ -32,6 +32,7 @@ const _h = 400;
 ScoreDocument _fourQuarters([
   TimeSignature lastTime = const TimeSignature(beats: 4, beatType: 4),
   List<TempoChange> tempoMap = const [],
+  List<Clef> clefs = const [],
 ]) => ScoreDocument(
   tempoMap: tempoMap,
   instruments: const [],
@@ -40,7 +41,9 @@ ScoreDocument _fourQuarters([
   staves: 1,
   attributes: Attributes(
     divisions: 4,
-    clefs: const [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+    clefs: const [
+      Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+    ],
     keyFifths: 0,
     time: lastTime,
   ),
@@ -48,7 +51,7 @@ ScoreDocument _fourQuarters([
     NotationMeasure(
       repeats: noRepeats,
       index: 0,
-      clefs: const [],
+      clefs: clefs,
       keyFifths: 0,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 200,
@@ -176,5 +179,23 @@ void main() {
       final target = r.headXs[r.headXs.length - 4 + beat];
       expect((r.cursorX - target).abs(), lessThan(3), reason: 'beat $beat');
     }
+  });
+
+  test('the playhead crosses a clef written inside the bar steadily', () async {
+    final score = _fourQuarters(
+      const TimeSignature(beats: 4, beatType: 4),
+      const [],
+      const [Clef(staff: 1, sign: ClefSign.c, line: 3, positionDivisions: 8)],
+    );
+    // The clef sits between beats 2 and 3. The playhead still lands on both
+    // heads, and is half-way between them at the middle of the beat.
+    final from = (await _probe(1000, document: score)).cursorX;
+    final middle = (await _probe(1500, document: score)).cursorX;
+    final to = (await _probe(2000, document: score)).cursorX;
+    // On a wide line the clef moves no head; without it their ink stands alone.
+    final heads = (await _probe(0, document: _fourQuarters())).headXs;
+    expect(heads, contains(closeTo(from, 1.5)));
+    expect(heads, contains(closeTo(to, 1.5)));
+    expect(middle, closeTo((from + to) / 2, 1.5));
   });
 }

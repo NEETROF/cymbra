@@ -909,13 +909,13 @@ impl Parser {
                     staff: self.clef_number,
                     sign,
                     line: self.clef_line,
+                    position_divisions: self.cursor,
                 };
-                // Record this measure's clef change (replace by staff).
-                if let Some(existing) = self
-                    .measure_clefs
-                    .iter_mut()
-                    .find(|c| c.staff == clef.staff)
-                {
+                // Record this measure's clef change (the last one written for a
+                // staff at a position wins).
+                if let Some(existing) = self.measure_clefs.iter_mut().find(|c| {
+                    c.staff == clef.staff && c.position_divisions == clef.position_divisions
+                }) {
                     *existing = clef.clone();
                 } else {
                     self.measure_clefs.push(clef.clone());
@@ -923,7 +923,10 @@ impl Parser {
                 // The document's `attributes.clefs` keeps the *initial* clef per
                 // staff (first occurrence); later changes live on the measure.
                 if !self.clefs.iter().any(|c| c.staff == clef.staff) {
-                    self.clefs.push(clef);
+                    self.clefs.push(Clef {
+                        position_divisions: 0,
+                        ..clef
+                    });
                 }
             }
             b"step" => {
@@ -1183,7 +1186,9 @@ impl Parser {
     fn finish_measure(&mut self) {
         let notes = std::mem::take(&mut self.notes);
         let directions = std::mem::take(&mut self.directions);
-        let clefs = std::mem::take(&mut self.measure_clefs);
+        let mut clefs = std::mem::take(&mut self.measure_clefs);
+        // A `<backup>` lets a file write a later change first.
+        clefs.sort_by_key(|c| c.position_divisions);
         let tempos = std::mem::take(&mut self.measure_tempos);
         let mut repeats = std::mem::take(&mut self.repeat_marks);
         if let Some((len, slashes)) = self.measure_repeat
@@ -1493,6 +1498,108 @@ mod tests {
         let m2 = doc.measures[1].clefs.iter().find(|c| c.staff == 2).unwrap();
         assert_eq!((m2.sign, m2.line), (ClefSign::F, 4));
         assert!(doc.measures[1].clefs.iter().all(|c| c.staff != 1));
+        // Changes written before the first note sit at the start of the bar.
+        assert!(
+            doc.measures
+                .iter()
+                .flat_map(|m| &m.clefs)
+                .all(|c| c.position_divisions == 0)
+        );
+    }
+
+    #[test]
+    fn clef_changes_inside_a_bar_keep_their_positions() {
+        // Staff 2 (after the backup) starts in bass, moves to treble on beat 2,
+        // back to bass on beat 4, and to treble again after its last note. The
+        // staff-1 change on beat 3 is written before all of them.
+        let note = |staff: u32| {
+            format!(
+                "<note><pitch><step>C</step><octave>4</octave></pitch>\
+                 <duration>1</duration><staff>{staff}</staff></note>"
+            )
+        };
+        let clef = |staff: u32, sign: &str, line: u32| {
+            format!(
+                "<attributes><clef number=\"{staff}\"><sign>{sign}</sign>\
+                 <line>{line}</line></clef></attributes>"
+            )
+        };
+        let xml = [
+            "<score-partwise><part id=\"P1\"><measure number=\"1\"><attributes>\
+             <divisions>1</divisions><staves>2</staves>\
+             <clef number=\"1\"><sign>G</sign><line>2</line></clef>\
+             <clef number=\"2\"><sign>F</sign><line>4</line></clef></attributes>",
+            &note(1),
+            &note(1),
+            &clef(1, "F", 4),
+            &note(1),
+            &note(1),
+            "<backup><duration>4</duration></backup>",
+            &note(2),
+            // Restated at one position: the last one written wins.
+            &clef(2, "C", 3),
+            &clef(2, "G", 2),
+            &note(2),
+            &note(2),
+            &clef(2, "F", 4),
+            &note(2),
+            &clef(2, "G", 2),
+            "</measure><measure number=\"2\">",
+            &note(2),
+            "</measure></part></score-partwise>",
+        ]
+        .concat();
+        let doc = parse_ok(&xml);
+        let changes: Vec<_> = doc.measures[0]
+            .clefs
+            .iter()
+            .map(|c| (c.position_divisions, c.staff, c.sign))
+            .collect();
+        assert_eq!(
+            changes,
+            vec![
+                (0, 1, ClefSign::G),
+                (0, 2, ClefSign::F),
+                (1, 2, ClefSign::G),
+                (2, 1, ClefSign::F),
+                (3, 2, ClefSign::F),
+                (4, 2, ClefSign::G),
+            ]
+        );
+        assert!(doc.measures[1].clefs.is_empty());
+        // The starting clefs are untouched by the later changes.
+        let initial: Vec<_> = doc
+            .attributes
+            .clefs
+            .iter()
+            .map(|c| (c.position_divisions, c.staff, c.sign))
+            .collect();
+        assert_eq!(initial, vec![(0, 1, ClefSign::G), (0, 2, ClefSign::F)]);
+    }
+
+    /// The bars of the shipped Arabesque No. 1 whose left hand changes clef
+    /// part-way through the bar.
+    #[test]
+    fn arabesque_clef_changes_sit_where_they_are_written() {
+        let doc = parse_ok(include_str!(
+            "../../../apps/music/assets/scores/intermediate/arabesque-l-66-no-1-in-e-major.musicxml"
+        ));
+        let inside: Vec<_> = doc
+            .measures
+            .iter()
+            .flat_map(|m| m.clefs.iter().map(move |c| (m.index + 1, c)))
+            .filter(|(_, c)| c.position_divisions > 0)
+            .map(|(bar, c)| (bar, c.staff, c.position_divisions, c.sign))
+            .collect();
+        assert_eq!(
+            inside,
+            vec![
+                (5, 2, 8, ClefSign::G),
+                (20, 2, 12, ClefSign::F),
+                (36, 2, 6, ClefSign::G),
+                (75, 2, 12, ClefSign::G),
+            ]
+        );
     }
 
     #[test]

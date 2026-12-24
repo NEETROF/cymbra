@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { effectScope, ref } from "vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { isPercussionScore, renderNotation, type NotationRender } from "@/lib/notation/painter";
-import type { NoteEvent, RenderedScore } from "@/lib/notation/geometry";
+import type { Clef, NoteEvent, RenderedScore } from "@/lib/notation/geometry";
 import { useScoreRenderer } from "@/composables/useScoreRenderer";
 import { loadNotationWasm, setNotationWasmForTest } from "@/lib/notation/wasm";
 import ScorePreview from "@/components/ScorePreview.vue";
@@ -170,6 +170,71 @@ describe("notation painter", () => {
     // removed flats cancelled by naturals, then the remaining 1 flat.
     expect(svg.split(flat).length - 1).toBeGreaterThanOrEqual(5);
     expect(svg).toContain(natural);
+  });
+
+  // --- clef changes inside a bar ----------------------------------------------
+
+  const fClef = "\u{E062}";
+  const glyphsOf = (svg: string, char: string): { x: number; y: number }[] =>
+    [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>([^<]*)<\/text>/g)]
+      .filter((m) => m[3] === char)
+      .map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+
+  // Four C5 quarters in one bar, starting in treble clef.
+  function quarters(clefs: Clef[], over: Partial<NoteEvent> = {}): RenderedScore {
+    const geo = makeGeometry();
+    geo.document.measures[0].notes = [0, 4, 8, 12].map((p) =>
+      note({ position_divisions: p, ...(p === 8 ? over : {}) }),
+    );
+    geo.document.measures[0].clefs = clefs;
+    return geo;
+  }
+  const bassAt = (position_divisions?: number): Clef => ({ staff: 1, sign: "F", line: 4, position_divisions });
+
+  it("applies a clef change inside a bar from its position and draws it there", () => {
+    const plain = glyphsOf(paint(quarters([])).svg, noteheadBlack);
+    const { svg } = paint(quarters([bassAt(8)]));
+    const heads = glyphsOf(svg, noteheadBlack);
+    expect(heads.slice(0, 2).map((h) => h.y)).toEqual(plain.slice(0, 2).map((h) => h.y));
+    expect(heads[2].y).not.toBe(heads[1].y);
+    expect(heads[3].y).toBe(heads[2].y);
+    // The header keeps the clef the bar opens with.
+    expect(glyphsOf(svg, gClef)).toHaveLength(1);
+    const [clef, ...others] = glyphsOf(svg, fClef);
+    expect(others).toHaveLength(0);
+    expect(clef.x).toBeGreaterThan(heads[1].x);
+    expect(clef.x).toBeLessThan(heads[2].x);
+  });
+
+  it("draws every change of a bar, and one written after its last note", () => {
+    const treble: Clef = { staff: 1, sign: "G", line: 2, position_divisions: 12 };
+    const { svg, layout } = paint(quarters([bassAt(4), treble, bassAt(16)]));
+    const y = glyphsOf(svg, noteheadBlack).map((h) => h.y);
+    expect(y[1]).toBe(y[2]);
+    expect(y[0]).toBe(y[3]);
+    expect(y[0]).not.toBe(y[1]);
+    expect(glyphsOf(svg, gClef)).toHaveLength(2);
+    const last = glyphsOf(svg, fClef)[1];
+    const bar = layout.measures[0];
+    expect(last.x).toBeGreaterThan(glyphsOf(svg, noteheadBlack)[3].x);
+    expect(last.x).toBeLessThan(bar.x + bar.width);
+  });
+
+  it("leaves room for the accidental of the note after the clef", () => {
+    const gap = (over: Partial<NoteEvent>): number => {
+      const { svg } = paint(quarters([bassAt(8)], over));
+      return glyphsOf(svg, noteheadBlack)[2].x - glyphsOf(svg, fClef)[0].x;
+    };
+    expect(gap({ accidental: "sharp" })).toBeGreaterThan(gap({}));
+  });
+
+  it("draws nothing for a restated clef, and keeps bar-start changes as they were", () => {
+    const plain = paint(quarters([])).svg;
+    expect(paint(quarters([{ staff: 1, sign: "G", line: 2, position_divisions: 8 }])).svg).toBe(plain);
+    // An older wasm build carries no position: the change opens the bar.
+    const atStart = paint(quarters([bassAt(0)])).svg;
+    expect(paint(quarters([bassAt()])).svg).toBe(atStart);
+    expect(new Set(glyphsOf(atStart, noteheadBlack).map((h) => h.y)).size).toBe(1);
   });
 
   // --- percussion routing (change: add-drum-notation-render) ------------------

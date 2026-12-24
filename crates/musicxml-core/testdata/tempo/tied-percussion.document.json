@@ -3,6 +3,7 @@
     "clefs": [
       {
         "line": 2,
+        "position_divisions": 0,
         "sign": "percussion",
         "staff": 1
       }
@@ -27,6 +28,7 @@
       "clefs": [
         {
           "line": 2,
+          "position_divisions": 0,
           "sign": "percussion",
           "staff": 1
         }
