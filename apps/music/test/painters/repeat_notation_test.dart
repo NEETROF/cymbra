@@ -93,6 +93,7 @@ void main() {
       ],
     );
     final doc = ScoreDocument(
+      tempoMap: [],
       instruments: const [],
       playOrder: const [],
       meta: const ScoreMeta(title: 'R', composer: 'T'),
@@ -182,6 +183,7 @@ void main() {
         ],
       );
       final doc = ScoreDocument(
+        tempoMap: [],
         instruments: const [],
         playOrder: const [
           PlayedMeasure(writtenIndex: 0, pass: 1),

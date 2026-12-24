@@ -53,6 +53,7 @@ ScoreDocument _threeFour() {
     notes: notes,
   );
   return ScoreDocument(
+    tempoMap: [],
     instruments: const [],
     playOrder: const [],
     meta: const ScoreMeta(title: 'Minuet', composer: 'Bach'),

@@ -800,7 +800,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         writtenMeasureOf: data.writtenMeasureOf,
         speed: data.speed,
         playableSurfaces: data.playableDrumSurfaces,
-        beatMs: data.beatMs,
+        beatsMs: data.tempo.beatsMs,
       );
       return Stack(
         children: [
@@ -866,7 +866,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         writtenMeasureOf: data.writtenMeasureOf,
         speed: data.speed,
         playableSurfaces: data.playableDrumSurfaces,
-        beatMs: data.beatMs,
+        beatsMs: data.tempo.beatsMs,
         struckMs: data.struckSurfacesMs,
         nowMs: nowMs,
         expectedSurfaces: data.expectedDrumSurfaces,
@@ -1359,6 +1359,12 @@ class _TempoChipState extends ConsumerState<_TempoChip>
   );
   bool _accent = false;
 
+  static const _label = TextStyle(
+    color: CymbraColors.onSurface,
+    fontSize: 13,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
   @override
   void dispose() {
     _pulse.dispose();
@@ -1367,9 +1373,15 @@ class _TempoChipState extends ConsumerState<_TempoChip>
 
   @override
   Widget build(BuildContext context) {
-    final (bpm, enabled, beatCount, lastAccent) = ref.watch(
+    final (bpm, digits, enabled, beatCount, lastAccent) = ref.watch(
       playerProvider.select(
-        (d) => (d.bpm, d.metronomeEnabled, d.beatCount, d.lastBeatAccent),
+        (d) => (
+          d.currentBpm,
+          d.bpmDigits,
+          d.metronomeEnabled,
+          d.beatCount,
+          d.lastBeatAccent,
+        ),
       ),
     );
     // Fire one pulse per beat: restart the decay animation whenever the beat
@@ -1430,12 +1442,22 @@ class _TempoChipState extends ConsumerState<_TempoChip>
                     : CymbraColors.onSurfaceVariant,
               ),
               const SizedBox(width: 6),
-              Text(
-                l10n.tempo(bpm),
-                style: const TextStyle(
-                  color: CymbraColors.onSurface,
-                  fontSize: 13,
-                ),
+              // The number follows the score, so its slot is as wide as the
+              // widest one of the piece: the neighbours never move.
+              Stack(
+                children: [
+                  Visibility(
+                    visible: false,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: Text(
+                      l10n.tempo(int.parse('8' * digits)),
+                      style: _label,
+                    ),
+                  ),
+                  Text(l10n.tempo(bpm), style: _label),
+                ],
               ),
             ],
           ),
@@ -1896,6 +1918,7 @@ class _PartitionViewState extends ConsumerState<_PartitionView> {
             measureStartMs: data.measureStartMs,
             writtenMeasureOf: data.writtenMeasureOf,
             songEndMs: data.songEndMs,
+            tempo: data.tempo,
             activeNotes: data.activeNotes,
             selectedHands: data.selectedHands,
             mutedDrumPieces: data.mutedDrumPieces,
@@ -1956,6 +1979,7 @@ class _PartitionViewState extends ConsumerState<_PartitionView> {
                             measureStartMs: data.measureStartMs,
                             writtenMeasureOf: data.writtenMeasureOf,
                             songEndMs: data.songEndMs,
+                            tempo: data.tempo,
                             activeNotes: data.activeNotes,
                             selectedHands: data.selectedHands,
                             mutedDrumPieces: data.mutedDrumPieces,

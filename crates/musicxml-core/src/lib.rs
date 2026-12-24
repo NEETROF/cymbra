@@ -28,6 +28,7 @@ mod pitch_alter;
 pub mod playback;
 pub mod repeats;
 pub mod search_text;
+pub mod tempo;
 pub mod validate;
 
 pub use meta::{InstrumentKind, ScoreFacets, ScoreSummary, instrument_of, normalize_text};
@@ -490,8 +491,18 @@ struct Parser {
     direction: Option<Direction>,
     direction_has_kind: bool,
     metro_unit: String,
-    metro_pm: u32,
+    metro_dots: u32,
+    metro_pm: Option<f64>,
     in_metro: bool,
+    /// The open `<direction>`'s tempo as its `<sound>` and as its `<metronome>`
+    /// give it, in quarter notes per minute — settled when it closes, since the
+    /// sound wins wherever it sits.
+    direction_sound_tempo: Option<f64>,
+    direction_metronome_tempo: Option<f64>,
+    /// Usable tempos of the current measure in document order, then of the
+    /// whole first part (taken per measure, like the notes).
+    measure_tempos: Vec<(u32, f64)>,
+    tempos: Vec<TempoChange>,
     lyric_syllabic: Option<String>,
     lyric_text: String,
     in_lyric: bool,
@@ -542,8 +553,13 @@ impl Parser {
             direction: None,
             direction_has_kind: false,
             metro_unit: String::new(),
-            metro_pm: 0,
+            metro_dots: 0,
+            metro_pm: None,
             in_metro: false,
+            direction_sound_tempo: None,
+            direction_metronome_tempo: None,
+            measure_tempos: Vec::new(),
+            tempos: Vec::new(),
             lyric_syllabic: None,
             lyric_text: String::new(),
             in_lyric: false,
@@ -689,6 +705,8 @@ impl Parser {
                     kind: DirectionKind::Words(String::new()),
                 });
                 self.direction_has_kind = false;
+                self.direction_sound_tempo = None;
+                self.direction_metronome_tempo = None;
             }
             b"dynamics" => self.in_dynamics = true,
             b"wedge" => {
@@ -722,8 +740,10 @@ impl Parser {
             b"metronome" => {
                 self.in_metro = true;
                 self.metro_unit = String::new();
-                self.metro_pm = 0;
+                self.metro_dots = 0;
+                self.metro_pm = None;
             }
+            b"beat-unit-dot" => self.metro_dots += 1,
             b"lyric" => {
                 self.in_lyric = true;
                 self.lyric_syllabic = None;
@@ -790,6 +810,14 @@ impl Parser {
                 }
                 if attr(e, b"forward-repeat").as_deref() == Some("yes") {
                     self.repeat_marks.sound_forward_repeat = true;
+                }
+                // Already quarter notes per minute, by definition.
+                if let Some(bpm) = attr(e, b"tempo").and_then(|t| tempo::parse_usable(&t)) {
+                    if self.direction.is_some() {
+                        self.direction_sound_tempo = Some(bpm);
+                    } else {
+                        self.measure_tempos.push((self.cursor, bpm));
+                    }
                 }
             }
             b"creator" => {
@@ -1048,17 +1076,19 @@ impl Parser {
                     self.metro_unit = text.to_string();
                 }
             }
-            b"per-minute" => {
-                if let Ok(v) = text.parse() {
-                    self.metro_pm = v;
-                }
-            }
+            b"per-minute" => self.metro_pm = tempo::first_number(text),
             b"metronome" => {
                 self.in_metro = false;
                 if let Some(d) = self.direction.as_mut() {
+                    let per_minute = self.metro_pm.unwrap_or(0.0);
+                    if let Some(bpm) = tempo::usable(
+                        per_minute * tempo::beat_unit_quarters(&self.metro_unit, self.metro_dots),
+                    ) {
+                        self.direction_metronome_tempo = Some(bpm);
+                    }
                     d.kind = DirectionKind::Metronome {
                         beat_unit: std::mem::take(&mut self.metro_unit),
-                        per_minute: self.metro_pm,
+                        per_minute: per_minute.round() as u32,
                     };
                     self.direction_has_kind = true;
                 }
@@ -1068,12 +1098,19 @@ impl Parser {
             b"forward" => self.in_forward = false,
             b"note" => self.finish_note(),
             b"direction" => {
-                // `take()` always runs (clearing the builder); push only the
-                // directions we actually recognized a kind for.
-                if let Some(d) = self.direction.take()
-                    && self.direction_has_kind
-                {
-                    self.directions.push(d);
+                // `take()` always runs (clearing the builder). The tempo counts
+                // even when no kind was recognized (a direction may carry only a
+                // `<sound>`); push only the directions we do have a kind for.
+                if let Some(d) = self.direction.take() {
+                    if let Some(bpm) = self
+                        .direction_sound_tempo
+                        .or(self.direction_metronome_tempo)
+                    {
+                        self.measure_tempos.push((d.position_divisions, bpm));
+                    }
+                    if self.direction_has_kind {
+                        self.directions.push(d);
+                    }
                 }
                 self.direction_has_kind = false;
             }
@@ -1132,6 +1169,7 @@ impl Parser {
         let notes = std::mem::take(&mut self.notes);
         let directions = std::mem::take(&mut self.directions);
         let clefs = std::mem::take(&mut self.measure_clefs);
+        let tempos = std::mem::take(&mut self.measure_tempos);
         let mut repeats = std::mem::take(&mut self.repeat_marks);
         if let Some((len, slashes)) = self.measure_repeat
             && self.current_part <= 1
@@ -1150,6 +1188,16 @@ impl Parser {
         }
         // Only the first part contributes to the (single-part) document.
         if self.current_part <= 1 {
+            self.tempos
+                .extend(
+                    tempos
+                        .into_iter()
+                        .map(|(position_divisions, quarter_bpm)| TempoChange {
+                            measure_index: self.measure_index,
+                            position_divisions,
+                            quarter_bpm,
+                        }),
+                );
             let width = min_width(&notes, self.divisions);
             self.measures.push(NotationMeasure {
                 index: self.measure_index,
@@ -1191,6 +1239,8 @@ impl Parser {
         // `None`, never inferred from the written position.
         resolve_unpitched(&mut self.measures, &self.instruments);
         let play_order = repeats::play_order(&self.measures);
+        let tempo_map = tempo::resolve(self.tempos);
+        let main_tempo = tempo::main_tempo(&self.measures, &tempo_map, self.divisions);
         ScoreDocument {
             meta: ScoreMeta {
                 title: self.title,
@@ -1209,6 +1259,8 @@ impl Parser {
             },
             measures: self.measures,
             play_order,
+            tempo_map,
+            main_tempo,
         }
     }
 }
@@ -1952,6 +2004,8 @@ mod tests {
                     pass: 1,
                 })
                 .collect(),
+            tempo_map: Vec::new(),
+            main_tempo: None,
         }
     }
 

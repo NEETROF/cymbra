@@ -13,23 +13,20 @@
 // limitations under the License.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music/src/rust/api/musicxml.dart' show TimeSignature;
 import 'package:music/state/player_data.dart';
 
 /// Convenience: run the helper with sensible defaults so each test names only the
 /// fields it cares about.
 List<MetronomeBeat> beats({
-  List<int> measureStartMs = const [],
+  List<List<double>> beatsMs = const [],
   int beatsPerMeasure = 4,
   int bpm = 120,
-  double songEndMs = 0,
   required double from,
   required double to,
 }) => metronomeBeatsCrossed(
-  measureStartMs: measureStartMs,
+  beatsMs: beatsMs,
   beats: beatsPerMeasure,
   bpm: bpm,
-  songEndMs: songEndMs,
   from: from,
   to: to,
 );
@@ -37,20 +34,21 @@ List<MetronomeBeat> beats({
 void main() {
   group('metronomeBeatsCrossed — measure-based', () {
     // Three 2000ms measures in 4/4 → 500ms per beat.
-    const measures = [0, 2000, 4000];
-    const songEnd = 6000.0;
+    const measures = [
+      [0.0, 500.0, 1000.0, 1500.0],
+      [2000.0, 2500.0, 3000.0, 3500.0],
+      [4000.0, 4500.0, 5000.0, 5500.0],
+    ];
 
     test('each bar ticks its own metre when the piece changes it', () {
       // A 3/4 bar (1500ms) then a 4/4 bar (2000ms), all beats 500ms apart.
       final result = metronomeBeatsCrossed(
-        measureStartMs: const [0, 1500],
-        measureTimes: const [
-          TimeSignature(beats: 3, beatType: 4),
-          TimeSignature(beats: 4, beatType: 4),
+        beatsMs: const [
+          [0, 500, 1000],
+          [1500, 2000, 2500, 3000],
         ],
         beats: 3,
         bpm: 120,
-        songEndMs: 3500,
         from: 0,
         to: 3500,
       );
@@ -67,12 +65,7 @@ void main() {
     });
 
     test('one tick per beat across the whole piece, downbeats accented', () {
-      final result = beats(
-        measureStartMs: measures,
-        songEndMs: songEnd,
-        from: 0,
-        to: 6000,
-      );
+      final result = beats(beatsMs: measures, from: 0, to: 6000);
       expect(result.length, 12); // 3 measures × 4 beats
       expect(result.map((b) => b.timeMs).toList(), [
         0, 500, 1000, 1500, // measure 0
@@ -87,55 +80,37 @@ void main() {
       ]);
     });
 
-    test('number of ticks per measure follows the time signature (3/4)', () {
-      // Same 2000ms measures but in 3/4 → 3 beats each, ~666.7ms apart.
+    test('ticks stay on the written beats when the tempo changes', () {
+      // 120 for two beats, then 60 to the end of the bar and the next.
       final result = beats(
-        measureStartMs: measures,
-        beatsPerMeasure: 3,
-        songEndMs: songEnd,
+        beatsMs: const [
+          [0, 500, 1000, 2000],
+          [3000, 4000, 5000, 6000],
+        ],
         from: 0,
-        to: 2000,
+        to: 3500,
       );
-      expect(result.length, 3);
-      expect(result.first.accent, isTrue); // downbeat
-      expect(result.skip(1).every((b) => !b.accent), isTrue);
+      expect(result.map((b) => b.timeMs), [0, 500, 1000, 2000, 3000]);
+      expect(result.where((b) => b.accent).map((b) => b.timeMs), [0, 3000]);
     });
 
     test('a frozen playhead (from == to) yields no beats', () {
-      expect(
-        beats(measureStartMs: measures, songEndMs: songEnd, from: 500, to: 500),
-        isEmpty,
-      );
+      expect(beats(beatsMs: measures, from: 500, to: 500), isEmpty);
     });
 
     test('multiple boundaries in one span each fire exactly once', () {
-      final result = beats(
-        measureStartMs: measures,
-        songEndMs: songEnd,
-        from: 0,
-        to: 1600,
-      );
+      final result = beats(beatsMs: measures, from: 0, to: 1600);
       expect(result.map((b) => b.timeMs).toList(), [0, 500, 1000, 1500]);
     });
 
     test('half-open span: includes from, excludes to', () {
       // [500, 1000): the beat at 500 is included, the one at 1000 is not.
-      final result = beats(
-        measureStartMs: measures,
-        songEndMs: songEnd,
-        from: 500,
-        to: 1000,
-      );
+      final result = beats(beatsMs: measures, from: 500, to: 1000);
       expect(result.map((b) => b.timeMs).toList(), [500]);
     });
 
     test('a mid-measure downbeat crossing is accented', () {
-      final result = beats(
-        measureStartMs: measures,
-        songEndMs: songEnd,
-        from: 1900,
-        to: 2100,
-      );
+      final result = beats(beatsMs: measures, from: 1900, to: 2100);
       expect(result.length, 1);
       expect(result.single.timeMs, 2000);
       expect(result.single.accent, isTrue);
@@ -171,7 +146,13 @@ void main() {
 
     test('reversed/empty span yields nothing', () {
       expect(
-        beats(measureStartMs: const [0, 2000], from: 1000, to: 1000),
+        beats(
+          beatsMs: const [
+            [0, 500, 1000],
+          ],
+          from: 1000,
+          to: 1000,
+        ),
         isEmpty,
       );
     });

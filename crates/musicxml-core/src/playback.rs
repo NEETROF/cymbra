@@ -21,8 +21,9 @@
 //! app does; it is pure (no IO/FFI), host- and wasm-testable.
 
 use crate::model::{Pitch, ScoreDocument};
+use crate::tempo::{Timeline, measure_span};
 
-/// Default tempo when the score carries no `metronome` direction (matches the app).
+/// Default tempo when the score carries no usable tempo (matches the app).
 pub const DEFAULT_BPM: u16 = 90;
 
 /// Note velocity used for playback (the app plays every note at a constant velocity).
@@ -75,7 +76,7 @@ pub struct TimedNote {
 }
 
 /// A playable schedule: onset-sorted pitched notes, each measure's start time, the
-/// total length, and the tempo used.
+/// total length, and the main tempo.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PlaybackSchedule {
@@ -88,14 +89,16 @@ pub struct PlaybackSchedule {
     /// per pass.
     pub written_measure: Vec<u32>,
     pub song_end_ms: u32,
+    /// The piece's main tempo ([`DEFAULT_BPM`] when the score carries none) — a
+    /// label; the times above follow every tempo of the score.
     pub bpm: u16,
 }
 
-/// Nominal audible duration (ms) of one grace note at [`bpm`]: an eighth of a
-/// quarter — short enough to read as an ornament, long enough to sound, and
-/// tempo-proportional so fast pieces keep their snap.
-pub fn grace_ms_of(bpm: u16) -> f64 {
-    (60000.0 / f64::from(bpm.max(1))) / 8.0
+/// Nominal audible duration (ms) of one grace note where a quarter lasts
+/// `quarter_ms`: an eighth of it — short enough to read as an ornament, long
+/// enough to sound, and tempo-proportional so fast pieces keep their snap.
+pub fn grace_ms_of(quarter_ms: f64) -> f64 {
+    quarter_ms / 8.0
 }
 
 /// For each note, how many grace slots *before its position* it occupies:
@@ -132,23 +135,13 @@ fn grace_back_offsets(notes: &[crate::model::NoteEvent]) -> Vec<u32> {
     back
 }
 
-/// First `metronome` per-minute in the score (as quarter BPM), else [`DEFAULT_BPM`].
-fn tempo_of(document: &ScoreDocument) -> u16 {
-    for measure in &document.measures {
-        for dir in &measure.directions {
-            if let crate::model::DirectionKind::Metronome { per_minute, .. } = &dir.kind
-                && *per_minute > 0
-            {
-                return (*per_minute).min(u32::from(u16::MAX)) as u16;
-            }
-        }
-    }
-    DEFAULT_BPM
-}
-
 /// Derive the playback schedule from a parsed score. Rests and pitchless notes are
 /// omitted from `notes` (they make no sound); their measures still contribute to the
 /// running time. Notes are returned sorted by onset.
+///
+/// Times are integrated over the score's tempo map ([`Timeline`]): each written
+/// tempo applies from where it is written, including inside a bar and under a
+/// sounding note, and a repeated bar plays at the same tempo on every pass.
 ///
 /// **Grace notes** (`<grace/>`) carry no musical duration — parsed as duration 0 at
 /// their principal's position. Scheduling them verbatim made them inaudible
@@ -167,9 +160,6 @@ fn tempo_of(document: &ScoreDocument) -> u16 {
 /// the app's mirror does — a tied cymbal is one attack, not several.
 pub fn schedule(document: &ScoreDocument) -> PlaybackSchedule {
     let divisions = document.attributes.divisions.max(1);
-    let bpm = tempo_of(document);
-    let ms_per_division = (60000.0 / f64::from(bpm)) / f64::from(divisions);
-    let grace_ms = grace_ms_of(bpm);
     let percussion =
         crate::meta::instrument_of(document) == crate::meta::InstrumentKind::Percussion;
 
@@ -201,6 +191,8 @@ pub fn schedule(document: &ScoreDocument) -> PlaybackSchedule {
         document.play_order.clone()
     };
 
+    let mut timeline = Timeline::new(document);
+
     for slot in &order {
         let wi = slot.written_index as usize;
         let Some(written) = document.measures.get(wi) else {
@@ -212,21 +204,20 @@ pub fn schedule(document: &ScoreDocument) -> PlaybackSchedule {
         let Some(measure) = document.measures.get(mi) else {
             continue;
         };
-        measure_start_ms.push((f64::from(measure_start_div) * ms_per_division).round() as u32);
-        written_measure.push(wi as u32);
-        let grace_back = grace_back_offsets(&measure.notes);
         // The bar is as long as ITS OWN signature says — never the last one of
         // the piece, which padded every shorter bar with silence.
-        let mut measure_span = written.time.measure_divisions(divisions);
+        let span = measure_span(&written.time, &measure.notes, divisions);
+        timeline.push_measure(slot.written_index, measure_start_div, span);
+        measure_start_ms.push(timeline.at(measure_start_div).round() as u32);
+        written_measure.push(wi as u32);
+        let grace_back = grace_back_offsets(&measure.notes);
         for (ni, note) in measure.notes.iter().enumerate() {
-            let end = note.position_divisions + note.duration_divisions;
-            if end > measure_span {
-                measure_span = end;
-            }
-            let mut start_ms =
-                f64::from(measure_start_div + note.position_divisions) * ms_per_division;
-            let mut duration_ms = f64::from(note.duration_divisions) * ms_per_division;
+            let start_div = measure_start_div + note.position_divisions;
+            let end_div = start_div + note.duration_divisions;
+            let mut start_ms = timeline.at(start_div);
+            let mut duration_ms = timeline.between(start_div, end_div);
             if grace_back[ni] > 0 {
+                let grace_ms = grace_ms_of(timeline.quarter_ms_at(start_div));
                 start_ms = (start_ms - f64::from(grace_back[ni]) * grace_ms).max(0.0);
                 duration_ms = grace_ms;
             }
@@ -254,15 +245,13 @@ pub fn schedule(document: &ScoreDocument) -> PlaybackSchedule {
             // is end-aligned in ms so rounding never drifts across a chain.
             if note.unpitched.is_some() {
                 let key = (note.staff, note.voice, midi);
-                let start_div = measure_start_div + note.position_divisions;
-                let end_div = start_div + note.duration_divisions;
                 // A dangling stop (the `remove` ran but the junction does not
                 // abut) closes the chain and falls through to a normal attack.
                 if note.tie_stop
                     && let Some((idx, open_end)) = open_ties.remove(&key)
                     && open_end == start_div
                 {
-                    let end_ms = f64::from(end_div) * ms_per_division;
+                    let end_ms = timeline.at(end_div);
                     notes[idx].duration_ms =
                         (end_ms.round() as u32).saturating_sub(notes[idx].onset_ms);
                     // A stop that also starts is the middle of a chain.
@@ -305,7 +294,7 @@ pub fn schedule(document: &ScoreDocument) -> PlaybackSchedule {
                 song_end_ms = start_ms + duration_ms;
             }
         }
-        measure_start_div += measure_span;
+        measure_start_div += span;
     }
 
     notes.sort_by_key(|n| n.onset_ms);
@@ -314,7 +303,9 @@ pub fn schedule(document: &ScoreDocument) -> PlaybackSchedule {
         measure_start_ms,
         written_measure,
         song_end_ms: song_end_ms.round() as u32,
-        bpm,
+        bpm: document
+            .main_tempo
+            .map_or(DEFAULT_BPM, |bpm| u16::try_from(bpm).unwrap_or(u16::MAX)),
     }
 }
 
@@ -441,8 +432,8 @@ mod tests {
         let p = s.notes.iter().find(|n| n.midi == 73).unwrap();
         assert_eq!(p.onset_ms, 1000);
         assert_eq!(p.duration_ms, 500);
-        assert_eq!(g.onset_ms, (1000.0 - grace_ms_of(120)).round() as u32);
-        assert_eq!(g.duration_ms, grace_ms_of(120).round() as u32);
+        assert_eq!(g.onset_ms, (1000.0 - grace_ms_of(500.0)).round() as u32);
+        assert_eq!(g.duration_ms, grace_ms_of(500.0).round() as u32);
         // The schedule is onset-sorted, so the grace precedes its principal.
         assert!(g.onset_ms < p.onset_ms);
     }
@@ -610,7 +601,7 @@ mod tests {
         let s = schedule(&doc);
         let g = s.notes.iter().find(|n| n.midi == 71).unwrap();
         assert_eq!(g.onset_ms, 0);
-        assert_eq!(g.duration_ms, grace_ms_of(120).round() as u32);
+        assert_eq!(g.duration_ms, grace_ms_of(500.0).round() as u32);
     }
 }
 

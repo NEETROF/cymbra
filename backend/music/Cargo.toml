@@ -19,6 +19,10 @@ name = "backfill-instruments"
 path = "src/bin/backfill_instruments.rs"
 
 [[bin]]
+name = "backfill-tempos"
+path = "src/bin/backfill_tempos.rs"
+
+[[bin]]
 name = "reconcile-corpus"
 path = "src/bin/reconcile_corpus.rs"
 

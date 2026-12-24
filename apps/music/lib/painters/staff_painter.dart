@@ -49,7 +49,7 @@ class StaffPainter extends CustomPainter {
   final double elapsedMs;
   final Set<int> activeNotes;
 
-  /// Tempo, to place the measure bars.
+  /// Tempo, to place the measure bars when [measureStartMs] is empty.
   final int bpm;
 
   /// End of the song (ms), to bound the measure bars.
@@ -627,24 +627,6 @@ class StaffPainter extends CustomPainter {
       return noteY(n) >= base - 2 * lineGap;
     }
 
-    final quarterMs = bpm > 0 ? 60000.0 / bpm : 500.0;
-    // Flags from the engraved note type when known — a duration ratio lies for
-    // notes whose played duration differs from their figure (a merged tie
-    // chain's eighth lasting a whole, a grace note's nominal sliver) — with the
-    // ratio as the MIDI-only fallback.
-    int flagsOf(TimedNote n) {
-      switch (n.noteType) {
-        case 'whole' || 'half' || 'quarter':
-          return 0;
-        case 'eighth':
-          return 1;
-        case '16th' || '32nd' || '64th':
-          return 2; // two-flag glyph is the smallest we draw
-      }
-      final ratio = n.durationMs / quarterMs;
-      return ratio <= 0.32 ? 2 : (ratio <= 0.62 ? 1 : 0);
-    }
-
     // Everything engraved as a note: the playable notes plus the render-only
     // tie continuations, merged by onset (both lists arrive start-sorted) so
     // beam groups keep their engraved member order — a continuation can open a
@@ -721,7 +703,7 @@ class StaffPainter extends CustomPainter {
 
       // Grace notes engrave smaller (head, stem and flag), like the Partition.
       final glyphGap = n.isGrace ? lineGap * 0.7 : lineGap;
-      final head = _headGlyph(n, quarterMs);
+      final head = _headGlyph(n);
       _drawHead(canvas, Offset(x, y), glyphGap, atPlayhead, color, head);
       // The conventional open mark on an open hi-hat stroke (GM 46, the
       // bridged xOpen class): a small circle above the x head, keeping the
@@ -783,7 +765,7 @@ class StaffPainter extends CustomPainter {
           Offset(x, y),
           glyphGap,
           color,
-          flagsOf(n),
+          _flagsOf(n),
           stemUpOf(n),
         );
       }
@@ -856,7 +838,7 @@ class StaffPainter extends CustomPainter {
       }
       Smufl.draw(
         canvas,
-        _restGlyph(r, quarterMs),
+        _restGlyph(r),
         x,
         y,
         lineGap,
@@ -897,7 +879,7 @@ class StaffPainter extends CustomPainter {
             Offset(xForTime(n.startMs.toDouble()), noteY(n)),
             lineGap,
             colorFor(n),
-            flagsOf(n),
+            _flagsOf(n),
             stemUpOf(n),
           );
         }
@@ -1328,14 +1310,14 @@ class StaffPainter extends CustomPainter {
   }
 
   /// Notehead glyph for a note: open for half/whole, filled otherwise. Uses the
-  /// parsed [TimedNote.noteType] when present, else infers from the duration
-  /// (in [quarterMs] units) — matching the engraved Partition view.
+  /// parsed [TimedNote.noteType] when present, else infers from the written
+  /// length ([TimedNote.quarters]) — matching the engraved Partition view.
   ///
   /// A cymbal (the bridged x / xOpen head class, derived once in the shared
   /// crate — never re-derived from GM ranges here) takes the x form following
   /// the same duration class: filled x for quarter and shorter, the open x
   /// forms for half and whole.
-  String _headGlyph(TimedNote n, double quarterMs) {
+  String _headGlyph(TimedNote n) {
     if (n.headClass == HeadClass.x || n.headClass == HeadClass.xOpen) {
       return switch (n.noteType) {
         'whole' => Smufl.noteheadXWhole,
@@ -1349,9 +1331,9 @@ class StaffPainter extends CustomPainter {
       case 'half':
         return Smufl.noteheadHalf;
       case null:
-        final ratio = quarterMs > 0 ? n.durationMs / quarterMs : 1.0;
-        if (ratio >= 3.5) return Smufl.noteheadWhole; // ~whole (4 beats)
-        if (ratio >= 1.5) return Smufl.noteheadHalf; // ~half / dotted half
+        final quarters = n.quarters ?? 1;
+        if (quarters >= 3.5) return Smufl.noteheadWhole; // ~whole
+        if (quarters >= 1.5) return Smufl.noteheadHalf; // ~half / dotted half
         return Smufl.noteheadBlack;
       default:
         return Smufl.noteheadBlack;
@@ -1359,8 +1341,8 @@ class StaffPainter extends CustomPainter {
   }
 
   /// Rest glyph for a rest: from its [TimedRest.noteType] when present, else
-  /// inferred from the duration (in [quarterMs] units).
-  String _restGlyph(TimedRest r, double quarterMs) {
+  /// inferred from the written length ([TimedRest.quarters]).
+  String _restGlyph(TimedRest r) {
     switch (r.noteType) {
       case 'whole':
         return Smufl.restWhole;
@@ -1373,15 +1355,30 @@ class StaffPainter extends CustomPainter {
       case '16th':
         return Smufl.rest16th;
       case null:
-        final ratio = quarterMs > 0 ? r.durationMs / quarterMs : 1.0;
-        if (ratio >= 3.5) return Smufl.restWhole;
-        if (ratio >= 1.5) return Smufl.restHalf;
-        if (ratio <= 0.32) return Smufl.rest16th;
-        if (ratio <= 0.62) return Smufl.rest8th;
+        final quarters = r.quarters ?? 1;
+        if (quarters >= 3.5) return Smufl.restWhole;
+        if (quarters >= 1.5) return Smufl.restHalf;
+        if (quarters <= 0.32) return Smufl.rest16th;
+        if (quarters <= 0.62) return Smufl.rest8th;
         return Smufl.restQuarter;
       default:
         return Smufl.restQuarter;
     }
+  }
+
+  /// Flags (or beams) of a note: from the engraved note type when known, else
+  /// from the written length. Two is the most we draw.
+  static int _flagsOf(TimedNote n) {
+    switch (n.noteType) {
+      case 'whole' || 'half' || 'quarter':
+        return 0;
+      case 'eighth':
+        return 1;
+      case '16th' || '32nd' || '64th':
+        return 2;
+    }
+    final quarters = n.quarters ?? 1;
+    return quarters <= 0.32 ? 2 : (quarters <= 0.62 ? 1 : 0);
   }
 
   /// Augmentation dots to the right of a note head or rest.
@@ -1465,7 +1462,6 @@ class StaffPainter extends CustomPainter {
     bool up,
   ) {
     final color = palette.staffLine.withValues(alpha: 0.75);
-    final quarterMs = bpm > 0 ? 60000.0 / bpm : 500.0;
     final stemPaint = Paint()
       ..color = color
       ..strokeWidth = Smufl.stemThickness * lineGap
@@ -1486,9 +1482,9 @@ class StaffPainter extends CustomPainter {
         ..color = color
         ..strokeWidth = Smufl.beamThickness * lineGap,
     );
-    // Secondary beam between consecutive sixteenths (duration < a third beat),
-    // stacked on the staff side of the primary beam.
-    bool isSixteenth(TimedNote n) => n.durationMs / quarterMs <= 0.32;
+    // Secondary beam between consecutive sixteenths, stacked on the staff side
+    // of the primary beam.
+    bool isSixteenth(TimedNote n) => _flagsOf(n) >= 2;
     final off = (up ? 1.0 : -1.0) * (Smufl.beamThickness + 0.2) * lineGap;
     for (var i = 0; i < group.length - 1; i++) {
       if (isSixteenth(group[i]) && isSixteenth(group[i + 1])) {

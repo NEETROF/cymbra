@@ -288,9 +288,9 @@ double? _cleanBeats(double beats) {
 /// The rhythmic figure of a note, named and quantified.
 ///
 /// Prefers the notated [noteType] + [dots]. When the notation carries no type
-/// (the demo score and MIDI-only sources) the figure is inferred from
-/// [durationMs] against [beatMs] — the duration of one beat at that point in the
-/// piece. Returns null when nothing can be determined.
+/// the figure is inferred from [quarters], the note's written length in quarter
+/// notes — never from how long it sounds, which depends on the tempo. Returns
+/// null when nothing can be determined.
 ///
 /// The beat count is expressed in beats of the notated [beatType]: a dotted half
 /// in 4/4 is three beats. Compound meters are reported the same way (a dotted
@@ -300,8 +300,7 @@ FigureToken? figureFor({
   String? noteType,
   int dots = 0,
   required int beatType,
-  double durationMs = 0,
-  double? beatMs,
+  double? quarters,
 }) {
   if (beatType <= 0) return null;
   final safeDots = dots.clamp(0, 4);
@@ -312,11 +311,9 @@ FigureToken? figureFor({
     return FigureToken(notated, safeDots, _cleanBeats(fraction * beatType));
   }
 
-  // No usable notated type: infer from the sounding duration.
-  if (beatMs == null || beatMs <= 0 || durationMs <= 0) return null;
-  final wholeMs = beatMs * beatType;
-  final fraction = durationMs / wholeMs;
-  if (fraction <= 0) return null;
+  // No usable notated type: infer from the written length.
+  if (quarters == null || quarters <= 0) return null;
+  final fraction = quarters / 4;
 
   NoteFigure? bestFigure;
   var bestDots = 0;

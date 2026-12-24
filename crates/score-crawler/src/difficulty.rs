@@ -35,7 +35,7 @@
 //! (`difficulty_weight_of`) — a percussion-specific axis would fork it and force
 //! every consumer to know the instrument. The keyboard path is untouched.
 
-use cymbra_musicxml_core::{DirectionKind, InstrumentKind, ScoreDocument, instrument_of};
+use cymbra_musicxml_core::{InstrumentKind, ScoreDocument, instrument_of};
 use serde::{Deserialize, Serialize};
 
 /// The three practice levels, matching the app's `PracticeLevel` vocabulary.
@@ -139,7 +139,7 @@ fn keyboard_score(doc: &ScoreDocument) -> f64 {
     score += doc.attributes.key_fifths.unsigned_abs() as f64 * 0.4;
     score += (f.range() / 12.0) * 0.5;
     score += (f.max_leap as f64 / 12.0) * 0.7;
-    score += match max_tempo_bpm(doc) {
+    score += match doc.main_tempo {
         Some(bpm) if bpm > 140 => 1.0,
         Some(bpm) if bpm > 90 => 0.5,
         _ => 0.0,
@@ -239,7 +239,8 @@ pub struct PercussionFeatures {
     pub voices: u32,
     /// Distinct kit pieces used anywhere in the score.
     pub kit_pieces: u32,
-    /// Fastest metronome mark, when the score carries one.
+    /// The main tempo (the one covering most of the music), when the score
+    /// carries one — an ornament effect must not grade a whole piece.
     pub tempo_bpm: Option<u32>,
 }
 
@@ -296,7 +297,7 @@ pub fn percussion_features(doc: &ScoreDocument) -> PercussionFeatures {
         max_simultaneous: onsets.values().map(|p| p.len() as u32).max().unwrap_or(0),
         voices: voices.len() as u32,
         kit_pieces: kit_pieces.len() as u32,
-        tempo_bpm: max_tempo_bpm(doc),
+        tempo_bpm: doc.main_tempo,
     }
 }
 
@@ -389,24 +390,30 @@ pub(crate) fn pitch_midi(p: &cymbra_musicxml_core::Pitch) -> i32 {
     (p.octave + 1) * 12 + step + p.alter
 }
 
-/// The fastest metronome mark in the document, if any.
-fn max_tempo_bpm(doc: &ScoreDocument) -> Option<u32> {
-    doc.measures
-        .iter()
-        .flat_map(|m| &m.directions)
-        .filter_map(|d| match &d.kind {
-            DirectionKind::Metronome { per_minute, .. } => Some(*per_minute),
-            _ => None,
-        })
-        .max()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn parse(xml: &str) -> ScoreDocument {
         cymbra_musicxml_core::parse(xml.as_bytes()).unwrap()
+    }
+
+    #[test]
+    fn a_brief_fast_effect_does_not_raise_the_grade() {
+        let steady = EASY.replace("<note>", "<sound tempo=\"80\"/><note>");
+        let with_effect = steady.replacen("</note>", "</note><sound tempo=\"400\"/>", 1);
+        assert_eq!(
+            difficulty_score(&parse(&with_effect)),
+            difficulty_score(&parse(&steady))
+        );
+        // The unit counts: half = 80 is a fast piece, quarter = 80 is not.
+        let halves = EASY.replacen(
+            "<note>",
+            "<direction><direction-type><metronome><beat-unit>half</beat-unit>\
+             <per-minute>80</per-minute></metronome></direction-type></direction><note>",
+            1,
+        );
+        assert!(difficulty_score(&parse(&halves)) > difficulty_score(&parse(&steady)));
     }
 
     // Sparse, single-staff, C major, whole notes → Beginner.
@@ -496,7 +503,9 @@ mod tests {
             cymbra_musicxml_core::instrument_of(&doc),
             InstrumentKind::Keyboard
         );
-        assert_eq!(difficulty_score(&doc), 7.3);
+        // 7.3 plus the 0.5 of its tempo: 112 is written as a `<sound>` only,
+        // which nothing read before `follow-score-tempo-changes`.
+        assert_eq!(difficulty_score(&doc), 7.8);
     }
 
     // --- percussion (change: add-drum-scoring) -----------------------------

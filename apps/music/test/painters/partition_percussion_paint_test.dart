@@ -357,6 +357,7 @@ void main() {
 /// A single-voice percussion measure with a rest, for the midline control:
 /// hi-hat eighths around a quarter rest, all voice 1.
 ScoreDocument _singleVoicePercussionWithRest() => ScoreDocument(
+  tempoMap: [],
   instruments: const [
     InstrumentDecl(id: 'P1-I42', name: 'Closed Hi-Hat', gmNumber: 42),
   ],

@@ -44,7 +44,7 @@ class DrumHighwayPainter extends CustomPainter {
     this.laneLabels = const [],
     this.kickLabel = '',
     this.measureStartMs = const [],
-    this.beatMs = 0,
+    this.beatsMs = const [],
     this.expectedSurfaces = const {},
     this.waitPulse = 0,
     this.hasKick = true,
@@ -78,9 +78,9 @@ class DrumHighwayPainter extends CustomPainter {
   /// beat of any real tempo, and then every note looks displaced against it.
   final List<int> measureStartMs;
 
-  /// One beat of the piece's metre, in ms (60000/bpm scaled by the beat type).
-  /// Zero draws beats not at all rather than wrongly.
-  final double beatMs;
+  /// Time of each beat of each played measure, aligned with [measureStartMs]
+  /// ([TempoTimeline.beatsMs]) — the beat rules. The first is the bar line's.
+  final List<List<double>> beatsMs;
 
   /// Surfaces Wait Mode is waiting for — they pulse on the kit, which is now
   /// where the player looks and strikes (the pad strip is gone in this mode).
@@ -207,16 +207,13 @@ class DrumHighwayPainter extends CustomPainter {
     for (var m = 0; m < measureStartMs.length; m++) {
       final start = measureStartMs[m].toDouble();
       if (start > horizonMs) break;
-      final end = measureEndOf(
-        measureStartMs,
-        m,
-        beatMs: beatMs,
-        fallbackMs: lookAheadMs,
-      );
-      if (end < elapsedMs) continue;
+      // Wholly behind the playhead.
+      if (m + 1 < measureStartMs.length && measureStartMs[m + 1] < elapsedMs) {
+        continue;
+      }
       _rule(canvas, size, start, bar: true, number: measureNumberAt(m));
-      if (beatMs <= 0) continue;
-      for (var t = start + beatMs; t < end - 1; t += beatMs) {
+      if (m >= beatsMs.length) continue;
+      for (final t in beatsMs[m].skip(1)) {
         _rule(canvas, size, t, bar: false);
       }
     }

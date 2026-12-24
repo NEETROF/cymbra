@@ -31,6 +31,7 @@ import '../support/notation_fakes.dart';
 /// Staff painter exercises its written-diatonic placement (A♭ on the A line, not
 /// collapsed onto G via the MIDI number).
 ScoreDocument _modulatingDoc() => ScoreDocument(
+  tempoMap: [],
   instruments: const [],
   playOrder: const [],
   meta: const ScoreMeta(title: 'Mod', composer: null),

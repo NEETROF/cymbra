@@ -613,6 +613,29 @@ All-`unknown` means the pass has not run. Spot-check that the known drum parts
 (`Drumset`, `Snare Drum`, `Schlagzeug`) read `percussion` and that two-staff keyboard
 rows read `keyboard` before turning the flag on.
 
+### Maintenance: refresh the announced tempos
+
+The `tempo_bpm` of `music.catalog_scores` and `music.user_scores` is computed when a
+score is ingested, so a change to how the parser reads tempos leaves the stored values
+behind. This pass re-parses every score with the current parser and updates the column.
+Run it after deploying the server version that follows tempo changes
+(`follow-score-tempo-changes`).
+
+```bash
+cd /opt/cymbra/backend/deploy
+./backup.sh                                                   # snapshot the DB first
+
+# dry run — writes nothing, prints what WOULD change, per table
+docker compose -f docker-compose.prod.yml run --rm server backfill-tempos
+
+# apply once the counts look right
+docker compose -f docker-compose.prod.yml run --rm server backfill-tempos --apply
+```
+
+Idempotent and resumable: a row whose bytes cannot be read or parsed keeps its value and
+is logged, and a second run reports everything `unchanged`. `--page-size <n>` (default
+500) tunes the streaming batch.
+
 ### Enabling user score upload (the ScoreService)
 
 Off by default — the server logs `score-upload disabled` until `CYMBRA_SCORE_S3_BUCKET`
