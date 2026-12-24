@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.1](https://github.com/NEETROF/cymbra/compare/backend-v0.41.0...backend-v0.41.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **backend:** build the server image again and drop the one-off names import ([#1119](https://github.com/NEETROF/cymbra/issues/1119)) ([ea7f26f](https://github.com/NEETROF/cymbra/commit/ea7f26fa4d36ef632e399fb5126a34417a310211))
+
 ## [0.41.0](https://github.com/NEETROF/cymbra/compare/backend-v0.40.0...backend-v0.41.0) (2026-12-24)
 
 
