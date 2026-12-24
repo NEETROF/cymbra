@@ -29,6 +29,7 @@
 ## 3. Navigation
 
 - [ ] 3.1 Rail for phone, tablet and desktop, with the instrument switch and the profile
+- [ ] 3.1a Path hidden for an instrument without lessons, from the last list received; back to Play when switching from Path
 - [ ] 3.2 Map every former entry point to its new place; test each one
 - [ ] 3.3 Guest states of the signed-in areas; the first lessons shipped in the app
 

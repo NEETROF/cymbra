@@ -101,6 +101,14 @@ one by one with the product owner.
   working title. The software licences open in the standard Flutter list, which has no drawing.
 - The password version of the deletion window is drawn in dark only; the light one follows the theme.
 
+**Path for the drums** (2026-12-24):
+
+- All 42 published lessons are for the piano, so the drum rail has no Path. It comes back by itself
+  with the first drum lesson. Rejected: a "coming later" page, which promises without a date, and
+  showing the piano lessons, most of which need a keyboard.
+- The drum menu then has four entries and moves up by one; the 69 drum drawings with a menu are
+  corrected and approved. The clickable prototype still shows Path for the drums.
+
 ## Screens without a drawing
 
 These exist in the app and must be drawn, or explicitly derived from a drawn screen, before

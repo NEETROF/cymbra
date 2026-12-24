@@ -9,6 +9,10 @@ Scripts that produce the drawings of `../project`. Working tools, not part of th
   the files sent to the design documents, their listings and their layout files in the work folder.
 - `prototype/`: builds the clickable prototype from the drawings, and the scripts that click through it.
 
+Each design document stores its own copy of the music and icon fonts, at its own address. The scripts
+write the piano document's addresses: replace them with those found in an existing drum drawing before
+sending a drum drawing, or its notes and icons disappear.
+
 Everything is written to a work folder: `.work/` here (ignored by git), or `CYMBRA_DESIGN_WORK`.
 
 ```bash
