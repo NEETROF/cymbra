@@ -190,6 +190,16 @@ void main() {
       );
     });
 
+    test('a secondary beam ending early does not end the group', () {
+      final notes = [
+        _note(0, _c5, beams: const [BeamState.begin, BeamState.begin]),
+        _note(200, _c5, beams: const [BeamState.continue_, BeamState.end]),
+        _note(400, _c5, beams: _end),
+      ];
+      final beam = _beams(notes).single;
+      expect(beam.right, closeTo(_noteX(_paint(notes), 2), 0.01));
+    });
+
     test('a beam repeated on chord members does not split the group', () {
       final beams = _beams([
         _note(0, _c5, beams: _begin),
