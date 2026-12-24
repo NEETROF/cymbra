@@ -173,14 +173,6 @@ pub fn schedule(document: &ScoreDocument) -> PlaybackSchedule {
     let percussion =
         crate::meta::instrument_of(document) == crate::meta::InstrumentKind::Percussion;
 
-    let time = &document.attributes.time;
-    let beat_type = if time.beat_type == 0 {
-        4
-    } else {
-        time.beat_type
-    };
-    let divisions_per_measure = divisions * time.beats * 4 / beat_type;
-
     let mut notes: Vec<TimedNote> = Vec::new();
     let mut measure_start_ms: Vec<u32> = Vec::new();
     let mut written_measure: Vec<u32> = Vec::new();
@@ -223,7 +215,9 @@ pub fn schedule(document: &ScoreDocument) -> PlaybackSchedule {
         measure_start_ms.push((f64::from(measure_start_div) * ms_per_division).round() as u32);
         written_measure.push(wi as u32);
         let grace_back = grace_back_offsets(&measure.notes);
-        let mut measure_span = divisions_per_measure;
+        // The bar is as long as ITS OWN signature says — never the last one of
+        // the piece, which padded every shorter bar with silence.
+        let mut measure_span = written.time.measure_divisions(divisions);
         for (ni, note) in measure.notes.iter().enumerate() {
             let end = note.position_divisions + note.duration_divisions;
             if end > measure_span {
@@ -477,6 +471,38 @@ mod tests {
         assert_eq!(s.song_end_ms, 6000);
         let onsets: Vec<(i32, u32)> = s.notes.iter().map(|n| (n.midi, n.onset_ms)).collect();
         assert_eq!(onsets, vec![(60, 0), (60, 2000), (62, 4000)]);
+    }
+
+    #[test]
+    fn each_measure_lasts_as_long_as_its_own_time_signature() {
+        // 2/4 then 4/4 then 3/8 at 120 bpm (division = 125 ms): the bars start
+        // at 0, 1000 and 3000 — the closing 3/8 stretches or cuts none of them.
+        let xml = r#"<?xml version="1.0"?><score-partwise version="3.1">
+<part-list><score-part id="P1"/></part-list><part id="P1">
+<measure number="1">
+  <attributes><divisions>4</divisions><time><beats>2</beats><beat-type>4</beat-type></time></attributes>
+  <direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>120</per-minute></metronome></direction-type></direction>
+  <note><pitch><step>C</step><octave>4</octave></pitch><duration>8</duration><voice>1</voice></note>
+</measure>
+<measure number="2">
+  <attributes><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+  <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice></note>
+</measure>
+<measure number="3">
+  <attributes><time><beats>3</beats><beat-type>8</beat-type></time></attributes>
+  <note><pitch><step>E</step><octave>4</octave></pitch><duration>6</duration><voice>1</voice></note>
+</measure>
+</part></score-partwise>"#;
+        let doc = parse(xml.as_bytes()).unwrap();
+        let times: Vec<(u32, u32)> = doc
+            .measures
+            .iter()
+            .map(|m| (m.time.beats, m.time.beat_type))
+            .collect();
+        assert_eq!(times, vec![(2, 4), (4, 4), (3, 8)]);
+        let s = schedule(&doc);
+        assert_eq!(s.measure_start_ms, vec![0, 1000, 3000]);
+        assert_eq!(s.song_end_ms, 3750);
     }
 
     #[test]

@@ -27,16 +27,18 @@ const _w = 900;
 const _h = 400;
 
 /// One 4/4 measure of four quarters on the beat (divisions 4 → 16 per measure).
-ScoreDocument _fourQuarters() => ScoreDocument(
+ScoreDocument _fourQuarters([
+  TimeSignature lastTime = const TimeSignature(beats: 4, beatType: 4),
+]) => ScoreDocument(
   instruments: const [],
   playOrder: const [],
   meta: const ScoreMeta(title: 'P', composer: 'C'),
   staves: 1,
-  attributes: const Attributes(
+  attributes: Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+    clefs: const [Clef(staff: 1, sign: ClefSign.g, line: 2)],
     keyFifths: 0,
-    time: TimeSignature(beats: 4, beatType: 4),
+    time: lastTime,
   ),
   measures: [
     NotationMeasure(
@@ -44,6 +46,7 @@ ScoreDocument _fourQuarters() => ScoreDocument(
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 200,
       directions: const [],
       notes: [
@@ -60,9 +63,12 @@ ScoreDocument _fourQuarters() => ScoreDocument(
 /// Renders the measure at [elapsedMs] and returns the playhead's x (the teal
 /// stroke's ink centre) together with every note head's ink centre on the B4
 /// row, both in painter pixels.
-Future<({double cursorX, List<double> headXs})> _probe(double elapsedMs) async {
+Future<({double cursorX, List<double> headXs})> _probe(
+  double elapsedMs, {
+  ScoreDocument? document,
+}) async {
   final painter = PartitionPainter(
-    document: _fourQuarters(),
+    document: document ?? _fourQuarters(),
     systems: [
       System(measures: Uint32List.fromList([0]), staves: 1),
     ],
@@ -139,5 +145,15 @@ void main() {
             '(heads: ${r.headXs})',
       );
     }
+  });
+
+  test('a later metre does not move the notes of an earlier bar', () async {
+    // The piece ends in 3/8: sizing this 4/4 bar with it piled the last beats
+    // up at the closing bar line.
+    final changed = _fourQuarters(const TimeSignature(beats: 3, beatType: 8));
+    final plain = await _probe(2000);
+    final probed = await _probe(2000, document: changed);
+    expect(probed.headXs, plain.headXs);
+    expect(probed.cursorX, plain.cursorX);
   });
 }

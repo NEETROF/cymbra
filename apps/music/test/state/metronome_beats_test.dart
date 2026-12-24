@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/src/rust/api/musicxml.dart' show TimeSignature;
 import 'package:music/state/player_data.dart';
 
 /// Convenience: run the helper with sensible defaults so each test names only the
@@ -38,6 +39,32 @@ void main() {
     // Three 2000ms measures in 4/4 → 500ms per beat.
     const measures = [0, 2000, 4000];
     const songEnd = 6000.0;
+
+    test('each bar ticks its own metre when the piece changes it', () {
+      // A 3/4 bar (1500ms) then a 4/4 bar (2000ms), all beats 500ms apart.
+      final result = metronomeBeatsCrossed(
+        measureStartMs: const [0, 1500],
+        measureTimes: const [
+          TimeSignature(beats: 3, beatType: 4),
+          TimeSignature(beats: 4, beatType: 4),
+        ],
+        beats: 3,
+        bpm: 120,
+        songEndMs: 3500,
+        from: 0,
+        to: 3500,
+      );
+      expect(result.map((b) => b.timeMs), [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500,
+        3000,
+      ]);
+      expect(result.where((b) => b.accent).map((b) => b.timeMs), [0, 1500]);
+    });
 
     test('one tick per beat across the whole piece, downbeats accented', () {
       final result = beats(

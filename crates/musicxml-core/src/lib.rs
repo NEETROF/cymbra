@@ -1157,6 +1157,10 @@ impl Parser {
                 directions,
                 clefs,
                 key_fifths: self.key_fifths,
+                time: TimeSignature {
+                    beats: self.beats,
+                    beat_type: self.beat_type,
+                },
                 min_width: width,
                 repeats,
             });
@@ -1934,6 +1938,10 @@ mod tests {
                     directions: Vec::new(),
                     clefs: Vec::new(),
                     key_fifths: 0,
+                    time: TimeSignature {
+                        beats: 4,
+                        beat_type: 4,
+                    },
                     min_width: w,
                     repeats: RepeatMarks::default(),
                 })

@@ -17,7 +17,8 @@ import 'package:flutter/material.dart';
 
 import '../src/rust/api/musicxml.dart';
 import '../state/drum_kit.dart' show isDrumPieceInFocus, isFootEvent;
-import '../state/notation_playback.dart' show clefSignLetter;
+import '../state/notation_playback.dart'
+    show clefSignLetter, measureDivisionsOf, openingTimeOf;
 import '../state/player_data.dart' show Hand;
 import '../theme/cymbra_theme.dart';
 import 'notation_palette.dart';
@@ -331,11 +332,16 @@ class PartitionPainter extends CustomPainter {
   /// Y of the top of system [index] in the scrollable content (matches `paint`).
   double systemTopY(int index) => _systemGap + index * systemStride;
 
-  int _divisionsPerMeasure() {
-    final a = document.attributes;
-    final beatType = a.time.beatType == 0 ? 4 : a.time.beatType;
-    final perMeasure = a.divisions * a.time.beats * 4 ~/ beatType;
-    return perMeasure > 0 ? perMeasure : a.divisions * 4;
+  /// Length of [measure] in divisions: its own signature's, or its content's
+  /// when that runs longer — the span the timeline gives the same bar.
+  int _divisionsOf(NotationMeasure measure) {
+    final divisions = document.attributes.divisions;
+    var span = measureDivisionsOf(measure.time, divisions);
+    for (final n in measure.notes) {
+      final end = n.positionDivisions + n.durationDivisions;
+      if (end > span) span = end;
+    }
+    return span > 0 ? span : divisions * 4;
   }
 
   /// Opacity applied to systems the playhead has fully passed, so the current
@@ -359,7 +365,6 @@ class PartitionPainter extends CustomPainter {
     // Each frame re-derives the hit geometry from what is actually engraved, so
     // it can never go stale against a re-layout or a scroll-driven cull.
     hitRects?.clear();
-    final divPerMeasure = _divisionsPerMeasure();
     final clefAt = _computeClefAt();
     final cursor = _cursor;
     // Systems before the one holding the playhead render dimmed; without a
@@ -384,16 +389,7 @@ class PartitionPainter extends CustomPainter {
               ..color = const Color(0xFFFFFFFF).withValues(alpha: _playedDim),
           );
         }
-        _paintSystem(
-          canvas,
-          systems[i],
-          size.width,
-          y,
-          divPerMeasure,
-          i == 0,
-          clefAt,
-          cursor,
-        );
+        _paintSystem(canvas, systems[i], size.width, y, i == 0, clefAt, cursor);
         if (dimmed) canvas.restore();
       }
       y += _systemHeight + _systemGap;
@@ -428,7 +424,6 @@ class PartitionPainter extends CustomPainter {
     System system,
     double width,
     double yTop,
-    int divPerMeasure,
     bool isFirst,
     List<Map<int, Clef>> clefAt,
     ({int index, double fraction})? cursor,
@@ -531,7 +526,7 @@ class PartitionPainter extends CustomPainter {
     hx += keyWidth;
 
     if (isFirst) {
-      final time = document.attributes.time;
+      final time = openingTimeOf(document);
       final timeWidth = Smufl.drawTimeSignature(
         canvas,
         hx,
@@ -626,6 +621,7 @@ class PartitionPainter extends CustomPainter {
       // that knows the measure's note columns — a clef/key change shifts them,
       // and they stop short of the closing bar. Placing the cursor by the raw
       // measure fraction instead put it beside the note it points at.
+      final divPerMeasure = _divisionsOf(measure);
       final cx = _paintMeasure(
         canvas,
         measure,

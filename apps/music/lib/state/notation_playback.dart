@@ -51,6 +51,11 @@ class DerivedPlayback {
   /// so a mid-piece modulation is reflected as you scroll past it.
   final List<int> measureKeyFifths;
 
+  /// Time signature in force during each measure, aligned with
+  /// [measureStartMs] — a piece that changes metre has bars of different
+  /// lengths, so the metronome and the staff head read the bar they are in.
+  final List<TimeSignature> measureTimes;
+
   /// The written measure each played slot performs, aligned with
   /// [measureStartMs] — a repeated written measure appears once per pass.
   /// Empty means identity (no repeats): slot i plays written measure i.
@@ -70,9 +75,23 @@ class DerivedPlayback {
     this.isPercussion = false,
     this.measureStartMs = const [],
     this.measureKeyFifths = const [],
+    this.measureTimes = const [],
     this.writtenMeasureOf = const [],
     this.measureDecors = const [],
   });
+}
+
+/// The time signature the piece opens with — `attributes.time` holds the LAST
+/// one declared, which is a different metre when the piece changes it.
+TimeSignature openingTimeOf(ScoreDocument document) => document.measures.isEmpty
+    ? document.attributes.time
+    : document.measures.first.time;
+
+/// Nominal length of a bar of [time], in divisions; a missing beat type (0)
+/// reads as a quarter. Mirrors the crate's `TimeSignature::measure_divisions`.
+int measureDivisionsOf(TimeSignature time, int divisions) {
+  final beatType = time.beatType == 0 ? 4 : time.beatType;
+  return divisions * time.beats * 4 ~/ beatType;
 }
 
 /// Default tempo when the score carries no `metronome` direction.
@@ -182,15 +201,12 @@ DerivedPlayback notationToTimedNotes(
   // and the server audio previews time ornaments identically.
   final graceMs = (60000.0 / bpm) / 8;
 
-  final time = document.attributes.time;
-  final beatType = time.beatType == 0 ? 4 : time.beatType;
-  final divisionsPerMeasure = divisions * time.beats * 4 ~/ beatType;
-
   final notes = <TimedNote>[];
   final rests = <TimedRest>[];
   final tieContinuations = <TimedNote>[];
   final measureStartMs = <int>[];
   final measureKeyFifths = <int>[];
+  final measureTimes = <TimeSignature>[];
   final writtenMeasureOf = <int>[];
   final measureDecors = <MeasureDecor>[];
   var songEndMs = 0.0;
@@ -230,12 +246,15 @@ DerivedPlayback notationToTimedNotes(
             .clamp(0, document.measures.length - 1)];
     measureStartMs.add((measureStartDiv * msPerDivision).round());
     measureKeyFifths.add(written.keyFifths);
+    measureTimes.add(written.time);
     writtenMeasureOf.add(slot.writtenIndex);
     measureDecors.add(_decorOf(written.repeats));
     for (final c in written.clefs) {
       clef[c.staff] = c;
     }
-    var measureSpan = divisionsPerMeasure > 0 ? divisionsPerMeasure : 0;
+    // The bar is as long as ITS OWN signature says — never the last one of the
+    // piece, which padded every shorter bar with silence.
+    var measureSpan = measureDivisionsOf(written.time, divisions);
     final graceBack = _graceBackOffsets(measure.notes);
     for (var noteIndex = 0; noteIndex < measure.notes.length; noteIndex++) {
       final note = measure.notes[noteIndex];
@@ -392,6 +411,7 @@ DerivedPlayback notationToTimedNotes(
     isPercussion: percussion,
     measureStartMs: measureStartMs,
     measureKeyFifths: measureKeyFifths,
+    measureTimes: measureTimes,
     writtenMeasureOf: writtenMeasureOf,
     measureDecors: measureDecors,
   );

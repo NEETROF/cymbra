@@ -13,7 +13,16 @@
 // contract): expression/dynamics directions, lyrics, ties, slurs, tuplet
 // numbers/brackets, and the playback cursor (playback is out of scope here).
 
-import type { Clef, NoteEvent, RenderedScore, RepeatMarks, ScoreDocument, System, Unpitched } from "./geometry";
+import type {
+  Clef,
+  NoteEvent,
+  RenderedScore,
+  RepeatMarks,
+  NotationMeasure,
+  ScoreDocument,
+  System,
+  Unpitched,
+} from "./geometry";
 import * as S from "./smufl";
 
 // Staff space (px): every dimension derives from it, matching partition_painter.dart.
@@ -133,7 +142,6 @@ interface Ctx {
   svg: Svg;
   doc: ScoreDocument;
   width: number;
-  divPerMeasure: number;
   twoStaff: boolean;
   /** Percussion route (change: add-drum-notation-render): single staff, percussion
    *  clef, no armature, written-position heads, voice-aware stems and rests. */
@@ -170,7 +178,6 @@ export function renderNotation(rendered: RenderedScore, width: number): RenderRe
     svg,
     doc,
     width,
-    divPerMeasure: divisionsPerMeasure(doc),
     twoStaff,
     percussion,
     clefAt: computeClefAt(doc),
@@ -194,11 +201,15 @@ function percussionRestY(twoVoice: boolean, voice: number, midY: number, s: numb
   return voice <= 1 ? midY - s : midY + s;
 }
 
-function divisionsPerMeasure(doc: ScoreDocument): number {
-  const a = doc.attributes;
-  const beatType = a.time.beat_type === 0 ? 4 : a.time.beat_type;
-  const perMeasure = Math.floor((a.divisions * a.time.beats * 4) / beatType);
-  return perMeasure > 0 ? perMeasure : a.divisions * 4;
+/** Length of one measure in divisions: its own signature's, or its content's when
+ * that runs longer — the span the playback schedule gives the same bar. */
+function divisionsOf(measure: NotationMeasure, divisions: number): number {
+  const { beats, beat_type } = measure.time;
+  let span = Math.floor((divisions * beats * 4) / (beat_type === 0 ? 4 : beat_type));
+  for (const n of measure.notes) {
+    span = Math.max(span, n.position_divisions + n.duration_divisions);
+  }
+  return span > 0 ? span : divisions * 4;
 }
 
 // Clef in effect per staff for each measure, honouring mid-piece clef changes.
@@ -258,7 +269,8 @@ function paintSystem(ctx: Ctx, system: System, yTop: number, isFirst: boolean): 
   }
 
   if (isFirst) {
-    const t = doc.attributes.time;
+    // The opening metre: `attributes.time` holds the last one declared.
+    const t = doc.measures[0]?.time ?? doc.attributes.time;
     const timeWidth = drawTimeSignature(svg, hx, trebleBottom, t.beats, t.beat_type);
     if (twoStaff) drawTimeSignature(svg, hx, bassBottom, t.beats, t.beat_type);
     hx += timeWidth;
@@ -470,8 +482,9 @@ function paintMeasure(
     }
   }
 
+  const divPerMeasure = divisionsOf(measure, ctx.doc.attributes.divisions);
   const xForPosition = (position: number): number => {
-    const frac = ctx.divPerMeasure > 0 ? clamp(position / ctx.divPerMeasure, 0, 1) : 0;
+    const frac = clamp(position / divPerMeasure, 0, 1);
     return measureX + s + keyLead + frac * (measureWidth - keyLead - 2.4 * s);
   };
 

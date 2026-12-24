@@ -17,6 +17,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/catalog_service.dart';
 import '../services/notation_engine.dart';
+import '../src/rust/api/musicxml.dart' show TimeSignature;
 import 'notation_playback.dart';
 import 'player_data.dart';
 
@@ -36,6 +37,7 @@ class CardPreviewScore {
     required this.bpm,
     required this.keyFifths,
     this.measureKeyFifths = const [],
+    this.measureTimes = const [],
     required this.beats,
     required this.beatType,
     required this.measureStartMs,
@@ -52,6 +54,7 @@ class CardPreviewScore {
   final int bpm;
   final int keyFifths;
   final List<int> measureKeyFifths;
+  final List<TimeSignature> measureTimes;
   final int beats;
   final int beatType;
   final List<int> measureStartMs;
@@ -89,8 +92,9 @@ Future<CardPreviewScore> cardPreviewScore(Ref ref, String catalogId) async {
     bpm: derived.bpm,
     keyFifths: document.attributes.keyFifths,
     measureKeyFifths: derived.measureKeyFifths,
-    beats: document.attributes.time.beats,
-    beatType: document.attributes.time.beatType,
+    measureTimes: derived.measureTimes,
+    beats: openingTimeOf(document).beats,
+    beatType: openingTimeOf(document).beatType,
     measureStartMs: derived.measureStartMs,
     startMs: effectiveStartMs(derived.notes),
     isPercussion: derived.isPercussion,

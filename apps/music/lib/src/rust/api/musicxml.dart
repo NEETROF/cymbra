@@ -236,6 +236,11 @@ class NotationMeasure {
   /// differs from the previous measure — for a piece that modulates.
   final int keyFifths;
 
+  /// Time signature in force during this measure, carried forward from the
+  /// last `<time>` change. Sets the measure's nominal length, so a piece that
+  /// changes metre keeps every bar as long as its own signature says.
+  final TimeSignature time;
+
   /// Minimum engraving width (pixels) from the non-linear spacing function.
   final double minWidth;
 
@@ -250,6 +255,7 @@ class NotationMeasure {
     required this.directions,
     required this.clefs,
     required this.keyFifths,
+    required this.time,
     required this.minWidth,
     required this.repeats,
   });
@@ -261,6 +267,7 @@ class NotationMeasure {
       directions.hashCode ^
       clefs.hashCode ^
       keyFifths.hashCode ^
+      time.hashCode ^
       minWidth.hashCode ^
       repeats.hashCode;
 
@@ -274,6 +281,7 @@ class NotationMeasure {
           directions == other.directions &&
           clefs == other.clefs &&
           keyFifths == other.keyFifths &&
+          time == other.time &&
           minWidth == other.minWidth &&
           repeats == other.repeats;
 }
