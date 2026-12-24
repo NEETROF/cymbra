@@ -1,6 +1,6 @@
 {
   "apps/music": "1.38.0",
-  "backend": "0.41.0",
+  "backend": "0.41.1",
   "apps/back-office": "0.29.0",
   "apps/site": "0.17.0",
   "apps/lingua-extension": "1.11.0",
