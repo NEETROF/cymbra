@@ -27,11 +27,11 @@ its leaderboard, ratings and favourites with it (`ON DELETE CASCADE`).
 
 ## Selection
 
-Five per instrument, from beginner to intermediate for the piano; an advanced piece is optional for
-the drums. Public domain or CC0 first; a CC-BY
+Five per instrument: beginner to intermediate for the piano, beginner to advanced for the drums. Public
+domain or CC0 first; a CC-BY
 score only with its credit shown. Checked one by one: licence, source, playable from start to end,
 readable on a phone, right tempo, correct fingering range for the level. The product owner approves
-the list. The drum grooves written for the project can join the catalogue and be chosen.
+the list.
 
 ### Piano: approved on 2026-12-24
 
@@ -48,9 +48,18 @@ hands, fingering on every note. It is released under CC0 and enters the catalogu
 review before it is included. The source files of the other four were read: complete, both hands
 present. The copies stored by the server still have to be compared with them and listened to.
 
-### Drums: open
+### Drums: approved on 2026-12-24
 
-The four grooves of the project and a fifth to write are the current suggestion, not approved.
+| Piece | Level | State |
+|---|---|---|
+| Premiers pas | beginner | written, shipped today |
+| Rock basique | beginner | written, shipped today |
+| Groove ouvert | intermediate | written, shipped today |
+| Blues shuffle (title to choose) | intermediate | to be written |
+| Autour des fûts | advanced | written, shipped today |
+
+All five are the project's own work, released under CC0. They enter the catalogue through the usual
+review and get their catalogue id there; the app then ships them under that id.
 
 ## Risks / Trade-offs
 
