@@ -122,11 +122,10 @@ class TempoTimelineBuilder {
           (t.measureIndex == writtenIndex && t.positionDivisions > 0),
     );
     final next = inside < 0 ? _map.length : inside;
+    final inForce = next == 0 ? 0 : next - 1;
     _push(
       startDiv,
-      _map.isEmpty
-          ? kDefaultBpm.toDouble()
-          : _map[next == 0 ? 0 : next - 1].quarterBpm,
+      _map.isEmpty ? kDefaultBpm.toDouble() : _map[inForce].quarterBpm,
     );
     for (var i = next; i < _map.length; i++) {
       final t = _map[i];

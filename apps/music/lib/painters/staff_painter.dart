@@ -1378,7 +1378,8 @@ class StaffPainter extends CustomPainter {
         return 2;
     }
     final quarters = n.quarters ?? 1;
-    return quarters <= 0.32 ? 2 : (quarters <= 0.62 ? 1 : 0);
+    if (quarters <= 0.32) return 2;
+    return quarters <= 0.62 ? 1 : 0;
   }
 
   /// Augmentation dots to the right of a note head or rest.
