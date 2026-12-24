@@ -30,7 +30,7 @@ test.describe("review mode", () => {
     const drawer = page.locator("dialog.drawer");
     await expect(drawer).toBeVisible();
 
-    const title = drawer.getByLabel("Title");
+    const title = drawer.getByLabel("Title", { exact: true });
     await expect(title).toHaveValue("Clair de Lune");
     await title.fill("Clair de lune (rev.)");
     await drawer.getByRole("button", { name: "Save changes" }).click();
@@ -46,7 +46,30 @@ test.describe("review mode", () => {
     await page.getByRole("button", { name: "Accept (A)" }).click();
     await expect(page.getByText("1 reviewed")).toBeVisible();
     await page.getByRole("button", { name: "Edit (E)" }).click();
-    await expect(drawer.getByLabel("Title")).toHaveValue("Gymnopédie");
+    await expect(drawer.getByLabel("Title", { exact: true })).toHaveValue("Gymnopédie");
+  });
+
+  test("shows the translated names next to the originals and saves a correction", async ({ page }) => {
+    await seed(page, {
+      loginAs: "moderator",
+      data: {
+        hits: [sampleHit({ localizedNames: [{ lang: "fr", title: "Clair de lune" }] })],
+        counts: { pending: 1, accepted: 0, rejected: 0 },
+      },
+    });
+    await page.goto("/music/review");
+    await page.getByRole("button", { name: "Edit (E)" }).click();
+    const drawer = page.locator("dialog.drawer");
+    await expect(drawer.getByLabel("Title", { exact: true })).toHaveValue("Clair de Lune");
+    await expect(drawer.getByLabel("Title (French)")).toHaveValue("Clair de lune");
+    await expect(drawer.getByLabel("Title (Italian)")).toHaveValue("");
+    await drawer.getByLabel("Title (Italian)").fill("Chiaro di luna");
+    await drawer.getByRole("button", { name: "Save changes" }).click();
+    await expect(drawer).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Edit (E)" }).click();
+    await expect(drawer.getByLabel("Title (Italian)")).toHaveValue("Chiaro di luna");
+    await expect(drawer.getByLabel("Title (French)")).toHaveValue("Clair de lune");
   });
 
   test("does not decide the score while the drawer has the keyboard", async ({ page }) => {
@@ -56,7 +79,7 @@ test.describe("review mode", () => {
 
     // "a" (accept), "r" (reject), "p" (re-queue) and "s" (skip) are all plain letters
     // a moderator types into the composer field.
-    const composer = drawer.getByLabel("Composer");
+    const composer = drawer.getByLabel("Composer", { exact: true });
     await composer.fill("");
     await composer.pressSequentially("Rameau, arr. Sapp");
     await expect(composer).toHaveValue("Rameau, arr. Sapp");
@@ -71,6 +94,6 @@ test.describe("review mode", () => {
     await expect(drawer).toHaveCount(0);
     await expect(page).toHaveURL(/\/music\/review$/);
     await page.getByRole("button", { name: "Edit (E)" }).click();
-    await expect(drawer.getByLabel("Composer")).toHaveValue("Claude Debussy");
+    await expect(drawer.getByLabel("Composer", { exact: true })).toHaveValue("Claude Debussy");
   });
 });

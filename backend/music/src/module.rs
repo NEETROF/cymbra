@@ -24,7 +24,7 @@
 
 use std::sync::Arc;
 
-use cymbra_musicxml_core::{ScoreSummary, mxl, normalize_text, validate};
+use cymbra_musicxml_core::{ScoreSummary, SearchQuery, mxl, normalize_text, validate};
 use cymbra_platform::{AppError, Result};
 use cymbra_storage::{ObjectStorage, StorageError};
 use sha2::{Digest, Sha256};
@@ -934,8 +934,8 @@ impl ScoreModule {
 
     /// Search the public catalog by free-text (title/composer), an optional
     /// author (composer) filter, and an optional difficulty — all composed
-    /// conjunctively. The query/author are accent/case-folded here so they match
-    /// the persisted normalised columns; `level` is validated against the fixed
+    /// conjunctively. The query/author are split into folded words here so they match
+    /// the persisted search text; `level` is validated against the fixed
     /// set; `limit` is clamped to the server maximum.
     pub async fn search_catalog(&self, q: CatalogQuery) -> Result<(Vec<CatalogHit>, i64)> {
         if let Some(l) = q.level.as_deref()
@@ -977,15 +977,10 @@ impl ScoreModule {
                 )));
             }
         }
-        // Normalise text/author; an empty author (after fold) imposes no filter.
-        let author_norm = q
-            .author
-            .as_deref()
-            .map(normalize_text)
-            .filter(|a: &String| !a.is_empty());
         let params = CatalogSearchParams {
-            text_norm: normalize_text(&q.query),
-            author_norm,
+            text: SearchQuery::parse(&q.query),
+            // A blank author imposes no filter.
+            author: SearchQuery::parse(q.author.as_deref().unwrap_or_default()),
             level: q.level,
             facets: q.facets,
             eligible_for_percussion: q.eligible_for_percussion,
@@ -1307,6 +1302,7 @@ impl ScoreModule {
             composer: hit.composer,
             arranger: hit.arranger,
             level: hit.level,
+            names: hit.names,
         };
         let plan = plan_edit(&current, &changes)?;
         if plan.changes.is_empty() {

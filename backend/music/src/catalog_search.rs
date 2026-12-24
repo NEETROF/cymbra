@@ -21,10 +21,13 @@
 //! *before* calling the repo, so the adapter only matches an already-normalised
 //! query against the persisted `title_norm`/`composer_norm` columns.
 
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
+use crate::catalog_names::{LocalizedName, SearchTexts};
 use async_trait::async_trait;
-use cymbra_musicxml_core::normalize_text;
+use cymbra_musicxml_core::search_text::fold_words;
+use cymbra_musicxml_core::{SearchQuery, normalize_text};
 use cymbra_platform::Result;
 
 use crate::score_rating::{
@@ -94,6 +97,9 @@ pub struct CatalogHit {
     /// The score's instrument family (change: add-drums-access), derived at
     /// ingest. [`crate::repo::Instrument::Unknown`] for a not-yet-re-derived row.
     pub instrument: crate::repo::Instrument,
+    /// Its names in the app's languages (change: localize-music-catalog-names);
+    /// `title`/`composer` stay the originals.
+    pub names: Vec<LocalizedName>,
 }
 
 /// One validated sort key (change: add-moderation-back-office): an allow-listed
@@ -160,15 +166,15 @@ pub struct FacetFilters {
     pub max_bpm: Option<i32>,
 }
 
-/// Normalised, validated search parameters. The module fills these in: `text_norm`
-/// and `author_norm` are already accent/case-folded, `level` already validated
+/// Normalised, validated search parameters. The module fills these in: `text`
+/// and `author` are already split into folded words, `level` already validated
 /// against the fixed set, `limit` already clamped to the server maximum.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CatalogSearchParams {
-    /// Accent/case-folded query; empty = browse the corpus (no text constraint).
-    pub text_norm: String,
-    /// Accent/case-folded composer filter; `None` = no composer constraint.
-    pub author_norm: Option<String>,
+    /// Matched against every title and composer; blank = browse the corpus.
+    pub text: SearchQuery,
+    /// Matched against the composers only; blank = no composer constraint.
+    pub author: SearchQuery,
     /// Difficulty filter (validated); `None` = every level (incl. unleveled).
     pub level: Option<String>,
     /// Musical facet filters (each `None` = unconstrained).
@@ -241,6 +247,11 @@ pub struct CatalogQuery {
     /// the filter narrows, the eligibility constrains.
     pub eligible_for_percussion: bool,
 }
+
+/// How close (`pg_trgm` word similarity, 0 to 1) a word must be to count as a small
+/// misspelling. 0.5 accepts "beetoven", "chopn" and "elize", which the default of 0.6
+/// refuses in part.
+pub const TYPO_THRESHOLD: f64 = 0.5;
 
 /// The catalog read port: search, resolve saved ids to hits, and resolve bytes.
 /// A catalog score's object-store key paired with its stored content hash
@@ -438,6 +449,8 @@ pub struct FakeCatalogRow {
     /// The audio-teaser marker (change: add-score-daily-access-rewards): the
     /// render instant once a preview was rendered for the row.
     pub preview_rendered_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// Names in the app's languages (change: localize-music-catalog-names).
+    pub names: Vec<LocalizedName>,
 }
 
 impl FakeCatalogRow {
@@ -456,6 +469,16 @@ impl FakeCatalogRow {
             sha256: format!("etag-{id}"),
             ..Default::default()
         }
+    }
+
+    /// Name the row in one of the app's languages.
+    pub fn named(mut self, lang: &str, title: Option<&str>, composer: Option<&str>) -> Self {
+        self.names.push(LocalizedName {
+            lang: lang.into(),
+            title: title.map(Into::into),
+            composer: composer.map(Into::into),
+        });
+        self
     }
 
     /// Override the stored content hash (ETag) for the conditional-fetch tests.
@@ -555,6 +578,7 @@ impl FakeCatalogRow {
             resubmission_note: self.resubmission_note.clone(),
             has_preview: self.preview_rendered_at.is_some(),
             instrument: self.instrument.unwrap_or_default(),
+            names: self.names.clone(),
         }
     }
 
@@ -577,17 +601,73 @@ impl FakeCatalogRow {
             .unwrap_or_default()
     }
 
-    fn composer_norm(&self) -> String {
-        self.composer
+    fn search_texts(&self) -> SearchTexts {
+        SearchTexts::build(self.title.as_deref(), self.composer.as_deref(), &self.names)
+    }
+
+    /// How close the closest title, in any language, is to `text`.
+    fn title_closeness(&self, text: &str) -> f64 {
+        let names = self.names.iter().filter_map(|n| n.title.as_deref());
+        self.title
             .as_deref()
-            .map(normalize_text)
-            .unwrap_or_default()
+            .into_iter()
+            .chain(names)
+            .map(|t| similarity(&fold_words(t).join(" "), text))
+            .fold(0.0, f64::max)
     }
 }
 
-/// In-memory [`CatalogSearchRepo`] for unit tests. Substring matching on the
-/// accent/case-folded title/composer mirrors the trigram `ILIKE` the Pg adapter
-/// runs; results are ordered by `(title_norm, id)` for stable paging.
+/// The three-letter fragments `pg_trgm` compares words by.
+fn trigrams(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for word in text.split_whitespace() {
+        let padded: Vec<char> = format!("  {word} ").chars().collect();
+        out.extend(padded.windows(3).map(|w| w.iter().collect::<String>()));
+    }
+    out
+}
+
+/// `pg_trgm`'s `similarity`: shared fragments over all fragments.
+fn similarity(a: &str, b: &str) -> f64 {
+    let set = |t: &str| trigrams(t).into_iter().collect::<HashSet<_>>();
+    let (a, b) = (set(a), set(b));
+    let all = a.union(&b).count();
+    if all == 0 {
+        return 0.0;
+    }
+    a.intersection(&b).count() as f64 / all as f64
+}
+
+/// `pg_trgm`'s `word_similarity`, one word at a time: the best score of `word`
+/// against any run of fragments of a word of `text`.
+fn word_similarity(word: &str, text: &str) -> f64 {
+    let wanted: HashSet<String> = trigrams(word).into_iter().collect();
+    let mut best = 0.0f64;
+    for candidate in text.split_whitespace() {
+        let have = trigrams(candidate);
+        for start in 0..have.len() {
+            let mut shared = 0;
+            for (len, fragment) in have[start..].iter().enumerate() {
+                shared += usize::from(wanted.contains(fragment));
+                best = best.max(shared as f64 / (wanted.len() + len + 1 - shared) as f64);
+            }
+        }
+    }
+    best
+}
+
+/// Whether `text` holds every word of `q`, tolerating small misspellings.
+fn matches_with_typos(q: &SearchQuery, text: &str) -> bool {
+    !q.matches_nothing()
+        && q.words().iter().all(|w| {
+            text.contains(&w.fragment())
+                || (w.tolerates_typo() && word_similarity(w.as_str(), text) >= TYPO_THRESHOLD)
+        })
+}
+
+/// In-memory [`CatalogSearchRepo`] for unit tests. Matches and ranks words by
+/// the same rules as the Pg adapter, over the same stored search text; ties are
+/// ordered by `(title_norm, id)` for stable paging.
 #[derive(Default)]
 pub struct FakeCatalogSearchRepo {
     rows: Mutex<Vec<FakeCatalogRow>>,
@@ -651,7 +731,7 @@ impl CatalogSearchRepo for FakeCatalogSearchRepo {
             || p.moderation_status.is_some()
             || p.all_statuses
             || p.sort.iter().any(|k| is_moderation_sort_field(&k.field));
-        let mut flagged: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let mut flagged: HashSet<String> = HashSet::new();
         if privileged && let Some(rv) = &ratings {
             for r in &rows {
                 if r.moderation_status == "accepted"
@@ -664,10 +744,9 @@ impl CatalogSearchRepo for FakeCatalogSearchRepo {
         let mut matched: Vec<&FakeCatalogRow> = rows
             .iter()
             .filter(|r| {
-                let (t, c) = (r.title_norm(), r.composer_norm());
-                let text_ok =
-                    p.text_norm.is_empty() || t.contains(&p.text_norm) || c.contains(&p.text_norm);
-                let author_ok = p.author_norm.as_ref().is_none_or(|a| c.contains(a));
+                let texts = r.search_texts();
+                let text_ok = matches_with_typos(&p.text, &texts.all);
+                let author_ok = matches_with_typos(&p.author, &texts.composers);
                 let level_ok = p
                     .level
                     .as_ref()
@@ -713,7 +792,8 @@ impl CatalogSearchRepo for FakeCatalogSearchRepo {
         // Apply the validated sort keys (primary first), then the deterministic
         // `(title_norm, id)` tiebreak so paging stays stable — mirroring the Pg
         // adapter, which appends the same tiebreak after the sort keys. An empty
-        // `sort` leaves ONLY the default tiebreak, so the hub order is unchanged.
+        // `sort` ranks a text query: matches without a misspelling first, then the
+        // closest title in any language. Browsing leaves ONLY the tiebreak.
         // `needs_review` orders on flagged-membership (the re-review predicate).
         matched.sort_by(|a, b| {
             for key in &p.sort {
@@ -723,6 +803,20 @@ impl CatalogSearchRepo for FakeCatalogSearchRepo {
                     sort_value(a, &key.field).cmp(&sort_value(b, &key.field))
                 };
                 let ord = if key.descending { ord.reverse() } else { ord };
+                if ord != std::cmp::Ordering::Equal {
+                    return ord;
+                }
+            }
+            if p.sort.is_empty() {
+                let exact = |r: &FakeCatalogRow| {
+                    let texts = r.search_texts();
+                    p.text.matches_exactly(&texts.all) && p.author.matches_exactly(&texts.composers)
+                };
+                let text = p.text.text();
+                let ord = exact(b).cmp(&exact(a)).then_with(|| {
+                    b.title_closeness(&text)
+                        .total_cmp(&a.title_closeness(&text))
+                });
                 if ord != std::cmp::Ordering::Equal {
                     return ord;
                 }
@@ -871,6 +965,12 @@ impl CatalogSearchRepo for FakeCatalogSearchRepo {
                 row.composer = plan.composer.clone();
                 row.arranger = plan.arranger.clone();
                 row.level = plan.level.clone();
+                for name in &plan.names {
+                    row.names.retain(|n| n.lang != name.lang);
+                    if !name.is_empty() {
+                        row.names.push(name.clone());
+                    }
+                }
                 self.edits.lock().expect("catalog search fake lock").push((
                     score_id.to_string(),
                     editor.to_string(),
@@ -1029,7 +1129,7 @@ mod tests {
 
     fn params(text: &str) -> CatalogSearchParams {
         CatalogSearchParams {
-            text_norm: normalize_text(text),
+            text: SearchQuery::parse(text),
             limit: 50,
             ..Default::default()
         }
@@ -1058,6 +1158,74 @@ mod tests {
         );
     }
 
+    /// Ids found by `text`, in order.
+    async fn found(repo: &FakeCatalogSearchRepo, text: &str) -> Vec<String> {
+        let (hits, _) = repo.search(&params(text)).await.unwrap();
+        hits.into_iter().map(|h| h.id).collect()
+    }
+
+    fn translated() -> FakeCatalogSearchRepo {
+        FakeCatalogSearchRepo::with(vec![
+            FakeCatalogRow::new("elise", "Für Elise", "Ludwig van Beethoven", None)
+                .named("fr", Some("La Lettre à Élise"), None)
+                .named("es", Some("Para Elisa"), None),
+            FakeCatalogRow::new("op9", "Nocturne Op. 9 No. 2", "Frédéric Chopin", None),
+            FakeCatalogRow::new("op29", "Impromptu Op. 29", "Frédéric Chopin", None),
+            FakeCatalogRow::new("swan", "Swan Lake", "Tchaikovsky", None).named(
+                "fr",
+                None,
+                Some("Piotr Ilitch Tchaïkovski"),
+            ),
+        ])
+    }
+
+    #[tokio::test]
+    async fn finds_words_in_any_language_and_order() {
+        let repo = translated();
+        for q in [
+            "lettre a elise",
+            "beethoven elise",
+            "elise beethoven",
+            "elisa",
+        ] {
+            assert_eq!(found(&repo, q).await, ["elise"], "{q}");
+        }
+        assert!(found(&repo, "chopin elise").await.is_empty());
+        assert!(found(&repo, "%").await.is_empty());
+        assert_eq!(found(&repo, "chopin op 9").await, ["op9"]);
+        assert_eq!(found(&repo, "nocturn chopn").await, ["op9"]);
+        let (hits, _) = repo.search(&params("elisa")).await.unwrap();
+        assert_eq!(hits[0].names.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn author_filter_reads_every_language_but_only_composers() {
+        let repo = translated();
+        let by = |author: &str| CatalogSearchParams {
+            author: SearchQuery::parse(author),
+            limit: 50,
+            ..Default::default()
+        };
+        let (hits, _) = repo.search(&by("Tchaïkovski")).await.unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].id, "swan");
+        assert!(repo.search(&by("elise")).await.unwrap().0.is_empty());
+    }
+
+    #[tokio::test]
+    async fn exact_matches_then_closest_titles_come_first() {
+        let repo = FakeCatalogSearchRepo::with(vec![
+            FakeCatalogRow::new("typo", "A Nocturn", "Anon", None),
+            FakeCatalogRow::new("long", "Grand Nocturne for Two Pianos", "Anon", None),
+            FakeCatalogRow::new("close", "Notturno", "Anon", None).named(
+                "fr",
+                Some("Nocturne"),
+                None,
+            ),
+        ]);
+        assert_eq!(found(&repo, "nocturne").await, ["close", "long", "typo"]);
+    }
+
     #[tokio::test]
     async fn empty_query_browses_everything_deterministically() {
         let repo = seeded();
@@ -1072,7 +1240,7 @@ mod tests {
     async fn author_and_level_filters_compose_conjunctively() {
         let repo = seeded();
         let p = CatalogSearchParams {
-            author_norm: Some(normalize_text("Debussy")),
+            author: SearchQuery::parse("Debussy"),
             level: Some("advanced".into()),
             limit: 50,
             ..Default::default()
@@ -1111,7 +1279,7 @@ mod tests {
         // One small page over the two Debussy works: total counts both, not the page.
         let (hits, total) = repo
             .search(&CatalogSearchParams {
-                text_norm: normalize_text("debussy"),
+                text: SearchQuery::parse("debussy"),
                 limit: 1,
                 ..Default::default()
             })
@@ -1182,7 +1350,7 @@ mod tests {
         // compose conjunctively: the pending beginner "Pending One" qualifies, but
         // the accepted rows are excluded by the status filter.
         let p = CatalogSearchParams {
-            text_norm: normalize_text("one"),
+            text: SearchQuery::parse("one"),
             level: Some("beginner".into()),
             moderation_status: Some("pending".into()),
             limit: 50,

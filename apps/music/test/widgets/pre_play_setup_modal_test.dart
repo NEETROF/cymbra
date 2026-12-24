@@ -23,6 +23,7 @@ import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
 import 'package:music/services/score_asset_source.dart';
 import 'package:music/src/rust/api/musicxml.dart';
+import 'package:music/state/catalog_names.dart';
 import 'package:music/state/player_data.dart';
 import 'package:music/state/player_notifier.dart';
 import 'package:music/state/drum_input_mapping.dart';
@@ -139,7 +140,45 @@ Future<void> _pumpFrames(WidgetTester tester) async {
   }
 }
 
+const _translated = CatalogEntry(
+  id: 'catalog-x',
+  title: 'Für Elise',
+  composer: 'Beethoven',
+  level: PracticeLevel.beginner,
+  catalogId: 'x',
+  localizedNames: {
+    'en': LocalizedName(title: 'For Elise'),
+    'fr': LocalizedName(title: 'La Lettre à Élise'),
+  },
+);
+
 void main() {
+  // The bytes of a catalogue score come from the backend, absent here: the header
+  // and the setup panel only need the opened entry to name it.
+  for (final (where, screen, shown) in const [
+    ('header', PlayerScreen(), 'Lecture en cours : La Lettre à Élise'),
+    ('setup panel', _ModalHost(), 'La Lettre à Élise'),
+  ]) {
+    testWidgets('the $where names a catalogue score in the app language', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1400, 900));
+      final container = _container();
+      container.read(selectedScoreProvider.notifier).select(_translated);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: localizedApp(screen, locale: const Locale('fr')),
+        ),
+      );
+      await _pumpFrames(tester);
+      await _pumpFrames(tester);
+      expect(find.text(shown), findsOneWidget);
+      expect(find.textContaining('Für Elise'), findsNothing);
+      await _teardown(tester, container);
+    });
+  }
+
   testWidgets('opens on a loaded score, shows info, applies hand on Validate', (
     tester,
   ) async {

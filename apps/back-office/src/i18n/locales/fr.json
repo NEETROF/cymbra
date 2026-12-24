@@ -579,7 +579,17 @@
     "derivedLabel": "Facettes dérivées (lecture seule)",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "names": "Noms dans les langues de l’app",
+    "namesHint": "Les joueurs voient le nom dans leur langue, sinon en anglais, sinon l’original ci-dessus. Videz un champ pour retirer une traduction.",
+    "nameTitle": "Titre ({language})",
+    "nameComposer": "Compositeur ({language})",
+    "languages": {
+      "en": "Anglais",
+      "fr": "Français",
+      "es": "Espagnol",
+      "it": "Italien"
+    }
   },
   "preview": {
     "title": "Titre",

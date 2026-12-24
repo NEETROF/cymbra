@@ -1092,8 +1092,17 @@ class _TopBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Watch only the title here; the tempo/metronome chip watches its own slices
     // so the per-beat pulse doesn't rebuild the whole top bar.
-    final title = ref.watch(playerProvider.select((d) => d.title));
+    final documentTitle = ref.watch(playerProvider.select((d) => d.title));
     final l10n = AppLocalizations.of(context);
+    // A catalogue score keeps the name it was opened under, in the app's language
+    // (change: localize-music-catalog-names); any other shows what is engraved.
+    final entry = ref.watch(selectedScoreProvider);
+    final title =
+        entry != null &&
+            ((entry.isCatalog && entry.titleIn(l10n.localeName).isNotEmpty) ||
+                (documentTitle ?? '').isEmpty)
+        ? entry.displayTitle(l10n)
+        : documentTitle;
     // On a phone the landscape viewport is short, so the top bar compacts:
     // tighter padding, smaller type, and a narrower lead gap free vertical and
     // horizontal space for the render area. Tablet/desktop keep their sizes.

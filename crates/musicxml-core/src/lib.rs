@@ -27,6 +27,7 @@ pub mod mxl;
 mod pitch_alter;
 pub mod playback;
 pub mod repeats;
+pub mod search_text;
 pub mod validate;
 
 pub use meta::{InstrumentKind, ScoreFacets, ScoreSummary, instrument_of, normalize_text};
@@ -36,6 +37,7 @@ pub use playback::{
     midi_of_pitch, schedule,
 };
 pub use repeats::play_order;
+pub use search_text::{SearchQuery, SearchWord, search_text};
 pub use validate::{RejectReason, decode_and_parse, validate};
 
 use std::collections::BTreeMap;
