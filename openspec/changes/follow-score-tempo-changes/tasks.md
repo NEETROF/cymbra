@@ -36,7 +36,7 @@
 
 - [x] 5.1 `cargo fmt`, clippy with `-D warnings`, `melos run analyze`, `dart format`, custom_lint, coverage ≥ 80% on both sides
 - [x] 5.2 Replay the reviewed scores with the old and new engine; list those whose length changes by more than 25%
-- [ ] 5.3 Listen on a device to a piece with a slow introduction, one with a long ritardando and one in 6/8
+- [x] 5.3 Listen on a device to a piece with a slow introduction, one with a long ritardando and one in 6/8
 
 ## 6. Rollout (operations, with the maintainer's approval)
 
