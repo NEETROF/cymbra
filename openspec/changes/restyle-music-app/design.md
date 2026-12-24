@@ -50,6 +50,7 @@ landscape, which the drawings assume.
 | 0 | remove the rating deck (separate change) | none |
 | 0 | `include-catalogue-scores-in-music`, independent, as early as possible | a mark and its checks |
 | 1 | `add-music-opening-notes` | summary, completion pass; deployed before step 2 |
+| 1 | `extend-music-catalogue-filters`, `split-music-season-leaderboards` | filters, suggestions, archives; deployed before step 2 |
 | 2 | `restyle-music-app`, `open-music-pieces-directly`, `ask-music-instrument-at-first-launch` | none |
 | 3 | `add-music-practice-places`, on the device first, then synchronised | progress record, second part only |
 | 4 | choice of the sound pictures in the back office | one field; the default pictures ship in step 2 |
@@ -108,6 +109,14 @@ one by one with the product owner.
   showing the piano lessons, most of which need a keyboard.
 - The drum menu then has four entries and moves up by one; the 69 drum drawings with a menu are
   corrected and approved. The clickable prototype still shows Path for the drums.
+
+**Details the server could not provide** (2026-12-24):
+
+- **Key of an added score**: a score file gives the number of sharps or flats, which fits a major and
+  a minor key. The check screen shows the key signature, never a guessed key.
+- **Kit filters** and **composer suggestions**: kept, with their server work, in
+  `extend-music-catalogue-filters`.
+- **Season ranking per instrument**: kept, in `split-music-season-leaderboards`.
 
 ## Screens without a drawing
 
