@@ -13,11 +13,12 @@
 // limitations under the License.
 
 //! Crawler-side maintenance passes: the Mutopia title backfill
-//! (`backfill_mutopia_titles`) and the percussion difficulty re-grade
-//! (`regrade_percussion_difficulty`). Both live here rather than in
-//! `cymbra_music` because both need crawler knowledge — a source adapter's
-//! header parsing, and the difficulty heuristic — and `music` must not depend on
-//! the crawler.
+//! (`backfill_mutopia_titles`), the percussion difficulty re-grade
+//! (`regrade_percussion_difficulty`) and the content fingerprint recompute
+//! (`backfill_fingerprints`). They live here rather than in `cymbra_music`
+//! because they need crawler knowledge — a source adapter's header parsing, the
+//! difficulty heuristic, the fingerprint — and `music` must not depend on the
+//! crawler.
 //!
 //! # Mutopia title backfill
 //!
@@ -49,17 +50,25 @@
 //! the instrument-aware [`crate::difficulty::estimate`]. Only
 //! `level_source = 'heuristic'` rows are ever paged (the seam's SQL guarantees
 //! it), so `source` and `manual` grades cannot be clobbered.
+//!
+//! # Content fingerprint recompute
+//!
+//! [`run_fingerprint_backfill`] rewrites `content_fingerprint` from each row's
+//! stored bytes after [`crate::fingerprint`] changes what it hashes, so ingest
+//! keeps recognising re-encoded copies of what the catalogue already holds.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use cymbra_music::backfill::{
-    BackfillReport, DifficultyBackfillRepo, DifficultyBackfillReport, TitleBackfillRepo,
-    TitleUpdate,
+    BackfillReport, DifficultyBackfillRepo, DifficultyBackfillReport, FingerprintBackfillRepo,
+    FingerprintBackfillReport, FingerprintRow, TitleBackfillRepo, TitleUpdate,
 };
 use cymbra_music::catalog_edit::derive_keys;
 use cymbra_musicxml_core::{InstrumentKind, ScoreDocument, instrument_of, mxl};
-use cymbra_storage::ObjectStorage;
+use cymbra_platform::config::Config;
+use cymbra_storage::{LocalFirstStore, ObjectStorage, S3Params};
 
 use crate::sources::mutopia::header_title_composer;
 
@@ -239,6 +248,90 @@ async fn regrade_one(
     tracing::info!(id = %row.id, from = ?row.level, to = %level, applied = apply,
         "regrade: percussion level re-estimated");
     report.updated += 1;
+}
+
+/// Recompute the content fingerprint of catalog rows from their stored bytes.
+/// `percussion_only` limits the sweep to drum rows; `apply == false` is a dry run
+/// (plans and counts, writes nothing). Idempotent, resumable, and never stopped
+/// by one bad row, like the re-grade above.
+pub async fn run_fingerprint_backfill(
+    repo: &dyn FingerprintBackfillRepo,
+    storage: &dyn ObjectStorage,
+    percussion_only: bool,
+    apply: bool,
+    page_size: i64,
+) -> Result<FingerprintBackfillReport> {
+    let mut report = FingerprintBackfillReport::default();
+    let mut after = String::new();
+    loop {
+        let rows = repo
+            .page_fingerprints(&after, percussion_only, page_size)
+            .await
+            .context("paging catalog for the fingerprint recompute")?;
+        let Some(last) = rows.last() else { break };
+        after = last.id.clone();
+
+        for row in rows {
+            report.scanned += 1;
+            let fingerprint = match stored_fingerprint(storage, &row).await {
+                Ok(fp) => fp,
+                Err(e) => {
+                    tracing::warn!(id = %row.id, key = %row.object_key, error = %format!("{e:#}"),
+                        "fingerprint: stored score unreadable, row left as is");
+                    report.unreadable += 1;
+                    continue;
+                }
+            };
+            if fingerprint == row.fingerprint {
+                report.unchanged += 1;
+                continue;
+            }
+            if apply && let Err(e) = repo.update_fingerprint(&row.id, &fingerprint).await {
+                tracing::warn!(id = %row.id, error = %e, "fingerprint: update failed, skipping");
+                report.errors += 1;
+                continue;
+            }
+            tracing::info!(id = %row.id, from = %row.fingerprint, to = %fingerprint,
+                applied = apply, "fingerprint: recomputed");
+            report.updated += 1;
+        }
+    }
+    Ok(report)
+}
+
+async fn stored_fingerprint(storage: &dyn ObjectStorage, row: &FingerprintRow) -> Result<String> {
+    let bytes = storage
+        .get(&row.object_key)
+        .await
+        .context("fetch stored object")?;
+    Ok(crate::fingerprint::content_fingerprint(&decode_document(
+        &bytes,
+    )?))
+}
+
+/// The corpus object store, from the same `CYMBRA_SCORE_*` environment the
+/// backend's maintenance passes read (sibling: `cymbra_server::maintenance::
+/// score_object_store`). Rebuilt here rather than imported so the bins do not
+/// drag the whole server composition root into the crawler image.
+pub fn score_object_store(cfg: &Config) -> Result<Arc<dyn ObjectStorage>> {
+    let s3 = cfg
+        .score_storage
+        .as_ref()
+        .context("CYMBRA_SCORE_S3_BUCKET (+ credentials) is required to reach the score corpus")?;
+    Ok(Arc::new(
+        LocalFirstStore::from_config(
+            &cfg.score_local_root,
+            &S3Params {
+                bucket: s3.bucket.clone(),
+                endpoint: s3.endpoint.clone(),
+                region: s3.region.clone(),
+                access_key: s3.access_key.clone(),
+                secret_key: s3.secret_key.clone(),
+                allow_http: s3.allow_http,
+            },
+        )
+        .context("building the score object store")?,
+    ))
 }
 
 /// Decode stored bytes → MusicXML → parsed document. The catalog stores
@@ -560,5 +653,105 @@ mod tests {
         assert_eq!(report.scanned, 2);
         assert_eq!(report.errors, 1);
         assert_eq!(report.updated, 1);
+    }
+
+    // --- content fingerprint recompute --------------------------------------
+
+    mockall::mock! {
+        FpRepo {}
+
+        #[async_trait]
+        impl FingerprintBackfillRepo for FpRepo {
+            async fn page_fingerprints(
+                &self,
+                after: &str,
+                percussion_only: bool,
+                limit: i64,
+            ) -> Result<Vec<FingerprintRow>>;
+            async fn update_fingerprint(&self, id: &str, fingerprint: &str) -> Result<()>;
+        }
+    }
+
+    const DRUMS: &str = "intermediate/groove_ouvert";
+
+    fn fingerprint_of(rel: &str) -> String {
+        crate::fingerprint::content_fingerprint(&decode_document(&bundled(rel)).unwrap())
+    }
+
+    /// A repo serving `rows` (id, fingerprint) as one page, then an empty one;
+    /// every row points at the stored drum score except `gone`.
+    fn fp_repo(rows: &[(&str, &str)], percussion_only: bool) -> MockFpRepo {
+        let page: Vec<FingerprintRow> = rows
+            .iter()
+            .map(|(id, fp)| FingerprintRow {
+                id: id.to_string(),
+                object_key: if *id == "gone" { "k/gone" } else { "k/drums" }.into(),
+                fingerprint: fp.to_string(),
+            })
+            .collect();
+        let last = page.last().unwrap().id.clone();
+        let mut repo = MockFpRepo::new();
+        repo.expect_page_fingerprints()
+            .with(eq(""), eq(percussion_only), eq(10i64))
+            .times(1)
+            .return_once(move |_, _, _| Ok(page));
+        repo.expect_page_fingerprints()
+            .withf(move |after, p, limit| after == last && *p == percussion_only && *limit == 10)
+            .times(1)
+            .returning(|_, _, _| Ok(vec![]));
+        repo
+    }
+
+    async fn drum_store() -> FakeStore {
+        let store = FakeStore::default();
+        store.put("k/drums", bundled(DRUMS)).await.unwrap();
+        store
+    }
+
+    #[tokio::test]
+    async fn fingerprints_rewrites_stale_rows_only() {
+        let fresh = fingerprint_of(DRUMS);
+        let mut repo = fp_repo(
+            &[
+                ("a", "stale"),
+                ("b", &fresh),
+                ("failing", "stale"),
+                ("gone", "x"),
+            ],
+            true,
+        );
+        repo.expect_update_fingerprint()
+            .with(eq("a"), eq(fresh.clone()))
+            .times(1)
+            .returning(|_, _| Ok(()));
+        repo.expect_update_fingerprint()
+            .with(eq("failing"), eq(fresh))
+            .times(1)
+            .returning(|_, _| Err(anyhow::anyhow!("deadlock")));
+
+        let report = run_fingerprint_backfill(&repo, &drum_store().await, true, true, 10)
+            .await
+            .unwrap();
+        assert_eq!(
+            report,
+            FingerprintBackfillReport {
+                scanned: 4,
+                updated: 1,
+                unchanged: 1,
+                unreadable: 1,
+                errors: 1,
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn fingerprints_dry_run_writes_nothing() {
+        let mut repo = fp_repo(&[("a", "stale")], false);
+        repo.expect_update_fingerprint().never();
+
+        let report = run_fingerprint_backfill(&repo, &drum_store().await, false, false, 10)
+            .await
+            .unwrap();
+        assert_eq!(report.updated, 1); // would rewrite
     }
 }

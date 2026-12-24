@@ -203,3 +203,7 @@ sites:
   distinct (different playable notes).
 
 At ingest, an entry already present by either key is skipped.
+
+When what the fingerprint hashes changes, stored values must follow:
+`backfill-fingerprints` recomputes them from the stored scores (percussion rows
+by default, `--all-instruments` for every row; dry run unless `--apply`).
