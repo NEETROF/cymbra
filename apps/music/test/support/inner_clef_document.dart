@@ -40,11 +40,13 @@ List<OnsetColumn> _columns(List<Clef> clefs, String? accidentalOnBeat3) {
 }
 
 /// Two 4/4 bars whose left hand plays C4 on every beat, starting in bass clef.
-/// [firstBarClefs] and [secondBarClefs] are the staff-2 changes to write.
+/// [firstBarClefs] and [secondBarClefs] are the staff-2 changes to write;
+/// [playOrder] is the engine-resolved order when the score repeats.
 ScoreDocument innerClefDocument({
   List<Clef> firstBarClefs = const [],
   List<Clef> secondBarClefs = const [],
   String? accidentalOnBeat3,
+  List<PlayedMeasure> playOrder = const [],
 }) {
   NotationMeasure bar(int index, List<Clef> clefs) => NotationMeasure(
     repeats: noRepeats,
@@ -74,7 +76,7 @@ ScoreDocument innerClefDocument({
   return ScoreDocument(
     tempoMap: [],
     instruments: const [],
-    playOrder: const [],
+    playOrder: playOrder,
     meta: const ScoreMeta(title: 'InnerClef', composer: 'Tester'),
     staves: 2,
     attributes: const Attributes(

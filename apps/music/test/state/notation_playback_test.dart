@@ -141,6 +141,42 @@ void main() {
       );
     });
 
+    test('a repeat brings back the clef its first bar is written in', () {
+      // Bar 1 changes to treble on beat 3; bar 2 stays in treble. Jumping back
+      // to bar 1 finds the bass clef again.
+      expect(
+        leftClefs(
+          innerClefDocument(
+            firstBarClefs: [leftTreble(8)],
+            playOrder: const [
+              PlayedMeasure(writtenIndex: 0, pass: 1),
+              PlayedMeasure(writtenIndex: 1, pass: 1),
+              PlayedMeasure(writtenIndex: 0, pass: 2),
+              PlayedMeasure(writtenIndex: 1, pass: 2),
+            ],
+          ),
+        ),
+        [
+          for (var pass = 0; pass < 2; pass++) ...[
+            ...['F4', 'F4', 'G2', 'G2'],
+            ...['G2', 'G2', 'G2', 'G2'],
+          ],
+        ],
+      );
+    });
+
+    test('a clef written in a skipped bar still applies after it', () {
+      expect(
+        leftClefs(
+          innerClefDocument(
+            firstBarClefs: [leftTreble(8)],
+            playOrder: const [PlayedMeasure(writtenIndex: 1, pass: 1)],
+          ),
+        ),
+        ['G2', 'G2', 'G2', 'G2'],
+      );
+    });
+
     test('each measure lasts as long as its own time signature', () {
       // 2/4, 3/4 then 4/4, no tempo mark → 90 bpm, a quarter = 666.67ms. The
       // last metre used to stretch every bar to four beats.
