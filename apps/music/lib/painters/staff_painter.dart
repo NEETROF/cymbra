@@ -16,11 +16,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../src/rust/api/musicxml.dart' show BeamState, HeadClass, TimeSignature;
+import '../src/rust/api/musicxml.dart' show HeadClass, TimeSignature;
 import '../state/drum_kit.dart' show isFootNote, spansMultipleVoices;
 import '../state/note_density_core.dart';
 import '../state/player_data.dart';
 import '../theme/cymbra_theme.dart';
+import 'beam_groups.dart';
 import 'notation_palette.dart';
 import 'smufl.dart';
 import 'staff_hit_index.dart';
@@ -236,6 +237,9 @@ class StaffPainter extends CustomPainter {
   /// Gap (staff spaces) between an accidental's left edge and its notehead's,
   /// the offset the accidental is engraved at. Feeds [minOnsetSpaces].
   static const double _accidentalOffset = 1.5;
+
+  /// Gap (staff spaces) between a bar line and the downbeat it precedes.
+  static const double _barGap = 1.25;
 
   /// Narrowest advance (staff spaces) between two consecutive onsets on one
   /// staff that this painter can still engrave legibly — the density budget
@@ -501,7 +505,7 @@ class StaffPainter extends CustomPainter {
     // the downbeat — so the downbeat (also at the measure-start time) doesn't land
     // on top of its bar. There is no opening bar before the very first measure;
     // the closing bar at songEnd has no downbeat after it, so it is not shifted.
-    final barGap = lineGap * 1.25;
+    final barGap = lineGap * _barGap;
     void drawBar(double t, {bool beforeDownbeat = true}) {
       if (t <= 0) return; // no bar before the first measure
       final x = xForTime(t) - (beforeDownbeat ? barGap : 0);
@@ -634,20 +638,9 @@ class StaffPainter extends CustomPainter {
     // the previous measure beamed with the sixteenths that follow it).
     final drawNotes = _mergedByStart(notes, tieContinuations);
 
-    // Beam groups carried from the notation (per staff). Members get a beam
-    // instead of individual flags.
-    final beamGroups = <List<TimedNote>>[];
-    final openGroups = <int, List<TimedNote>>{};
-    for (final n in drawNotes) {
-      if (n.beams.isEmpty) continue;
-      final g = openGroups.putIfAbsent(n.staff, () => <TimedNote>[]);
-      g.add(n);
-      if (n.beams.contains(BeamState.end)) {
-        beamGroups.add(g);
-        openGroups.remove(n.staff);
-      }
-    }
-    beamGroups.addAll(openGroups.values);
+    // Beam groups carried from the notation. Members get a beam instead of
+    // individual flags.
+    final beamGroups = _beamGroupsOf(drawNotes);
     final beamed = beamGroups.expand((g) => g).toSet();
 
     bool visible(double x) =>
@@ -677,6 +670,48 @@ class StaffPainter extends CustomPainter {
     // slide under the clef/armature instead of painting over it.
     canvas.save();
     canvas.clipRect(Rect.fromLTRB(headEnd, 0, size.width, size.height));
+
+    // Clef changes scroll with the music, ahead of the first note they apply
+    // to: that note is already placed by its new clef, while the head keeps the
+    // clef in force at the playhead.
+    for (final (staff, base) in [
+      (topStaff, trebleBottom),
+      if (bassBottom != null) (2, bassBottom),
+    ]) {
+      for (final change in _clefChanges(drawNotes, staff)) {
+        final noteX = xForTime(change.note.startMs.toDouble());
+        final right = noteX - change.clearance * lineGap;
+        // Shrink towards the floor when the previous onset is too close.
+        final room =
+            right -
+            xForTime(change.previousMs.toDouble()) -
+            Smufl.noteheadWidth * lineGap / 2;
+        final clefGap = (room / _clefWidth).clamp(
+          lineGap * _minClefChangeScale,
+          lineGap * _clefChangeScale,
+        );
+        final left = right - _clefWidth * clefGap;
+        if (right <= headEnd || left > size.width - margin) continue;
+        final sign = change.note.clefSign;
+        Smufl.draw(
+          canvas,
+          Smufl.clef(sign),
+          left,
+          _clefBaselineY(sign, change.note.clefLine, base, lineGap),
+          clefGap,
+          palette.staffLine,
+        );
+        record(
+          Rect.fromLTRB(
+            math.max(left, headEnd),
+            base - 4.6 * lineGap,
+            right,
+            base + 0.6 * lineGap,
+          ),
+          SymbolDescriptor.clef(sign: sign, isChange: true),
+        );
+      }
+    }
 
     // 4) Scrolling notes, routed to their staff. One body for both channels:
     // playable notes (which can carry a replay mistake ring) and the render-only
@@ -890,12 +925,25 @@ class StaffPainter extends CustomPainter {
           .toList();
       if (pts.every((p) => !visible(p.dx))) continue;
       final up = stemUpOf(group.first);
-      _drawBeam(canvas, pts, group, lineGap, up);
+      final ups = group.map(stemUpOf).toList();
+      final kneeY = group.any((n) => n.staff != group.first.staff)
+          ? kneeBeamY(pts, ups, lineGap)
+          : null;
+      _drawBeam(
+        canvas,
+        pts,
+        group,
+        lineGap,
+        up,
+        knee: kneeY == null ? null : (y: kneeY, ups: ups),
+      );
       // The beam bar itself sits a stem length off the extreme head, on the stem
       // side — record a thin band there so a press on the beam is explained.
-      final beamY = up
-          ? pts.map((p) => p.dy).reduce(math.min) - lineGap * _stemLen
-          : pts.map((p) => p.dy).reduce(math.max) + lineGap * _stemLen;
+      final beamY =
+          kneeY ??
+          (up
+              ? pts.map((p) => p.dy).reduce(math.min) - lineGap * _stemLen
+              : pts.map((p) => p.dy).reduce(math.max) + lineGap * _stemLen);
       record(
         Rect.fromLTRB(
           pts.first.dx,
@@ -949,6 +997,73 @@ class StaffPainter extends CustomPainter {
       ..addAll(a.sublist(i))
       ..addAll(b.sublist(j));
     return merged;
+  }
+
+  /// The beam groups of [drawNotes] (start-sorted).
+  List<List<TimedNote>> _beamGroupsOf(List<TimedNote> drawNotes) =>
+      beamGroupsOf(
+        drawNotes,
+        member: (n) => (
+          beams: n.beams,
+          staff: n.staff,
+          voice: n.voice,
+          onset: n.startMs,
+          isGrace: n.isGrace,
+          isChord: n.isChord,
+        ),
+        reaches: _beamReaches,
+      );
+
+  /// Whether a beam can run from [a] to [b]: within one bar, or across the bar
+  /// line when nothing separates them. Keeps a group whose end is missing from
+  /// stretching to a later bar.
+  bool _beamReaches(TimedNote a, TimedNote b) =>
+      _slotOf(a.startMs) == _slotOf(b.startMs) ||
+      a.startMs + a.durationMs >= b.startMs - 2;
+
+  /// Size of a clef change relative to the clef at the head of the staff, and
+  /// the smallest it shrinks to between two close notes.
+  static const double _clefChangeScale = 0.7;
+  static const double _minClefChangeScale = 0.5;
+
+  /// Width of the widest clef glyph, in staff spaces at full size.
+  static const double _clefWidth = 2.8;
+
+  /// The clef changes on [staff]: the first note under each new clef, the space
+  /// (in staff spaces) to leave between the clef and that note's centre, and the
+  /// onset before it on the staff.
+  List<({TimedNote note, double clearance, int previousMs})> _clefChanges(
+    List<TimedNote> drawNotes,
+    int staff,
+  ) {
+    final changes = <({TimedNote note, double clearance, int previousMs})>[];
+    final onStaff = drawNotes.where((n) => n.staff == staff).toList();
+    for (var i = 1; i < onStaff.length; i++) {
+      final n = onStaff[i];
+      final previous = onStaff[i - 1];
+      if (n.clefSign == previous.clefSign && n.clefLine == previous.clefLine) {
+        continue;
+      }
+      var clearance = Smufl.noteheadWidth / 2;
+      // Printed music puts the clef before the bar line.
+      final slot = _slotOf(n.startMs);
+      if (slot > 0 && measureStartMs[slot] == n.startMs) {
+        clearance = _barGap;
+      }
+      final hasAccidental = onStaff
+          .skip(i)
+          .takeWhile((m) => m.startMs == n.startMs)
+          .any((m) => m.accidental != null);
+      if (hasAccidental) {
+        clearance = Smufl.noteheadWidth / 2 + _accidentalOffset;
+      }
+      changes.add((
+        note: n,
+        clearance: clearance + 0.3,
+        previousMs: previous.startMs,
+      ));
+    }
+    return changes;
   }
 
   /// A tie between two same-pitch heads: an arc from the previous head's
@@ -1454,25 +1569,32 @@ class StaffPainter extends CustomPainter {
 
   /// One straight beam across a group of note heads, on the side [up] points
   /// to, with stems of varying length reaching it (matching the Partition
-  /// engraving), plus a secondary beam for consecutive sixteenths.
+  /// engraving), plus a secondary beam for consecutive sixteenths. A [knee]
+  /// beam sits at its own height and each stem reaches it from its own side.
   void _drawBeam(
     Canvas canvas,
     List<Offset> pts,
     List<TimedNote> group,
     double lineGap,
-    bool up,
-  ) {
+    bool up, {
+    ({double y, List<bool> ups})? knee,
+  }) {
     final color = palette.staffLine.withValues(alpha: 0.75);
     final stemPaint = Paint()
       ..color = color
       ..strokeWidth = Smufl.stemThickness * lineGap
       ..strokeCap = StrokeCap.round;
 
-    final anchors = pts.map((p) => _stemAnchor(p, lineGap, up)).toList();
+    final anchors = [
+      for (var i = 0; i < pts.length; i++)
+        _stemAnchor(pts[i], lineGap, knee?.ups[i] ?? up),
+    ];
     // Flat beam clearing the extreme head of the group by the stem length.
-    final beamY = up
-        ? anchors.map((a) => a.dy).reduce(math.min) - lineGap * _stemLen
-        : anchors.map((a) => a.dy).reduce(math.max) + lineGap * _stemLen;
+    final beamY =
+        knee?.y ??
+        (up
+            ? anchors.map((a) => a.dy).reduce(math.min) - lineGap * _stemLen
+            : anchors.map((a) => a.dy).reduce(math.max) + lineGap * _stemLen);
     for (final a in anchors) {
       canvas.drawLine(a, Offset(a.dx, beamY), stemPaint);
     }

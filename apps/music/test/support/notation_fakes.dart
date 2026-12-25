@@ -157,6 +157,7 @@ NoteEvent noteEvent({
   bool slurStart = false,
   bool slurStop = false,
   List<BeamState> beams = const [],
+  Tuplet? tuplet,
   Unpitched? unpitched,
   String? instrumentId,
 }) => NoteEvent(
@@ -175,7 +176,7 @@ NoteEvent noteEvent({
   tieStop: tieStop,
   slurStart: slurStart,
   slurStop: slurStop,
-  tuplet: null,
+  tuplet: tuplet,
   stem: stem,
   beams: beams,
   lyric: lyric,

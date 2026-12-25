@@ -604,6 +604,8 @@
   "notationHelpBassClefBody": "Fissa il nome delle note gravi segnando la linea del fa. Di solito porta la mano sinistra.",
   "notationHelpCClefTitle": "Chiave di do",
   "notationHelpCClefBody": "Il suo centro indica il do centrale e fissa il nome delle note attorno ad esso.",
+  "notationHelpClefChangeTitle": "Cambio di chiave",
+  "notationHelpClefChangeBody": "Da qui in poi, le note di questo pentagramma si leggono in {sign, select, F{chiave di basso} C{chiave di do} other{chiave di violino}}.",
   "notationHelpKeySignatureTitle": "Armatura di chiave",
   "notationHelpKeySignatureBody": "I diesis o bemolle qui presenti valgono per tutte le note corrispondenti del brano, senza riscriverli. Questa indica {key}.",
   "notationHelpKeySignatureNone": "Nessun diesis né bemolle — la tonalità di Do maggiore / La minore.",
