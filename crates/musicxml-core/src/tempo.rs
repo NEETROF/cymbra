@@ -386,6 +386,38 @@ mod tests {
     }
 
     #[test]
+    fn an_offset_moves_the_tempo_to_its_true_place() {
+        let shifted = |offset: &str| {
+            let doc = score(&[&format!(
+                "<sound tempo=\"90\"/><forward><duration>4</duration></forward>\
+                 <direction><direction-type><words>x</words></direction-type>{offset}\
+                 <sound tempo=\"5\"/></direction>\
+                 <backup><duration>4</duration></backup>"
+            )]);
+            // What is printed stays where the file puts it.
+            assert_eq!(doc.measures[0].directions[0].position_divisions, 4);
+            tempos(&doc)[1..].to_vec()
+        };
+        assert_eq!(shifted("<offset>-3</offset>"), [(0, 1, 5.0)]);
+        assert_eq!(shifted("<offset sound=\"yes\">-1</offset>"), [(0, 3, 5.0)]);
+        assert_eq!(shifted("<offset sound=\"no\">-3</offset>"), [(0, 4, 5.0)]);
+        assert_eq!(shifted("<offset>x</offset>"), [(0, 4, 5.0)]);
+        assert_eq!(shifted(""), [(0, 4, 5.0)]);
+        // Never before its own bar.
+        let doc = score(&[
+            "<sound tempo=\"90\"/>",
+            "<direction><offset>-9</offset><sound tempo=\"5\"/></direction>",
+        ]);
+        assert_eq!(tempos(&doc), [(0, 0, 90.0), (1, 0, 5.0)]);
+        // An offset belongs to its own direction only.
+        let doc = score(&[
+            "<direction><offset>2</offset><sound tempo=\"90\"/></direction>\
+             <direction><sound tempo=\"60\"/></direction>",
+        ]);
+        assert_eq!(tempos(&doc), [(0, 0, 60.0), (0, 2, 90.0)]);
+    }
+
+    #[test]
     fn only_the_first_part_is_read() {
         let doc = parse(
             br#"<score-partwise><part-list/>

@@ -923,7 +923,12 @@ class StaffPainter extends CustomPainter {
       final pts = group
           .map((n) => Offset(xForTime(n.startMs.toDouble()), noteY(n)))
           .toList();
-      if (pts.every((p) => !visible(p.dx))) continue;
+      // Cull only a group wholly past one edge: on a slow passage the beam can
+      // cross the whole view while its notes sit on either side of it.
+      if (pts.every((p) => p.dx < margin - lineGap) ||
+          pts.every((p) => p.dx > size.width - margin + lineGap)) {
+        continue;
+      }
       final up = stemUpOf(group.first);
       final ups = group.map(stemUpOf).toList();
       final kneeY = group.any((n) => n.staff != group.first.staff)

@@ -6,11 +6,12 @@ use std::path::PathBuf;
 use cymbra_musicxml_core::{ScoreDocument, parse, schedule};
 use serde_json::Value;
 
-const FIXTURES: [&str; 7] = [
+const FIXTURES: [&str; 8] = [
     "change-inside-bar",
     "competing-marks",
     "compound-metre",
     "no-tempo",
+    "offset-mark",
     "repeat-held-note-ritardando",
     "single-tempo",
     "tied-percussion",

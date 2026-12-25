@@ -151,6 +151,22 @@ void main() {
       expect(_beams(notes).first.center.dy, lessThan(heads[2].center.dy));
     });
 
+    test('a beam crossing the view stays when its notes are outside it', () {
+      final notes = [
+        _note(2000, _c5, beams: _begin),
+        _note(42000, _c5, beams: _end),
+      ];
+      final beams = _regions(_paint(notes, elapsedMs: 22000), SymbolKind.beam);
+      expect(beams, hasLength(1));
+      expect(beams.single.left, lessThan(0));
+      expect(beams.single.right, greaterThan(1000));
+      // Wholly past one edge, there is nothing to draw.
+      for (final past in [-30000.0, 75000.0]) {
+        final index = _paint(notes, elapsedMs: past);
+        expect(_regions(index, SymbolKind.beam), isEmpty);
+      }
+    });
+
     test('two voices beamed at once on one staff keep their own beam', () {
       final beams = _beams([
         _note(0, _c5 + 4, beams: _begin, stemUp: true),

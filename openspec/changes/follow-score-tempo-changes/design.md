@@ -62,6 +62,14 @@ Exporters write several marks at the same instant and mean the last one. The rul
 serve every app version: installed versions play the first `<metronome>`, new ones play the map (see
 Migration Plan).
 
+### D3b — An offset moves the tempo, although the standard says otherwise by default
+
+MusicXML makes `<offset>` visual-only unless it carries `sound="yes"`. MuseScore, which wrote every shifted
+tempo found in the catalogue (141 published scores, 1,279 marks), puts the true place of a tempo there and
+never sets the attribute. Following the letter of the standard played a one-note hold at quarter = 5 over the
+whole next bar (Beethoven, op. 77, bar 2: 48 s instead of 7). So a missing attribute counts as "yes"; only an
+explicit "no" is visual-only.
+
 ### D4 — A tempo belongs to written music, not to the order of play
 
 The tempo of a written position is the last entry at or before it in written order; before the first

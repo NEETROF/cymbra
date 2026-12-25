@@ -28,6 +28,20 @@ ignored without failing the parse.
 - **WHEN** a tempo of 0 follows a tempo of 100
 - **THEN** the score parses and stays at 100
 
+### Requirement: An offset moves a tempo
+
+A direction's `offset` SHALL move its tempo by that many divisions, never before the start of its bar,
+unless the offset is marked `sound="no"`. What the direction prints SHALL stay where it is written.
+
+#### Scenario: A one-note hold written after the bar
+- **WHEN** a direction at the end of a bar carries a tempo of 5 and an offset back to the last note of a run,
+  and an earlier-written tempo of 35 sits after that note
+- **THEN** only that note is played at 5, and the next bar is played at 35
+
+#### Scenario: An offset that is only visual
+- **WHEN** the offset is marked `sound="no"`
+- **THEN** the tempo applies where the direction is written
+
 ### Requirement: Playback follows the written tempos
 
 The playback timeline SHALL apply each tempo from the position where it is written, including inside a
