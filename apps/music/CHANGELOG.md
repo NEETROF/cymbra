@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.39.3](https://github.com/NEETROF/cymbra/compare/music-v1.39.2...music-v1.39.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** bump zip to 9.0.5 and rustls to 0.23.46 ([#1140](https://github.com/NEETROF/cymbra/issues/1140)) ([84de6f5](https://github.com/NEETROF/cymbra/commit/84de6f585633c12daa9a27958032cd76f0f9e739))
+
 ## [1.39.2](https://github.com/NEETROF/cymbra/compare/music-v1.39.1...music-v1.39.2) (2026-12-25)
 
 

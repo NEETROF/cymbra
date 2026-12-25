@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.2](https://github.com/NEETROF/cymbra/compare/back-office-v0.29.1...back-office-v0.29.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **back-office:** draw a clef that changes at the start of a bar ([#1137](https://github.com/NEETROF/cymbra/issues/1137)) ([21c745d](https://github.com/NEETROF/cymbra/commit/21c745dd11236c29ff0f2237260f902794021d83))
+
 ## [0.29.1](https://github.com/NEETROF/cymbra/compare/back-office-v0.29.0...back-office-v0.29.1) (2026-12-25)
 
 
