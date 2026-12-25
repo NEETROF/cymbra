@@ -27,6 +27,12 @@ path = "src/bin/backfill_mutopia_titles.rs"
 name = "regrade-percussion-difficulty"
 path = "src/bin/regrade_percussion_difficulty.rs"
 
+# One-off maintenance bin: recompute stored content fingerprints after the
+# fingerprint stopped hashing percussion notes as rests. Ships in the crawler image.
+[[bin]]
+name = "backfill-fingerprints"
+path = "src/bin/backfill_fingerprints.rs"
+
 [dependencies]
 # Shared notation engine: validation + .mxl re-parse + the parsed model that
 # metadata/difficulty read. Single source of truth across app/backend/crawler.

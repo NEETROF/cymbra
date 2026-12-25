@@ -407,6 +407,60 @@ pub struct DifficultyBackfillReport {
     pub errors: usize,
 }
 
+// ---------------------------------------------------------------------------
+// Content fingerprint recompute
+//
+// The crawler's musical fingerprint used to hash every percussion note as a
+// rest, so rows ingested before that fix hold a value no crawl will compute
+// again: a re-encoded copy of such a score would no longer be recognised. As for
+// the re-grade above, only the seam and the report live here; the fingerprint
+// and the orchestration (`score_crawler::backfill::run_fingerprint_backfill`)
+// belong to the crawler.
+
+/// A catalog row eligible for the fingerprint recompute.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FingerprintRow {
+    pub id: String,
+    pub object_key: String,
+    /// The currently-stored `content_fingerprint`.
+    pub fingerprint: String,
+}
+
+/// Data-access seam for the fingerprint recompute. The Postgres impl lives in
+/// [`crate::pg::PgFingerprintBackfillRepo`]; the orchestration is host-tested
+/// against a mock.
+#[async_trait]
+pub trait FingerprintBackfillRepo: Send + Sync {
+    /// One page of catalog rows holding a *musical* fingerprint, ordered by
+    /// `id`, with `id > after` (keyset paging; `after` empty → from the start),
+    /// up to `limit`. `percussion_only` narrows it to `instrument = 'percussion'`.
+    ///
+    /// User proposals store their `sha256` in the column instead; they are never
+    /// returned.
+    async fn page_fingerprints(
+        &self,
+        after: &str,
+        percussion_only: bool,
+        limit: i64,
+    ) -> Result<Vec<FingerprintRow>>;
+
+    /// Persist the recomputed fingerprint for `id`.
+    async fn update_fingerprint(&self, id: &str, fingerprint: &str) -> Result<()>;
+}
+
+/// Tallies for one fingerprint recompute run.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct FingerprintBackfillReport {
+    pub scanned: usize,
+    /// Rows whose fingerprint was (or would be) rewritten.
+    pub updated: usize,
+    pub unchanged: usize,
+    /// Rows whose bytes could not be fetched or parsed — left untouched.
+    pub unreadable: usize,
+    /// Update failures (logged, never fatal).
+    pub errors: usize,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
