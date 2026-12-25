@@ -237,6 +237,77 @@ describe("notation painter", () => {
     expect(new Set(glyphsOf(atStart, noteheadBlack).map((h) => h.y)).size).toBe(1);
   });
 
+  // --- clef changes at the start of a bar --------------------------------------
+
+  // Two bars of four quarters on one line (or one line each), the second opening
+  // with `clefs`.
+  function twoBars(clefs: Clef[], first: Clef[] = [], sameLine = true): RenderedScore {
+    const geo = quarters(first);
+    geo.document.measures.push({ ...quarters(clefs).document.measures[0], index: 1 });
+    geo.systems = sameLine
+      ? [{ measures: [0, 1], staves: 1 }]
+      : [
+          { measures: [0], staves: 1 },
+          { measures: [1], staves: 1 },
+        ];
+    return geo;
+  }
+
+  it("draws a clef that changes at a bar line inside a line, before the first note", () => {
+    const { svg, layout } = paint(twoBars([bassAt(0)]));
+    const [clef, ...others] = glyphsOf(svg, fClef);
+    expect(others).toHaveLength(0);
+    expect(clef.x).toBeGreaterThan(layout.measures[1].x);
+    // Its full width fits before the first head.
+    expect(glyphsOf(svg, noteheadBlack)[4].x - clef.x).toBeGreaterThan(20);
+  });
+
+  it("leaves the clef to the header at the head of a line", () => {
+    expect(glyphsOf(paint(twoBars([bassAt(0)], [], false)).svg, fClef)).toHaveLength(1);
+  });
+
+  it("draws no second clef when the previous bar already ended on it", () => {
+    const { svg } = paint(twoBars([bassAt(0)], [bassAt(16)]));
+    expect(glyphsOf(svg, fClef)).toHaveLength(1);
+    const treble: Clef = { staff: 1, sign: "G", line: 2, position_divisions: 0 };
+    expect(paint(twoBars([treble])).svg).toBe(paint(twoBars([])).svg);
+  });
+
+  it("puts the clef past the dots of a repeat and before a key change", () => {
+    const plain = twoBars([bassAt(0)]);
+    const repeat = twoBars([bassAt(0)]);
+    repeat.document.measures[1].repeats = {
+      forward: true,
+      backward_times: 0,
+      ending_start: [],
+      ending_stop: false,
+      ending_discontinue: false,
+      measure_repeat_slashes: 0,
+      segno: false,
+      coda: false,
+      sound_dacapo: false,
+      sound_dalsegno: false,
+      sound_tocoda: false,
+      sound_fine: false,
+      sound_forward_repeat: false,
+    };
+    const x = (geo: RenderedScore): number => glyphsOf(paint(geo).svg, fClef)[0].x;
+    expect(x(repeat)).toBeGreaterThan(x(plain));
+
+    const modulated = twoBars([bassAt(0)]);
+    modulated.document.measures[1].key_fifths = 1;
+    const { svg } = paint(modulated);
+    expect(glyphsOf(svg, "\u{E262}")[0].x).toBeGreaterThan(glyphsOf(svg, fClef)[0].x);
+  });
+
+  it("draws the change on the lower staff of a piano score", () => {
+    const geo = twoBars([{ staff: 2, sign: "G", line: 2, position_divisions: 0 }]);
+    geo.document.staves = 2;
+    const clefs = glyphsOf(paint(geo).svg, gClef);
+    expect(clefs).toHaveLength(2);
+    expect(clefs[1].y).toBeGreaterThan(clefs[0].y);
+  });
+
   // --- percussion routing (change: add-drum-notation-render) ------------------
 
   /** A drum fixture: percussion clef + one unpitched note (snare-position C5). */
