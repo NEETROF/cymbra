@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.39.2](https://github.com/NEETROF/cymbra/compare/music-v1.39.1...music-v1.39.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **music:** keep rests, repeats and endings clear of the notes ([#1135](https://github.com/NEETROF/cymbra/issues/1135)) ([001816c](https://github.com/NEETROF/cymbra/commit/001816c856af87a7fefb7ab5d687e40cb5a71717))
+
 ## [1.39.1](https://github.com/NEETROF/cymbra/compare/music-v1.39.0...music-v1.39.1) (2026-12-25)
 
 
