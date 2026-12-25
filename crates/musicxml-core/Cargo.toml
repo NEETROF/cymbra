@@ -18,7 +18,10 @@ anyhow = "1"
 # Streaming (SAX-style) MusicXML reader — bounded memory over multi-MB scores.
 quick-xml = "0.36"
 # .mxl container (ZIP) decode; deflate only, no native compression backends.
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9.0.5", default-features = false, features = ["deflate-flate2"] }
+# Not used directly: zip leaves the flate2 backend to its caller. miniz_oxide is safe
+# Rust, which suits untrusted uploads; zip's own `deflate` feature would pick zlib-rs.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 # NFD folding for title/work-key normalisation (shared search/dedup keys).
 unicode-normalization = "0.1"
 # Optional: derive Serialize/Deserialize on the notation model so the wasm
