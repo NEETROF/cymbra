@@ -52,6 +52,7 @@ ScoreDocument _fourQuarters([
       keyFifths: 0,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 200,
+      columns: const [],
       directions: const [],
       notes: [
         for (var i = 0; i < 4; i++)

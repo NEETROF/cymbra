@@ -45,6 +45,7 @@ ScoreDocument _docWith({
       keyFifths: 0,
       time: TimeSignature(beats: beats, beatType: beatType),
       minWidth: 100,
+      columns: const [],
       directions: directions,
       notes: notes,
     ),
@@ -83,6 +84,7 @@ NotationMeasure _measure(
   keyFifths: keyFifths,
   time: time,
   minWidth: 100,
+  columns: const [],
   directions: const [],
   notes: notes,
 );
@@ -316,6 +318,7 @@ void main() {
               keyFifths: 0,
               time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 100,
+              columns: const [],
               directions: const [],
               notes: [
                 noteEvent(
@@ -332,6 +335,7 @@ void main() {
               keyFifths: 0,
               time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 100,
+              columns: const [],
               directions: const [],
               notes: [
                 noteEvent(
@@ -359,6 +363,7 @@ void main() {
         keyFifths: keyFifths,
         time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 100,
+        columns: const [],
         directions: const [],
         notes: [
           noteEvent(
@@ -465,6 +470,7 @@ void main() {
               keyFifths: 0,
               time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 100,
+              columns: const [],
               directions: const [],
               notes: [
                 noteEvent(
@@ -483,6 +489,7 @@ void main() {
               keyFifths: 0,
               time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 100,
+              columns: const [],
               directions: const [],
               notes: [
                 noteEvent(
@@ -970,6 +977,7 @@ void main() {
           keyFifths: 0,
           time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 100,
+          columns: const [],
           directions: [
             Direction(
               staff: 1,
@@ -1008,6 +1016,7 @@ void main() {
           keyFifths: 0,
           time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 100,
+          columns: const [],
           directions: const [],
           notes: [
             kick(0),

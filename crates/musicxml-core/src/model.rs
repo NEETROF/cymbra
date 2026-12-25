@@ -174,10 +174,25 @@ pub struct NotationMeasure {
     pub time: TimeSignature,
     /// Minimum engraving width (pixels) from the non-linear spacing function.
     pub min_width: f64,
+    /// The measure's onsets in order, from its start to its end (both always
+    /// present), shared by every staff: consecutive columns are never closer
+    /// than the glyphs engraved between them need.
+    pub columns: Vec<OnsetColumn>,
     /// Repeat notation engraved on this measure (barline repeats, voltas,
     /// measure-repeat `%`, segno/coda and jump semantics). All defaults when
     /// the measure carries none — the overwhelmingly common case.
     pub repeats: RepeatMarks,
+}
+
+/// One onset of a measure and the tightest place it can be engraved at.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct OnsetColumn {
+    /// Onset within the measure, in divisions.
+    pub position_divisions: u32,
+    /// Smallest distance from the opening bar line to the note heads of this
+    /// onset, in staff spaces, that keeps every glyph clear of its neighbours.
+    pub min_x: f64,
 }
 
 /// The repeat structure engraved on one measure, in written order — everything

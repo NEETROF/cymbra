@@ -26,6 +26,7 @@ import '../state/tempo_timeline.dart';
 import '../theme/cymbra_theme.dart';
 import 'beam_groups.dart';
 import 'notation_palette.dart';
+import 'partition_spacing.dart';
 import 'smufl.dart';
 import 'staff_hit_index.dart';
 
@@ -192,6 +193,10 @@ class PartitionPainter extends CustomPainter {
   double get _bottomPad => (_hasLyrics ? 4.5 : 3.0) * _s;
   double get _systemGap => 2.5 * _s;
   static const double _stemLen = 3.5; // staff spaces
+
+  /// From a head's left edge to the left edge of its accidental, in staff
+  /// spaces.
+  static const double _accidentalOffset = 1.5;
 
   late final bool _hasLyrics = document.measures.any(
     (m) => m.notes.any((n) => n.lyric != null),
@@ -565,19 +570,24 @@ class PartitionPainter extends CustomPainter {
 
     // Measures justified to fill the line width after the header.
     final indices = system.measures;
-    var totalMin = 0.0;
-    for (final idx in indices) {
-      totalMin += document.measures[idx].minWidth;
-    }
-    final usable = width - headerX;
-    final scale = totalMin > 0 ? usable / totalMin : 1.0;
+    // A bar never gets less than its symbols need, unless the line is too narrow
+    // for all of them.
+    final widths = shareAbove(
+      [
+        for (final (k, idx) in indices.indexed)
+          tightestBarWidth(document.measures[idx].columns) * _s +
+              _leadOf(idx, isSystemFirst: k == 0),
+      ],
+      [for (final idx in indices) document.measures[idx].minWidth],
+      width - headerX,
+    );
 
     var x = headerX;
     double? cursorX; // set when the active measure is in this system
     for (var k = 0; k < indices.length; k++) {
       final idx = indices[k];
       final measure = document.measures[idx];
-      final mWidth = measure.minWidth * scale;
+      final mWidth = widths[k];
       final bounds = Rect.fromLTRB(x, systemTop, x + mWidth, systemBottom);
       hitRects?.add((measure: idx, rect: bounds));
       // Tint the measures of the active practice range, so the selection is
@@ -835,6 +845,36 @@ class PartitionPainter extends CustomPainter {
     }
   }
 
+  /// Whether [measure] shows its clef change at its start; at the head of a
+  /// line the header already carries it.
+  bool _showsClefChange(NotationMeasure measure, bool isSystemFirst) =>
+      !isSystemFirst && measure.clefs.any((c) => _showsStaff(c.staff));
+
+  double get _clefLead => _s * 2.6;
+
+  /// Whether [measure] shows a key change at its start. Never on a percussion
+  /// staff, even when the file declares a `fifths` change.
+  bool _showsKeyChange(
+    NotationMeasure measure,
+    bool isSystemFirst,
+    int? previousKeyFifths,
+  ) =>
+      !_isPercussion &&
+      !isSystemFirst &&
+      previousKeyFifths != null &&
+      measure.keyFifths != previousKeyFifths;
+
+  /// Width the clef and key changes of the measure at [idx] take before its
+  /// first note.
+  double _leadOf(int idx, {required bool isSystemFirst}) {
+    final measure = document.measures[idx];
+    final previousKey = idx > 0 ? document.measures[idx - 1].keyFifths : null;
+    return (_showsClefChange(measure, isSystemFirst) ? _clefLead : 0.0) +
+        (_showsKeyChange(measure, isSystemFirst, previousKey)
+            ? Smufl.keyChangeWidth(previousKey!, measure.keyFifths, _s)
+            : 0.0);
+  }
+
   /// Engraves one measure and returns the playhead's x inside it when
   /// [cursorDiv] falls in this measure (null otherwise) — mapped through the
   /// same note-column arithmetic as the heads, so the cursor lands *on* the
@@ -856,9 +896,8 @@ class PartitionPainter extends CustomPainter {
   ) {
     // A mid-system clef change is drawn at the measure start and reserves space
     // — only for staves that are shown (a collapsed staff draws nothing).
-    final showClefChange =
-        !isSystemFirst && measure.clefs.any((c) => _showsStaff(c.staff));
-    final clefLead = showClefChange ? _s * 2.6 : 0.0;
+    final showClefChange = _showsClefChange(measure, isSystemFirst);
+    final clefLead = showClefChange ? _clefLead : 0.0;
     if (showClefChange) {
       for (final c in measure.clefs) {
         if (!_showsStaff(c.staff)) continue;
@@ -869,15 +908,8 @@ class PartitionPainter extends CustomPainter {
 
     // A mid-system key change (modulation): cancelling naturals + the new
     // signature, after any clef change, reserving space before the first note.
-    // Never on a percussion staff — no armature means no key-change naturals
-    // either, even when the file declares a `fifths` change.
-    final keyChanged =
-        !_isPercussion &&
-        !isSystemFirst &&
-        previousKeyFifths != null &&
-        measure.keyFifths != previousKeyFifths;
     var keyLead = 0.0;
-    if (keyChanged) {
+    if (_showsKeyChange(measure, isSystemFirst, previousKeyFifths)) {
       final kx = measureX + _s * 0.3 + clefLead;
       final soloBass = !_twoStaff && _soloStaff >= 2;
       keyLead = Smufl.drawKeyChange(
@@ -885,7 +917,7 @@ class PartitionPainter extends CustomPainter {
         kx,
         trebleBottom,
         _s,
-        previousKeyFifths,
+        previousKeyFifths!,
         measure.keyFifths,
         _twoStaff ? false : soloBass,
         _ink,
@@ -905,13 +937,14 @@ class PartitionPainter extends CustomPainter {
     }
     final lead = clefLead + keyLead;
 
-    double xForPosition(num position) {
-      final frac = divPerMeasure > 0
-          ? (position / divPerMeasure).clamp(0.0, 1.0)
-          : 0.0;
-      final left = measureX + _s + lead;
-      return left + frac * (measureWidth - lead - 2.4 * _s);
-    }
+    final columns = BarColumns(
+      columns: measure.columns,
+      length: divPerMeasure,
+      left: measureX + lead,
+      width: measureWidth - lead,
+      staffSpace: _s,
+    );
+    final xForPosition = columns.xAt;
 
     // The playhead rides the same column mapping as the note heads.
     final cursorX = cursorDiv == null ? null : xForPosition(cursorDiv);
@@ -989,6 +1022,20 @@ class PartitionPainter extends CustomPainter {
     final percTwoVoice =
         _isPercussion && {for (final n in measure.notes) n.voice}.length > 1;
     final drawnHeads = <(num, int)>{};
+    // Stems wait until every head is placed, and rests until the stems are.
+    final stems = <_Stems>[];
+    final rests = <NoteEvent>[];
+    final occupied = <Rect>[];
+    final chords = {
+      for (final n in measure.notes)
+        if (n.isChord) (n.staff, n.voice, n.positionDivisions),
+    };
+    // Staff and position of the principals that carry an accidental, which a
+    // grace note steps over.
+    final altered = {
+      for (final n in measure.notes)
+        if (!n.isGrace && n.accidental != null) (n.staff, n.positionDivisions),
+    };
 
     for (final note in measure.notes) {
       // Collapse the unselected hand: skip every glyph on a hidden staff.
@@ -1003,23 +1050,24 @@ class PartitionPainter extends CustomPainter {
       // instead of drawing both full-size on the same spot.
       final glyphScale = note.isGrace ? 0.7 : 1.0;
       var x = xForPosition(note.positionDivisions);
-      if (note.isGrace) x -= Smufl.noteheadWidth * _s * 1.4;
+      if (note.isGrace) {
+        x -= Smufl.noteheadWidth * _s * 1.4;
+        if (altered.contains((note.staff, note.positionDivisions))) {
+          x -= _accidentalOffset * _s;
+        }
+      }
 
+      if (note.isRest && !_isPercussion) {
+        rests.add(note);
+        continue;
+      }
       if (note.isRest) {
         // In a two-voice percussion measure a rest is displaced by voice —
         // voice 1 above the middle line, voice 2 below — clear of the other
         // voice's material; single-voice measures keep the midline.
         final restY =
             staffBottom - 2 * _s + _percRestOffset(percTwoVoice, note.voice);
-        Smufl.draw(canvas, _restGlyph(note), x, restY, _s, _ink, centerX: true);
-        _record(
-          Rect.fromCenter(
-            center: Offset(x, restY - 0.5 * _s),
-            width: _s * 1.6,
-            height: _s * 2.4,
-          ),
-          SymbolDescriptor.rest(noteType: note.noteType),
-        );
+        _drawRest(canvas, note, x, restY);
         continue;
       }
       final pitch = note.pitch;
@@ -1106,6 +1154,13 @@ class PartitionPainter extends CustomPainter {
             ..color = headColor,
         );
       }
+      occupied.add(
+        Rect.fromCenter(
+          center: Offset(x, y),
+          width: Smufl.noteheadWidth * _s,
+          height: _s,
+        ),
+      );
       _record(
         Rect.fromCenter(
           center: Offset(x, y),
@@ -1126,7 +1181,9 @@ class PartitionPainter extends CustomPainter {
       if (note.accidental != null) {
         final glyph = Smufl.accidental(note.accidental!);
         if (glyph != null) {
-          Smufl.draw(canvas, glyph, headLeft - _s * 1.5, y, _s, _ink);
+          final left = headLeft - _s * _accidentalOffset;
+          Smufl.draw(canvas, glyph, left, y, _s, _ink);
+          occupied.add(Rect.fromLTWH(left, y - _s * 1.4, _s, _s * 2.8));
           _record(
             Rect.fromLTWH(
               headLeft - _s * 1.7,
@@ -1191,11 +1248,7 @@ class PartitionPainter extends CustomPainter {
         final beamCarriesTuplet =
             t != null && group != null && group.crossesStaves;
         if (beamCarriesTuplet) group.addToTuplet(n, t.actual);
-        if (group == null) {
-          _drawStemAndFlag(canvas, n);
-        } else if (identical(note, group.members.last)) {
-          _drawBeamGroup(canvas, group);
-        }
+        if (group == null) stems.add(_Stems([n], up));
 
         // Tuplet grouping: collect consecutive same-voice notes that carry a
         // tuplet ratio; draw the number once the group is complete.
@@ -1225,15 +1278,133 @@ class PartitionPainter extends CustomPainter {
         );
       }
     }
-    // Groups whose last member is a rest or on the hidden hand.
-    for (final group in beamGroups.where((g) => !g.drawn)) {
-      _drawBeamGroup(canvas, group);
+    for (final group in beamGroups) {
+      if (group.shown.isNotEmpty) stems.add(_stemsOf(group));
+    }
+    _separateFacingStems(stems, chords);
+    for (final s in stems) {
+      _drawStems(canvas, s);
+      occupied.addAll(_inkOf(s));
     }
     for (final acc in openTuplets.values) {
       _drawTuplet(canvas, acc);
     }
+    _drawRests(canvas, measure, rests, stems, occupied, (n) {
+      final staffBottom = n.staff >= 2 && _twoStaff ? bassBottom : trebleBottom;
+      return Offset(xForPosition(n.positionDivisions), staffBottom - 2 * _s);
+    });
     return cursorX;
   }
+
+  void _drawRest(Canvas canvas, NoteEvent rest, double x, double y) {
+    Smufl.draw(canvas, _restGlyph(rest), x, y, _s, _ink, centerX: true);
+    _record(
+      Rect.fromCenter(
+        center: Offset(x, y - 0.5 * _s),
+        width: _s * 1.6,
+        height: _s * 2.4,
+      ),
+      SymbolDescriptor.rest(noteType: rest.noteType),
+    );
+  }
+
+  /// Draws the [rests] of a measure, each in the [middleOf] its staff unless
+  /// another voice is active there meanwhile: it then moves to its own voice's
+  /// side, clear of everything [occupied]. Voices resting together share one
+  /// sign.
+  void _drawRests(
+    Canvas canvas,
+    NotationMeasure measure,
+    List<NoteEvent> rests,
+    List<_Stems> stems,
+    List<Rect> occupied,
+    Offset Function(NoteEvent) middleOf,
+  ) {
+    bool same(NoteEvent a, NoteEvent b) =>
+        a.staff == b.staff &&
+        a.positionDivisions == b.positionDivisions &&
+        a.durationDivisions == b.durationDivisions &&
+        a.noteType == b.noteType;
+    for (final (i, rest) in rests.indexed) {
+      if (rests.take(i).any((r) => same(r, rest))) continue;
+      final voices = {
+        for (final r in rests)
+          if (same(r, rest)) r.voice,
+      };
+      final shared = measure.notes.any(
+        (n) =>
+            n.staff == rest.staff &&
+            !n.isGrace &&
+            !voices.contains(n.voice) &&
+            n.positionDivisions <
+                rest.positionDivisions + rest.durationDivisions &&
+            rest.positionDivisions < n.positionDivisions + n.durationDivisions,
+      );
+      final middle = middleOf(rest);
+      final (:top, :bottom, :halfWidth) = _restExtent(_restGlyph(rest));
+      final glyph = Rect.fromLTRB(
+        middle.dx - halfWidth * _s,
+        middle.dy - top * _s,
+        middle.dx + halfWidth * _s,
+        middle.dy + bottom * _s,
+      );
+      final offset = shared
+          ? clearRestOffset(
+              glyph: glyph,
+              side: _restSide(rest, measure, stems),
+              occupied: occupied,
+              staffSpace: _s,
+            )
+          : 0;
+      occupied.add(glyph.translate(0, offset * _s));
+      final y = middle.dy + offset * _s;
+      _drawRest(canvas, rest, middle.dx, y);
+      // A whole or half rest hangs from, or sits on, a line of its own when it
+      // leaves the staff.
+      if (offset.abs() > 2 &&
+          (rest.noteType == 'whole' || rest.noteType == 'half')) {
+        canvas.drawLine(
+          Offset(middle.dx - _s, y),
+          Offset(middle.dx + _s, y),
+          Paint()
+            ..color = palette.staffLine.withValues(alpha: 0.8)
+            ..strokeWidth = Smufl.legerLineThickness * _s,
+        );
+      }
+    }
+  }
+
+  /// The side of a rest's voice: the one its nearest note's stem points to, or
+  /// by voice order when it has no note in the measure.
+  RestSide _restSide(
+    NoteEvent rest,
+    NotationMeasure measure,
+    List<_Stems> stems,
+  ) {
+    _Note? nearest;
+    int distance(_Note n) =>
+        (n.note.positionDivisions - rest.positionDivisions).abs();
+    for (final n in stems.expand((s) => s.notes)) {
+      if (n.note.staff != rest.staff || n.note.voice != rest.voice) continue;
+      if (nearest == null || distance(n) < distance(nearest)) nearest = n;
+    }
+    final up =
+        nearest?.up ??
+        !measure.notes.any(
+          (n) => n.staff == rest.staff && n.voice < rest.voice,
+        );
+    return up ? RestSide.above : RestSide.below;
+  }
+
+  /// Ink of a rest glyph around its origin, in staff spaces.
+  ({double top, double bottom, double halfWidth}) _restExtent(String glyph) =>
+      switch (glyph) {
+        Smufl.restWhole => (top: 0.04, bottom: 0.54, halfWidth: 0.57),
+        Smufl.restHalf => (top: 0.57, bottom: 0.01, halfWidth: 0.57),
+        Smufl.rest8th => (top: 0.7, bottom: 1.01, halfWidth: 0.5),
+        Smufl.rest16th => (top: 0.72, bottom: 2.0, halfWidth: 0.64),
+        _ => (top: 1.5, bottom: 1.5, halfWidth: 0.54),
+      };
 
   /// Draws a tuplet's number (e.g. "3") centred over/under its note group, with
   /// a bracket when the group is not beamed (the beam already implies grouping).
@@ -1371,51 +1542,143 @@ class PartitionPainter extends CustomPainter {
           );
   }
 
-  void _drawStemAndFlag(Canvas canvas, _Note n) {
-    final s = _s * n.scale;
-    final anchor = _stemAnchor(n);
-    final tipY = n.up ? anchor.dy - _stemLen * s : anchor.dy + _stemLen * s;
-    canvas.drawLine(anchor, Offset(anchor.dx, tipY), _stemPaint);
-    final flag = _flagGlyph(n.note, n.up);
-    if (flag != null) {
-      Smufl.draw(canvas, flag, anchor.dx, tipY, s, _ink);
+  /// The stems of a beamed group's shown notes. A group on both staves whose
+  /// stems face each other is beamed between them.
+  _Stems _stemsOf(_BeamGroup beamGroup) {
+    final group = beamGroup.shown;
+    final up = group.first.up;
+    if (group.every((n) => n.note.staff == group.first.note.staff)) {
+      return _Stems(group, up, tuplets: beamGroup.tuplets);
+    }
+    final kneeY = kneeBeamY(
+      [for (final n in group) Offset(n.x, n.y)],
+      [for (final n in group) n.up],
+      _s,
+    );
+    return _Stems(
+      kneeY != null
+          ? group
+          // Without room between the staves every stem takes the first one's
+          // side.
+          : [for (final n in group) _Note(n.x, n.y, up, n.note, n.scale)],
+      up,
+      kneeY: kneeY,
+      tuplets: beamGroup.tuplets,
+    );
+  }
+
+  /// Y the stems reach: their beam, or the tip of a lone stem.
+  double _tipOf(_Stems stems) {
+    if (stems.kneeY case final kneeY? when stems.notes.length > 1) return kneeY;
+    final length =
+        (_stemLen - stems.shortening) *
+        _s *
+        (stems.notes.length == 1 ? stems.notes.single.scale : 1.0);
+    final anchors = stems.notes.map((n) => _stemAnchor(n).dy);
+    return stems.up
+        ? anchors.reduce(math.min) - length
+        : anchors.reduce(math.max) + length;
+  }
+
+  /// Keeps the beams and flags of two voices apart when they reach for each
+  /// other, one hanging from above and one rising from below: both stems get
+  /// shorter. When that is not enough, both keep their length.
+  void _separateFacingStems(List<_Stems> all, Set<(int, int, int)> chords) {
+    // A flag needs most of the stem, and a chord may reach along it.
+    double limit(_Stems s) {
+      final first = s.notes.first;
+      if (s.notes.any(
+        (n) =>
+            n.scale != 1 ||
+            chords.contains((
+              n.note.staff,
+              n.note.voice,
+              n.note.positionDivisions,
+            )),
+      )) {
+        return 0;
+      }
+      if (s.kneeY != null) return 0;
+      final flagged = s.notes.length == 1 && _flagCount(first.note) > 0;
+      return flagged ? 0.4 : 1.25;
+    }
+
+    for (final hanging in all.where((s) => !s.up && s.kneeY == null)) {
+      for (final rising in all.where((s) => s.up && s.kneeY == null)) {
+        final lowest = hanging.notes.map((n) => n.y).reduce(math.max);
+        final highest = rising.notes.map((n) => n.y).reduce(math.min);
+        if (lowest >= highest) continue;
+        final a = _spanOf(hanging), b = _spanOf(rising);
+        if (a.right < b.left || b.right < a.left) continue;
+        const clearance = 0.8;
+        final missing = (_tipOf(hanging) - _tipOf(rising)) / _s + clearance;
+        if (missing <= 0) continue;
+        final shares = shareShortening(
+          missing,
+          limit(hanging) - hanging.shortening,
+          limit(rising) - rising.shortening,
+        );
+        if (shares == null) continue;
+        hanging.shortening += shares.$1;
+        rising.shortening += shares.$2;
+      }
     }
   }
 
-  /// Draws the shown notes of a beamed group: one straight beam, stems of
-  /// varying length reaching it, plus secondary beams for 16th-or-shorter runs.
-  /// A group on both staves whose stems face each other is beamed between them.
-  void _drawBeamGroup(Canvas canvas, _BeamGroup beamGroup) {
-    beamGroup.drawn = true;
-    var group = beamGroup.shown;
-    if (group.isEmpty) return;
-    final up = group.first.up;
-    double? kneeY;
-    if (group.any((n) => n.note.staff != group.first.note.staff)) {
-      kneeY = kneeBeamY(
-        [for (final n in group) Offset(n.x, n.y)],
-        [for (final n in group) n.up],
-        _s,
+  /// Horizontal reach of the stems' beam or flag.
+  ({double left, double right}) _spanOf(_Stems stems) {
+    final left = _stemAnchor(stems.notes.first).dx;
+    final right = stems.notes.length > 1
+        ? _stemAnchor(stems.notes.last).dx
+        : left + (_flagCount(stems.notes.single.note) > 0 ? 1.1 * _s : 0);
+    return (left: left - 0.1 * _s, right: right + 0.1 * _s);
+  }
+
+  /// Ink of the stems with their beam or flag.
+  Iterable<Rect> _inkOf(_Stems stems) sync* {
+    final tip = _tipOf(stems);
+    for (final n in stems.notes) {
+      final anchor = _stemAnchor(n);
+      yield Rect.fromLTRB(
+        anchor.dx - 0.1 * _s,
+        math.min(anchor.dy, tip),
+        anchor.dx + 0.1 * _s,
+        math.max(anchor.dy, tip),
       );
-      // Without room between the staves every stem takes the first one's side.
-      if (kneeY == null) {
-        group = [for (final n in group) _Note(n.x, n.y, up, n.note, n.scale)];
-      }
     }
-    for (final acc in beamGroup.tuplets) {
+    final beams = stems.notes
+        .map((n) => _flagCount(n.note))
+        .reduce(math.max)
+        .toDouble();
+    if (beams == 0) return;
+    final (:left, :right) = _spanOf(stems);
+    // Beams stack toward the heads; a flag runs most of the stem.
+    final depth = (stems.notes.length > 1 ? 0.7 * math.min(beams, 2) : 3) * _s;
+    yield stems.up
+        ? Rect.fromLTRB(left, tip - 0.25 * _s, right, tip + depth)
+        : Rect.fromLTRB(left, tip - depth, right, tip + 0.25 * _s);
+  }
+
+  /// Draws a lone stem with its flag, or the notes of a beamed group: one
+  /// straight beam, stems of varying length reaching it, plus secondary beams
+  /// for 16th-or-shorter runs.
+  void _drawStems(Canvas canvas, _Stems stems) {
+    final _Stems(notes: group, :up, :kneeY) = stems;
+    for (final acc in stems.tuplets) {
       _drawTuplet(canvas, acc, kneeY: kneeY);
     }
+    final anchors = group.map(_stemAnchor).toList();
+    final beamY = _tipOf(stems);
     if (group.length == 1) {
-      _drawStemAndFlag(canvas, group.first);
+      final n = group.single;
+      final anchor = anchors.single;
+      canvas.drawLine(anchor, Offset(anchor.dx, beamY), _stemPaint);
+      final flag = _flagGlyph(n.note, n.up);
+      if (flag != null) {
+        Smufl.draw(canvas, flag, anchor.dx, beamY, _s * n.scale, _ink);
+      }
       return;
     }
-    final anchors = group.map(_stemAnchor).toList();
-    // Flat beam clearing the extreme note by the stem length.
-    final beamY =
-        kneeY ??
-        (up
-            ? anchors.map((a) => a.dy).reduce(math.min) - _stemLen * _s
-            : anchors.map((a) => a.dy).reduce(math.max) + _stemLen * _s);
     // Secondary beams sit on the first stem's side, so a stem coming from the
     // other side runs on to reach them.
     final off = (up ? 1.0 : -1.0) * (Smufl.beamThickness + 0.2) * _s;
@@ -1625,7 +1888,6 @@ class _BeamGroup {
 
   /// Tuplets of a group that [crossesStaves], drawn with its beam.
   final List<_TupletAcc> tuplets = [];
-  bool drawn = false;
 
   _BeamGroup(this.members);
 
@@ -1639,6 +1901,23 @@ class _BeamGroup {
     }
     tuplets.last.add(n.x, n.y, true);
   }
+}
+
+/// A lone stem, or the stems a beam joins.
+class _Stems {
+  final List<_Note> notes;
+  final bool up;
+
+  /// Height of a beam running between the staves.
+  final double? kneeY;
+
+  /// Tuplets whose number goes with the beam.
+  final List<_TupletAcc> tuplets;
+
+  /// What the stems gave up to another voice, in staff spaces.
+  double shortening = 0;
+
+  _Stems(this.notes, this.up, {this.kneeY, this.tuplets = const []});
 }
 
 /// Tracks open tie/slur starts within a system so the arc can be drawn when the

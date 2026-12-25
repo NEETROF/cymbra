@@ -25,6 +25,36 @@
           "staff": 1
         }
       ],
+      "columns": [
+        {
+          "min_x": 1.0,
+          "position_divisions": 0
+        },
+        {
+          "min_x": 2.83,
+          "position_divisions": 1
+        },
+        {
+          "min_x": 4.66,
+          "position_divisions": 2
+        },
+        {
+          "min_x": 6.49,
+          "position_divisions": 3
+        },
+        {
+          "min_x": 8.32,
+          "position_divisions": 4
+        },
+        {
+          "min_x": 10.15,
+          "position_divisions": 5
+        },
+        {
+          "min_x": 10.95,
+          "position_divisions": 6
+        }
+      ],
       "directions": [
         {
           "kind": {
@@ -227,6 +257,20 @@
     },
     {
       "clefs": [],
+      "columns": [
+        {
+          "min_x": 1.0,
+          "position_divisions": 0
+        },
+        {
+          "min_x": 4.6,
+          "position_divisions": 3
+        },
+        {
+          "min_x": 5.4,
+          "position_divisions": 6
+        }
+      ],
       "directions": [],
       "index": 1,
       "key_fifths": 0,

@@ -28,6 +28,7 @@ mod pitch_alter;
 pub mod playback;
 pub mod repeats;
 pub mod search_text;
+mod spacing;
 pub mod tempo;
 pub mod validate;
 
@@ -363,17 +364,26 @@ pub(crate) fn min_width(notes: &[NoteEvent], divisions: u32) -> f64 {
 pub(crate) const MAX_MEASURES_PER_SYSTEM: usize = 3;
 
 /// Greedily packs measures into systems for `available_width`, wrapping when the
-/// next measure overflows the line *or* the per-system cap is reached. A measure
-/// wider than the line gets its own system. Order preserved.
+/// next measure overflows the line — at its comfortable width, or at the tightest
+/// readable spacing once the line's clef and signatures are counted — *or* the
+/// per-system cap is reached. A measure wider than the line gets its own system.
+/// Order preserved.
 pub fn layout_systems(doc: &ScoreDocument, available_width: f64) -> Vec<System> {
     let staves = doc.staves;
     let mut systems: Vec<System> = Vec::new();
     let mut current: Vec<u32> = Vec::new();
     let mut current_w = 0.0_f64;
+    let mut tightest_w = 0.0_f64;
+    let percussion = !doc
+        .measures
+        .iter()
+        .any(|m| m.notes.iter().any(|n| n.pitch.is_some()));
 
-    for m in &doc.measures {
+    for (index, m) in doc.measures.iter().enumerate() {
         let w = m.min_width;
-        let overflow = !current.is_empty() && current_w + w > available_width;
+        let tightest = spacing::tightest_width(doc, index, false, percussion);
+        let overflow = !current.is_empty()
+            && (current_w + w > available_width || tightest_w + tightest > available_width);
         let at_cap = current.len() >= MAX_MEASURES_PER_SYSTEM;
         if overflow || at_cap {
             systems.push(System {
@@ -382,6 +392,11 @@ pub fn layout_systems(doc: &ScoreDocument, available_width: f64) -> Vec<System> 
             });
             current_w = 0.0;
         }
+        tightest_w = if current.is_empty() {
+            spacing::tightest_width(doc, index, true, percussion)
+        } else {
+            tightest_w + tightest
+        };
         current.push(m.index);
         current_w += w;
         // An oversized lone measure occupies its own system.
@@ -1210,6 +1225,8 @@ impl Parser {
                     beat_type: self.beat_type,
                 },
                 min_width: width,
+                // Filled in once the whole score is read.
+                columns: Vec::new(),
                 repeats,
             });
             self.measure_index += 1;
@@ -1238,6 +1255,9 @@ impl Parser {
         // single-line percussion exports); anything else unresolvable stays
         // `None`, never inferred from the written position.
         resolve_unpitched(&mut self.measures, &self.instruments);
+        for m in &mut self.measures {
+            m.columns = spacing::onset_columns(m, self.divisions);
+        }
         let play_order = repeats::play_order(&self.measures);
         let tempo_map = tempo::resolve(self.tempos);
         let main_tempo = tempo::main_tempo(&self.measures, &tempo_map, self.divisions);
@@ -1995,6 +2015,7 @@ mod tests {
                         beat_type: 4,
                     },
                     min_width: w,
+                    columns: Vec::new(),
                     repeats: RepeatMarks::default(),
                 })
                 .collect(),

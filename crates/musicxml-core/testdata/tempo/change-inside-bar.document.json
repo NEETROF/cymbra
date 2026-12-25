@@ -25,6 +25,28 @@
           "staff": 1
         }
       ],
+      "columns": [
+        {
+          "min_x": 1.0,
+          "position_divisions": 0
+        },
+        {
+          "min_x": 2.6,
+          "position_divisions": 2
+        },
+        {
+          "min_x": 4.2,
+          "position_divisions": 4
+        },
+        {
+          "min_x": 5.8,
+          "position_divisions": 6
+        },
+        {
+          "min_x": 6.6,
+          "position_divisions": 8
+        }
+      ],
       "directions": [
         {
           "kind": {
@@ -183,6 +205,16 @@
     },
     {
       "clefs": [],
+      "columns": [
+        {
+          "min_x": 1.0,
+          "position_divisions": 0
+        },
+        {
+          "min_x": 1.8,
+          "position_divisions": 8
+        }
+      ],
       "directions": [],
       "index": 1,
       "key_fifths": 0,

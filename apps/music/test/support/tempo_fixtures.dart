@@ -133,6 +133,7 @@ ScoreDocument tempoFixtureDocument(String name) {
           keyFifths: m['key_fifths'] as int,
           time: time(m['time']),
           minWidth: (m['min_width'] as num).toDouble(),
+          columns: const [],
           repeats: noRepeats,
         ),
     ],

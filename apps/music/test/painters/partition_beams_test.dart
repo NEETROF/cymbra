@@ -111,6 +111,7 @@ StaffHitIndex _paint(
           keyFifths: 0,
           time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 200,
+          columns: const [],
           directions: const [],
           notes: notes,
         ),

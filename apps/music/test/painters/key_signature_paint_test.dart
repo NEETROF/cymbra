@@ -50,6 +50,7 @@ ScoreDocument _modulatingDoc() => ScoreDocument(
       keyFifths: -4,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 100,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(
@@ -65,6 +66,7 @@ ScoreDocument _modulatingDoc() => ScoreDocument(
       keyFifths: -4,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 100,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(
@@ -80,6 +82,7 @@ ScoreDocument _modulatingDoc() => ScoreDocument(
       keyFifths: -1,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 100,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(

@@ -82,6 +82,7 @@ void main() {
       keyFifths: 0,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 160,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(
@@ -121,6 +122,7 @@ void main() {
           keyFifths: 0,
           time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 160,
+          columns: const [],
           directions: const [],
           notes: const [],
         ),
@@ -172,6 +174,7 @@ void main() {
         keyFifths: 0,
         time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 200,
+        columns: const [],
         directions: const [],
         notes: [
           noteEvent(
