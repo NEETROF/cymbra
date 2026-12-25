@@ -16,6 +16,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Rect;
 
 import '../src/rust/api/musicxml.dart' show OnsetColumn;
+import 'smufl.dart';
 
 /// Distance from the last column (the end of the bar) to the closing bar line,
 /// in staff spaces.
@@ -131,10 +132,20 @@ class BarColumns {
 /// Where a rest goes on a staff that voices share.
 enum RestSide { above, middle, below }
 
+/// Ink of a rest glyph around its origin, in staff spaces.
+({double top, double bottom, double halfWidth}) restExtent(String glyph) =>
+    switch (glyph) {
+      Smufl.restWhole => (top: 0.04, bottom: 0.54, halfWidth: 0.57),
+      Smufl.restHalf => (top: 0.57, bottom: 0.01, halfWidth: 0.57),
+      Smufl.rest8th => (top: 0.7, bottom: 1.01, halfWidth: 0.5),
+      Smufl.rest16th => (top: 0.72, bottom: 2.0, halfWidth: 0.64),
+      _ => (top: 1.5, bottom: 1.5, halfWidth: 0.54),
+    };
+
 /// How far a rest moves from the middle of the staff, in whole staff spaces
 /// (negative = up), to stay clear of what is [occupied]. [glyph] is its ink in
 /// the middle position. It goes to its own [side] unless the other one is much
-/// closer.
+/// closer. Where nothing is free, it takes the place that hides the least.
 int clearRestOffset({
   required Rect glyph,
   required RestSide side,
@@ -152,11 +163,23 @@ int clearRestOffset({
     ],
   ]..sort((a, b) => a.cost.compareTo(b.cost));
   final ink = glyph.inflate(staffSpace * 0.15);
+  var best = side == RestSide.middle ? 0 : own;
+  var least = double.infinity;
   for (final c in candidates) {
     final moved = ink.translate(0, c.offset * staffSpace);
-    if (!occupied.any(moved.overlaps)) return c.offset;
+    var covered = 0.0;
+    for (final o in occupied) {
+      if (!moved.overlaps(o)) continue;
+      final shared = moved.intersect(o);
+      covered += shared.width * shared.height;
+    }
+    if (covered == 0) return c.offset;
+    if (covered < least) {
+      least = covered;
+      best = c.offset;
+    }
   }
-  return side == RestSide.middle ? 0 : own;
+  return best;
 }
 
 /// How much two facing stems, whose tips are [missing] too close, each give up:

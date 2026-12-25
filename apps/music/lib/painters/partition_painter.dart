@@ -1437,7 +1437,7 @@ class PartitionPainter extends CustomPainter {
             rest.positionDivisions < n.positionDivisions + n.durationDivisions,
       );
       final middle = middleOf(rest);
-      final (:top, :bottom, :halfWidth) = _restExtent(_restGlyph(rest));
+      final (:top, :bottom, :halfWidth) = restExtent(_restGlyph(rest));
       final glyph = Rect.fromLTRB(
         middle.dx - halfWidth * _s,
         middle.dy - top * _s,
@@ -1491,16 +1491,6 @@ class PartitionPainter extends CustomPainter {
         );
     return up ? RestSide.above : RestSide.below;
   }
-
-  /// Ink of a rest glyph around its origin, in staff spaces.
-  ({double top, double bottom, double halfWidth}) _restExtent(String glyph) =>
-      switch (glyph) {
-        Smufl.restWhole => (top: 0.04, bottom: 0.54, halfWidth: 0.57),
-        Smufl.restHalf => (top: 0.57, bottom: 0.01, halfWidth: 0.57),
-        Smufl.rest8th => (top: 0.7, bottom: 1.01, halfWidth: 0.5),
-        Smufl.rest16th => (top: 0.72, bottom: 2.0, halfWidth: 0.64),
-        _ => (top: 1.5, bottom: 1.5, halfWidth: 0.54),
-      };
 
   /// Draws a tuplet's number (e.g. "3") centred over/under its note group, with
   /// a bracket when the group is not beamed (the beam already implies grouping).
