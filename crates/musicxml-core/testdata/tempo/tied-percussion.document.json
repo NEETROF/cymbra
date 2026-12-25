@@ -31,6 +31,16 @@
           "staff": 1
         }
       ],
+      "columns": [
+        {
+          "min_x": 1.0,
+          "position_divisions": 0
+        },
+        {
+          "min_x": 1.8,
+          "position_divisions": 8
+        }
+      ],
       "directions": [],
       "index": 0,
       "key_fifths": 0,
@@ -88,6 +98,20 @@
     },
     {
       "clefs": [],
+      "columns": [
+        {
+          "min_x": 1.0,
+          "position_divisions": 0
+        },
+        {
+          "min_x": 2.6,
+          "position_divisions": 4
+        },
+        {
+          "min_x": 3.4,
+          "position_divisions": 8
+        }
+      ],
       "directions": [],
       "index": 1,
       "key_fifths": 0,

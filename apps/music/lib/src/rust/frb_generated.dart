@@ -1522,6 +1522,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<OnsetColumn> dco_decode_list_onset_column(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_onset_column).toList();
+  }
+
+  @protected
   List<PlayedMeasure> dco_decode_list_played_measure(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_played_measure).toList();
@@ -1624,8 +1630,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   NotationMeasure dco_decode_notation_measure(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return NotationMeasure(
       index: dco_decode_u_32(arr[0]),
       notes: dco_decode_list_note_event(arr[1]),
@@ -1634,7 +1640,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       keyFifths: dco_decode_i_32(arr[4]),
       time: dco_decode_time_signature(arr[5]),
       minWidth: dco_decode_f_64(arr[6]),
-      repeats: dco_decode_repeat_marks(arr[7]),
+      columns: dco_decode_list_onset_column(arr[7]),
+      repeats: dco_decode_repeat_marks(arr[8]),
     );
   }
 
@@ -1679,6 +1686,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       lyric: dco_decode_opt_box_autoadd_lyric(arr[18]),
       unpitched: dco_decode_opt_box_autoadd_unpitched(arr[19]),
       instrumentId: dco_decode_opt_String(arr[20]),
+    );
+  }
+
+  @protected
+  OnsetColumn dco_decode_onset_column(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return OnsetColumn(
+      positionDivisions: dco_decode_u_32(arr[0]),
+      minX: dco_decode_f_64(arr[1]),
     );
   }
 
@@ -2409,6 +2428,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<OnsetColumn> sse_decode_list_onset_column(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <OnsetColumn>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_onset_column(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<PlayedMeasure> sse_decode_list_played_measure(
     SseDeserializer deserializer,
   ) {
@@ -2532,6 +2563,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_keyFifths = sse_decode_i_32(deserializer);
     var var_time = sse_decode_time_signature(deserializer);
     var var_minWidth = sse_decode_f_64(deserializer);
+    var var_columns = sse_decode_list_onset_column(deserializer);
     var var_repeats = sse_decode_repeat_marks(deserializer);
     return NotationMeasure(
       index: var_index,
@@ -2541,6 +2573,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       keyFifths: var_keyFifths,
       time: var_time,
       minWidth: var_minWidth,
+      columns: var_columns,
       repeats: var_repeats,
     );
   }
@@ -2604,6 +2637,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       lyric: var_lyric,
       unpitched: var_unpitched,
       instrumentId: var_instrumentId,
+    );
+  }
+
+  @protected
+  OnsetColumn sse_decode_onset_column(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_positionDivisions = sse_decode_u_32(deserializer);
+    var var_minX = sse_decode_f_64(deserializer);
+    return OnsetColumn(
+      positionDivisions: var_positionDivisions,
+      minX: var_minX,
     );
   }
 
@@ -3374,6 +3418,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_onset_column(
+    List<OnsetColumn> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_onset_column(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_played_measure(
     List<PlayedMeasure> self,
     SseSerializer serializer,
@@ -3500,6 +3556,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.keyFifths, serializer);
     sse_encode_time_signature(self.time, serializer);
     sse_encode_f_64(self.minWidth, serializer);
+    sse_encode_list_onset_column(self.columns, serializer);
     sse_encode_repeat_marks(self.repeats, serializer);
   }
 
@@ -3535,6 +3592,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_lyric(self.lyric, serializer);
     sse_encode_opt_box_autoadd_unpitched(self.unpitched, serializer);
     sse_encode_opt_String(self.instrumentId, serializer);
+  }
+
+  @protected
+  void sse_encode_onset_column(OnsetColumn self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.positionDivisions, serializer);
+    sse_encode_f_64(self.minX, serializer);
   }
 
   @protected

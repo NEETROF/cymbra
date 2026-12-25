@@ -25,6 +25,36 @@
           "staff": 1
         }
       ],
+      "columns": [
+        {
+          "min_x": 1.0,
+          "position_divisions": 0
+        },
+        {
+          "min_x": 2.83,
+          "position_divisions": 2
+        },
+        {
+          "min_x": 4.66,
+          "position_divisions": 4
+        },
+        {
+          "min_x": 6.49,
+          "position_divisions": 6
+        },
+        {
+          "min_x": 8.32,
+          "position_divisions": 9
+        },
+        {
+          "min_x": 10.15,
+          "position_divisions": 12
+        },
+        {
+          "min_x": 10.95,
+          "position_divisions": 18
+        }
+      ],
       "directions": [
         {
           "kind": {
@@ -227,6 +257,24 @@
     },
     {
       "clefs": [],
+      "columns": [
+        {
+          "min_x": 1.0,
+          "position_divisions": 0
+        },
+        {
+          "min_x": 3.13,
+          "position_divisions": 9
+        },
+        {
+          "min_x": 4.96,
+          "position_divisions": 12
+        },
+        {
+          "min_x": 5.76,
+          "position_divisions": 18
+        }
+      ],
       "directions": [],
       "index": 1,
       "key_fifths": 0,
@@ -337,6 +385,16 @@
     },
     {
       "clefs": [],
+      "columns": [
+        {
+          "min_x": 1.0,
+          "position_divisions": 0
+        },
+        {
+          "min_x": 1.8,
+          "position_divisions": 18
+        }
+      ],
       "directions": [],
       "index": 2,
       "key_fifths": 0,

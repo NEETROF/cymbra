@@ -378,6 +378,7 @@ ScoreDocument _singleVoicePercussionWithRest() => ScoreDocument(
       keyFifths: 0,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 160,
+      columns: const [],
       directions: const [],
       notes: [
         for (var i = 0; i < 4; i++)

@@ -246,6 +246,11 @@ class NotationMeasure {
   /// Minimum engraving width (pixels) from the non-linear spacing function.
   final double minWidth;
 
+  /// The measure's onsets in order, from its start to its end (both always
+  /// present), shared by every staff: consecutive columns are never closer
+  /// than the glyphs engraved between them need.
+  final List<OnsetColumn> columns;
+
   /// Repeat notation engraved on this measure (barline repeats, voltas,
   /// measure-repeat `%`, segno/coda and jump semantics). All defaults when
   /// the measure carries none — the overwhelmingly common case.
@@ -259,6 +264,7 @@ class NotationMeasure {
     required this.keyFifths,
     required this.time,
     required this.minWidth,
+    required this.columns,
     required this.repeats,
   });
 
@@ -271,6 +277,7 @@ class NotationMeasure {
       keyFifths.hashCode ^
       time.hashCode ^
       minWidth.hashCode ^
+      columns.hashCode ^
       repeats.hashCode;
 
   @override
@@ -285,6 +292,7 @@ class NotationMeasure {
           keyFifths == other.keyFifths &&
           time == other.time &&
           minWidth == other.minWidth &&
+          columns == other.columns &&
           repeats == other.repeats;
 }
 
@@ -411,6 +419,29 @@ class NoteEvent {
           lyric == other.lyric &&
           unpitched == other.unpitched &&
           instrumentId == other.instrumentId;
+}
+
+/// One onset of a measure and the tightest place it can be engraved at.
+class OnsetColumn {
+  /// Onset within the measure, in divisions.
+  final int positionDivisions;
+
+  /// Smallest distance from the opening bar line to the note heads of this
+  /// onset, in staff spaces, that keeps every glyph clear of its neighbours.
+  final double minX;
+
+  const OnsetColumn({required this.positionDivisions, required this.minX});
+
+  @override
+  int get hashCode => positionDivisions.hashCode ^ minX.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OnsetColumn &&
+          runtimeType == other.runtimeType &&
+          positionDivisions == other.positionDivisions &&
+          minX == other.minX;
 }
 
 /// A pitch: diatonic step, octave, and chromatic alteration (semitones).

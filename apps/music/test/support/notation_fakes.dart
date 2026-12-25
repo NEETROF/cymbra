@@ -206,6 +206,7 @@ ScoreDocument sampleTieSlurDocument() => ScoreDocument(
       keyFifths: 0,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 200,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(
@@ -287,6 +288,7 @@ ScoreDocument sampleBeamedDocument() {
         keyFifths: 0,
         time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 200,
+        columns: const [],
         directions: const [],
         notes: [
           eighth('E', 4, 0, beams: const [BeamState.begin]),
@@ -328,6 +330,7 @@ ScoreDocument sampleClefChangeDocument() => ScoreDocument(
       keyFifths: 0,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 140,
+      columns: const [],
       directions: const [
         Direction(
           staff: 1,
@@ -352,6 +355,7 @@ ScoreDocument sampleClefChangeDocument() => ScoreDocument(
       keyFifths: 0,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 140,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(staff: 1, pitch: const Pitch(step: 'A', octave: 4, alter: 0)),
@@ -384,6 +388,7 @@ ScoreDocument tallDocument(int count) => ScoreDocument(
         keyFifths: 0,
         time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 120,
+        columns: const [],
         directions: const [],
         notes: [
           noteEvent(
@@ -435,6 +440,7 @@ ScoreDocument sampleDrumDocument() => ScoreDocument(
       keyFifths: 0,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 120,
+      columns: const [],
       directions: const [
         Direction(
           staff: 1,
@@ -607,6 +613,7 @@ ScoreDocument sampleOpenGrooveDocument({int keyFifths = 0}) {
         keyFifths: keyFifths,
         time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 200,
+        columns: const [],
         directions: const [
           Direction(
             staff: 1,
@@ -661,6 +668,7 @@ ScoreDocument sampleOpenGrooveDocument({int keyFifths = 0}) {
         keyFifths: keyFifths,
         time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 200,
+        columns: const [],
         directions: const [],
         notes: [
           for (var i = 0; i < 8; i++) hat(i * 2),
@@ -709,6 +717,7 @@ ScoreDocument samplePercussionSharedPositionDocument() => ScoreDocument(
       keyFifths: 0,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 160,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(
@@ -769,6 +778,7 @@ ScoreDocument sampleGrandStaffDocument() => ScoreDocument(
       keyFifths: 3,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 120,
+      columns: const [],
       directions: const [
         Direction(
           staff: 1,
@@ -827,6 +837,7 @@ ScoreDocument sampleFourMeasureDocument() => ScoreDocument(
         keyFifths: 0,
         time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 120,
+        columns: const [],
         directions: i == 0
             ? const [
                 Direction(
@@ -880,6 +891,7 @@ ScoreDocument sampleRepeatDocument() => ScoreDocument(
       keyFifths: 0,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 120,
+      columns: const [],
       directions: const [
         Direction(
           staff: 1,
@@ -903,6 +915,7 @@ ScoreDocument sampleRepeatDocument() => ScoreDocument(
       keyFifths: 0,
       time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 120,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(
@@ -942,6 +955,7 @@ ScoreDocument sampleManyMeasureDocument({int bars = 24, int bpm = 60}) =>
             keyFifths: 0,
             time: const TimeSignature(beats: 4, beatType: 4),
             minWidth: 120,
+            columns: const [],
             directions: i == 0
                 ? [
                     Direction(
