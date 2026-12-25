@@ -15,7 +15,7 @@
 
 - [x] 1.9 Draw the settings page, with and without an account, the date of birth window and both account confirmations
 - [x] 1.10 Draw the sign-in methods, the password form and the licences and credits
-- [ ] 1.11 Draw the summary without a passage to practise, and the one with two scores
+- [x] 1.11 Draw the summary without a passage to practise, and the one with two scores
 
 ## 2. Foundation
 

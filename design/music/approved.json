@@ -9,6 +9,11 @@
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
       "version": "1798235372-8392"
+    },
+    "more": {
+      "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
+      "title": "Cymbra Music, refonte, suite des écrans",
+      "version": "1798236476-8d90"
     }
   },
   "approved_on": "2026-12-24",
@@ -7284,6 +7289,270 @@
       "h": 1032,
       "sha256": "29b8b309c3d3ea0f1ec2e059f7382cf7cace1036e82131ae1dd706e0ff06c00b",
       "document": "piano"
+    },
+    {
+      "file": "project/Refonte-bilan-sans-passage-ordinateur.dc.html",
+      "title": "178. Bilan sans passage à travailler · Ordinateur",
+      "page": "bilan",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "6ba9de889cf3a9116c34853e28ea3424f606536e975f6b85f9b1418f4b138ec2",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-bilan-sans-passage-tablette.dc.html",
+      "title": "178. Bilan sans passage à travailler · Tablette",
+      "page": "bilan",
+      "x": 0,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "550af620e04ccb56b336b3d8836ec2ee8290a2e59bacfb828d2c589b1219f561",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-bilan-sans-passage-mobile.dc.html",
+      "title": "178. Bilan sans passage à travailler · Mobile",
+      "page": "bilan",
+      "x": 0,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "d24fab60bcac565d5adc1c1edfcd9728b96b22b6dab47f0d0c8d930e2cb408f6",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-bilan-sans-passage-clair-ordinateur.dc.html",
+      "title": "179. Bilan sans passage à travailler, thème clair · Ordinateur",
+      "page": "bilan",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "7e35dfeff11817c2176c55f01e0f0112d9cd8c72c89dc87983eb1a700280acea",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-bilan-sans-passage-clair-tablette.dc.html",
+      "title": "179. Bilan sans passage à travailler, thème clair · Tablette",
+      "page": "bilan",
+      "x": 1520,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "a4e0d968a1418b829281db2bee004d80cbbfc864476dee1828471212a6d38a0f",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-bilan-sans-passage-clair-mobile.dc.html",
+      "title": "179. Bilan sans passage à travailler, thème clair · Mobile",
+      "page": "bilan",
+      "x": 1520,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "3a83ab09a9b08c6602a0610a207580107138ba90ab3163a1db86fcf836636e3e",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-bilan-deux-scores-ordinateur.dc.html",
+      "title": "182. Bilan avec deux scores · Ordinateur",
+      "page": "bilan",
+      "x": 6080,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "4e3a95506b6ab83faa6d1e06ec9507f4c3eae651eab91ebb08298b3d5161456f",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-bilan-deux-scores-tablette.dc.html",
+      "title": "182. Bilan avec deux scores · Tablette",
+      "page": "bilan",
+      "x": 6080,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "dfa68b97afc0741f2509d0ac64705bdfbcda4e2e2312d63001ae2de0f613ba53",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-bilan-deux-scores-mobile.dc.html",
+      "title": "182. Bilan avec deux scores · Mobile",
+      "page": "bilan",
+      "x": 6080,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "4a304cc98856be1f0b70d52f11378a3789f6c0dd12255d5200c44d5e4480161c",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-bilan-deux-scores-clair-ordinateur.dc.html",
+      "title": "183. Bilan avec deux scores, thème clair · Ordinateur",
+      "page": "bilan",
+      "x": 7600,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "242c7acfb12806651cefca55e778087a5fdb92c1cab6c8abf3e763565fc0938d",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-bilan-deux-scores-clair-tablette.dc.html",
+      "title": "183. Bilan avec deux scores, thème clair · Tablette",
+      "page": "bilan",
+      "x": 7600,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "b32b5b23865de2b0d19bc40943a88ab937bd78551e138ff66c8a950ac302944d",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-bilan-deux-scores-clair-mobile.dc.html",
+      "title": "183. Bilan avec deux scores, thème clair · Mobile",
+      "page": "bilan",
+      "x": 7600,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "18d692219525b14a16750c2dd1ea3762072e23c90e2edb201a1f299b7e3d9d6c",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-bilan-sans-passage-ordinateur.dc.html",
+      "title": "180. Bilan sans passage à travailler, batterie · Ordinateur",
+      "page": "bilan",
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "d40cd9a337bfac9e3e7ba814457e6ec2337e3d66993822eca15c4fd491ec662c",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-bilan-sans-passage-tablette.dc.html",
+      "title": "180. Bilan sans passage à travailler, batterie · Tablette",
+      "page": "bilan",
+      "x": 3040,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "73f5aa76e41efa5fc4edc160abb79a21ef3d56aefa6567808a24199701729f11",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-bilan-sans-passage-mobile.dc.html",
+      "title": "180. Bilan sans passage à travailler, batterie · Mobile",
+      "page": "bilan",
+      "x": 3040,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "831b80d2ff553444abe3bb472d87bfb93a6e380d0353cdafab48079487438d83",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-bilan-sans-passage-clair-ordinateur.dc.html",
+      "title": "181. Bilan sans passage à travailler, batterie, thème clair · Ordinateur",
+      "page": "bilan",
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "f25da521e00d81a569ac70267654863053e539314c98be4d731dec7097c39df7",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-bilan-sans-passage-clair-tablette.dc.html",
+      "title": "181. Bilan sans passage à travailler, batterie, thème clair · Tablette",
+      "page": "bilan",
+      "x": 4560,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "29eb46a03979e33b6d01eca3660309bc9a1f037e068a7fe0179f439442ed2887",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-bilan-sans-passage-clair-mobile.dc.html",
+      "title": "181. Bilan sans passage à travailler, batterie, thème clair · Mobile",
+      "page": "bilan",
+      "x": 4560,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "9f92f1786fb06ac75f54c98734ebbe193792dc646e3f0ef7c4c8f34fd3123304",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-bilan-deux-scores-ordinateur.dc.html",
+      "title": "184. Bilan avec deux scores, batterie · Ordinateur",
+      "page": "bilan",
+      "x": 9120,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "9dfceb9bb7fa976df67f6d3c9251c3c83056913cadc7ecc906495c2c6c1a6c78",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-bilan-deux-scores-tablette.dc.html",
+      "title": "184. Bilan avec deux scores, batterie · Tablette",
+      "page": "bilan",
+      "x": 9120,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "84449138880f649c476e66c0528e16c08aae486b0c725ef053ae9652198699a8",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-bilan-deux-scores-mobile.dc.html",
+      "title": "184. Bilan avec deux scores, batterie · Mobile",
+      "page": "bilan",
+      "x": 9120,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "fe93de967b7960efddff9cb4bc6446d17fc57440b7ea3ead93e8bacada1ab431",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-bilan-deux-scores-clair-ordinateur.dc.html",
+      "title": "185. Bilan avec deux scores, batterie, thème clair · Ordinateur",
+      "page": "bilan",
+      "x": 10640,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "fb401cfd67532e972a85ff8e9ce2dbcd14e4f14d968d360347e08b7eac8997fd",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-bilan-deux-scores-clair-tablette.dc.html",
+      "title": "185. Bilan avec deux scores, batterie, thème clair · Tablette",
+      "page": "bilan",
+      "x": 10640,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "8f4e34b9057b47b3d5ce394ff25eeb574b2dd1a100741ca788595e9cd3abc686",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-bilan-deux-scores-clair-mobile.dc.html",
+      "title": "185. Bilan avec deux scores, batterie, thème clair · Mobile",
+      "page": "bilan",
+      "x": 10640,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "e5ec45692a82fe1676909f48407f647e132a0f105b8da3af37043dc900b0c422",
+      "document": "more"
     }
   ]
 }

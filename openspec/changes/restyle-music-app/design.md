@@ -127,8 +127,8 @@ one by one with the product owner.
 - In a piece with repeats, measures are the written ones: mistakes of both passes add up.
 - **Best combo removed** from the screen, still recorded. It does not help to progress, and its name
   reads like the streak of days.
-- Still to draw: the summary without a passage, and the one of a run with Wait Mode on for some of the
-  notes, which shows two scores.
+- The summary without a passage, and the one with two scores, are drawn and approved (drawings 178 to 185, third design
+  document). In a run with no mistake at all, the first measures of the piece take the place of the excerpt.
 
 ## Screens without a drawing
 
