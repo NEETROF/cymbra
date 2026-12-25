@@ -67,6 +67,7 @@ const measure = (index: number, repeats?: RepeatMarks): NotationMeasure => ({
   clefs: [],
   key_fifths: 0,
   min_width: 160,
+  time: { beats: 4, beat_type: 4 },
 });
 
 const rendered = (measures: NotationMeasure[]): RenderedScore => ({

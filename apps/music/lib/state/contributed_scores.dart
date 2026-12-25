@@ -220,7 +220,7 @@ CatalogEntry contributedEntry(ContributedScore s, {String? uploaderHandle}) {
 
   return CatalogEntry(
     id: 'contrib-${s.id}',
-    title: hasTitle ? s.title! : 'Sans titre',
+    title: s.title ?? '',
     // Fall back to the upload date so multiple untitled uploads stay
     // distinguishable in the list (option A).
     composer: composer,

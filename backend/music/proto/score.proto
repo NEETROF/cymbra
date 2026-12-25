@@ -151,6 +151,17 @@ message CatalogHit {
   // `percussion` | `unknown`, derived from the notation at ingest. Replaces the
   // retired `is_piano` proxy.
   string instrument = 23;
+  // The score's names in the app's languages (change: localize-music-catalog-names).
+  // `title`/`composer` above stay the originals. The app shows its own language, else
+  // English, else the original, for the title and the composer separately.
+  repeated CatalogLocalizedName localized_names = 24;
+}
+
+// A catalogue score's title and composer in one app language, each optional.
+message CatalogLocalizedName {
+  string lang = 1; // en | fr | es | it
+  optional string title = 2;
+  optional string composer = 3;
 }
 
 // Full-text search over title+composer, with optional author/difficulty filters.
@@ -345,6 +356,10 @@ message UpdateCatalogScoreRequest {
   optional string composer = 3;
   optional string arranger = 4;
   optional string level = 5; // beginner | intermediate | advanced (empty clears)
+  // Translated names to change (change: localize-music-catalog-names). In each entry an
+  // absent field is left unchanged and an empty one is cleared; a language that is not
+  // listed is left unchanged.
+  repeated CatalogLocalizedName localized_names = 6;
 }
 message UpdateCatalogScoreResponse {}
 

@@ -32,6 +32,8 @@ jobs:
               # only one of them changed. (packages/cymbra_flags had tests no
               # trigger ran.)
               - 'packages/**'
+              # The search rules shared with the backend: the Dart tests run it too.
+              - 'crates/musicxml-core/testdata/**'
               - 'melos.yaml'
               - 'pubspec.yaml'
               - 'pubspec.lock'

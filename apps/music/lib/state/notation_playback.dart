@@ -12,12 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import '../src/rust/api/musicxml.dart';
 import 'player_data.dart';
+import 'tempo_timeline.dart';
 
 /// Visual playback derived from a parsed [ScoreDocument]: the flattened
 /// time-based notes (for the Synthesia/Staff painters), the song end, and the
-/// tempo. This is *visual* timing only — no audio or MIDI-out.
+/// tempos. This is *visual* timing only — no audio or MIDI-out.
 class DerivedPlayback {
   final List<TimedNote> notes;
 
@@ -34,7 +37,13 @@ class DerivedPlayback {
   final List<TimedNote> tieContinuations;
 
   final double songEndMs;
+
+  /// The piece's main tempo, or [kDefaultBpm] when the score carries none — a
+  /// label; the times above follow [tempo].
   final int bpm;
+
+  /// The tempos as played, with every bar's beats.
+  final TempoTimeline tempo;
 
   /// Whether the source document classified as percussion (every non-rest
   /// note unpitched) — the player routes to the drum cascade + pad strip on
@@ -50,6 +59,11 @@ class DerivedPlayback {
   /// [measureStartMs]. Lets the scrolling staff show the armure at the playhead
   /// so a mid-piece modulation is reflected as you scroll past it.
   final List<int> measureKeyFifths;
+
+  /// Time signature in force during each measure, aligned with
+  /// [measureStartMs] — a piece that changes metre has bars of different
+  /// lengths, so the metronome and the staff head read the bar they are in.
+  final List<TimeSignature> measureTimes;
 
   /// The written measure each played slot performs, aligned with
   /// [measureStartMs] — a repeated written measure appears once per pass.
@@ -67,16 +81,28 @@ class DerivedPlayback {
     this.tieContinuations = const [],
     required this.songEndMs,
     required this.bpm,
+    this.tempo = TempoTimeline.none,
     this.isPercussion = false,
     this.measureStartMs = const [],
     this.measureKeyFifths = const [],
+    this.measureTimes = const [],
     this.writtenMeasureOf = const [],
     this.measureDecors = const [],
   });
 }
 
-/// Default tempo when the score carries no `metronome` direction.
-const int kDefaultBpm = 90;
+/// The time signature the piece opens with — `attributes.time` holds the LAST
+/// one declared, which is a different metre when the piece changes it.
+TimeSignature openingTimeOf(ScoreDocument document) => document.measures.isEmpty
+    ? document.attributes.time
+    : document.measures.first.time;
+
+/// Nominal length of a bar of [time], in divisions; a missing beat type (0)
+/// reads as a quarter. Mirrors the crate's `TimeSignature::measure_divisions`.
+int measureDivisionsOf(TimeSignature time, int divisions) {
+  final beatType = time.beatType == 0 ? 4 : time.beatType;
+  return divisions * time.beats * 4 ~/ beatType;
+}
 
 const Map<String, int> _semitoneOfStep = {
   'C': 0,
@@ -117,6 +143,40 @@ String clefSignLetter(ClefSign sign) => switch (sign) {
   ClefSign.percussion => 'percussion',
 };
 
+/// The clef in force on [staff] at [position] (divisions) of a bar that opens
+/// under [opening] and declares [changes] (ordered by position), or null when
+/// the staff has none.
+Clef? clefInForce(
+  Map<int, Clef> opening,
+  List<Clef> changes,
+  int staff,
+  int position,
+) =>
+    changes
+        .where((c) => c.staff == staff && c.positionDivisions <= position)
+        .lastOrNull ??
+    opening[staff];
+
+/// The clef per staff each written measure opens under, changes at its first
+/// beat included. Follows the written order: a repeat or a jump finds a measure
+/// under the clef it is printed with, whatever was played before it.
+List<Map<int, Clef>> openingClefsOf(ScoreDocument document) {
+  final running = <int, Clef>{
+    for (final c in document.attributes.clefs) c.staff: c,
+  };
+  final out = <Map<int, Clef>>[];
+  for (final m in document.measures) {
+    for (final c in m.clefs.where((c) => c.positionDivisions == 0)) {
+      running[c.staff] = c;
+    }
+    out.add(Map.of(running));
+    for (final c in m.clefs) {
+      running[c.staff] = c;
+    }
+  }
+  return out;
+}
+
 /// The clef letter a note is engraved under: the measure's own clef when it
 /// declares one, else the staff's default (F below, G above) — a note never
 /// falls through to "no clef".
@@ -145,10 +205,10 @@ bool _isPercussion(ScoreDocument document) {
 /// Converts a parsed score into visual playback notes.
 ///
 /// Each non-rest note becomes a [TimedNote] whose start/duration come from its
-/// running division position (accumulated across measures) scaled by
-/// `ms_per_division = (60000 / bpm) / divisions`. Chord members share their
-/// onset (they already carry the same `position_divisions`); rests are skipped.
-/// The tempo is the first `metronome` `per-minute` found, else [kDefaultBpm].
+/// running division position (accumulated across measures), turned into time by
+/// a [TempoTimelineBuilder]: every tempo of the score applies from where it is
+/// written. Chord members share their onset (they already carry the same
+/// `position_divisions`); rests are skipped.
 ///
 /// **Tie chains are merged**: a `tie stop` continuation that abuts the note it
 /// prolongs (same staff/voice/pitch) extends that note's duration instead of
@@ -175,22 +235,14 @@ DerivedPlayback notationToTimedNotes(
   // percussion, mirroring the crate's schedule. A mixed score keeps today's
   // behaviour: its unpitched notes stay skipped.
   final percussion = _isPercussion(document);
-  final bpm = _tempoOf(document);
-  final msPerDivision = (60000.0 / bpm) / divisions;
-  // Nominal audible duration of one grace note: an eighth of a quarter —
-  // mirrors the Rust `grace_ms_of`, so the app, the back-office Play preview
-  // and the server audio previews time ornaments identically.
-  final graceMs = (60000.0 / bpm) / 8;
-
-  final time = document.attributes.time;
-  final beatType = time.beatType == 0 ? 4 : time.beatType;
-  final divisionsPerMeasure = divisions * time.beats * 4 ~/ beatType;
+  final timeline = TempoTimelineBuilder(document);
 
   final notes = <TimedNote>[];
   final rests = <TimedRest>[];
   final tieContinuations = <TimedNote>[];
   final measureStartMs = <int>[];
   final measureKeyFifths = <int>[];
+  final measureTimes = <TimeSignature>[];
   final writtenMeasureOf = <int>[];
   final measureDecors = <MeasureDecor>[];
   var songEndMs = 0.0;
@@ -215,11 +267,7 @@ DerivedPlayback notationToTimedNotes(
   // merge and anything that does not abut falls back to a normal playable note.
   final openTies = <String, ({int index, int endDiv, int lastStartMs})>{};
 
-  // Running clef per staff, honouring mid-piece clef changes.
-  final clef = <int, Clef>{};
-  for (final c in document.attributes.clefs) {
-    clef[c.staff] = c;
-  }
+  final openingClefs = openingClefsOf(document);
 
   for (final slot in order) {
     if (slot.writtenIndex >= document.measures.length) continue;
@@ -228,30 +276,41 @@ DerivedPlayback notationToTimedNotes(
     final measure =
         document.measures[(written.repeats.measureRepeatOf ?? slot.writtenIndex)
             .clamp(0, document.measures.length - 1)];
-    measureStartMs.add((measureStartDiv * msPerDivision).round());
+    // The bar is as long as ITS OWN signature says — never the last one of the
+    // piece, which padded every shorter bar with silence — or as its notes need.
+    final measureSpan = measure.notes.fold(
+      measureDivisionsOf(written.time, divisions),
+      (span, n) => math.max(span, n.positionDivisions + n.durationDivisions),
+    );
+    timeline.pushMeasure(
+      slot.writtenIndex,
+      written.time,
+      startDiv: measureStartDiv,
+      span: measureSpan,
+    );
+    measureStartMs.add(timeline.at(measureStartDiv).round());
     measureKeyFifths.add(written.keyFifths);
+    measureTimes.add(written.time);
     writtenMeasureOf.add(slot.writtenIndex);
     measureDecors.add(_decorOf(written.repeats));
-    for (final c in written.clefs) {
-      clef[c.staff] = c;
-    }
-    var measureSpan = divisionsPerMeasure > 0 ? divisionsPerMeasure : 0;
     final graceBack = _graceBackOffsets(measure.notes);
     for (var noteIndex = 0; noteIndex < measure.notes.length; noteIndex++) {
       final note = measure.notes[noteIndex];
-      final end = note.positionDivisions + note.durationDivisions;
-      if (end > measureSpan) measureSpan = end;
-
       final startDiv = measureStartDiv + note.positionDivisions;
       final endDiv = startDiv + note.durationDivisions;
-      var startMs = startDiv * msPerDivision;
-      var durationMs = note.durationDivisions * msPerDivision;
+      var startMs = timeline.at(startDiv);
+      var durationMs = timeline.between(startDiv, endDiv);
+      final quarters = note.durationDivisions / divisions;
       // A grace note occupies no musical time (duration 0 at its principal's
       // position): give it the nominal duration, played just before the
       // principal, stacking consecutive graces backwards. Scheduling it
       // verbatim made a zero-length note glued onto the principal — inaudible,
       // invisible on the waterfall, and engraved on top of the principal.
       if (graceBack[noteIndex] > 0) {
+        // Nominal audible duration of one grace note: an eighth of a quarter —
+        // mirrors the Rust `grace_ms_of`, so the app, the back-office Play
+        // preview and the server audio previews time ornaments identically.
+        final graceMs = timeline.quarterMsAt(startDiv) / 8;
         startMs = startMs - graceBack[noteIndex] * graceMs;
         if (startMs < 0) startMs = 0;
         durationMs = graceMs;
@@ -270,6 +329,7 @@ DerivedPlayback notationToTimedNotes(
             TimedRest(
               startMs: startMs.round(),
               durationMs: durationMs.round(),
+              quarters: quarters,
               staff: note.staff,
               noteType: note.noteType,
               dots: note.dots,
@@ -305,11 +365,17 @@ DerivedPlayback notationToTimedNotes(
       // by a tie continuation (which keeps its written figure but is routed to
       // the render-only channel with the arc anchor).
       TimedNote timed({int? tieFromMs}) {
-        final c = clef[note.staff];
+        final c = clefInForce(
+          openingClefs[slot.writtenIndex],
+          written.clefs,
+          note.staff,
+          note.positionDivisions,
+        );
         return TimedNote(
           pitch: midi,
           startMs: startMs.round(),
           durationMs: durationMs.round(),
+          quarters: quarters,
           staff: note.staff,
           voice: note.voice,
           beams: note.beams,
@@ -339,7 +405,7 @@ DerivedPlayback notationToTimedNotes(
           // A continuation: extend the chain's first note to this note's end
           // (end-aligned in ms, so rounding never drifts across a long chain).
           final first = notes[open.index];
-          final endMs = endDiv * msPerDivision;
+          final endMs = timeline.at(endDiv);
           notes[open.index] = _withDuration(
             first,
             endMs.round() - first.startMs,
@@ -388,10 +454,12 @@ DerivedPlayback notationToTimedNotes(
     rests: rests,
     tieContinuations: tieContinuations,
     songEndMs: songEndMs,
-    bpm: bpm,
+    bpm: document.mainTempo ?? kDefaultBpm,
+    tempo: timeline.build(),
     isPercussion: percussion,
     measureStartMs: measureStartMs,
     measureKeyFifths: measureKeyFifths,
+    measureTimes: measureTimes,
     writtenMeasureOf: writtenMeasureOf,
     measureDecors: measureDecors,
   );
@@ -404,6 +472,7 @@ TimedNote _withDuration(TimedNote n, int durationMs, {int? sustainFromMs}) =>
       pitch: n.pitch,
       startMs: n.startMs,
       durationMs: durationMs,
+      quarters: n.quarters,
       staff: n.staff,
       voice: n.voice,
       beams: n.beams,
@@ -474,17 +543,4 @@ List<int> _graceBackOffsets(List<NoteEvent> notes) {
   }
   flush();
   return back;
-}
-
-/// First `metronome` `per-minute` in the score, or [kDefaultBpm] if none.
-int _tempoOf(ScoreDocument document) {
-  for (final measure in document.measures) {
-    for (final dir in measure.directions) {
-      final kind = dir.kind;
-      if (kind is DirectionKind_Metronome && kind.perMinute > 0) {
-        return kind.perMinute;
-      }
-    }
-  }
-  return kDefaultBpm;
 }

@@ -27,6 +27,9 @@ pub mod mxl;
 mod pitch_alter;
 pub mod playback;
 pub mod repeats;
+pub mod search_text;
+mod spacing;
+pub mod tempo;
 pub mod validate;
 
 pub use meta::{InstrumentKind, ScoreFacets, ScoreSummary, instrument_of, normalize_text};
@@ -36,6 +39,7 @@ pub use playback::{
     midi_of_pitch, schedule,
 };
 pub use repeats::play_order;
+pub use search_text::{SearchQuery, SearchWord, search_text};
 pub use validate::{RejectReason, decode_and_parse, validate};
 
 use std::collections::BTreeMap;
@@ -360,17 +364,26 @@ pub(crate) fn min_width(notes: &[NoteEvent], divisions: u32) -> f64 {
 pub(crate) const MAX_MEASURES_PER_SYSTEM: usize = 3;
 
 /// Greedily packs measures into systems for `available_width`, wrapping when the
-/// next measure overflows the line *or* the per-system cap is reached. A measure
-/// wider than the line gets its own system. Order preserved.
+/// next measure overflows the line — at its comfortable width, or at the tightest
+/// readable spacing once the line's clef and signatures are counted — *or* the
+/// per-system cap is reached. A measure wider than the line gets its own system.
+/// Order preserved.
 pub fn layout_systems(doc: &ScoreDocument, available_width: f64) -> Vec<System> {
     let staves = doc.staves;
     let mut systems: Vec<System> = Vec::new();
     let mut current: Vec<u32> = Vec::new();
     let mut current_w = 0.0_f64;
+    let mut tightest_w = 0.0_f64;
+    let percussion = !doc
+        .measures
+        .iter()
+        .any(|m| m.notes.iter().any(|n| n.pitch.is_some()));
 
-    for m in &doc.measures {
+    for (index, m) in doc.measures.iter().enumerate() {
         let w = m.min_width;
-        let overflow = !current.is_empty() && current_w + w > available_width;
+        let tightest = spacing::tightest_width(doc, index, false, percussion);
+        let overflow = !current.is_empty()
+            && (current_w + w > available_width || tightest_w + tightest > available_width);
         let at_cap = current.len() >= MAX_MEASURES_PER_SYSTEM;
         if overflow || at_cap {
             systems.push(System {
@@ -379,6 +392,11 @@ pub fn layout_systems(doc: &ScoreDocument, available_width: f64) -> Vec<System> 
             });
             current_w = 0.0;
         }
+        tightest_w = if current.is_empty() {
+            spacing::tightest_width(doc, index, true, percussion)
+        } else {
+            tightest_w + tightest
+        };
         current.push(m.index);
         current_w += w;
         // An oversized lone measure occupies its own system.
@@ -488,8 +506,22 @@ struct Parser {
     direction: Option<Direction>,
     direction_has_kind: bool,
     metro_unit: String,
-    metro_pm: u32,
+    metro_dots: u32,
+    metro_pm: Option<f64>,
     in_metro: bool,
+    /// The open `<direction>`'s tempo as its `<sound>` and as its `<metronome>`
+    /// give it, in quarter notes per minute — settled when it closes, since the
+    /// sound wins wherever it sits.
+    direction_sound_tempo: Option<f64>,
+    direction_metronome_tempo: Option<f64>,
+    /// The open `<direction>`'s `<offset>`, in divisions: how far from the
+    /// cursor its tempo applies.
+    direction_offset: i64,
+    in_playback_offset: bool,
+    /// Usable tempos of the current measure in document order, then of the
+    /// whole first part (taken per measure, like the notes).
+    measure_tempos: Vec<(u32, f64)>,
+    tempos: Vec<TempoChange>,
     lyric_syllabic: Option<String>,
     lyric_text: String,
     in_lyric: bool,
@@ -540,8 +572,15 @@ impl Parser {
             direction: None,
             direction_has_kind: false,
             metro_unit: String::new(),
-            metro_pm: 0,
+            metro_dots: 0,
+            metro_pm: None,
             in_metro: false,
+            direction_sound_tempo: None,
+            direction_metronome_tempo: None,
+            direction_offset: 0,
+            in_playback_offset: false,
+            measure_tempos: Vec::new(),
+            tempos: Vec::new(),
             lyric_syllabic: None,
             lyric_text: String::new(),
             in_lyric: false,
@@ -687,6 +726,16 @@ impl Parser {
                     kind: DirectionKind::Words(String::new()),
                 });
                 self.direction_has_kind = false;
+                self.direction_sound_tempo = None;
+                self.direction_metronome_tempo = None;
+                self.direction_offset = 0;
+            }
+            // MusicXML calls an offset visual-only unless it says `sound="yes"`,
+            // but MuseScore writes the true place of its tempos this way and never
+            // sets the attribute: only an explicit "no" is taken at its word.
+            b"offset" => {
+                self.in_playback_offset =
+                    self.direction.is_some() && attr(e, b"sound").as_deref() != Some("no");
             }
             b"dynamics" => self.in_dynamics = true,
             b"wedge" => {
@@ -720,8 +769,10 @@ impl Parser {
             b"metronome" => {
                 self.in_metro = true;
                 self.metro_unit = String::new();
-                self.metro_pm = 0;
+                self.metro_dots = 0;
+                self.metro_pm = None;
             }
+            b"beat-unit-dot" => self.metro_dots += 1,
             b"lyric" => {
                 self.in_lyric = true;
                 self.lyric_syllabic = None;
@@ -788,6 +839,14 @@ impl Parser {
                 }
                 if attr(e, b"forward-repeat").as_deref() == Some("yes") {
                     self.repeat_marks.sound_forward_repeat = true;
+                }
+                // Already quarter notes per minute, by definition.
+                if let Some(bpm) = attr(e, b"tempo").and_then(|t| tempo::parse_usable(&t)) {
+                    if self.direction.is_some() {
+                        self.direction_sound_tempo = Some(bpm);
+                    } else {
+                        self.measure_tempos.push((self.cursor, bpm));
+                    }
                 }
             }
             b"creator" => {
@@ -864,13 +923,13 @@ impl Parser {
                     staff: self.clef_number,
                     sign,
                     line: self.clef_line,
+                    position_divisions: self.cursor,
                 };
-                // Record this measure's clef change (replace by staff).
-                if let Some(existing) = self
-                    .measure_clefs
-                    .iter_mut()
-                    .find(|c| c.staff == clef.staff)
-                {
+                // Record this measure's clef change (the last one written for a
+                // staff at a position wins).
+                if let Some(existing) = self.measure_clefs.iter_mut().find(|c| {
+                    c.staff == clef.staff && c.position_divisions == clef.position_divisions
+                }) {
                     *existing = clef.clone();
                 } else {
                     self.measure_clefs.push(clef.clone());
@@ -878,7 +937,10 @@ impl Parser {
                 // The document's `attributes.clefs` keeps the *initial* clef per
                 // staff (first occurrence); later changes live on the measure.
                 if !self.clefs.iter().any(|c| c.staff == clef.staff) {
-                    self.clefs.push(clef);
+                    self.clefs.push(Clef {
+                        position_divisions: 0,
+                        ..clef
+                    });
                 }
             }
             b"step" => {
@@ -950,6 +1012,14 @@ impl Parser {
                         n.duration_divisions = v;
                     }
                 }
+            }
+            b"offset" => {
+                if self.in_playback_offset
+                    && let Ok(v) = text.parse::<f64>()
+                {
+                    self.direction_offset = v.round() as i64;
+                }
+                self.in_playback_offset = false;
             }
             b"type" => {
                 if let Some(n) = self.note.as_mut() {
@@ -1046,17 +1116,19 @@ impl Parser {
                     self.metro_unit = text.to_string();
                 }
             }
-            b"per-minute" => {
-                if let Ok(v) = text.parse() {
-                    self.metro_pm = v;
-                }
-            }
+            b"per-minute" => self.metro_pm = tempo::first_number(text),
             b"metronome" => {
                 self.in_metro = false;
                 if let Some(d) = self.direction.as_mut() {
+                    let per_minute = self.metro_pm.unwrap_or(0.0);
+                    if let Some(bpm) = tempo::usable(
+                        per_minute * tempo::beat_unit_quarters(&self.metro_unit, self.metro_dots),
+                    ) {
+                        self.direction_metronome_tempo = Some(bpm);
+                    }
                     d.kind = DirectionKind::Metronome {
                         beat_unit: std::mem::take(&mut self.metro_unit),
-                        per_minute: self.metro_pm,
+                        per_minute: per_minute.round() as u32,
                     };
                     self.direction_has_kind = true;
                 }
@@ -1066,12 +1138,22 @@ impl Parser {
             b"forward" => self.in_forward = false,
             b"note" => self.finish_note(),
             b"direction" => {
-                // `take()` always runs (clearing the builder); push only the
-                // directions we actually recognized a kind for.
-                if let Some(d) = self.direction.take()
-                    && self.direction_has_kind
-                {
-                    self.directions.push(d);
+                // `take()` always runs (clearing the builder). The tempo counts
+                // even when no kind was recognized (a direction may carry only a
+                // `<sound>`); push only the directions we do have a kind for.
+                if let Some(d) = self.direction.take() {
+                    if let Some(bpm) = self
+                        .direction_sound_tempo
+                        .or(self.direction_metronome_tempo)
+                    {
+                        let at = i64::from(d.position_divisions)
+                            .saturating_add(self.direction_offset)
+                            .clamp(0, i64::from(u32::MAX));
+                        self.measure_tempos.push((at as u32, bpm));
+                    }
+                    if self.direction_has_kind {
+                        self.directions.push(d);
+                    }
                 }
                 self.direction_has_kind = false;
             }
@@ -1129,7 +1211,10 @@ impl Parser {
     fn finish_measure(&mut self) {
         let notes = std::mem::take(&mut self.notes);
         let directions = std::mem::take(&mut self.directions);
-        let clefs = std::mem::take(&mut self.measure_clefs);
+        let mut clefs = std::mem::take(&mut self.measure_clefs);
+        // A `<backup>` lets a file write a later change first.
+        clefs.sort_by_key(|c| c.position_divisions);
+        let tempos = std::mem::take(&mut self.measure_tempos);
         let mut repeats = std::mem::take(&mut self.repeat_marks);
         if let Some((len, slashes)) = self.measure_repeat
             && self.current_part <= 1
@@ -1148,6 +1233,16 @@ impl Parser {
         }
         // Only the first part contributes to the (single-part) document.
         if self.current_part <= 1 {
+            self.tempos
+                .extend(
+                    tempos
+                        .into_iter()
+                        .map(|(position_divisions, quarter_bpm)| TempoChange {
+                            measure_index: self.measure_index,
+                            position_divisions,
+                            quarter_bpm,
+                        }),
+                );
             let width = min_width(&notes, self.divisions);
             self.measures.push(NotationMeasure {
                 index: self.measure_index,
@@ -1155,7 +1250,13 @@ impl Parser {
                 directions,
                 clefs,
                 key_fifths: self.key_fifths,
+                time: TimeSignature {
+                    beats: self.beats,
+                    beat_type: self.beat_type,
+                },
                 min_width: width,
+                // Filled in once the whole score is read.
+                columns: Vec::new(),
                 repeats,
             });
             self.measure_index += 1;
@@ -1184,7 +1285,12 @@ impl Parser {
         // single-line percussion exports); anything else unresolvable stays
         // `None`, never inferred from the written position.
         resolve_unpitched(&mut self.measures, &self.instruments);
+        for m in &mut self.measures {
+            m.columns = spacing::onset_columns(m, self.divisions);
+        }
         let play_order = repeats::play_order(&self.measures);
+        let tempo_map = tempo::resolve(self.tempos);
+        let main_tempo = tempo::main_tempo(&self.measures, &tempo_map, self.divisions);
         ScoreDocument {
             meta: ScoreMeta {
                 title: self.title,
@@ -1203,6 +1309,8 @@ impl Parser {
             },
             measures: self.measures,
             play_order,
+            tempo_map,
+            main_tempo,
         }
     }
 }
@@ -1415,6 +1523,108 @@ mod tests {
         let m2 = doc.measures[1].clefs.iter().find(|c| c.staff == 2).unwrap();
         assert_eq!((m2.sign, m2.line), (ClefSign::F, 4));
         assert!(doc.measures[1].clefs.iter().all(|c| c.staff != 1));
+        // Changes written before the first note sit at the start of the bar.
+        assert!(
+            doc.measures
+                .iter()
+                .flat_map(|m| &m.clefs)
+                .all(|c| c.position_divisions == 0)
+        );
+    }
+
+    #[test]
+    fn clef_changes_inside_a_bar_keep_their_positions() {
+        // Staff 2 (after the backup) starts in bass, moves to treble on beat 2,
+        // back to bass on beat 4, and to treble again after its last note. The
+        // staff-1 change on beat 3 is written before all of them.
+        let note = |staff: u32| {
+            format!(
+                "<note><pitch><step>C</step><octave>4</octave></pitch>\
+                 <duration>1</duration><staff>{staff}</staff></note>"
+            )
+        };
+        let clef = |staff: u32, sign: &str, line: u32| {
+            format!(
+                "<attributes><clef number=\"{staff}\"><sign>{sign}</sign>\
+                 <line>{line}</line></clef></attributes>"
+            )
+        };
+        let xml = [
+            "<score-partwise><part id=\"P1\"><measure number=\"1\"><attributes>\
+             <divisions>1</divisions><staves>2</staves>\
+             <clef number=\"1\"><sign>G</sign><line>2</line></clef>\
+             <clef number=\"2\"><sign>F</sign><line>4</line></clef></attributes>",
+            &note(1),
+            &note(1),
+            &clef(1, "F", 4),
+            &note(1),
+            &note(1),
+            "<backup><duration>4</duration></backup>",
+            &note(2),
+            // Restated at one position: the last one written wins.
+            &clef(2, "C", 3),
+            &clef(2, "G", 2),
+            &note(2),
+            &note(2),
+            &clef(2, "F", 4),
+            &note(2),
+            &clef(2, "G", 2),
+            "</measure><measure number=\"2\">",
+            &note(2),
+            "</measure></part></score-partwise>",
+        ]
+        .concat();
+        let doc = parse_ok(&xml);
+        let changes: Vec<_> = doc.measures[0]
+            .clefs
+            .iter()
+            .map(|c| (c.position_divisions, c.staff, c.sign))
+            .collect();
+        assert_eq!(
+            changes,
+            vec![
+                (0, 1, ClefSign::G),
+                (0, 2, ClefSign::F),
+                (1, 2, ClefSign::G),
+                (2, 1, ClefSign::F),
+                (3, 2, ClefSign::F),
+                (4, 2, ClefSign::G),
+            ]
+        );
+        assert!(doc.measures[1].clefs.is_empty());
+        // The starting clefs are untouched by the later changes.
+        let initial: Vec<_> = doc
+            .attributes
+            .clefs
+            .iter()
+            .map(|c| (c.position_divisions, c.staff, c.sign))
+            .collect();
+        assert_eq!(initial, vec![(0, 1, ClefSign::G), (0, 2, ClefSign::F)]);
+    }
+
+    /// The bars of the shipped Arabesque No. 1 whose left hand changes clef
+    /// part-way through the bar.
+    #[test]
+    fn arabesque_clef_changes_sit_where_they_are_written() {
+        let doc = parse_ok(include_str!(
+            "../../../apps/music/assets/scores/intermediate/arabesque-l-66-no-1-in-e-major.musicxml"
+        ));
+        let inside: Vec<_> = doc
+            .measures
+            .iter()
+            .flat_map(|m| m.clefs.iter().map(move |c| (m.index + 1, c)))
+            .filter(|(_, c)| c.position_divisions > 0)
+            .map(|(bar, c)| (bar, c.staff, c.position_divisions, c.sign))
+            .collect();
+        assert_eq!(
+            inside,
+            vec![
+                (5, 2, 8, ClefSign::G),
+                (20, 2, 12, ClefSign::F),
+                (36, 2, 6, ClefSign::G),
+                (75, 2, 12, ClefSign::G),
+            ]
+        );
     }
 
     #[test]
@@ -1932,7 +2142,12 @@ mod tests {
                     directions: Vec::new(),
                     clefs: Vec::new(),
                     key_fifths: 0,
+                    time: TimeSignature {
+                        beats: 4,
+                        beat_type: 4,
+                    },
                     min_width: w,
+                    columns: Vec::new(),
                     repeats: RepeatMarks::default(),
                 })
                 .collect(),
@@ -1942,6 +2157,8 @@ mod tests {
                     pass: 1,
                 })
                 .collect(),
+            tempo_map: Vec::new(),
+            main_tempo: None,
         }
     }
 

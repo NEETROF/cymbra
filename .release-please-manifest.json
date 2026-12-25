@@ -1,7 +1,7 @@
 {
-  "apps/music": "1.37.0",
-  "backend": "0.40.0",
-  "apps/back-office": "0.28.0",
+  "apps/music": "1.39.2",
+  "backend": "0.42.0",
+  "apps/back-office": "0.29.1",
   "apps/site": "0.17.0",
   "apps/lingua-extension": "1.11.0",
   "apps/lingua-apple": "1.9.0"

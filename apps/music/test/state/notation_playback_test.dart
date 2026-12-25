@@ -15,7 +15,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/notation_playback.dart';
+import 'package:music/state/tempo_timeline.dart';
 
+import '../support/inner_clef_document.dart';
 import '../support/notation_fakes.dart';
 
 ScoreDocument _docWith({
@@ -25,6 +27,7 @@ ScoreDocument _docWith({
   int beatType = 4,
   List<Direction> directions = const [],
 }) => ScoreDocument(
+  tempoMap: [],
   instruments: const [],
   playOrder: const [],
   meta: const ScoreMeta(title: 'T', composer: 'C'),
@@ -41,7 +44,9 @@ ScoreDocument _docWith({
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: TimeSignature(beats: beats, beatType: beatType),
       minWidth: 100,
+      columns: const [],
       directions: directions,
       notes: notes,
     ),
@@ -53,6 +58,7 @@ ScoreDocument _docWithMeasures(
   List<NotationMeasure> measures, {
   List<PlayedMeasure> playOrder = const [],
 }) => ScoreDocument(
+  tempoMap: [],
   instruments: const [],
   playOrder: playOrder,
   meta: const ScoreMeta(title: 'T', composer: 'C'),
@@ -71,12 +77,15 @@ NotationMeasure _measure(
   List<NoteEvent> notes, {
   RepeatMarks? repeats,
   int keyFifths = 0,
+  TimeSignature time = const TimeSignature(beats: 4, beatType: 4),
 }) => NotationMeasure(
   repeats: repeats ?? noRepeats,
   index: index,
   clefs: const [],
   keyFifths: keyFifths,
+  time: time,
   minWidth: 100,
+  columns: const [],
   directions: const [],
   notes: notes,
 );
@@ -94,6 +103,115 @@ void main() {
   });
 
   group('notationToTimedNotes', () {
+    List<String> leftClefs(ScoreDocument doc) => [
+      for (final n in notationToTimedNotes(doc).notes)
+        if (n.staff == 2) '${n.clefSign}${n.clefLine}',
+    ];
+
+    test('a clef change inside a bar applies from its position', () {
+      expect(leftClefs(innerClefDocument(firstBarClefs: [leftTreble(8)])), [
+        ...['F4', 'F4', 'G2', 'G2'],
+        ...['G2', 'G2', 'G2', 'G2'],
+      ]);
+      expect(
+        leftClefs(
+          innerClefDocument(firstBarClefs: [leftTreble(4), leftBass(12)]),
+        ),
+        [
+          ...['F4', 'G2', 'G2', 'F4'],
+          ...['F4', 'F4', 'F4', 'F4'],
+        ],
+      );
+    });
+
+    test('a clef change at a bar line applies to the whole next bar', () {
+      const expected = [
+        ...['F4', 'F4', 'F4', 'F4'],
+        ...['G2', 'G2', 'G2', 'G2'],
+      ];
+      // Written at the start of the bar, or after the last note of the one
+      // before it.
+      expect(
+        leftClefs(innerClefDocument(secondBarClefs: [leftTreble(0)])),
+        expected,
+      );
+      expect(
+        leftClefs(innerClefDocument(firstBarClefs: [leftTreble(16)])),
+        expected,
+      );
+    });
+
+    test('a repeat brings back the clef its first bar is written in', () {
+      // Bar 1 changes to treble on beat 3; bar 2 stays in treble. Jumping back
+      // to bar 1 finds the bass clef again.
+      expect(
+        leftClefs(
+          innerClefDocument(
+            firstBarClefs: [leftTreble(8)],
+            playOrder: const [
+              PlayedMeasure(writtenIndex: 0, pass: 1),
+              PlayedMeasure(writtenIndex: 1, pass: 1),
+              PlayedMeasure(writtenIndex: 0, pass: 2),
+              PlayedMeasure(writtenIndex: 1, pass: 2),
+            ],
+          ),
+        ),
+        [
+          for (var pass = 0; pass < 2; pass++) ...[
+            ...['F4', 'F4', 'G2', 'G2'],
+            ...['G2', 'G2', 'G2', 'G2'],
+          ],
+        ],
+      );
+    });
+
+    test('a clef written in a skipped bar still applies after it', () {
+      expect(
+        leftClefs(
+          innerClefDocument(
+            firstBarClefs: [leftTreble(8)],
+            playOrder: const [PlayedMeasure(writtenIndex: 1, pass: 1)],
+          ),
+        ),
+        ['G2', 'G2', 'G2', 'G2'],
+      );
+    });
+
+    test('each measure lasts as long as its own time signature', () {
+      // 2/4, 3/4 then 4/4, no tempo mark → 90 bpm, a quarter = 666.67ms. The
+      // last metre used to stretch every bar to four beats.
+      const two = TimeSignature(beats: 2, beatType: 4);
+      const three = TimeSignature(beats: 3, beatType: 4);
+      const four = TimeSignature(beats: 4, beatType: 4);
+      NoteEvent fill(int divisions) => noteEvent(
+        durationDivisions: divisions,
+        pitch: const Pitch(step: 'C', octave: 5, alter: 0),
+      );
+      final doc = _docWithMeasures([
+        _measure(0, [fill(8)], time: two),
+        _measure(1, [fill(12)], time: three),
+        _measure(2, [fill(16)], time: four),
+      ]);
+      final d = notationToTimedNotes(doc);
+      expect(d.measureStartMs, [0, 1333, 3333]);
+      expect(d.measureTimes, [two, three, four]);
+      expect(d.songEndMs.round(), 6000);
+      expect(openingTimeOf(doc), two);
+    });
+
+    test('a bar whose content overruns its signature keeps its content', () {
+      final doc = _docWithMeasures([
+        _measure(0, [
+          noteEvent(
+            durationDivisions: 16,
+            pitch: const Pitch(step: 'C', octave: 5, alter: 0),
+          ),
+        ], time: const TimeSignature(beats: 2, beatType: 4)),
+        _measure(1, const []),
+      ]);
+      expect(notationToTimedNotes(doc).measureStartMs, [0, 2667]);
+    });
+
     test('two quarter notes are spaced by one quarter at the given tempo', () {
       // divisions 4, default 90 bpm → quarter = 60000/90 ≈ 666.67 ms.
       final doc = _docWith(
@@ -210,23 +328,9 @@ void main() {
       expect(d.notes.single.stemUp, isNull);
     });
 
-    test('a metronome direction overrides the default tempo', () {
-      final doc = _docWith(
-        notes: [
-          noteEvent(
-            positionDivisions: 0,
-            pitch: const Pitch(step: 'C', octave: 4, alter: 0),
-          ),
-        ],
-        directions: const [
-          Direction(
-            staff: 1,
-            positionDivisions: 0,
-            kind: DirectionKind.metronome(beatUnit: 'quarter', perMinute: 120),
-          ),
-        ],
-      );
-      expect(notationToTimedNotes(doc).bpm, 120);
+    test('the main tempo of the score is the one announced', () {
+      final doc = sampleRepeatDocument();
+      expect(notationToTimedNotes(doc).bpm, 60);
     });
 
     test('chord members share the onset of their note', () {
@@ -270,6 +374,7 @@ void main() {
       'measures accumulate so the second measure starts after the first',
       () {
         final doc = ScoreDocument(
+          tempoMap: [],
           instruments: const [],
           playOrder: const [],
           meta: const ScoreMeta(title: 'T', composer: 'C'),
@@ -286,7 +391,9 @@ void main() {
               index: 0,
               clefs: const [],
               keyFifths: 0,
+              time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 100,
+              columns: const [],
               directions: const [],
               notes: [
                 noteEvent(
@@ -301,7 +408,9 @@ void main() {
               index: 1,
               clefs: const [],
               keyFifths: 0,
+              time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 100,
+              columns: const [],
               directions: const [],
               notes: [
                 noteEvent(
@@ -327,7 +436,9 @@ void main() {
         index: index,
         clefs: const [],
         keyFifths: keyFifths,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 100,
+        columns: const [],
         directions: const [],
         notes: [
           noteEvent(
@@ -338,6 +449,7 @@ void main() {
         ],
       );
       final doc = ScoreDocument(
+        tempoMap: [],
         instruments: const [],
         playOrder: const [],
         meta: const ScoreMeta(title: 'T', composer: 'C'),
@@ -414,6 +526,7 @@ void main() {
 
       test('a tie across the barline merges', () {
         final doc = ScoreDocument(
+          tempoMap: [],
           instruments: const [],
           playOrder: const [],
           meta: const ScoreMeta(title: 'T', composer: 'C'),
@@ -430,7 +543,9 @@ void main() {
               index: 0,
               clefs: const [],
               keyFifths: 0,
+              time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 100,
+              columns: const [],
               directions: const [],
               notes: [
                 noteEvent(
@@ -447,7 +562,9 @@ void main() {
               index: 1,
               clefs: const [],
               keyFifths: 0,
+              time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 100,
+              columns: const [],
               directions: const [],
               notes: [
                 noteEvent(
@@ -911,6 +1028,8 @@ void main() {
     );
 
     ScoreDocument grooveDoc() => ScoreDocument(
+      tempoMap: steadyTempo(120),
+      mainTempo: 120,
       instruments: const [
         InstrumentDecl(id: 'P1-I36', name: 'Bass Drum 1', gmNumber: 36),
         InstrumentDecl(id: 'P1-I38', name: 'Snare Drum', gmNumber: 38),
@@ -921,7 +1040,14 @@ void main() {
       staves: 1,
       attributes: const Attributes(
         divisions: 2,
-        clefs: [Clef(staff: 1, sign: ClefSign.percussion, line: 2)],
+        clefs: [
+          Clef(
+            staff: 1,
+            sign: ClefSign.percussion,
+            line: 2,
+            positionDivisions: 0,
+          ),
+        ],
         keyFifths: 0,
         time: TimeSignature(beats: 4, beatType: 4),
       ),
@@ -931,7 +1057,9 @@ void main() {
           index: 0,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 100,
+          columns: const [],
           directions: [
             Direction(
               staff: 1,
@@ -968,7 +1096,9 @@ void main() {
           index: 1,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 100,
+          columns: const [],
           directions: const [],
           notes: [
             kick(0),
