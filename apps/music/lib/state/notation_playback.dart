@@ -157,6 +157,26 @@ Clef? clefInForce(
         .lastOrNull ??
     opening[staff];
 
+/// The clef per staff each written measure opens under, changes at its first
+/// beat included. Follows the written order: a repeat or a jump finds a measure
+/// under the clef it is printed with, whatever was played before it.
+List<Map<int, Clef>> openingClefsOf(ScoreDocument document) {
+  final running = <int, Clef>{
+    for (final c in document.attributes.clefs) c.staff: c,
+  };
+  final out = <Map<int, Clef>>[];
+  for (final m in document.measures) {
+    for (final c in m.clefs.where((c) => c.positionDivisions == 0)) {
+      running[c.staff] = c;
+    }
+    out.add(Map.of(running));
+    for (final c in m.clefs) {
+      running[c.staff] = c;
+    }
+  }
+  return out;
+}
+
 /// The clef letter a note is engraved under: the measure's own clef when it
 /// declares one, else the staff's default (F below, G above) — a note never
 /// falls through to "no clef".
@@ -247,11 +267,7 @@ DerivedPlayback notationToTimedNotes(
   // merge and anything that does not abut falls back to a normal playable note.
   final openTies = <String, ({int index, int endDiv, int lastStartMs})>{};
 
-  // Clef per staff at the start of the current bar.
-  final clef = <int, Clef>{};
-  for (final c in document.attributes.clefs) {
-    clef[c.staff] = c;
-  }
+  final openingClefs = openingClefsOf(document);
 
   for (final slot in order) {
     if (slot.writtenIndex >= document.measures.length) continue;
@@ -350,7 +366,7 @@ DerivedPlayback notationToTimedNotes(
       // the render-only channel with the arc anchor).
       TimedNote timed({int? tieFromMs}) {
         final c = clefInForce(
-          clef,
+          openingClefs[slot.writtenIndex],
           written.clefs,
           note.staff,
           note.positionDivisions,
@@ -426,9 +442,6 @@ DerivedPlayback notationToTimedNotes(
         openTies.remove(tieKey);
       }
       if (startMs + durationMs > songEndMs) songEndMs = startMs + durationMs;
-    }
-    for (final c in written.clefs) {
-      clef[c.staff] = c;
     }
     measureStartDiv += measureSpan;
   }

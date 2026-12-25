@@ -20,7 +20,12 @@ import 'package:flutter/material.dart';
 import '../src/rust/api/musicxml.dart';
 import '../state/drum_kit.dart' show isDrumPieceInFocus, isFootEvent;
 import '../state/notation_playback.dart'
-    show clefInForce, clefSignLetter, measureDivisionsOf, openingTimeOf;
+    show
+        clefInForce,
+        clefSignLetter,
+        measureDivisionsOf,
+        openingClefsOf,
+        openingTimeOf;
 import '../state/player_data.dart' show Hand, playedMeasureAt;
 import '../state/tempo_timeline.dart';
 import '../theme/cymbra_theme.dart';
@@ -392,7 +397,7 @@ class PartitionPainter extends CustomPainter {
     // Each frame re-derives the hit geometry from what is actually engraved, so
     // it can never go stale against a re-layout or a scroll-driven cull.
     hitRects?.clear();
-    final clefAt = _computeClefAt();
+    final clefAt = openingClefsOf(document);
     final cursor = _cursor;
     // Systems before the one holding the playhead render dimmed; without a
     // playhead (stopped/untimed) every line keeps full opacity.
@@ -421,26 +426,6 @@ class PartitionPainter extends CustomPainter {
       }
       y += _systemHeight + _systemGap;
     }
-  }
-
-  /// Clef in effect per staff at the start of each measure, honouring mid-piece
-  /// clef changes. A change further inside a measure only shows in the next one.
-  List<Map<int, Clef>> _computeClefAt() {
-    final running = <int, Clef>{};
-    for (final c in document.attributes.clefs) {
-      running[c.staff] = c;
-    }
-    final out = <Map<int, Clef>>[];
-    for (final m in document.measures) {
-      for (final c in m.clefs.where((c) => c.positionDivisions == 0)) {
-        running[c.staff] = c;
-      }
-      out.add(Map<int, Clef>.from(running));
-      for (final c in m.clefs) {
-        running[c.staff] = c;
-      }
-    }
-    return out;
   }
 
   Clef _clefFor(
