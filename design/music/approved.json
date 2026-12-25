@@ -3,12 +3,12 @@
     "piano": {
       "id": "94332e6a-c1ba-4500-bc95-1d731d3154c5",
       "title": "Cymbra Music, écrans et refonte",
-      "version": "1798141587-eb99"
+      "version": "1798235369-f4f5"
     },
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798142574-1f79"
+      "version": "1798235372-8392"
     }
   },
   "approved_on": "2026-12-24",
@@ -632,7 +632,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "0a6c87516279e5419daafed704041af0a28fc293fe317f61e5e3f1695016cdda",
+      "sha256": "137ff29cb674398d8fd7d0ad5e188249f790c3bdf06f6d75504b7ce36931eae5",
       "document": "piano"
     },
     {
@@ -643,7 +643,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "4032910dc76904a9b4e67f7f04b597d0557f30d914e66be717f63a25c380f13f",
+      "sha256": "7d4818d2755d04aeb9eef8407bbf0cacdf12ec857799be3e5f1405621eea1f3f",
       "document": "piano"
     },
     {
@@ -654,7 +654,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "33ce9c243f1d1d1bd5f8a791e01ba47dbeb1cfe6b666399aba4988321aac1098",
+      "sha256": "820a223758dffc209ac2f387f2e4c154c6f24655b3bbb88b4218fed2a5d8dd1b",
       "document": "piano"
     },
     {
@@ -665,7 +665,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "bf16b5f5993dae594435b8a7484a95b768474a82895eb07cbc54b7b9ec58ee00",
+      "sha256": "8e01880e7fd0adca4e811fd7e11098f16752757338fecebf57771f774ee3d673",
       "document": "piano"
     },
     {
@@ -676,7 +676,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "9e437f4d462d5521e30ddd5463869f6047aae228acde6b64ff0dafa9b7a0f8e8",
+      "sha256": "e5c52ce18f6e2b9318147561332ccef46ec230ce56f8a9222b1d1b8d9259330d",
       "document": "piano"
     },
     {
@@ -687,7 +687,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "ff8e29b99fbdf24bdcdb6795ccddb8553c24b69f55e09fb4347e71cf9f950127",
+      "sha256": "d69f0c46dd28721e9d8d35a516f8ab5ace29ce5dc9606167fd4acef5eb1ffc30",
       "document": "piano"
     },
     {
@@ -2420,7 +2420,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "18eaa02d48e46e4718055f9af94720c73ce5d5293fa208f6dd084ebb0b029d2f",
+      "sha256": "b230eab19e6ea4447055755ff81c849adde835233a0f11bc78d181a22c7cd553",
       "document": "drums"
     },
     {
@@ -2431,7 +2431,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "c34ec4b76c90224957d29be512e977f0745b4e32ad85cf5ae6a1898201a65dff",
+      "sha256": "17c8ada8b7c0b5f64f23c72b5f603f0d99d5a19bbb5e56a1d43f6b4d9b16320a",
       "document": "drums"
     },
     {
@@ -2442,7 +2442,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "dabb7cb63f22c91e35d1f69b7f8c3b1ac088fa852fc83329c78710de67c82f0a",
+      "sha256": "5cedf93fbe43f45bfac07a7cc7548a2299917b1258db1753b306fab51cf9f32b",
       "document": "drums"
     },
     {
@@ -2453,7 +2453,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "0452e83054f81c0ec777e1d2c779f8f825bd51b429f9e5658837907882754fb2",
+      "sha256": "ba80c47b4709304ad867a97ecc4fea598222a84b55aa7ef6bd50f01a34917b9c",
       "document": "drums"
     },
     {
@@ -2464,7 +2464,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "1d124304724f1d8b43e56919d9855fac9d202ae113d2a4084caaa241c2f9ffb5",
+      "sha256": "7501a8ef81028481f55e717bc8413500e1e0e36be3df621aa95147eee1eef054",
       "document": "drums"
     },
     {
@@ -2475,7 +2475,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "d6120e83bca8ace40b130c1e16cc62121e1ef01ada6af5376591827bdf628cbe",
+      "sha256": "cc864127345cf10bc8b5505e6f9ab34a433c688126b81acc6722e1cdb747954b",
       "document": "drums"
     },
     {
@@ -3388,7 +3388,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "eed85b4d5e336f2decdc877895b72ce4101451b71f51b2f0dbebfdc77844cf53",
+      "sha256": "bc23890f09e6c320ec9597d8b4766459413b260809b076648bbff47ea8dd845c",
       "document": "piano"
     },
     {
@@ -3399,7 +3399,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "b24816877f993da03cf02a5d794152c9820dcf61a658ae9464b1c46231f56abe",
+      "sha256": "ed178731b11550cdea385d1e90f1e7d41ae837e5e0e9d13e4a8f0cc271281359",
       "document": "piano"
     },
     {
@@ -3421,7 +3421,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "d7d43a322f6f170854693ddb212e072e84edc72832d54f199f690d842ea95193",
+      "sha256": "ab970a9359775f8c2a386246cbaafff2b447ddd0c805998a2affd92fa582470f",
       "document": "piano"
     },
     {
@@ -3432,7 +3432,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "b8140ecae27f416bf2053717399338708c2cc549e4fadc5cd138ea79bc933fd6",
+      "sha256": "293eb303f8848898b1ebe47b4f39d1575bacd1c06261ee489aedc6cd788d548f",
       "document": "piano"
     },
     {
@@ -7217,6 +7217,72 @@
       "w": 956,
       "h": 440,
       "sha256": "11d067bb5c9e9c4f44bf334322639f76014eb5b4c65d7016e78c49bdae6cb92d",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-catalogue-compositeur-mobile.dc.html",
+      "title": "176. Choisir un compositeur · Mobile",
+      "page": "refonte",
+      "x": 266000,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "846337cebd47f1a2faf3d4810a42592715b23dfbc271e058f09df83b28f9b732",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-catalogue-compositeur-ordinateur.dc.html",
+      "title": "176. Choisir un compositeur · Ordinateur",
+      "page": "refonte",
+      "x": 266000,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "2fb11743d84a1eb985bec40db62ab6512d0576674f15533447e9b5f8d3760dca",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-catalogue-compositeur-tablette.dc.html",
+      "title": "176. Choisir un compositeur · Tablette",
+      "page": "refonte",
+      "x": 266000,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "64282ea959cd804e2f64fe90bf8b228a3f6f90aa4cc50fccdbef2960e53d2970",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-catalogue-compositeur-clair-mobile.dc.html",
+      "title": "177. Choisir un compositeur, thème clair · Mobile",
+      "page": "refonte",
+      "x": 267520,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "db46ff1c596d04731f2e4a23a261317f4807b58de03e6968aa75d8b6c60e9695",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-catalogue-compositeur-clair-ordinateur.dc.html",
+      "title": "177. Choisir un compositeur, thème clair · Ordinateur",
+      "page": "refonte",
+      "x": 267520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "bc432eece94c2e455db748823c62e02d118fc65292b72b6fc25ab3e443514311",
+      "document": "piano"
+    },
+    {
+      "file": "project/Refonte-catalogue-compositeur-clair-tablette.dc.html",
+      "title": "177. Choisir un compositeur, thème clair · Tablette",
+      "page": "refonte",
+      "x": 267520,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "29b8b309c3d3ea0f1ec2e059f7382cf7cace1036e82131ae1dd706e0ff06c00b",
       "document": "piano"
     }
   ]

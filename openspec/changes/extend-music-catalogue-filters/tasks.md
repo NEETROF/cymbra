@@ -2,7 +2,7 @@
 
 ## 1. Before coding
 
-- [ ] 1.1 Have the composer page and the changed filter panel approved
+- [x] 1.1 Have the composer page and the changed filter panel approved (piano drawings 12, 13, 176 and 177, drum drawings 28 and 29)
 - [ ] 1.2 Count the published drum scores in each kit group; move the limits if one is nearly empty
 
 ## 2. Server
