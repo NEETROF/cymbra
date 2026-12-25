@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.38.1](https://github.com/NEETROF/cymbra/compare/music-v1.38.0...music-v1.38.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **music:** adopt the UIScene life cycle required by Xcode 27 ([#1123](https://github.com/NEETROF/cymbra/issues/1123)) ([93a88ee](https://github.com/NEETROF/cymbra/commit/93a88ee111cfd0c9ce7a067c28dc1a0b69d6ea82))
+* **music:** join cross-staff beams and show clef changes in the Staff view ([#1127](https://github.com/NEETROF/cymbra/issues/1127)) ([488695c](https://github.com/NEETROF/cymbra/commit/488695ca49327712aaacdffd46c96f8a6516d0fc))
+* **music:** join cross-staff beams in the Partition view ([#1128](https://github.com/NEETROF/cymbra/issues/1128)) ([44d559b](https://github.com/NEETROF/cymbra/commit/44d559b2acdd537599faf65709765cc00223aeae))
+
 ## [1.38.0](https://github.com/NEETROF/cymbra/compare/music-v1.37.0...music-v1.38.0) (2026-12-24)
 
 

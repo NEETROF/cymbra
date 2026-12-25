@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.2](https://github.com/NEETROF/cymbra/compare/backend-v0.41.1...backend-v0.41.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **crawler:** include the drum played in the content fingerprint ([#1126](https://github.com/NEETROF/cymbra/issues/1126)) ([f1a612d](https://github.com/NEETROF/cymbra/commit/f1a612dc69a09b258cc7e34ffc6a298e88374546))
+
 ## [0.41.1](https://github.com/NEETROF/cymbra/compare/backend-v0.41.0...backend-v0.41.1) (2026-12-24)
 
 
