@@ -139,7 +139,9 @@ sealed class DirectionKind with _$DirectionKind {
     required bool stop,
   }) = DirectionKind_Wedge;
 
-  /// A metronome mark, e.g. quarter = 120.
+  /// A metronome mark, e.g. quarter = 120. The number is the one written,
+  /// in the mark's own beat unit — for a tempo read
+  /// `ScoreDocument.tempoMap`, never this.
   const factory DirectionKind.metronome({
     required String beatUnit,
     required int perMinute,
@@ -577,6 +579,18 @@ class ScoreDocument {
   /// preview, server audio render) consumes it instead of re-resolving.
   final List<PlayedMeasure> playOrder;
 
+  /// Every usable numeric tempo of the score, in written order, already
+  /// normalised to quarter notes per minute (`<sound tempo>` first, else a
+  /// `<metronome>` with its beat unit and dots; the last one at a position
+  /// wins). Resolved once at parse time so every timeline consumes the same
+  /// rules. Empty when the score carries no usable tempo.
+  final List<TempoChange> tempoMap;
+
+  /// The piece's **main tempo**: the tempo, rounded to a whole number, in
+  /// force for the largest share of the written music. `None` when the score
+  /// carries no usable tempo (never the playback default).
+  final int? mainTempo;
+
   const ScoreDocument({
     required this.meta,
     required this.staves,
@@ -584,6 +598,8 @@ class ScoreDocument {
     required this.instruments,
     required this.measures,
     required this.playOrder,
+    required this.tempoMap,
+    this.mainTempo,
   });
 
   @override
@@ -593,7 +609,9 @@ class ScoreDocument {
       attributes.hashCode ^
       instruments.hashCode ^
       measures.hashCode ^
-      playOrder.hashCode;
+      playOrder.hashCode ^
+      tempoMap.hashCode ^
+      mainTempo.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -605,7 +623,9 @@ class ScoreDocument {
           attributes == other.attributes &&
           instruments == other.instruments &&
           measures == other.measures &&
-          playOrder == other.playOrder;
+          playOrder == other.playOrder &&
+          tempoMap == other.tempoMap &&
+          mainTempo == other.mainTempo;
 }
 
 /// Score metadata; fields are absent (`None`) rather than failing when missing.
@@ -720,6 +740,35 @@ class System {
           runtimeType == other.runtimeType &&
           measures == other.measures &&
           staves == other.staves;
+}
+
+/// A tempo and the written position it applies from. It holds until the next
+/// entry in **written** order, whatever the repeats do.
+class TempoChange {
+  final int measureIndex;
+  final int positionDivisions;
+
+  /// Quarter notes per minute.
+  final double quarterBpm;
+
+  const TempoChange({
+    required this.measureIndex,
+    required this.positionDivisions,
+    required this.quarterBpm,
+  });
+
+  @override
+  int get hashCode =>
+      measureIndex.hashCode ^ positionDivisions.hashCode ^ quarterBpm.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TempoChange &&
+          runtimeType == other.runtimeType &&
+          measureIndex == other.measureIndex &&
+          positionDivisions == other.positionDivisions &&
+          quarterBpm == other.quarterBpm;
 }
 
 /// A time signature, e.g. 3/4 → `beats = 3`, `beat_type = 4`.

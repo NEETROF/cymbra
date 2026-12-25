@@ -1552,6 +1552,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TempoChange> dco_decode_list_tempo_change(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_tempo_change).toList();
+  }
+
+  @protected
   Lyric dco_decode_lyric(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1810,8 +1816,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ScoreDocument dco_decode_score_document(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return ScoreDocument(
       meta: dco_decode_score_meta(arr[0]),
       staves: dco_decode_u_32(arr[1]),
@@ -1819,6 +1825,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       instruments: dco_decode_list_instrument_decl(arr[3]),
       measures: dco_decode_list_notation_measure(arr[4]),
       playOrder: dco_decode_list_played_measure(arr[5]),
+      tempoMap: dco_decode_list_tempo_change(arr[6]),
+      mainTempo: dco_decode_opt_box_autoadd_u_32(arr[7]),
     );
   }
 
@@ -1881,6 +1889,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return System(
       measures: dco_decode_list_prim_u_32_strict(arr[0]),
       staves: dco_decode_u_32(arr[1]),
+    );
+  }
+
+  @protected
+  TempoChange dco_decode_tempo_change(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return TempoChange(
+      measureIndex: dco_decode_u_32(arr[0]),
+      positionDivisions: dco_decode_u_32(arr[1]),
+      quarterBpm: dco_decode_f_64(arr[2]),
     );
   }
 
@@ -2435,6 +2456,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TempoChange> sse_decode_list_tempo_change(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TempoChange>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_tempo_change(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   Lyric sse_decode_lyric(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_syllabic = sse_decode_opt_String(deserializer);
@@ -2773,6 +2806,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_instruments = sse_decode_list_instrument_decl(deserializer);
     var var_measures = sse_decode_list_notation_measure(deserializer);
     var var_playOrder = sse_decode_list_played_measure(deserializer);
+    var var_tempoMap = sse_decode_list_tempo_change(deserializer);
+    var var_mainTempo = sse_decode_opt_box_autoadd_u_32(deserializer);
     return ScoreDocument(
       meta: var_meta,
       staves: var_staves,
@@ -2780,6 +2815,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       instruments: var_instruments,
       measures: var_measures,
       playOrder: var_playOrder,
+      tempoMap: var_tempoMap,
+      mainTempo: var_mainTempo,
     );
   }
 
@@ -2844,6 +2881,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_measures = sse_decode_list_prim_u_32_strict(deserializer);
     var var_staves = sse_decode_u_32(deserializer);
     return System(measures: var_measures, staves: var_staves);
+  }
+
+  @protected
+  TempoChange sse_decode_tempo_change(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_measureIndex = sse_decode_u_32(deserializer);
+    var var_positionDivisions = sse_decode_u_32(deserializer);
+    var var_quarterBpm = sse_decode_f_64(deserializer);
+    return TempoChange(
+      measureIndex: var_measureIndex,
+      positionDivisions: var_positionDivisions,
+      quarterBpm: var_quarterBpm,
+    );
   }
 
   @protected
@@ -3377,6 +3427,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_tempo_change(
+    List<TempoChange> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_tempo_change(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_lyric(Lyric self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_opt_String(self.syllabic, serializer);
@@ -3653,6 +3715,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_instrument_decl(self.instruments, serializer);
     sse_encode_list_notation_measure(self.measures, serializer);
     sse_encode_list_played_measure(self.playOrder, serializer);
+    sse_encode_list_tempo_change(self.tempoMap, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.mainTempo, serializer);
   }
 
   @protected
@@ -3698,6 +3762,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_u_32_strict(self.measures, serializer);
     sse_encode_u_32(self.staves, serializer);
+  }
+
+  @protected
+  void sse_encode_tempo_change(TempoChange self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.measureIndex, serializer);
+    sse_encode_u_32(self.positionDivisions, serializer);
+    sse_encode_f_64(self.quarterBpm, serializer);
   }
 
   @protected

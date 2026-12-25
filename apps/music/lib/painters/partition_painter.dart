@@ -21,7 +21,8 @@ import '../src/rust/api/musicxml.dart';
 import '../state/drum_kit.dart' show isDrumPieceInFocus, isFootEvent;
 import '../state/notation_playback.dart'
     show clefSignLetter, measureDivisionsOf, openingTimeOf;
-import '../state/player_data.dart' show Hand;
+import '../state/player_data.dart' show Hand, playedMeasureAt;
+import '../state/tempo_timeline.dart';
 import '../theme/cymbra_theme.dart';
 import 'beam_groups.dart';
 import 'notation_palette.dart';
@@ -63,6 +64,10 @@ class PartitionPainter extends CustomPainter {
   final List<int> measureStartMs;
   final List<int> writtenMeasureOf;
   final double songEndMs;
+
+  /// The tempos as played, so the cursor sits at the musical position reached
+  /// and not at the share of time elapsed.
+  final TempoTimeline tempo;
   final Set<int> activeNotes;
 
   /// Which hand(s) to engrave. When a single hand is selected the unselected
@@ -118,6 +123,7 @@ class PartitionPainter extends CustomPainter {
     this.measureStartMs = const [],
     this.writtenMeasureOf = const [],
     this.songEndMs = 0,
+    this.tempo = TempoTimeline.none,
     this.activeNotes = const {},
     this.selectedHands = Hand.both,
     this.mutedDrumPieces = const {},
@@ -158,24 +164,20 @@ class PartitionPainter extends CustomPainter {
   /// The measure index containing the playhead and the fraction within it, or
   /// null when there is no timing (demo score) or the playhead is out of range.
   ({int index, double fraction})? get _cursor {
-    final starts = measureStartMs;
-    if (starts.isEmpty || elapsedMs < starts.first) return null;
-    for (var i = 0; i < starts.length; i++) {
-      final start = starts[i];
-      final end = (i + 1 < starts.length ? starts[i + 1] : songEndMs)
-          .toDouble();
-      if (elapsedMs >= start && elapsedMs < end) {
-        final span = end - start;
-        final frac = span > 0
-            ? ((elapsedMs - start) / span).clamp(0.0, 1.0)
-            : 0.0;
-        // Map the played slot to the written measure it performs, so the
-        // cursor (and the current-measure wash) land on the engraved bar.
-        final written = i < writtenMeasureOf.length ? writtenMeasureOf[i] : i;
-        return (index: written, fraction: frac);
-      }
-    }
-    return null;
+    final at = playedMeasureAt(
+      elapsedMs,
+      measureStartMs: measureStartMs,
+      songEndMs: songEndMs,
+      tempo: tempo,
+    );
+    if (at == null) return null;
+    // Map the played slot to the written measure it performs, so the cursor
+    // (and the current-measure wash) land on the engraved bar.
+    final i = at.index;
+    return (
+      index: i < writtenMeasureOf.length ? writtenMeasureOf[i] : i,
+      fraction: at.fraction,
+    );
   }
 
   /// Shorthand for [staffSpace] — every other metric derives from it.

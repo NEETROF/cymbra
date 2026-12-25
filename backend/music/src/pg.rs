@@ -1213,6 +1213,66 @@ impl InstrumentBackfillRepo for PgInstrumentBackfillRepo {
     }
 }
 
+use crate::backfill::{TempoBackfillRepo, TempoRow};
+
+/// Postgres-backed [`TempoBackfillRepo`] (change: follow-score-tempo-changes).
+/// Thin SQL glue; the orchestration is host-tested in [`crate::backfill`].
+pub struct PgTempoBackfillRepo {
+    pool: PgPool,
+}
+
+impl PgTempoBackfillRepo {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+#[async_trait]
+impl TempoBackfillRepo for PgTempoBackfillRepo {
+    async fn page(&self, table: ScoreTable, after: &str, limit: i64) -> Result<Vec<TempoRow>> {
+        // An unparseable `after` (including "") means "from the start".
+        let after_uuid = uuid::Uuid::parse_str(after).ok();
+        let rows = sqlx::query(&format!(
+            "SELECT id, object_key, tempo_bpm FROM {} \
+             WHERE ($1::uuid IS NULL OR id > $1) \
+             ORDER BY id ASC LIMIT $2",
+            score_table_name(table)
+        ))
+        .bind(after_uuid)
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await
+        .context("tempo backfill page")?;
+        Ok(rows
+            .iter()
+            .map(|r| TempoRow {
+                id: r.get::<uuid::Uuid, _>("id").to_string(),
+                object_key: r.get("object_key"),
+                tempo_bpm: r.get("tempo_bpm"),
+            })
+            .collect())
+    }
+
+    async fn update_tempo(
+        &self,
+        table: ScoreTable,
+        id: &str,
+        tempo_bpm: Option<i32>,
+    ) -> Result<()> {
+        let uuid = uuid::Uuid::parse_str(id).context("tempo backfill: bad id")?;
+        sqlx::query(&format!(
+            "UPDATE {} SET tempo_bpm = $2 WHERE id = $1",
+            score_table_name(table)
+        ))
+        .bind(uuid)
+        .bind(tempo_bpm)
+        .execute(&self.pool)
+        .await
+        .context("tempo backfill update")?;
+        Ok(())
+    }
+}
+
 use crate::backfill::{DifficultyBackfillRepo, DifficultyRow};
 
 /// Postgres-backed [`DifficultyBackfillRepo`] (change: add-drum-scoring): the

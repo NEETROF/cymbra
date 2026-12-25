@@ -15,6 +15,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/notation_playback.dart';
+import 'package:music/state/tempo_timeline.dart';
 
 import '../support/notation_fakes.dart';
 
@@ -25,6 +26,7 @@ ScoreDocument _docWith({
   int beatType = 4,
   List<Direction> directions = const [],
 }) => ScoreDocument(
+  tempoMap: [],
   instruments: const [],
   playOrder: const [],
   meta: const ScoreMeta(title: 'T', composer: 'C'),
@@ -54,6 +56,7 @@ ScoreDocument _docWithMeasures(
   List<NotationMeasure> measures, {
   List<PlayedMeasure> playOrder = const [],
 }) => ScoreDocument(
+  tempoMap: [],
   instruments: const [],
   playOrder: playOrder,
   meta: const ScoreMeta(title: 'T', composer: 'C'),
@@ -248,23 +251,9 @@ void main() {
       expect(d.notes.single.stemUp, isNull);
     });
 
-    test('a metronome direction overrides the default tempo', () {
-      final doc = _docWith(
-        notes: [
-          noteEvent(
-            positionDivisions: 0,
-            pitch: const Pitch(step: 'C', octave: 4, alter: 0),
-          ),
-        ],
-        directions: const [
-          Direction(
-            staff: 1,
-            positionDivisions: 0,
-            kind: DirectionKind.metronome(beatUnit: 'quarter', perMinute: 120),
-          ),
-        ],
-      );
-      expect(notationToTimedNotes(doc).bpm, 120);
+    test('the main tempo of the score is the one announced', () {
+      final doc = sampleRepeatDocument();
+      expect(notationToTimedNotes(doc).bpm, 60);
     });
 
     test('chord members share the onset of their note', () {
@@ -308,6 +297,7 @@ void main() {
       'measures accumulate so the second measure starts after the first',
       () {
         final doc = ScoreDocument(
+          tempoMap: [],
           instruments: const [],
           playOrder: const [],
           meta: const ScoreMeta(title: 'T', composer: 'C'),
@@ -379,6 +369,7 @@ void main() {
         ],
       );
       final doc = ScoreDocument(
+        tempoMap: [],
         instruments: const [],
         playOrder: const [],
         meta: const ScoreMeta(title: 'T', composer: 'C'),
@@ -455,6 +446,7 @@ void main() {
 
       test('a tie across the barline merges', () {
         final doc = ScoreDocument(
+          tempoMap: [],
           instruments: const [],
           playOrder: const [],
           meta: const ScoreMeta(title: 'T', composer: 'C'),
@@ -954,6 +946,8 @@ void main() {
     );
 
     ScoreDocument grooveDoc() => ScoreDocument(
+      tempoMap: steadyTempo(120),
+      mainTempo: 120,
       instruments: const [
         InstrumentDecl(id: 'P1-I36', name: 'Bass Drum 1', gmNumber: 36),
         InstrumentDecl(id: 'P1-I38', name: 'Snare Drum', gmNumber: 38),

@@ -199,6 +199,7 @@ void main() {
     // lyric-less variant reserves less room under the bass staff, so more of
     // the next line fits the viewport.
     ScoreDocument doc({required bool lyric}) => ScoreDocument(
+      tempoMap: [],
       instruments: const [],
       playOrder: const [],
       meta: const ScoreMeta(title: 'T', composer: null),

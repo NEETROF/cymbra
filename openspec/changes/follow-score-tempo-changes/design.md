@@ -78,8 +78,9 @@ with no change inside costs what it costs today.
 
 ### D6 — Beats and position are published, not re-derived from time
 
-The derivation publishes, per played bar, the time of each beat. The metronome, the drum grids and the
-reading aid read that table instead of dividing a duration. `measureAt` returns the musical fraction of
+The derivation publishes, per played bar, the time of each beat. The metronome and the drum grids read
+that table instead of dividing a duration. The reading aid counts beats from each note's written length
+(D7), which needs no beat duration at all. `measureAt` returns the musical fraction of
 the bar, which the partition cursor uses. The demo and course paths, which have no score, keep their
 steady beat.
 

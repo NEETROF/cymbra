@@ -27,6 +27,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     && cp target/release/cymbra-server target/release/cymbra-worker \
           target/release/backfill-titles target/release/reconcile-corpus \
           target/release/backfill-instruments target/release/backfill-score-previews \
+          target/release/backfill-tempos \
           target/release/rebuild-catalog-search \
           target/release/verify-soundfont-families /usr/local/bin/ \
     # Strip debug symbols here (Dockerfile-scoped) rather than via a workspace-wide
@@ -35,6 +36,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     && strip --strip-all /usr/local/bin/cymbra-server /usr/local/bin/cymbra-worker \
              /usr/local/bin/backfill-titles /usr/local/bin/reconcile-corpus \
              /usr/local/bin/backfill-instruments /usr/local/bin/backfill-score-previews \
+             /usr/local/bin/backfill-tempos \
              /usr/local/bin/rebuild-catalog-search \
              /usr/local/bin/verify-soundfont-families
 
@@ -59,6 +61,7 @@ COPY --from=builder /usr/local/bin/backfill-titles /usr/local/bin/backfill-title
 COPY --from=builder /usr/local/bin/reconcile-corpus /usr/local/bin/reconcile-corpus
 COPY --from=builder /usr/local/bin/backfill-instruments /usr/local/bin/backfill-instruments
 COPY --from=builder /usr/local/bin/backfill-score-previews /usr/local/bin/backfill-score-previews
+COPY --from=builder /usr/local/bin/backfill-tempos /usr/local/bin/backfill-tempos
 COPY --from=builder /usr/local/bin/rebuild-catalog-search /usr/local/bin/rebuild-catalog-search
 COPY --from=builder /usr/local/bin/verify-soundfont-families /usr/local/bin/verify-soundfont-families
 USER 1000:1000

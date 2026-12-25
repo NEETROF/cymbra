@@ -337,6 +337,109 @@ fn derive_instrument(bytes: &[u8]) -> Result<crate::repo::Instrument> {
 }
 
 // ---------------------------------------------------------------------------
+// Tempo facet refresh (change: follow-score-tempo-changes)
+//
+// `tempo_bpm` used to hold the raw number of the first metronome mark: the wrong
+// unit for a half-note mark, nothing for a tempo written only as `<sound>`, and
+// the pace of the introduction for a piece that has one. The parser now derives
+// the main tempo; rows ingested before that are refreshed from their stored
+// bytes. No other column is touched.
+
+/// A row of either score table for the tempo refresh.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TempoRow {
+    pub id: String,
+    pub object_key: String,
+    /// The currently-stored facet; `None` when unknown.
+    pub tempo_bpm: Option<i32>,
+}
+
+/// Data-access seam for the tempo pass. The Postgres impl lives in
+/// [`crate::pg::PgTempoBackfillRepo`].
+#[cfg_attr(test, mockall::automock)]
+#[async_trait]
+pub trait TempoBackfillRepo: Send + Sync {
+    /// One page of `table` rows ordered by `id`, with `id > after` (keyset
+    /// paging; `after` empty → from the start), up to `limit`.
+    async fn page(&self, table: ScoreTable, after: &str, limit: i64) -> Result<Vec<TempoRow>>;
+
+    /// Persist the tempo facet for `id` in `table` (`None` → unknown).
+    async fn update_tempo(&self, table: ScoreTable, id: &str, tempo_bpm: Option<i32>)
+    -> Result<()>;
+}
+
+/// Tallies for one tempo refresh run (per table).
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct TempoBackfillReport {
+    pub scanned: usize,
+    /// Rows whose tempo was (or would be) rewritten.
+    pub updated: usize,
+    pub unchanged: usize,
+    /// Rows whose bytes could not be fetched or parsed — left untouched.
+    pub unreadable: usize,
+    /// Update failures (logged, never fatal).
+    pub errors: usize,
+}
+
+/// Recompute the tempo facet of every row of `table` from its stored bytes.
+/// `apply == false` is a dry run. One bad row never aborts the run.
+pub async fn run_tempo_backfill(
+    repo: &dyn TempoBackfillRepo,
+    storage: &dyn ObjectStorage,
+    table: ScoreTable,
+    apply: bool,
+    page_size: i64,
+) -> Result<TempoBackfillReport> {
+    let mut report = TempoBackfillReport::default();
+    let mut after = String::new();
+    loop {
+        let rows = repo
+            .page(table, &after, page_size)
+            .await
+            .context("paging scores for the tempo backfill")?;
+        let Some(last) = rows.last() else { break };
+        after = last.id.clone();
+
+        for row in rows {
+            report.scanned += 1;
+            let derived = match stored_tempo(storage, &row.object_key).await {
+                Ok(t) => t,
+                Err(e) => {
+                    tracing::warn!(id = %row.id, key = %row.object_key, error = format!("{e:#}"),
+                        "tempo backfill: score unreadable, row left as is");
+                    report.unreadable += 1;
+                    continue;
+                }
+            };
+            if derived == row.tempo_bpm {
+                report.unchanged += 1;
+                continue;
+            }
+            if apply && let Err(e) = repo.update_tempo(table, &row.id, derived).await {
+                tracing::warn!(id = %row.id, error = %e,
+                    "tempo backfill: update failed, skipping");
+                report.errors += 1;
+                continue;
+            }
+            tracing::info!(id = %row.id, from = ?row.tempo_bpm, to = ?derived, applied = apply,
+                "tempo backfill: tempo recomputed");
+            report.updated += 1;
+        }
+    }
+    Ok(report)
+}
+
+/// The tempo facet of the score stored under `key`, as ingestion derives it.
+async fn stored_tempo(storage: &dyn ObjectStorage, key: &str) -> Result<Option<i32>> {
+    let bytes = storage.get(key).await.context("fetch object")?;
+    let doc = cymbra_musicxml_core::decode_and_parse(&bytes)
+        .map_err(|r| anyhow::anyhow!("not a readable score: {}", r.code()))?;
+    Ok(cymbra_musicxml_core::ScoreFacets::from_document(&doc)
+        .tempo_bpm
+        .map(i32::from))
+}
+
+// ---------------------------------------------------------------------------
 // Percussion difficulty re-grade (change: add-drum-scoring)
 //
 // The crawler's difficulty heuristic used to read pitched features only —
@@ -741,5 +844,119 @@ mod tests {
             .unwrap();
         assert_eq!(report.updated, 1);
         assert!(repo.applied.lock().unwrap().is_empty());
+    }
+
+    // --- tempo refresh (change: follow-score-tempo-changes) ----------------
+
+    /// Main tempo 160 after a one-bar introduction at 40.
+    fn slow_intro_xml() -> Vec<u8> {
+        let bar = |n: u32, tempo: &str| {
+            format!(
+                "<measure number=\"{n}\">{tempo}<note><pitch><step>C</step><octave>4</octave>\
+                 </pitch><duration>4</duration></note></measure>"
+            )
+        };
+        format!(
+            "<score-partwise><part-list><score-part id=\"P1\"/></part-list><part id=\"P1\">{}{}{}</part></score-partwise>",
+            bar(1, "<sound tempo=\"40\"/>"),
+            bar(2, "<sound tempo=\"160\"/>"),
+            bar(3, "")
+        )
+        .into_bytes()
+    }
+
+    fn tempo_row(id: &str, key: &str, tempo_bpm: Option<i32>) -> TempoRow {
+        TempoRow {
+            id: id.into(),
+            object_key: key.into(),
+            tempo_bpm,
+        }
+    }
+
+    /// A mock serving `rows` in keyset pages.
+    fn tempo_repo(rows: Vec<TempoRow>) -> MockTempoBackfillRepo {
+        let mut repo = MockTempoBackfillRepo::new();
+        repo.expect_page().returning(move |_, after, limit| {
+            Ok(rows
+                .iter()
+                .filter(|r| r.id.as_str() > after)
+                .take(limit as usize)
+                .cloned()
+                .collect())
+        });
+        repo
+    }
+
+    async fn tempo_store() -> FakeStore {
+        let store = FakeStore::default();
+        store.put("k/intro.xml", slow_intro_xml()).await.unwrap();
+        store.put("k/none.xml", untitled_xml()).await.unwrap();
+        store.put("k/junk.xml", b"junk".to_vec()).await.unwrap();
+        store
+    }
+
+    #[tokio::test]
+    async fn tempo_backfill_writes_only_the_rows_that_change() {
+        let store = tempo_store().await;
+        let mut repo = tempo_repo(vec![
+            tempo_row("a", "k/intro.xml", Some(40)),
+            tempo_row("b", "k/intro.xml", Some(160)),
+            tempo_row("c", "k/none.xml", Some(12)),
+            tempo_row("d", "k/junk.xml", Some(70)),
+            tempo_row("e", "k/missing.xml", Some(70)),
+        ]);
+        for (row, tempo) in [("a", Some(160)), ("c", None)] {
+            repo.expect_update_tempo()
+                .withf(move |t, id, bpm| *t == ScoreTable::User && id == row && *bpm == tempo)
+                .once()
+                .returning(|_, _, _| Ok(()));
+        }
+        let report = run_tempo_backfill(&repo, &store, ScoreTable::User, true, 2)
+            .await
+            .unwrap();
+        assert_eq!(
+            report,
+            TempoBackfillReport {
+                scanned: 5,
+                updated: 2,
+                unchanged: 1,
+                unreadable: 2,
+                errors: 0,
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn tempo_backfill_dry_run_counts_and_writes_nothing() {
+        let store = tempo_store().await;
+        // No `update_tempo` expectation: a write would panic.
+        let repo = tempo_repo(vec![tempo_row("a", "k/intro.xml", None)]);
+        let report = run_tempo_backfill(&repo, &store, ScoreTable::Catalog, false, 100)
+            .await
+            .unwrap();
+        assert_eq!((report.updated, report.errors), (1, 0));
+    }
+
+    #[tokio::test]
+    async fn tempo_backfill_survives_a_failed_write() {
+        let store = tempo_store().await;
+        let mut repo = tempo_repo(vec![
+            tempo_row("a", "k/intro.xml", None),
+            tempo_row("b", "k/intro.xml", Some(160)),
+        ]);
+        repo.expect_update_tempo()
+            .returning(|_, _, _| anyhow::bail!("down"));
+        let report = run_tempo_backfill(&repo, &store, ScoreTable::Catalog, true, 100)
+            .await
+            .unwrap();
+        assert_eq!(
+            (
+                report.scanned,
+                report.updated,
+                report.unchanged,
+                report.errors
+            ),
+            (2, 0, 1, 1)
+        );
     }
 }

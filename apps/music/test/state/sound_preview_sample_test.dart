@@ -28,6 +28,7 @@ void main() {
     // The notation engine is native (FFI-absent in unit tests): fake the parse to
     // return a small document so the provider's load → parse → derive path runs.
     final doc = ScoreDocument(
+      tempoMap: [],
       instruments: const [],
       playOrder: const [],
       meta: const ScoreMeta(title: 'Ode to Joy', composer: ''),

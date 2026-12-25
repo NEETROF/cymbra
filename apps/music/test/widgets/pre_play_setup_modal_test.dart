@@ -35,6 +35,7 @@ import 'package:music/state/score_catalog.dart';
 import '../support/fakes.dart';
 import '../support/localized.dart';
 import '../support/notation_fakes.dart';
+import '../support/tempo_fixtures.dart';
 
 const _entry = CatalogEntry(
   id: 'sample',
@@ -555,5 +556,38 @@ void main() {
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
     }
+  });
+
+  testWidgets('the main tempo of the piece is the one announced', (
+    tester,
+  ) async {
+    // Opens at 120 for two quarters, but most of it is written at 60.
+    final container = await _pumpWithModal(
+      tester,
+      document: tempoFixtureDocument('change-inside-bar'),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text('Tempo: 60'),
+      ),
+      findsOneWidget,
+    );
+    await _teardown(tester, container);
+  });
+
+  testWidgets('a score without a tempo announces none', (tester) async {
+    final container = await _pumpWithModal(
+      tester,
+      document: tempoFixtureDocument('no-tempo'),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.textContaining('Tempo:'),
+      ),
+      findsNothing,
+    );
+    await _teardown(tester, container);
   });
 }

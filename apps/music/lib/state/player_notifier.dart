@@ -39,6 +39,7 @@ import 'input_calibration_notifier.dart';
 import 'performance_scoring_core.dart';
 import 'player_input_source.dart';
 import 'score_font.dart';
+import 'tempo_timeline.dart';
 import 'notation_playback.dart';
 import 'player_preferences.dart';
 import 'score_catalog.dart';
@@ -499,6 +500,7 @@ class Player extends _$Player {
           ? ref.read(selectedScoreProvider)?.title
           : documentTitle,
       bpm: derived.bpm,
+      tempo: derived.tempo,
       keyFifths: document.attributes.keyFifths,
       beats: openingTimeOf(document).beats,
       beatType: openingTimeOf(document).beatType,
@@ -579,6 +581,7 @@ class Player extends _$Player {
             pitch: n.pitch,
             startMs: n.startMs.toInt(),
             durationMs: n.durationMs.toInt(),
+            quarters: n.durationMs.toInt() * score.bpm / 60000,
           ),
         );
       }
@@ -594,6 +597,7 @@ class Player extends _$Player {
       score: score,
       title: 'Demo — C Major Scale',
       bpm: score.bpm,
+      tempo: TempoTimeline.none,
       notes: all,
       rests: const [], // the demo score has no rests; clear any prior score's
       tieContinuations: const [], // nor ties
@@ -1217,6 +1221,7 @@ class Player extends _$Player {
       rests: derived.rests,
       tieContinuations: derived.tieContinuations,
       songEndMs: derived.songEndMs,
+      tempo: derived.tempo,
       measureStartMs: derived.measureStartMs,
       measureKeyFifths: derived.measureKeyFifths,
       measureTimes: derived.measureTimes,
@@ -1501,11 +1506,9 @@ class Player extends _$Player {
     var lastBeatAccent = s.lastBeatAccent;
     if (!loop && s.metronomeEnabled) {
       final crossed = metronomeBeatsCrossed(
-        measureStartMs: s.measureStartMs,
+        beatsMs: s.tempo.beatsMs,
         beats: s.beats,
-        measureTimes: s.measureTimes,
         bpm: s.bpm,
-        songEndMs: s.songEndMs,
         from: s.elapsedMs,
         to: next,
       );

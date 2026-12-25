@@ -260,7 +260,10 @@ class _PrePlaySetupDialogState extends ConsumerState<_PrePlaySetupDialog> {
     final l10n = AppLocalizations.of(context);
     final data = ref.watch(playerProvider);
     final entry = ref.watch(selectedScoreProvider);
-    final meta = ref.watch(notationProvider).document?.meta;
+    final document = ref.watch(notationProvider).document;
+    final meta = document?.meta;
+    // The score itself once it is parsed; the catalogue's word until then.
+    final mainTempo = document == null ? entry?.tempoBpm : document.mainTempo;
 
     final title =
         entry?.displayTitle(l10n) ?? meta?.title ?? l10n.nowPlaying('').trim();
@@ -268,7 +271,7 @@ class _PrePlaySetupDialogState extends ConsumerState<_PrePlaySetupDialog> {
     final phone = context.isPhoneLayout;
     final maxHeight = MediaQuery.of(context).size.height * 0.92;
 
-    final facts = _facts(l10n, data, entry);
+    final facts = _facts(l10n, data, mainTempo);
     final sound = _soundSection(l10n, percussion: data.isPercussion);
     // The hand selector is a KEYBOARD control (change:
     // add-practice-focus-controls): a drum part is written on one staff, so the
@@ -538,7 +541,7 @@ class _PrePlaySetupDialogState extends ConsumerState<_PrePlaySetupDialog> {
 
   /// Key / time-signature / marked-tempo chips — each labelled (so a novice knows
   /// what it is) and shown only when known.
-  Widget _facts(AppLocalizations l10n, PlayerData data, CatalogEntry? entry) {
+  Widget _facts(AppLocalizations l10n, PlayerData data, int? mainTempo) {
     // Note naming: letters (C, D, E…) in English, solfège (Do, Ré, Mi…) in the
     // Latin-language locales.
     final lang = Localizations.localeOf(context).languageCode;
@@ -555,8 +558,7 @@ class _PrePlaySetupDialogState extends ConsumerState<_PrePlaySetupDialog> {
         Icons.timer_outlined,
         '${l10n.prePlayMeter} · ${data.beats}/${data.beatType}',
       ),
-      if (entry?.tempoBpm != null)
-        _chip(Icons.speed, l10n.tempo(entry!.tempoBpm!)),
+      if (mainTempo != null) _chip(Icons.speed, l10n.tempo(mainTempo)),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),

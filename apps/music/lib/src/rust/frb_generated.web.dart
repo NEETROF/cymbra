@@ -178,6 +178,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<System> dco_decode_list_system(dynamic raw);
 
   @protected
+  List<TempoChange> dco_decode_list_tempo_change(dynamic raw);
+
+  @protected
   Lyric dco_decode_lyric(dynamic raw);
 
   @protected
@@ -267,6 +270,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   System dco_decode_system(dynamic raw);
+
+  @protected
+  TempoChange dco_decode_tempo_change(dynamic raw);
 
   @protected
   TimeSignature dco_decode_time_signature(dynamic raw);
@@ -469,6 +475,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<System> sse_decode_list_system(SseDeserializer deserializer);
 
   @protected
+  List<TempoChange> sse_decode_list_tempo_change(SseDeserializer deserializer);
+
+  @protected
   Lyric sse_decode_lyric(SseDeserializer deserializer);
 
   @protected
@@ -566,6 +575,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   System sse_decode_system(SseDeserializer deserializer);
+
+  @protected
+  TempoChange sse_decode_tempo_change(SseDeserializer deserializer);
 
   @protected
   TimeSignature sse_decode_time_signature(SseDeserializer deserializer);
@@ -820,6 +832,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_system(List<System> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tempo_change(
+    List<TempoChange> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_lyric(Lyric self, SseSerializer serializer);
 
   @protected
@@ -935,6 +953,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_system(System self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tempo_change(TempoChange self, SseSerializer serializer);
 
   @protected
   void sse_encode_time_signature(TimeSignature self, SseSerializer serializer);

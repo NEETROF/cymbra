@@ -19,6 +19,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/painters/partition_painter.dart';
 import 'package:music/src/rust/api/musicxml.dart';
+import 'package:music/state/notation_playback.dart';
+import 'package:music/state/tempo_timeline.dart';
 
 import '../support/notation_fakes.dart';
 import '../support/test_fonts.dart';
@@ -29,7 +31,9 @@ const _h = 400;
 /// One 4/4 measure of four quarters on the beat (divisions 4 → 16 per measure).
 ScoreDocument _fourQuarters([
   TimeSignature lastTime = const TimeSignature(beats: 4, beatType: 4),
+  List<TempoChange> tempoMap = const [],
 ]) => ScoreDocument(
+  tempoMap: tempoMap,
   instruments: const [],
   playOrder: const [],
   meta: const ScoreMeta(title: 'P', composer: 'C'),
@@ -67,14 +71,17 @@ Future<({double cursorX, List<double> headXs})> _probe(
   double elapsedMs, {
   ScoreDocument? document,
 }) async {
+  final score = document ?? _fourQuarters();
+  final played = notationToTimedNotes(score);
   final painter = PartitionPainter(
-    document: document ?? _fourQuarters(),
+    document: score,
     systems: [
       System(measures: Uint32List.fromList([0]), staves: 1),
     ],
     elapsedMs: elapsedMs,
     measureStartMs: const [0],
-    songEndMs: 4000,
+    songEndMs: score.tempoMap.isEmpty ? 4000 : played.songEndMs,
+    tempo: score.tempoMap.isEmpty ? TempoTimeline.none : played.tempo,
   );
   final rec = ui.PictureRecorder();
   painter.paint(Canvas(rec), const Size(_w * 1.0, _h * 1.0));
@@ -155,5 +162,18 @@ void main() {
     final probed = await _probe(2000, document: changed);
     expect(probed.headXs, plain.headXs);
     expect(probed.cursorX, plain.cursorX);
+  });
+
+  test('the playhead stays on the notes when the tempo changes', () async {
+    // 120 for two quarters, then 60: beats at 0, 500, 1000 and 2000 ms.
+    final score = _fourQuarters(const TimeSignature(beats: 4, beatType: 4), [
+      ...steadyTempo(120),
+      const TempoChange(measureIndex: 0, positionDivisions: 8, quarterBpm: 60),
+    ]);
+    for (final (beat, ms) in const [0.0, 500.0, 1000.0, 2000.0].indexed) {
+      final r = await _probe(ms, document: score);
+      final target = r.headXs[r.headXs.length - 4 + beat];
+      expect((r.cursorX - target).abs(), lessThan(3), reason: 'beat $beat');
+    }
   });
 }

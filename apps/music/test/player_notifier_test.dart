@@ -48,6 +48,7 @@ Future<void> _flush() => Future<void>.delayed(Duration.zero);
 ScoreDocument _untitled() {
   final titled = sampleFourMeasureDocument();
   return ScoreDocument(
+    tempoMap: [],
     instruments: const [],
     playOrder: const [],
     meta: const ScoreMeta(composer: 'Christian Petzold'),
@@ -699,6 +700,7 @@ void main() {
         // score demands) while attacking E5 must open the gate — the tie is a
         // single attack, never a re-press.
         final doc = ScoreDocument(
+          tempoMap: [],
           instruments: const [],
           playOrder: const [],
           meta: const ScoreMeta(title: 'Tied', composer: 'T'),
@@ -1154,6 +1156,7 @@ void main() {
     // resolves well before songEndMs (which the rest inflates). endMs is the
     // note's resolution; songEndMs runs on to the end of the rest.
     ScoreDocument trailingRestDoc() => ScoreDocument(
+      tempoMap: [],
       instruments: const [],
       playOrder: const [],
       meta: const ScoreMeta(title: 'Trail', composer: 'T'),
@@ -1198,6 +1201,7 @@ void main() {
     // measure while the left hand (staff 2) stops in the 1st — so each hand
     // has a different last-note resolution.
     ScoreDocument grandStaffDoc() => ScoreDocument(
+      tempoMap: [],
       instruments: const [],
       playOrder: const [],
       meta: const ScoreMeta(title: 'Grand', composer: 'T'),

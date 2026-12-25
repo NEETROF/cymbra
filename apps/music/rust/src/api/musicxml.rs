@@ -35,7 +35,8 @@ use flutter_rust_bridge::frb;
 pub use cymbra_musicxml_core::{
     Attributes, BeamState, Clef, ClefSign, Direction, DirectionKind, HeadClass, InstrumentDecl,
     InstrumentKind, Lyric, NotationMeasure, NoteEvent, Pitch, PlayedMeasure, RepeatMarks,
-    ScoreDocument, ScoreMeta, ScoreSummary, StemDir, System, TimeSignature, Tuplet, Unpitched,
+    ScoreDocument, ScoreMeta, ScoreSummary, StemDir, System, TempoChange, TimeSignature, Tuplet,
+    Unpitched,
 };
 
 // --- frb mirrors of the shared model -------------------------------------
@@ -66,6 +67,26 @@ pub struct _ScoreDocument {
     /// Computed once at parse time; every derivation (app timeline, browser
     /// preview, server audio render) consumes it instead of re-resolving.
     pub play_order: Vec<PlayedMeasure>,
+    /// Every usable numeric tempo of the score, in written order, already
+    /// normalised to quarter notes per minute (`<sound tempo>` first, else a
+    /// `<metronome>` with its beat unit and dots; the last one at a position
+    /// wins). Resolved once at parse time so every timeline consumes the same
+    /// rules. Empty when the score carries no usable tempo.
+    pub tempo_map: Vec<TempoChange>,
+    /// The piece's **main tempo**: the tempo, rounded to a whole number, in
+    /// force for the largest share of the written music. `None` when the score
+    /// carries no usable tempo (never the playback default).
+    pub main_tempo: Option<u32>,
+}
+
+/// A tempo and the written position it applies from. It holds until the next
+/// entry in **written** order, whatever the repeats do.
+#[frb(mirror(TempoChange))]
+pub struct _TempoChange {
+    pub measure_index: u32,
+    pub position_divisions: u32,
+    /// Quarter notes per minute.
+    pub quarter_bpm: f64,
 }
 
 /// One slot of the playback order: which written measure plays, and which pass
@@ -326,7 +347,9 @@ pub enum _DirectionKind {
     /// A hairpin: `crescendo` true = opening (<), false = diminuendo (>).
     /// `stop` marks the end of a previously opened hairpin.
     Wedge { crescendo: bool, stop: bool },
-    /// A metronome mark, e.g. quarter = 120.
+    /// A metronome mark, e.g. quarter = 120. The number is the one written,
+    /// in the mark's own beat unit — for a tempo read
+    /// `ScoreDocument.tempoMap`, never this.
     Metronome { beat_unit: String, per_minute: u32 },
 }
 
