@@ -16,11 +16,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../src/rust/api/musicxml.dart' show BeamState, HeadClass, TimeSignature;
+import '../src/rust/api/musicxml.dart' show HeadClass, TimeSignature;
 import '../state/drum_kit.dart' show isFootNote, spansMultipleVoices;
 import '../state/note_density_core.dart';
 import '../state/player_data.dart';
 import '../theme/cymbra_theme.dart';
+import 'beam_groups.dart';
 import 'notation_palette.dart';
 import 'smufl.dart';
 import 'staff_hit_index.dart';
@@ -944,7 +945,7 @@ class StaffPainter extends CustomPainter {
       final up = stemUpOf(group.first);
       final ups = group.map(stemUpOf).toList();
       final kneeY = group.any((n) => n.staff != group.first.staff)
-          ? _kneeBeamY(pts, ups, lineGap)
+          ? kneeBeamY(pts, ups, lineGap)
           : null;
       _drawBeam(
         canvas,
@@ -1016,47 +1017,20 @@ class StaffPainter extends CustomPainter {
     return merged;
   }
 
-  /// The beam groups of [drawNotes] (start-sorted). A group belongs to a
-  /// **voice**, not to a staff: it may start on one staff and end on the other,
-  /// and two voices may be beamed at once on the same staff.
-  List<List<TimedNote>> _beamGroupsOf(List<TimedNote> drawNotes) {
-    final groups = <List<TimedNote>>[];
-    final open = <int, List<List<TimedNote>>>{};
-    final latest = <int, List<TimedNote>>{};
-    for (final n in drawNotes) {
-      if (n.beams.isEmpty) continue;
-      // Some files repeat the beam on every chord member: it joins its
-      // principal's group, and never opens or closes one.
-      if (n.isChord) {
-        final g = latest[n.voice];
-        if (g != null && g.last.startMs == n.startMs) g.add(n);
-        continue;
-      }
-      final voiceGroups = open.putIfAbsent(n.voice, () => []);
-      bool onStaff(List<TimedNote> g) =>
-          g.last.isGrace == n.isGrace && g.any((m) => m.staff == n.staff);
-      List<TimedNote>? group;
-      if (n.beams.first == BeamState.begin) {
-        // A group still open here lost its end (e.g. on the hidden hand).
-        voiceGroups.removeWhere(onStaff);
-      } else {
-        final joinable = voiceGroups.where(
-          (g) => g.last.isGrace == n.isGrace && _beamReaches(g.last, n),
-        );
-        // Same staff first: some files number the voices of each staff from 1.
-        group = joinable.where(onStaff).lastOrNull ?? joinable.lastOrNull;
-      }
-      if (group == null) {
-        group = [];
-        groups.add(group);
-        voiceGroups.add(group);
-      }
-      group.add(n);
-      latest[n.voice] = group;
-      if (n.beams.contains(BeamState.end)) voiceGroups.remove(group);
-    }
-    return groups;
-  }
+  /// The beam groups of [drawNotes] (start-sorted).
+  List<List<TimedNote>> _beamGroupsOf(List<TimedNote> drawNotes) =>
+      beamGroupsOf(
+        drawNotes,
+        member: (n) => (
+          beams: n.beams,
+          staff: n.staff,
+          voice: n.voice,
+          onset: n.startMs,
+          isGrace: n.isGrace,
+          isChord: n.isChord,
+        ),
+        reaches: _beamReaches,
+      );
 
   /// Whether a beam can run from [a] to [b]: within one bar, or across the bar
   /// line when nothing separates them. Keeps a group whose end is missing from
@@ -1064,24 +1038,6 @@ class StaffPainter extends CustomPainter {
   bool _beamReaches(TimedNote a, TimedNote b) =>
       _slotOf(a.startMs) == _slotOf(b.startMs) ||
       a.startMs + a.durationMs >= b.startMs - 2;
-
-  /// Height of a beam running **between** the staves, when the upper heads stem
-  /// down to it and the lower heads stem up to it. Null when the stems do not
-  /// face each other, or leave too little room.
-  static double? _kneeBeamY(List<Offset> pts, List<bool> ups, double lineGap) {
-    var upperEdge = double.negativeInfinity;
-    var lowerEdge = double.infinity;
-    for (var i = 0; i < pts.length; i++) {
-      if (ups[i]) {
-        lowerEdge = math.min(lowerEdge, pts[i].dy);
-      } else {
-        upperEdge = math.max(upperEdge, pts[i].dy);
-      }
-    }
-    if (upperEdge.isInfinite || lowerEdge.isInfinite) return null;
-    if (lowerEdge - upperEdge < 3 * lineGap) return null;
-    return (upperEdge + lowerEdge) / 2;
-  }
 
   /// Size of a clef change relative to the clef at the head of the staff, and
   /// the smallest it shrinks to between two close notes.

@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 
@@ -21,6 +23,7 @@ import '../state/notation_playback.dart'
     show clefSignLetter, measureDivisionsOf, openingTimeOf;
 import '../state/player_data.dart' show Hand;
 import '../theme/cymbra_theme.dart';
+import 'beam_groups.dart';
 import 'notation_palette.dart';
 import 'smufl.dart';
 import 'staff_hit_index.dart';
@@ -953,7 +956,28 @@ class PartitionPainter extends CustomPainter {
       }
     }
 
-    final beamGroups = <String, List<_Note>>{};
+    // Grouped before any hand or kit filter, so a group whose end is hidden
+    // never picks up the notes of the next one.
+    final beamGroups = [
+      for (final notes in beamGroupsOf(
+        measure.notes.where((n) => !n.isChord),
+        member: (n) => (
+          beams: n.beams,
+          staff: n.staff,
+          voice: n.voice,
+          onset: n.positionDivisions,
+          isGrace: n.isGrace,
+          isChord: n.isChord,
+        ),
+      ))
+        _BeamGroup(notes),
+    ];
+    final beamGroupOf = Map<NoteEvent, _BeamGroup>.identity();
+    for (final group in beamGroups) {
+      for (final n in group.members) {
+        beamGroupOf[n] = group;
+      }
+    }
     final openTuplets = <String, _TupletAcc>{};
 
     // Percussion (change: add-drum-notation-render): whether this measure
@@ -1158,21 +1182,23 @@ class PartitionPainter extends CustomPainter {
         final midY = staffBottom - 2 * _s;
         final up = _stemUp(note, y, midY);
         final n = _Note(x, y, up, note, glyphScale);
-        if (note.beams.isEmpty) {
+        final group = beamGroupOf[note];
+        group?.shown.add(n);
+        // Under a cross-staff beam the tuplet number is drawn with the beam.
+        final t = note.tuplet;
+        final beamCarriesTuplet =
+            t != null && group != null && group.crossesStaves;
+        if (beamCarriesTuplet) group.addToTuplet(n, t.actual);
+        if (group == null) {
           _drawStemAndFlag(canvas, n);
-        } else {
-          final key = '${note.staff}_${note.voice}';
-          beamGroups.putIfAbsent(key, () => <_Note>[]).add(n);
-          if (note.beams.contains(BeamState.end)) {
-            _drawBeamGroup(canvas, beamGroups.remove(key)!);
-          }
+        } else if (identical(note, group.members.last)) {
+          _drawBeamGroup(canvas, group);
         }
 
         // Tuplet grouping: collect consecutive same-voice notes that carry a
         // tuplet ratio; draw the number once the group is complete.
-        final t = note.tuplet;
         final key = '${note.staff}_${note.voice}';
-        if (t != null) {
+        if (t != null && !beamCarriesTuplet) {
           final acc = openTuplets.putIfAbsent(
             key,
             () => _TupletAcc(t.actual, up),
@@ -1197,7 +1223,8 @@ class PartitionPainter extends CustomPainter {
         );
       }
     }
-    for (final group in beamGroups.values) {
+    // Groups whose last member is a rest or on the hidden hand.
+    for (final group in beamGroups.where((g) => !g.drawn)) {
       _drawBeamGroup(canvas, group);
     }
     for (final acc in openTuplets.values) {
@@ -1208,11 +1235,14 @@ class PartitionPainter extends CustomPainter {
 
   /// Draws a tuplet's number (e.g. "3") centred over/under its note group, with
   /// a bracket when the group is not beamed (the beam already implies grouping).
-  void _drawTuplet(Canvas canvas, _TupletAcc acc) {
+  /// A beam running between the staves carries the number at [kneeY].
+  void _drawTuplet(Canvas canvas, _TupletAcc acc, {double? kneeY}) {
     if (acc.xs.isEmpty) return;
     final cx = (acc.xs.first + acc.xs.last) / 2;
     final double y;
-    if (acc.up) {
+    if (kneeY != null) {
+      y = kneeY + (acc.up ? -1.6 : 0.8) * _s;
+    } else if (acc.up) {
       var top = acc.ys.first;
       for (final v in acc.ys) {
         if (v < top) top = v;
@@ -1350,29 +1380,52 @@ class PartitionPainter extends CustomPainter {
     }
   }
 
-  /// Draws a beamed group: one straight beam, stems of varying length reaching
-  /// it, plus secondary beams for 16th-or-shorter runs.
-  void _drawBeamGroup(Canvas canvas, List<_Note> group) {
+  /// Draws the shown notes of a beamed group: one straight beam, stems of
+  /// varying length reaching it, plus secondary beams for 16th-or-shorter runs.
+  /// A group on both staves whose stems face each other is beamed between them.
+  void _drawBeamGroup(Canvas canvas, _BeamGroup beamGroup) {
+    beamGroup.drawn = true;
+    var group = beamGroup.shown;
     if (group.isEmpty) return;
+    final up = group.first.up;
+    double? kneeY;
+    if (group.any((n) => n.note.staff != group.first.note.staff)) {
+      kneeY = kneeBeamY(
+        [for (final n in group) Offset(n.x, n.y)],
+        [for (final n in group) n.up],
+        _s,
+      );
+      // Without room between the staves every stem takes the first one's side.
+      if (kneeY == null) {
+        group = [for (final n in group) _Note(n.x, n.y, up, n.note, n.scale)];
+      }
+    }
+    for (final acc in beamGroup.tuplets) {
+      _drawTuplet(canvas, acc, kneeY: kneeY);
+    }
     if (group.length == 1) {
       _drawStemAndFlag(canvas, group.first);
       return;
     }
-    final up = group.first.up;
     final anchors = group.map(_stemAnchor).toList();
     // Flat beam clearing the extreme note by the stem length.
-    double beamY;
-    if (up) {
-      beamY =
-          anchors.map((a) => a.dy).reduce((a, b) => a < b ? a : b) -
-          _stemLen * _s;
-    } else {
-      beamY =
-          anchors.map((a) => a.dy).reduce((a, b) => a > b ? a : b) +
-          _stemLen * _s;
-    }
-    for (final a in anchors) {
-      canvas.drawLine(a, Offset(a.dx, beamY), _stemPaint);
+    final beamY =
+        kneeY ??
+        (up
+            ? anchors.map((a) => a.dy).reduce(math.min) - _stemLen * _s
+            : anchors.map((a) => a.dy).reduce(math.max) + _stemLen * _s);
+    // Secondary beams sit on the first stem's side, so a stem coming from the
+    // other side runs on to reach them.
+    final off = (up ? 1.0 : -1.0) * (Smufl.beamThickness + 0.2) * _s;
+    for (var i = 0; i < group.length; i++) {
+      final a = anchors[i];
+      final runsOn =
+          kneeY != null && group[i].up != up && _flagCount(group[i].note) >= 2;
+      canvas.drawLine(
+        a,
+        Offset(a.dx, runsOn ? beamY + off : beamY),
+        _stemPaint,
+      );
     }
     final beamPaint = Paint()
       ..color = _ink
@@ -1393,8 +1446,6 @@ class PartitionPainter extends CustomPainter {
       const SymbolDescriptor.beam(),
     );
     // Secondary beam for consecutive 16th-or-shorter notes.
-    final dir = up ? 1.0 : -1.0;
-    final off = dir * (Smufl.beamThickness + 0.2) * _s;
     final thin = Paint()
       ..color = _ink
       ..strokeWidth = Smufl.beamThickness * _s;
@@ -1560,6 +1611,32 @@ class _Note {
   /// Glyph scale — 1.0 for ordinary notes, smaller for grace notes.
   final double scale;
   const _Note(this.x, this.y, this.up, this.note, [this.scale = 1.0]);
+}
+
+/// One beamed group of a measure, possibly spanning both staves.
+class _BeamGroup {
+  /// Every written member, hidden ones included.
+  final List<NoteEvent> members;
+
+  /// The members engraved so far.
+  final List<_Note> shown = [];
+
+  /// Tuplets of a group that [crossesStaves], drawn with its beam.
+  final List<_TupletAcc> tuplets = [];
+  bool drawn = false;
+
+  _BeamGroup(this.members);
+
+  late final bool crossesStaves = members.any(
+    (n) => n.staff != members.first.staff,
+  );
+
+  void addToTuplet(_Note n, int actual) {
+    if (tuplets.isEmpty || tuplets.last.count >= tuplets.last.actual) {
+      tuplets.add(_TupletAcc(actual, n.up));
+    }
+    tuplets.last.add(n.x, n.y, true);
+  }
 }
 
 /// Tracks open tie/slur starts within a system so the arc can be drawn when the
