@@ -32,3 +32,15 @@ The scrolling Staff mode SHALL draw a small clef in the scrolling music just bef
 #### Scenario: No clef change
 - **WHEN** a staff keeps the same clef throughout
 - **THEN** no clef is drawn in the scrolling music
+
+### Requirement: Clef Change Help Explains The Change
+
+Long-pressing a small clef that announces a clef change in the scrolling Staff mode SHALL open a help bubble saying that the notes on that staff are read in the new clef from there on. The bubble SHALL name the new clef and SHALL NOT say which hand the clef usually carries. Its text SHALL exist in every supported language.
+
+#### Scenario: Long-press on a clef change
+- **WHEN** the user long-presses a small bass clef in the scrolling music of the right-hand staff
+- **THEN** the bubble is titled as a clef change and says the staff is read in the bass clef from there on
+
+#### Scenario: Long-press on the head clef
+- **WHEN** the user long-presses the clef at the head of a staff
+- **THEN** the bubble still explains that clef as before

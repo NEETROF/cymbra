@@ -10,6 +10,7 @@ Two things in the scrolling Staff view do not match the printed score, both visi
 - Beam groups follow the voice across staves. When the upper notes stem down and the lower notes stem up, the beam runs between the staves.
 - Two voices beamed at once on the same staff keep separate beams. A group whose end is missing, for example on the hidden hand, no longer reaches a later bar.
 - A small clef scrolls with the music just before the first note it applies to. The clef at the head of the staff still follows the playhead.
+- Long-pressing that small clef explains the change, in English, French, Spanish and Italian.
 
 ## Capabilities
 
@@ -23,5 +24,5 @@ None.
 
 ## Impact
 
-- `apps/music/lib/painters/staff_painter.dart` and its tests. No change to the parser, the bridge, the score files or the engraved Partition view.
+- `apps/music/lib/painters/staff_painter.dart`, the notation help content and strings, and their tests. No change to the parser, the bridge, the score files or the engraved Partition view.
 - Scores without cross-staff beams or clef changes are drawn as before.

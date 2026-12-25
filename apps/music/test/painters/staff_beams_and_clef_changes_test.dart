@@ -220,6 +220,19 @@ void main() {
       expect(bar, lessThan(_noteX(index, 2)));
     });
 
+    test('pressing the small clef finds a clef change, the head does not', () {
+      final index = _paint(change());
+      expect(
+        index.hitTest(_scrollingClefs(index).single.center),
+        const SymbolDescriptor.clef(sign: 'F', isChange: true),
+      );
+      final heads = index.entries
+          .where((e) => e.region.left <= 10)
+          .map((e) => e.descriptor)
+          .whereType<ClefSymbol>();
+      expect(heads.any((c) => c.isChange), isFalse);
+    });
+
     test('the head keeps the clef in force until the playhead gets there', () {
       expect(_headClef(_paint(change(), elapsedMs: 1900)), 'G');
       expect(_headClef(_paint(change(), elapsedMs: 2000)), 'F');

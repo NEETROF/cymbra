@@ -725,7 +725,7 @@ class StaffPainter extends CustomPainter {
             right,
             base + 0.6 * lineGap,
           ),
-          SymbolDescriptor.clef(sign: sign),
+          SymbolDescriptor.clef(sign: sign, isChange: true),
         );
       }
     }
