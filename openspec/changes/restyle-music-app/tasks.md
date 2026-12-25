@@ -15,6 +15,7 @@
 
 - [x] 1.9 Draw the settings page, with and without an account, the date of birth window and both account confirmations
 - [x] 1.10 Draw the sign-in methods, the password form and the licences and credits
+- [ ] 1.11 Draw the summary without a passage to practise, and the one with two scores
 
 ## 2. Foundation
 
@@ -42,6 +43,7 @@
 - [ ] 4.1b Later, step 4 of the order: optional model on a catalogue font (migration, listing, admin update with its checks), choice in the back office; the existing catalogue fonts given a model
 - [ ] 4.2 Player: cascade, staff and full score for the piano; cascade, staff and stage for the drums; painters take their colours as parameters
 - [ ] 4.3 Settings, tempo shown with the speed and following it, bar selection, end-of-piece summary, mistake replay; the score shows about two seconds before a badge or level announcement, with a test of the order
+- [ ] 4.3a Choice of the passage to practise, a pure function; tests: tie, fewer than three notes, repeats, wrong extra notes, one hand, kit parts, one-measure piece
 - [ ] 4.4 Lessons, leaderboards, first launch, account
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 

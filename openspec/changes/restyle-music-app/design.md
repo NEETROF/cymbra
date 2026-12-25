@@ -118,6 +118,18 @@ one by one with the product owner.
   `extend-music-catalogue-filters`.
 - **Season ranking per instrument**: kept, in `split-music-season-leaderboards`.
 
+**End of a piece** (2026-12-25):
+
+- **Passage to practise**: the two measures in a row with the most notes to redo, from three notes.
+  Computed on the device from the judgment of each note, without the server. Rejected: a passage that
+  grows to eight measures, too long to repeat for a beginner; the first passage with a mistake, which
+  can hide the real difficulty.
+- In a piece with repeats, measures are the written ones: mistakes of both passes add up.
+- **Best combo removed** from the screen, still recorded. It does not help to progress, and its name
+  reads like the streak of days.
+- Still to draw: the summary without a passage, and the one of a run with Wait Mode on for some of the
+  notes, which shows two scores.
+
 ## Screens without a drawing
 
 These exist in the app and must be drawn, or explicitly derived from a drawn screen, before
