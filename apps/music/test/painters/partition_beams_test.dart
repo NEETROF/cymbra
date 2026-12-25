@@ -91,6 +91,7 @@ StaffHitIndex _paint(
     document: ScoreDocument(
       instruments: const [],
       playOrder: const [],
+      tempoMap: const [],
       meta: const ScoreMeta(title: 'Beams', composer: 'Tester'),
       staves: 2,
       attributes: const Attributes(
