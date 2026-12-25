@@ -514,6 +514,10 @@ struct Parser {
     /// sound wins wherever it sits.
     direction_sound_tempo: Option<f64>,
     direction_metronome_tempo: Option<f64>,
+    /// The open `<direction>`'s `<offset>`, in divisions: how far from the
+    /// cursor its tempo applies.
+    direction_offset: i64,
+    in_playback_offset: bool,
     /// Usable tempos of the current measure in document order, then of the
     /// whole first part (taken per measure, like the notes).
     measure_tempos: Vec<(u32, f64)>,
@@ -573,6 +577,8 @@ impl Parser {
             in_metro: false,
             direction_sound_tempo: None,
             direction_metronome_tempo: None,
+            direction_offset: 0,
+            in_playback_offset: false,
             measure_tempos: Vec::new(),
             tempos: Vec::new(),
             lyric_syllabic: None,
@@ -722,6 +728,14 @@ impl Parser {
                 self.direction_has_kind = false;
                 self.direction_sound_tempo = None;
                 self.direction_metronome_tempo = None;
+                self.direction_offset = 0;
+            }
+            // MusicXML calls an offset visual-only unless it says `sound="yes"`,
+            // but MuseScore writes the true place of its tempos this way and never
+            // sets the attribute: only an explicit "no" is taken at its word.
+            b"offset" => {
+                self.in_playback_offset =
+                    self.direction.is_some() && attr(e, b"sound").as_deref() != Some("no");
             }
             b"dynamics" => self.in_dynamics = true,
             b"wedge" => {
@@ -999,6 +1013,14 @@ impl Parser {
                     }
                 }
             }
+            b"offset" => {
+                if self.in_playback_offset
+                    && let Ok(v) = text.parse::<f64>()
+                {
+                    self.direction_offset = v.round() as i64;
+                }
+                self.in_playback_offset = false;
+            }
             b"type" => {
                 if let Some(n) = self.note.as_mut() {
                     n.note_type = Some(text.to_string());
@@ -1124,7 +1146,10 @@ impl Parser {
                         .direction_sound_tempo
                         .or(self.direction_metronome_tempo)
                     {
-                        self.measure_tempos.push((d.position_divisions, bpm));
+                        let at = i64::from(d.position_divisions)
+                            .saturating_add(self.direction_offset)
+                            .clamp(0, i64::from(u32::MAX));
+                        self.measure_tempos.push((at as u32, bpm));
                     }
                     if self.direction_has_kind {
                         self.directions.push(d);
