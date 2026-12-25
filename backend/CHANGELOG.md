@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.42.0](https://github.com/NEETROF/cymbra/compare/backend-v0.41.2...backend-v0.42.0) (2026-12-25)
+
+
+### Features
+
+* **music:** follow the tempo changes of a score ([#1124](https://github.com/NEETROF/cymbra/issues/1124)) ([d2648c5](https://github.com/NEETROF/cymbra/commit/d2648c589d224262da1506ff98602af91d8ec74a))
+
 ## [0.41.2](https://github.com/NEETROF/cymbra/compare/backend-v0.41.1...backend-v0.41.2) (2026-12-25)
 
 

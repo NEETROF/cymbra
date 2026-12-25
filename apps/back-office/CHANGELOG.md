@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.1](https://github.com/NEETROF/cymbra/compare/back-office-v0.29.0...back-office-v0.29.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **music:** apply clef changes from where they are written in the bar ([#1131](https://github.com/NEETROF/cymbra/issues/1131)) ([07d8c20](https://github.com/NEETROF/cymbra/commit/07d8c207e16ec06e7ca8310496783ddc84ae5aee))
+
 ## [0.29.0](https://github.com/NEETROF/cymbra/compare/back-office-v0.28.0...back-office-v0.29.0) (2026-12-24)
 
 

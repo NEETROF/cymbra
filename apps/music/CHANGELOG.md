@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.39.0](https://github.com/NEETROF/cymbra/compare/music-v1.38.1...music-v1.39.0) (2026-12-25)
+
+
+### Features
+
+* **music:** follow the tempo changes of a score ([#1124](https://github.com/NEETROF/cymbra/issues/1124)) ([d2648c5](https://github.com/NEETROF/cymbra/commit/d2648c589d224262da1506ff98602af91d8ec74a))
+
+
+### Bug Fixes
+
+* **music:** apply clef changes from where they are written in the bar ([#1131](https://github.com/NEETROF/cymbra/issues/1131)) ([07d8c20](https://github.com/NEETROF/cymbra/commit/07d8c207e16ec06e7ca8310496783ddc84ae5aee))
+* **music:** keep symbols apart in the Partition view ([#1130](https://github.com/NEETROF/cymbra/issues/1130)) ([a87ba02](https://github.com/NEETROF/cymbra/commit/a87ba020c7e87243786d374476c818af5dab040c))
+* **music:** restore the clef of a bar when a repeat returns to it ([#1132](https://github.com/NEETROF/cymbra/issues/1132)) ([0569759](https://github.com/NEETROF/cymbra/commit/0569759ca50a773b1a1176c1b8449ac5d3859dbd))
+
 ## [1.38.1](https://github.com/NEETROF/cymbra/compare/music-v1.38.0...music-v1.38.1) (2026-12-25)
 
 
