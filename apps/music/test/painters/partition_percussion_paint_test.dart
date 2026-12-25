@@ -357,6 +357,7 @@ void main() {
 /// A single-voice percussion measure with a rest, for the midline control:
 /// hi-hat eighths around a quarter rest, all voice 1.
 ScoreDocument _singleVoicePercussionWithRest() => ScoreDocument(
+  tempoMap: [],
   instruments: const [
     InstrumentDecl(id: 'P1-I42', name: 'Closed Hi-Hat', gmNumber: 42),
   ],
@@ -365,7 +366,9 @@ ScoreDocument _singleVoicePercussionWithRest() => ScoreDocument(
   staves: 1,
   attributes: const Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.percussion, line: 2)],
+    clefs: [
+      Clef(staff: 1, sign: ClefSign.percussion, line: 2, positionDivisions: 0),
+    ],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -375,7 +378,9 @@ ScoreDocument _singleVoicePercussionWithRest() => ScoreDocument(
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 160,
+      columns: const [],
       directions: const [],
       notes: [
         for (var i = 0; i < 4; i++)

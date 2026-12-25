@@ -608,6 +608,7 @@ class _VerifyStepViewState extends ConsumerState<_VerifyStepView>
                               songEndMs: playback.songEndMs,
                               keyFifths: _doc?.attributes.keyFifths ?? 0,
                               measureKeyFifths: playback.measureKeyFifths,
+                              measureTimes: playback.measureTimes,
                               beats: _doc?.attributes.time.beats ?? 4,
                               beatType: _doc?.attributes.time.beatType ?? 4,
                               measureStartMs: playback.measureStartMs,

@@ -1,0 +1,102 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+//! `backfill-tempos` — refresh the tempo facet of stored scores (change:
+//! follow-score-tempo-changes).
+//!
+//! Streams every catalog and user score back from the object store and
+//! recomputes `tempo_bpm` as the main tempo, in quarter notes per minute, the
+//! way ingestion now derives it. No other column is touched; a score that
+//! cannot be read keeps its row as is. Idempotent: a second run reports no change.
+//!
+//! Usage (dry run by default — prints what WOULD change, writes nothing):
+//!     cargo run -p cymbra-music --bin backfill-tempos
+//!     cargo run -p cymbra-music --bin backfill-tempos -- --apply
+
+use anyhow::{Context, Result};
+use cymbra_music::object_stores::score_object_store;
+use cymbra_music::{PgTempoBackfillRepo, ScoreTable, run_tempo_backfill};
+use cymbra_platform::config::Config;
+
+/// Parsed command-line options.
+struct Opts {
+    apply: bool,
+    page_size: i64,
+}
+
+fn parse_opts() -> Result<Opts> {
+    let mut apply = false;
+    let mut page_size = 500i64;
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--apply" => apply = true,
+            "--page-size" => {
+                page_size = args
+                    .next()
+                    .context("--page-size needs a value")?
+                    .parse()
+                    .context("--page-size must be an integer")?;
+            }
+            "-h" | "--help" => {
+                println!(
+                    "backfill-tempos [--apply] [--page-size <n>]\n\
+                     \n  Dry run by default (no writes). --apply persists the new tempos.\n\
+                     \n  Covers BOTH music.catalog_scores and music.user_scores."
+                );
+                std::process::exit(0);
+            }
+            other => anyhow::bail!("unknown argument: {other} (try --help)"),
+        }
+    }
+    Ok(Opts { apply, page_size })
+}
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    cymbra_music::ops::init();
+
+    let opts = parse_opts()?;
+    let cfg = Config::from_env()?;
+
+    let pool = cymbra_music::ops::music_pool(&cfg, "the tempo backfill", 4).await?;
+    let storage = score_object_store(&cfg)?;
+
+    let repo = PgTempoBackfillRepo::new(pool);
+    if !opts.apply {
+        tracing::warn!("DRY RUN — no writes. Re-run with --apply to persist changes.");
+    }
+    for (label, table) in [
+        ("catalog_scores", ScoreTable::Catalog),
+        ("user_scores", ScoreTable::User),
+    ] {
+        let report =
+            run_tempo_backfill(&repo, storage.as_ref(), table, opts.apply, opts.page_size).await?;
+        println!(
+            "{label} {} — scanned: {}, {}: {}, unchanged: {}, unreadable (left as is): {}, errors: {}",
+            if opts.apply { "APPLIED" } else { "DRY RUN" },
+            report.scanned,
+            if opts.apply {
+                "rewritten"
+            } else {
+                "would rewrite"
+            },
+            report.updated,
+            report.unchanged,
+            report.unreadable,
+            report.errors,
+        );
+    }
+    Ok(())
+}

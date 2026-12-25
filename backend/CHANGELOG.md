@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.42.0](https://github.com/NEETROF/cymbra/compare/backend-v0.41.2...backend-v0.42.0) (2026-12-25)
+
+
+### Features
+
+* **music:** follow the tempo changes of a score ([#1124](https://github.com/NEETROF/cymbra/issues/1124)) ([d2648c5](https://github.com/NEETROF/cymbra/commit/d2648c589d224262da1506ff98602af91d8ec74a))
+
+## [0.41.2](https://github.com/NEETROF/cymbra/compare/backend-v0.41.1...backend-v0.41.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **crawler:** include the drum played in the content fingerprint ([#1126](https://github.com/NEETROF/cymbra/issues/1126)) ([f1a612d](https://github.com/NEETROF/cymbra/commit/f1a612dc69a09b258cc7e34ffc6a298e88374546))
+
+## [0.41.1](https://github.com/NEETROF/cymbra/compare/backend-v0.41.0...backend-v0.41.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **backend:** build the server image again and drop the one-off names import ([#1119](https://github.com/NEETROF/cymbra/issues/1119)) ([ea7f26f](https://github.com/NEETROF/cymbra/commit/ea7f26fa4d36ef632e399fb5126a34417a310211))
+
+## [0.41.0](https://github.com/NEETROF/cymbra/compare/backend-v0.40.0...backend-v0.41.0) (2026-12-24)
+
+
+### Features
+
+* **music:** find catalogue scores by their title in four languages ([#1116](https://github.com/NEETROF/cymbra/issues/1116)) ([7413487](https://github.com/NEETROF/cymbra/commit/7413487634a12a732e28d1cdf3ad502e2248c7ce))
+
+
+### Bug Fixes
+
+* **music:** keep unreviewed PDMX scores out of the rating deck ([#1114](https://github.com/NEETROF/cymbra/issues/1114)) ([2501a72](https://github.com/NEETROF/cymbra/commit/2501a72736377c4f8ec38ea2f84ab59ce4495e92))
+
 ## [0.40.0](https://github.com/NEETROF/cymbra/compare/backend-v0.39.0...backend-v0.40.0) (2026-10-27)
 
 

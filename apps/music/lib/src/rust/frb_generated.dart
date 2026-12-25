@@ -1337,12 +1337,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Clef dco_decode_clef(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return Clef(
       staff: dco_decode_u_32(arr[0]),
       sign: dco_decode_clef_sign(arr[1]),
       line: dco_decode_i_32(arr[2]),
+      positionDivisions: dco_decode_u_32(arr[3]),
     );
   }
 
@@ -1522,6 +1523,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<OnsetColumn> dco_decode_list_onset_column(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_onset_column).toList();
+  }
+
+  @protected
   List<PlayedMeasure> dco_decode_list_played_measure(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_played_measure).toList();
@@ -1549,6 +1556,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<System> dco_decode_list_system(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_system).toList();
+  }
+
+  @protected
+  List<TempoChange> dco_decode_list_tempo_change(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_tempo_change).toList();
   }
 
   @protected
@@ -1618,16 +1631,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   NotationMeasure dco_decode_notation_measure(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return NotationMeasure(
       index: dco_decode_u_32(arr[0]),
       notes: dco_decode_list_note_event(arr[1]),
       directions: dco_decode_list_direction(arr[2]),
       clefs: dco_decode_list_clef(arr[3]),
       keyFifths: dco_decode_i_32(arr[4]),
-      minWidth: dco_decode_f_64(arr[5]),
-      repeats: dco_decode_repeat_marks(arr[6]),
+      time: dco_decode_time_signature(arr[5]),
+      minWidth: dco_decode_f_64(arr[6]),
+      columns: dco_decode_list_onset_column(arr[7]),
+      repeats: dco_decode_repeat_marks(arr[8]),
     );
   }
 
@@ -1672,6 +1687,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       lyric: dco_decode_opt_box_autoadd_lyric(arr[18]),
       unpitched: dco_decode_opt_box_autoadd_unpitched(arr[19]),
       instrumentId: dco_decode_opt_String(arr[20]),
+    );
+  }
+
+  @protected
+  OnsetColumn dco_decode_onset_column(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return OnsetColumn(
+      positionDivisions: dco_decode_u_32(arr[0]),
+      minX: dco_decode_f_64(arr[1]),
     );
   }
 
@@ -1809,8 +1836,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ScoreDocument dco_decode_score_document(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return ScoreDocument(
       meta: dco_decode_score_meta(arr[0]),
       staves: dco_decode_u_32(arr[1]),
@@ -1818,6 +1845,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       instruments: dco_decode_list_instrument_decl(arr[3]),
       measures: dco_decode_list_notation_measure(arr[4]),
       playOrder: dco_decode_list_played_measure(arr[5]),
+      tempoMap: dco_decode_list_tempo_change(arr[6]),
+      mainTempo: dco_decode_opt_box_autoadd_u_32(arr[7]),
     );
   }
 
@@ -1880,6 +1909,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return System(
       measures: dco_decode_list_prim_u_32_strict(arr[0]),
       staves: dco_decode_u_32(arr[1]),
+    );
+  }
+
+  @protected
+  TempoChange dco_decode_tempo_change(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return TempoChange(
+      measureIndex: dco_decode_u_32(arr[0]),
+      positionDivisions: dco_decode_u_32(arr[1]),
+      quarterBpm: dco_decode_f_64(arr[2]),
     );
   }
 
@@ -2117,7 +2159,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_staff = sse_decode_u_32(deserializer);
     var var_sign = sse_decode_clef_sign(deserializer);
     var var_line = sse_decode_i_32(deserializer);
-    return Clef(staff: var_staff, sign: var_sign, line: var_line);
+    var var_positionDivisions = sse_decode_u_32(deserializer);
+    return Clef(
+      staff: var_staff,
+      sign: var_sign,
+      line: var_line,
+      positionDivisions: var_positionDivisions,
+    );
   }
 
   @protected
@@ -2387,6 +2435,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<OnsetColumn> sse_decode_list_onset_column(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <OnsetColumn>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_onset_column(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<PlayedMeasure> sse_decode_list_played_measure(
     SseDeserializer deserializer,
   ) {
@@ -2429,6 +2489,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <System>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_system(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TempoChange> sse_decode_list_tempo_change(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TempoChange>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_tempo_change(deserializer));
     }
     return ans_;
   }
@@ -2496,7 +2568,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_directions = sse_decode_list_direction(deserializer);
     var var_clefs = sse_decode_list_clef(deserializer);
     var var_keyFifths = sse_decode_i_32(deserializer);
+    var var_time = sse_decode_time_signature(deserializer);
     var var_minWidth = sse_decode_f_64(deserializer);
+    var var_columns = sse_decode_list_onset_column(deserializer);
     var var_repeats = sse_decode_repeat_marks(deserializer);
     return NotationMeasure(
       index: var_index,
@@ -2504,7 +2578,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       directions: var_directions,
       clefs: var_clefs,
       keyFifths: var_keyFifths,
+      time: var_time,
       minWidth: var_minWidth,
+      columns: var_columns,
       repeats: var_repeats,
     );
   }
@@ -2568,6 +2644,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       lyric: var_lyric,
       unpitched: var_unpitched,
       instrumentId: var_instrumentId,
+    );
+  }
+
+  @protected
+  OnsetColumn sse_decode_onset_column(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_positionDivisions = sse_decode_u_32(deserializer);
+    var var_minX = sse_decode_f_64(deserializer);
+    return OnsetColumn(
+      positionDivisions: var_positionDivisions,
+      minX: var_minX,
     );
   }
 
@@ -2770,6 +2857,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_instruments = sse_decode_list_instrument_decl(deserializer);
     var var_measures = sse_decode_list_notation_measure(deserializer);
     var var_playOrder = sse_decode_list_played_measure(deserializer);
+    var var_tempoMap = sse_decode_list_tempo_change(deserializer);
+    var var_mainTempo = sse_decode_opt_box_autoadd_u_32(deserializer);
     return ScoreDocument(
       meta: var_meta,
       staves: var_staves,
@@ -2777,6 +2866,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       instruments: var_instruments,
       measures: var_measures,
       playOrder: var_playOrder,
+      tempoMap: var_tempoMap,
+      mainTempo: var_mainTempo,
     );
   }
 
@@ -2841,6 +2932,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_measures = sse_decode_list_prim_u_32_strict(deserializer);
     var var_staves = sse_decode_u_32(deserializer);
     return System(measures: var_measures, staves: var_staves);
+  }
+
+  @protected
+  TempoChange sse_decode_tempo_change(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_measureIndex = sse_decode_u_32(deserializer);
+    var var_positionDivisions = sse_decode_u_32(deserializer);
+    var var_quarterBpm = sse_decode_f_64(deserializer);
+    return TempoChange(
+      measureIndex: var_measureIndex,
+      positionDivisions: var_positionDivisions,
+      quarterBpm: var_quarterBpm,
+    );
   }
 
   @protected
@@ -3082,6 +3186,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.staff, serializer);
     sse_encode_clef_sign(self.sign, serializer);
     sse_encode_i_32(self.line, serializer);
+    sse_encode_u_32(self.positionDivisions, serializer);
   }
 
   @protected
@@ -3321,6 +3426,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_onset_column(
+    List<OnsetColumn> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_onset_column(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_played_measure(
     List<PlayedMeasure> self,
     SseSerializer serializer,
@@ -3370,6 +3487,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_system(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_tempo_change(
+    List<TempoChange> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_tempo_change(item, serializer);
     }
   }
 
@@ -3433,7 +3562,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_direction(self.directions, serializer);
     sse_encode_list_clef(self.clefs, serializer);
     sse_encode_i_32(self.keyFifths, serializer);
+    sse_encode_time_signature(self.time, serializer);
     sse_encode_f_64(self.minWidth, serializer);
+    sse_encode_list_onset_column(self.columns, serializer);
     sse_encode_repeat_marks(self.repeats, serializer);
   }
 
@@ -3469,6 +3600,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_lyric(self.lyric, serializer);
     sse_encode_opt_box_autoadd_unpitched(self.unpitched, serializer);
     sse_encode_opt_String(self.instrumentId, serializer);
+  }
+
+  @protected
+  void sse_encode_onset_column(OnsetColumn self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.positionDivisions, serializer);
+    sse_encode_f_64(self.minX, serializer);
   }
 
   @protected
@@ -3649,6 +3787,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_instrument_decl(self.instruments, serializer);
     sse_encode_list_notation_measure(self.measures, serializer);
     sse_encode_list_played_measure(self.playOrder, serializer);
+    sse_encode_list_tempo_change(self.tempoMap, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.mainTempo, serializer);
   }
 
   @protected
@@ -3694,6 +3834,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_u_32_strict(self.measures, serializer);
     sse_encode_u_32(self.staves, serializer);
+  }
+
+  @protected
+  void sse_encode_tempo_change(TempoChange self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.measureIndex, serializer);
+    sse_encode_u_32(self.positionDivisions, serializer);
+    sse_encode_f_64(self.quarterBpm, serializer);
   }
 
   @protected

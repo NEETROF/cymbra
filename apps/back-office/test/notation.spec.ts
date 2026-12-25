@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { effectScope, ref } from "vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { isPercussionScore, renderNotation, type NotationRender } from "@/lib/notation/painter";
-import type { NoteEvent, RenderedScore } from "@/lib/notation/geometry";
+import type { Clef, NoteEvent, RenderedScore } from "@/lib/notation/geometry";
 import { useScoreRenderer } from "@/composables/useScoreRenderer";
 import { loadNotationWasm, setNotationWasmForTest } from "@/lib/notation/wasm";
 import ScorePreview from "@/components/ScorePreview.vue";
@@ -52,6 +52,7 @@ function makeGeometry(): RenderedScore {
         {
           index: 0,
           min_width: 100,
+          time: { beats: 4, beat_type: 4 },
           clefs: [],
           key_fifths: 0,
           notes: [
@@ -97,6 +98,13 @@ const wasmStub = (geo = makeGeometry()) => ({
 });
 
 describe("notation painter", () => {
+  it("sizes a bar with its own metre, not the last one of the piece", () => {
+    const plain = paint(makeGeometry()).svg;
+    const changed = makeGeometry();
+    changed.document.attributes.time = { beats: 3, beat_type: 8 };
+    expect(paint(changed).svg).toBe(plain);
+  });
+
   it("draws staves, a clef, note heads, a stem and a beam", () => {
     const { svg, layout } = paint(makeGeometry());
     expect(svg.startsWith("<svg")).toBe(true);
@@ -134,6 +142,7 @@ describe("notation painter", () => {
     const measure = (index: number, keyFifths: number) => ({
       index,
       min_width: 100,
+      time: { beats: 4, beat_type: 4 },
       clefs: [],
       key_fifths: keyFifths,
       notes: [note({ position_divisions: 0, pitch: { step: "C", octave: 5, alter: 0 } })],
@@ -161,6 +170,142 @@ describe("notation painter", () => {
     // removed flats cancelled by naturals, then the remaining 1 flat.
     expect(svg.split(flat).length - 1).toBeGreaterThanOrEqual(5);
     expect(svg).toContain(natural);
+  });
+
+  // --- clef changes inside a bar ----------------------------------------------
+
+  const fClef = "\u{E062}";
+  const glyphsOf = (svg: string, char: string): { x: number; y: number }[] =>
+    [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>([^<]*)<\/text>/g)]
+      .filter((m) => m[3] === char)
+      .map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+
+  // Four C5 quarters in one bar, starting in treble clef.
+  function quarters(clefs: Clef[], over: Partial<NoteEvent> = {}): RenderedScore {
+    const geo = makeGeometry();
+    geo.document.measures[0].notes = [0, 4, 8, 12].map((p) =>
+      note({ position_divisions: p, ...(p === 8 ? over : {}) }),
+    );
+    geo.document.measures[0].clefs = clefs;
+    return geo;
+  }
+  const bassAt = (position_divisions?: number): Clef => ({ staff: 1, sign: "F", line: 4, position_divisions });
+
+  it("applies a clef change inside a bar from its position and draws it there", () => {
+    const plain = glyphsOf(paint(quarters([])).svg, noteheadBlack);
+    const { svg } = paint(quarters([bassAt(8)]));
+    const heads = glyphsOf(svg, noteheadBlack);
+    expect(heads.slice(0, 2).map((h) => h.y)).toEqual(plain.slice(0, 2).map((h) => h.y));
+    expect(heads[2].y).not.toBe(heads[1].y);
+    expect(heads[3].y).toBe(heads[2].y);
+    // The header keeps the clef the bar opens with.
+    expect(glyphsOf(svg, gClef)).toHaveLength(1);
+    const [clef, ...others] = glyphsOf(svg, fClef);
+    expect(others).toHaveLength(0);
+    expect(clef.x).toBeGreaterThan(heads[1].x);
+    expect(clef.x).toBeLessThan(heads[2].x);
+  });
+
+  it("draws every change of a bar, and one written after its last note", () => {
+    const treble: Clef = { staff: 1, sign: "G", line: 2, position_divisions: 12 };
+    const { svg, layout } = paint(quarters([bassAt(4), treble, bassAt(16)]));
+    const y = glyphsOf(svg, noteheadBlack).map((h) => h.y);
+    expect(y[1]).toBe(y[2]);
+    expect(y[0]).toBe(y[3]);
+    expect(y[0]).not.toBe(y[1]);
+    expect(glyphsOf(svg, gClef)).toHaveLength(2);
+    const last = glyphsOf(svg, fClef)[1];
+    const bar = layout.measures[0];
+    expect(last.x).toBeGreaterThan(glyphsOf(svg, noteheadBlack)[3].x);
+    expect(last.x).toBeLessThan(bar.x + bar.width);
+  });
+
+  it("leaves room for the accidental of the note after the clef", () => {
+    const gap = (over: Partial<NoteEvent>): number => {
+      const { svg } = paint(quarters([bassAt(8)], over));
+      return glyphsOf(svg, noteheadBlack)[2].x - glyphsOf(svg, fClef)[0].x;
+    };
+    expect(gap({ accidental: "sharp" })).toBeGreaterThan(gap({}));
+  });
+
+  it("draws nothing for a restated clef, and keeps bar-start changes as they were", () => {
+    const plain = paint(quarters([])).svg;
+    expect(paint(quarters([{ staff: 1, sign: "G", line: 2, position_divisions: 8 }])).svg).toBe(plain);
+    // An older wasm build carries no position: the change opens the bar.
+    const atStart = paint(quarters([bassAt(0)])).svg;
+    expect(paint(quarters([bassAt()])).svg).toBe(atStart);
+    expect(new Set(glyphsOf(atStart, noteheadBlack).map((h) => h.y)).size).toBe(1);
+  });
+
+  // --- clef changes at the start of a bar --------------------------------------
+
+  // Two bars of four quarters on one line (or one line each), the second opening
+  // with `clefs`.
+  function twoBars(clefs: Clef[], first: Clef[] = [], sameLine = true): RenderedScore {
+    const geo = quarters(first);
+    geo.document.measures.push({ ...quarters(clefs).document.measures[0], index: 1 });
+    geo.systems = sameLine
+      ? [{ measures: [0, 1], staves: 1 }]
+      : [
+          { measures: [0], staves: 1 },
+          { measures: [1], staves: 1 },
+        ];
+    return geo;
+  }
+
+  it("draws a clef that changes at a bar line inside a line, before the first note", () => {
+    const { svg, layout } = paint(twoBars([bassAt(0)]));
+    const [clef, ...others] = glyphsOf(svg, fClef);
+    expect(others).toHaveLength(0);
+    expect(clef.x).toBeGreaterThan(layout.measures[1].x);
+    // Its full width fits before the first head.
+    expect(glyphsOf(svg, noteheadBlack)[4].x - clef.x).toBeGreaterThan(20);
+  });
+
+  it("leaves the clef to the header at the head of a line", () => {
+    expect(glyphsOf(paint(twoBars([bassAt(0)], [], false)).svg, fClef)).toHaveLength(1);
+  });
+
+  it("draws no second clef when the previous bar already ended on it", () => {
+    const { svg } = paint(twoBars([bassAt(0)], [bassAt(16)]));
+    expect(glyphsOf(svg, fClef)).toHaveLength(1);
+    const treble: Clef = { staff: 1, sign: "G", line: 2, position_divisions: 0 };
+    expect(paint(twoBars([treble])).svg).toBe(paint(twoBars([])).svg);
+  });
+
+  it("puts the clef past the dots of a repeat and before a key change", () => {
+    const plain = twoBars([bassAt(0)]);
+    const repeat = twoBars([bassAt(0)]);
+    repeat.document.measures[1].repeats = {
+      forward: true,
+      backward_times: 0,
+      ending_start: [],
+      ending_stop: false,
+      ending_discontinue: false,
+      measure_repeat_slashes: 0,
+      segno: false,
+      coda: false,
+      sound_dacapo: false,
+      sound_dalsegno: false,
+      sound_tocoda: false,
+      sound_fine: false,
+      sound_forward_repeat: false,
+    };
+    const x = (geo: RenderedScore): number => glyphsOf(paint(geo).svg, fClef)[0].x;
+    expect(x(repeat)).toBeGreaterThan(x(plain));
+
+    const modulated = twoBars([bassAt(0)]);
+    modulated.document.measures[1].key_fifths = 1;
+    const { svg } = paint(modulated);
+    expect(glyphsOf(svg, "\u{E262}")[0].x).toBeGreaterThan(glyphsOf(svg, fClef)[0].x);
+  });
+
+  it("draws the change on the lower staff of a piano score", () => {
+    const geo = twoBars([{ staff: 2, sign: "G", line: 2, position_divisions: 0 }]);
+    geo.document.staves = 2;
+    const clefs = glyphsOf(paint(geo).svg, gClef);
+    expect(clefs).toHaveLength(2);
+    expect(clefs[1].y).toBeGreaterThan(clefs[0].y);
   });
 
   // --- percussion routing (change: add-drum-notation-render) ------------------

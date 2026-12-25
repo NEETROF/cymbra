@@ -23,6 +23,7 @@ import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
 import 'package:music/services/score_asset_source.dart';
+import 'package:music/src/rust/api/musicxml.dart' show ScoreDocument;
 import 'package:music/state/player_data.dart';
 import 'package:music/state/player_notifier.dart';
 import 'package:music/state/score_catalog.dart';
@@ -30,6 +31,7 @@ import 'package:music/state/score_catalog.dart';
 import '../support/fakes.dart';
 import '../support/localized.dart';
 import '../support/notation_fakes.dart';
+import '../support/tempo_fixtures.dart';
 
 const _entry = CatalogEntry(
   id: 'sample',
@@ -42,13 +44,16 @@ const _entry = CatalogEntry(
 Future<ProviderContainer> _pumpPlayer(
   WidgetTester tester, {
   bool select = true,
+  ScoreDocument? document,
 }) async {
   await tester.binding.setSurfaceSize(const Size(1400, 900));
   final container = ProviderContainer(
     overrides: [
       scoreCatalogProvider.overrideWithValue(const [_entry]),
       scoreAssetSourceProvider.overrideWithValue(FakeScoreAssetSource()),
-      notationEngineProvider.overrideWithValue(FakeNotationEngine()),
+      notationEngineProvider.overrideWithValue(
+        FakeNotationEngine(document: document),
+      ),
       midiServiceProvider.overrideWithValue(FakeMidiService()),
       scoreSourceProvider.overrideWithValue(FakeScoreSource()),
       audioServiceProvider.overrideWithValue(RecordingAudioService()),
@@ -247,5 +252,41 @@ void main() {
       expect(painterOf<PartitionPainter>(tester).selectedHands, Hand.right);
       await _teardown(tester, container);
     });
+  });
+
+  testWidgets('the tempo chip follows the score without moving anything', (
+    tester,
+  ) async {
+    // 120 for two quarters, then 60: three digits, then two.
+    final container = await _pumpPlayer(
+      tester,
+      document: tempoFixtureDocument('change-inside-bar'),
+    );
+    final notifier = container.read(playerProvider.notifier);
+    final chip = find
+        .ancestor(of: find.byIcon(Icons.speed), matching: find.byType(Row))
+        .first;
+
+    Future<void> playUntil(double ms) async {
+      for (
+        var i = 0;
+        i < 200 && container.read(playerProvider).referenceMs < ms;
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    if (container.read(playerProvider).waitMode) notifier.toggleWaitMode();
+    notifier.startPlayback();
+    await playUntil(500);
+    expect(find.text('Tempo: 120'), findsOneWidget);
+    final before = tester.getRect(chip);
+
+    await playUntil(1200);
+    expect(find.text('Tempo: 60'), findsOneWidget);
+    expect(find.text('Tempo: 120'), findsNothing);
+    expect(tester.getRect(chip), before);
+    await _teardown(tester, container);
   });
 }

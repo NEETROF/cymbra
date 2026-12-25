@@ -49,6 +49,27 @@ pub struct ScoreDocument {
     /// Computed once at parse time; every derivation (app timeline, browser
     /// preview, server audio render) consumes it instead of re-resolving.
     pub play_order: Vec<PlayedMeasure>,
+    /// Every usable numeric tempo of the score, in written order, already
+    /// normalised to quarter notes per minute (`<sound tempo>` first, else a
+    /// `<metronome>` with its beat unit and dots; the last one at a position
+    /// wins). Resolved once at parse time so every timeline consumes the same
+    /// rules. Empty when the score carries no usable tempo.
+    pub tempo_map: Vec<TempoChange>,
+    /// The piece's **main tempo**: the tempo, rounded to a whole number, in
+    /// force for the largest share of the written music. `None` when the score
+    /// carries no usable tempo (never the playback default).
+    pub main_tempo: Option<u32>,
+}
+
+/// A tempo and the written position it applies from. It holds until the next
+/// entry in **written** order, whatever the repeats do.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct TempoChange {
+    pub measure_index: u32,
+    pub position_divisions: u32,
+    /// Quarter notes per minute.
+    pub quarter_bpm: f64,
 }
 
 /// One slot of the playback order: which written measure plays, and which pass
@@ -88,6 +109,11 @@ pub struct Clef {
     pub staff: u32,
     pub sign: ClefSign,
     pub line: i32,
+    /// Where in its measure the clef takes effect, in divisions: it places the
+    /// notes of its staff from this position on. 0 for a change at the start of
+    /// the bar and for the starting clefs of [`Attributes`]; a change written
+    /// after the last note of a bar sits at the end of that bar.
+    pub position_divisions: u32,
 }
 
 /// A clef sign the renderers act on. MusicXML defines seven signs; `TAB`,
@@ -116,6 +142,19 @@ pub struct TimeSignature {
     pub beat_type: u32,
 }
 
+impl TimeSignature {
+    /// Nominal length of one measure, in divisions. A missing beat type (0)
+    /// reads as a quarter.
+    pub fn measure_divisions(&self, divisions: u32) -> u32 {
+        let beat_type = if self.beat_type == 0 {
+            4
+        } else {
+            self.beat_type
+        };
+        divisions.saturating_mul(self.beats).saturating_mul(4) / beat_type
+    }
+}
+
 /// A measure: its notes and directions in document order, plus the engraving
 /// minimum width computed from note density.
 #[derive(Debug, Clone, PartialEq)]
@@ -127,19 +166,39 @@ pub struct NotationMeasure {
     pub directions: Vec<Direction>,
     /// Clef changes declared in this measure (empty when unchanged), so the
     /// renderer can switch clefs mid-piece (e.g. a left hand that starts in
-    /// treble and moves to bass).
+    /// treble and moves to bass). Ordered by position; a staff has one entry
+    /// per position it changes clef at.
     pub clefs: Vec<Clef>,
     /// Key signature (fifths on the circle, negative = flats) in force during
     /// this measure, carried forward from the last `<key>` change. Lets the
     /// renderer draw the correct armure per system — and a key change where it
     /// differs from the previous measure — for a piece that modulates.
     pub key_fifths: i32,
+    /// Time signature in force during this measure, carried forward from the
+    /// last `<time>` change. Sets the measure's nominal length, so a piece that
+    /// changes metre keeps every bar as long as its own signature says.
+    pub time: TimeSignature,
     /// Minimum engraving width (pixels) from the non-linear spacing function.
     pub min_width: f64,
+    /// The measure's onsets in order, from its start to its end (both always
+    /// present), shared by every staff: consecutive columns are never closer
+    /// than the glyphs engraved between them need.
+    pub columns: Vec<OnsetColumn>,
     /// Repeat notation engraved on this measure (barline repeats, voltas,
     /// measure-repeat `%`, segno/coda and jump semantics). All defaults when
     /// the measure carries none — the overwhelmingly common case.
     pub repeats: RepeatMarks,
+}
+
+/// One onset of a measure and the tightest place it can be engraved at.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct OnsetColumn {
+    /// Onset within the measure, in divisions.
+    pub position_divisions: u32,
+    /// Smallest distance from the opening bar line to the note heads of this
+    /// onset, in staff spaces, that keeps every glyph clear of its neighbours.
+    pub min_x: f64,
 }
 
 /// The repeat structure engraved on one measure, in written order — everything
@@ -368,7 +427,9 @@ pub enum DirectionKind {
     /// A hairpin: `crescendo` true = opening (<), false = diminuendo (>).
     /// `stop` marks the end of a previously opened hairpin.
     Wedge { crescendo: bool, stop: bool },
-    /// A metronome mark, e.g. quarter = 120.
+    /// A metronome mark, e.g. quarter = 120. The number is the one written,
+    /// in the mark's own beat unit — for a tempo read
+    /// [`ScoreDocument::tempo_map`], never this.
     Metronome { beat_unit: String, per_minute: u32 },
 }
 

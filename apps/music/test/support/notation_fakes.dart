@@ -157,6 +157,7 @@ NoteEvent noteEvent({
   bool slurStart = false,
   bool slurStop = false,
   List<BeamState> beams = const [],
+  Tuplet? tuplet,
   Unpitched? unpitched,
   String? instrumentId,
 }) => NoteEvent(
@@ -175,7 +176,7 @@ NoteEvent noteEvent({
   tieStop: tieStop,
   slurStart: slurStart,
   slurStop: slurStop,
-  tuplet: null,
+  tuplet: tuplet,
   stem: stem,
   beams: beams,
   lyric: lyric,
@@ -186,13 +187,14 @@ NoteEvent noteEvent({
 /// A treble document with a phrase slur over four notes and a tie between the
 /// last two (same pitch) — to eyeball tie/slur arcs.
 ScoreDocument sampleTieSlurDocument() => ScoreDocument(
+  tempoMap: [],
   instruments: const [],
   playOrder: const [],
   meta: const ScoreMeta(title: 'TieSlur', composer: 'Tester'),
   staves: 1,
   attributes: const Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0)],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -202,7 +204,9 @@ ScoreDocument sampleTieSlurDocument() => ScoreDocument(
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 200,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(
@@ -265,13 +269,14 @@ ScoreDocument sampleBeamedDocument() {
     lyric: null,
   );
   return ScoreDocument(
+    tempoMap: [],
     instruments: const [],
     playOrder: const [],
     meta: const ScoreMeta(title: 'Beamed', composer: 'Tester'),
     staves: 1,
     attributes: const Attributes(
       divisions: 4,
-      clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+      clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0)],
       keyFifths: 0,
       time: TimeSignature(beats: 4, beatType: 4),
     ),
@@ -281,7 +286,9 @@ ScoreDocument sampleBeamedDocument() {
         index: 0,
         clefs: const [],
         keyFifths: 0,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 200,
+        columns: const [],
         directions: const [],
         notes: [
           eighth('E', 4, 0, beams: const [BeamState.begin]),
@@ -301,6 +308,7 @@ ScoreDocument sampleBeamedDocument() {
 /// plus two overlapping word directions at the same beat — to eyeball the clef
 /// change and the word de-overlap.
 ScoreDocument sampleClefChangeDocument() => ScoreDocument(
+  tempoMap: [],
   instruments: const [],
   playOrder: const [],
   meta: const ScoreMeta(title: 'ClefChange', composer: 'Tester'),
@@ -308,8 +316,13 @@ ScoreDocument sampleClefChangeDocument() => ScoreDocument(
   attributes: const Attributes(
     divisions: 4,
     clefs: [
-      Clef(staff: 1, sign: ClefSign.g, line: 2),
-      Clef(staff: 2, sign: ClefSign.g, line: 2), // left hand starts in treble
+      Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+      Clef(
+        staff: 2,
+        sign: ClefSign.g,
+        line: 2,
+        positionDivisions: 0,
+      ), // left hand starts in treble
     ],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
@@ -320,7 +333,9 @@ ScoreDocument sampleClefChangeDocument() => ScoreDocument(
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 140,
+      columns: const [],
       directions: const [
         Direction(
           staff: 1,
@@ -341,9 +356,13 @@ ScoreDocument sampleClefChangeDocument() => ScoreDocument(
     NotationMeasure(
       repeats: noRepeats,
       index: 1,
-      clefs: const [Clef(staff: 2, sign: ClefSign.f, line: 4)], // → bass clef
+      clefs: const [
+        Clef(staff: 2, sign: ClefSign.f, line: 4, positionDivisions: 0),
+      ], // → bass clef
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 140,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(staff: 1, pitch: const Pitch(step: 'A', octave: 4, alter: 0)),
@@ -356,13 +375,14 @@ ScoreDocument sampleClefChangeDocument() => ScoreDocument(
 /// A treble document with [count] one-note 4/4 measures, so the fake layout
 /// (one system per measure) produces many systems — tall enough to scroll.
 ScoreDocument tallDocument(int count) => ScoreDocument(
+  tempoMap: [],
   instruments: const [],
   playOrder: const [],
   meta: const ScoreMeta(title: 'Tall', composer: 'Tester'),
   staves: 1,
   attributes: const Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0)],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -373,7 +393,9 @@ ScoreDocument tallDocument(int count) => ScoreDocument(
         index: i,
         clefs: const [],
         keyFifths: 0,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 120,
+        columns: const [],
         directions: const [],
         notes: [
           noteEvent(
@@ -387,6 +409,12 @@ ScoreDocument tallDocument(int count) => ScoreDocument(
   ],
 );
 
+/// A tempo map of one tempo (quarter notes per minute), as the engine resolves a
+/// single metronome mark at the start.
+List<TempoChange> steadyTempo(double bpm) => [
+  TempoChange(measureIndex: 0, positionDivisions: 0, quarterBpm: bpm),
+];
+
 /// A small two-staff (grand-staff) document: one 4/4 measure with a treble note,
 /// a bass note, a `words` direction, and a `dynamics` direction.
 
@@ -395,6 +423,8 @@ ScoreDocument tallDocument(int count) => ScoreDocument(
 /// beats 1 and 3 in voice 2 (feet) — under a percussion clef, with the
 /// part-list instrument table resolved (GM numbers already 0-based).
 ScoreDocument sampleDrumDocument() => ScoreDocument(
+  tempoMap: steadyTempo(120),
+  mainTempo: 120,
   instruments: const [
     InstrumentDecl(id: 'P1-I36', name: 'Bass Drum 1', gmNumber: 36),
     InstrumentDecl(id: 'P1-I38', name: 'Snare Drum', gmNumber: 38),
@@ -405,7 +435,9 @@ ScoreDocument sampleDrumDocument() => ScoreDocument(
   staves: 1,
   attributes: const Attributes(
     divisions: 2,
-    clefs: [Clef(staff: 1, sign: ClefSign.percussion, line: 2)],
+    clefs: [
+      Clef(staff: 1, sign: ClefSign.percussion, line: 2, positionDivisions: 0),
+    ],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -415,7 +447,9 @@ ScoreDocument sampleDrumDocument() => ScoreDocument(
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 120,
+      columns: const [],
       directions: const [
         Direction(
           staff: 1,
@@ -562,6 +596,8 @@ ScoreDocument sampleOpenGrooveDocument({int keyFifths = 0}) {
     noteType: type,
   );
   return ScoreDocument(
+    tempoMap: steadyTempo(100),
+    mainTempo: 100,
     instruments: const [
       InstrumentDecl(id: 'P1-I36', name: 'Bass Drum 1', gmNumber: 36),
       InstrumentDecl(id: 'P1-I38', name: 'Snare Drum', gmNumber: 38),
@@ -574,7 +610,14 @@ ScoreDocument sampleOpenGrooveDocument({int keyFifths = 0}) {
     staves: 1,
     attributes: Attributes(
       divisions: 4,
-      clefs: const [Clef(staff: 1, sign: ClefSign.percussion, line: 2)],
+      clefs: const [
+        Clef(
+          staff: 1,
+          sign: ClefSign.percussion,
+          line: 2,
+          positionDivisions: 0,
+        ),
+      ],
       keyFifths: keyFifths,
       time: const TimeSignature(beats: 4, beatType: 4),
     ),
@@ -584,7 +627,9 @@ ScoreDocument sampleOpenGrooveDocument({int keyFifths = 0}) {
         index: 0,
         clefs: const [],
         keyFifths: keyFifths,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 200,
+        columns: const [],
         directions: const [
           Direction(
             staff: 1,
@@ -637,7 +682,9 @@ ScoreDocument sampleOpenGrooveDocument({int keyFifths = 0}) {
         index: 1,
         clefs: const [],
         keyFifths: keyFifths,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 200,
+        columns: const [],
         directions: const [],
         notes: [
           for (var i = 0; i < 8; i++) hat(i * 2),
@@ -664,6 +711,7 @@ ScoreDocument sampleOpenGrooveDocument({int keyFifths = 0}) {
 /// voice 2) — so the shared-onset offsetting rule is observable: without it
 /// one head hides the other completely.
 ScoreDocument samplePercussionSharedPositionDocument() => ScoreDocument(
+  tempoMap: [],
   instruments: const [
     InstrumentDecl(id: 'P1-I36', name: 'Bass Drum 1', gmNumber: 36),
     InstrumentDecl(id: 'P1-I41', name: 'Low Floor Tom', gmNumber: 41),
@@ -673,7 +721,9 @@ ScoreDocument samplePercussionSharedPositionDocument() => ScoreDocument(
   staves: 1,
   attributes: const Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.percussion, line: 2)],
+    clefs: [
+      Clef(staff: 1, sign: ClefSign.percussion, line: 2, positionDivisions: 0),
+    ],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -683,7 +733,9 @@ ScoreDocument samplePercussionSharedPositionDocument() => ScoreDocument(
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 160,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(
@@ -717,6 +769,7 @@ ScoreDocument samplePercussionSharedPositionDocument() => ScoreDocument(
 );
 
 ScoreDocument sampleGrandStaffDocument() => ScoreDocument(
+  tempoMap: [],
   instruments: const [],
   playOrder: const [],
   meta: const ScoreMeta(title: 'Sample', composer: 'Tester'),
@@ -724,8 +777,8 @@ ScoreDocument sampleGrandStaffDocument() => ScoreDocument(
   attributes: const Attributes(
     divisions: 4,
     clefs: [
-      Clef(staff: 1, sign: ClefSign.g, line: 2),
-      Clef(staff: 2, sign: ClefSign.f, line: 4),
+      Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+      Clef(staff: 2, sign: ClefSign.f, line: 4, positionDivisions: 0),
     ],
     keyFifths: 3, // 3 sharps → shows the key signature (armature)
     time: TimeSignature(beats: 4, beatType: 4),
@@ -741,7 +794,9 @@ ScoreDocument sampleGrandStaffDocument() => ScoreDocument(
       // declaring 0 under a 3-sharp document is not something a real parse can
       // produce, and it silently cost this fixture its armature coverage.
       keyFifths: 3,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 120,
+      columns: const [],
       directions: const [
         Direction(
           staff: 1,
@@ -779,13 +834,15 @@ ScoreDocument sampleGrandStaffDocument() => ScoreDocument(
 /// 12000]` and `songEndMs` is 16000. Each measure holds one whole note, so every
 /// measure has an onset the Wait-Mode gate and the scorer can see.
 ScoreDocument sampleFourMeasureDocument() => ScoreDocument(
+  tempoMap: steadyTempo(60),
+  mainTempo: 60,
   instruments: const [],
   playOrder: const [],
   meta: const ScoreMeta(title: 'FourBars', composer: 'Tester'),
   staves: 1,
   attributes: const Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0)],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -796,7 +853,9 @@ ScoreDocument sampleFourMeasureDocument() => ScoreDocument(
         index: i,
         clefs: const [],
         keyFifths: 0,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 120,
+        columns: const [],
         directions: i == 0
             ? const [
                 Direction(
@@ -826,6 +885,8 @@ ScoreDocument sampleFourMeasureDocument() => ScoreDocument(
 /// playOrder [0, 0, 1]) — the smallest repeat-carrying piece: unrolled tables
 /// have three 4000ms slots, the written-linear (practice) ones two.
 ScoreDocument sampleRepeatDocument() => ScoreDocument(
+  tempoMap: steadyTempo(60),
+  mainTempo: 60,
   instruments: const [],
   playOrder: const [
     PlayedMeasure(writtenIndex: 0, pass: 1),
@@ -836,7 +897,7 @@ ScoreDocument sampleRepeatDocument() => ScoreDocument(
   staves: 1,
   attributes: const Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0)],
     keyFifths: 0,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -846,7 +907,9 @@ ScoreDocument sampleRepeatDocument() => ScoreDocument(
       index: 0,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 120,
+      columns: const [],
       directions: const [
         Direction(
           staff: 1,
@@ -868,7 +931,9 @@ ScoreDocument sampleRepeatDocument() => ScoreDocument(
       index: 1,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 120,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(
@@ -885,45 +950,52 @@ ScoreDocument sampleRepeatDocument() => ScoreDocument(
 /// Like [sampleFourMeasureDocument] but with [bars] measures, so a test can make
 /// the practice ribbon genuinely scrollable (four bars fit without scrolling,
 /// which hid the auto-scroll bug).
-ScoreDocument sampleManyMeasureDocument({int bars = 24}) => ScoreDocument(
-  instruments: const [],
-  playOrder: const [],
-  meta: const ScoreMeta(title: 'ManyBars', composer: 'Tester'),
-  staves: 1,
-  attributes: const Attributes(
-    divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
-    keyFifths: 0,
-    time: TimeSignature(beats: 4, beatType: 4),
-  ),
-  measures: [
-    for (var i = 0; i < bars; i++)
-      NotationMeasure(
-        repeats: noRepeats,
-        index: i,
-        clefs: const [],
-        keyFifths: 0,
-        minWidth: 120,
-        directions: i == 0
-            ? const [
-                Direction(
-                  staff: 1,
-                  positionDivisions: 0,
-                  kind: DirectionKind.metronome(
-                    beatUnit: 'quarter',
-                    perMinute: 60,
-                  ),
-                ),
-              ]
-            : const [],
-        notes: [
-          noteEvent(
-            staff: 1,
-            pitch: Pitch(step: 'CDEFGAB'[i % 7], octave: 5, alter: 0),
-            durationDivisions: 16,
-            noteType: 'whole',
-          ),
+ScoreDocument sampleManyMeasureDocument({int bars = 24, int bpm = 60}) =>
+    ScoreDocument(
+      tempoMap: steadyTempo(bpm.toDouble()),
+      mainTempo: bpm,
+      instruments: const [],
+      playOrder: const [],
+      meta: const ScoreMeta(title: 'ManyBars', composer: 'Tester'),
+      staves: 1,
+      attributes: const Attributes(
+        divisions: 4,
+        clefs: [
+          Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
         ],
+        keyFifths: 0,
+        time: TimeSignature(beats: 4, beatType: 4),
       ),
-  ],
-);
+      measures: [
+        for (var i = 0; i < bars; i++)
+          NotationMeasure(
+            repeats: noRepeats,
+            index: i,
+            clefs: const [],
+            keyFifths: 0,
+            time: const TimeSignature(beats: 4, beatType: 4),
+            minWidth: 120,
+            columns: const [],
+            directions: i == 0
+                ? [
+                    Direction(
+                      staff: 1,
+                      positionDivisions: 0,
+                      kind: DirectionKind.metronome(
+                        beatUnit: 'quarter',
+                        perMinute: bpm,
+                      ),
+                    ),
+                  ]
+                : const [],
+            notes: [
+              noteEvent(
+                staff: 1,
+                pitch: Pitch(step: 'CDEFGAB'[i % 7], octave: 5, alter: 0),
+                durationDivisions: 16,
+                noteType: 'whole',
+              ),
+            ],
+          ),
+      ],
+    );

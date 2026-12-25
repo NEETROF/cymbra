@@ -38,8 +38,9 @@ class LibraryRevision extends _$LibraryRevision {
 /// same library grouping and player path as bundled and contributed scores.
 CatalogEntry catalogEntryFromHit(CatalogHit h) => CatalogEntry(
   id: 'catalog-${h.id}',
-  title: (h.title != null && h.title!.isNotEmpty) ? h.title! : 'Sans titre',
+  title: h.title ?? '',
   composer: h.composer ?? '',
+  localizedNames: h.localizedNames,
   level: h.level ?? PracticeLevel.beginner,
   catalogId: h.id,
   source: h.source,

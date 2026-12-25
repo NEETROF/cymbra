@@ -14,9 +14,12 @@
 
 import 'dart:typed_data';
 
+import 'dart:ui' show PictureRecorder;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/painters/partition_painter.dart';
+import 'package:music/painters/staff_hit_index.dart';
 import 'package:music/painters/staff_painter.dart';
 import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/notation_playback.dart';
@@ -28,13 +31,14 @@ import '../support/notation_fakes.dart';
 /// Staff painter exercises its written-diatonic placement (A♭ on the A line, not
 /// collapsed onto G via the MIDI number).
 ScoreDocument _modulatingDoc() => ScoreDocument(
+  tempoMap: [],
   instruments: const [],
   playOrder: const [],
   meta: const ScoreMeta(title: 'Mod', composer: null),
   staves: 1,
   attributes: const Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0)],
     keyFifths: -1,
     time: TimeSignature(beats: 4, beatType: 4),
   ),
@@ -44,7 +48,9 @@ ScoreDocument _modulatingDoc() => ScoreDocument(
       index: 0,
       clefs: const [],
       keyFifths: -4,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 100,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(
@@ -58,7 +64,9 @@ ScoreDocument _modulatingDoc() => ScoreDocument(
       index: 1,
       clefs: const [],
       keyFifths: -4,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 100,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(
@@ -72,7 +80,9 @@ ScoreDocument _modulatingDoc() => ScoreDocument(
       index: 2,
       clefs: const [],
       keyFifths: -1,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 100,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(
@@ -135,6 +145,38 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+  });
+
+  test('Scrolling staff head shows the metre at the playhead', () {
+    SymbolDescriptor headAt(double elapsedMs) {
+      final index = StaffHitIndex();
+      StaffPainter(
+        notes: notationToTimedNotes(doc).notes,
+        elapsedMs: elapsedMs,
+        activeNotes: const {},
+        bpm: 120,
+        songEndMs: 3500,
+        beats: 3,
+        measureStartMs: const [0, 1500],
+        measureTimes: const [
+          TimeSignature(beats: 3, beatType: 4),
+          TimeSignature(beats: 4, beatType: 4),
+        ],
+        hitIndex: index,
+      ).paint(Canvas(PictureRecorder()), const Size(1200, 320));
+      return index.entries
+          .map((e) => e.descriptor)
+          .firstWhere((d) => d.kind == SymbolKind.timeSignature);
+    }
+
+    expect(
+      headAt(0),
+      const SymbolDescriptor.timeSignature(beats: 3, beatType: 4),
+    );
+    expect(
+      headAt(1600),
+      const SymbolDescriptor.timeSignature(beats: 4, beatType: 4),
+    );
   });
 
   group('Scrolling staff armure follows the playhead', () {

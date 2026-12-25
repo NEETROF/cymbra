@@ -42,5 +42,12 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+    # Some pods declare a floor older than Xcode 27 accepts (below 15.0).
+    target.build_configurations.each do |config|
+      declared = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+      if declared && Gem::Version.new(declared) < Gem::Version.new('15.0')
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      end
+    end
   end
 end

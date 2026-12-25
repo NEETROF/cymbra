@@ -38,6 +38,9 @@ COPY --from=build /src/target/release/score-crawler /usr/local/bin/score-crawler
 # One-off maintenance bin (run via `--entrypoint backfill-mutopia-titles`): repair
 # already-crawled Mutopia titles from the source `.ly` headers.
 COPY --from=build /src/target/release/backfill-mutopia-titles /usr/local/bin/backfill-mutopia-titles
+# One-off maintenance bin (run via `--entrypoint backfill-fingerprints`):
+# recompute stored content fingerprints. Dry run unless given `--apply`.
+COPY --from=build /src/target/release/backfill-fingerprints /usr/local/bin/backfill-fingerprints
 WORKDIR /work
 ENTRYPOINT ["score-crawler"]
 CMD ["--help"]
