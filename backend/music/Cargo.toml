@@ -19,8 +19,16 @@ name = "backfill-instruments"
 path = "src/bin/backfill_instruments.rs"
 
 [[bin]]
+name = "backfill-tempos"
+path = "src/bin/backfill_tempos.rs"
+
+[[bin]]
 name = "reconcile-corpus"
 path = "src/bin/reconcile_corpus.rs"
+
+[[bin]]
+name = "rebuild-catalog-search"
+path = "src/bin/rebuild_catalog_search.rs"
 
 [[bin]]
 name = "verify-soundfont-families"

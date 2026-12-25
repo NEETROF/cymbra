@@ -61,7 +61,7 @@ class DrumCascadePainter extends CustomPainter {
     required this.elapsedMs,
     this.lookAheadMs = 3000,
     this.measureStartMs = const [],
-    this.beatMs = 0,
+    this.beatsMs = const [],
     this.struckMs = const <int, double>{},
     this.nowMs = 0,
     this.expectedSurfaces = const {},
@@ -82,8 +82,9 @@ class DrumCascadePainter extends CustomPainter {
   /// Start of each played measure — the bar rules.
   final List<int> measureStartMs;
 
-  /// One beat of the piece's metre, in ms; zero draws beats not at all.
-  final double beatMs;
+  /// Time of each beat of each played measure, aligned with [measureStartMs]
+  /// ([TempoTimeline.beatsMs]) — the beat rules. The first is the bar line's.
+  final List<List<double>> beatsMs;
 
   /// Wall-clock stamps of the last strike per surface, for the kit's flash.
   final Map<int, double> struckMs;
@@ -217,16 +218,13 @@ class DrumCascadePainter extends CustomPainter {
     for (var m = 0; m < measureStartMs.length; m++) {
       final start = measureStartMs[m].toDouble();
       if (start > horizonMs) break;
-      final end = measureEndOf(
-        measureStartMs,
-        m,
-        beatMs: beatMs,
-        fallbackMs: lookAheadMs,
-      );
-      if (end < elapsedMs) continue;
+      // Wholly behind the playhead.
+      if (m + 1 < measureStartMs.length && measureStartMs[m + 1] < elapsedMs) {
+        continue;
+      }
       _rule(canvas, size, hit, start, bar: true, number: measureNumberAt(m));
-      if (beatMs <= 0) continue;
-      for (var t = start + beatMs; t < end - 1; t += beatMs) {
+      if (m >= beatsMs.length) continue;
+      for (final t in beatsMs[m].skip(1)) {
         _rule(canvas, size, hit, t, bar: false);
       }
     }

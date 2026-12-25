@@ -113,8 +113,9 @@ pub struct ScoreFacets {
     pub staff_count: u8,
     /// Count of playable (pitched or unpitched, non-rest) note events.
     pub note_count: u32,
-    /// The score's marked tempo (the first metronome mark's per-minute value),
-    /// or `None` when the file carries no tempo marking (never the playback default).
+    /// The score's main tempo in quarter notes per minute
+    /// ([`crate::ScoreDocument::main_tempo`]), or `None` when the file carries
+    /// no usable tempo (never the playback default).
     pub tempo_bpm: Option<u16>,
     /// Any dynamics marking (pp…ff) is present.
     pub has_dynamics: bool,
@@ -162,7 +163,6 @@ impl ScoreFacets {
     /// Derives the musical facets from a parsed document. Pure; never panics.
     pub fn from_document(doc: &crate::ScoreDocument) -> Self {
         let notes = NoteScan::of(doc);
-        let (tempo_bpm, has_dynamics) = scan_directions(doc);
         ScoreFacets {
             min_note_value: notes.max_denom,
             has_tuplets: notes.has_tuplets,
@@ -172,8 +172,14 @@ impl ScoreFacets {
             highest_midi: notes.highest,
             staff_count: doc.staves.min(u8::MAX as u32) as u8,
             note_count: notes.note_count,
-            tempo_bpm,
-            has_dynamics,
+            tempo_bpm: doc
+                .main_tempo
+                .map(|bpm| u16::try_from(bpm).unwrap_or(u16::MAX)),
+            has_dynamics: doc
+                .measures
+                .iter()
+                .flat_map(|m| &m.directions)
+                .any(|d| matches!(d.kind, crate::DirectionKind::Dynamics(_))),
         }
     }
 }
@@ -219,25 +225,6 @@ impl NoteScan {
         }
         s
     }
-}
-
-/// The first metronome mark's per-minute (matches the app player's tempo
-/// readout; `None` when the score carries none) and whether any dynamics appear.
-fn scan_directions(doc: &crate::ScoreDocument) -> (Option<u16>, bool) {
-    let mut tempo_bpm = None;
-    let mut has_dynamics = false;
-    for dir in doc.measures.iter().flat_map(|m| &m.directions) {
-        match &dir.kind {
-            crate::DirectionKind::Metronome { per_minute, .. }
-                if tempo_bpm.is_none() && *per_minute > 0 =>
-            {
-                tempo_bpm = Some((*per_minute).min(u16::MAX as u32) as u16);
-            }
-            crate::DirectionKind::Dynamics(_) => has_dynamics = true,
-            _ => {}
-        }
-    }
-    (tempo_bpm, has_dynamics)
 }
 
 /// MIDI number of a pitch (C4 = 60), or `None` if the step is not A–G.

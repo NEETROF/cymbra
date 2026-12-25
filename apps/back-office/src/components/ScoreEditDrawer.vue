@@ -2,7 +2,7 @@
 import { reactive, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { CatalogHit } from "@/gen/score_pb";
-import type { MetadataEdit } from "@/stores/catalog";
+import { NAME_LANGS, type MetadataEdit, type NameLang } from "@/stores/catalog";
 
 // Gated curatorial edit, in a right-side drawer (matching the SoundFont/Flag/
 // GlobalAudit convention) so the screen underneath keeps showing the read-only
@@ -26,6 +26,14 @@ const LEVELS = ["", "beginner", "intermediate", "advanced"] as const;
 // Local editable copy, re-seeded whenever the drawer opens on a (new) score, so a
 // cancelled edit never leaks into the next one.
 const form = reactive({ title: "", composer: "", arranger: "", level: "" });
+// The names in the app's languages, next to the originals above. Emptying a field
+// brings the fallback back (change: localize-music-catalog-names).
+const names = reactive(
+  Object.fromEntries(NAME_LANGS.map((l) => [l, { title: "", composer: "" }])) as Record<
+    NameLang,
+    { title: string; composer: string }
+  >,
+);
 watch(
   () => [props.open, props.hit?.id] as const,
   () => {
@@ -34,6 +42,11 @@ watch(
     form.composer = h?.composer ?? "";
     form.arranger = h?.arranger ?? "";
     form.level = h?.level ?? "";
+    for (const lang of NAME_LANGS) {
+      const name = h?.localizedNames?.find((n) => n.lang === lang);
+      names[lang].title = name?.title ?? "";
+      names[lang].composer = name?.composer ?? "";
+    }
   },
   { immediate: true },
 );
@@ -44,6 +57,7 @@ function onSubmit() {
     composer: form.composer,
     arranger: form.arranger,
     level: form.level,
+    localizedNames: NAME_LANGS.map((lang) => ({ lang, ...names[lang] })),
   });
 }
 </script>
@@ -82,6 +96,28 @@ function onSubmit() {
               </option>
             </select>
           </label>
+
+          <fieldset class="names" :disabled="submitting">
+            <legend>{{ t("edit.names") }}</legend>
+            <p class="hint">{{ t("edit.namesHint") }}</p>
+            <div v-for="lang in NAME_LANGS" :key="lang" class="name">
+              <span>{{ t(`edit.languages.${lang}`) }}</span>
+              <input
+                v-model="names[lang].title"
+                type="text"
+                :lang="lang"
+                :placeholder="t('preview.title')"
+                :aria-label="t('edit.nameTitle', { language: t(`edit.languages.${lang}`) })"
+              />
+              <input
+                v-model="names[lang].composer"
+                type="text"
+                :lang="lang"
+                :placeholder="t('preview.composer')"
+                :aria-label="t('edit.nameComposer', { language: t(`edit.languages.${lang}`) })"
+              />
+            </div>
+          </fieldset>
 
           <p v-if="error" class="error" role="alert">{{ error }}</p>
 
@@ -185,6 +221,30 @@ header h2 {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
+}
+.names {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  margin: 0;
+  padding: 0.75rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.names legend {
+  padding: 0 0.3rem;
+  font-size: 0.85rem;
+}
+.name {
+  display: grid;
+  grid-template-columns: 5rem 1fr 1fr;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+.name span {
+  color: var(--muted);
 }
 .error {
   color: var(--coral);

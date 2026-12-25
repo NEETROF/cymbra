@@ -80,7 +80,9 @@ void main() {
       index: i,
       clefs: const [],
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 160,
+      columns: const [],
       directions: const [],
       notes: [
         noteEvent(
@@ -92,13 +94,16 @@ void main() {
       ],
     );
     final doc = ScoreDocument(
+      tempoMap: [],
       instruments: const [],
       playOrder: const [],
       meta: const ScoreMeta(title: 'R', composer: 'T'),
       staves: 1,
       attributes: const Attributes(
         divisions: 4,
-        clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+        clefs: [
+          Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+        ],
         keyFifths: 0,
         time: TimeSignature(beats: 4, beatType: 4),
       ),
@@ -117,7 +122,9 @@ void main() {
           index: 2,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 160,
+          columns: const [],
           directions: const [],
           notes: const [],
         ),
@@ -167,7 +174,9 @@ void main() {
         index: i,
         clefs: const [],
         keyFifths: 0,
+        time: const TimeSignature(beats: 4, beatType: 4),
         minWidth: 200,
+        columns: const [],
         directions: const [],
         notes: [
           noteEvent(
@@ -179,6 +188,7 @@ void main() {
         ],
       );
       final doc = ScoreDocument(
+        tempoMap: [],
         instruments: const [],
         playOrder: const [
           PlayedMeasure(writtenIndex: 0, pass: 1),
@@ -189,7 +199,9 @@ void main() {
         staves: 1,
         attributes: const Attributes(
           divisions: 4,
-          clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+          clefs: [
+            Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+          ],
           keyFifths: 0,
           time: TimeSignature(beats: 4, beatType: 4),
         ),

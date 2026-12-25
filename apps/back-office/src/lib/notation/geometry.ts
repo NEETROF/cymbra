@@ -15,6 +15,9 @@ export interface Clef {
   staff: number;
   sign: string; // "G" | "F" | "C" | "percussion"
   line: number;
+  /** Where in its measure the clef takes effect, in divisions (0 = the start of
+   * the bar). Absent on wasm builds that placed every change at the bar start. */
+  position_divisions?: number;
 }
 
 export interface TimeSignature {
@@ -123,6 +126,8 @@ export interface NotationMeasure {
   // <key> change — so the painter draws the right armure per system and a key
   // change where it differs from the previous measure.
   key_fifths: number;
+  /** Time signature in force during this measure (sets the bar's length). */
+  time: TimeSignature;
   min_width: number;
 }
 

@@ -309,6 +309,23 @@ void main() {
     expect(_ids(s2), ['u1']);
   });
 
+  test('uploads are searched word by word, like the catalogue', () async {
+    final c = _container(
+      _FakeCatalog(const []),
+      uploads: [
+        _upload('u1', 'La Lettre à Élise', 'Beethoven'),
+        _upload('u2', 'Nocturne Op. 29', 'Chopin'),
+      ],
+    );
+    await _settled(c);
+    final notifier = c.read(catalogSearchProvider.notifier);
+    notifier.setMyScoresOnly(true);
+    notifier.setQuery('beethoven elise');
+    expect(_ids(await _settled(c)), ['u1']);
+    notifier.setQuery('op 9');
+    expect(_ids(await _settled(c)), isEmpty);
+  });
+
   test('the instrument filter narrows the user uploads too', () async {
     // The defect: the uploads are filtered in the CLIENT (they are not part of
     // the catalog query), and the instrument had no local twin — so picking

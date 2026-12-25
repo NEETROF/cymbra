@@ -15,8 +15,8 @@
 //! A musical content fingerprint — dedup that survives re-encoding.
 //!
 //! The SHA-256 of the canonical MusicXML catches only byte-identical files. This
-//! fingerprint hashes the *music itself* — each note's onset, staff, pitch (MIDI)
-//! and duration, normalised to a divisions-independent grid and canonically
+//! fingerprint hashes the *music itself* — each note's onset, staff, pitch (MIDI;
+//! for percussion, the drum played) and duration, normalised to a divisions-independent grid and canonically
 //! ordered — so the same piece exported by different editors (MuseScore vs
 //! LilyPond, different `divisions`) yields the same fingerprint. It ignores
 //! lyrics, dynamics, and articulations, so two scores that differ only in words
@@ -26,7 +26,7 @@
 //! Transposition is NOT normalised away: a piece and its transposition are
 //! different playable scores and keep distinct fingerprints.
 
-use cymbra_musicxml_core::ScoreDocument;
+use cymbra_musicxml_core::{ScoreDocument, Unpitched};
 
 use crate::crawl::sha256_hex;
 use crate::difficulty::pitch_midi;
@@ -46,9 +46,11 @@ pub fn content_fingerprint(doc: &ScoreDocument) -> String {
             .map(|n| {
                 let onset = grid(n.position_divisions, div);
                 let dur = grid(n.duration_divisions, div);
-                let pitch = match &n.pitch {
-                    Some(p) if !n.is_rest => pitch_midi(p).to_string(),
-                    _ => "r".to_string(),
+                let pitch = match (&n.pitch, &n.unpitched) {
+                    _ if n.is_rest => "r".to_string(),
+                    (Some(p), _) => pitch_midi(p).to_string(),
+                    (None, Some(u)) => drum_token(u),
+                    (None, None) => "r".to_string(),
                 };
                 // onset@staff:pitch:duration — sorted so voice/note ordering
                 // differences between encodings don't change the fingerprint.
@@ -60,6 +62,17 @@ pub fn content_fingerprint(doc: &ScoreDocument) -> String {
         canon.push('|');
     }
     sha256_hex(canon.as_bytes())
+}
+
+/// The drum a percussion note plays: `x` + its General MIDI number, so it never
+/// reads as the pitch of the same number. A note whose sound is unresolved falls
+/// back to its written staff position (`x?C5`), the only thing left that tells
+/// two such drums apart.
+fn drum_token(u: &Unpitched) -> String {
+    match u.gm_number {
+        Some(gm) => format!("x{gm}"),
+        None => format!("x?{}{}", u.display_step, u.display_octave),
+    }
 }
 
 /// Snaps a division count onto the shared [`GRID`], independent of `divisions`.
@@ -123,5 +136,82 @@ mod tests {
         let fp = content_fingerprint(&parse(DIV1));
         assert_eq!(fp.len(), 64);
         assert!(fp.chars().all(|c| c.is_ascii_hexdigit()));
+    }
+
+    // Pitched music using everything the fingerprint reads: an altered note, a
+    // chord, a rest, and a second staff.
+    const PITCHED: &str = r#"<?xml version="1.0"?>
+<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+<part id="P1"><measure number="1"><attributes><divisions>2</divisions><staves>2</staves>
+<time><beats>2</beats><beat-type>4</beat-type></time></attributes>
+<note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>1</duration><staff>1</staff></note>
+<note><chord/><pitch><step>A</step><octave>4</octave></pitch><duration>1</duration><staff>1</staff></note>
+<note><rest/><duration>3</duration><staff>1</staff></note>
+<backup><duration>4</duration></backup>
+<note><pitch><step>D</step><octave>3</octave></pitch><duration>4</duration><staff>2</staff></note>
+</measure></part></score-partwise>"#;
+
+    /// Two quarter notes for a kit of bass drum (GM 36), snare (GM 38) and an
+    /// instrument with no General MIDI number. Each note is
+    /// (instrument id, display step, display octave).
+    fn drums(notes: [(&str, char, i32); 2]) -> ScoreDocument {
+        let notes: String = notes
+            .iter()
+            .map(|(id, step, octave)| {
+                format!(
+                    "<note><unpitched><display-step>{step}</display-step>\
+                     <display-octave>{octave}</display-octave></unpitched>\
+                     <duration>1</duration><instrument id=\"{id}\"/></note>"
+                )
+            })
+            .collect();
+        parse(&format!(
+            r#"<?xml version="1.0"?>
+<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Drums</part-name>
+<score-instrument id="KICK"><instrument-name>Bass Drum</instrument-name></score-instrument>
+<score-instrument id="SNARE"><instrument-name>Snare</instrument-name></score-instrument>
+<score-instrument id="UNKNOWN"><instrument-name>Unknown</instrument-name></score-instrument>
+<midi-instrument id="KICK"><midi-unpitched>37</midi-unpitched></midi-instrument>
+<midi-instrument id="SNARE"><midi-unpitched>39</midi-unpitched></midi-instrument>
+</score-part></part-list>
+<part id="P1"><measure number="1"><attributes><divisions>1</divisions>
+<time><beats>2</beats><beat-type>4</beat-type></time></attributes>
+{notes}</measure></part></score-partwise>"#
+        ))
+    }
+
+    #[test]
+    fn same_rhythm_different_drums_different_fingerprint() {
+        assert_ne!(
+            content_fingerprint(&drums([("KICK", 'F', 4), ("SNARE", 'C', 5)])),
+            content_fingerprint(&drums([("SNARE", 'C', 5), ("KICK", 'F', 4)]))
+        );
+    }
+
+    #[test]
+    fn same_drums_written_elsewhere_on_the_staff_same_fingerprint() {
+        // Editors place the same drum on different lines; the sound decides.
+        assert_eq!(
+            content_fingerprint(&drums([("KICK", 'F', 4), ("SNARE", 'C', 5)])),
+            content_fingerprint(&drums([("KICK", 'E', 4), ("SNARE", 'D', 5)]))
+        );
+    }
+
+    #[test]
+    fn unresolved_drums_are_told_apart_by_written_position() {
+        assert_ne!(
+            content_fingerprint(&drums([("UNKNOWN", 'F', 4), ("UNKNOWN", 'C', 5)])),
+            content_fingerprint(&drums([("UNKNOWN", 'C', 5), ("UNKNOWN", 'F', 4)]))
+        );
+    }
+
+    #[test]
+    fn pitched_fingerprint_is_stable() {
+        // Stored in `catalog_scores.content_fingerprint`: a change here silently
+        // stops ingest from recognising every score already in the catalogue.
+        assert_eq!(
+            content_fingerprint(&parse(PITCHED)),
+            "2bee225e6dc4a7a683483b2eee8f6c75e916535734c82dc55f4d5f628498dcb7"
+        );
     }
 }

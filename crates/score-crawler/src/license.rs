@@ -158,8 +158,11 @@ pub fn normalize(raw: &RawLicense) -> LicenseOutcome {
     }
 
     // Detect each independent signal; more than one distinct family ⇒ ambiguous.
-    let is_cc0 =
-        flat.contains("cc0") || flat.contains("publicdomain-zero") || flat.contains("commons-zero");
+    // "cc-zero" is how PDMX's `license` column spells CC0.
+    let is_cc0 = flat.contains("cc0")
+        || flat.contains("cc-zero")
+        || flat.contains("publicdomain-zero")
+        || flat.contains("commons-zero");
     let is_pd = !is_cc0
         && (flat.contains("public-domain")
             || flat.contains("publicdomain")
@@ -348,6 +351,9 @@ mod tests {
             fam("https://creativecommons.org/publicdomain/zero/1.0/"),
             LicenseFamily::Cc0
         );
+        // The value PDMX's index carries.
+        assert_eq!(fam("cc-zero"), LicenseFamily::Cc0);
+        assert_eq!(decide("cc-zero"), Decision::Accept);
     }
 
     #[test]

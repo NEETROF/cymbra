@@ -75,10 +75,23 @@ class Clef {
   final ClefSign sign;
   final int line;
 
-  const Clef({required this.staff, required this.sign, required this.line});
+  /// Where in its measure the clef takes effect, in divisions (0 = the start
+  /// of the bar).
+  final int positionDivisions;
+
+  const Clef({
+    required this.staff,
+    required this.sign,
+    required this.line,
+    required this.positionDivisions,
+  });
 
   @override
-  int get hashCode => staff.hashCode ^ sign.hashCode ^ line.hashCode;
+  int get hashCode =>
+      staff.hashCode ^
+      sign.hashCode ^
+      line.hashCode ^
+      positionDivisions.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -87,7 +100,8 @@ class Clef {
           runtimeType == other.runtimeType &&
           staff == other.staff &&
           sign == other.sign &&
-          line == other.line;
+          line == other.line &&
+          positionDivisions == other.positionDivisions;
 }
 
 /// A clef sign the renderers act on. MusicXML defines seven signs; `TAB`,
@@ -139,7 +153,9 @@ sealed class DirectionKind with _$DirectionKind {
     required bool stop,
   }) = DirectionKind_Wedge;
 
-  /// A metronome mark, e.g. quarter = 120.
+  /// A metronome mark, e.g. quarter = 120. The number is the one written,
+  /// in the mark's own beat unit — for a tempo read
+  /// `ScoreDocument.tempoMap`, never this.
   const factory DirectionKind.metronome({
     required String beatUnit,
     required int perMinute,
@@ -236,8 +252,18 @@ class NotationMeasure {
   /// differs from the previous measure — for a piece that modulates.
   final int keyFifths;
 
+  /// Time signature in force during this measure, carried forward from the
+  /// last `<time>` change. Sets the measure's nominal length, so a piece that
+  /// changes metre keeps every bar as long as its own signature says.
+  final TimeSignature time;
+
   /// Minimum engraving width (pixels) from the non-linear spacing function.
   final double minWidth;
+
+  /// The measure's onsets in order, from its start to its end (both always
+  /// present), shared by every staff: consecutive columns are never closer
+  /// than the glyphs engraved between them need.
+  final List<OnsetColumn> columns;
 
   /// Repeat notation engraved on this measure (barline repeats, voltas,
   /// measure-repeat `%`, segno/coda and jump semantics). All defaults when
@@ -250,7 +276,9 @@ class NotationMeasure {
     required this.directions,
     required this.clefs,
     required this.keyFifths,
+    required this.time,
     required this.minWidth,
+    required this.columns,
     required this.repeats,
   });
 
@@ -261,7 +289,9 @@ class NotationMeasure {
       directions.hashCode ^
       clefs.hashCode ^
       keyFifths.hashCode ^
+      time.hashCode ^
       minWidth.hashCode ^
+      columns.hashCode ^
       repeats.hashCode;
 
   @override
@@ -274,7 +304,9 @@ class NotationMeasure {
           directions == other.directions &&
           clefs == other.clefs &&
           keyFifths == other.keyFifths &&
+          time == other.time &&
           minWidth == other.minWidth &&
+          columns == other.columns &&
           repeats == other.repeats;
 }
 
@@ -401,6 +433,29 @@ class NoteEvent {
           lyric == other.lyric &&
           unpitched == other.unpitched &&
           instrumentId == other.instrumentId;
+}
+
+/// One onset of a measure and the tightest place it can be engraved at.
+class OnsetColumn {
+  /// Onset within the measure, in divisions.
+  final int positionDivisions;
+
+  /// Smallest distance from the opening bar line to the note heads of this
+  /// onset, in staff spaces, that keeps every glyph clear of its neighbours.
+  final double minX;
+
+  const OnsetColumn({required this.positionDivisions, required this.minX});
+
+  @override
+  int get hashCode => positionDivisions.hashCode ^ minX.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OnsetColumn &&
+          runtimeType == other.runtimeType &&
+          positionDivisions == other.positionDivisions &&
+          minX == other.minX;
 }
 
 /// A pitch: diatonic step, octave, and chromatic alteration (semitones).
@@ -569,6 +624,18 @@ class ScoreDocument {
   /// preview, server audio render) consumes it instead of re-resolving.
   final List<PlayedMeasure> playOrder;
 
+  /// Every usable numeric tempo of the score, in written order, already
+  /// normalised to quarter notes per minute (`<sound tempo>` first, else a
+  /// `<metronome>` with its beat unit and dots; the last one at a position
+  /// wins). Resolved once at parse time so every timeline consumes the same
+  /// rules. Empty when the score carries no usable tempo.
+  final List<TempoChange> tempoMap;
+
+  /// The piece's **main tempo**: the tempo, rounded to a whole number, in
+  /// force for the largest share of the written music. `None` when the score
+  /// carries no usable tempo (never the playback default).
+  final int? mainTempo;
+
   const ScoreDocument({
     required this.meta,
     required this.staves,
@@ -576,6 +643,8 @@ class ScoreDocument {
     required this.instruments,
     required this.measures,
     required this.playOrder,
+    required this.tempoMap,
+    this.mainTempo,
   });
 
   @override
@@ -585,7 +654,9 @@ class ScoreDocument {
       attributes.hashCode ^
       instruments.hashCode ^
       measures.hashCode ^
-      playOrder.hashCode;
+      playOrder.hashCode ^
+      tempoMap.hashCode ^
+      mainTempo.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -597,7 +668,9 @@ class ScoreDocument {
           attributes == other.attributes &&
           instruments == other.instruments &&
           measures == other.measures &&
-          playOrder == other.playOrder;
+          playOrder == other.playOrder &&
+          tempoMap == other.tempoMap &&
+          mainTempo == other.mainTempo;
 }
 
 /// Score metadata; fields are absent (`None`) rather than failing when missing.
@@ -712,6 +785,35 @@ class System {
           runtimeType == other.runtimeType &&
           measures == other.measures &&
           staves == other.staves;
+}
+
+/// A tempo and the written position it applies from. It holds until the next
+/// entry in **written** order, whatever the repeats do.
+class TempoChange {
+  final int measureIndex;
+  final int positionDivisions;
+
+  /// Quarter notes per minute.
+  final double quarterBpm;
+
+  const TempoChange({
+    required this.measureIndex,
+    required this.positionDivisions,
+    required this.quarterBpm,
+  });
+
+  @override
+  int get hashCode =>
+      measureIndex.hashCode ^ positionDivisions.hashCode ^ quarterBpm.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TempoChange &&
+          runtimeType == other.runtimeType &&
+          measureIndex == other.measureIndex &&
+          positionDivisions == other.positionDivisions &&
+          quarterBpm == other.quarterBpm;
 }
 
 /// A time signature, e.g. 3/4 → `beats = 3`, `beat_type = 4`.

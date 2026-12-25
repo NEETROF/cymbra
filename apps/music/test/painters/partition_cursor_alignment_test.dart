@@ -19,6 +19,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/painters/partition_painter.dart';
 import 'package:music/src/rust/api/musicxml.dart';
+import 'package:music/state/notation_playback.dart';
+import 'package:music/state/tempo_timeline.dart';
 
 import '../support/notation_fakes.dart';
 import '../support/test_fonts.dart';
@@ -27,24 +29,33 @@ const _w = 900;
 const _h = 400;
 
 /// One 4/4 measure of four quarters on the beat (divisions 4 → 16 per measure).
-ScoreDocument _fourQuarters() => ScoreDocument(
+ScoreDocument _fourQuarters([
+  TimeSignature lastTime = const TimeSignature(beats: 4, beatType: 4),
+  List<TempoChange> tempoMap = const [],
+  List<Clef> clefs = const [],
+]) => ScoreDocument(
+  tempoMap: tempoMap,
   instruments: const [],
   playOrder: const [],
   meta: const ScoreMeta(title: 'P', composer: 'C'),
   staves: 1,
-  attributes: const Attributes(
+  attributes: Attributes(
     divisions: 4,
-    clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+    clefs: const [
+      Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+    ],
     keyFifths: 0,
-    time: TimeSignature(beats: 4, beatType: 4),
+    time: lastTime,
   ),
   measures: [
     NotationMeasure(
       repeats: noRepeats,
       index: 0,
-      clefs: const [],
+      clefs: clefs,
       keyFifths: 0,
+      time: const TimeSignature(beats: 4, beatType: 4),
       minWidth: 200,
+      columns: const [],
       directions: const [],
       notes: [
         for (var i = 0; i < 4; i++)
@@ -60,15 +71,21 @@ ScoreDocument _fourQuarters() => ScoreDocument(
 /// Renders the measure at [elapsedMs] and returns the playhead's x (the teal
 /// stroke's ink centre) together with every note head's ink centre on the B4
 /// row, both in painter pixels.
-Future<({double cursorX, List<double> headXs})> _probe(double elapsedMs) async {
+Future<({double cursorX, List<double> headXs})> _probe(
+  double elapsedMs, {
+  ScoreDocument? document,
+}) async {
+  final score = document ?? _fourQuarters();
+  final played = notationToTimedNotes(score);
   final painter = PartitionPainter(
-    document: _fourQuarters(),
+    document: score,
     systems: [
       System(measures: Uint32List.fromList([0]), staves: 1),
     ],
     elapsedMs: elapsedMs,
     measureStartMs: const [0],
-    songEndMs: 4000,
+    songEndMs: score.tempoMap.isEmpty ? 4000 : played.songEndMs,
+    tempo: score.tempoMap.isEmpty ? TempoTimeline.none : played.tempo,
   );
   final rec = ui.PictureRecorder();
   painter.paint(Canvas(rec), const Size(_w * 1.0, _h * 1.0));
@@ -139,5 +156,46 @@ void main() {
             '(heads: ${r.headXs})',
       );
     }
+  });
+
+  test('a later metre does not move the notes of an earlier bar', () async {
+    // The piece ends in 3/8: sizing this 4/4 bar with it piled the last beats
+    // up at the closing bar line.
+    final changed = _fourQuarters(const TimeSignature(beats: 3, beatType: 8));
+    final plain = await _probe(2000);
+    final probed = await _probe(2000, document: changed);
+    expect(probed.headXs, plain.headXs);
+    expect(probed.cursorX, plain.cursorX);
+  });
+
+  test('the playhead stays on the notes when the tempo changes', () async {
+    // 120 for two quarters, then 60: beats at 0, 500, 1000 and 2000 ms.
+    final score = _fourQuarters(const TimeSignature(beats: 4, beatType: 4), [
+      ...steadyTempo(120),
+      const TempoChange(measureIndex: 0, positionDivisions: 8, quarterBpm: 60),
+    ]);
+    for (final (beat, ms) in const [0.0, 500.0, 1000.0, 2000.0].indexed) {
+      final r = await _probe(ms, document: score);
+      final target = r.headXs[r.headXs.length - 4 + beat];
+      expect((r.cursorX - target).abs(), lessThan(3), reason: 'beat $beat');
+    }
+  });
+
+  test('the playhead crosses a clef written inside the bar steadily', () async {
+    final score = _fourQuarters(
+      const TimeSignature(beats: 4, beatType: 4),
+      const [],
+      const [Clef(staff: 1, sign: ClefSign.c, line: 3, positionDivisions: 8)],
+    );
+    // The clef sits between beats 2 and 3. The playhead still lands on both
+    // heads, and is half-way between them at the middle of the beat.
+    final from = (await _probe(1000, document: score)).cursorX;
+    final middle = (await _probe(1500, document: score)).cursorX;
+    final to = (await _probe(2000, document: score)).cursorX;
+    // On a wide line the clef moves no head; without it their ink stands alone.
+    final heads = (await _probe(0, document: _fourQuarters())).headXs;
+    expect(heads, contains(closeTo(from, 1.5)));
+    expect(heads, contains(closeTo(to, 1.5)));
+    expect(middle, closeTo((from + to) / 2, 1.5));
   });
 }
