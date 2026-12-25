@@ -1337,12 +1337,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Clef dco_decode_clef(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return Clef(
       staff: dco_decode_u_32(arr[0]),
       sign: dco_decode_clef_sign(arr[1]),
       line: dco_decode_i_32(arr[2]),
+      positionDivisions: dco_decode_u_32(arr[3]),
     );
   }
 
@@ -2158,7 +2159,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_staff = sse_decode_u_32(deserializer);
     var var_sign = sse_decode_clef_sign(deserializer);
     var var_line = sse_decode_i_32(deserializer);
-    return Clef(staff: var_staff, sign: var_sign, line: var_line);
+    var var_positionDivisions = sse_decode_u_32(deserializer);
+    return Clef(
+      staff: var_staff,
+      sign: var_sign,
+      line: var_line,
+      positionDivisions: var_positionDivisions,
+    );
   }
 
   @protected
@@ -3179,6 +3186,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.staff, serializer);
     sse_encode_clef_sign(self.sign, serializer);
     sse_encode_i_32(self.line, serializer);
+    sse_encode_u_32(self.positionDivisions, serializer);
   }
 
   @protected

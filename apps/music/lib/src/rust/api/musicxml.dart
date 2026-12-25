@@ -75,10 +75,23 @@ class Clef {
   final ClefSign sign;
   final int line;
 
-  const Clef({required this.staff, required this.sign, required this.line});
+  /// Where in its measure the clef takes effect, in divisions (0 = the start
+  /// of the bar).
+  final int positionDivisions;
+
+  const Clef({
+    required this.staff,
+    required this.sign,
+    required this.line,
+    required this.positionDivisions,
+  });
 
   @override
-  int get hashCode => staff.hashCode ^ sign.hashCode ^ line.hashCode;
+  int get hashCode =>
+      staff.hashCode ^
+      sign.hashCode ^
+      line.hashCode ^
+      positionDivisions.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -87,7 +100,8 @@ class Clef {
           runtimeType == other.runtimeType &&
           staff == other.staff &&
           sign == other.sign &&
-          line == other.line;
+          line == other.line &&
+          positionDivisions == other.positionDivisions;
 }
 
 /// A clef sign the renderers act on. MusicXML defines seven signs; `TAB`,

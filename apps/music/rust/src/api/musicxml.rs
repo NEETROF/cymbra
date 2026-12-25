@@ -122,6 +122,9 @@ pub struct _Clef {
     pub staff: u32,
     pub sign: ClefSign,
     pub line: i32,
+    /// Where in its measure the clef takes effect, in divisions (0 = the start
+    /// of the bar).
+    pub position_divisions: u32,
 }
 
 /// A clef sign the renderers act on. MusicXML defines seven signs; `TAB`,

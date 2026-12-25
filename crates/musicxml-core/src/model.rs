@@ -109,6 +109,11 @@ pub struct Clef {
     pub staff: u32,
     pub sign: ClefSign,
     pub line: i32,
+    /// Where in its measure the clef takes effect, in divisions: it places the
+    /// notes of its staff from this position on. 0 for a change at the start of
+    /// the bar and for the starting clefs of [`Attributes`]; a change written
+    /// after the last note of a bar sits at the end of that bar.
+    pub position_divisions: u32,
 }
 
 /// A clef sign the renderers act on. MusicXML defines seven signs; `TAB`,
@@ -161,7 +166,8 @@ pub struct NotationMeasure {
     pub directions: Vec<Direction>,
     /// Clef changes declared in this measure (empty when unchanged), so the
     /// renderer can switch clefs mid-piece (e.g. a left hand that starts in
-    /// treble and moves to bass).
+    /// treble and moves to bass). Ordered by position; a staff has one entry
+    /// per position it changes clef at.
     pub clefs: Vec<Clef>,
     /// Key signature (fifths on the circle, negative = flats) in force during
     /// this measure, carried forward from the last `<key>` change. Lets the

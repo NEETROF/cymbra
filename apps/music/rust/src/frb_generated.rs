@@ -1338,6 +1338,7 @@ const _: fn() = || {
         let _: u32 = Clef.staff;
         let _: crate::api::musicxml::ClefSign = Clef.sign;
         let _: i32 = Clef.line;
+        let _: u32 = Clef.position_divisions;
     }
     {
         let Direction = None::<crate::api::musicxml::Direction>.unwrap();
@@ -1620,10 +1621,12 @@ impl SseDecode for crate::api::musicxml::Clef {
         let mut var_staff = <u32>::sse_decode(deserializer);
         let mut var_sign = <crate::api::musicxml::ClefSign>::sse_decode(deserializer);
         let mut var_line = <i32>::sse_decode(deserializer);
+        let mut var_positionDivisions = <u32>::sse_decode(deserializer);
         return crate::api::musicxml::Clef {
             staff: var_staff,
             sign: var_sign,
             line: var_line,
+            position_divisions: var_positionDivisions,
         };
     }
 }
@@ -2821,6 +2824,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::musicxml::Clef> {
             self.0.staff.into_into_dart().into_dart(),
             self.0.sign.into_into_dart().into_dart(),
             self.0.line.into_into_dart().into_dart(),
+            self.0.position_divisions.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -3724,6 +3728,7 @@ impl SseEncode for crate::api::musicxml::Clef {
         <u32>::sse_encode(self.staff, serializer);
         <crate::api::musicxml::ClefSign>::sse_encode(self.sign, serializer);
         <i32>::sse_encode(self.line, serializer);
+        <u32>::sse_encode(self.position_divisions, serializer);
     }
 }
 

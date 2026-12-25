@@ -3,6 +3,7 @@
     "clefs": [
       {
         "line": 2,
+        "position_divisions": 0,
         "sign": "G",
         "staff": 1
       }
@@ -21,6 +22,7 @@
       "clefs": [
         {
           "line": 2,
+          "position_divisions": 0,
           "sign": "G",
           "staff": 1
         }

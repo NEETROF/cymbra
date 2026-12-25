@@ -21,7 +21,7 @@
 //! Distances are in **staff spaces**, measured between note-head centres. The
 //! glyph extents mirror what `partition_painter.dart` draws.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::{NotationMeasure, NoteEvent, OnsetColumn, ScoreDocument, StemDir};
 
@@ -52,6 +52,10 @@ const LEFT_INSET: f64 = 1.0;
 pub(crate) const RIGHT_INSET: f64 = 1.4;
 /// Reach of a repeat sign inside its bar.
 const REPEAT_SIGN: f64 = 1.2;
+/// Width of the small clef drawn for a change inside a bar.
+const INNER_CLEF: f64 = 1.96;
+/// Clear space between a clef written after the last note and the bar line.
+const CLEF_TO_BAR_LINE: f64 = 0.4;
 
 /// How far the glyphs of one onset reach on each side of the column.
 #[derive(Clone, Copy, Default)]
@@ -140,6 +144,16 @@ fn length_of(m: &NotationMeasure, divisions: u32) -> u32 {
 pub(crate) fn onset_columns(m: &NotationMeasure, divisions: u32) -> Vec<OnsetColumn> {
     let mut onsets: BTreeMap<u32, BTreeMap<u32, Vec<&NoteEvent>>> = BTreeMap::new();
     onsets.entry(0).or_default();
+    // A clef written inside the bar stands left of its own column, even where
+    // no note starts; one written after the music stands before the bar line.
+    let length = length_of(m, divisions);
+    let mut clefs: BTreeSet<(u32, u32)> = BTreeSet::new();
+    for c in m.clefs.iter().filter(|c| c.position_divisions > 0) {
+        clefs.insert((c.position_divisions.min(length), c.staff));
+        if c.position_divisions < length {
+            onsets.entry(c.position_divisions).or_default();
+        }
+    }
     for n in &m.notes {
         onsets
             .entry(n.position_divisions)
@@ -162,7 +176,13 @@ pub(crate) fn onset_columns(m: &NotationMeasure, divisions: u32) -> Vec<OnsetCol
         let mut x = columns
             .last()
             .map_or(LEFT_INSET, |c| c.min_x + MIN_ANY_STAFF);
-        let extents: Vec<(u32, Extent)> = staves.iter().map(|(&s, n)| (s, extent_of(n))).collect();
+        let mut extents: BTreeMap<u32, Extent> =
+            staves.iter().map(|(&s, n)| (s, extent_of(n))).collect();
+        if position < length {
+            for &(_, staff) in clefs.range((position, 0)..=(position, u32::MAX)) {
+                extents.entry(staff).or_default().left += CLEAR + INNER_CLEF;
+            }
+        }
         for (staff, e) in &extents {
             x = x.max(opening + e.left + CLEAR);
             if let Some(&(centre, right)) = reached.get(staff) {
@@ -178,12 +198,16 @@ pub(crate) fn onset_columns(m: &NotationMeasure, divisions: u32) -> Vec<OnsetCol
         });
     }
 
-    let length = length_of(m, divisions);
     let last = columns.last().expect("the measure start is a column");
     // Content that starts at the very end (zero-length notes) is its own end.
     if last.position_divisions < length {
         let right = reached.values().map(|&(_, r)| r).fold(0.0, f64::max);
-        let end = (last.min_x + MIN_ANY_STAFF).max(right + CLEAR + closing - RIGHT_INSET);
+        let mut end = (last.min_x + MIN_ANY_STAFF).max(right + CLEAR + closing - RIGHT_INSET);
+        for (_, staff) in clefs.range((length, 0)..) {
+            let right = reached.get(staff).map_or(0.0, |&(_, r)| r);
+            let clef = CLEAR + INNER_CLEF + CLEF_TO_BAR_LINE;
+            end = end.max(right + clef + closing - RIGHT_INSET);
+        }
         columns.push(OnsetColumn {
             position_divisions: length,
             min_x: end,
@@ -245,10 +269,10 @@ pub(crate) fn tightest_width(
     let lead = if opens_line {
         let time = if index == 0 { 2.2 } else { 0.0 };
         3.0 + time + 0.6
-    } else if m.clefs.is_empty() {
-        0.0
-    } else {
+    } else if m.clefs.iter().any(|c| c.position_divisions == 0) {
         2.6
+    } else {
+        0.0
     };
     (lead + key + end.min_x + RIGHT_INSET) * STAFF_SPACE
 }
@@ -406,6 +430,69 @@ mod tests {
             stroke(2)
         ))[0];
         assert!(shared > one);
+    }
+
+    fn clef(sign: &str, line: u32) -> String {
+        format!(
+            "<attributes><clef number=\"1\"><sign>{sign}</sign><line>{line}</line></clef></attributes>"
+        )
+    }
+
+    #[test]
+    fn a_clef_inside_the_bar_widens_only_the_gap_it_stands_in() {
+        let plain = gaps(&sixteenths(4));
+        let bar = |next: &str| format!("{}{}{next}", sixteenths(2), clef("F", 4));
+        let changed = gaps(&bar(&sixteenths(2)));
+        assert!(changed[1] >= 2.0 * HEAD + INNER_CLEF + 2.0 * CLEAR - 1e-9);
+        assert!((changed[0] - plain[0]).abs() < 1e-9);
+        assert!((changed[2] - plain[2]).abs() < 1e-9);
+
+        // The clef stands left of the accidental, not over it.
+        let sharp = gaps(&bar(&note(1, 1, "<accidental>sharp</accidental>")));
+        assert!((sharp[1] - changed[1] - ACCIDENTAL).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_clef_where_no_note_starts_gets_its_own_column() {
+        // Staff 1 holds a note from 0 to 8; its clef is written at 4.
+        let bar = format!(
+            "{}<backup><duration>4</duration></backup>{}<forward><duration>4</duration></forward>{}",
+            note(1, 8, ""),
+            clef("F", 4),
+            note(1, 8, "")
+        );
+        let doc = score(&attributes(0), &[bar]);
+        let columns = &doc.measures[0].columns;
+        let positions: Vec<u32> = columns.iter().map(|c| c.position_divisions).collect();
+        assert_eq!(positions, [0, 4, 8, 16]);
+        assert!(columns[1].min_x - columns[0].min_x >= HEAD + INNER_CLEF);
+    }
+
+    #[test]
+    fn a_clef_after_the_last_note_fits_before_the_bar_line() {
+        let end = |tail: &str| {
+            let doc = score(&attributes(0), &[format!("{}{tail}", note(1, 16, ""))]);
+            let columns = doc.measures[0].columns.clone();
+            assert_eq!(columns.len(), 2);
+            columns[1].min_x - columns[0].min_x + RIGHT_INSET
+        };
+        let repeat = "<barline location=\"right\"><repeat direction=\"backward\"/></barline>";
+        let changed = end(&clef("F", 4));
+        assert!(changed >= HEAD + CLEAR + INNER_CLEF + CLEF_TO_BAR_LINE - 1e-3);
+        let repeated = end(&format!("{}{repeat}", clef("F", 4)));
+        assert!((repeated - changed - REPEAT_SIGN).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_clef_inside_the_bar_takes_no_room_at_its_start() {
+        let bar = |first: String, second: String| {
+            let doc = score(&attributes(0), &[note(1, 16, ""), first + &second]);
+            let end = doc.measures[1].columns.last().expect("a column").min_x;
+            tightest_width(&doc, 1, false, false) - (end + RIGHT_INSET) * STAFF_SPACE
+        };
+        let half = note(1, 8, "");
+        assert!(bar(half.clone() + &clef("F", 4), half.clone()).abs() < 1e-9);
+        assert!(bar(clef("F", 4) + &half, half.clone()) > 0.0);
     }
 
     #[test]

@@ -101,7 +101,9 @@ void main() {
       staves: 1,
       attributes: const Attributes(
         divisions: 4,
-        clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+        clefs: [
+          Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+        ],
         keyFifths: 0,
         time: TimeSignature(beats: 4, beatType: 4),
       ),
@@ -197,7 +199,9 @@ void main() {
         staves: 1,
         attributes: const Attributes(
           divisions: 4,
-          clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+          clefs: [
+            Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+          ],
           keyFifths: 0,
           time: TimeSignature(beats: 4, beatType: 4),
         ),

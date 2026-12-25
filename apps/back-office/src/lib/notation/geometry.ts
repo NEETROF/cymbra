@@ -15,6 +15,9 @@ export interface Clef {
   staff: number;
   sign: string; // "G" | "F" | "C" | "percussion"
   line: number;
+  /** Where in its measure the clef takes effect, in divisions (0 = the start of
+   * the bar). Absent on wasm builds that placed every change at the bar start. */
+  position_divisions?: number;
 }
 
 export interface TimeSignature {

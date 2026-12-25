@@ -143,6 +143,20 @@ String clefSignLetter(ClefSign sign) => switch (sign) {
   ClefSign.percussion => 'percussion',
 };
 
+/// The clef in force on [staff] at [position] (divisions) of a bar that opens
+/// under [opening] and declares [changes] (ordered by position), or null when
+/// the staff has none.
+Clef? clefInForce(
+  Map<int, Clef> opening,
+  List<Clef> changes,
+  int staff,
+  int position,
+) =>
+    changes
+        .where((c) => c.staff == staff && c.positionDivisions <= position)
+        .lastOrNull ??
+    opening[staff];
+
 /// The clef letter a note is engraved under: the measure's own clef when it
 /// declares one, else the staff's default (F below, G above) — a note never
 /// falls through to "no clef".
@@ -233,7 +247,7 @@ DerivedPlayback notationToTimedNotes(
   // merge and anything that does not abut falls back to a normal playable note.
   final openTies = <String, ({int index, int endDiv, int lastStartMs})>{};
 
-  // Running clef per staff, honouring mid-piece clef changes.
+  // Clef per staff at the start of the current bar.
   final clef = <int, Clef>{};
   for (final c in document.attributes.clefs) {
     clef[c.staff] = c;
@@ -263,9 +277,6 @@ DerivedPlayback notationToTimedNotes(
     measureTimes.add(written.time);
     writtenMeasureOf.add(slot.writtenIndex);
     measureDecors.add(_decorOf(written.repeats));
-    for (final c in written.clefs) {
-      clef[c.staff] = c;
-    }
     final graceBack = _graceBackOffsets(measure.notes);
     for (var noteIndex = 0; noteIndex < measure.notes.length; noteIndex++) {
       final note = measure.notes[noteIndex];
@@ -338,7 +349,12 @@ DerivedPlayback notationToTimedNotes(
       // by a tie continuation (which keeps its written figure but is routed to
       // the render-only channel with the arc anchor).
       TimedNote timed({int? tieFromMs}) {
-        final c = clef[note.staff];
+        final c = clefInForce(
+          clef,
+          written.clefs,
+          note.staff,
+          note.positionDivisions,
+        );
         return TimedNote(
           pitch: midi,
           startMs: startMs.round(),
@@ -410,6 +426,9 @@ DerivedPlayback notationToTimedNotes(
         openTies.remove(tieKey);
       }
       if (startMs + durationMs > songEndMs) songEndMs = startMs + durationMs;
+    }
+    for (final c in written.clefs) {
+      clef[c.staff] = c;
     }
     measureStartDiv += measureSpan;
   }

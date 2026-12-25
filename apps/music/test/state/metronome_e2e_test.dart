@@ -62,8 +62,8 @@ ScoreDocument _threeFour() {
     attributes: const Attributes(
       divisions: 4,
       clefs: [
-        Clef(staff: 1, sign: ClefSign.g, line: 2),
-        Clef(staff: 2, sign: ClefSign.f, line: 4),
+        Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+        Clef(staff: 2, sign: ClefSign.f, line: 4, positionDivisions: 0),
       ],
       keyFifths: 1,
       time: TimeSignature(beats: 3, beatType: 4),
