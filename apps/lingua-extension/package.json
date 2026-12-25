@@ -43,9 +43,9 @@
     "@eslint/js": "^10.0.1",
     "@types/chrome": "^0.2.9",
     "@types/node": "^22.10.0",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^4.1.12",
     "esbuild": "^0.28.1",
-    "eslint": "^10.8.0",
+    "eslint": "^10.17.0",
     "fake-indexeddb": "^6.2.5",
     "globals": "^15.0.0",
     "jsdom": "^25.0.1",
@@ -53,7 +53,7 @@
     "prettier": "^3.9.6",
     "typescript": "~5.6.3",
     "typescript-eslint": "^8.65.0",
-    "vitest": "^4.1.11",
-    "web-ext": "^8.3.0"
+    "vitest": "^4.1.12",
+    "web-ext": "^10.8.0"
   }
 }
