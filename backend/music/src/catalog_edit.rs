@@ -25,6 +25,8 @@
 
 use cymbra_platform::{AppError, Result};
 
+use crate::catalog_names::{LocalizedName, check_lang};
+
 /// The difficulty levels a moderator may set (matching the DB CHECK).
 const LEVELS: [&str; 3] = ["beginner", "intermediate", "advanced"];
 
@@ -35,6 +37,7 @@ pub struct CurrentMeta {
     pub composer: Option<String>,
     pub arranger: Option<String>,
     pub level: Option<String>,
+    pub names: Vec<LocalizedName>,
 }
 
 /// Requested changes: `None` = leave the field unchanged; `Some(v)` = set it (an empty
@@ -46,12 +49,16 @@ pub struct MetadataChanges {
     pub composer: Option<String>,
     pub arranger: Option<String>,
     pub level: Option<String>,
+    /// Per language, with the same rule for each field: `None` = unchanged, empty =
+    /// cleared.
+    pub names: Vec<LocalizedName>,
 }
 
 /// One field's before→after, recorded in the audit trail.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldChange {
-    pub field: &'static str,
+    /// The column, with the language for a translated name (`title.fr`).
+    pub field: String,
     pub old: Option<String>,
     pub new: Option<String>,
 }
@@ -67,6 +74,8 @@ pub struct EditPlan {
     pub title_norm: Option<String>,
     pub composer_norm: String,
     pub work_key: String,
+    /// The final name of each language that changed; empty = to be removed.
+    pub names: Vec<LocalizedName>,
     pub changes: Vec<FieldChange>,
 }
 
@@ -124,6 +133,44 @@ pub fn plan_edit(current: &CurrentMeta, changes: &MetadataChanges) -> Result<Edi
     diff(&mut ch, "arranger", &current.arranger, &arranger);
     diff(&mut ch, "level", &current.level, &level);
 
+    let mut names: Vec<LocalizedName> = Vec::new();
+    for wanted in &changes.names {
+        check_lang(&wanted.lang)?;
+        if names.iter().any(|n| n.lang == wanted.lang) {
+            return Err(AppError::InvalidArgument(format!(
+                "language {:?} is listed twice",
+                wanted.lang
+            )));
+        }
+        let old = current
+            .names
+            .iter()
+            .find(|n| n.lang == wanted.lang)
+            .cloned()
+            .unwrap_or_else(|| LocalizedName {
+                lang: wanted.lang.clone(),
+                ..Default::default()
+            });
+        let resolve = |new: &Option<String>, old: &Option<String>| match new {
+            None => old.clone(),
+            Some(v) => cleaned(v),
+        };
+        let new = LocalizedName {
+            lang: wanted.lang.clone(),
+            title: resolve(&wanted.title, &old.title),
+            composer: resolve(&wanted.composer, &old.composer),
+        };
+        let lang = &new.lang;
+        diff(&mut ch, &format!("title.{lang}"), &old.title, &new.title);
+        diff(
+            &mut ch,
+            &format!("composer.{lang}"),
+            &old.composer,
+            &new.composer,
+        );
+        names.push(new);
+    }
+
     // Derived search keys from the FINAL title/composer.
     let keys = derive_keys(title.as_deref(), composer.as_deref());
 
@@ -135,6 +182,7 @@ pub fn plan_edit(current: &CurrentMeta, changes: &MetadataChanges) -> Result<Edi
         title_norm: keys.title_norm,
         composer_norm: keys.composer_norm,
         work_key: keys.work_key,
+        names,
         changes: ch,
     })
 }
@@ -169,15 +217,10 @@ pub fn derive_keys(title: Option<&str>, composer: Option<&str>) -> DerivedKeys {
     }
 }
 
-fn diff(
-    out: &mut Vec<FieldChange>,
-    field: &'static str,
-    old: &Option<String>,
-    new: &Option<String>,
-) {
+fn diff(out: &mut Vec<FieldChange>, field: &str, old: &Option<String>, new: &Option<String>) {
     if old != new {
         out.push(FieldChange {
-            field,
+            field: field.to_string(),
             old: old.clone(),
             new: new.clone(),
         });
@@ -194,6 +237,61 @@ mod tests {
             composer: Some("Debussy".into()),
             arranger: None,
             level: Some("advanced".into()),
+            names: vec![name("fr", Some("Clair de lune"), Some("Claude Debussy"))],
+        }
+    }
+
+    fn name(lang: &str, title: Option<&str>, composer: Option<&str>) -> LocalizedName {
+        LocalizedName {
+            lang: lang.into(),
+            title: title.map(Into::into),
+            composer: composer.map(Into::into),
+        }
+    }
+
+    fn plan_names(names: Vec<LocalizedName>) -> Result<EditPlan> {
+        let changes = MetadataChanges {
+            names,
+            ..Default::default()
+        };
+        plan_edit(&current(), &changes)
+    }
+
+    #[test]
+    fn translated_title_is_audited_with_its_language() {
+        let plan = plan_names(vec![name("fr", Some("Au clair de lune"), None)]).unwrap();
+        assert_eq!(
+            plan.names,
+            [name("fr", Some("Au clair de lune"), Some("Claude Debussy"))]
+        );
+        assert_eq!(plan.changes.len(), 1);
+        assert_eq!(plan.changes[0].field, "title.fr");
+        assert_eq!(plan.changes[0].old.as_deref(), Some("Clair de lune"));
+        // The original and the grouping key do not move.
+        assert_eq!(plan.title.as_deref(), Some("Clair de Lune"));
+        assert_eq!(plan.work_key, "debussy::clair de lune");
+    }
+
+    #[test]
+    fn translated_names_can_be_added_and_cleared() {
+        let plan = plan_names(vec![
+            name("it", Some("Chiaro di luna"), None),
+            name("fr", Some(" "), Some("")),
+        ])
+        .unwrap();
+        let fields: Vec<&str> = plan.changes.iter().map(|c| c.field.as_str()).collect();
+        assert_eq!(fields, ["title.it", "title.fr", "composer.fr"]);
+        assert!(plan.names[1].is_empty());
+    }
+
+    #[test]
+    fn bad_languages_are_rejected() {
+        let twice = vec![name("es", Some("A"), None), name("es", Some("B"), None)];
+        for names in [vec![name("de", Some("Mondschein"), None)], twice] {
+            assert!(matches!(
+                plan_names(names),
+                Err(AppError::InvalidArgument(_))
+            ));
         }
     }
 

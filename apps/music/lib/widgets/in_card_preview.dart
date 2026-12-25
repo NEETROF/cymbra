@@ -220,6 +220,7 @@ class _InCardPreviewState extends ConsumerState<InCardPreview>
                     songEndMs: score.songEndMs,
                     keyFifths: score.keyFifths,
                     measureKeyFifths: score.measureKeyFifths,
+                    measureTimes: score.measureTimes,
                     beats: score.beats,
                     beatType: score.beatType,
                     measureStartMs: score.measureStartMs,

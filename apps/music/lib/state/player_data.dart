@@ -12,14 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../painters/keyboard_range.dart';
-import '../src/rust/api/musicxml.dart' show BeamState, HeadClass;
+import '../src/rust/api/musicxml.dart' show BeamState, HeadClass, TimeSignature;
 import '../src/rust/api/score.dart';
 import 'drum_kit.dart';
 import 'note_density_core.dart';
 import 'performance_scoring_core.dart' show ScoreClocks, judgmentClock;
+import 'tempo_timeline.dart';
 
 export '../painters/keyboard_range.dart'
     show KeyboardRangeMode, KeyboardRangeModeLabel;
@@ -92,9 +95,13 @@ class TimedNote {
   /// Note-type token when known (e.g. `"whole"`, `"half"`, `"quarter"`,
   /// `"eighth"`), carried from the parsed notation so the Staff painter can pick
   /// an open vs filled notehead and drop the stem on whole notes — matching the
-  /// engraved Partition view. Null for the demo score (the painter then infers
-  /// the head from [durationMs]).
+  /// engraved Partition view. Null when the notation does not say (the painter
+  /// then infers the head from [quarters]).
   final String? noteType;
+
+  /// Written length in quarter notes — the note's own figure, untouched by the
+  /// tempo or by the ties merged into [durationMs]. Null for MIDI-only sources.
+  final double? quarters;
 
   /// Number of augmentation dots (0 when none), so the Staff painter can draw
   /// dotted notes faithfully.
@@ -160,6 +167,7 @@ class TimedNote {
     this.clefSign = 'G',
     this.clefLine = 2,
     this.noteType,
+    this.quarters,
     this.dots = 0,
     this.diatonic,
     this.accidental,
@@ -186,8 +194,11 @@ class TimedRest {
   final int staff;
 
   /// Note-type token when known (e.g. `"whole"`, `"half"`, `"quarter"`), used to
-  /// pick the rest glyph. Null → inferred from [durationMs].
+  /// pick the rest glyph. Null → inferred from [quarters].
   final String? noteType;
+
+  /// Written length in quarter notes.
+  final double? quarters;
 
   /// Number of augmentation dots (0 when none).
   final int dots;
@@ -203,6 +214,7 @@ class TimedRest {
     required this.durationMs,
     this.staff = 1,
     this.noteType,
+    this.quarters,
     this.dots = 0,
     this.voice = 1,
   });
@@ -375,13 +387,19 @@ abstract class PlayerData with _$PlayerData {
     /// Title of the piece currently loaded (null → the built-in demo).
     String? title,
 
-    /// Tempo in BPM used to place staff bar-lines and for the tempo readout.
+    /// Main tempo of the piece in quarter notes per minute (the one tempo of
+    /// the demo). See [tempo] for the one being played.
     @Default(80) int bpm,
+
+    /// The tempos of the loaded score as played, with every bar's beats. Empty
+    /// for the demo score.
+    @Default(TempoTimeline.none) TempoTimeline tempo,
 
     /// Key signature (fifths) of the loaded piece, for the staff armature.
     @Default(0) int keyFifths,
 
-    /// Time signature of the loaded piece (beats / beat-type).
+    /// Opening time signature of the loaded piece (beats / beat-type); see
+    /// [measureTimes] for the one in force at a given measure.
     @Default(4) int beats,
     @Default(4) int beatType,
 
@@ -425,6 +443,10 @@ abstract class PlayerData with _$PlayerData {
     /// [measureStartMs] — so the scrolling staff shows the armure at the playhead
     /// and a mid-piece modulation is reflected. Empty for the demo score.
     @Default(<int>[]) List<int> measureKeyFifths,
+
+    /// Time signature in force during each measure, aligned with
+    /// [measureStartMs]. Empty for the demo score.
+    @Default(<TimeSignature>[]) List<TimeSignature> measureTimes,
 
     /// The written measure each played slot performs, aligned with
     /// [measureStartMs] — a repeated written measure appears once per pass.
@@ -772,20 +794,6 @@ abstract class PlayerData with _$PlayerData {
   /// strip does not present (free play — audible, nothing to flash).
   int? struckSurfaceFor(int gm) =>
       struckSurfaceOf(presentedDrumLanes, gm, hasPedal: hasKickPedal);
-
-  /// Milliseconds per beat as the score writes it, or 0 when the tempo is
-  /// unknown. The bpm is the QUARTER rate, so a 6/8 beat is not 60000/bpm —
-  /// the time signature's lower number scales it, and a missing one reads as
-  /// a quarter.
-  ///
-  /// Derived here rather than at each surface: the two drum surfaces and the
-  /// staff all draw the same grid, and three copies of this arithmetic would
-  /// drift.
-  double get beatMs {
-    if (bpm <= 0) return 0;
-    final unit = beatType == 0 ? 4 : beatType;
-    return (60000 / bpm) * (4 / unit);
-  }
 
   /// The pieces of the loaded score's kit, in the order the pad strip draws
   /// them (change: add-practice-focus-controls) — the list the focus control
@@ -1191,42 +1199,29 @@ abstract class PlayerData with _$PlayerData {
     return result;
   }
 
-  /// Duration (ms) of one beat at playhead [t]: the measure's span divided by
-  /// [beats] when the measure table is known, else derived from [bpm]. Mirrors
-  /// how [metronomeBeatsCrossed] derives its ticks, so the reading aid's beat
-  /// count and the metronome agree on what a beat is. Returns 0 when neither is
-  /// known.
-  double beatDurationMsAt(double t) {
-    final starts = measureStartMs;
-    final m = measureAt(t);
-    if (m != null && beats > 0) {
-      final start = starts[m.index].toDouble();
-      final end = (m.index + 1 < starts.length
-          ? starts[m.index + 1].toDouble()
-          : songEndMs);
-      if (end > start) return (end - start) / beats;
-    }
-    return bpm > 0 ? 60000.0 / bpm : 0;
+  /// The score's tempo at the playhead the player hears ([referenceMs]), in
+  /// whole quarter notes per minute — before the transport speed.
+  int get currentBpm {
+    final here = tempo.bpmAt(referenceMs);
+    return here == null ? bpm : _wholeBpm(here);
   }
 
-  /// The measure containing playhead [t] and the fraction (0..1) elapsed within
-  /// it, or null when no timing is known (e.g. the demo score) or [t] is outside
-  /// the piece. Drives the Partition playhead cursor.
-  ({int index, double fraction})? measureAt(double t) {
-    final starts = measureStartMs;
-    if (starts.isEmpty || t < starts.first) return null;
-    for (var i = 0; i < starts.length; i++) {
-      final start = starts[i];
-      final end = (i + 1 < starts.length ? starts[i + 1] : songEndMs)
-          .toDouble();
-      if (t >= start && t < end) {
-        final span = end - start;
-        final frac = span > 0 ? ((t - start) / span).clamp(0.0, 1.0) : 0.0;
-        return (index: i, fraction: frac);
-      }
-    }
-    return null;
-  }
+  /// The most digits [currentBpm] takes over the piece, so its readout can keep
+  /// one width while the number changes.
+  int get bpmDigits => [
+    bpm,
+    for (final s in tempo.segments) _wholeBpm(s.quarterBpm),
+  ].map((b) => '$b'.length).reduce(math.max);
+
+  static int _wholeBpm(double bpm) => math.max(1, bpm.round());
+
+  /// See [playedMeasureAt].
+  ({int index, double fraction})? measureAt(double t) => playedMeasureAt(
+    t,
+    measureStartMs: measureStartMs,
+    songEndMs: songEndMs,
+    tempo: tempo,
+  );
 
   /// Expected notes at instant [t] for one hand: staff 1 is the right hand,
   /// staff 2+ the left hand. Same window as [requiredNotesAt], split by staff,
@@ -1275,52 +1270,65 @@ abstract class PlayerData with _$PlayerData {
   return (starts: starts, stops: stops);
 }
 
+/// The played measure containing playhead [t] and how far into it the music is
+/// (0..1, as written — not the share of time elapsed), or null when no timing is
+/// known (e.g. the demo score) or [t] is outside the piece. Places the Partition
+/// playhead cursor.
+({int index, double fraction})? playedMeasureAt(
+  double t, {
+  required List<int> measureStartMs,
+  required double songEndMs,
+  required TempoTimeline tempo,
+}) {
+  final starts = measureStartMs;
+  if (starts.isEmpty || t < starts.first || t >= songEndMs) return null;
+  final i = starts.lastIndexWhere((start) => start <= t);
+  final written = tempo.fractionIn(i, t);
+  if (written != null) return (index: i, fraction: written);
+  // No tempo information: the bar runs steadily.
+  final start = starts[i];
+  final span = (i + 1 < starts.length ? starts[i + 1] : songEndMs) - start;
+  return (index: i, fraction: span > 0 ? (t - start) / span : 0.0);
+}
+
 /// One metronome beat: the playhead time (ms) it falls on and whether it is the
 /// accented downbeat (the first beat of its measure).
 typedef MetronomeBeat = ({double timeMs, bool accent});
 
 /// The metronome beats crossed by the playhead moving from [from] to [to] (ms),
-/// in order — one tick per beat of the measure, so the number of ticks per
-/// measure follows the time signature ([beats]).
+/// in order.
 ///
-/// Pure and host-testable. Beats are derived from the score's own timing so they
-/// stay in sync with the notes:
-/// - When [measureStartMs] is known, each measure `[start, end)` is divided into
-///   [beats] equal beats; the beat on a measure start is the accented downbeat.
-///   This keeps ticks aligned to the engraved measures.
-/// - For the demo score (no [measureStartMs]) it falls back to a steady beat from
-///   [bpm], accenting every [beats]-th beat from the origin.
+/// Pure and host-testable:
+/// - With a score, they are the written beats of its bars ([beatsMs], from
+///   [TempoTimeline.beatsMs]), so they stay on the notes through any metre or
+///   tempo change; the first beat of a bar is the accented downbeat.
+/// - Without one (the demo, the courses) it is a steady beat from [bpm],
+///   accenting every [beats]-th beat from the origin.
 ///
 /// The span is half-open `[from, to)` so each beat fires exactly once and a frozen
 /// playhead (`from == to`) yields none. Callers skip this across a loop/seek seam.
 List<MetronomeBeat> metronomeBeatsCrossed({
-  required List<int> measureStartMs,
+  List<List<double>> beatsMs = const [],
   required int beats,
   required int bpm,
-  required double songEndMs,
   required double from,
   required double to,
 }) {
   if (to <= from || beats < 1) return const [];
 
   final result = <MetronomeBeat>[];
-  if (measureStartMs.isNotEmpty) {
-    for (var i = 0; i < measureStartMs.length; i++) {
-      final start = measureStartMs[i].toDouble();
-      final end = (i + 1 < measureStartMs.length
-          ? measureStartMs[i + 1].toDouble()
-          : songEndMs);
-      if (end <= start) continue;
-      final beatDur = (end - start) / beats;
-      for (var b = 0; b < beats; b++) {
-        final t = start + b * beatDur;
+  if (beatsMs.isNotEmpty) {
+    for (final bar in beatsMs) {
+      if (bar.isEmpty || bar.last < from) continue;
+      if (bar.first >= to) break;
+      for (final (b, t) in bar.indexed) {
         if (from <= t && t < to) result.add((timeMs: t, accent: b == 0));
       }
     }
     return result;
   }
 
-  // Fallback: no measure table — derive a steady beat straight from the tempo.
+  // Fallback: no score — derive a steady beat straight from the tempo.
   if (bpm <= 0) return const [];
   final beatDur = 60000.0 / bpm;
   // First beat index at/after [from], and the last strictly before [to].

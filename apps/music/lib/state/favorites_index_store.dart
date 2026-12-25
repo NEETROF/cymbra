@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/preferences_service.dart';
+import 'catalog_names.dart';
 import 'score_catalog.dart';
 
 part 'favorites_index_store.g.dart';
@@ -77,6 +78,16 @@ class FavoritesIndexStore {
     'id': e.id,
     'title': e.title,
     'composer': e.composer,
+    // Every language, so the list follows a language change offline too (change:
+    // localize-music-catalog-names).
+    if (e.localizedNames.isNotEmpty)
+      'names': {
+        for (final MapEntry(key: lang, value: n) in e.localizedNames.entries)
+          lang: {
+            if (n.title != null) 'title': n.title,
+            if (n.composer != null) 'composer': n.composer,
+          },
+      },
     'level': e.level.name,
     if (e.catalogId != null) 'catalogId': e.catalogId,
     if (e.contributedId != null) 'contributedId': e.contributedId,
@@ -87,6 +98,16 @@ class FavoritesIndexStore {
     id: j['id'] as String,
     title: (j['title'] as String?) ?? '',
     composer: (j['composer'] as String?) ?? '',
+    // Absent from the files written before names were translated.
+    localizedNames: {
+      if (j['names'] case final Map<String, dynamic> names)
+        for (final MapEntry(key: lang, value: n) in names.entries)
+          if (n is Map<String, dynamic>)
+            lang: LocalizedName(
+              title: n['title'] as String?,
+              composer: n['composer'] as String?,
+            ),
+    },
     level: PracticeLevel.values.firstWhere(
       (l) => l.name == j['level'],
       orElse: () => PracticeLevel.beginner,

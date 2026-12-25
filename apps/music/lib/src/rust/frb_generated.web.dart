@@ -163,6 +163,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<NoteEvent> dco_decode_list_note_event(dynamic raw);
 
   @protected
+  List<OnsetColumn> dco_decode_list_onset_column(dynamic raw);
+
+  @protected
   List<PlayedMeasure> dco_decode_list_played_measure(dynamic raw);
 
   @protected
@@ -176,6 +179,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<System> dco_decode_list_system(dynamic raw);
+
+  @protected
+  List<TempoChange> dco_decode_list_tempo_change(dynamic raw);
 
   @protected
   Lyric dco_decode_lyric(dynamic raw);
@@ -203,6 +209,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NoteEvent dco_decode_note_event(dynamic raw);
+
+  @protected
+  OnsetColumn dco_decode_onset_column(dynamic raw);
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
@@ -267,6 +276,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   System dco_decode_system(dynamic raw);
+
+  @protected
+  TempoChange dco_decode_tempo_change(dynamic raw);
 
   @protected
   TimeSignature dco_decode_time_signature(dynamic raw);
@@ -452,6 +464,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<NoteEvent> sse_decode_list_note_event(SseDeserializer deserializer);
 
   @protected
+  List<OnsetColumn> sse_decode_list_onset_column(SseDeserializer deserializer);
+
+  @protected
   List<PlayedMeasure> sse_decode_list_played_measure(
     SseDeserializer deserializer,
   );
@@ -467,6 +482,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<System> sse_decode_list_system(SseDeserializer deserializer);
+
+  @protected
+  List<TempoChange> sse_decode_list_tempo_change(SseDeserializer deserializer);
 
   @protected
   Lyric sse_decode_lyric(SseDeserializer deserializer);
@@ -494,6 +512,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NoteEvent sse_decode_note_event(SseDeserializer deserializer);
+
+  @protected
+  OnsetColumn sse_decode_onset_column(SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
@@ -566,6 +587,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   System sse_decode_system(SseDeserializer deserializer);
+
+  @protected
+  TempoChange sse_decode_tempo_change(SseDeserializer deserializer);
 
   @protected
   TimeSignature sse_decode_time_signature(SseDeserializer deserializer);
@@ -796,6 +820,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_onset_column(
+    List<OnsetColumn> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_played_measure(
     List<PlayedMeasure> self,
     SseSerializer serializer,
@@ -818,6 +848,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_system(List<System> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_tempo_change(
+    List<TempoChange> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_lyric(Lyric self, SseSerializer serializer);
@@ -851,6 +887,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_note_event(NoteEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_onset_column(OnsetColumn self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
@@ -935,6 +974,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_system(System self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tempo_change(TempoChange self, SseSerializer serializer);
 
   @protected
   void sse_encode_time_signature(TimeSignature self, SseSerializer serializer);

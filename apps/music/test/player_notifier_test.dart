@@ -48,6 +48,7 @@ Future<void> _flush() => Future<void>.delayed(Duration.zero);
 ScoreDocument _untitled() {
   final titled = sampleFourMeasureDocument();
   return ScoreDocument(
+    tempoMap: [],
     instruments: const [],
     playOrder: const [],
     meta: const ScoreMeta(composer: 'Christian Petzold'),
@@ -699,13 +700,16 @@ void main() {
         // score demands) while attacking E5 must open the gate — the tie is a
         // single attack, never a re-press.
         final doc = ScoreDocument(
+          tempoMap: [],
           instruments: const [],
           playOrder: const [],
           meta: const ScoreMeta(title: 'Tied', composer: 'T'),
           staves: 1,
           attributes: const Attributes(
             divisions: 4,
-            clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+            clefs: [
+              Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+            ],
             keyFifths: 0,
             time: TimeSignature(beats: 4, beatType: 4),
           ),
@@ -715,7 +719,9 @@ void main() {
               index: 0,
               clefs: const [],
               keyFifths: 0,
+              time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 120,
+              columns: const [],
               directions: const [],
               notes: [
                 noteEvent(
@@ -1153,13 +1159,16 @@ void main() {
     // resolves well before songEndMs (which the rest inflates). endMs is the
     // note's resolution; songEndMs runs on to the end of the rest.
     ScoreDocument trailingRestDoc() => ScoreDocument(
+      tempoMap: [],
       instruments: const [],
       playOrder: const [],
       meta: const ScoreMeta(title: 'Trail', composer: 'T'),
       staves: 1,
       attributes: const Attributes(
         divisions: 4,
-        clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+        clefs: [
+          Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+        ],
         keyFifths: 0,
         time: TimeSignature(beats: 4, beatType: 4),
       ),
@@ -1169,7 +1178,9 @@ void main() {
           index: 0,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 120,
+          columns: const [],
           directions: const [],
           notes: [
             noteEvent(
@@ -1196,6 +1207,7 @@ void main() {
     // measure while the left hand (staff 2) stops in the 1st — so each hand
     // has a different last-note resolution.
     ScoreDocument grandStaffDoc() => ScoreDocument(
+      tempoMap: [],
       instruments: const [],
       playOrder: const [],
       meta: const ScoreMeta(title: 'Grand', composer: 'T'),
@@ -1203,8 +1215,8 @@ void main() {
       attributes: const Attributes(
         divisions: 4,
         clefs: [
-          Clef(staff: 1, sign: ClefSign.g, line: 2),
-          Clef(staff: 2, sign: ClefSign.f, line: 4),
+          Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+          Clef(staff: 2, sign: ClefSign.f, line: 4, positionDivisions: 0),
         ],
         keyFifths: 0,
         time: TimeSignature(beats: 4, beatType: 4),
@@ -1215,7 +1227,9 @@ void main() {
           index: 0,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 120,
+          columns: const [],
           directions: const [],
           notes: [
             noteEvent(
@@ -1237,7 +1251,9 @@ void main() {
           index: 1,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 120,
+          columns: const [],
           directions: const [],
           notes: [
             noteEvent(

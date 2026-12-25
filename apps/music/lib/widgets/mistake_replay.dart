@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../painters/staff_painter.dart';
 import '../services/audio_service.dart';
+import '../src/rust/api/musicxml.dart' show TimeSignature;
 import '../state/note_density_core.dart';
 import '../state/performance_scoring_core.dart';
 import '../state/player_data.dart';
@@ -75,6 +76,7 @@ class ReplayScore {
   final double songEndMs;
   final int keyFifths;
   final List<int> measureKeyFifths;
+  final List<TimeSignature> measureTimes;
   final int beats;
   final int beatType;
   final List<int> measureStartMs;
@@ -92,6 +94,7 @@ class ReplayScore {
     required this.songEndMs,
     required this.keyFifths,
     this.measureKeyFifths = const [],
+    this.measureTimes = const [],
     required this.beats,
     required this.beatType,
     required this.measureStartMs,
@@ -106,6 +109,7 @@ class ReplayScore {
     songEndMs: d.songEndMs,
     keyFifths: d.keyFifths,
     measureKeyFifths: d.measureKeyFifths,
+    measureTimes: d.measureTimes,
     beats: d.beats,
     beatType: d.beatType,
     measureStartMs: d.measureStartMs,
@@ -399,6 +403,7 @@ class _ReplayDialogState extends ConsumerState<_ReplayDialog>
                 songEndMs: _score.songEndMs,
                 keyFifths: _score.keyFifths,
                 measureKeyFifths: _score.measureKeyFifths,
+                measureTimes: _score.measureTimes,
                 beats: _score.beats,
                 beatType: _score.beatType,
                 measureStartMs: _score.measureStartMs,

@@ -193,10 +193,8 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
 
   List<({double timeMs, bool accent})> _beatsCrossed(double from, double to) =>
       metronomeBeatsCrossed(
-        measureStartMs: const [],
         beats: widget.block.beats,
         bpm: widget.block.bpm,
-        songEndMs: 1e12,
         from: from,
         to: to,
       );

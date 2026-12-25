@@ -579,7 +579,17 @@
     "derivedLabel": "Derived facets (read-only)",
     "save": "Save changes",
     "saving": "Saving…",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "names": "Names in the app’s languages",
+    "namesHint": "Players see the name in their language, else the English one, else the original above. Empty a field to remove a translation.",
+    "nameTitle": "Title ({language})",
+    "nameComposer": "Composer ({language})",
+    "languages": {
+      "en": "English",
+      "fr": "French",
+      "es": "Spanish",
+      "it": "Italian"
+    }
   },
   "preview": {
     "title": "Title",

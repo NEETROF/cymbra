@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<score-partwise version="4.0">
+<part-list><score-part id="P1"><part-name>Drums</part-name><score-instrument id="P1-I50"><instrument-name>Crash</instrument-name></score-instrument><midi-instrument id="P1-I50"><midi-unpitched>50</midi-unpitched></midi-instrument></score-part></part-list>
+<part id="P1">
+<measure number="1">
+  <attributes><divisions>2</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>percussion</sign></clef></attributes>
+  <sound tempo="120"/>
+  <note><unpitched><display-step>A</display-step><display-octave>5</display-octave></unpitched><duration>8</duration><tie type="start"/><instrument id="P1-I50"/><voice>1</voice><type>whole</type></note>
+</measure>
+<measure number="2">
+  <sound tempo="60"/>
+  <note><unpitched><display-step>A</display-step><display-octave>5</display-octave></unpitched><duration>4</duration><tie type="stop"/><instrument id="P1-I50"/><voice>1</voice><type>half</type></note>
+  <note><unpitched><display-step>A</display-step><display-octave>5</display-octave></unpitched><duration>4</duration><instrument id="P1-I50"/><voice>1</voice><type>half</type></note>
+</measure>
+</part>
+</score-partwise>

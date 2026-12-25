@@ -800,7 +800,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         writtenMeasureOf: data.writtenMeasureOf,
         speed: data.speed,
         playableSurfaces: data.playableDrumSurfaces,
-        beatMs: data.beatMs,
+        beatsMs: data.tempo.beatsMs,
       );
       return Stack(
         children: [
@@ -866,7 +866,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         writtenMeasureOf: data.writtenMeasureOf,
         speed: data.speed,
         playableSurfaces: data.playableDrumSurfaces,
-        beatMs: data.beatMs,
+        beatsMs: data.tempo.beatsMs,
         struckMs: data.struckSurfacesMs,
         nowMs: nowMs,
         expectedSurfaces: data.expectedDrumSurfaces,
@@ -982,6 +982,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   songEndMs: data.songEndMs,
                   keyFifths: data.keyFifths,
                   measureKeyFifths: data.measureKeyFifths,
+                  measureTimes: data.measureTimes,
                   beats: data.beats,
                   beatType: data.beatType,
                   measureStartMs: data.measureStartMs,
@@ -1092,8 +1093,17 @@ class _TopBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Watch only the title here; the tempo/metronome chip watches its own slices
     // so the per-beat pulse doesn't rebuild the whole top bar.
-    final title = ref.watch(playerProvider.select((d) => d.title));
+    final documentTitle = ref.watch(playerProvider.select((d) => d.title));
     final l10n = AppLocalizations.of(context);
+    // A catalogue score keeps the name it was opened under, in the app's language
+    // (change: localize-music-catalog-names); any other shows what is engraved.
+    final entry = ref.watch(selectedScoreProvider);
+    final title =
+        entry != null &&
+            ((entry.isCatalog && entry.titleIn(l10n.localeName).isNotEmpty) ||
+                (documentTitle ?? '').isEmpty)
+        ? entry.displayTitle(l10n)
+        : documentTitle;
     // On a phone the landscape viewport is short, so the top bar compacts:
     // tighter padding, smaller type, and a narrower lead gap free vertical and
     // horizontal space for the render area. Tablet/desktop keep their sizes.
@@ -1349,6 +1359,12 @@ class _TempoChipState extends ConsumerState<_TempoChip>
   );
   bool _accent = false;
 
+  static const _label = TextStyle(
+    color: CymbraColors.onSurface,
+    fontSize: 13,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
   @override
   void dispose() {
     _pulse.dispose();
@@ -1357,9 +1373,15 @@ class _TempoChipState extends ConsumerState<_TempoChip>
 
   @override
   Widget build(BuildContext context) {
-    final (bpm, enabled, beatCount, lastAccent) = ref.watch(
+    final (bpm, digits, enabled, beatCount, lastAccent) = ref.watch(
       playerProvider.select(
-        (d) => (d.bpm, d.metronomeEnabled, d.beatCount, d.lastBeatAccent),
+        (d) => (
+          d.currentBpm,
+          d.bpmDigits,
+          d.metronomeEnabled,
+          d.beatCount,
+          d.lastBeatAccent,
+        ),
       ),
     );
     // Fire one pulse per beat: restart the decay animation whenever the beat
@@ -1420,12 +1442,22 @@ class _TempoChipState extends ConsumerState<_TempoChip>
                     : CymbraColors.onSurfaceVariant,
               ),
               const SizedBox(width: 6),
-              Text(
-                l10n.tempo(bpm),
-                style: const TextStyle(
-                  color: CymbraColors.onSurface,
-                  fontSize: 13,
-                ),
+              // The number follows the score, so its slot is as wide as the
+              // widest one of the piece: the neighbours never move.
+              Stack(
+                children: [
+                  Visibility(
+                    visible: false,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: Text(
+                      l10n.tempo(int.parse('8' * digits)),
+                      style: _label,
+                    ),
+                  ),
+                  Text(l10n.tempo(bpm), style: _label),
+                ],
               ),
             ],
           ),
@@ -1886,6 +1918,7 @@ class _PartitionViewState extends ConsumerState<_PartitionView> {
             measureStartMs: data.measureStartMs,
             writtenMeasureOf: data.writtenMeasureOf,
             songEndMs: data.songEndMs,
+            tempo: data.tempo,
             activeNotes: data.activeNotes,
             selectedHands: data.selectedHands,
             mutedDrumPieces: data.mutedDrumPieces,
@@ -1946,6 +1979,7 @@ class _PartitionViewState extends ConsumerState<_PartitionView> {
                             measureStartMs: data.measureStartMs,
                             writtenMeasureOf: data.writtenMeasureOf,
                             songEndMs: data.songEndMs,
+                            tempo: data.tempo,
                             activeNotes: data.activeNotes,
                             selectedHands: data.selectedHands,
                             mutedDrumPieces: data.mutedDrumPieces,

@@ -24,6 +24,7 @@ import '../services/audio_service.dart';
 import '../services/midi_service.dart';
 import '../src/rust/api/midi.dart';
 import '../src/rust/api/musicxml.dart';
+import 'app_locale.dart';
 import 'countdown.dart';
 import 'notation_data.dart';
 import 'notation_notifier.dart';
@@ -38,6 +39,7 @@ import 'input_calibration_notifier.dart';
 import 'performance_scoring_core.dart';
 import 'player_input_source.dart';
 import 'score_font.dart';
+import 'tempo_timeline.dart';
 import 'notation_playback.dart';
 import 'player_preferences.dart';
 import 'score_catalog.dart';
@@ -294,7 +296,7 @@ class Player extends _$Player {
     final entry = ref.read(selectedScoreProvider);
     _scorer.startRun(
       pieceId: _pieceIdentity(),
-      title: entry?.title ?? s.title ?? 'Demo',
+      title: _runTitle(entry, s.title),
       // hands / feet / both on a drum score — the selection the run was
       // actually judged over (change: add-drum-scoring).
       hands: s.handsSelectionName,
@@ -308,6 +310,16 @@ class Player extends _$Player {
       // add-acoustic-piano-input).
       acousticInput: s.usesMicrophoneInput,
     );
+  }
+
+  /// The title a run is recorded under: the opened score's, in the app's language
+  /// (change: localize-music-catalog-names), else what the document says.
+  String _runTitle(CatalogEntry? entry, String? documentTitle) {
+    if (entry == null) return documentTitle ?? 'Demo';
+    final name = entry.localizedNames.isEmpty
+        ? entry.title
+        : entry.titleIn(ref.read(appLocaleProvider).languageCode);
+    return name.isEmpty ? documentTitle ?? '' : name;
   }
 
   /// The identity the scored-run, practice-activity and per-score-settings paths
@@ -488,15 +500,17 @@ class Player extends _$Player {
           ? ref.read(selectedScoreProvider)?.title
           : documentTitle,
       bpm: derived.bpm,
+      tempo: derived.tempo,
       keyFifths: document.attributes.keyFifths,
-      beats: document.attributes.time.beats,
-      beatType: document.attributes.time.beatType,
+      beats: openingTimeOf(document).beats,
+      beatType: openingTimeOf(document).beatType,
       notes: derived.notes,
       rests: derived.rests,
       tieContinuations: derived.tieContinuations,
       songEndMs: derived.songEndMs,
       measureStartMs: derived.measureStartMs,
       measureKeyFifths: derived.measureKeyFifths,
+      measureTimes: derived.measureTimes,
       writtenMeasureOf: derived.writtenMeasureOf,
       measureDecors: derived.measureDecors,
       writtenMeasureCount: document.measures.length,
@@ -567,6 +581,7 @@ class Player extends _$Player {
             pitch: n.pitch,
             startMs: n.startMs.toInt(),
             durationMs: n.durationMs.toInt(),
+            quarters: n.durationMs.toInt() * score.bpm / 60000,
           ),
         );
       }
@@ -582,6 +597,7 @@ class Player extends _$Player {
       score: score,
       title: 'Demo — C Major Scale',
       bpm: score.bpm,
+      tempo: TempoTimeline.none,
       notes: all,
       rests: const [], // the demo score has no rests; clear any prior score's
       tieContinuations: const [], // nor ties
@@ -1205,8 +1221,10 @@ class Player extends _$Player {
       rests: derived.rests,
       tieContinuations: derived.tieContinuations,
       songEndMs: derived.songEndMs,
+      tempo: derived.tempo,
       measureStartMs: derived.measureStartMs,
       measureKeyFifths: derived.measureKeyFifths,
+      measureTimes: derived.measureTimes,
       writtenMeasureOf: derived.writtenMeasureOf,
       measureDecors: derived.measureDecors,
     );
@@ -1488,10 +1506,9 @@ class Player extends _$Player {
     var lastBeatAccent = s.lastBeatAccent;
     if (!loop && s.metronomeEnabled) {
       final crossed = metronomeBeatsCrossed(
-        measureStartMs: s.measureStartMs,
+        beatsMs: s.tempo.beatsMs,
         beats: s.beats,
         bpm: s.bpm,
-        songEndMs: s.songEndMs,
         from: s.elapsedMs,
         to: next,
       );

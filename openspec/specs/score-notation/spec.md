@@ -551,17 +551,15 @@ measure it falls in and the fraction elapsed within that measure.
 
 ### Requirement: Partition Playhead Cursor
 
-In Partition mode the painter SHALL draw a playhead cursor — a vertical line —
-at the current playback position, located on the system and measure that contain
-the playhead and at the horizontal fraction corresponding to the elapsed time
-within that measure. The cursor SHALL move as the playhead advances and SHALL
-freeze when Wait Mode freezes the playhead (it reads the same position). The
-cursor SHALL span the staves drawn for that system.
+In Partition mode the painter SHALL draw a playhead cursor — a vertical line spanning the system's staves — at the current playback position. Within the measure it SHALL use the mapping of the notes: on a note column at that column's onset, and in proportion to elapsed time between two columns. It SHALL move as the playhead advances and freeze when Wait Mode freezes the playhead.
 
 #### Scenario: Cursor placed at the playback position
 - **WHEN** Partition mode is shown and the playhead is partway through a measure
-- **THEN** a vertical cursor is drawn on that measure at the matching horizontal
-  fraction, spanning the system's staves
+- **THEN** a vertical cursor is drawn on that measure at the matching position between its note columns, spanning the system's staves
+
+#### Scenario: Cursor on a note of a dense measure
+- **WHEN** the playhead reaches the onset of a note that was moved to make room for its accidental
+- **THEN** the cursor is drawn on that note
 
 #### Scenario: Cursor advances with playback
 - **WHEN** the playhead advances across measures and systems
@@ -767,4 +765,229 @@ Synthesia view or the rest of the app's chrome.
 #### Scenario: Chrome is unaffected
 - **WHEN** the paper theme is active
 - **THEN** the top bar, transport and keyboard keep the app's dark theme
+
+### Requirement: Per-Measure Time Signature
+
+The parser SHALL record on each measure the time signature in force there, carried
+forward from the last declared change. The playback timing SHALL give each measure
+the length of its own time signature, or the length of its content when that runs
+longer. A later time signature SHALL NOT change the length of an earlier measure.
+
+#### Scenario: Metre change keeps every bar at its own length
+- **WHEN** a 2/4 bar is followed by a 4/4 bar and the score is derived for playback
+- **THEN** the second bar starts two quarter notes after the first, with no added
+  silence
+
+#### Scenario: Content longer than the signature
+- **WHEN** a measure's notes run past the length its time signature gives
+- **THEN** the measure lasts as long as its notes
+
+#### Scenario: Head of the scrolling staff
+- **WHEN** the playhead enters a measure with a new time signature
+- **THEN** the head of the scrolling staff shows that time signature
+
+#### Scenario: Notes and cursor share the bar's own length
+- **WHEN** a page view draws a measure of a piece that changes metre
+- **THEN** its notes and its playhead cursor are placed by that measure's own length
+
+### Requirement: Staff Mode Beams Follow The Voice Across Staves
+
+The scrolling Staff mode SHALL join each beamed group of a voice with one beam that ends at the group's last note, even when the group starts on one staff and ends on the other. When the upper notes stem down and the lower notes stem up, with room between them, the beam SHALL run between the staves.
+
+#### Scenario: Group ending on the other staff
+- **WHEN** a beamed group has two notes on staff 2 and its last note on staff 1
+- **THEN** one beam joins the three notes, and the last note carries no flag
+
+#### Scenario: Two voices on one staff
+- **WHEN** two voices on the same staff have overlapping beamed groups
+- **THEN** each voice's notes are joined by their own beam
+
+#### Scenario: End of the group is hidden
+- **WHEN** only one hand is shown and a group's last note is on the hidden staff
+- **THEN** the beam stops at the last shown note of the group and never reaches a
+  later bar
+
+### Requirement: Staff Mode Shows Upcoming Clef Changes
+
+The scrolling Staff mode SHALL draw a small clef in the scrolling music just before the first note placed by a new clef, on that note's staff. At the start of a bar the clef SHALL sit before the bar line, and it SHALL leave room for the note's accidental. The clef at the head of the staff SHALL still be the one in force at the playhead.
+
+#### Scenario: Clef change ahead of the playhead
+- **WHEN** a staff changes from treble to bass clef at an upcoming bar
+- **THEN** a small bass clef is drawn before that bar's first note while the head still shows the treble clef
+
+#### Scenario: Playhead reaches the change
+- **WHEN** the playhead reaches the first note under the new clef
+- **THEN** the head of the staff shows the new clef
+
+#### Scenario: No clef change
+- **WHEN** a staff keeps the same clef throughout
+- **THEN** no clef is drawn in the scrolling music
+
+### Requirement: Clef Change Help Explains The Change
+
+Long-pressing a small clef that announces a clef change in the scrolling Staff mode SHALL open a help bubble saying that the notes on that staff are read in the new clef from there on. The bubble SHALL name the new clef and SHALL NOT say which hand the clef usually carries. Its text SHALL exist in every supported language.
+
+#### Scenario: Long-press on a clef change
+- **WHEN** the user long-presses a small bass clef in the scrolling music of the right-hand staff
+- **THEN** the bubble is titled as a clef change and says the staff is read in the bass clef from there on
+
+#### Scenario: Long-press on the head clef
+- **WHEN** the user long-presses the clef at the head of a staff
+- **THEN** the bubble still explains that clef as before
+
+### Requirement: Partition Beams Follow The Voice Across Staves
+
+The Partition painter SHALL join each beamed group of a voice within a bar with one beam that ends at the group's last note, even when the group starts on one staff and ends on the other. When the upper notes stem down and the lower notes stem up, with room between them, the beam SHALL run between the staves. The number of a tuplet under such a beam SHALL be drawn once, next to the beam.
+
+#### Scenario: Group ending on the other staff
+- **WHEN** a beamed triplet has two notes on staff 2 and its last note on staff 1
+- **THEN** one beam joins the three notes, the last note carries no flag, and one tuplet number is drawn
+
+#### Scenario: Two voices on one staff
+- **WHEN** two voices on the same staff have overlapping beamed groups
+- **THEN** each voice's notes are joined by their own beam
+
+#### Scenario: Part of the group is on the hidden hand
+- **WHEN** only one hand is shown and a group has notes on both staves
+- **THEN** the beam joins only the shown notes of that group, and never reaches a note of another group
+
+### Requirement: The Primary Beam Delimits A Group
+
+The Partition and Staff painters SHALL open and close a beamed group on its primary beam only. A secondary beam that ends earlier SHALL NOT end the group.
+
+#### Scenario: Two sixteenths and an eighth
+- **WHEN** a sixteenth, a sixteenth and an eighth share one primary beam, and the secondary beam ends on the second note
+- **THEN** one beam joins the three notes, and the eighth carries no flag
+
+### Requirement: Partition Onset Spacing
+
+The Partition SHALL keep a minimum distance between consecutive onsets of a measure, so that the heads, accidentals, dots, flags and rests of one staff do not overlap from one onset to the next, nor touch the opening bar line. Where the measure has more room, distance SHALL stay proportional to time. Both staves SHALL share the same positions.
+
+#### Scenario: Accidental in a run of sixteenths
+- **WHEN** a sharp stands before the third note of a run of sixteenths on a tight line
+- **THEN** the third note moves right until the sharp is clear of the second note, and the notes of the other staff at that onset move with it
+
+#### Scenario: Accidental on the other staff only
+- **WHEN** the previous onset has notes on staff 1 only and an accidental stands on staff 2
+- **THEN** no extra room is kept between the two onsets for that accidental
+
+#### Scenario: Loose measure
+- **WHEN** every onset of a measure already has more than its minimum distance
+- **THEN** the notes are placed in proportion to time
+
+### Requirement: Partition Measure Width Follows Its Symbols
+
+The Partition SHALL give each measure of a line at least the width its onsets need, and the measure's selection area SHALL match its drawn width. When a single measure needs more than the whole line, its distances SHALL be reduced by one common factor.
+
+#### Scenario: Dense measure next to a sparse one
+- **WHEN** a line holds a dense measure and a sparse one
+- **THEN** the dense measure is at least as wide as its symbols need, and a tap on either selects the measure drawn there
+
+#### Scenario: Measure wider than the line
+- **WHEN** one measure needs more than the available width
+- **THEN** it is alone on its line, and all its notes stay inside its bar lines
+
+### Requirement: Line Breaking Counts Header And Symbols
+
+The geometry engine SHALL also begin a new system when the system's header (clef, key signature and opening time signature) and the tightest onset spacing of its measures would not fit the available width together, even if their `min_width` does.
+
+#### Scenario: Symbols need more room than the comfortable width
+- **WHEN** two measures fit the line by their `min_width`, but not once the header and the room of their accidentals are counted
+- **THEN** the second measure starts a new system
+
+### Requirement: Partition Rests In Polyphony
+
+The Partition SHALL move a rest from the middle of the staff toward the side of its own voice when another voice of that staff is active during the rest, by whole staff spaces, until it is clear of the notes, stems, flags and beams around it. It MAY take the other side when that one is much closer. Otherwise the rest SHALL stay in the middle. Percussion rests keep their own rule.
+
+#### Scenario: Rest over a held note
+- **WHEN** voice 1 rests while voice 2 holds a half note with its stem down, and the next note of voice 1 has its stem up
+- **THEN** the rest is drawn above the held note, without touching it
+
+#### Scenario: Single voice
+- **WHEN** a staff has one voice
+- **THEN** its rests are drawn in the middle of the staff
+
+### Requirement: Partition Shared Rests
+
+The Partition SHALL draw once the rests of several voices that have the same onset and value on one staff, except on a percussion staff.
+
+#### Scenario: Two voices rest together
+- **WHEN** two voices of a staff have the same rest at the same time and no other voice sounds
+- **THEN** one rest is drawn, in the middle of the staff
+
+### Requirement: Partition Facing Stems
+
+The Partition SHALL shorten the stems of two voices when a beam or flag hanging from the upper notes would touch one rising from the lower notes, provided that a moderate shortening is enough to separate them. Otherwise both stems SHALL keep their length.
+
+#### Scenario: Flag above a beam
+- **WHEN** a flagged note of the upper staff hangs into the beam of the lower staff by less than one staff space
+- **THEN** the stems are shortened so that the flag and the beam no longer touch
+
+#### Scenario: Notes too close
+- **WHEN** the notes are too close for a moderate shortening to separate the beams
+- **THEN** the stems keep their length
+
+### Requirement: Clef Changes Carry Their Position
+
+The parser SHALL record, for each clef change of a measure, the position in divisions at which it takes effect. Changes SHALL be ordered by position, and a staff MAY change clef several times in one measure. When a staff has several clefs at one position, the last one written SHALL be kept.
+
+#### Scenario: Change in the middle of a bar
+- **WHEN** a staff declares a new clef after its second quarter note in a 4/4 measure with `divisions` of 4
+- **THEN** the measure records that clef at position 8
+
+#### Scenario: Several changes in one bar
+- **WHEN** a staff changes to treble on the second beat and back to bass on the fourth
+- **THEN** the measure records both changes, each at its own position
+
+#### Scenario: Change at the start of a bar
+- **WHEN** a measure declares a clef before its first note
+- **THEN** the measure records that clef at position 0
+
+### Requirement: Notes Are Placed By The Clef At Their Position
+
+The Partition and Staff modes SHALL place each note by the last clef change of its staff at or before the note's position. Notes before a change inside a measure SHALL keep the previous clef.
+
+#### Scenario: Notes on both sides of a change
+- **WHEN** the left hand changes from bass to treble clef on the third beat
+- **THEN** its notes on beats 1 and 2 are placed by the bass clef and those on beats 3 and 4 by the treble clef
+
+#### Scenario: Change written after the last note
+- **WHEN** a clef change is written after the last note of a measure
+- **THEN** that measure keeps the previous clef and the next measure uses the new one
+
+### Requirement: Partition Mode Draws Clef Changes Inside A Bar
+
+The Partition painter SHALL draw a small clef between the last note before a change and the first note after it, without covering a note, a rest or that note's accidental. A change after the last note SHALL be drawn before the bar line. The clef at the head of a system SHALL be the one in force at the start of its first measure. A clef restated without a change SHALL NOT be drawn inside a measure.
+
+#### Scenario: Clef between two notes
+- **WHEN** a staff changes clef on the third beat
+- **THEN** the new clef is drawn between the notes of beats 2 and 3, and the playhead still lands on each note
+
+#### Scenario: Line that opens on the bar
+- **WHEN** the measure with the change is the first of its system
+- **THEN** the head of the system shows the previous clef and the new one is drawn inside the measure
+
+#### Scenario: Collapsed staff
+- **WHEN** only the right hand is shown and the left hand changes clef
+- **THEN** no clef is drawn for it
+
+#### Scenario: Dense line
+- **WHEN** a measure with a clef change shares a full line with other measures
+- **THEN** the clef still stands clear of the notes on both sides, and the measure is at least as wide as that needs
+
+#### Scenario: Help on the clef
+- **WHEN** the user long-presses a clef drawn inside a measure
+- **THEN** the help explains a clef change
+
+### Requirement: Staff Mode Clef Follows The Written Bar
+
+The scrolling Staff mode SHALL place the notes of each played bar by the clef that bar is written under, whatever bars were played before it.
+
+#### Scenario: Repeat back to a bar in another clef
+- **WHEN** a repeated section starts in bass clef and ends in treble clef
+- **THEN** the second pass starts in bass clef again, announced by a small bass clef
+
+#### Scenario: Clef change in a skipped ending
+- **WHEN** a clef change is written in a first ending that the second pass skips, and the bars after it stay in that clef
+- **THEN** those bars are placed by that clef
 

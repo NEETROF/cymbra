@@ -292,22 +292,25 @@ void main() {
       );
     });
 
-    test('figure is inferred from duration when the type is missing', () {
-      // 500 ms at a 500 ms beat in 4/4 = one quarter.
-      expect(
-        figureFor(beatType: 4, durationMs: 500, beatMs: 500),
-        const FigureToken(NoteFigure.quarter, 0, 1),
-      );
-      // 1500 ms = a dotted half.
-      expect(
-        figureFor(beatType: 4, durationMs: 1500, beatMs: 500),
-        const FigureToken(NoteFigure.half, 1, 3),
-      );
-    });
+    test(
+      'figure is inferred from the written length when the type is missing',
+      () {
+        // One quarter note.
+        expect(
+          figureFor(beatType: 4, quarters: 1),
+          const FigureToken(NoteFigure.quarter, 0, 1),
+        );
+        // Three quarters = a dotted half.
+        expect(
+          figureFor(beatType: 4, quarters: 3),
+          const FigureToken(NoteFigure.half, 1, 3),
+        );
+      },
+    );
 
     test('a poorly matching duration names the figure but omits the count', () {
-      // 620 ms against a 500 ms beat is 24% over a quarter — too far to trust.
-      final t = figureFor(beatType: 4, durationMs: 620, beatMs: 500);
+      // 24% over a quarter — too far to trust.
+      final t = figureFor(beatType: 4, quarters: 1.24);
       expect(t?.figure, NoteFigure.quarter);
       expect(t?.dots, 0);
       expect(t?.beats, isNull);
@@ -315,14 +318,13 @@ void main() {
 
     test('returns null when nothing can be determined', () {
       expect(figureFor(beatType: 4), isNull);
-      expect(figureFor(beatType: 4, durationMs: 500), isNull);
       expect(figureFor(noteType: 'quarter', beatType: 0), isNull);
-      expect(figureFor(beatType: 4, durationMs: 0, beatMs: 500), isNull);
+      expect(figureFor(beatType: 4, quarters: 0), isNull);
     });
 
     test('an unknown notated type falls through to inference', () {
       expect(
-        figureFor(noteType: '64th', beatType: 4, durationMs: 500, beatMs: 500),
+        figureFor(noteType: '64th', beatType: 4, quarters: 1),
         const FigureToken(NoteFigure.quarter, 0, 1),
       );
     });

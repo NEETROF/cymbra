@@ -122,11 +122,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  entry.title,
+                  entry.displayTitle(l10n),
                   style: const TextStyle(color: CymbraColors.onSurface),
                 ),
                 subtitle: Text(
-                  '${entry.composer} · ${entry.level.localizedLabel(l10n)}',
+                  '${entry.displayComposer(l10n)} · ${entry.level.localizedLabel(l10n)}',
                   style: const TextStyle(color: CymbraColors.onSurfaceVariant),
                 ),
               ),

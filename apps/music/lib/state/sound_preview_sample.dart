@@ -48,8 +48,9 @@ Future<CardPreviewScore> soundPreviewSample(Ref ref) async {
     bpm: derived.bpm,
     keyFifths: document.attributes.keyFifths,
     measureKeyFifths: derived.measureKeyFifths,
-    beats: document.attributes.time.beats,
-    beatType: document.attributes.time.beatType,
+    measureTimes: derived.measureTimes,
+    beats: openingTimeOf(document).beats,
+    beatType: openingTimeOf(document).beatType,
     measureStartMs: derived.measureStartMs,
     startMs: effectiveStartMs(derived.notes),
   );

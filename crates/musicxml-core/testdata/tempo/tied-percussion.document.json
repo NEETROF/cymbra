@@ -1,0 +1,228 @@
+{
+  "attributes": {
+    "clefs": [
+      {
+        "line": 2,
+        "position_divisions": 0,
+        "sign": "percussion",
+        "staff": 1
+      }
+    ],
+    "divisions": 2,
+    "key_fifths": 0,
+    "time": {
+      "beat_type": 4,
+      "beats": 4
+    }
+  },
+  "instruments": [
+    {
+      "gm_number": 49,
+      "id": "P1-I50",
+      "name": "Crash"
+    }
+  ],
+  "main_tempo": 120,
+  "measures": [
+    {
+      "clefs": [
+        {
+          "line": 2,
+          "position_divisions": 0,
+          "sign": "percussion",
+          "staff": 1
+        }
+      ],
+      "columns": [
+        {
+          "min_x": 1.0,
+          "position_divisions": 0
+        },
+        {
+          "min_x": 1.8,
+          "position_divisions": 8
+        }
+      ],
+      "directions": [],
+      "index": 0,
+      "key_fifths": 0,
+      "min_width": 88.9219012998221,
+      "notes": [
+        {
+          "accidental": null,
+          "beams": [],
+          "dots": 0,
+          "duration_divisions": 8,
+          "instrument_id": "P1-I50",
+          "is_chord": false,
+          "is_grace": false,
+          "is_rest": false,
+          "lyric": null,
+          "note_type": "whole",
+          "pitch": null,
+          "position_divisions": 0,
+          "slur_start": false,
+          "slur_stop": false,
+          "staff": 1,
+          "stem": null,
+          "tie_start": true,
+          "tie_stop": false,
+          "tuplet": null,
+          "unpitched": {
+            "display_octave": 5,
+            "display_step": "A",
+            "gm_number": 49,
+            "head_class": "X"
+          },
+          "voice": 1
+        }
+      ],
+      "repeats": {
+        "backward_times": 0,
+        "coda": false,
+        "ending_discontinue": false,
+        "ending_start": [],
+        "ending_stop": false,
+        "forward": false,
+        "measure_repeat_of": null,
+        "measure_repeat_slashes": 0,
+        "segno": false,
+        "sound_dacapo": false,
+        "sound_dalsegno": false,
+        "sound_fine": false,
+        "sound_forward_repeat": false,
+        "sound_tocoda": false
+      },
+      "time": {
+        "beat_type": 4,
+        "beats": 4
+      }
+    },
+    {
+      "clefs": [],
+      "columns": [
+        {
+          "min_x": 1.0,
+          "position_divisions": 0
+        },
+        {
+          "min_x": 2.6,
+          "position_divisions": 4
+        },
+        {
+          "min_x": 3.4,
+          "position_divisions": 8
+        }
+      ],
+      "directions": [],
+      "index": 1,
+      "key_fifths": 0,
+      "min_width": 110.94299399062388,
+      "notes": [
+        {
+          "accidental": null,
+          "beams": [],
+          "dots": 0,
+          "duration_divisions": 4,
+          "instrument_id": "P1-I50",
+          "is_chord": false,
+          "is_grace": false,
+          "is_rest": false,
+          "lyric": null,
+          "note_type": "half",
+          "pitch": null,
+          "position_divisions": 0,
+          "slur_start": false,
+          "slur_stop": false,
+          "staff": 1,
+          "stem": null,
+          "tie_start": false,
+          "tie_stop": true,
+          "tuplet": null,
+          "unpitched": {
+            "display_octave": 5,
+            "display_step": "A",
+            "gm_number": 49,
+            "head_class": "X"
+          },
+          "voice": 1
+        },
+        {
+          "accidental": null,
+          "beams": [],
+          "dots": 0,
+          "duration_divisions": 4,
+          "instrument_id": "P1-I50",
+          "is_chord": false,
+          "is_grace": false,
+          "is_rest": false,
+          "lyric": null,
+          "note_type": "half",
+          "pitch": null,
+          "position_divisions": 4,
+          "slur_start": false,
+          "slur_stop": false,
+          "staff": 1,
+          "stem": null,
+          "tie_start": false,
+          "tie_stop": false,
+          "tuplet": null,
+          "unpitched": {
+            "display_octave": 5,
+            "display_step": "A",
+            "gm_number": 49,
+            "head_class": "X"
+          },
+          "voice": 1
+        }
+      ],
+      "repeats": {
+        "backward_times": 0,
+        "coda": false,
+        "ending_discontinue": false,
+        "ending_start": [],
+        "ending_stop": false,
+        "forward": false,
+        "measure_repeat_of": null,
+        "measure_repeat_slashes": 0,
+        "segno": false,
+        "sound_dacapo": false,
+        "sound_dalsegno": false,
+        "sound_fine": false,
+        "sound_forward_repeat": false,
+        "sound_tocoda": false
+      },
+      "time": {
+        "beat_type": 4,
+        "beats": 4
+      }
+    }
+  ],
+  "meta": {
+    "composer": null,
+    "title": null
+  },
+  "play_order": [
+    {
+      "pass": 1,
+      "written_index": 0
+    },
+    {
+      "pass": 1,
+      "written_index": 1
+    }
+  ],
+  "staves": 1,
+  "tempo_map": [
+    {
+      "measure_index": 0,
+      "position_divisions": 0,
+      "quarter_bpm": 120.0
+    },
+    {
+      "measure_index": 1,
+      "position_divisions": 0,
+      "quarter_bpm": 60.0
+    }
+  ]
+}
