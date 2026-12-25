@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.39.1](https://github.com/NEETROF/cymbra/compare/music-v1.39.0...music-v1.39.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **music:** play a tempo where its offset puts it ([#1133](https://github.com/NEETROF/cymbra/issues/1133)) ([a3f6818](https://github.com/NEETROF/cymbra/commit/a3f681809f23def9f342b939d397c8cb5f4060ff))
+
 ## [1.39.0](https://github.com/NEETROF/cymbra/compare/music-v1.38.1...music-v1.39.0) (2026-12-25)
 
 
