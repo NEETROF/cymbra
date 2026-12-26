@@ -26,7 +26,9 @@ SELECT format('CREATE ROLE %I LOGIN', 'updates_svc')
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'updates_svc')
 \gexec
 
-ALTER ROLE "updates_svc" WITH LOGIN PASSWORD :'updates_pw';
+-- The password comes from the psql variable, never from this file; format() quotes it.
+SELECT format('ALTER ROLE %I WITH LOGIN PASSWORD %L', 'updates_svc', :'updates_pw')
+\gexec
 CREATE SCHEMA IF NOT EXISTS app_updates AUTHORIZATION "updates_svc";
 ALTER ROLE "updates_svc" SET search_path = app_updates;
 
