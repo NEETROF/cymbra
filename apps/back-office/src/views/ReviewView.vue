@@ -119,7 +119,8 @@ const audioMsg = computed(() =>
 watch(
   () => session.deciding.value,
   (d) => {
-    if (d.status === "error") toasts.error(t("review.decideError"));
+    if (d.status !== "error") return;
+    toasts.error(t(d.error === "included_in_app" ? "errors.includedInApp" : "review.decideError"));
   },
 );
 
@@ -309,6 +310,9 @@ const currentHit = computed(() => session.current.value as CatalogHit | null);
            moderator uses up front, kept now that Play auditions drums too. -->
       <AppTag v-if="currentHit.instrument === 'percussion'" variant="accent" :title="$t('table.percussionHint')">{{
         $t("table.percussion")
+      }}</AppTag>
+      <AppTag v-if="currentHit.included" variant="warn" :title="$t('errors.includedInApp')">{{
+        $t("table.included")
       }}</AppTag>
     </h2>
     <!-- Proposal attribution (moderator/admin-only privileged fields). -->

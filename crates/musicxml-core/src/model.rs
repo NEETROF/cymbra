@@ -318,7 +318,7 @@ pub enum HeadClass {
 const CYMBAL_GM: [u32; 10] = [42, 44, 46, 49, 51, 52, 53, 55, 57, 59];
 
 /// GM 46, the open hi-hat — the one stroke that carries the open mark.
-const OPEN_HI_HAT_GM: u32 = 46;
+pub(crate) const OPEN_HI_HAT_GM: u32 = 46;
 
 impl HeadClass {
     /// Classify a resolved General MIDI number (0-based) into its engraved

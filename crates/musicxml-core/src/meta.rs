@@ -122,6 +122,11 @@ pub struct ScoreFacets {
     /// The first notes, in the text of [`crate::opening`], for the card of a
     /// list. `None` when they cannot be told exactly.
     pub opening_notes: Option<String>,
+    /// Distinct kit pieces of a drum score ([`crate::kit_facets`]). `None` when
+    /// unknown, and for any other instrument.
+    pub kit_pieces: Option<u8>,
+    /// The drum score has an open hi-hat stroke. `None` when `kit_pieces` is.
+    pub has_open_hi_hat: Option<bool>,
 }
 
 impl ScoreSummary {
@@ -166,6 +171,7 @@ impl ScoreFacets {
     /// Derives the musical facets from a parsed document. Pure; never panics.
     pub fn from_document(doc: &crate::ScoreDocument) -> Self {
         let notes = NoteScan::of(doc);
+        let kit = crate::kit_facets(doc);
         ScoreFacets {
             min_note_value: notes.max_denom,
             has_tuplets: notes.has_tuplets,
@@ -184,6 +190,8 @@ impl ScoreFacets {
                 .flat_map(|m| &m.directions)
                 .any(|d| matches!(d.kind, crate::DirectionKind::Dynamics(_))),
             opening_notes: crate::opening_notes(doc),
+            kit_pieces: kit.map(|k| k.pieces),
+            has_open_hi_hat: kit.map(|k| k.open_hi_hat),
         }
     }
 }

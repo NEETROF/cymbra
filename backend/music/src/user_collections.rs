@@ -71,6 +71,10 @@ pub trait UserCollectionRepo: Send + Sync {
     /// The score ids in one of the caller's collections, newest-added first.
     /// [`AppError::NotFound`] if the collection is absent or not theirs.
     async fn list_score_ids(&self, collection_id: &str, owner_id: &str) -> Result<Vec<String>>;
+
+    /// Every `(score id, collection id)` pair of the caller's own collections, newest
+    /// collection first (change: extend-music-list-details).
+    async fn list_memberships(&self, owner_id: &str) -> Result<Vec<(String, String)>>;
 }
 
 /// In-memory [`UserCollectionRepo`] for unit tests. A monotonic counter stands in
@@ -228,5 +232,53 @@ impl UserCollectionRepo for FakeUserCollectionRepo {
             .collect();
         mine.sort_by_key(|(_, _, seq)| std::cmp::Reverse(*seq));
         Ok(mine.iter().map(|(_, s, _)| s.clone()).collect())
+    }
+
+    async fn list_memberships(&self, owner_id: &str) -> Result<Vec<(String, String)>> {
+        let mine = self.list(owner_id).await?;
+        let items = self.items.lock().expect("collections fake lock");
+        Ok(mine
+            .iter()
+            .flat_map(|c| items.iter().filter(move |(id, _, _)| *id == c.id))
+            .map(|(c, s, _)| (s.clone(), c.clone()))
+            .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Newest collection first, whatever the order the score was filed in, and only the
+    /// caller's collections (change: extend-music-list-details).
+    #[tokio::test]
+    async fn memberships_are_the_owners_and_newest_collection_first() {
+        let r = FakeUserCollectionRepo::default();
+        for (id, owner, created_at) in [("old", "u1", 1), ("new", "u1", 2), ("other", "u2", 3)] {
+            r.create(&Collection {
+                id: id.into(),
+                owner_id: owner.into(),
+                name: id.into(),
+                created_at,
+            })
+            .await
+            .unwrap();
+        }
+        r.own_score("u1", "s1");
+        r.own_score("u2", "s2");
+        r.add_item("new", "s1", "u1").await.unwrap();
+        r.add_item("old", "s1", "u1").await.unwrap();
+        r.add_item("other", "s2", "u2").await.unwrap();
+
+        let pair = |s: &str, c: &str| (s.to_string(), c.to_string());
+        assert_eq!(
+            r.list_memberships("u1").await.unwrap(),
+            [pair("s1", "new"), pair("s1", "old")]
+        );
+        assert_eq!(
+            r.list_memberships("u2").await.unwrap(),
+            [pair("s2", "other")]
+        );
+        assert!(r.list_memberships("u3").await.unwrap().is_empty());
     }
 }

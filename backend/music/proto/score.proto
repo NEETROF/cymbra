@@ -44,6 +44,15 @@ message ScoreRecord {
   // `cymbra_musicxml_core::opening`, which documents its grammar. The first token is
   // a version: a client draws no notes for one it does not know. Unset = none known.
   optional string opening_notes = 19;
+  // The caller's collections holding this score (change: extend-music-list-details),
+  // newest collection first. Ids only: ListScoreCollections gives the names. Filled by
+  // ListMyScores; empty elsewhere.
+  repeated string collection_ids = 20;
+  // The kit of a drum score (change: extend-music-catalogue-filters), for the same
+  // filters as the catalogue, which the app applies itself to the caller's scores.
+  // Unset = unknown, or not a drum score: it matches no active kit filter.
+  optional int32 kit_pieces = 22;
+  optional bool has_open_hi_hat = 23;
 }
 
 message SetScoreFavoriteRequest {
@@ -163,6 +172,12 @@ message CatalogHit {
   // `cymbra_musicxml_core::opening`, which documents its grammar. The first token is
   // a version: a client draws no notes for one it does not know. Unset = none known.
   optional string opening_notes = 25;
+  // Number of measures as written, without repeats (change: extend-music-list-details).
+  // Unset when unknown, never 0.
+  optional int32 measure_count = 26;
+  // The app ships a copy of this score (change: include-catalogue-scores-in-music): the
+  // server refuses to reject, re-queue or delete it until an admin lifts the mark.
+  bool included = 30;
 }
 
 // A catalogue score's title and composer in one app language, each optional.
@@ -235,6 +250,28 @@ message SearchCatalogRequest {
   // false = only pieces WITHOUT one (the "no sample" backfill view). Unset = any.
   // Honoured ONLY for an admin/moderator identity; the app never sets it.
   optional bool has_preview = 20;
+  // Kit filters of the drum scores (change: extend-music-catalogue-filters): how many
+  // pieces the player must own (the hi-hat counts once however it is played, the snare
+  // once with its side stick), both bounds included, and an open hi-hat stroke.
+  optional int32 min_kit_pieces = 22;
+  optional int32 max_kit_pieces = 23;
+  optional bool has_open_hi_hat = 24;
+}
+
+// Composer names for what the player has typed so far (change:
+// extend-music-catalogue-filters).
+message SuggestComposersRequest {
+  string text = 1; // under two letters or digits, nothing is suggested
+  // `keyboard` | `percussion`; unset = every instrument the caller may see.
+  optional string instrument = 2;
+}
+message SuggestComposersResponse {
+  repeated ComposerSuggestion composers = 1; // at most five, most scores first
+}
+// One composer, whatever the spellings of the name.
+message ComposerSuggestion {
+  string name = 1;   // the most frequent spelling, to show
+  string author = 2; // what to send as SearchCatalogRequest.author to find every spelling
 }
 
 // One sort key: a column/alias from the search allow-list, ascending unless
@@ -370,6 +407,16 @@ message UpdateCatalogScoreRequest {
   repeated CatalogLocalizedName localized_names = 6;
 }
 message UpdateCatalogScoreResponse {}
+
+// Mark a catalog score as shipped in the app, or lift that mark (change:
+// include-catalogue-scores-in-music). Music-scope admin only, audited. Marking needs an
+// `accepted` score under a public domain, CC0 or CC-BY licence; lifting needs a `reason`.
+message SetCatalogScoreIncludedRequest {
+  string score_id = 1;
+  bool included = 2;
+  optional string reason = 3;
+}
+message SetCatalogScoreIncludedResponse {}
 
 // Submit (or update) the caller's rating of an `accepted` catalog score (change:
 // add-app-score-rating). Carries a swipe `verdict` (dislike | like | love) and an
@@ -660,6 +707,16 @@ message RewardActivity {
   optional string reward_key = 4;
   optional string source = 5;  // consensus | moderator (honesty/adjustment only)
   int64 created_at = 6;        // unix millis
+  // The piece this movement is about (change: extend-music-list-details): its current
+  // title, read with the list. Unset = no piece, or one that cannot be named to the
+  // caller (deleted, or not visible to them): show a plain wording.
+  optional string title = 7;
+  // The score of the run that earned the points, 0..100 (`performance` only). Unset on
+  // movements recorded before it was kept.
+  optional float score_pct = 8;
+  // The title in the app's languages for a catalogue piece, shown like
+  // CatalogHit.localized_names. Only `lang` and `title` are filled.
+  repeated CatalogLocalizedName localized_names = 9;
 }
 
 message CuratorRewards {
@@ -893,6 +950,7 @@ service ScoreService {
   rpc ListSavedCatalogScores(ListSavedCatalogScoresRequest) returns (ListSavedCatalogScoresResponse);
   rpc GetCatalogScoreBytes(GetCatalogScoreBytesRequest) returns (GetCatalogScoreBytesResponse);
   rpc GetCatalogScore(GetCatalogScoreRequest) returns (CatalogHit);
+  rpc SuggestComposers(SuggestComposersRequest) returns (SuggestComposersResponse);
   // Freemium daily access on catalog opens (change: add-score-daily-access-
   // rewards). Authenticated. The state read + the confirmed points day-slot.
   rpc GetCatalogDailyAccess(GetCatalogDailyAccessRequest) returns (GetCatalogDailyAccessResponse);
@@ -905,6 +963,9 @@ service ScoreService {
   // only; corpus scores only. Edits title/composer/arranger/level, recomputes the search
   // keys, and audits the change.
   rpc UpdateCatalogScore(UpdateCatalogScoreRequest) returns (UpdateCatalogScoreResponse);
+
+  // Protection of the scores shipped in the app (change: include-catalogue-scores-in-music).
+  rpc SetCatalogScoreIncluded(SetCatalogScoreIncludedRequest) returns (SetCatalogScoreIncludedResponse);
 
   // Private-score takedown (change: add-private-score-catalog). Music-scope admin
   // only; never serves bytes. The removal is irreversible and audited.

@@ -371,7 +371,7 @@ pub async fn settle_consensus_honesty(admin_pool: &PgPool) -> anyhow::Result<u64
 /// Roll the global leaderboard over to a new season (change: add-global-
 /// leaderboard, task 2.2) — the worker side of
 /// [`cymbra_music::snapshot_closed_season`]. Freezes the season that has just
-/// closed into the hall of fame (per mode) so later seasons never overwrite it,
+/// closed into the hall of fame (per mode and instrument) so later seasons never overwrite it,
 /// while the new season accumulates from scratch. Per-piece all-time bests (#6)
 /// are untouched. Idempotent (an already-snapshotted season is skipped), so
 /// at-least-once redelivery — and the daily cadence on days with no rollover — are

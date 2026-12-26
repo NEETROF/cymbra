@@ -167,6 +167,12 @@ async function updateCatalogScore(scoreId: string, edit: MetadataEdit) {
   await api().score.updateCatalogScore({ scoreId, ...edit });
 }
 
+/** Mark a score as shipped in the app, or lift the mark with its audited reason (change:
+ * include-catalogue-scores-in-music). Music admin only, enforced server-side. */
+async function setIncluded(scoreId: string, included: boolean, reason?: string) {
+  await api().score.setCatalogScoreIncluded({ scoreId, included, reason });
+}
+
 /** Fetch one page of the review queue (pending + community-flagged, priority-sorted)
  * WITHOUT touching `result` — the review session owns its own deck state. */
 /** (Re)generates a catalog piece's server-rendered audio teaser via the admin HTTP
@@ -328,5 +334,6 @@ export const useCatalogStore = defineStore("catalog", () => {
     downloadBytes,
     fetchHit,
     updateCatalogScore,
+    setIncluded,
   };
 });

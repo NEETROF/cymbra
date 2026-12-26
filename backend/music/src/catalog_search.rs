@@ -99,9 +99,14 @@ pub struct CatalogHit {
     pub instrument: crate::repo::Instrument,
     /// Its first notes as text (change: add-music-opening-notes), if known.
     pub opening_notes: Option<String>,
+    /// Its number of measures as written; 0 = unknown.
+    pub measure_count: i32,
     /// Its names in the app's languages (change: localize-music-catalog-names);
     /// `title`/`composer` stay the originals.
     pub names: Vec<LocalizedName>,
+    /// The app ships a copy of this score (change: include-catalogue-scores-in-music),
+    /// which protects it: see [`crate::ScoreModule::set_included`].
+    pub included: bool,
 }
 
 /// One validated sort key (change: add-moderation-back-office): an allow-listed
@@ -166,6 +171,10 @@ pub struct FacetFilters {
     /// Tempo range (marked BPM) → `tempo_bpm BETWEEN min_bpm AND max_bpm`.
     pub min_bpm: Option<i32>,
     pub max_bpm: Option<i32>,
+    /// Kit size of a drum score → `kit_pieces BETWEEN min AND max`.
+    pub min_kit_pieces: Option<i16>,
+    pub max_kit_pieces: Option<i16>,
+    pub has_open_hi_hat: Option<bool>,
 }
 
 /// Normalised, validated search parameters. The module fills these in: `text`
@@ -286,6 +295,17 @@ pub trait CatalogSearchRepo: Send + Sync {
     /// show the full match count without loading every page.
     async fn search(&self, p: &CatalogSearchParams) -> Result<(Vec<CatalogHit>, i64)>;
 
+    /// Every composer spelling of the published scores with a word beginning with each
+    /// of `words` (folded), and how many scores carry it (change:
+    /// extend-music-catalogue-filters). May return more than asked: a score also
+    /// answers to its translated names. [`crate::composer_suggestions`] settles it.
+    async fn composer_counts(
+        &self,
+        words: &[String],
+        instrument: Option<crate::repo::Instrument>,
+        eligible_for_percussion: bool,
+    ) -> Result<Vec<(String, i64)>>;
+
     /// Hits for the given catalog ids, existing rows only (missing ids are simply
     /// absent). Order is unspecified — the caller re-orders to the saved order.
     async fn hits_by_ids(&self, ids: &[String]) -> Result<Vec<CatalogHit>>;
@@ -370,6 +390,17 @@ pub trait CatalogSearchRepo: Send + Sync {
         plan: &crate::catalog_edit::EditPlan,
     ) -> Result<bool>;
 
+    /// Mark a score as shipped in the app, or lift the mark, and write the audit row in
+    /// the same transaction (change: include-catalogue-scores-in-music). `false` when
+    /// nothing changed: no such score, or it is already in that state.
+    async fn set_included(
+        &self,
+        score_id: &str,
+        admin_id: &str,
+        included: bool,
+        reason: Option<&str>,
+    ) -> Result<bool>;
+
     /// The rating deck's source (change: improve-rating-deck-sourcing, widened by
     /// rate-pending-scores): the caller's **un-rated** `pending` + `accepted` scores
     /// (never `rejected`, nor a `pending` one from [`REVIEW_FIRST_SOURCES`]), ordered
@@ -425,11 +456,14 @@ pub struct FakeCatalogRow {
     pub highest_midi: Option<i16>,
     pub staff_count: Option<i16>,
     pub tempo_bpm: Option<i32>,
+    pub kit_pieces: Option<i16>,
+    pub has_open_hi_hat: Option<bool>,
     pub arranger: Option<String>,
     pub note_count: Option<i32>,
     pub time_sig: String,
     pub key_fifths: i32,
     pub opening_notes: Option<String>,
+    pub measure_count: i32,
     /// Moderation status (change: add-score-moderation-gating). `new()` seeds
     /// `accepted` (a hub-visible row, matching how these tests use the fake); the
     /// moderation tests set `pending`/`rejected` via [`Self::with_moderation_status`].
@@ -454,6 +488,8 @@ pub struct FakeCatalogRow {
     pub preview_rendered_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Names in the app's languages (change: localize-music-catalog-names).
     pub names: Vec<LocalizedName>,
+    /// Shipped in the app (change: include-catalogue-scores-in-music).
+    pub included: bool,
 }
 
 impl FakeCatalogRow {
@@ -552,6 +588,13 @@ impl FakeCatalogRow {
         self
     }
 
+    /// Mark the row as a drum score with a known kit.
+    pub fn with_kit(mut self, pieces: i16, open_hi_hat: bool) -> Self {
+        self.kit_pieces = Some(pieces);
+        self.has_open_hi_hat = Some(open_hi_hat);
+        self.percussion()
+    }
+
     fn to_hit(&self) -> CatalogHit {
         CatalogHit {
             id: self.id.clone(),
@@ -582,7 +625,9 @@ impl FakeCatalogRow {
             has_preview: self.preview_rendered_at.is_some(),
             instrument: self.instrument.unwrap_or_default(),
             opening_notes: self.opening_notes.clone(),
+            measure_count: self.measure_count,
             names: self.names.clone(),
+            included: self.included,
         }
     }
 
@@ -669,6 +714,9 @@ fn matches_with_typos(q: &SearchQuery, text: &str) -> bool {
         })
 }
 
+/// One audit log line of the fake: (score id, actor, action, reason).
+pub type FakeLogEntry = (String, String, String, Option<String>);
+
 /// In-memory [`CatalogSearchRepo`] for unit tests. Matches and ranks words by
 /// the same rules as the Pg adapter, over the same stored search text; ties are
 /// ordered by `(title_norm, id)` for stable paging.
@@ -683,6 +731,8 @@ pub struct FakeCatalogSearchRepo {
     /// Records applied metadata edits (score id, editor, per-field diff) so tests can
     /// assert the audit trail (change: add-catalog-metadata-editing).
     edits: Mutex<Vec<(String, String, Vec<crate::catalog_edit::FieldChange>)>>,
+    /// The audit log, oldest first.
+    log: Mutex<Vec<FakeLogEntry>>,
 }
 
 impl FakeCatalogSearchRepo {
@@ -692,7 +742,22 @@ impl FakeCatalogSearchRepo {
             rows: Mutex::new(rows),
             ratings: Mutex::new(None),
             edits: Mutex::new(Vec::new()),
+            log: Mutex::new(Vec::new()),
         }
+    }
+
+    /// The audit log so far, oldest first.
+    pub fn log(&self) -> Vec<FakeLogEntry> {
+        self.log.lock().expect("catalog search fake lock").clone()
+    }
+
+    fn record(&self, score_id: &str, actor: &str, action: &str, reason: Option<&str>) {
+        self.log.lock().expect("catalog search fake lock").push((
+            score_id.into(),
+            actor.into(),
+            action.into(),
+            reason.map(Into::into),
+        ));
     }
 
     /// The metadata edits applied so far (score id, editor, changed fields).
@@ -840,6 +905,29 @@ impl CatalogSearchRepo for FakeCatalogSearchRepo {
         Ok((hits, total))
     }
 
+    async fn composer_counts(
+        &self,
+        words: &[String],
+        instrument: Option<crate::repo::Instrument>,
+        eligible_for_percussion: bool,
+    ) -> Result<Vec<(String, i64)>> {
+        let rows = self.rows.lock().expect("catalog search fake lock");
+        let mut counts = std::collections::BTreeMap::<String, i64>::new();
+        for r in rows.iter().filter(|r| {
+            let text = r.search_texts().composers;
+            r.moderation_status == "accepted"
+                && words.iter().all(|w| text.contains(&format!(" {w}")))
+                && instrument.is_none_or(|want| r.instrument == Some(want))
+                && (r.instrument != Some(crate::repo::Instrument::Percussion)
+                    || eligible_for_percussion)
+        }) {
+            if let Some(composer) = &r.composer {
+                *counts.entry(composer.clone()).or_default() += 1;
+            }
+        }
+        Ok(counts.into_iter().collect())
+    }
+
     async fn hits_by_ids(&self, ids: &[String]) -> Result<Vec<CatalogHit>> {
         let rows = self.rows.lock().expect("catalog search fake lock");
         Ok(rows
@@ -901,6 +989,7 @@ impl CatalogSearchRepo for FakeCatalogSearchRepo {
                 } else {
                     None
                 };
+                self.record(score_id, reviewer_id, status, reason);
                 Ok(true)
             }
             None => Ok(false),
@@ -980,6 +1069,28 @@ impl CatalogSearchRepo for FakeCatalogSearchRepo {
                     editor.to_string(),
                     plan.changes.clone(),
                 ));
+                Ok(true)
+            }
+            None => Ok(false),
+        }
+    }
+
+    async fn set_included(
+        &self,
+        score_id: &str,
+        admin_id: &str,
+        included: bool,
+        reason: Option<&str>,
+    ) -> Result<bool> {
+        let mut rows = self.rows.lock().expect("catalog search fake lock");
+        match rows
+            .iter_mut()
+            .find(|r| r.id == score_id && r.included != included)
+        {
+            Some(row) => {
+                row.included = included;
+                let action = if included { "included" } else { "released" };
+                self.record(score_id, admin_id, action, reason);
                 Ok(true)
             }
             None => Ok(false),
@@ -1096,6 +1207,7 @@ fn facets_match(r: &FakeCatalogRow, p: &CatalogSearchParams) -> bool {
     if !bool_ok(facets.has_chords, r.has_chords)
         || !bool_ok(facets.has_tuplets, r.has_tuplets)
         || !bool_ok(facets.has_dotted, r.has_dotted)
+        || !bool_ok(facets.has_open_hi_hat, r.has_open_hi_hat)
     {
         return false;
     }
@@ -1106,6 +1218,15 @@ fn facets_match(r: &FakeCatalogRow, p: &CatalogSearchParams) -> bool {
     }
     if let Some(sc) = facets.staff_count
         && r.staff_count != Some(sc)
+    {
+        return false;
+    }
+    if facets
+        .min_kit_pieces
+        .is_some_and(|min| r.kit_pieces.is_none_or(|n| n < min))
+        || facets
+            .max_kit_pieces
+            .is_some_and(|max| r.kit_pieces.is_none_or(|n| n > max))
     {
         return false;
     }

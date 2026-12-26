@@ -22,6 +22,7 @@
 //! otherwise supplies bytes + level + the rights attestation. Reads, deletes and
 //! the quota count are all owner-scoped.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use cymbra_musicxml_core::{ScoreSummary, SearchQuery, mxl, normalize_text, validate};
@@ -31,9 +32,11 @@ use sha2::{Digest, Sha256};
 
 use crate::catalog_daily_access::{AccessState, CatalogDailyAccess, OpenDecision};
 use crate::catalog_edit::{CurrentMeta, MetadataChanges, plan_edit};
+use crate::catalog_names::LocalizedName;
 use crate::catalog_search::{
     CatalogHit, CatalogQuery, CatalogSearchParams, CatalogSearchRepo, is_community_rateable,
 };
+use crate::composer_suggestions::{self, ComposerSuggestion};
 use crate::content_report::{ContentReportRepo, ReportTarget, validate as validate_report};
 use crate::curation_rewards::CurationRewardsSink;
 use crate::offline_secret::{FakeOfflineSecretRepo, OfflineSecretRepo, generate_offline_secret};
@@ -267,6 +270,14 @@ impl PlayerCaller {
             eligible_for_percussion: false,
         }
     }
+}
+
+/// What a piece is called: its original title and, for a catalogue score, its names in
+/// the app's languages (change: extend-music-list-details).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PieceName {
+    pub title: Option<String>,
+    pub localized: Vec<LocalizedName>,
 }
 
 /// The outcome of a catalog player-open (change: add-score-daily-access-rewards).
@@ -771,6 +782,72 @@ impl ScoreModule {
             .collect())
     }
 
+    /// The caller's collections holding each of their scores, newest collection first
+    /// (change: extend-music-list-details). Empty when collections are not wired: the
+    /// list of scores never depends on them.
+    pub async fn collection_ids_by_score(
+        &self,
+        owner_id: &str,
+    ) -> Result<HashMap<String, Vec<String>>> {
+        let mut out: HashMap<String, Vec<String>> = HashMap::new();
+        if let Some(collections) = self.collections.as_ref() {
+            for (score, collection) in collections.list_memberships(owner_id).await? {
+                out.entry(score).or_default().push(collection);
+            }
+        }
+        Ok(out)
+    }
+
+    /// The current names of the pieces in `ids` the caller may see, by id (change:
+    /// extend-music-list-details). The catalogue answers under the rule of its own reads
+    /// (`accepted` only unless `allow_unvalidated`), the rest are looked up among the
+    /// caller's own scores. A piece that is gone, hidden, or percussion for a caller
+    /// without the drums is simply missing from the answer.
+    pub async fn piece_names(
+        &self,
+        owner_id: &str,
+        ids: &[String],
+        allow_unvalidated: bool,
+        eligible_for_percussion: bool,
+    ) -> Result<HashMap<String, PieceName>> {
+        let visible = |i: crate::repo::Instrument| {
+            i != crate::repo::Instrument::Percussion || eligible_for_percussion
+        };
+        let hits = self.catalog.hits_by_ids(ids).await?;
+        // Only an uploaded score can be missing from the catalogue under a UUID: a
+        // bundled piece has a text id, not worth reading the caller's library for.
+        let maybe_own = ids
+            .iter()
+            .any(|id| uuid::Uuid::parse_str(id).is_ok() && !hits.iter().any(|h| h.id == *id));
+        let mut out: HashMap<String, PieceName> = hits
+            .into_iter()
+            .filter(|h| allow_unvalidated || h.moderation_status.as_deref() == Some("accepted"))
+            .filter(|h| visible(h.instrument))
+            .map(|h| {
+                let name = PieceName {
+                    title: h.title,
+                    localized: h.names,
+                };
+                (h.id, name)
+            })
+            .collect();
+        if maybe_own {
+            let mine = self.repo.list_by_owner(owner_id).await?;
+            out.extend(
+                mine.into_iter()
+                    .filter(|s| ids.contains(&s.id) && visible(s.meta.instrument))
+                    .map(|s| {
+                        let name = PieceName {
+                            title: s.meta.title,
+                            localized: Vec::new(),
+                        };
+                        (s.id, name)
+                    }),
+            );
+        }
+        Ok(out)
+    }
+
     // --- private-score takedown (change: add-private-score-catalog) ----------
 
     fn score_admin(&self) -> Result<&Arc<dyn UserScoreAdminRepo>> {
@@ -999,6 +1076,25 @@ impl ScoreModule {
         self.catalog.search(&params).await
     }
 
+    /// The composers whose name begins with what the player typed (change:
+    /// extend-music-catalogue-filters), among the published scores.
+    pub async fn suggest_composers(
+        &self,
+        typed: &str,
+        instrument: Option<crate::repo::Instrument>,
+        eligible_for_percussion: bool,
+    ) -> Result<Vec<ComposerSuggestion>> {
+        let words = composer_suggestions::typed_words(typed);
+        if words.is_empty() {
+            return Ok(Vec::new());
+        }
+        let spellings = self
+            .catalog
+            .composer_counts(&words, instrument, eligible_for_percussion)
+            .await?;
+        Ok(composer_suggestions::suggest(&words, spellings))
+    }
+
     /// Evaluate a catalog score (change: add-moderation-back-office): set its
     /// moderation status and stamp the reviewer + time. Restricted to
     /// moderator/admin at the gRPC layer; here we validate the target status and
@@ -1021,6 +1117,21 @@ impl ScoreModule {
         let reason = reason
             .map(str::trim)
             .filter(|r| !r.is_empty() && status == "rejected");
+        // A score shipped in the app stays visible (change: include-catalogue-scores-in-
+        // music). The table refuses it too, for whatever slips between the two.
+        if status != "accepted"
+            && self
+                .catalog
+                .hit_by_id(score_id, true)
+                .await?
+                .is_some_and(|h| h.included)
+        {
+            return Err(AppError::FailedPrecondition(
+                "included_in_app: this score is shipped in the app; an admin must lift the \
+                 mark before it can be rejected or re-queued"
+                    .into(),
+            ));
+        }
         let updated = self
             .catalog
             .set_moderation_status(score_id, status, reviewer_id, reason)
@@ -1047,6 +1158,47 @@ impl ScoreModule {
                 _ => {}
             }
         }
+        Ok(())
+    }
+
+    /// Mark a catalogue score as shipped in the app, or lift the mark (change:
+    /// include-catalogue-scores-in-music). Restricted to a music admin at the gRPC
+    /// layer. Marking needs an accepted score with a recorded source and a licence the
+    /// app may ship; lifting needs a reason. Asking for the state the score is already
+    /// in succeeds and logs nothing.
+    pub async fn set_included(
+        &self,
+        admin_id: &str,
+        score_id: &str,
+        included: bool,
+        reason: Option<&str>,
+    ) -> Result<()> {
+        let reason = reason.map(str::trim).filter(|r| !r.is_empty());
+        if !included && reason.is_none() {
+            return Err(AppError::InvalidArgument(
+                "a reason is required to lift the mark".into(),
+            ));
+        }
+        let hit = self
+            .catalog
+            .hit_by_id(score_id, true)
+            .await?
+            .ok_or_else(|| AppError::NotFound("catalog score not found".into()))?;
+        if included && hit.moderation_status.as_deref() != Some("accepted") {
+            return Err(AppError::FailedPrecondition(
+                "not_accepted: only an accepted score can be shipped in the app".into(),
+            ));
+        }
+        if included && (hit.source.trim().is_empty() || !may_ship_in_app(&hit.license)) {
+            return Err(AppError::FailedPrecondition(
+                "licence_not_shippable: only a public domain, CC0 or CC-BY score with a \
+                 recorded source can be shipped in the app"
+                    .into(),
+            ));
+        }
+        self.catalog
+            .set_included(score_id, admin_id, included, reason)
+            .await?;
         Ok(())
     }
 
@@ -1849,6 +2001,23 @@ pub async fn is_rateable_catalog_score(catalog: &dyn CatalogSearchRepo, id: &str
     }))
 }
 
+/// Whether the app may ship a score under `license` (change: include-catalogue-scores-
+/// in-music): public domain, CC0 or CC-BY in any version, never a variant with more
+/// conditions. Codes come from the crawler (`CC-BY-4.0`) and from the propose form
+/// (`CC-BY 4.0`).
+fn may_ship_in_app(license: &str) -> bool {
+    let code = license.trim().to_lowercase().replace([' ', '_'], "-");
+    let version = |rest: &str| {
+        rest.is_empty()
+            || rest
+                .strip_prefix('-')
+                .is_some_and(|v| v.starts_with(|c: char| c.is_ascii_digit()))
+    };
+    matches!(code.as_str(), "publicdomain" | "public-domain" | "pd")
+        || code.strip_prefix("cc0").is_some_and(version)
+        || code.strip_prefix("cc-by").is_some_and(version)
+}
+
 /// The canonical MusicXML bytes: the decoded payload for a `.mxl`, else the input.
 fn decode_canonical(data: &[u8]) -> Result<Vec<u8>> {
     if mxl::is_mxl(data) {
@@ -2002,6 +2171,159 @@ mod tests {
                 .iter()
                 .any(|c| c.field == "level" && c.new.as_deref() == Some("advanced"))
         );
+    }
+
+    // --- scores shipped in the app (change: include-catalogue-scores-in-music) ---
+
+    const ADMIN: &str = "admin-1";
+
+    #[tokio::test]
+    async fn an_included_score_can_be_neither_rejected_nor_requeued() {
+        let (m, catalog, _lib) = catalog_module();
+        m.set_included(ADMIN, EDIT_ID, true, None).await.unwrap();
+        for status in ["rejected", "pending"] {
+            match m
+                .set_moderation_status("mod-1", EDIT_ID, status, Some("trim"))
+                .await
+            {
+                Err(AppError::FailedPrecondition(why)) => {
+                    assert!(why.starts_with("included_in_app:"), "{why}")
+                }
+                other => panic!("{status}: expected a refusal, got {other:?}"),
+            }
+        }
+        let hit = m.get_catalog_hit(EDIT_ID, false, true).await.unwrap();
+        assert!(hit.included);
+        // Accepting it again is harmless, and the other scores are not concerned.
+        m.set_moderation_status("mod-1", EDIT_ID, "accepted", None)
+            .await
+            .unwrap();
+        m.set_moderation_status(
+            "mod-1",
+            "22222222-2222-7222-8222-222222222222",
+            "rejected",
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(
+            !catalog
+                .log()
+                .iter()
+                .any(|l| l.0 == EDIT_ID && l.2 == "rejected")
+        );
+    }
+
+    #[tokio::test]
+    async fn an_included_score_keeps_its_names_and_level_editable() {
+        let (m, catalog, _lib) = catalog_module();
+        m.set_included(ADMIN, EDIT_ID, true, None).await.unwrap();
+        m.update_catalog_score(
+            "mod-1",
+            EDIT_ID,
+            crate::catalog_edit::MetadataChanges {
+                title: Some("Clair de lune".into()),
+                composer: Some("Debussy".into()),
+                level: Some("advanced".into()),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(catalog.edit_calls()[0].2.len(), 3);
+    }
+
+    #[tokio::test]
+    async fn lifting_the_mark_needs_a_reason_then_the_score_can_leave() {
+        let (m, catalog, _lib) = catalog_module();
+        m.set_included(ADMIN, EDIT_ID, true, None).await.unwrap();
+        for blank in [None, Some("   ")] {
+            assert!(matches!(
+                m.set_included(ADMIN, EDIT_ID, false, blank).await,
+                Err(AppError::InvalidArgument(_))
+            ));
+        }
+        m.set_included(ADMIN, EDIT_ID, false, Some(" rights claim "))
+            .await
+            .unwrap();
+        m.set_moderation_status("mod-1", EDIT_ID, "rejected", Some("claim"))
+            .await
+            .unwrap();
+        let log: Vec<_> = catalog
+            .log()
+            .into_iter()
+            .map(|(_, who, what, why)| (who, what, why))
+            .collect();
+        let entry = |who: &str, what: &str, why: Option<&str>| {
+            (who.to_string(), what.to_string(), why.map(str::to_string))
+        };
+        assert_eq!(
+            log,
+            [
+                entry(ADMIN, "included", None),
+                entry(ADMIN, "released", Some("rights claim")),
+                entry("mod-1", "rejected", Some("claim")),
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn marking_twice_succeeds_and_logs_once() {
+        let (m, catalog, _lib) = catalog_module();
+        m.set_included(ADMIN, EDIT_ID, true, None).await.unwrap();
+        m.set_included(ADMIN, EDIT_ID, true, None).await.unwrap();
+        assert_eq!(catalog.log().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn only_an_accepted_score_with_a_verified_licence_can_be_marked() {
+        let (m, catalog, _lib) = catalog_module();
+        assert!(matches!(
+            m.set_included(ADMIN, "missing", true, None).await,
+            Err(AppError::NotFound(_))
+        ));
+        let row = || FakeCatalogRow::new(EDIT_ID, "T", "C", None);
+        let share_alike = FakeCatalogRow {
+            license: "CC-BY-SA-4.0".into(),
+            ..row()
+        };
+        for (bad, why) in [
+            (row().with_moderation_status("pending"), "not_accepted:"),
+            (share_alike, "licence_not_shippable:"),
+            (row().with_source(" "), "licence_not_shippable:"),
+        ] {
+            catalog.set_rows(vec![bad]);
+            match m.set_included(ADMIN, EDIT_ID, true, None).await {
+                Err(AppError::FailedPrecondition(msg)) => assert!(msg.starts_with(why), "{msg}"),
+                other => panic!("expected {why}, got {other:?}"),
+            }
+        }
+        assert!(catalog.log().is_empty());
+    }
+
+    #[test]
+    fn licences_the_app_may_ship() {
+        for ok in [
+            "CC0-1.0",
+            "CC0 1.0",
+            "PublicDomain",
+            "Public Domain",
+            "CC-BY",
+            "CC-BY-4.0",
+            "CC-BY 3.0",
+        ] {
+            assert!(may_ship_in_app(ok), "{ok}");
+        }
+        for no in [
+            "",
+            "CC-BY-SA-4.0",
+            "CC-BY-NC 4.0",
+            "CC-BY-ND",
+            "GPL",
+            "all rights reserved",
+        ] {
+            assert!(!may_ship_in_app(no), "{no}");
+        }
     }
 
     #[tokio::test]
@@ -2529,6 +2851,77 @@ mod tests {
         // A non-positive limit clamps up to 1.
         let (hits, _) = m.search_catalog(q("", None, None, 0)).await.unwrap();
         assert_eq!(hits.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn kit_filters_compose_and_exclude_unknown_kits() {
+        let (m, cat, _lib) = catalog_module();
+        let row = |id: &str| FakeCatalogRow::new(id, id, "X", None);
+        cat.set_rows(vec![
+            row("small").with_kit(3, false),
+            row("medium").with_kit(5, true),
+            row("full").with_kit(6, true),
+            row("unknown").percussion(),
+            row("piano").piano(),
+        ]);
+        for (min, max, open, expected) in [
+            (None, Some(3), None, vec!["small"]),
+            (None, Some(5), None, vec!["medium", "small"]),
+            (Some(6), None, None, vec!["full"]),
+            (None, None, Some(true), vec!["full", "medium"]),
+            (None, None, Some(false), vec!["small"]),
+            (None, Some(5), Some(true), vec!["medium"]),
+        ] {
+            let query = CatalogQuery {
+                facets: FacetFilters {
+                    min_kit_pieces: min,
+                    max_kit_pieces: max,
+                    has_open_hi_hat: open,
+                    ..Default::default()
+                },
+                eligible_for_percussion: true,
+                limit: 50,
+                ..Default::default()
+            };
+            let (hits, _) = m.search_catalog(query).await.unwrap();
+            let ids: Vec<&str> = hits.iter().map(|h| h.id.as_str()).collect();
+            assert_eq!(ids, expected, "{min:?} {max:?} {open:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn composers_are_suggested_from_the_published_scores_of_the_instrument() {
+        use crate::repo::Instrument::{Keyboard, Percussion};
+        let (m, cat, _lib) = catalog_module();
+        let row = |id: &str, composer: &str| FakeCatalogRow::new(id, id, composer, None);
+        cat.set_rows(vec![
+            row("1", "Franz Schubert").piano(),
+            row("2", "Robert Schumann").piano(),
+            row("3", "Robert Schumann (1810-1856)").piano(),
+            row("4", "Arnold Schoenberg")
+                .piano()
+                .with_moderation_status("pending"),
+            row("5", "Otto Schlagzeug").percussion(),
+        ]);
+        for (typed, instrument, eligible, expected) in [
+            (
+                "sch",
+                Some(Keyboard),
+                true,
+                vec!["Robert Schumann", "Franz Schubert"],
+            ),
+            ("sch", Some(Percussion), true, vec!["Otto Schlagzeug"]),
+            ("sch", Some(Percussion), false, vec![]),
+            ("schu", Some(Percussion), true, vec![]),
+            ("s", Some(Keyboard), true, vec![]),
+        ] {
+            let found = m
+                .suggest_composers(typed, instrument, eligible)
+                .await
+                .unwrap();
+            let names: Vec<&str> = found.iter().map(|c| c.name.as_str()).collect();
+            assert_eq!(names, expected, "{typed} {instrument:?} {eligible}");
+        }
     }
 
     #[tokio::test]

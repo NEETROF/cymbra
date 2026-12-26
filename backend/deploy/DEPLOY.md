@@ -636,12 +636,16 @@ Idempotent and resumable: a row whose bytes cannot be read or parsed keeps its v
 is logged, and a second run reports everything `unchanged`. `--page-size <n>` (default
 500) tunes the streaming batch.
 
-### Maintenance: give stored scores their opening notes
+### Maintenance: give stored scores their opening notes and their kit
 
 The cards of the lists draw the first notes of a piece from `opening_notes`, a short
 text computed when a score is ingested. Scores stored before it existed have none until
 this pass has read their files. Run it after deploying the server version that adds the
 column (`add-music-opening-notes`), and before releasing an app that draws the notes.
+
+The same pass fills `kit_pieces` and `has_open_hi_hat`, which the drum filters of the
+catalogue read (`extend-music-catalogue-filters`): each file is read once for all three.
+Run it with the server version that has both changes, or run it again after the second.
 
 ```bash
 cd /opt/cymbra/backend/deploy
@@ -657,6 +661,43 @@ docker compose -f docker-compose.prod.yml run --rm server backfill-opening-notes
 `without a value` counts the scores whose first bars cannot be told exactly: their cards
 stay plain. About 1 % of the piano catalogue is expected. Idempotent and resumable, like
 the tempo pass above, with the same `--page-size`.
+
+Then check the kits. The drum scores under `null` have a sound that cannot be read, and
+match no kit filter:
+
+```sql
+select kit_pieces, has_open_hi_hat, count(*) from music.catalog_scores
+ where instrument = 'percussion' group by 1, 2 order by 1, 2;
+```
+
+### Maintenance: give the closed seasons their piano and drum archives
+
+The season rankings exist per instrument (`split-music-season-leaderboards`). From then on
+the end-of-season job archives the three boards of a season — common, piano, drums. The
+seasons closed before have only the common one; this pass rebuilds the two others from the
+season results, which are kept. Run it once, after deploying the server version that adds
+the column and before releasing an app that shows the boards per instrument.
+
+```bash
+cd /opt/cymbra/backend/deploy
+./backup.sh                                                   # snapshot the DB first
+
+# dry run — writes nothing, prints what WOULD be written, per season, mode and instrument
+docker compose -f docker-compose.prod.yml run --rm server backfill-season-archives
+
+# apply once the counts look right
+docker compose -f docker-compose.prod.yml run --rm server backfill-season-archives --apply
+```
+
+Whether a player is listed is copied from the common archive, never read from today's
+profile; a player absent from it is archived unlisted and counted in `without a recorded
+consent`. The common archives are not touched. Idempotent: a second run reports everything
+`already archived`. The end-of-season job completes the last closed season by itself, so
+that one may already be there.
+
+> ⚠️ Once instrument archives exist, do not roll the server back to a version older than
+> this one: it reads the archive without an instrument and would list a player up to three
+> times. Delete the rows whose `instrument` is not `all` first; the pass can write them again.
 
 ### Enabling user score upload (the ScoreService)
 

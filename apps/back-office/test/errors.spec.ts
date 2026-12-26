@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { humanError, ScorePreviewError } from "@/lib/errors";
+import { humanError, isIncludedRefusal, ScorePreviewError } from "@/lib/errors";
 import { WebAuthError } from "@/lib/web-auth";
 import { i18n } from "@/i18n";
 
@@ -46,6 +46,17 @@ describe("humanError", () => {
     expect(humanError(new ScorePreviewError(412, "preview font kit not found"))).toBe(t("errors.previewFontUnusable"));
     expect(humanError(new ScorePreviewError(422, "the piece sounds nothing"))).toBe(t("errors.previewSilent"));
     expect(humanError(new ScorePreviewError(403, "x"))).toBe(t("errors.permissionDenied"));
+  });
+
+  it("a refusal about a score shipped in the app says what to do", () => {
+    const refused = (m: string) => humanError(new ConnectError(m, Code.FailedPrecondition));
+    expect(refused("included_in_app: x")).toBe(t("errors.includedInApp"));
+    expect(refused("not_accepted: x")).toBe(t("errors.includeNotAccepted"));
+    expect(refused("licence_not_shippable: x")).toBe(t("errors.includeLicence"));
+    // Any other precondition keeps its generic message.
+    expect(refused("private_use: x")).toBe(t("errors.notAvailable"));
+    expect(isIncludedRefusal(new ConnectError("included_in_app: x", Code.FailedPrecondition))).toBe(true);
+    expect(isIncludedRefusal(new Error("included_in_app: x"))).toBe(false);
   });
 
   it("falls back to the generic message for non-Connect errors", () => {

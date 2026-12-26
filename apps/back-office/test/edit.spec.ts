@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { createMemoryHistory, createRouter } from "vue-router";
 import ScoreEditDrawer from "@/components/ScoreEditDrawer.vue";
 import ScoreDetailView from "@/views/ScoreDetailView.vue";
 import { useAuthStore } from "@/stores/auth";
+import { useToastsStore } from "@/stores/toasts";
 import { setClientsForTest } from "@/lib/api";
 import { i18n } from "@/i18n";
 import { makeFakeClients, makeJwt } from "./fakes";
@@ -113,7 +115,7 @@ function mountDetail(roles: string[], hitOver: Record<string, unknown> = {}) {
   setClientsForTest(clients);
 
   const auth = useAuthStore();
-  auth.setToken(makeJwt({ roles, sub: "u1" }));
+  auth.setToken(makeJwt({ roles, sub: "u1", roles_by_scope: { music: roles } }));
 
   const router = createRouter({
     history: createMemoryHistory(),
@@ -129,7 +131,7 @@ function mountDetail(roles: string[], hitOver: Record<string, unknown> = {}) {
       stubs: { ScorePreview: true },
     },
   });
-  return { w, state };
+  return { w, state, clients };
 }
 
 describe("ScoreDetailView edit gate", () => {
@@ -201,5 +203,64 @@ describe("ScoreDetailView rejection motive", () => {
     expect(w.text()).toContain("thetyne");
     expect(w.text()).toContain("fixed the key signature");
     expect(w.text()).toContain("blurry scan");
+  });
+});
+
+// --- Scores shipped in the app (include-catalogue-scores-in-music) ---
+
+describe("ScoreDetailView included scores", () => {
+  const t = i18n.global.t;
+  const shipped = { moderationStatus: "accepted", included: true };
+
+  it("shows the mark, says why the score cannot leave, and keeps the edit open", async () => {
+    const { w } = mountDetail(["moderator"], shipped);
+    await flushPromises();
+    expect(w.get('[data-testid="included"]').text()).toContain(t("errors.includedInApp"));
+    expect(w.get("button.reject").attributes("disabled")).toBeDefined();
+    expect(w.get("button.requeue").attributes("disabled")).toBeDefined();
+    expect(w.get("button.edit").attributes("disabled")).toBeUndefined();
+    // Lifting the mark is an admin's.
+    expect(w.find("button.release").exists()).toBe(false);
+  });
+
+  it("explains a refusal when the mark was set after the page loaded", async () => {
+    const { w, clients } = mountDetail(["moderator"], { moderationStatus: "accepted" });
+    (clients.score as unknown as { setModerationStatus: () => Promise<never> }).setModerationStatus = () =>
+      Promise.reject(new ConnectError("included_in_app: raw detail", Code.FailedPrecondition));
+    await flushPromises();
+    await w.get("button.requeue").trigger("click");
+    await flushPromises();
+    expect(useToastsStore().items.map((i) => i.message)).toEqual([t("errors.includedInApp")]);
+  });
+
+  it("lets an admin lift the mark, with a reason only", async () => {
+    const { w, state } = mountDetail(["admin"], shipped);
+    await flushPromises();
+    await w.get("button.release").trigger("click");
+    const confirm = w.get("form.release-row button[type=submit]");
+    expect(confirm.attributes("disabled")).toBeDefined();
+    await w.get("form.release-row input").setValue(" rights claim ");
+    expect(confirm.attributes("disabled")).toBeUndefined();
+    await w.get("form.release-row").trigger("submit");
+    await flushPromises();
+    expect(state.includeCalls).toEqual([{ scoreId: "s1", included: false, reason: "rights claim" }]);
+    expect(state.getCatalogScoreCalls).toBe(2);
+    expect(w.find("form.release-row").exists()).toBe(false);
+  });
+
+  it("lets an admin mark an accepted score, after a confirmation", async () => {
+    const { w, state } = mountDetail(["admin"], { moderationStatus: "accepted" });
+    await flushPromises();
+    await w.get("button.include").trigger("click");
+    expect(state.includeCalls).toEqual([]);
+    await w.get("dialog button.btn-primary").trigger("click");
+    await flushPromises();
+    expect(state.includeCalls).toEqual([{ scoreId: "s1", included: true }]);
+  });
+
+  it("offers no marking of a score that is not accepted", async () => {
+    const { w } = mountDetail(["admin"], { moderationStatus: "pending" });
+    await flushPromises();
+    expect(w.find("button.include").exists()).toBe(false);
   });
 });

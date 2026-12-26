@@ -18,13 +18,14 @@ use crate::repo::{CatalogEntry, CatalogRepo, ScoreFacets, ScoreMeta};
 /// The shared [`ScoreMeta`] columns (descriptive + facets), in the canonical bind
 /// order of [`bind_meta`] / [`meta_from_row`]. Both `catalog_scores` and
 /// `user_scores` expose these column names, so their INSERT/SELECT statements
-/// share this one fragment instead of repeating 19 columns each.
+/// share this one fragment instead of repeating 21 columns each.
 pub(crate) const META_COLS: &str = "title, composer, title_norm, work_key, key_fifths, \
      time_sig, measure_count, instrument, min_note_value, has_tuplets, has_dotted, has_chords, \
-     lowest_midi, highest_midi, staff_count, note_count, tempo_bpm, has_dynamics, opening_notes";
+     lowest_midi, highest_midi, staff_count, note_count, tempo_bpm, has_dynamics, opening_notes, \
+     kit_pieces, has_open_hi_hat";
 
-/// Append the 19 [`ScoreMeta`] binds to `q`, in [`META_COLS`] order. The caller
-/// places the matching `$n..$n+18` placeholders as a contiguous trailing block.
+/// Append the 21 [`ScoreMeta`] binds to `q`, in [`META_COLS`] order. The caller
+/// places the matching `$n..$n+20` placeholders as a contiguous trailing block.
 pub(crate) fn bind_meta<'q>(
     q: Query<'q, Postgres, PgArguments>,
     m: &'q ScoreMeta,
@@ -48,6 +49,8 @@ pub(crate) fn bind_meta<'q>(
         .bind(m.facets.tempo_bpm.map(i32::from))
         .bind(m.facets.has_dynamics)
         .bind(&m.facets.opening_notes)
+        .bind(m.facets.kit_pieces.map(i16::from))
+        .bind(m.facets.has_open_hi_hat)
 }
 
 /// Decode the [`META_COLS`] from a row into a [`ScoreMeta`] (by column name, so
@@ -74,12 +77,14 @@ pub(crate) fn meta_from_row(r: &PgRow) -> ScoreMeta {
             tempo_bpm: r.get::<Option<i32>, _>("tempo_bpm").map(|v| v as u16),
             has_dynamics: r.get::<Option<bool>, _>("has_dynamics").unwrap_or(false),
             opening_notes: r.get("opening_notes"),
+            kit_pieces: r.get::<Option<i16>, _>("kit_pieces").map(|v| v as u8),
+            has_open_hi_hat: r.get("has_open_hi_hat"),
         },
     }
 }
 
 /// The catalog INSERT statement. Catalog-specific columns first ($1..$19), then
-/// the shared [`ScoreMeta`] block ($20..$38) via [`bind_meta`] — the two adapters
+/// the shared [`ScoreMeta`] block ($20..$40) via [`bind_meta`] — the two adapters
 /// share that fragment. `ON CONFLICT (sha256) DO NOTHING` makes re-ingestion
 /// idempotent; the affected-row count tells us whether this was a new insert.
 ///
@@ -97,7 +102,8 @@ fn catalog_insert_sql() -> String {
             composer_norm, language, voicing, level, level_source, content_fingerprint, \
             moderation_status, {META_COLS}) \
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,\
-            'pending',$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38) \
+            'pending',$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,\
+            $39,$40) \
          ON CONFLICT (sha256) DO NOTHING"
     )
 }
@@ -260,15 +266,42 @@ fn row_to_hit(r: &PgRow) -> CatalogHit {
                 .as_str(),
         ),
         opening_notes: r.get("opening_notes"),
+        measure_count: r.get("measure_count"),
         // Filled for the whole page by `attach_names`.
         names: Vec::new(),
+        included: r
+            .get::<Option<chrono::DateTime<chrono::Utc>>, _>("included_at")
+            .is_some(),
     }
+}
+
+/// Append one row to the audit log of a catalogue score, on the caller's transaction
+/// (change: include-catalogue-scores-in-music).
+async fn log_score_action(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    score_id: uuid::Uuid,
+    actor: uuid::Uuid,
+    action: &str,
+    reason: Option<&str>,
+) -> PlatformResult<()> {
+    sqlx::query(
+        "INSERT INTO music.catalog_score_log (catalog_score_id, actor, action, reason) \
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(score_id)
+    .bind(actor)
+    .bind(action)
+    .bind(reason)
+    .execute(&mut **tx)
+    .await
+    .map_err(search_internal)?;
+    Ok(())
 }
 
 const HIT_COLS: &str = "id, title, composer, level, license, source, arranger, \
      min_note_value, tempo_bpm, note_count, lowest_midi, highest_midi, time_sig, key_fifths, \
      moderation_status, proposed_by, review_reason, resubmission_note, preview_rendered_at, \
-     instrument, opening_notes";
+     instrument, opening_notes, measure_count, included_at";
 
 /// The SQL ORDER BY expression for an allow-listed sort field, or `None` when the
 /// key is unknown (already rejected by the module — defence in depth) and so
@@ -364,7 +397,7 @@ fn word_match(query: &SearchQuery, column: &str, binds: &mut Vec<String>) -> Wor
 }
 
 /// How many fixed binds the search statement has; the words' binds follow.
-const FIXED_SEARCH_BINDS: usize = 19;
+const FIXED_SEARCH_BINDS: usize = 22;
 
 /// The default ranking of a text query (design D5): the scores holding the words as
 /// typed, then the closest title in any language to `$1`.
@@ -427,7 +460,7 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
         // Every word of the query must be in the stored search text (trigram-GIN
         // accelerated), which holds the titles and composers of every language. The
         // words are folded by the module, so nothing is re-parsed at query time.
-        // Facet filters ($3..$11): each is a no-op when its bind is NULL; when
+        // Facet filters ($3..$11, $20..$22): each is a no-op when its bind is NULL; when
         // set, a NULL facet column fails the predicate (unknown ⇒ excluded).
         // `COUNT(*) OVER()` reports the full match total (before LIMIT/OFFSET) on
         // every returned row — one round-trip, no separate count query.
@@ -491,6 +524,9 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
                AND ($17::text IS NULL OR source = $17) \
                AND ($18::bool IS NULL OR (preview_rendered_at IS NOT NULL) = $18) \
                AND (instrument <> 'percussion' OR $19::bool) \
+               AND ($20::int2 IS NULL OR kit_pieces >= $20) \
+               AND ($21::int2 IS NULL OR kit_pieces <= $21) \
+               AND ($22::bool IS NULL OR has_open_hi_hat = $22) \
              ORDER BY {order_clause} \
              LIMIT $13 OFFSET $14"
         );
@@ -516,7 +552,10 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
             .bind(p.all_statuses)
             .bind(&p.source)
             .bind(p.has_preview)
-            .bind(p.eligible_for_percussion);
+            .bind(p.eligible_for_percussion)
+            .bind(p.facets.min_kit_pieces)
+            .bind(p.facets.max_kit_pieces)
+            .bind(p.facets.has_open_hi_hat);
         for word in &words {
             query = query.bind(word);
         }
@@ -540,6 +579,31 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
             .map(|r| r.get::<i64, _>("total_count"))
             .unwrap_or(0);
         Ok((self.with_names(&rows).await?, total))
+    }
+
+    async fn composer_counts(
+        &self,
+        words: &[String],
+        instrument: Option<crate::repo::Instrument>,
+        eligible_for_percussion: bool,
+    ) -> PlatformResult<Vec<(String, i64)>> {
+        // Folded words hold only letters and digits, so none acts as a wildcard; the
+        // leading space of the stored text anchors each one to the start of a word.
+        let starts: Vec<String> = words.iter().map(|w| format!("% {w}%")).collect();
+        sqlx::query_as(
+            "SELECT composer, COUNT(*) FROM music.catalog_scores \
+             WHERE moderation_status = 'accepted' AND composer IS NOT NULL \
+               AND composer_search_text LIKE ALL($1) \
+               AND ($2::text IS NULL OR instrument = $2) \
+               AND (instrument <> 'percussion' OR $3) \
+             GROUP BY composer",
+        )
+        .bind(&starts)
+        .bind(instrument.map(|i| i.as_str()))
+        .bind(eligible_for_percussion)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(search_internal)
     }
 
     async fn hits_by_ids(&self, ids: &[String]) -> PlatformResult<Vec<CatalogHit>> {
@@ -680,6 +744,9 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
         .await
         .map_err(search_internal)?;
         let updated = row.is_some();
+        if updated {
+            log_score_action(&mut tx, id, reviewer, status, reason).await?;
+        }
         // Every acceptance enqueues the render, percussion included (change:
         // add-drum-audio-channel lifted the add-drums-access skip): the render
         // module owns the font-availability decision and returns `Dormant`
@@ -782,7 +849,7 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
                 moderation_status, proposed_by, {META_COLS}) \
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,\
                 $20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,\
-                $40) \
+                $40,$41,$42) \
              ON CONFLICT (sha256) DO NOTHING"
         );
         let q = sqlx::query(&sql)
@@ -932,6 +999,40 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
 
         tx.commit().await.map_err(search_internal)?;
         Ok(true)
+    }
+
+    async fn set_included(
+        &self,
+        score_id: &str,
+        admin_id: &str,
+        included: bool,
+        reason: Option<&str>,
+    ) -> PlatformResult<bool> {
+        let (Ok(id), Ok(admin)) = (
+            uuid::Uuid::parse_str(score_id),
+            uuid::Uuid::parse_str(admin_id),
+        ) else {
+            return Ok(false); // malformed id → nothing changed
+        };
+        let mut tx = self.pool.begin().await.map_err(search_internal)?;
+        let updated = sqlx::query(
+            "UPDATE music.catalog_scores \
+             SET included_at = CASE WHEN $2 THEN now() END \
+             WHERE id = $1 AND (included_at IS NOT NULL) <> $2",
+        )
+        .bind(id)
+        .bind(included)
+        .execute(&mut *tx)
+        .await
+        .map_err(search_internal)?
+        .rows_affected()
+            > 0;
+        if updated {
+            let action = if included { "included" } else { "released" };
+            log_score_action(&mut tx, id, admin, action, reason).await?;
+        }
+        tx.commit().await.map_err(search_internal)?;
+        Ok(updated)
     }
 
     async fn rating_deck(
@@ -1217,7 +1318,7 @@ impl InstrumentBackfillRepo for PgInstrumentBackfillRepo {
     }
 }
 
-use crate::backfill::{FacetBackfillRepo, FacetRow};
+use crate::backfill::{AddedFacets, FacetBackfillRepo, FacetRow};
 
 /// Postgres-backed [`FacetBackfillRepo`] over one facet column of the score
 /// tables. Thin SQL glue; the orchestration is host-tested in [`crate::backfill`].
@@ -1232,13 +1333,6 @@ impl PgFacetBackfillRepo<i32> {
     /// The main tempo (change: follow-score-tempo-changes).
     pub fn tempos(pool: PgPool) -> Self {
         Self::over(pool, "tempo_bpm")
-    }
-}
-
-impl PgFacetBackfillRepo<String> {
-    /// The opening notes (change: add-music-opening-notes).
-    pub fn opening_notes(pool: PgPool) -> Self {
-        Self::over(pool, "opening_notes")
     }
 }
 
@@ -1303,6 +1397,71 @@ where
     }
 }
 
+/// Postgres-backed [`FacetBackfillRepo`] over the columns of [`AddedFacets`].
+pub struct PgAddedFacetsRepo {
+    pool: PgPool,
+}
+
+impl PgAddedFacetsRepo {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+#[async_trait]
+impl FacetBackfillRepo<AddedFacets> for PgAddedFacetsRepo {
+    async fn page(
+        &self,
+        table: ScoreTable,
+        after: &str,
+        limit: i64,
+    ) -> Result<Vec<FacetRow<AddedFacets>>> {
+        // An unparseable `after` (including "") means "from the start".
+        let after_uuid = uuid::Uuid::parse_str(after).ok();
+        let rows = sqlx::query(&format!(
+            "SELECT id, object_key, opening_notes, kit_pieces, has_open_hi_hat FROM {} \
+             WHERE ($1::uuid IS NULL OR id > $1) \
+             ORDER BY id ASC LIMIT $2",
+            score_table_name(table)
+        ))
+        .bind(after_uuid)
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await
+        .context("added facets page")?;
+        Ok(rows
+            .iter()
+            .map(|r| FacetRow {
+                id: r.get::<uuid::Uuid, _>("id").to_string(),
+                object_key: r.get("object_key"),
+                stored: AddedFacets {
+                    opening_notes: r.get("opening_notes"),
+                    kit_pieces: r.get("kit_pieces"),
+                    has_open_hi_hat: r.get("has_open_hi_hat"),
+                }
+                .if_any(),
+            })
+            .collect())
+    }
+
+    async fn update(&self, table: ScoreTable, id: &str, value: Option<AddedFacets>) -> Result<()> {
+        let uuid = uuid::Uuid::parse_str(id).context("added facets: bad id")?;
+        let facets = value.unwrap_or_default();
+        sqlx::query(&format!(
+            "UPDATE {} SET opening_notes = $2, kit_pieces = $3, has_open_hi_hat = $4 WHERE id = $1",
+            score_table_name(table)
+        ))
+        .bind(uuid)
+        .bind(facets.opening_notes)
+        .bind(facets.kit_pieces)
+        .bind(facets.has_open_hi_hat)
+        .execute(&self.pool)
+        .await
+        .context("added facets update")?;
+        Ok(())
+    }
+}
+
 use crate::backfill::{DifficultyBackfillRepo, DifficultyRow};
 
 /// Postgres-backed [`DifficultyBackfillRepo`] (change: add-drum-scoring): the
@@ -1340,7 +1499,7 @@ impl DifficultyBackfillRepo for PgDifficultyBackfillRepo {
             "SELECT id, object_key, level FROM music.catalog_scores \
              WHERE ($1::uuid IS NULL OR id > $1) \
                AND instrument = 'percussion' \
-               AND level_source = 'heuristic' \
+               AND level_source = 'heuristic' AND included_at IS NULL \
              ORDER BY id ASC LIMIT $2",
         )
         .bind(after_uuid)
@@ -1511,13 +1670,14 @@ impl TitleBackfillRepo for PgTitleBackfillRepo {
         //
         // Anti-clobber (change: add-catalog-metadata-editing): skip rows that carry
         // the manual-edit marker (`edited_by IS NOT NULL`) so this automated
-        // metadata-refresh path never overwrites a moderator's correction.
+        // metadata-refresh path never overwrites a moderator's correction. A score
+        // shipped in the app keeps its names too (`included_at`).
         let after_uuid = uuid::Uuid::parse_str(after).ok();
         let rows = sqlx::query(
             "SELECT id, object_key, title, source_item_id, composer FROM music.catalog_scores \
              WHERE ($1::uuid IS NULL OR id > $1) \
                AND ($2::text IS NULL OR source = $2) \
-               AND edited_by IS NULL \
+               AND edited_by IS NULL AND included_at IS NULL \
              ORDER BY id ASC LIMIT $3",
         )
         .bind(after_uuid)
@@ -1668,8 +1828,8 @@ mod tests {
         assert_eq!(binds, ["%nocturne%", "nocturne", "% op%", "% 9 %"]);
         assert_eq!(
             m.matches,
-            "true AND (search_text LIKE $20::text OR $21::text <% search_text) \
-             AND search_text LIKE $22::text AND search_text LIKE $23::text"
+            "true AND (search_text LIKE $23::text OR $24::text <% search_text) \
+             AND search_text LIKE $25::text AND search_text LIKE $26::text"
         );
         assert!(!m.exact.contains("<%"));
         assert_eq!(

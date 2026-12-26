@@ -2,6 +2,8 @@
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { match } from "ts-pattern";
+import AppTag from "@/components/AppTag.vue";
+import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import ScorePreview from "@/components/ScorePreview.vue";
 import ScoreEditDrawer from "@/components/ScoreEditDrawer.vue";
 import SoundFontPicker from "@/components/SoundFontPicker.vue";
@@ -9,6 +11,7 @@ import { useCatalogStore, type MetadataEdit, type ModerationStatus } from "@/sto
 import { useAuthStore } from "@/stores/auth";
 import { useToastsStore } from "@/stores/toasts";
 import { type Async, idle, run, success } from "@/lib/async";
+import { hasRoleInScope } from "@/lib/jwt";
 import { useScoreSample } from "@/composables/useScoreSample";
 import { useScoreRenderer } from "@/composables/useScoreRenderer";
 import { useScorePlayer } from "@/composables/useScorePlayer";
@@ -130,6 +133,34 @@ async function decide(status: ModerationStatus) {
   if (outcome.status === "success") await leave();
 }
 
+// The app ships a copy of some scores (change: include-catalogue-scores-in-music). The
+// server refuses to reject or re-queue them, so the page says why instead of offering
+// it. A music admin marks a score, or lifts the mark with a reason kept in the audit log.
+const included = computed(() => hitVm.value.hit?.included ?? false);
+const canInclude = computed(() => hasRoleInScope(auth.claims.rolesByScope, "music", "admin"));
+const inclusion = ref<Async<void>>(idle);
+const changingInclusion = computed(() => inclusion.value.status === "loading");
+const asking = ref<"include" | "release" | null>(null);
+const releaseReason = ref("");
+const releaseInput = ref<HTMLInputElement | null>(null);
+watch(inclusion, (i) => {
+  if (i.status === "error") toasts.error(i.error);
+});
+
+async function askRelease() {
+  releaseReason.value = "";
+  asking.value = "release";
+  await nextTick();
+  releaseInput.value?.focus();
+}
+
+async function setIncluded(value: boolean) {
+  const reason = value ? undefined : releaseReason.value.trim();
+  const outcome = await run(inclusion, () => store.setIncluded(props.id, value, reason));
+  asking.value = null;
+  if (outcome.status === "success") await run(hit, () => store.fetchHit(props.id));
+}
+
 // Audio teaser (change: add-score-daily-access-rewards): the shared composable plays
 // the clip the app auditions on a locked piece, or (re)generates it; here we only
 // reflect a successful generation on this page's own hit.
@@ -180,11 +211,29 @@ async function saveEdit(edit: MetadataEdit) {
       <button type="button" class="accept" :disabled="acting" @click="decide('accepted')">
         {{ $t("detail.accept") }}
       </button>
-      <button type="button" class="reject" :disabled="acting" @click="askReject()">
+      <button type="button" class="reject" :disabled="acting || included" @click="askReject()">
         {{ $t("detail.reject") }}
       </button>
-      <button type="button" :disabled="acting" @click="decide('pending')">
+      <button type="button" class="requeue" :disabled="acting || included" @click="decide('pending')">
         {{ $t("detail.requeue") }}
+      </button>
+      <button
+        v-if="canInclude && included"
+        type="button"
+        class="release"
+        :disabled="changingInclusion"
+        @click="askRelease()"
+      >
+        {{ $t("detail.release") }}
+      </button>
+      <button
+        v-else-if="canInclude && hitVm.hit?.moderationStatus === 'accepted'"
+        type="button"
+        class="include"
+        :disabled="changingInclusion"
+        @click="asking = 'include'"
+      >
+        {{ $t("detail.include") }}
       </button>
       <!-- Audio teaser (change: add-score-daily-access-rewards): play it when it exists,
            else generate it (the recovery/backfill path for a piece without one). -->
@@ -225,8 +274,32 @@ async function saveEdit(edit: MetadataEdit) {
     <button type="submit" class="reject" :disabled="acting">{{ $t("detail.rejectConfirm") }}</button>
     <button type="button" :disabled="acting" @click="rejecting = false">{{ $t("detail.cancel") }}</button>
   </form>
+  <form v-if="asking === 'release'" class="reject-row release-row" @submit.prevent="setIncluded(false)">
+    <input
+      ref="releaseInput"
+      v-model="releaseReason"
+      class="reason"
+      type="text"
+      :aria-label="$t('detail.releaseReason')"
+      :placeholder="$t('detail.releaseReason')"
+      :disabled="changingInclusion"
+    />
+    <button type="submit" class="reject" :disabled="changingInclusion || !releaseReason.trim()">
+      {{ $t("detail.releaseConfirm") }}
+    </button>
+    <button type="button" :disabled="changingInclusion" @click="asking = null">{{ $t("detail.cancel") }}</button>
+  </form>
+  <ConfirmDialog
+    :message="asking === 'include' ? $t('detail.includeQuestion') : null"
+    :busy="changingInclusion"
+    @confirm="setIncluded(true)"
+    @cancel="asking = null"
+  />
   <h1 class="page-title detail-title">{{ hitVm.hit?.title || $t("detail.score") }}</h1>
   <p v-if="hitVm.error" class="error" role="alert">{{ hitVm.error }}</p>
+  <p v-if="included" class="included" data-testid="included">
+    <AppTag variant="warn">{{ $t("table.included") }}</AppTag> {{ $t("errors.includedInApp") }}
+  </p>
   <!-- Origin: the score's source, plus the proposer's pseudo for a user upload
        (privileged read — change: add-score-catalog-proposal). -->
   <p v-if="hitVm.hit" class="origin">

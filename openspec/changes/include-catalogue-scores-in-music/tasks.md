@@ -6,15 +6,15 @@
 - [ ] 1.2 Write the project's own "Ah ! vous dirai-je, maman" with fingering, have it approved, and add it to the catalogue with its titles in the four languages
 - [ ] 1.3 Open the server's copy of the other four piano pieces in the app, compare it with the source and listen to it from start to end
 - [x] 1.4 Choose the five drum pieces (see `design.md`)
-- [ ] 1.5 Write the blues shuffle and have it approved
+- [x] 1.5 Write the blues shuffle and have it approved
 - [ ] 1.6 Add the five drum pieces to the catalogue with their titles in the four languages
 
 ## 2. Server and back office
 
-- [ ] 2.1 Migration: mark on catalogue scores; the database refuses to delete a marked row
-- [ ] 2.2 Refuse to reject, hide or replace the file of a marked score; lifting the mark needs an admin and a reason, and is audited; tests for each
-- [ ] 2.3 The crawler and the maintenance passes leave marked scores and their files untouched
-- [ ] 2.4 Back office: show the mark and explain a refusal
+- [x] 2.1 Migration: mark on catalogue scores; the database refuses to delete a marked row
+- [x] 2.2 Refuse to reject, hide or replace the file of a marked score; lifting the mark needs an admin and a reason, and is audited; tests for each
+- [x] 2.3 The crawler and the maintenance passes leave marked scores and their files untouched
+- [x] 2.4 Back office: show the mark and explain a refusal
 
 ## 3. App
 

@@ -477,6 +477,7 @@ impl CurationRewardsSink for CurationRewardsModule {
                 amount,
                 Some(piece_id),
                 &performance_award_key(session_id),
+                Some(accuracy_pct.clamp(0.0, 100.0)),
             )
             .await?;
         if !inserted {
@@ -486,7 +487,12 @@ impl CurationRewardsSink for CurationRewardsModule {
         Ok(amount)
     }
 
-    async fn award_practice(&self, user_id: &str, local_day: &str) -> Result<i64> {
+    async fn award_practice(
+        &self,
+        user_id: &str,
+        local_day: &str,
+        piece_id: Option<String>,
+    ) -> Result<i64> {
         let amount = practice_award(false, &self.play_config);
         if amount <= 0 {
             return Ok(0);
@@ -500,8 +506,9 @@ impl CurationRewardsSink for CurationRewardsModule {
                 user_id,
                 AwardKind::Practice,
                 amount,
-                None,
+                piece_id.as_deref(),
                 &practice_award_key(local_day),
+                None,
             )
             .await?;
         if !inserted {
@@ -976,15 +983,15 @@ mod tests {
     #[tokio::test]
     async fn practice_pays_once_per_local_day() {
         let (m, repo) = module();
-        assert_eq!(m.award_practice("u1", "2026-08-14").await.unwrap(), 3);
+        assert_eq!(m.award_practice("u1", "2026-08-14", None).await.unwrap(), 3);
         // Further practice the same local day is recorded as activity and pays
         // nothing more — whatever the number of sessions or laps.
-        assert_eq!(m.award_practice("u1", "2026-08-14").await.unwrap(), 0);
-        assert_eq!(m.award_practice("u1", "2026-08-14").await.unwrap(), 0);
+        assert_eq!(m.award_practice("u1", "2026-08-14", None).await.unwrap(), 0);
+        assert_eq!(m.award_practice("u1", "2026-08-14", None).await.unwrap(), 0);
         // The next local day pays again.
-        assert_eq!(m.award_practice("u1", "2026-08-15").await.unwrap(), 3);
+        assert_eq!(m.award_practice("u1", "2026-08-15", None).await.unwrap(), 3);
         // Another player's day is their own.
-        assert_eq!(m.award_practice("u2", "2026-08-14").await.unwrap(), 3);
+        assert_eq!(m.award_practice("u2", "2026-08-14", None).await.unwrap(), 3);
         assert_eq!(repo.lifetime_points("u1").await.unwrap(), 6);
         assert_eq!(repo.ledger_len(), 3);
     }
@@ -1005,7 +1012,7 @@ mod tests {
             .await
             .unwrap();
         }
-        m.award_practice("u1", "2026-08-14").await.unwrap();
+        m.award_practice("u1", "2026-08-14", None).await.unwrap();
         let rewards = m.get_rewards("u1").await.unwrap();
         assert_eq!(rewards.lifetime_points, 43); // 40 capped play + 3 practice
         assert_eq!(rewards.spendable_balance, 43);
@@ -1027,5 +1034,45 @@ mod tests {
         assert_eq!(metrics.settled_count, 2);
         assert_eq!(metrics.aligned_count, 1);
         assert!((metrics.alignment_rate() - 0.5).abs() < 1e-9);
+    }
+
+    /// The history can say which piece was played and how well, and which piece a
+    /// passage was practised on (change: extend-music-list-details).
+    #[tokio::test]
+    async fn play_movements_keep_the_piece_and_the_score_of_the_run() {
+        let (m, _repo) = module();
+        m.award_performance("u1", "p1", 94.0, None, "s1")
+            .await
+            .unwrap();
+        // A score is a percentage, whatever an odd client sends.
+        m.award_performance("u1", "p2", 140.0, None, "s2")
+            .await
+            .unwrap();
+        m.award_practice("u1", "2026-08-14", Some("p3".into()))
+            .await
+            .unwrap();
+        // Later passages of the same day pay nothing and rename nothing.
+        m.award_practice("u1", "2026-08-14", Some("p4".into()))
+            .await
+            .unwrap();
+        m.award_practice("u1", "2026-08-15", None).await.unwrap();
+        m.record_engagement("u1", "p5").await.unwrap();
+        m.award_coverage("u1", "p5", 0).await.unwrap();
+
+        let recent = m.get_rewards("u1").await.unwrap().recent;
+        let seen: Vec<_> = recent
+            .iter()
+            .map(|e| (e.kind, e.piece(), e.score_pct))
+            .collect();
+        assert_eq!(
+            seen,
+            [
+                (AwardKind::Coverage, Some("p5"), None),
+                (AwardKind::Practice, None, None),
+                (AwardKind::Practice, Some("p3"), None),
+                (AwardKind::Performance, Some("p2"), Some(100.0)),
+                (AwardKind::Performance, Some("p1"), Some(94.0)),
+            ]
+        );
     }
 }
