@@ -20,29 +20,14 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app_platform.g.dart';
 
-/// The platform the build runs on, as the plan system needs it (change:
-/// add-premium-subscription): it decides which purchase channel the server may
-/// offer — store builds their store, desktop/web the merchant of record.
+/// The platform the build runs on.
 enum AppPlatform { ios, macos, android, linux, windows, web }
 
 extension AppPlatformX on AppPlatform {
-  /// True for the App Store / Play builds — the ones that must never show an
-  /// external purchase link nor a code entry (store rules).
-  bool get isStoreBuild =>
-      this == AppPlatform.ios ||
-      this == AppPlatform.macos ||
-      this == AppPlatform.android;
-
   /// True only where the app installs its own updates (change:
   /// add-desktop-auto-update): the Linux package. Windows ships through the
   /// Microsoft Store, which updates it, like the other store builds.
   bool get selfUpdates => this == AppPlatform.linux;
-
-  /// True where a purchase goes through the web checkout in the browser.
-  bool get usesWebCheckout =>
-      this == AppPlatform.linux ||
-      this == AppPlatform.windows ||
-      this == AppPlatform.web;
 }
 
 /// The running platform, behind a provider (an injectable seam) so widget tests

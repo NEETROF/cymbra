@@ -461,12 +461,8 @@ class _RecordingUpload implements ScoreUploadService {
   ) async {}
 
   @override
-  Future<UploadAllowance> uploadAllowance() async => const UploadAllowance(
-    remaining: 100,
-    max: 100,
-    windowDays: 7,
-    upgradeRaisesLimit: false,
-  );
+  Future<UploadAllowance> uploadAllowance() async =>
+      const UploadAllowance(remaining: 100, max: 100, windowDays: 7);
   @override
   Future<void> deleteScore(String id) async {}
   @override

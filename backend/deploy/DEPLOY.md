@@ -844,7 +844,7 @@ and behaves exactly as before. The dark deploy (change: add-premium-subscription
    unset for now.
 2. Roll: `./deploy.sh <version>` — the server's MIGRATOR creates the `plans` tables,
    the log shows `PlanService` mounted; the worker picks up `plans_reconcile` /
-   `plans_withdraw` (inert while `plans.enabled` is off).
+   `plans_withdraw` (which does nothing).
 3. Check: the app is unchanged, `GetMyPlan` answers `free`, the back office shows the
    **Plans** screen. Then follow the rollout order in
    `apps/music/store/SUBSCRIPTIONS.md` (flags on, channels one by one).

@@ -1,5 +1,5 @@
 // The public distribution channels of each Cymbra app. One source: the home hub,
-// the product pages and the post-checkout `Downloads` block all read from here.
+// the product pages and the account page's `Downloads` block all read from here.
 //
 // Cymbra Music is live on both stores — the App Store record 6789557194 covers
 // iOS, iPadOS and macOS, so one link serves the three. Cymbra Lingua is live on the

@@ -26,7 +26,6 @@ import 'package:music/services/soundfont_importer.dart';
 import 'package:music/services/soundfont_source.dart';
 import 'package:music/state/imported_soundfonts.dart';
 import 'package:music/state/piano_catalog.dart';
-import 'package:music/state/plan_notifier.dart';
 import 'package:music/state/reward_shop_notifier.dart';
 import 'package:music/state/selected_piano.dart';
 
@@ -88,14 +87,12 @@ ProviderContainer _container({
   List<PianoEntry>? serverFonts,
   List<RewardShopItemView> shop = const [],
   _ShopFake? shopFake,
-  bool premiumOffer = false,
   Directory? storage,
 }) {
   final container = ProviderContainer(
     overrides: [
       preferencesServiceProvider.overrideWithValue(prefs),
       audioServiceProvider.overrideWithValue(audio),
-      premiumOfferEnabledProvider.overrideWithValue(premiumOffer),
       if (storage != null)
         soundFontStorageDirProvider.overrideWith((ref) async => storage)
       else
@@ -321,9 +318,8 @@ void main() {
   test(
     'a font that becomes locked again is dropped as the active instrument',
     () async {
-      // The lapse case: premium (or a redemption) let the font be selected, the
-      // plan ended, the withdrawal took its file back and the shop offers it
-      // again. Keeping it selected would claim a sound the app cannot load.
+      // The font was owned when selected; the shop now offers it again and its file
+      // is not on this device. Keeping it selected would claim a sound the app cannot load.
       final shop = _ShopFake([_reward('reward-grand', owned: true)]);
       final prefs = FakePreferencesService();
       final container = _container(
@@ -350,39 +346,22 @@ void main() {
     },
   );
 
-  group('a sound downloaded before the plan ended', () {
-    late Directory dir;
-    setUp(() {
-      dir = Directory.systemTemp.createTempSync('sounds');
-      File('${dir.path}/reward-grand.sf2').writeAsBytesSync([1]);
-    });
-    tearDown(() => dir.deleteSync(recursive: true));
-
-    Future<String> selectWith({required bool premiumOffer}) async {
-      final container = _container(
-        prefs: FakePreferencesService(),
-        audio: RecordingAudioService(),
-        serverFonts: [fakeDownloadPiano(id: 'reward-grand', label: 'Reward')],
-        shop: [_reward('reward-grand', owned: false, redeemable: false)],
-        premiumOffer: premiumOffer,
-        storage: dir,
-      );
-      await container.read(rewardShopProvider.future);
-      await pumpEventQueue();
-      expect(container.read(unobtainableSoundIdsProvider), isEmpty);
-      await container
-          .read(selectedPianoProvider.notifier)
-          .select('reward-grand');
-      return container.read(selectedPianoProvider);
-    }
-
-    test('stays usable while Premium is not offered', () async {
-      expect(await selectWith(premiumOffer: false), 'reward-grand');
-    });
-
-    test('is locked again while Premium is offered', () async {
-      expect(await selectWith(premiumOffer: true), defaultPianoId);
-    });
+  test('a sound downloaded before the plan ended stays usable', () async {
+    final dir = Directory.systemTemp.createTempSync('sounds');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.path}/reward-grand.sf2').writeAsBytesSync([1]);
+    final container = _container(
+      prefs: FakePreferencesService(),
+      audio: RecordingAudioService(),
+      serverFonts: [fakeDownloadPiano(id: 'reward-grand', label: 'Reward')],
+      shop: [_reward('reward-grand', owned: false, redeemable: false)],
+      storage: dir,
+    );
+    await container.read(rewardShopProvider.future);
+    await pumpEventQueue();
+    expect(container.read(unobtainableSoundIdsProvider), isEmpty);
+    await container.read(selectedPianoProvider.notifier).select('reward-grand');
+    expect(container.read(selectedPianoProvider), 'reward-grand');
   });
 
   test('an owned reward font is selectable', () async {

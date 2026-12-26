@@ -209,6 +209,9 @@ review account means the reviewer pays and unlocks nothing, which reads as a bro
 app rather than a configuration mistake. The rejection of 1.30.0 asked us to
 document the purchase flow, so a reviewer trying it is likely.
 
+> The versions published since make-music-free sell nothing: a reviewer meets no
+> purchase. What follows applies to a version published before.
+
 The mark grants nothing by itself. That is why the review accounts *also* carry an
 open-ended Premium grant: the grant is what lets a reviewer see the paid features
 without buying, and the mark is what lets the purchase itself work if they try it.

@@ -1,6 +1,6 @@
-//! `PlanService` — the use cases over the ports: snapshot (with the on-demand
-//! withdrawal check), enrolment by code or by admin, grants/revocations,
-//! campaigns and codes, the sweep, and the provider-event application entry.
+//! `PlanService` — the use cases over the ports: snapshot, enrolment by
+//! code or by admin, grants/revocations, campaigns and codes, and the
+//! provider-event application entry.
 //!
 //! Every decision is delegated to [`crate::core`]; this layer only sequences
 //! reads and writes and maps refusals to `AppError`s.
@@ -13,9 +13,8 @@ use crate::model::{
 };
 use crate::ports::{
     AccessCodeIssuer, AccessCodeRepo, AuditEntry, AuditRecord, AuditRepo, BillingEventRepo,
-    CacheSecretRotator, CampaignRepo, Clock, Enrolment, EntitlementRepo, EntitlementWrite,
-    MembershipRepo, MintedCode, NewCampaign, PlanConfig, PlanConfigSource, PlanSource,
-    SandboxAccountRepo,
+    CampaignRepo, Clock, Enrolment, EntitlementRepo, EntitlementWrite, MembershipRepo, MintedCode,
+    NewCampaign, PlanConfig, PlanConfigSource, PlanSource, SandboxAccountRepo,
 };
 use async_trait::async_trait;
 use chrono::{DateTime, Duration, Utc};
@@ -34,8 +33,6 @@ pub struct PlanDeps {
     pub audit: Arc<dyn AuditRepo>,
     pub config: Arc<dyn PlanConfigSource>,
     pub clock: Arc<dyn Clock>,
-    /// `None` = no offline cache to withdraw (tests, or before the seam is wired).
-    pub rotator: Option<Arc<dyn CacheSecretRotator>>,
     /// `None` = no account accepts sandbox purchases, so every sandbox transaction is refused.
     /// That is the safe default and matches production before the seam is wired.
     pub sandbox_accounts: Option<Arc<dyn SandboxAccountRepo>>,
@@ -89,12 +86,6 @@ impl PlanService {
         self.cfg().enabled
     }
 
-    /// Whether Premium is offered for sale, as read now (change: make-music-free).
-    pub fn premium_offered(&self) -> bool {
-        let cfg = self.cfg();
-        cfg.enabled && cfg.premium_offer
-    }
-
     /// Grace period past a row's end during which it still counts as active.
     pub fn grace(&self) -> Duration {
         Duration::days(i64::from(self.cfg().grace_days))
@@ -107,8 +98,7 @@ impl PlanService {
 
     // ------------------------------------------------------------------ reads
 
-    /// The app-facing snapshot; runs the on-demand withdrawal check first
-    /// (design D13). Kill-switch off ⇒ free, no memberships, no side effect.
+    /// The app-facing snapshot. Kill-switch off ⇒ free, no memberships, no side effect.
     /// The plan snapshot **for `product`** (change: harden-module-boundaries, group 4).
     /// Every caller names the product it serves; the entitlements and campaigns of the
     /// others are not part of the answer.
@@ -119,8 +109,6 @@ impl PlanService {
         let now = self.now();
         let grace = self.grace();
         let rows = self.d.entitlements.list_for_user(user_id).await?;
-        self.withdraw_rows_if_lapsed(user_id, &rows, now, grace)
-            .await?;
         let memberships = self.d.memberships.list_for_user(user_id).await?;
         Ok(core::snapshot(&rows, &memberships, now, grace, product))
     }
@@ -426,7 +414,6 @@ impl PlanService {
             reason,
         )
         .await?;
-        self.withdraw_if_lapsed(&row.user_id).await?;
         Ok(())
     }
 
@@ -456,7 +443,6 @@ impl PlanService {
             reason,
         )
         .await?;
-        self.withdraw_if_lapsed(user_id).await?;
         Ok(())
     }
 
@@ -647,11 +633,7 @@ impl PlanService {
     /// Apply a provider-derived write (the aggregator / web adapters call this
     /// after their own authentication + idempotency check).
     pub async fn apply(&self, write: EntitlementWrite) -> Result<EntitlementRow> {
-        let user_id = write.user_id.clone();
-        let row = self.d.entitlements.upsert(write).await?;
-        // A refund/revocation may have just lapsed the user.
-        self.withdraw_if_lapsed(&user_id).await?;
-        Ok(row)
+        self.d.entitlements.upsert(write).await
     }
 
     /// The account a provider reference belongs to (a notification without an
@@ -693,68 +675,6 @@ impl PlanService {
 
     pub async fn mark_event_applied(&self, provider: EventProvider, event_id: &str) -> Result<()> {
         self.d.billing_events.mark_applied(provider, event_id).await
-    }
-
-    // ------------------------------------------------------- withdrawal (D13)
-
-    /// Rotate + stamp once if the user has lapsed past grace.
-    pub async fn withdraw_if_lapsed(&self, user_id: &str) -> Result<bool> {
-        if !self.cfg().enabled {
-            return Ok(false);
-        }
-        let rows = self.d.entitlements.list_for_user(user_id).await?;
-        self.withdraw_rows_if_lapsed(user_id, &rows, self.now(), self.grace())
-            .await
-    }
-
-    async fn withdraw_rows_if_lapsed(
-        &self,
-        user_id: &str,
-        rows: &[EntitlementRow],
-        now: DateTime<Utc>,
-        grace: Duration,
-    ) -> Result<bool> {
-        // While Premium is not offered nothing is taken back (change: make-music-free).
-        // The rows stay unstamped, so a lapse is handled if the offer returns.
-        if !self.premium_offered() {
-            return Ok(false);
-        }
-        let pending = core::withdrawal_pending(rows, now, grace);
-        if pending.is_empty() {
-            return Ok(false);
-        }
-        let ids: Vec<Uuid> = pending.iter().map(|r| r.id).collect();
-        // Claim first (WHERE withdrawn_at IS NULL) so concurrent observers of the
-        // same lapse rotate exactly once.
-        let stamped = self.d.entitlements.mark_withdrawn(&ids, now).await?;
-        if stamped == 0 {
-            return Ok(false);
-        }
-        if let Some(rotator) = &self.d.rotator {
-            rotator.rotate(user_id).await?;
-        }
-        tracing::info!(user_id, rows = stamped, "plan lapsed: content withdrawn");
-        Ok(true)
-    }
-
-    /// The daily sweep: every candidate re-checked through the core.
-    pub async fn sweep_withdrawals(&self) -> Result<u64> {
-        if !self.premium_offered() {
-            return Ok(0);
-        }
-        let now = self.now();
-        let users = self
-            .d
-            .entitlements
-            .users_with_unwithdrawn_ended_rows(now)
-            .await?;
-        let mut n = 0;
-        for u in users {
-            if self.withdraw_if_lapsed(&u).await? {
-                n += 1;
-            }
-        }
-        Ok(n)
     }
 
     // ---------------------------------------------------------------- erasure
@@ -852,9 +772,8 @@ impl AccessCodeIssuer for PlanService {
 mod tests {
     use super::*;
     use crate::ports::{
-        MockAccessCodeRepo, MockAuditRepo, MockBillingEventRepo, MockCacheSecretRotator,
-        MockCampaignRepo, MockClock, MockEntitlementRepo, MockMembershipRepo, MockPlanConfigSource,
-        MockSandboxAccountRepo,
+        MockAccessCodeRepo, MockAuditRepo, MockBillingEventRepo, MockCampaignRepo, MockClock,
+        MockEntitlementRepo, MockMembershipRepo, MockPlanConfigSource, MockSandboxAccountRepo,
     };
     use chrono::TimeZone;
     use mockall::predicate::*;
@@ -872,20 +791,14 @@ mod tests {
         audit: MockAuditRepo,
         config: MockPlanConfigSource,
         clock: MockClock,
-        rotator: MockCacheSecretRotator,
         sandbox_accounts: MockSandboxAccountRepo,
     }
 
     fn mocks(enabled: bool, now: DateTime<Utc>) -> Mocks {
-        mocks_with_offer(enabled, true, now)
-    }
-
-    fn mocks_with_offer(enabled: bool, premium_offer: bool, now: DateTime<Utc>) -> Mocks {
         let mut config = MockPlanConfigSource::new();
         config.expect_plan_config().returning(move || PlanConfig {
             enabled,
             grace_days: 3,
-            premium_offer,
         });
         let mut clock = MockClock::new();
         clock.expect_now().returning(move || now);
@@ -900,7 +813,6 @@ mod tests {
             audit,
             config,
             clock,
-            rotator: MockCacheSecretRotator::new(),
             sandbox_accounts: MockSandboxAccountRepo::new(),
         }
     }
@@ -915,7 +827,6 @@ mod tests {
             audit: Arc::new(m.audit),
             config: Arc::new(m.config),
             clock: Arc::new(m.clock),
-            rotator: Some(Arc::new(m.rotator)),
             sandbox_accounts: Some(Arc::new(m.sandbox_accounts)),
         })
     }
@@ -1009,7 +920,6 @@ mod tests {
             audit: Arc::new(m.audit),
             config: Arc::new(m.config),
             clock: Arc::new(m.clock),
-            rotator: None,
             sandbox_accounts: None,
         });
         assert!(!svc.is_sandbox_account("u1").await.unwrap());
@@ -1237,12 +1147,10 @@ mod tests {
                 .unwrap(),
             PlanSnapshot::free()
         );
-        assert!(!s.withdraw_if_lapsed("u1").await.unwrap());
-        assert_eq!(s.sweep_withdrawals().await.unwrap(), 0);
     }
 
     #[tokio::test]
-    async fn snapshot_is_premium_with_an_active_row_and_no_withdrawal() {
+    async fn snapshot_is_premium_with_an_active_row() {
         let mut m = mocks(true, t(5));
         m.entitlements
             .expect_list_for_user()
@@ -1250,8 +1158,6 @@ mod tests {
         m.memberships
             .expect_list_for_user()
             .returning(|_| Ok(vec![]));
-        m.entitlements.expect_mark_withdrawn().times(0);
-        m.rotator.expect_rotate().times(0);
         let s = service(m);
         let snap = s
             .snapshot("u1", cymbra_platform::MUSIC_SCOPE)
@@ -1262,85 +1168,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn lapsed_trial_withdraws_exactly_once_via_claim() {
-        let mut m = mocks(true, t(15));
-        let ended = row(Source::Code, Some(t(10)));
-        let id = ended.id;
-        m.entitlements
-            .expect_list_for_user()
-            .returning(move |_| Ok(vec![ended.clone()]));
-        m.memberships
-            .expect_list_for_user()
-            .returning(|_| Ok(vec![]));
-        // first observer stamps 1 row and rotates; second observer stamps 0 → no rotate
-        let mut seq = mockall::Sequence::new();
-        m.entitlements
-            .expect_mark_withdrawn()
-            .with(eq(vec![id]), always())
-            .times(1)
-            .in_sequence(&mut seq)
-            .returning(|_, _| Ok(1));
-        m.rotator
-            .expect_rotate()
-            .with(eq("u1"))
-            .times(1)
-            .in_sequence(&mut seq)
-            .returning(|_| Ok(()));
-        m.entitlements
-            .expect_mark_withdrawn()
-            .times(1)
-            .in_sequence(&mut seq)
-            .returning(|_, _| Ok(0));
-        let s = service(m);
-        let snap = s
-            .snapshot("u1", cymbra_platform::MUSIC_SCOPE)
-            .await
-            .unwrap();
-        assert_eq!(snap.plan, crate::model::Plan::Free);
-        assert!(!s.withdraw_if_lapsed("u1").await.unwrap());
-    }
-
-    #[tokio::test]
-    async fn a_lapse_withdraws_nothing_while_the_offer_is_off() {
-        // change: make-music-free — the plan ends, the downloads stay readable.
-        let mut m = mocks_with_offer(true, false, t(15));
-        m.entitlements
-            .expect_list_for_user()
-            .returning(|_| Ok(vec![row(Source::Code, Some(t(10)))]));
-        m.memberships
-            .expect_list_for_user()
-            .returning(|_| Ok(vec![]));
-        m.entitlements.expect_mark_withdrawn().times(0);
-        m.rotator.expect_rotate().times(0);
-        let s = service(m);
-        let snap = s
-            .snapshot("u1", cymbra_platform::MUSIC_SCOPE)
-            .await
-            .unwrap();
-        assert_eq!(snap.plan, crate::model::Plan::Free);
-        assert!(!s.withdraw_if_lapsed("u1").await.unwrap());
-        assert_eq!(s.sweep_withdrawals().await.unwrap(), 0);
-    }
-
-    #[tokio::test]
-    async fn a_running_plan_still_counts_while_the_offer_is_off() {
-        let mut m = mocks_with_offer(true, false, t(5));
-        m.entitlements
-            .expect_list_for_user()
-            .returning(|_| Ok(vec![row(Source::Apple, Some(t(20)))]));
-        m.memberships
-            .expect_list_for_user()
-            .returning(|_| Ok(vec![]));
-        let s = service(m);
-        let snap = s
-            .snapshot("u1", cymbra_platform::MUSIC_SCOPE)
-            .await
-            .unwrap();
-        assert_eq!(snap.plan, crate::model::Plan::Premium);
-    }
-
-    #[tokio::test]
-    async fn no_withdrawal_while_paid_row_active_after_trial_end() {
+    async fn a_paid_row_governs_after_the_trial_end() {
         let mut m = mocks(true, t(15));
         m.entitlements.expect_list_for_user().returning(|_| {
             Ok(vec![
@@ -1351,8 +1179,6 @@ mod tests {
         m.memberships
             .expect_list_for_user()
             .returning(|_| Ok(vec![]));
-        m.entitlements.expect_mark_withdrawn().times(0);
-        m.rotator.expect_rotate().times(0);
         let s = service(m);
         assert_eq!(
             s.snapshot("u1", cymbra_platform::MUSIC_SCOPE)
@@ -1560,17 +1386,6 @@ mod tests {
             .with(eq(mid), always())
             .times(1)
             .returning(|_, _| Ok(()));
-        // after revoking the only row, the user lapses → withdrawal
-        let mut revoked = admin.clone();
-        revoked.revoked_at = Some(t(5));
-        m.entitlements
-            .expect_list_for_user()
-            .returning(move |_| Ok(vec![revoked.clone()]));
-        m.entitlements
-            .expect_mark_withdrawn()
-            .times(1)
-            .returning(|_, _| Ok(1));
-        m.rotator.expect_rotate().times(1).returning(|_| Ok(()));
         let s = service(m);
         assert!(matches!(
             s.revoke_entitlement(aid, "adm", "r").await,
@@ -1705,33 +1520,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn sweep_visits_candidates_and_counts_withdrawals() {
-        let mut m = mocks(true, t(15));
-        m.entitlements
-            .expect_users_with_unwithdrawn_ended_rows()
-            .returning(|_| Ok(vec!["a".into(), "b".into()]));
-        m.entitlements.expect_list_for_user().returning(|u| {
-            Ok(vec![if u == "a" {
-                // still premium via a later row → nothing
-                row(Source::Web, Some(t(30)))
-            } else {
-                row(Source::Code, Some(t(10)))
-            }])
-        });
-        m.entitlements
-            .expect_mark_withdrawn()
-            .times(1)
-            .returning(|_, _| Ok(1));
-        m.rotator
-            .expect_rotate()
-            .with(eq("b"))
-            .times(1)
-            .returning(|_| Ok(()));
-        let s = service(m);
-        assert_eq!(s.sweep_withdrawals().await.unwrap(), 1);
-    }
-
-    #[tokio::test]
     async fn account_ids_intersects_plan_and_beta_filters() {
         let mut m = mocks(true, t(5));
         m.entitlements
@@ -1773,7 +1561,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn apply_provider_write_then_checks_lapse() {
+    async fn apply_provider_write_is_recorded_once() {
         let mut m = mocks(true, t(15));
         let refunded = EntitlementRow {
             status: EntitlementStatus::Refunded,
@@ -1783,15 +1571,6 @@ mod tests {
         m.entitlements
             .expect_upsert()
             .returning(move |_| Ok(r2.clone()));
-        let r3 = refunded.clone();
-        m.entitlements
-            .expect_list_for_user()
-            .returning(move |_| Ok(vec![r3.clone()]));
-        m.entitlements
-            .expect_mark_withdrawn()
-            .times(1)
-            .returning(|_, _| Ok(1));
-        m.rotator.expect_rotate().times(1).returning(|_| Ok(()));
         m.billing
             .expect_record_if_new()
             .returning(|_, _, _, _| Ok(true));

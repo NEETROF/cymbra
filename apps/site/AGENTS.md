@@ -14,7 +14,7 @@ yarn build      # → dist/
 ```
 
 Static Astro site (fr default + en + es + it) served by Cloudflare Pages, plus a few Vue
-islands (`src/components/*.vue`: sign-in, `/redeem`, `/account`, `/checkout`). It
+islands (`src/components/*.vue`: sign-in, `/redeem`, `/account`). It
 CONSUMES the backend (`/web/auth/*` cookie session and `/web/plans/*` JSON routes
 on api.cymbra.app — see `backend/server/src/web_auth.rs`, `web_plans.rs`) through
 the shared `packages/web-auth` package, and never redeclares an ID/Music capability

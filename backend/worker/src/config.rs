@@ -63,8 +63,8 @@ pub struct WorkerConfig {
     /// server's `CYMBRA_FLAGS_DATABASE_URL`.
     pub flags_database_url: Option<String>,
     /// `plans_svc` connection for the plans module (change: add-premium-
-    /// subscription): the `plans_reconcile` / `plans_withdraw` sweeps and the
-    /// erasure's web-subscription cancellation. `None` leaves those jobs inert.
+    /// subscription): the `plans_reconcile` sweep and the erasure's
+    /// web-subscription cancellation. `None` leaves both inert.
     /// Mirrors the server's `CYMBRA_PLANS_DATABASE_URL`.
     pub plans_database_url: Option<String>,
     /// `lingua_svc` connection for the Cymbra Lingua Discord report (change:

@@ -21,7 +21,6 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../services/legal_links.dart';
 import '../../state/app_language.dart';
 import '../../state/app_locale.dart';
-import '../../state/plan_notifier.dart';
 import '../../state/session_notifier.dart';
 import '../../state/session_state.dart';
 import '../../widgets/curator_chip.dart';
@@ -29,13 +28,12 @@ import '../../widgets/language_selector.dart' show showLanguageDialog;
 import '../account/connected_accounts_screen.dart';
 import '../help_screen.dart';
 import '../licenses_screen.dart';
-import '../plan_screen.dart';
 import '../profile_screen.dart';
 import 'delete_account_screen.dart';
 import '../onboarding/sign_in_invitation.dart';
 
 /// App-bar account control. A guest gets a menu that leads with signing in and
-/// also reaches the subscription, help, language and legal pages — everything
+/// also reaches the help, language and legal pages — everything
 /// that does not need an account. A signed-in user additionally gets the
 /// profile, connected accounts, sign-out and account deletion, which are never
 /// shown to guests.
@@ -56,10 +54,6 @@ class AccountMenu extends ConsumerWidget {
         AppLanguage.fromCode(ref.watch(appLocaleProvider).languageCode) ??
         AppLanguage.en;
 
-    // Hidden while Premium is not offered, unless this player still holds a plan
-    // (change: make-music-free).
-    final showPlan = ref.watch(planEntryVisibleProvider);
-
     void onSelected(String value) {
       switch (value) {
         // A guest signs in through the contextual, resumable surface and comes
@@ -78,10 +72,6 @@ class AccountMenu extends ConsumerWidget {
               builder: (_) => const ConnectedAccountsScreen(),
             ),
           );
-        // Reachable by a guest too: the paywall's guest state explains that
-        // premium is attached to the account and invites them to sign in.
-        case 'plan':
-          openPlanScreen(context);
         case 'help':
           openHelp(context);
         case 'language':
@@ -108,12 +98,6 @@ class AccountMenu extends ConsumerWidget {
     }
 
     // Entries shared by the guest and the signed-in menus.
-    PopupMenuEntry<String> planItem() => PopupMenuItem<String>(
-      key: const Key('account-plan'),
-      value: 'plan',
-      child: Text(l10n.accountPlanMenu),
-    );
-
     PopupMenuEntry<String> languageItem() => PopupMenuItem<String>(
       key: const Key('account-language'),
       value: 'language',
@@ -159,9 +143,8 @@ class AccountMenu extends ConsumerWidget {
 
     return switch (session) {
       // Signing in stays one tap away; the overflow menu beside it lets a guest
-      // reach the subscription (and why it needs an account), the language and
-      // the legal pages without signing in first. Help keeps its own app-bar
-      // icon, so it is not repeated here.
+      // reach the language and the legal pages without signing in first. Help
+      // keeps its own app-bar icon, so it is not repeated here.
       SessionGuest() => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -175,11 +158,7 @@ class AccountMenu extends ConsumerWidget {
             key: const Key('account-guest-menu'),
             icon: const Icon(Icons.more_vert),
             onSelected: onSelected,
-            itemBuilder: (context) => [
-              if (showPlan) planItem(),
-              languageItem(),
-              ...legalItems(),
-            ],
+            itemBuilder: (context) => [languageItem(), ...legalItems()],
           ),
         ],
       ),
@@ -206,7 +185,6 @@ class AccountMenu extends ConsumerWidget {
             value: 'connected',
             child: Text(l10n.connectedAccountsManage),
           ),
-          if (showPlan) planItem(),
           PopupMenuItem<String>(
             key: const Key('account-help'),
             value: 'help',

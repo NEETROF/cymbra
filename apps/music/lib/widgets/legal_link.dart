@@ -21,8 +21,7 @@ import '../state/app_locale.dart';
 import '../theme/cymbra_theme.dart';
 
 /// Fine print, sized and coloured the same wherever it appears: the sign-in
-/// consent line and the subscription flow, which App Store guideline 3.1.2
-/// requires to carry the Terms and privacy links itself.
+/// consent line.
 const legalBodyStyle = TextStyle(
   color: CymbraColors.onSurfaceVariant,
   fontSize: 12,

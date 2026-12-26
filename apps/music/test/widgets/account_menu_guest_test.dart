@@ -20,17 +20,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/mockito.dart';
 import 'package:music/screens/auth/account_menu.dart';
-import 'package:music/services/app_platform.dart';
 import 'package:music/services/legal_links.dart';
-import 'package:music/services/plan_service.dart';
-import 'package:music/services/store_client.dart';
 import 'package:music/state/app_locale.dart';
-import 'package:music/state/plan_notifier.dart';
-import 'package:music/state/now_provider.dart';
 
-import '../state/plan_notifier_test.mocks.dart';
 import '../support/auth_fakes.dart';
 import '../support/auth_harness.dart';
 import '../support/localized.dart';
@@ -46,19 +39,7 @@ class _RecordingLauncher implements LegalLinkLauncher {
   Future<void> open(Uri url) async => opened.add(url);
 }
 
-/// A guest must never cause a store call; binding "no account" is plumbing.
-class _NoStore extends Fake implements StoreClient {
-  @override
-  Future<void> setAccount(String? userId) async {}
-  @override
-  Stream<StoreEvent> get events => const Stream.empty();
-}
-
-Future<({MockPlanService service, _RecordingLauncher launcher})> _pumpGuestMenu(
-  WidgetTester tester, {
-  bool premiumOffer = true,
-}) async {
-  final service = MockPlanService();
+Future<_RecordingLauncher> _pumpGuestMenu(WidgetTester tester) async {
   final launcher = _RecordingLauncher();
   await tester.binding.setSurfaceSize(const Size(1200, 900));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -68,12 +49,6 @@ Future<({MockPlanService service, _RecordingLauncher launcher})> _pumpGuestMenu(
         ...authOverrides(store: FakeTokenStore(guest: true)),
         appLocaleProvider.overrideWith(_FixedLocale.new),
         legalLinkLauncherProvider.overrideWithValue(launcher),
-        planServiceProvider.overrideWithValue(service),
-        storeClientProvider.overrideWithValue(_NoStore()),
-        appPlatformProvider.overrideWithValue(AppPlatform.ios),
-        plansEnabledProvider.overrideWithValue(true),
-        premiumOfferEnabledProvider.overrideWithValue(premiumOffer),
-        nowFnProvider.overrideWithValue(() => DateTime.utc(2026, 3, 1)),
       ],
       child: localizedApp(const Scaffold(body: Center(child: AccountMenu()))),
     ),
@@ -81,7 +56,7 @@ Future<({MockPlanService service, _RecordingLauncher launcher})> _pumpGuestMenu(
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('account-guest-menu')));
   await tester.pumpAndSettle();
-  return (service: service, launcher: launcher);
+  return launcher;
 }
 
 void main() {
@@ -91,7 +66,6 @@ void main() {
     await _pumpGuestMenu(tester);
 
     for (final key in [
-      'account-plan',
       'account-language',
       'account-legal-terms',
       'account-legal-privacy',
@@ -117,33 +91,12 @@ void main() {
     expect(find.text('Delete account'), findsNothing);
   });
 
-  testWidgets('a guest reaches the paywall, in its guest state', (
-    tester,
-  ) async {
-    final guest = await _pumpGuestMenu(tester);
-
-    await tester.tap(find.byKey(const Key('account-plan')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('plan-guest')), findsOneWidget);
-    expect(find.byKey(const Key('plan-guest-sign-in')), findsOneWidget);
-    verifyNever(guest.service.getMyPlan(any));
-  });
-
-  testWidgets('a guest has no plan entry while Premium is not offered', (
-    tester,
-  ) async {
-    await _pumpGuestMenu(tester, premiumOffer: false);
-    expect(find.byKey(const Key('account-plan')), findsNothing);
-    expect(find.byKey(const Key('account-language')), findsOneWidget);
-  });
-
   testWidgets('a guest opens the terms through the launcher', (tester) async {
-    final guest = await _pumpGuestMenu(tester);
+    final launcher = await _pumpGuestMenu(tester);
 
     await tester.tap(find.byKey(const Key('account-legal-terms')));
     await tester.pumpAndSettle();
 
-    expect(guest.launcher.opened, [legalLinksFor('en').terms]);
+    expect(launcher.opened, [legalLinksFor('en').terms]);
   });
 }

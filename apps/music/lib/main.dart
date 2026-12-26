@@ -39,7 +39,6 @@ import 'state/selected_piano.dart';
 import 'state/acoustic_input_access.dart';
 import 'state/session_notifier.dart';
 import 'state/drums_access.dart';
-import 'state/plan_notifier.dart';
 import 'state/screen_wake.dart';
 import 'state/player_notifier.dart';
 import 'state/update_listener.dart';
@@ -76,16 +75,6 @@ Future<void> main() async {
         (ref) => ref
             .watch(flagsProvider)
             .getBool(kAnalyticsCollectionFlag, or: true),
-      ),
-      // The plan system kill-switch (change: add-premium-subscription): plain
-      // `false` in tests, the remote `plans.enabled` flag in the app.
-      plansEnabledProvider.overrideWith(
-        (ref) => ref.watch(flagsProvider).getBool('plans.enabled', or: false),
-      ),
-      // The Premium offer (change: make-music-free): off in tests, and off in the
-      // app until the server says otherwise.
-      premiumOfferEnabledProvider.overrideWith(
-        (ref) => premiumOfferEnabledIn(ref.watch(flagsProvider)),
       ),
       // Drum-feature visibility (changes: add-drums-access,
       // graduate-drums-from-beta): plain `false` in tests, the remote

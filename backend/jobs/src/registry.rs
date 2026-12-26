@@ -86,13 +86,11 @@ pub const SCORE_PREVIEW_RENDER: &str = "score_preview_render";
 /// design D7–D9). No payload. Scheduled daily: re-reads the provider state of paid
 /// entitlement rows nearing their end and re-applies it, so a missed store /
 /// merchant-of-record notification never leaves a paying user degraded nor a
-/// refunded user active. Idempotent (forward-only upserts). MUST run before
-/// [`PLANS_WITHDRAW`] — same ordered channel, earlier cron time.
+/// refunded user active. Idempotent (forward-only upserts).
 pub const PLANS_RECONCILE: &str = "plans_reconcile";
-/// Stable name of the withdrawal sweep (change: add-premium-subscription, design
-/// D13). No payload. Scheduled daily AFTER [`PLANS_RECONCILE`]: for every account
-/// whose plan lapsed past grace and is not yet withdrawn, rotates the offline
-/// cache secret once and stamps the rows. Idempotent by the `withdrawn_at` claim.
+/// Stable name of the former withdrawal sweep (change: add-premium-subscription). No
+/// payload. Kept because the schedule in the database still enqueues it daily; the
+/// handler does nothing (change: make-music-free).
 pub const PLANS_WITHDRAW: &str = "plans_withdraw";
 /// Stable name of the Discord announcement job (change: add-discord-notifications,
 /// design D4). Payload: a `cymbra_discord::AnnouncementEvent` — the event identity,
@@ -271,8 +269,6 @@ pub fn builtin() -> Vec<JobSpec> {
         ),
         JobSpec::new(
             PLANS_RECONCILE,
-            // Ordered with the withdrawal sweep: reconcile first, so a missed
-            // renewal is repaired before anyone is withdrawn.
             Channel::ordered("plans", "maintenance"),
             RetryPolicy::new(3, Duration::from_secs(60), Duration::from_secs(3600)),
         ),

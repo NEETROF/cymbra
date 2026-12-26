@@ -3,7 +3,7 @@
 //! (`cymbra-server::web_plans`, change: add-site-account-pages).
 //!
 //! One implementation of the rules — the redeem audience check and throttle, the
-//! checkout gates, the portal lookup, the paywall view — so the two transports
+//! portal lookup, the plan view, the refusal of any purchase — so the two transports
 //! cannot drift. Everything here returns [`AppError`]; each transport maps it to
 //! its own status.
 
@@ -16,7 +16,7 @@ use cymbra_platform::{AppError, Result, ratelimit};
 use serde::Serialize;
 
 use crate::model::{PREMIUM_UNLOCKS, PlanSnapshot, Source};
-use crate::ports::{Channel, PaywallConfigSource, Platform, WebBillingProvider};
+use crate::ports::{Channel, WebBillingProvider};
 use crate::service::PlanService;
 
 /// Redemption throttle: attempts per account and per address per window.
@@ -53,11 +53,12 @@ pub struct PlanView {
     /// Channel the governing paid row is managed on (`apple` / `google` / `web`),
     /// `None` when there is none.
     pub managed_on: Option<String>,
-    /// Whether the caller's platform may start a purchase right now.
+    /// Always `false`: nothing is for sale (change: make-music-free). Kept, with the
+    /// two fields below, for the installed apps that read it.
     pub can_purchase_here: bool,
-    /// The purchase channel of the caller's platform when `can_purchase_here`.
+    /// Always `None`.
     pub purchase_channel: Option<String>,
-    /// Product ids to offer when `can_purchase_here`, empty otherwise.
+    /// Always empty.
     pub products: Vec<String>,
     /// Premium unlock keys the snapshot grants.
     pub unlocks: Vec<String>,
@@ -85,33 +86,10 @@ pub fn channel_key(c: Channel) -> &'static str {
     }
 }
 
-/// The paywall part of the answer: managed-on + can-purchase-here + channel.
-fn purchase_view(
-    svc: &PlanService,
-    paywall: &dyn PaywallConfigSource,
-    snapshot: &PlanSnapshot,
-    platform: Option<Platform>,
-) -> (Option<Channel>, bool, Option<Channel>) {
+/// Build the user-facing plan answer from a snapshot.
+pub fn plan_view(snapshot: &PlanSnapshot) -> PlanView {
     // The paid row, not the governing one: a trial may outlast a subscription.
     let managed_on = snapshot.paid_source.and_then(Channel::from_source);
-    let channel = platform.map(Platform::channel);
-    let can_purchase = match (managed_on, channel) {
-        (Some(_), _) => false,
-        (None, Some(c)) => paywall.channel_enabled(c) && svc.premium_offered(),
-        (None, None) => false,
-    };
-    (managed_on, can_purchase, channel.filter(|_| can_purchase))
-}
-
-/// Build the user-facing plan answer from a snapshot for `platform`.
-pub fn plan_view(
-    svc: &PlanService,
-    paywall: &dyn PaywallConfigSource,
-    snapshot: &PlanSnapshot,
-    platform: Option<Platform>,
-) -> PlanView {
-    let (managed_on, can_purchase_here, purchase_channel) =
-        purchase_view(svc, paywall, snapshot, platform);
     PlanView {
         plan: snapshot.plan.as_str().to_string(),
         source: snapshot.source.map(|s| s.as_str().to_string()),
@@ -132,13 +110,9 @@ pub fn plan_view(
             })
             .collect(),
         managed_on: managed_on.map(|c| channel_key(c).to_string()),
-        can_purchase_here,
-        purchase_channel: purchase_channel.map(|c| channel_key(c).to_string()),
-        products: if can_purchase_here {
-            paywall.products()
-        } else {
-            Vec::new()
-        },
+        can_purchase_here: false,
+        purchase_channel: None,
+        products: Vec::new(),
         unlocks: PREMIUM_UNLOCKS
             .iter()
             .filter(|u| snapshot.grants(**u))
@@ -147,16 +121,11 @@ pub fn plan_view(
     }
 }
 
-/// `GetMyPlan` for `user_id` on `platform`.
-pub async fn my_plan(
-    svc: &PlanService,
-    paywall: &dyn PaywallConfigSource,
-    user_id: &str,
-    platform: Option<Platform>,
-) -> Result<PlanView> {
+/// `GetMyPlan` for `user_id`.
+pub async fn my_plan(svc: &PlanService, user_id: &str) -> Result<PlanView> {
     // The app's and the site's "my plan" are Music surfaces.
     let snapshot = svc.snapshot(user_id, cymbra_platform::MUSIC_SCOPE).await?;
-    Ok(plan_view(svc, paywall, &snapshot, platform))
+    Ok(plan_view(&snapshot))
 }
 
 /// Redeem an access code for `user_id`: refused for the store-build audience,
@@ -200,31 +169,11 @@ pub async fn redeem(
     })
 }
 
-/// A hosted web checkout URL for `product_id`, bound to `user_id` — refused when
-/// plans, the Premium offer or the web channel are off, when the product is not offered, or when the
-/// account is already subscribed on any paid channel.
-pub async fn create_checkout(
-    svc: &PlanService,
-    paywall: &dyn PaywallConfigSource,
-    web: Option<&Arc<dyn WebBillingProvider>>,
-    user_id: &str,
-    product_id: &str,
-) -> Result<String> {
-    if !svc.premium_offered() || !paywall.channel_enabled(Channel::Web) {
-        return Err(AppError::FailedPrecondition("web channel disabled".into()));
-    }
-    let web = web.ok_or_else(|| AppError::Config("web billing not configured".into()))?;
-    // Web checkout sells the Music subscription.
-    let snapshot = svc.snapshot(user_id, cymbra_platform::MUSIC_SCOPE).await?;
-    if snapshot.paid_source.is_some() {
-        return Err(AppError::FailedPrecondition(
-            "already subscribed on another channel".into(),
-        ));
-    }
-    if !paywall.products().iter().any(|p| p == product_id) {
-        return Err(AppError::InvalidArgument("unknown product".into()));
-    }
-    web.create_checkout(user_id, product_id).await
+/// The answer to every checkout request: refused, whatever the settings say
+/// (change: make-music-free). The RPC and the web route stay for the installed apps
+/// and open pages that still call them.
+pub fn checkout_refused() -> AppError {
+    AppError::FailedPrecondition("nothing is for sale".into())
 }
 
 /// The provider-hosted portal URL for the caller's **active web** subscription,
@@ -254,9 +203,9 @@ mod tests {
     use super::*;
     use crate::model::{Campaign, CampaignKind, EntitlementRow, EntitlementStatus, Plan};
     use crate::ports::{
-        FixedPaywallConfig, MockAccessCodeRepo, MockAuditRepo, MockBillingEventRepo,
-        MockCampaignRepo, MockClock, MockEntitlementRepo, MockMembershipRepo, MockPlanConfigSource,
-        MockWebBillingProvider, PlanConfig,
+        MockAccessCodeRepo, MockAuditRepo, MockBillingEventRepo, MockCampaignRepo, MockClock,
+        MockEntitlementRepo, MockMembershipRepo, MockPlanConfigSource, MockWebBillingProvider,
+        PlanConfig,
     };
     use crate::service::PlanDeps;
     use chrono::TimeZone;
@@ -285,19 +234,10 @@ mod tests {
 
     /// A service over mocks: `rows` for `u1`, no memberships, no codes.
     fn service(enabled: bool, rows: Vec<EntitlementRow>) -> PlanService {
-        service_with_offer(enabled, true, rows)
-    }
-
-    fn service_with_offer(
-        enabled: bool,
-        premium_offer: bool,
-        rows: Vec<EntitlementRow>,
-    ) -> PlanService {
         let mut config = MockPlanConfigSource::new();
         config.expect_plan_config().returning(move || PlanConfig {
             enabled,
             grace_days: 3,
-            premium_offer,
         });
         let mut clock = MockClock::new();
         clock.expect_now().returning(|| t(5));
@@ -324,62 +264,34 @@ mod tests {
             audit: Arc::new(audit),
             config: Arc::new(config),
             clock: Arc::new(clock),
-            rotator: None,
             sandbox_accounts: None,
         })
     }
 
-    fn paywall(web: bool) -> FixedPaywallConfig {
-        FixedPaywallConfig {
-            apple: true,
-            google: true,
-            web,
-            products: vec!["premium_monthly".into(), "premium_yearly".into()],
-        }
-    }
-
+    /// change: make-music-free — an installed older app asks for the plan and is told
+    /// nothing can be bought; its checkout request is refused.
     #[test]
-    fn plan_view_free_on_web_offers_the_web_channel() {
-        let svc = service(true, vec![]);
-        let v = plan_view(
-            &svc,
-            &paywall(true),
-            &PlanSnapshot::free(),
-            Some(Platform::Web),
-        );
+    fn nothing_is_for_sale() {
+        let v = plan_view(&PlanSnapshot::free());
         assert_eq!(v.plan, "free");
-        assert!(v.can_purchase_here);
-        assert_eq!(v.purchase_channel.as_deref(), Some("web"));
-        assert_eq!(v.products.len(), 2);
+        assert!(!v.can_purchase_here);
+        assert_eq!(v.purchase_channel, None);
+        assert!(v.products.is_empty());
         assert!(v.unlocks.is_empty());
         assert_eq!(v.managed_on, None);
-        // JSON field names are the proto names.
+        // JSON field names are the proto names, still answered.
         let json = serde_json::to_value(&v).unwrap();
-        assert!(json.get("can_purchase_here").is_some());
+        assert_eq!(json["can_purchase_here"], false);
+        assert!(json.get("products").is_some());
         assert!(json.get("ends_without_renewal").is_some());
-    }
-
-    /// change: make-music-free — an installed older app asks for the plan and is told
-    /// nothing can be bought, on every platform; the checkout refuses too.
-    #[tokio::test]
-    async fn nothing_is_for_sale_while_the_offer_is_off() {
-        let svc = service_with_offer(true, false, vec![]);
-        for platform in [Platform::Ios, Platform::Android, Platform::Web] {
-            let v = plan_view(&svc, &paywall(true), &PlanSnapshot::free(), Some(platform));
-            assert!(!v.can_purchase_here);
-            assert_eq!(v.purchase_channel, None);
-            assert!(v.products.is_empty());
-        }
-        let web: Arc<dyn WebBillingProvider> = Arc::new(MockWebBillingProvider::new());
-        let err = create_checkout(&svc, &paywall(true), Some(&web), "u1", "premium_monthly")
-            .await
-            .unwrap_err();
-        assert!(matches!(err, AppError::FailedPrecondition(_)));
+        assert!(matches!(
+            checkout_refused(),
+            AppError::FailedPrecondition(_)
+        ));
     }
 
     #[test]
-    fn plan_view_managed_elsewhere_never_offers_a_purchase() {
-        let svc = service(true, vec![]);
+    fn plan_view_says_where_a_running_subscription_is_managed() {
         let snapshot = PlanSnapshot {
             plan: Plan::Premium,
             source: Some(Source::Apple),
@@ -387,22 +299,17 @@ mod tests {
             ends_at: Some(t(20)),
             ..PlanSnapshot::free()
         };
-        let v = plan_view(&svc, &paywall(true), &snapshot, Some(Platform::Web));
+        let v = plan_view(&snapshot);
         assert_eq!(v.managed_on.as_deref(), Some("apple"));
         assert!(!v.can_purchase_here);
         assert!(v.products.is_empty());
         assert!(v.unlocks.contains(&"offline.cache".to_string()));
-        // No platform → nothing to purchase on either.
-        let none = plan_view(&svc, &paywall(true), &PlanSnapshot::free(), None);
-        assert!(!none.can_purchase_here);
     }
 
     #[tokio::test]
     async fn my_plan_reads_the_snapshot() {
         let svc = service(true, vec![row(Source::Web, Some(t(30)))]);
-        let v = my_plan(&svc, &paywall(true), "u1", Some(Platform::Web))
-            .await
-            .unwrap();
+        let v = my_plan(&svc, "u1").await.unwrap();
         assert_eq!(v.plan, "premium");
         assert_eq!(v.managed_on.as_deref(), Some("web"));
     }
@@ -435,41 +342,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn checkout_gates_then_delegates() {
-        let svc = service(true, vec![]);
-        let mut web = MockWebBillingProvider::new();
-        web.expect_create_checkout()
-            .withf(|u, p| u == "u1" && p == "premium_monthly")
-            .returning(|_, _| Ok("https://cymbra.app/checkout?_ptxn=txn_1".into()));
-        let web: Arc<dyn WebBillingProvider> = Arc::new(web);
-
-        // Channel off.
-        let err = create_checkout(&svc, &paywall(false), Some(&web), "u1", "premium_monthly")
-            .await
-            .unwrap_err();
-        assert!(matches!(err, AppError::FailedPrecondition(_)));
-        // Not configured.
-        let err = create_checkout(&svc, &paywall(true), None, "u1", "premium_monthly")
-            .await
-            .unwrap_err();
-        assert!(matches!(err, AppError::Config(_)));
-        // Unknown product.
-        let err = create_checkout(&svc, &paywall(true), Some(&web), "u1", "gold")
-            .await
-            .unwrap_err();
-        assert!(matches!(err, AppError::InvalidArgument(_)));
-        // Happy path.
-        let url = create_checkout(&svc, &paywall(true), Some(&web), "u1", "premium_monthly")
-            .await
-            .unwrap();
-        assert!(url.contains("_ptxn=txn_1"));
-    }
-
-    #[tokio::test]
     async fn a_trial_outlasting_the_subscription_still_says_managed_on_the_store() {
         // Task 11.9: trial (code) row ends after the Apple row → the trial governs
-        // the end date, but the paywall says "managed on Apple", offers no purchase
-        // and the web checkout refuses.
+        // the end date, but the answer says "managed on Apple".
         let svc = service(
             true,
             vec![
@@ -477,21 +352,12 @@ mod tests {
                 row(Source::Code, Some(t(28))),
             ],
         );
-        let v = my_plan(&svc, &paywall(true), "u1", Some(Platform::Web))
-            .await
-            .unwrap();
+        let v = my_plan(&svc, "u1").await.unwrap();
         assert_eq!(v.plan, "premium");
         assert_eq!(v.source.as_deref(), Some("code"));
         assert_eq!(v.managed_on.as_deref(), Some("apple"));
         assert!(!v.can_purchase_here);
         assert!(v.products.is_empty());
-        let mut web = MockWebBillingProvider::new();
-        web.expect_create_checkout().never();
-        let web: Arc<dyn WebBillingProvider> = Arc::new(web);
-        let err = create_checkout(&svc, &paywall(true), Some(&web), "u1", "premium_monthly")
-            .await
-            .unwrap_err();
-        assert!(matches!(err, AppError::FailedPrecondition(_)));
     }
 
     #[tokio::test]
@@ -509,18 +375,6 @@ mod tests {
             ],
         );
         assert!(portal_url(&svc, Some(&web), "u1").await.is_ok());
-    }
-
-    #[tokio::test]
-    async fn checkout_refused_when_subscribed_on_another_channel() {
-        let svc = service(true, vec![row(Source::Apple, Some(t(30)))]);
-        let mut web = MockWebBillingProvider::new();
-        web.expect_create_checkout().never();
-        let web: Arc<dyn WebBillingProvider> = Arc::new(web);
-        let err = create_checkout(&svc, &paywall(true), Some(&web), "u1", "premium_monthly")
-            .await
-            .unwrap_err();
-        assert!(matches!(err, AppError::FailedPrecondition(_)));
     }
 
     #[tokio::test]

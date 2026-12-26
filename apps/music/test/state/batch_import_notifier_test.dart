@@ -215,12 +215,7 @@ void main() {
       'a selection larger than the allowance is flagged before any upload',
       () async {
         final service = _service(
-          allowance: const UploadAllowance(
-            remaining: 2,
-            max: 5,
-            windowDays: 7,
-            upgradeRaisesLimit: true,
-          ),
+          allowance: const UploadAllowance(remaining: 2, max: 5, windowDays: 7),
         );
         final c = _make(service);
         final n = c.read(batchImportNotifierProvider.notifier);
@@ -234,7 +229,6 @@ void main() {
         final state = c.read(batchImportNotifierProvider);
         expect(state.exceedsAllowance, isTrue);
         expect(state.overAllowanceCount, 1);
-        expect(state.allowance!.upgradeRaisesLimit, isTrue);
         // Nothing has been uploaded to discover this.
         verifyNever(
           service.upload(
@@ -252,12 +246,7 @@ void main() {
 
     test('a selection that fits raises no warning', () async {
       final service = _service(
-        allowance: const UploadAllowance(
-          remaining: 5,
-          max: 5,
-          windowDays: 7,
-          upgradeRaisesLimit: true,
-        ),
+        allowance: const UploadAllowance(remaining: 5, max: 5, windowDays: 7),
       );
       final c = _make(service);
       final n = c.read(batchImportNotifierProvider.notifier);

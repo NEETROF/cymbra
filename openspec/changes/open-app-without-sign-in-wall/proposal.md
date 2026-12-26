@@ -38,8 +38,8 @@ _None._
   surface it was started from.
 - `welcome-onboarding`: leaving the welcome without signing in enters guest mode and opens the
   app; the welcome's sign-in action opens the sign-in surface.
-- `music-premium-paywall`: a guest state that invites sign-in to subscribe; restore purchases is
-  offered to users with an account session.
+- ~~`music-premium-paywall`~~: the guest state was delivered, then removed with the whole paywall
+  by `make-music-free`. Its spec delta is dropped so that either change can be archived first.
 - `legal-links`: the consent notice is required on every surface where a user signs in or creates
   an account.
 

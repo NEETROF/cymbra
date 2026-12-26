@@ -14,8 +14,8 @@ The set, with the consumer that pins each one:
 |---|---|
 | `/cgu/`, `/confidentialite/` | Music, `services/legal_links.dart` — French locale |
 | `/en/terms/`, `/en/privacy/` | Music, `services/legal_links.dart` — every other locale |
-| `/account` | Music, `screens/plan_screen.dart` — managing a web subscription |
-| `/checkout`, `/checkout/done` | Backend `CYMBRA_PADDLE_CHECKOUT_PAGE` and the Paddle return URL |
+| `/account` | Music versions published before `make-music-free` — managing a web subscription |
+| `/checkout`, `/checkout/done` | Paddle's payment link and return URL — redirected to `/account` (`make-music-free`) |
 | `/redeem` | Access-code links handed out to users |
 | `/support/`, `/en/support/` | App Store Connect support URL |
 | `/en/delete-account/` | Play Console data-deletion URL and the Apple account-deletion requirement |
@@ -96,7 +96,7 @@ Two copies of the list are two lists. One gains a route the other does not, and 
 
 ### Requirement: The build gate SHALL fail on a missing pinned route
 
-The site's CI gate SHALL verify, after the production build, that every route in the single source produced its page in the build output, and SHALL fail the pull request when one is missing. The check SHALL read the route list from that source, not from a copy of it.
+The site's CI gate SHALL verify, after the production build, that every route in the single source produced its page in the build output, or has its redirect there to a page that was produced, and SHALL fail the pull request when one is missing. The check SHALL read the route list from that source, not from a copy of it.
 
 The verification runs against the build output rather than against the deployed site, so a deletion is caught before it ships rather than reported after. It proves the page was built; it does not prove the page still says the right thing, which stays a review concern.
 
@@ -112,5 +112,5 @@ The verification runs against the build output rather than against the deployed 
 
 #### Scenario: Every pinned route is present
 
-- **WHEN** the build output contains a page for each route in the source
+- **WHEN** the build output contains a page or a redirect for each route in the source
 - **THEN** the gate SHALL pass

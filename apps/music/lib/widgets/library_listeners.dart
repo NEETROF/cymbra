@@ -17,10 +17,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../state/contributed_scores.dart';
+import '../state/imported_soundfonts.dart' show libraryQuotaCueProvider;
 import '../state/saved_catalog_scores.dart';
 import 'app_snackbar.dart';
 import 'catalog_unlock_listener.dart';
-import 'plan_listener.dart';
 import 'streak_listener.dart';
 
 /// Dedicated listener widget for the library/hub subtree (architecture rule 4:
@@ -51,12 +51,19 @@ class LibraryListeners extends ConsumerWidget {
       _surfaceProposal(context, next);
       ref.read(scoreProposalFeedbackProvider.notifier).clear();
     });
+    // A private `.sf2` import refused because the library is full (HTTP 403): say
+    // so — the import stays local-only.
+    ref.listen(libraryQuotaCueProvider, (previous, next) {
+      if (previous == null || next == previous) return;
+      showAppSnackBar(
+        ScaffoldMessenger.of(context),
+        AppLocalizations.of(context).libraryQuotaFull,
+      );
+    });
     // The streak's own effects (recovery offer, at-risk nudge, outcome) and the
     // day-slot unlock outcome (change: add-score-daily-access-rewards) live in
     // their own listeners rather than here — one concern per listener widget.
-    return PlanListener(
-      child: CatalogUnlockListener(child: StreakListener(child: child)),
-    );
+    return CatalogUnlockListener(child: StreakListener(child: child));
   }
 
   void _surfaceError(BuildContext context, AsyncValue<Object?> value) {

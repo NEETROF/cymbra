@@ -234,7 +234,7 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
         await _replace(entry.id, synced);
       }
     } on PrivateSoundFontException catch (e) {
-      // A quota refusal (403) is surfaced as an upsell cue (change:
+      // A quota refusal (403) is surfaced as a cue (change:
       // add-premium-subscription); anything else stays a silent local-only import.
       if (e.statusCode == 403) {
         ref.read(libraryQuotaCueProvider.notifier).bump();
@@ -411,8 +411,8 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
 }
 
 /// Transient cue: the private `.sf2` library quota refused an import (HTTP 403,
-/// change: add-premium-subscription). A dedicated listener surfaces it once with
-/// the "Premium raises the limit" upsell; the import itself stays local-only.
+/// change: add-premium-subscription). A dedicated listener surfaces it once; the
+/// import itself stays local-only.
 @Riverpod(keepAlive: true)
 class LibraryQuotaCue extends _$LibraryQuotaCue {
   @override

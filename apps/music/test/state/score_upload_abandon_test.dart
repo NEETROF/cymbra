@@ -134,15 +134,11 @@ void main() {
     expect(msg, contains('déjà dans votre bibliothèque'));
   });
 
-  test('a reached upload quota names Premium only while it is offered', () {
+  test('a reached upload quota names no plan', () {
     final refusal = AuthException(
       AuthError.rateLimited,
       'upload quota reached (5 per 7 days); upgrade_raises_limit=true',
     );
     expect(uploadErrorMessage(refusal), isNot(contains('Premium')));
-    expect(
-      uploadErrorMessage(refusal, premiumOffered: true),
-      contains('Premium'),
-    );
   });
 }

@@ -42,9 +42,6 @@ class CatalogAccessState {
   /// `has_active_subscription` (billing seam — false today).
   final bool subscriber;
 
-  /// The moment the future subscription offer would be shown.
-  final bool upsell;
-
   /// Pieces open for the caller today (free + paid).
   final List<String> openedToday;
 
@@ -60,7 +57,6 @@ class CatalogAccessState {
     required this.daySlotCost,
     required this.spendableBalance,
     required this.subscriber,
-    required this.upsell,
     this.openedToday = const [],
     this.paidToday = const [],
   });
@@ -90,7 +86,6 @@ class CatalogAccessState {
     daySlotCost: daySlotCost,
     spendableBalance: spendableBalance,
     subscriber: subscriber,
-    upsell: upsell,
     openedToday: openedToday,
     paidToday: paidToday,
   );
@@ -106,7 +101,6 @@ class CatalogAccessState {
       other.daySlotCost == daySlotCost &&
       other.spendableBalance == spendableBalance &&
       other.subscriber == subscriber &&
-      other.upsell == upsell &&
       _sameList(other.openedToday, openedToday) &&
       _sameList(other.paidToday, paidToday);
 
@@ -120,7 +114,6 @@ class CatalogAccessState {
     daySlotCost,
     spendableBalance,
     subscriber,
-    upsell,
     Object.hashAll(openedToday),
     Object.hashAll(paidToday),
   );

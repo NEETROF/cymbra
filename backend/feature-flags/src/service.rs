@@ -10,7 +10,7 @@
 
 use crate::context::{CampaignDirectory, EvalContext, RolloutScope};
 use crate::invalidation::InvalidationBus;
-use crate::registry::{self, KeyDef, Registry};
+use crate::registry::{KeyDef, Registry};
 use crate::resolver::AdminScopeResolver;
 use crate::store::{FlagStore, OverrideWrite, StoredOverride};
 use crate::value::{FlagValue, ValueType};
@@ -298,16 +298,6 @@ impl FlagService {
                 .unwrap_or(default),
             _ => default,
         }
-    }
-
-    /// Whether Cymbra Music offers Premium (change: make-music-free): off unless the
-    /// switch says so. Read here so the server and the worker cannot disagree.
-    pub fn premium_offered(&self) -> bool {
-        self.bool(
-            registry::MUSIC_PREMIUM_OFFER_ENABLED,
-            false,
-            &EvalContext::anonymous(registry::APP_MUSIC),
-        )
     }
 
     // --- effective set for the client read ---------------------------------
@@ -712,26 +702,6 @@ mod tests {
             svc.number(registry::RATING_REVIEW_THRESHOLD, 2.0, &user_ctx(APP_MUSIC)),
             2.0
         );
-    }
-
-    #[tokio::test]
-    async fn premium_is_offered_only_when_its_own_switch_says_so() {
-        let switch = |key: &str, on| ov(APP_MUSIC, key, FlagValue::Bool(on), RolloutScope::Global);
-        let offer = registry::MUSIC_PREMIUM_OFFER_ENABLED;
-        assert!(!service_with(vec![]).await.premium_offered());
-        assert!(
-            service_with(vec![switch(offer, true)])
-                .await
-                .premium_offered()
-        );
-        assert!(
-            !service_with(vec![switch(offer, false)])
-                .await
-                .premium_offered()
-        );
-        // `plans.enabled` gates the betas, never the offer.
-        let plans_only = service_with(vec![switch(registry::PLANS_ENABLED, true)]).await;
-        assert!(!plans_only.premium_offered());
     }
 
     #[tokio::test]

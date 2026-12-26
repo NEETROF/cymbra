@@ -1,35 +1,31 @@
 # Spec Delta
 
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: Offline caching of catalog scores is a premium unlock
 
-While the Premium offer is on, the app SHALL cache **catalog** scores for offline play only when the
-user's effective plan grants `offline.cache`, and SHALL otherwise say so and lead to the paywall.
-While the offer is off, every signed-in player SHALL have the offline cache, whatever the plan. The
-player's own uploads and the pieces shipped in the app SHALL stay playable offline in both cases.
+**Reason**: Offline pieces no longer depend on a plan.
+**Migration**: Replaced by "Saved catalogue scores are cached offline for every signed-in player".
 
-#### Scenario: Free plan does not cache catalog scores
+## ADDED Requirements
 
-- **WHEN** the offer is on and a free user opens a favorited catalog score online
-- **THEN** no encrypted local copy is written and the offline indicator explains offline play is a premium feature
+### Requirement: Saved catalogue scores are cached offline for every signed-in player
 
-#### Scenario: Premium caches catalog scores
+The app SHALL cache the **catalogue** scores a signed-in player saved, and the uploads they marked
+as favourites, for offline play, whatever their plan. The pieces shipped in the app SHALL stay
+playable offline for everyone. The end of a plan SHALL evict nothing.
 
-- **WHEN** a premium (or trial) user opens a favorited catalog score online
-- **THEN** the encrypted local copy is written as specified for the offline cache
+#### Scenario: A player without a plan
 
-#### Scenario: Own uploads cache on any plan
+- **WHEN** a signed-in player without a plan opens a saved catalogue score online
+- **THEN** its encrypted local copy is written and it opens offline afterwards
 
-- **WHEN** a free user opens one of their own favorited uploads
-- **THEN** it is cached offline as before
+#### Scenario: Own uploads
 
-#### Scenario: Lapse evicts catalog cache
+- **WHEN** a player opens one of their own favourited uploads
+- **THEN** it is cached offline
 
-- **WHEN** the offer is on, the plan lapses and the app reconnects
-- **THEN** cached catalog entries are deleted, own-upload entries are kept, and the rotated secret makes any residual catalog file unreadable
+#### Scenario: A plan ends
 
-#### Scenario: Nobody needs a plan while the offer is off
-
-- **WHEN** the offer is off and a player without a plan saves a catalog score online
-- **THEN** its encrypted local copy is written, and it is kept when a plan ends
+- **WHEN** a plan ends and the app reconnects
+- **THEN** every cached score is kept and still opens

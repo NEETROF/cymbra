@@ -8,8 +8,8 @@ import { outputFileFor } from "../../src/lib/pinned-routes";
 // through `alternates` (change: add-site-spanish-locale), and the layout turns them into
 // the header's language switch (every other language the page exists in) and one
 // `hreflang` per alternate. Asserted on the built HTML: the layouts are `.astro`, which
-// only the build renders. The home and Music pages exist in Spanish too, the account,
-// code and checkout pages do not (change: extend-site-spanish-locale, D4, D5). Italian
+// only the build renders. The home and Music pages exist in Spanish too, the account
+// and code pages do not (change: extend-site-spanish-locale, D4, D5). Italian
 // follows Spanish under `/it/` (change: add-site-italian-locale, D1, D4).
 
 const dist = resolve(__dirname, "../../dist");
@@ -82,15 +82,13 @@ describe("each page names its translations", () => {
   });
 
   it("a page without a Spanish or an Italian twin offers French and English alone", () => {
-    // The account, code redemption and checkout pages (D4).
+    // The account and code redemption pages (D4).
     expect(alternatesOf("/account").hreflang).toEqual([
       ["fr", `${site}/account/`],
       ["en", `${site}/en/account/`],
     ]);
     expect(alternatesOf("/account").switchTo).toEqual([["EN", "/en/account"]]);
     expect(alternatesOf("/en/redeem").switchTo).toEqual([["FR", "/redeem"]]);
-    expect(alternatesOf("/checkout").hreflang.map(([lang]) => lang)).toEqual(["fr", "en"]);
-    expect(alternatesOf("/checkout").switchTo).toEqual([["EN", "/en/checkout"]]);
   });
 });
 

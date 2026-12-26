@@ -24,7 +24,6 @@ import 'package:music/services/auth_service.dart';
 import 'package:music/services/file_picker_service.dart';
 import 'package:music/services/score_upload_service.dart';
 import 'package:music/state/batch_import_notifier.dart';
-import 'package:music/state/plan_notifier.dart';
 import 'package:music/state/score_catalog.dart';
 
 /// A hand fake (not mockito) because the batch drives it many times with
@@ -61,12 +60,7 @@ class _FakeUpload implements ScoreUploadService {
   @override
   Future<UploadAllowance> uploadAllowance() async =>
       allowance ??
-      const UploadAllowance(
-        remaining: 100,
-        max: 100,
-        windowDays: 7,
-        upgradeRaisesLimit: false,
-      );
+      const UploadAllowance(remaining: 100, max: 100, windowDays: 7);
 
   @override
   Future<List<ContributedScore>> listMyScores() async => const [];
@@ -133,12 +127,10 @@ Future<ProviderContainer> _pump(
   WidgetTester tester, {
   required List<PickedScoreFile> files,
   _FakeUpload? upload,
-  bool premiumOffer = false,
 }) async {
   final container = ProviderContainer(
     overrides: [
       scoreUploadServiceProvider.overrideWithValue(upload ?? _FakeUpload()),
-      premiumOfferEnabledProvider.overrideWithValue(premiumOffer),
     ],
   );
   addTearDown(container.dispose);
@@ -234,12 +226,7 @@ void main() {
     tester,
   ) async {
     final upload = _FakeUpload(
-      allowance: const UploadAllowance(
-        remaining: 2,
-        max: 5,
-        windowDays: 7,
-        upgradeRaisesLimit: true,
-      ),
+      allowance: const UploadAllowance(remaining: 2, max: 5, windowDays: 7),
     );
     await _pump(
       tester,
@@ -252,16 +239,5 @@ void main() {
       ),
       findsOneWidget,
     );
-    // Nothing is for sale: no plan is mentioned, whatever the server answers.
-    expect(find.text('A higher plan raises this limit.'), findsNothing);
-
-    await tester.pumpWidget(const SizedBox());
-    await _pump(
-      tester,
-      files: [_file('a.musicxml'), _file('b.musicxml'), _file('c.musicxml')],
-      upload: upload,
-      premiumOffer: true,
-    );
-    expect(find.text('A higher plan raises this limit.'), findsOneWidget);
   });
 }
