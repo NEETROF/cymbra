@@ -26,13 +26,6 @@ double contrast(Color a, Color b) {
   return (math.max(la, lb) + .05) / (math.min(la, lb) + .05);
 }
 
-/// Pairs the approved drawings use below the rule, with the contrast they have.
-/// A colour is never changed here: the owner decides, on a drawing.
-const awaitingDecision = {
-  // Small green labels on the light page ("1 place libre", "Maîtrisé"): 4.11.
-  'light: success on background': 4.1,
-};
-
 typedef Pair = (String name, Color front, Color back);
 
 /// What is written on each background, by the theme and the components.
@@ -99,8 +92,7 @@ void main() {
   void check(String theme, List<Pair> pairs, double least) {
     for (final (name, front, back) in pairs) {
       test('$theme: $name', () {
-        final wanted = awaitingDecision['$theme: $name'] ?? least;
-        expect(contrast(front, back), greaterThanOrEqualTo(wanted));
+        expect(contrast(front, back), greaterThanOrEqualTo(least));
       });
     }
   }

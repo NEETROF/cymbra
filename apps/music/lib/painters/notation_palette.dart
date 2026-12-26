@@ -81,7 +81,7 @@ class NotationPalette {
     staffLine: Color(0xFF3A3A3A),
     handRight: Color(0xFF1D5FD6), // 5.2:1
     handLeft: Color(0xFFA85E00), // 4.5:1
-    correct: Color(0xFF0E7D52), // 4.7:1
+    correct: Color(0xFF0D704A), // 5.6:1
     accent: Color(0xFF0B8577), // darkened teal for cursor/wash
     emphasisTint: Color(0xFF000000),
     practiceWash: Color(0x244EDEA3),

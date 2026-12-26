@@ -31,7 +31,7 @@ landscape, which the drawings assume.
    | accent / on accent | `#C6ABFF` / `#1D1230` | `#5B2BC4` / `#FFFFFF` |
    | right hand | `#7FB2FF` | `#1D5FD6` |
    | left hand | `#FFB454` | `#A85E00` |
-   | success | `#79E2B0` | `#0E7D52` |
+   | success | `#79E2B0` | `#0D704A` |
    | paper | `#F7F1E3` | `#FFFBF0` |
 
 2. **Fonts are bundled, not downloaded** (Bricolage Grotesque for titles, Instrument Sans for

@@ -120,7 +120,7 @@ class CymbraTokens extends ThemeExtension<CymbraTokens> {
     accentSoft: Color(0x1C5B2BC4),
     rightHand: Color(0xFF1D5FD6),
     leftHand: Color(0xFFA85E00),
-    success: Color(0xFF0E7D52),
+    success: Color(0xFF0D704A),
     error: Color(0xFFB4232F),
     onError: Color(0xFFFFFFFF),
     scrim: Color(0x991D1726),
