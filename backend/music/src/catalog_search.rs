@@ -99,6 +99,8 @@ pub struct CatalogHit {
     pub instrument: crate::repo::Instrument,
     /// Its first notes as text (change: add-music-opening-notes), if known.
     pub opening_notes: Option<String>,
+    /// Its number of measures as written; 0 = unknown.
+    pub measure_count: i32,
     /// Its names in the app's languages (change: localize-music-catalog-names);
     /// `title`/`composer` stay the originals.
     pub names: Vec<LocalizedName>,
@@ -447,6 +449,7 @@ pub struct FakeCatalogRow {
     pub time_sig: String,
     pub key_fifths: i32,
     pub opening_notes: Option<String>,
+    pub measure_count: i32,
     /// Moderation status (change: add-score-moderation-gating). `new()` seeds
     /// `accepted` (a hub-visible row, matching how these tests use the fake); the
     /// moderation tests set `pending`/`rejected` via [`Self::with_moderation_status`].
@@ -606,6 +609,7 @@ impl FakeCatalogRow {
             has_preview: self.preview_rendered_at.is_some(),
             instrument: self.instrument.unwrap_or_default(),
             opening_notes: self.opening_notes.clone(),
+            measure_count: self.measure_count,
             names: self.names.clone(),
         }
     }

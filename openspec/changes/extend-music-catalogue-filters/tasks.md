@@ -9,7 +9,7 @@
 
 - [x] 2.1 Derive the kit pieces and the open hi-hat; tests: foot hi-hat, side stick, two crashes, unresolved note, keyboard score
 - [x] 2.2 Migration: two nullable columns on catalogue and user scores; written on upload and by the crawler
-- [ ] 2.3 Two additive filters; additive read for the suggestions; `buf breaking` clean
+- [x] 2.3 Two additive filters; additive read for the suggestions; `buf breaking` clean
 - [x] 2.4 Completion pass, dry run by default, sharing the pass of `add-music-opening-notes` if it has not run yet
 - [ ] 2.5 Correct the remaining composer spellings in the back office
 
