@@ -2,7 +2,7 @@
 
 ## Context
 
-Design source: three private design documents: "Cymbra Music, écrans et refonte" (piano and shared screens), "Cymbra Music, refonte batterie" (drums) and "Cymbra Music, refonte, suite des écrans" (piano and drums, screens numbered 178 to 290, one page per theme). A document holds 512 files at most, hence the split. "Drums N" below is column N of the second one.
+Design source: four private design documents: "Cymbra Music, écrans et refonte" (piano and shared screens), "Cymbra Music, refonte batterie" (drums), "Cymbra Music, refonte, suite des écrans" (piano and drums, screens numbered 178 to 290, one page per theme) and "Cymbra Music, refonte, thème clair" (light version of 137 screens, same numbers). A document holds 512 files at most, hence the split. "Drums N" below is column N of the second one.
 
 Colours are static constants in `apps/music/lib/theme/cymbra_theme.dart`, always dark, and
 about 90 Dart files use them or raw colours. No font is bundled for text. The app is locked in
@@ -100,7 +100,6 @@ one by one with the product owner.
   forgotten-password flow already drawn, which signs every device out. No server change.
 - Credits list the included pieces and sounds with their author and licence. "Blues shuffle" is a
   working title. The software licences open in the standard Flutter list, which has no drawing.
-- The password version of the deletion window is drawn in dark only; the light one follows the theme.
 
 **Path for the drums** (2026-12-24):
 
@@ -149,7 +148,7 @@ None left on the audit's list (2026-12-26). The last ones, drawings 186 to 290, 
 | Catalogue: cards without opening notes, report, short messages, licences, proposal, withdrawn piece, too many pieces opened | 202 to 205, 242 to 248, 272 to 274, 285, 286 |
 | Sounds: add, rename, delete, propose | 275 to 281 |
 
-Many of them are drawn in the dark theme only: the light one follows the theme tokens. Some values
+Every screen is drawn in both themes since 2026-12-26 (fourth design document). Some values
 are examples, not decisions: the headset delay, the share of agreeing ratings, the number of scores
 and the list of software licences. The picture of the "image" lesson is a placeholder until the
 lesson content review.

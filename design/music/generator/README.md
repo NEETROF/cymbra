@@ -7,6 +7,8 @@ Scripts that produce the drawings of `../project`. Working tools, not part of th
 - `shot.sh`: screenshots of the drawings named on the command line (macOS, Google Chrome).
 - `approve.py`: copies approved drawings into `../project` and updates `../approved.json`. It expects
   the files sent to the design documents, their listings and their layout files in the work folder.
+- `light.py`: names the drawings of a light run. `CYMBRA_LIGHT=1` makes `new.mjs` draw every dark screen in
+  the light theme; use a second work folder for that run.
 - `prototype/`: builds the clickable prototype from the drawings, and the scripts that click through it.
 
 Each design document stores its own copy of the music and icon fonts, at its own address. The scripts

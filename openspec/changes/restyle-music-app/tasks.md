@@ -3,7 +3,7 @@
 ## 1. Decisions and missing drawings
 
 - [ ] 1.1 Take the learning tunnel's lessons under Path, without its two doors and its stars
-- [x] 1.2 Draw the missing screens listed by the audit, in three formats; the light theme is drawn where it adds something
+- [x] 1.2 Draw the missing screens listed by the audit, in three formats and both themes
 - [ ] 1.3 Check that the rating deck has been removed from the app (separate change, before this one); derive the "Derivable" screens
 - [x] 1.4 Synchronise the approved design into `design/music/`: sources, layout file, approved version; script to repeat it and list the differences
 - [ ] 1.5 Add the rule to `CLAUDE.md` and the pull request template: approved drawing named, screen shown next to it
