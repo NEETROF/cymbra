@@ -123,12 +123,13 @@ pub use curation_rewards_core::{AwardKind, RewardConfig};
 pub use curation_rewards_module::{CurationRewardsModule, CuratorRewards, RedeemResult};
 pub use global_leaderboard::{
     FakeGlobalLeaderboardRepo, GlobalLeaderboardRepo, GlobalScore, GlobalSeasonBest,
-    GlobalSeasonSink, SeasonBestRow,
+    GlobalSeasonSink, SeasonBestRow, SeasonInstrument,
 };
 pub use global_leaderboard_core::{GlobalConfig, Season};
 pub use global_leaderboard_grpc::GlobalLeaderboardGrpc;
 pub use global_leaderboard_module::{
-    GlobalBoard, GlobalEntry, GlobalLeaderboardModule, Page, Seasons, snapshot_closed_season,
+    GlobalBoard, GlobalEntry, GlobalLeaderboardModule, Page, SeasonArchiveReport, Seasons,
+    complete_closed_seasons, snapshot_closed_season,
 };
 pub use grpc::ScoreGrpc;
 pub use leaderboard::{

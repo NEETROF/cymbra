@@ -28,9 +28,58 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
-use cymbra_platform::Result;
+use cymbra_platform::{AppError, Result};
 
 use crate::leaderboard::{BestCandidate, Mode};
+use crate::repo::Instrument;
+
+/// Which pieces a season board counts (change: split-music-season-leaderboards).
+/// Every read of the season archive names one: a player holds a row per kind, so a
+/// query that forgets it counts them several times.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SeasonInstrument {
+    /// Every piece, including those of unknown instrument — the original board,
+    /// and what an app that does not know the instrument gets.
+    All,
+    Keyboard,
+    Percussion,
+}
+
+impl SeasonInstrument {
+    /// The boards of a single instrument, besides the common one.
+    pub const SINGLE: [Self; 2] = [Self::Keyboard, Self::Percussion];
+
+    /// The stored/wire value (matches the archive's CHECK).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::All => "all",
+            Self::Keyboard => "keyboard",
+            Self::Percussion => "percussion",
+        }
+    }
+
+    /// Parse the wire value: empty (an app that predates the field) means
+    /// [`Self::All`], anything unrecognised is refused.
+    pub fn parse(s: &str) -> Result<Self> {
+        match s {
+            "" | "all" => Ok(Self::All),
+            "keyboard" => Ok(Self::Keyboard),
+            "percussion" => Ok(Self::Percussion),
+            other => Err(AppError::InvalidArgument(format!(
+                "unknown instrument {other:?}"
+            ))),
+        }
+    }
+
+    /// Whether a piece of instrument `piece` counts on this board.
+    pub fn counts(self, piece: Instrument) -> bool {
+        match self {
+            Self::All => true,
+            Self::Keyboard => piece == Instrument::Keyboard,
+            Self::Percussion => piece == Instrument::Percussion,
+        }
+    }
+}
 
 /// A season best to persist (the monotonic-upsert input): one player's best
 /// per-mode sub-score on one piece **within one season**.
@@ -115,27 +164,39 @@ pub trait GlobalLeaderboardRepo: Send + Sync {
     /// result is a no-op — so this is idempotent under at-least-once ingest.
     async fn upsert_season_best(&self, best: &GlobalSeasonBest) -> Result<()>;
 
-    /// Every stored season best for one `(season, mode)`, joined with each piece's
-    /// catalog level. Order is irrelevant — the aggregation sorts.
-    async fn season_bests(&self, season_id: &str, mode: Mode) -> Result<Vec<SeasonBestRow>>;
+    /// Every stored season best for one `(season, mode)` on the pieces of
+    /// `instrument`, joined with each piece's catalog level. Order is irrelevant —
+    /// the aggregation sorts.
+    async fn season_bests(
+        &self,
+        season_id: &str,
+        mode: Mode,
+        instrument: SeasonInstrument,
+    ) -> Result<Vec<SeasonBestRow>>;
 
-    /// The snapshotted final standings of a past `(season, mode)`, empty when that
+    /// The snapshotted final standings of a past board, empty when that
     /// season has not been snapshotted. Raw aggregates, NOT ranks: the ranking is
     /// recomputed on read, and each row carries the `was_listable` consent frozen
     /// when the season closed (the age safeguard is re-checked live).
-    async fn snapshot_standings(&self, season_id: &str, mode: Mode) -> Result<Vec<GlobalScore>>;
+    async fn snapshot_standings(
+        &self,
+        season_id: &str,
+        mode: Mode,
+        instrument: SeasonInstrument,
+    ) -> Result<Vec<GlobalScore>>;
 
-    /// Freeze `standings` as the final hall-of-fame rows for `(season, mode)`.
-    /// **Idempotent**: an already-snapshotted season keeps its existing rows.
+    /// Freeze `standings` as the final hall-of-fame rows of one board, all or none.
+    /// **Idempotent**: an already-snapshotted board keeps its existing rows.
     /// Returns how many rows were newly written.
     async fn write_snapshot(
         &self,
         season_id: &str,
         mode: Mode,
+        instrument: SeasonInstrument,
         standings: &[GlobalScore],
     ) -> Result<u64>;
 
-    /// Every season id that has a snapshot, most recent first — the past seasons a
+    /// Every season id that has a COMMON snapshot, most recent first — the past seasons a
     /// season selector may offer.
     async fn snapshotted_seasons(&self) -> Result<Vec<String>>;
 }
@@ -169,10 +230,12 @@ pub trait GlobalSeasonSink: Send + Sync {
 pub struct FakeGlobalLeaderboardRepo {
     /// (user_id, season_id, score_id, mode) -> stored season best.
     bests: Mutex<HashMap<(String, String, String, String), GlobalSeasonBest>>,
-    /// (season_id, mode) -> frozen final standings.
-    snapshots: Mutex<HashMap<(String, String), Vec<GlobalScore>>>,
+    /// (season_id, mode, instrument) -> frozen final standings.
+    snapshots: Mutex<HashMap<(String, String, SeasonInstrument), Vec<GlobalScore>>>,
     /// score_id -> catalog level, for the difficulty-weight join.
     levels: Mutex<HashMap<String, Option<String>>>,
+    /// score_id -> the piece's instrument, for the same join.
+    instruments: Mutex<HashMap<String, Instrument>>,
 }
 
 impl FakeGlobalLeaderboardRepo {
@@ -183,6 +246,14 @@ impl FakeGlobalLeaderboardRepo {
             .lock()
             .unwrap()
             .insert(score_id.to_string(), level.map(str::to_string));
+    }
+
+    /// Declare `score_id`'s instrument. Undeclared pieces are of unknown instrument.
+    pub fn set_instrument(&self, score_id: &str, instrument: Instrument) {
+        self.instruments
+            .lock()
+            .unwrap()
+            .insert(score_id.to_string(), instrument);
     }
 
     /// Test helper: the stored season best for `(user, season, piece, mode)`.
@@ -229,14 +300,22 @@ impl GlobalLeaderboardRepo for FakeGlobalLeaderboardRepo {
         Ok(())
     }
 
-    async fn season_bests(&self, season_id: &str, mode: Mode) -> Result<Vec<SeasonBestRow>> {
+    async fn season_bests(
+        &self,
+        season_id: &str,
+        mode: Mode,
+        instrument: SeasonInstrument,
+    ) -> Result<Vec<SeasonBestRow>> {
         let levels = self.levels.lock().unwrap();
+        let instruments = self.instruments.lock().unwrap();
+        let piece = |id: &str| instruments.get(id).copied().unwrap_or_default();
         Ok(self
             .bests
             .lock()
             .unwrap()
             .values()
             .filter(|b| b.season_id == season_id && b.mode == mode)
+            .filter(|b| instrument.counts(piece(&b.catalog_score_id)))
             .map(|b| SeasonBestRow {
                 user_id: b.user_id.clone(),
                 catalog_score_id: b.catalog_score_id.clone(),
@@ -248,12 +327,17 @@ impl GlobalLeaderboardRepo for FakeGlobalLeaderboardRepo {
             .collect())
     }
 
-    async fn snapshot_standings(&self, season_id: &str, mode: Mode) -> Result<Vec<GlobalScore>> {
+    async fn snapshot_standings(
+        &self,
+        season_id: &str,
+        mode: Mode,
+        instrument: SeasonInstrument,
+    ) -> Result<Vec<GlobalScore>> {
         Ok(self
             .snapshots
             .lock()
             .unwrap()
-            .get(&(season_id.to_string(), mode.as_str().to_string()))
+            .get(&(season_id.to_string(), mode.as_str().to_string(), instrument))
             .cloned()
             .unwrap_or_default())
     }
@@ -262,10 +346,11 @@ impl GlobalLeaderboardRepo for FakeGlobalLeaderboardRepo {
         &self,
         season_id: &str,
         mode: Mode,
+        instrument: SeasonInstrument,
         standings: &[GlobalScore],
     ) -> Result<u64> {
         let mut map = self.snapshots.lock().unwrap();
-        let key = (season_id.to_string(), mode.as_str().to_string());
+        let key = (season_id.to_string(), mode.as_str().to_string(), instrument);
         // Idempotent: an existing snapshot is never overwritten.
         if map.contains_key(&key) {
             return Ok(0);
@@ -276,7 +361,11 @@ impl GlobalLeaderboardRepo for FakeGlobalLeaderboardRepo {
 
     async fn snapshotted_seasons(&self) -> Result<Vec<String>> {
         let map = self.snapshots.lock().unwrap();
-        let mut seasons: Vec<String> = map.keys().map(|(s, _)| s.clone()).collect();
+        let mut seasons: Vec<String> = map
+            .keys()
+            .filter(|(_, _, i)| *i == SeasonInstrument::All)
+            .map(|(s, _, _)| s.clone())
+            .collect();
         seasons.sort();
         seasons.dedup();
         seasons.reverse(); // most recent first (ids sort chronologically)
