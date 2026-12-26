@@ -21,6 +21,7 @@
 //! score crawler. The parser consumes a large score as a stream of `quick-xml`
 //! `Event`s with bounded memory, never as a full DOM.
 
+pub mod kit;
 pub mod meta;
 pub mod model;
 pub mod mxl;
@@ -33,6 +34,7 @@ mod spacing;
 pub mod tempo;
 pub mod validate;
 
+pub use kit::{KitFacets, kit_facets};
 pub use meta::{InstrumentKind, ScoreFacets, ScoreSummary, instrument_of, normalize_text};
 pub use model::*;
 pub use opening::opening_notes;

@@ -166,6 +166,10 @@ pub struct FacetFilters {
     /// Tempo range (marked BPM) → `tempo_bpm BETWEEN min_bpm AND max_bpm`.
     pub min_bpm: Option<i32>,
     pub max_bpm: Option<i32>,
+    /// Kit size of a drum score → `kit_pieces BETWEEN min AND max`.
+    pub min_kit_pieces: Option<i16>,
+    pub max_kit_pieces: Option<i16>,
+    pub has_open_hi_hat: Option<bool>,
 }
 
 /// Normalised, validated search parameters. The module fills these in: `text`
@@ -285,6 +289,17 @@ pub trait CatalogSearchRepo: Send + Sync {
     /// matching the query+filters (independent of `limit`/`offset`) so callers can
     /// show the full match count without loading every page.
     async fn search(&self, p: &CatalogSearchParams) -> Result<(Vec<CatalogHit>, i64)>;
+
+    /// Every composer spelling of the published scores with a word beginning with each
+    /// of `words` (folded), and how many scores carry it (change:
+    /// extend-music-catalogue-filters). May return more than asked: a score also
+    /// answers to its translated names. [`crate::composer_suggestions`] settles it.
+    async fn composer_counts(
+        &self,
+        words: &[String],
+        instrument: Option<crate::repo::Instrument>,
+        eligible_for_percussion: bool,
+    ) -> Result<Vec<(String, i64)>>;
 
     /// Hits for the given catalog ids, existing rows only (missing ids are simply
     /// absent). Order is unspecified — the caller re-orders to the saved order.
@@ -425,6 +440,8 @@ pub struct FakeCatalogRow {
     pub highest_midi: Option<i16>,
     pub staff_count: Option<i16>,
     pub tempo_bpm: Option<i32>,
+    pub kit_pieces: Option<i16>,
+    pub has_open_hi_hat: Option<bool>,
     pub arranger: Option<String>,
     pub note_count: Option<i32>,
     pub time_sig: String,
@@ -550,6 +567,13 @@ impl FakeCatalogRow {
         self.lowest_midi = Some(ambitus.0);
         self.highest_midi = Some(ambitus.1);
         self
+    }
+
+    /// Mark the row as a drum score with a known kit.
+    pub fn with_kit(mut self, pieces: i16, open_hi_hat: bool) -> Self {
+        self.kit_pieces = Some(pieces);
+        self.has_open_hi_hat = Some(open_hi_hat);
+        self.percussion()
     }
 
     fn to_hit(&self) -> CatalogHit {
@@ -840,6 +864,29 @@ impl CatalogSearchRepo for FakeCatalogSearchRepo {
         Ok((hits, total))
     }
 
+    async fn composer_counts(
+        &self,
+        words: &[String],
+        instrument: Option<crate::repo::Instrument>,
+        eligible_for_percussion: bool,
+    ) -> Result<Vec<(String, i64)>> {
+        let rows = self.rows.lock().expect("catalog search fake lock");
+        let mut counts = std::collections::BTreeMap::<String, i64>::new();
+        for r in rows.iter().filter(|r| {
+            let text = r.search_texts().composers;
+            r.moderation_status == "accepted"
+                && words.iter().all(|w| text.contains(&format!(" {w}")))
+                && instrument.is_none_or(|want| r.instrument == Some(want))
+                && (r.instrument != Some(crate::repo::Instrument::Percussion)
+                    || eligible_for_percussion)
+        }) {
+            if let Some(composer) = &r.composer {
+                *counts.entry(composer.clone()).or_default() += 1;
+            }
+        }
+        Ok(counts.into_iter().collect())
+    }
+
     async fn hits_by_ids(&self, ids: &[String]) -> Result<Vec<CatalogHit>> {
         let rows = self.rows.lock().expect("catalog search fake lock");
         Ok(rows
@@ -1096,6 +1143,7 @@ fn facets_match(r: &FakeCatalogRow, p: &CatalogSearchParams) -> bool {
     if !bool_ok(facets.has_chords, r.has_chords)
         || !bool_ok(facets.has_tuplets, r.has_tuplets)
         || !bool_ok(facets.has_dotted, r.has_dotted)
+        || !bool_ok(facets.has_open_hi_hat, r.has_open_hi_hat)
     {
         return false;
     }
@@ -1106,6 +1154,15 @@ fn facets_match(r: &FakeCatalogRow, p: &CatalogSearchParams) -> bool {
     }
     if let Some(sc) = facets.staff_count
         && r.staff_count != Some(sc)
+    {
+        return false;
+    }
+    if facets
+        .min_kit_pieces
+        .is_some_and(|min| r.kit_pieces.is_none_or(|n| n < min))
+        || facets
+            .max_kit_pieces
+            .is_some_and(|max| r.kit_pieces.is_none_or(|n| n > max))
     {
         return false;
     }

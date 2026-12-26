@@ -27,6 +27,10 @@ pub struct ScoreFacets {
     /// The first notes as text ([`cymbra_musicxml_core::opening`]), for the cards
     /// of the lists. `None` for a card without notes.
     pub opening_notes: Option<String>,
+    /// Distinct kit pieces of a drum score, and whether it has an open hi-hat stroke
+    /// ([`cymbra_musicxml_core::kit`]). `None` when unknown or not a drum score.
+    pub kit_pieces: Option<u8>,
+    pub has_open_hi_hat: Option<bool>,
 }
 
 impl ScoreFacets {
@@ -45,6 +49,8 @@ impl ScoreFacets {
             tempo_bpm: f.tempo_bpm,
             has_dynamics: f.has_dynamics,
             opening_notes: f.opening_notes.clone(),
+            kit_pieces: f.kit_pieces,
+            has_open_hi_hat: f.has_open_hi_hat,
         }
     }
 }

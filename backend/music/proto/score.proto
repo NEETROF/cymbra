@@ -44,6 +44,11 @@ message ScoreRecord {
   // `cymbra_musicxml_core::opening`, which documents its grammar. The first token is
   // a version: a client draws no notes for one it does not know. Unset = none known.
   optional string opening_notes = 19;
+  // The kit of a drum score (change: extend-music-catalogue-filters), for the same
+  // filters as the catalogue, which the app applies itself to the caller's scores.
+  // Unset = unknown, or not a drum score: it matches no active kit filter.
+  optional int32 kit_pieces = 22;
+  optional bool has_open_hi_hat = 23;
 }
 
 message SetScoreFavoriteRequest {
@@ -235,6 +240,28 @@ message SearchCatalogRequest {
   // false = only pieces WITHOUT one (the "no sample" backfill view). Unset = any.
   // Honoured ONLY for an admin/moderator identity; the app never sets it.
   optional bool has_preview = 20;
+  // Kit filters of the drum scores (change: extend-music-catalogue-filters): how many
+  // pieces the player must own (the hi-hat counts once however it is played, the snare
+  // once with its side stick), both bounds included, and an open hi-hat stroke.
+  optional int32 min_kit_pieces = 22;
+  optional int32 max_kit_pieces = 23;
+  optional bool has_open_hi_hat = 24;
+}
+
+// Composer names for what the player has typed so far (change:
+// extend-music-catalogue-filters).
+message SuggestComposersRequest {
+  string text = 1; // under two letters or digits, nothing is suggested
+  // `keyboard` | `percussion`; unset = every instrument the caller may see.
+  optional string instrument = 2;
+}
+message SuggestComposersResponse {
+  repeated ComposerSuggestion composers = 1; // at most five, most scores first
+}
+// One composer, whatever the spellings of the name.
+message ComposerSuggestion {
+  string name = 1;   // the most frequent spelling, to show
+  string author = 2; // what to send as SearchCatalogRequest.author to find every spelling
 }
 
 // One sort key: a column/alias from the search allow-list, ascending unless
@@ -893,6 +920,7 @@ service ScoreService {
   rpc ListSavedCatalogScores(ListSavedCatalogScoresRequest) returns (ListSavedCatalogScoresResponse);
   rpc GetCatalogScoreBytes(GetCatalogScoreBytesRequest) returns (GetCatalogScoreBytesResponse);
   rpc GetCatalogScore(GetCatalogScoreRequest) returns (CatalogHit);
+  rpc SuggestComposers(SuggestComposersRequest) returns (SuggestComposersResponse);
   // Freemium daily access on catalog opens (change: add-score-daily-access-
   // rewards). Authenticated. The state read + the confirmed points day-slot.
   rpc GetCatalogDailyAccess(GetCatalogDailyAccessRequest) returns (GetCatalogDailyAccessResponse);

@@ -636,12 +636,16 @@ Idempotent and resumable: a row whose bytes cannot be read or parsed keeps its v
 is logged, and a second run reports everything `unchanged`. `--page-size <n>` (default
 500) tunes the streaming batch.
 
-### Maintenance: give stored scores their opening notes
+### Maintenance: give stored scores their opening notes and their kit
 
 The cards of the lists draw the first notes of a piece from `opening_notes`, a short
 text computed when a score is ingested. Scores stored before it existed have none until
 this pass has read their files. Run it after deploying the server version that adds the
 column (`add-music-opening-notes`), and before releasing an app that draws the notes.
+
+The same pass fills `kit_pieces` and `has_open_hi_hat`, which the drum filters of the
+catalogue read (`extend-music-catalogue-filters`): each file is read once for all three.
+Run it with the server version that has both changes, or run it again after the second.
 
 ```bash
 cd /opt/cymbra/backend/deploy
@@ -657,6 +661,14 @@ docker compose -f docker-compose.prod.yml run --rm server backfill-opening-notes
 `without a value` counts the scores whose first bars cannot be told exactly: their cards
 stay plain. About 1 % of the piano catalogue is expected. Idempotent and resumable, like
 the tempo pass above, with the same `--page-size`.
+
+Then check the kits. The drum scores under `null` have a sound that cannot be read, and
+match no kit filter:
+
+```sql
+select kit_pieces, has_open_hi_hat, count(*) from music.catalog_scores
+ where instrument = 'percussion' group by 1, 2 order by 1, 2;
+```
 
 ### Enabling user score upload (the ScoreService)
 

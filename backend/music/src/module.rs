@@ -34,6 +34,7 @@ use crate::catalog_edit::{CurrentMeta, MetadataChanges, plan_edit};
 use crate::catalog_search::{
     CatalogHit, CatalogQuery, CatalogSearchParams, CatalogSearchRepo, is_community_rateable,
 };
+use crate::composer_suggestions::{self, ComposerSuggestion};
 use crate::content_report::{ContentReportRepo, ReportTarget, validate as validate_report};
 use crate::curation_rewards::CurationRewardsSink;
 use crate::offline_secret::{FakeOfflineSecretRepo, OfflineSecretRepo, generate_offline_secret};
@@ -994,6 +995,25 @@ impl ScoreModule {
             offset: q.offset.max(0),
         };
         self.catalog.search(&params).await
+    }
+
+    /// The composers whose name begins with what the player typed (change:
+    /// extend-music-catalogue-filters), among the published scores.
+    pub async fn suggest_composers(
+        &self,
+        typed: &str,
+        instrument: Option<crate::repo::Instrument>,
+        eligible_for_percussion: bool,
+    ) -> Result<Vec<ComposerSuggestion>> {
+        let words = composer_suggestions::typed_words(typed);
+        if words.is_empty() {
+            return Ok(Vec::new());
+        }
+        let spellings = self
+            .catalog
+            .composer_counts(&words, instrument, eligible_for_percussion)
+            .await?;
+        Ok(composer_suggestions::suggest(&words, spellings))
     }
 
     /// Evaluate a catalog score (change: add-moderation-back-office): set its
@@ -2523,6 +2543,77 @@ mod tests {
         // A non-positive limit clamps up to 1.
         let (hits, _) = m.search_catalog(q("", None, None, 0)).await.unwrap();
         assert_eq!(hits.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn kit_filters_compose_and_exclude_unknown_kits() {
+        let (m, cat, _lib) = catalog_module();
+        let row = |id: &str| FakeCatalogRow::new(id, id, "X", None);
+        cat.set_rows(vec![
+            row("small").with_kit(3, false),
+            row("medium").with_kit(5, true),
+            row("full").with_kit(6, true),
+            row("unknown").percussion(),
+            row("piano").piano(),
+        ]);
+        for (min, max, open, expected) in [
+            (None, Some(3), None, vec!["small"]),
+            (None, Some(5), None, vec!["medium", "small"]),
+            (Some(6), None, None, vec!["full"]),
+            (None, None, Some(true), vec!["full", "medium"]),
+            (None, None, Some(false), vec!["small"]),
+            (None, Some(5), Some(true), vec!["medium"]),
+        ] {
+            let query = CatalogQuery {
+                facets: FacetFilters {
+                    min_kit_pieces: min,
+                    max_kit_pieces: max,
+                    has_open_hi_hat: open,
+                    ..Default::default()
+                },
+                eligible_for_percussion: true,
+                limit: 50,
+                ..Default::default()
+            };
+            let (hits, _) = m.search_catalog(query).await.unwrap();
+            let ids: Vec<&str> = hits.iter().map(|h| h.id.as_str()).collect();
+            assert_eq!(ids, expected, "{min:?} {max:?} {open:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn composers_are_suggested_from_the_published_scores_of_the_instrument() {
+        use crate::repo::Instrument::{Keyboard, Percussion};
+        let (m, cat, _lib) = catalog_module();
+        let row = |id: &str, composer: &str| FakeCatalogRow::new(id, id, composer, None);
+        cat.set_rows(vec![
+            row("1", "Franz Schubert").piano(),
+            row("2", "Robert Schumann").piano(),
+            row("3", "Robert Schumann (1810-1856)").piano(),
+            row("4", "Arnold Schoenberg")
+                .piano()
+                .with_moderation_status("pending"),
+            row("5", "Otto Schlagzeug").percussion(),
+        ]);
+        for (typed, instrument, eligible, expected) in [
+            (
+                "sch",
+                Some(Keyboard),
+                true,
+                vec!["Robert Schumann", "Franz Schubert"],
+            ),
+            ("sch", Some(Percussion), true, vec!["Otto Schlagzeug"]),
+            ("sch", Some(Percussion), false, vec![]),
+            ("schu", Some(Percussion), true, vec![]),
+            ("s", Some(Keyboard), true, vec![]),
+        ] {
+            let found = m
+                .suggest_composers(typed, instrument, eligible)
+                .await
+                .unwrap();
+            let names: Vec<&str> = found.iter().map(|c| c.name.as_str()).collect();
+            assert_eq!(names, expected, "{typed} {instrument:?} {eligible}");
+        }
     }
 
     #[tokio::test]

@@ -337,11 +337,12 @@ fn derive_instrument(bytes: &[u8]) -> Result<crate::repo::Instrument> {
 }
 
 // ---------------------------------------------------------------------------
-// Facet refresh (changes: follow-score-tempo-changes, add-music-opening-notes)
+// Facet refresh (changes: follow-score-tempo-changes, add-music-opening-notes,
+// extend-music-catalogue-filters)
 //
 // A facet is derived once, at ingestion, so rows stored before it existed, or
 // before its derivation changed, are refreshed from their stored bytes. One pass
-// refreshes one column and touches no other.
+// refreshes one facet, or a few read together, and touches no other column.
 
 /// A row of either score table for a facet refresh.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -385,6 +386,32 @@ pub fn tempo_facet(doc: &cymbra_musicxml_core::ScoreDocument) -> Option<i32> {
     cymbra_musicxml_core::ScoreFacets::from_document(doc)
         .tempo_bpm
         .map(i32::from)
+}
+
+/// The facets added after most scores were stored, completed in one read of each file.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct AddedFacets {
+    pub opening_notes: Option<String>,
+    pub kit_pieces: Option<i16>,
+    pub has_open_hi_hat: Option<bool>,
+}
+
+impl AddedFacets {
+    /// `None` when not one of them is known, as in a row never completed.
+    pub fn if_any(self) -> Option<Self> {
+        (self != Self::default()).then_some(self)
+    }
+}
+
+/// The [`AddedFacets`], as ingestion derives them.
+pub fn added_facets(doc: &cymbra_musicxml_core::ScoreDocument) -> Option<AddedFacets> {
+    let facets = cymbra_musicxml_core::ScoreFacets::from_document(doc);
+    AddedFacets {
+        opening_notes: facets.opening_notes,
+        kit_pieces: facets.kit_pieces.map(i16::from),
+        has_open_hi_hat: facets.has_open_hi_hat,
+    }
+    .if_any()
 }
 
 /// Recompute one facet of every row of `table` from its stored bytes, with the
@@ -976,40 +1003,88 @@ mod tests {
         );
     }
 
+    /// One bar of kick, snare and open hi-hat.
+    fn kit_xml() -> Vec<u8> {
+        let sounds = [("C", 36), ("S", 38), ("H", 46)];
+        let declared: String = sounds
+            .iter()
+            .map(|(id, gm)| {
+                format!(
+                    "<score-instrument id=\"{id}\"/><midi-instrument id=\"{id}\">\
+                     <midi-unpitched>{}</midi-unpitched></midi-instrument>",
+                    gm + 1
+                )
+            })
+            .collect();
+        let notes: String = sounds
+            .iter()
+            .map(|(id, _)| {
+                format!(
+                    "<note><unpitched/><duration>1</duration><instrument id=\"{id}\"/>\
+                     <type>quarter</type></note>"
+                )
+            })
+            .collect();
+        format!(
+            "<score-partwise><part-list><score-part id=\"P1\">{declared}</score-part></part-list>\
+             <part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions></attributes>\
+             {notes}</measure></part></score-partwise>"
+        )
+        .into_bytes()
+    }
+
     #[tokio::test]
-    async fn opening_notes_backfill_fills_the_rows_and_a_second_run_changes_nothing() {
+    async fn added_facets_are_filled_together_and_a_second_run_changes_nothing() {
         let store = tempo_store().await;
-        let opening = "1 G2 0 4/4 C4/1 | C4/1 | C4/1";
-        let row = |stored: Option<&str>| FacetRow {
-            id: "a".to_string(),
-            object_key: "k/intro.xml".to_string(),
-            stored: stored.map(String::from),
+        store.put("k/drums.xml", kit_xml()).await.unwrap();
+        let piano = AddedFacets {
+            opening_notes: Some("1 G2 0 4/4 C4/1 | C4/1 | C4/1".into()),
+            ..Default::default()
         };
-        for (stored, updated) in [(None, 1), (Some(opening), 0)] {
-            let mut repo = MockFacetBackfillRepo::<String>::new();
-            let first = row(stored);
-            repo.expect_page().returning(move |_, after, _| {
-                Ok(if after.is_empty() {
-                    vec![first.clone()]
-                } else {
-                    vec![]
+        let drums = AddedFacets {
+            opening_notes: Some("1 P 0 4/4 F4/4 C5/4 G5o/4".into()),
+            kit_pieces: Some(3),
+            has_open_hi_hat: Some(true),
+        };
+        // A drum row the opening notes alone have reached is completed too.
+        let notes_only = AddedFacets {
+            opening_notes: drums.opening_notes.clone(),
+            ..Default::default()
+        };
+        for (stored, updated) in [
+            ([None, None], 2),
+            ([Some(piano.clone()), Some(notes_only)], 1),
+            ([Some(piano.clone()), Some(drums.clone())], 0),
+        ] {
+            let mut repo = MockFacetBackfillRepo::<AddedFacets>::new();
+            let rows: Vec<FacetRow<AddedFacets>> = [("a", "k/intro.xml"), ("b", "k/drums.xml")]
+                .into_iter()
+                .zip(stored)
+                .map(|((id, key), stored)| FacetRow {
+                    id: id.into(),
+                    object_key: key.into(),
+                    stored,
                 })
+                .collect();
+            repo.expect_page().returning(move |_, after, _| {
+                Ok(rows
+                    .iter()
+                    .filter(|r| r.id.as_str() > after)
+                    .cloned()
+                    .collect())
             });
+            let (piano, drums) = (piano.clone(), drums.clone());
             repo.expect_update()
-                .withf(move |_, id, notes| id == "a" && notes.as_deref() == Some(opening))
+                .withf(move |_, id, facets| {
+                    facets.as_ref() == Some(if id == "a" { &piano } else { &drums })
+                })
                 .times(updated)
                 .returning(|_, _, _| Ok(()));
-            let report = run_facet_backfill(
-                &repo,
-                &store,
-                ScoreTable::Catalog,
-                cymbra_musicxml_core::opening_notes,
-                true,
-                10,
-            )
-            .await
-            .unwrap();
-            assert_eq!((report.updated, report.unchanged), (updated, 1 - updated));
+            let report =
+                run_facet_backfill(&repo, &store, ScoreTable::Catalog, added_facets, true, 10)
+                    .await
+                    .unwrap();
+            assert_eq!((report.updated, report.unchanged), (updated, 2 - updated));
         }
     }
 }
