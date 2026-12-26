@@ -54,6 +54,10 @@ hands, fingering on every note. It is released under CC0 and enters the catalogu
 review before it is included. The source files of the other four were read: complete, both hands
 present. The copies stored by the server still have to be compared with them and listened to.
 
+The product owner listened to this first piece and approved it on 2026-12-26. The score is in
+`scores/ah_vous_dirai_je_maman.musicxml`. The app does not draw fingering yet, so the fingering is
+in the file but not on screen.
+
 ### Drums: approved on 2026-12-24
 
 | Piece | Level | State |
@@ -61,11 +65,28 @@ present. The copies stored by the server still have to be compared with them and
 | Premiers pas | beginner | written, shipped today |
 | Rock basique | beginner | written, shipped today |
 | Groove ouvert | intermediate | written, shipped today |
-| Blues shuffle (title to choose) | intermediate | to be written |
+| Douze mesures de blues | intermediate | written, approved on 2026-12-26 |
 | Autour des fûts | advanced | written, shipped today |
 
 All five are the project's own work, released under CC0. They enter the catalogue through the usual
 review and get their catalogue id there; the app then ships them under that id.
+
+The product owner listened to the blues shuffle, approved it and chose its title on 2026-12-26. The
+score is in `scores/douze_mesures_de_blues.musicxml`.
+
+### Titles of the six pieces to add to the catalogue
+
+The French titles are the approved ones; the other languages are proposed translations, to be
+checked when the pieces are added.
+
+| French | English | Spanish | Italian |
+|---|---|---|---|
+| Ah ! vous dirai-je, maman | Twinkle, Twinkle, Little Star | Estrellita, ¿dónde estás? | Brilla, brilla la stellina |
+| Premiers pas | First Steps | Primeros pasos | Primi passi |
+| Rock basique | Basic Rock | Rock básico | Rock di base |
+| Groove ouvert | Open Groove | Groove abierto | Groove aperto |
+| Douze mesures de blues | Twelve-Bar Blues | Blues de doce compases | Blues in dodici battute |
+| Autour des fûts | Around the Drums | Alrededor de los tambores | Intorno ai tamburi |
 
 ## Risks / Trade-offs
 

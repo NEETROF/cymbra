@@ -6,7 +6,7 @@
 - [ ] 1.2 Write the project's own "Ah ! vous dirai-je, maman" with fingering, have it approved, and add it to the catalogue with its titles in the four languages
 - [ ] 1.3 Open the server's copy of the other four piano pieces in the app, compare it with the source and listen to it from start to end
 - [x] 1.4 Choose the five drum pieces (see `design.md`)
-- [ ] 1.5 Write the blues shuffle and have it approved
+- [x] 1.5 Write the blues shuffle and have it approved
 - [ ] 1.6 Add the five drum pieces to the catalogue with their titles in the four languages
 
 ## 2. Server and back office
