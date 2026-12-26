@@ -236,7 +236,7 @@ const L=[
 [/^serie/,/^(Fermer|Pas maintenant|D’accord|Reprendre ma)/,home],
 [/./,/^(Mes \d+ badges|Tous les badges)/,'badges'],
 [/profil|points/,/^Choisir un son/,'sons'],
-[/./,/^Voir les classements/,'classements-saison'],
+[/./,/^Voir les classements/,'classements-saison'],[/./,/Discord$|^Rejoindre$/,()=>{say('Dans l’application, ce bouton ouvre Discord.');return''}],
 [/./,/^Retour au profil/,'profil'],
 [/./,/^Voir les signes/,'lire'],
 [/lire/,/^Retour à l’aide/,'aide'],
@@ -254,7 +254,7 @@ const L=[
 [/premiere-fois/,/^Lecture/,'ouverture'],
 [/./,/^(Retour|Fermer)/,()=>S.now===S.base?home():S.base],
 ];
-const RAIL={Jouer:home,Parcours:'parcours',Catalogue:shop,Classements:()=>S.guest?'classements-invite':'classements-saison',Sons:'sons'};
+const RAIL={Jouer:home,Parcours:'parcours',Catalogue:shop,Communauté:()=>S.guest?'classements-invite':'classements-saison',Sons:'sons'};
 const RP={2:'Le morceau s’arrête à chaque note et repart quand tu la joues. C’est idéal pour découvrir. Tu peux libérer une place ainsi, mais pour « Maîtrisé », joue sans M’attendre, à 100 % de la vitesse.',3:'Débloquer des sons, ou reprendre une série arrêtée la veille. Les dépenser ne fait pas baisser ton niveau.',4:'Tes meilleurs morceaux de la saison comptent, et un morceau difficile rapporte plus. Le piano et la batterie sont séparés. Chaque morceau du catalogue a aussi son classement.',5:'Personne, tant que tu ne le rends pas public dans les réglages. S’il est public, les autres joueurs connectés voient ton nom et ton activité, et tu peux apparaître dans les classements.',6:'Rebranche-le, puis allume-le. S’il n’apparaît pas, ouvre les réglages du morceau, onglet Son, et choisis-le toi-même. Tu peux aussi jouer à l’écran.'};
 const label=e=>(e.getAttribute('aria-label')||e.textContent).replace(/[\u{E000}-\u{F8FF}\u{F0000}-\u{FFFFF}]/gu,'').replace(/\s+/g,' ').trim();
 const btns=()=>[...$('stage').querySelectorAll('button,a,[role=button]')];
@@ -321,7 +321,7 @@ $('end').addEventListener('click',e=>{const b=e.target.closest('button');if(!b){
  // a badge or a level comes after the score, never instead of it
  if(/-obtenu$/.test(n)){S.next=n;go('bilan');}else go(n);}else if(!PLAYER.test(S.now))go('lecteur');});
 // ---- prototype menu
-const GR=[['Première ouverture',/^premier-|premiere-fois|visite|invitation|sans-compte/],['Réglages de l’app et compte',/reglages-app|connexions|mot-de|supprimer-compte|deconnexion|credits|licences|profil-age/],['Accueil et places',/places|accueil|notification|instrument-propose|morceau-retire|^echange|partiel-echange|batterie-echange/],['Jouer',/ouverture|lecteur|scene|cascade|portee|partition|grand-kit|page-suivante|reglages|passage|bulle/],['Fin de morceau',/bilan|etape|obtenu|revoir/],['Catalogue, collections, import',/catalogue|import|etat-|collection|favoris|message|signaler|proposer-partition|trop-/],['Scores et classements',/scores|classements/],['Leçons',/parcours|lecon/],['Profil, série, points',/profil|serie|badges|points/],['Sons, clavier, batterie, micro',/son-|sons|micro|direct|regler|choix/],['Connexion',/connexion/],['Aide',/./]];
+const GR=[['Première ouverture',/^premier-|premiere-fois|visite|invitation|sans-compte/],['Réglages de l’app et compte',/reglages-app|connexions|mot-de|supprimer-compte|deconnexion|credits|licences|profil-age/],['Accueil et places',/places|accueil|notification|instrument-propose|morceau-retire|^echange|partiel-echange|batterie-echange/],['Jouer',/ouverture|lecteur|scene|cascade|portee|partition|grand-kit|page-suivante|reglages|passage|bulle/],['Fin de morceau',/bilan|etape|obtenu|revoir/],['Catalogue, collections, import',/catalogue|import|etat-|collection|favoris|message|signaler|proposer-partition|trop-/],['Communauté, scores et classements',/scores|classements/],['Leçons',/parcours|lecon/],['Profil, série, points',/profil|serie|badges|points/],['Sons, clavier, batterie, micro',/son-|sons|micro|direct|regler|choix/],['Connexion',/connexion/],['Aide',/./]];
 {const g=GR.map(()=>[]);Object.keys(MAN).sort((a,b)=>MAN[a].t.localeCompare(MAN[b].t,'fr')).forEach(n=>g[GR.findIndex(x=>x[1].test(n))].push(n));
 $('go').innerHTML=GR.map(([t],i)=>`<optgroup label="${t}">${g[i].map(n=>`<option value="${n}">${MAN[n].t.replace(/</g,'&lt;')}${/batterie/.test(n)&&!/batterie/i.test(MAN[n].t)?' (batterie)':''}</option>`).join('')}</optgroup>`).join('');}
 const lab=()=>{$('theme').textContent=S.light?'Thème sombre':'Thème clair';$('fmt').value=S.fmt;};

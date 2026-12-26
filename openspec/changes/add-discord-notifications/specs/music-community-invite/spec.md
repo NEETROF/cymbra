@@ -2,15 +2,25 @@
 
 ### Requirement: The app offers an entry point to the community
 
-The app SHALL offer a discoverable entry point that opens the Cymbra community server in an
-external browser or in the Discord app. The entry point SHALL be reachable from a stable
-location in the account/help area, and its label and description SHALL be localized in every
-supported app language.
+The app SHALL offer an entry point that opens the Cymbra community server in an external browser or
+in the Discord app. It SHALL be in the Community area, on the home and in the help, with or without a
+Cymbra account. Its label and description SHALL be localized in every supported app language. The
+Community area SHALL state the minimum age of the server.
 
 #### Scenario: Entry point opens the community
 
 - **WHEN** the user activates the community entry point
 - **THEN** the community destination is opened externally
+
+#### Scenario: A guest joins the community
+
+- **WHEN** a user without an account opens the Community area
+- **THEN** the entry point is shown with its minimum age and can be activated without signing in
+
+#### Scenario: Offline home
+
+- **WHEN** the device is offline
+- **THEN** the home does not show the entry point, and leaves no empty control in its place
 
 #### Scenario: Copy is localized
 

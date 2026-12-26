@@ -24,10 +24,13 @@ async()=>{await first();for(const x of[/^Piano$/,/^Jouer Ode/,/^C’est parti/,/
  await go('catalogue-sans-compte');await click(/^J’ai déjà/);await click(/avec Google/);},
 async()=>{await go('profil');for(const x of[/^Réglages$/,/^Mon compte$/,/^Confidentialité$/,/^À propos$/,/^Licences/,/^Logiciels/,/^Retour/,/^Retour/,/^Apparence$/,/^Clair$/,/^Sombre$/])await click(x);
  await go('aide');await click(/^La relancer/);await click(/^Passer la visite/);await go('micro-choix');await click(/^Régler le micro/);},
-async()=>{await go('catalogue');for(const x of[/^Signaler/,/^Envoyer/,/^Mes partitions/,/^Concert de juin/,/^Favoris/,/^Toutes/,/^Concert de juin/,/^Gérer/,/^Renommer Concert/,/^Annuler/,/^Fermer/,/^Ranger/,/^Annuler/,/^Proposer au/,/^Annuler/,/^Retirer/,/^Annuler/,/^Classements/,/^Saison en cours/,/^Saison du 2/,/^Sons/,/^Ajouter un son/,/^Annuler|^Fermer/])await click(x);},
+async()=>{await go('catalogue');for(const x of[/^Signaler/,/^Envoyer/,/^Mes partitions/,/^Concert de juin/,/^Favoris/,/^Toutes/,/^Concert de juin/,/^Gérer/,/^Renommer Concert/,/^Annuler/,/^Fermer/,/^Ranger/,/^Annuler/,/^Proposer au/,/^Annuler/,/^Retirer/,/^Annuler/,/^Communauté/,/^Saison en cours/,/^Saison du 2/,/^Sons/,/^Ajouter un son/,/^Annuler|^Fermer/])await click(x);},
 async()=>{for(const s of['99 %','97 %','95 %','deux scores','sans compte'])await end('lecteur',s);await click(/^Plus tard/);await go('revoir-retard');for(let i=0;i<5;i++)await click(/^Erreur suivante/);
- await go('places');await click(/^Batterie$/);await click(/^Classements/);console.log('  rail',await J('__t.btns().slice(0,8).map(__t.label).join()'));writeFileSync('ref/rail.png',Buffer.from((await C('Page.captureScreenshot',{format:'png'})).data,'base64'));
+ await go('places');await click(/^Batterie$/);await click(/^Communauté/);console.log('  rail',await J('__t.btns().slice(0,8).map(__t.label).join()'));writeFileSync('ref/rail.png',Buffer.from((await C('Page.captureScreenshot',{format:'png'})).data,'base64'));
  await click(/^Mon profil/);console.log('  rail',await J('__t.btns().slice(0,8).map(__t.label).join()'));writeFileSync('ref/rail2.png',Buffer.from((await C('Page.captureScreenshot',{format:'png'})).data,'base64'));await click(/^Jouer$/);
  for(const s of['99 %','97 %, aucun','97 %, à 80','81 %','sans compte'])await end('batterie-scene',s);await go('batterie-revoir-retard');await click(/^Erreur suivante/);await click(/^Erreur suivante/);}];
-console.log('scenario',N);await S[N]();console.log('errors',errs);ws.close();
+console.log('scenario',N);await S[N]();
+// every Discord button answers, in this format
+for(const n of['places','accueil-sans-compte','classements-saison','classements-invite','classements-vide','aide','aide-recherche','batterie-accueil','batterie-classements-saison']){await go(n);await J("document.querySelector('#say').textContent=''");await click(/Discord$|^Rejoindre$/);if(!/Discord/.test(await J("document.querySelector('#say').textContent")))console.log('  NO Discord on',n);}
+console.log('errors',errs);ws.close();
 }finally{ch.kill();srv.kill();}

@@ -16,6 +16,7 @@
 - [x] 1.9 Draw the settings page, with and without an account, the date of birth window and both account confirmations
 - [x] 1.10 Draw the sign-in methods, the password form and the licences and credits
 - [x] 1.11 Draw the summary without a passage to practise, and the one with two scores
+- [x] 1.12 Draw the Community area, the home reminder and the help entry leading to Discord
 
 ## 2. Foundation
 
@@ -31,6 +32,7 @@
 
 - [ ] 3.1 Rail for phone, tablet and desktop, with the instrument switch and the profile
 - [ ] 3.1a Path hidden for an instrument without lessons, from the last list received; back to Play when switching from Path
+- [ ] 3.1b Community area: Discord invitation and rankings, guest version, layout without the invitation
 - [ ] 3.2 Map every former entry point to its new place; test each one
 - [ ] 3.3 Guest states of the signed-in areas; the first lessons shipped in the app
 
@@ -47,7 +49,7 @@
 - [ ] 4.3b Guided tour at the second piece, once per device; the former seen state counts
 - [ ] 4.3c Mistake review one at a time, with the score as a second listening choice
 - [ ] 4.3d Help: questions, search, answers of the design in the four languages, each shown only with the feature it describes
-- [ ] 4.4 Lessons, leaderboards, first launch, account
+- [ ] 4.4 Lessons, community and rankings, first launch, account
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 
 ## 5. Verification
