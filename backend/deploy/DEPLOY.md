@@ -636,6 +636,28 @@ Idempotent and resumable: a row whose bytes cannot be read or parsed keeps its v
 is logged, and a second run reports everything `unchanged`. `--page-size <n>` (default
 500) tunes the streaming batch.
 
+### Maintenance: give stored scores their opening notes
+
+The cards of the lists draw the first notes of a piece from `opening_notes`, a short
+text computed when a score is ingested. Scores stored before it existed have none until
+this pass has read their files. Run it after deploying the server version that adds the
+column (`add-music-opening-notes`), and before releasing an app that draws the notes.
+
+```bash
+cd /opt/cymbra/backend/deploy
+./backup.sh                                                   # snapshot the DB first
+
+# dry run — writes nothing, prints what WOULD change, per table
+docker compose -f docker-compose.prod.yml run --rm server backfill-opening-notes
+
+# apply once the counts look right
+docker compose -f docker-compose.prod.yml run --rm server backfill-opening-notes --apply
+```
+
+`without a value` counts the scores whose first bars cannot be told exactly: their cards
+stay plain. About 1 % of the piano catalogue is expected. Idempotent and resumable, like
+the tempo pass above, with the same `--page-size`.
+
 ### Enabling user score upload (the ScoreService)
 
 Off by default — the server logs `score-upload disabled` until `CYMBRA_SCORE_S3_BUCKET`

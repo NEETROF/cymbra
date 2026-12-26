@@ -24,6 +24,9 @@ pub struct ScoreFacets {
     pub note_count: u32,
     pub tempo_bpm: Option<u16>,
     pub has_dynamics: bool,
+    /// The first notes as text ([`cymbra_musicxml_core::opening`]), for the cards
+    /// of the lists. `None` for a card without notes.
+    pub opening_notes: Option<String>,
 }
 
 impl ScoreFacets {
@@ -41,6 +44,7 @@ impl ScoreFacets {
             note_count: f.note_count,
             tempo_bpm: f.tempo_bpm,
             has_dynamics: f.has_dynamics,
+            opening_notes: f.opening_notes.clone(),
         }
     }
 }

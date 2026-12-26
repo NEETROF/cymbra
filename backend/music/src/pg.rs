@@ -18,13 +18,13 @@ use crate::repo::{CatalogEntry, CatalogRepo, ScoreFacets, ScoreMeta};
 /// The shared [`ScoreMeta`] columns (descriptive + facets), in the canonical bind
 /// order of [`bind_meta`] / [`meta_from_row`]. Both `catalog_scores` and
 /// `user_scores` expose these column names, so their INSERT/SELECT statements
-/// share this one fragment instead of repeating 18 columns each.
+/// share this one fragment instead of repeating 19 columns each.
 pub(crate) const META_COLS: &str = "title, composer, title_norm, work_key, key_fifths, \
      time_sig, measure_count, instrument, min_note_value, has_tuplets, has_dotted, has_chords, \
-     lowest_midi, highest_midi, staff_count, note_count, tempo_bpm, has_dynamics";
+     lowest_midi, highest_midi, staff_count, note_count, tempo_bpm, has_dynamics, opening_notes";
 
-/// Append the 18 [`ScoreMeta`] binds to `q`, in [`META_COLS`] order. The caller
-/// places the matching `$n..$n+17` placeholders as a contiguous trailing block.
+/// Append the 19 [`ScoreMeta`] binds to `q`, in [`META_COLS`] order. The caller
+/// places the matching `$n..$n+18` placeholders as a contiguous trailing block.
 pub(crate) fn bind_meta<'q>(
     q: Query<'q, Postgres, PgArguments>,
     m: &'q ScoreMeta,
@@ -47,6 +47,7 @@ pub(crate) fn bind_meta<'q>(
         .bind(m.facets.note_count as i32)
         .bind(m.facets.tempo_bpm.map(i32::from))
         .bind(m.facets.has_dynamics)
+        .bind(&m.facets.opening_notes)
 }
 
 /// Decode the [`META_COLS`] from a row into a [`ScoreMeta`] (by column name, so
@@ -72,12 +73,13 @@ pub(crate) fn meta_from_row(r: &PgRow) -> ScoreMeta {
             note_count: r.get::<Option<i32>, _>("note_count").unwrap_or(0) as u32,
             tempo_bpm: r.get::<Option<i32>, _>("tempo_bpm").map(|v| v as u16),
             has_dynamics: r.get::<Option<bool>, _>("has_dynamics").unwrap_or(false),
+            opening_notes: r.get("opening_notes"),
         },
     }
 }
 
 /// The catalog INSERT statement. Catalog-specific columns first ($1..$19), then
-/// the shared [`ScoreMeta`] block ($20..$37) via [`bind_meta`] — the two adapters
+/// the shared [`ScoreMeta`] block ($20..$38) via [`bind_meta`] — the two adapters
 /// share that fragment. `ON CONFLICT (sha256) DO NOTHING` makes re-ingestion
 /// idempotent; the affected-row count tells us whether this was a new insert.
 ///
@@ -95,7 +97,7 @@ fn catalog_insert_sql() -> String {
             composer_norm, language, voicing, level, level_source, content_fingerprint, \
             moderation_status, {META_COLS}) \
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,\
-            'pending',$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37) \
+            'pending',$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38) \
          ON CONFLICT (sha256) DO NOTHING"
     )
 }
@@ -257,6 +259,7 @@ fn row_to_hit(r: &PgRow) -> CatalogHit {
                 .unwrap_or_default()
                 .as_str(),
         ),
+        opening_notes: r.get("opening_notes"),
         // Filled for the whole page by `attach_names`.
         names: Vec::new(),
     }
@@ -265,7 +268,7 @@ fn row_to_hit(r: &PgRow) -> CatalogHit {
 const HIT_COLS: &str = "id, title, composer, level, license, source, arranger, \
      min_note_value, tempo_bpm, note_count, lowest_midi, highest_midi, time_sig, key_fifths, \
      moderation_status, proposed_by, review_reason, resubmission_note, preview_rendered_at, \
-     instrument";
+     instrument, opening_notes";
 
 /// The SQL ORDER BY expression for an allow-listed sort field, or `None` when the
 /// key is unknown (already rejected by the module — defence in depth) and so
@@ -778,7 +781,8 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
                 composer_norm, language, voicing, level, level_source, content_fingerprint, \
                 moderation_status, proposed_by, {META_COLS}) \
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,\
-                $20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39) \
+                $20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,\
+                $40) \
              ON CONFLICT (sha256) DO NOTHING"
         );
         let q = sqlx::query(&sql)
@@ -1213,62 +1217,88 @@ impl InstrumentBackfillRepo for PgInstrumentBackfillRepo {
     }
 }
 
-use crate::backfill::{TempoBackfillRepo, TempoRow};
+use crate::backfill::{FacetBackfillRepo, FacetRow};
 
-/// Postgres-backed [`TempoBackfillRepo`] (change: follow-score-tempo-changes).
-/// Thin SQL glue; the orchestration is host-tested in [`crate::backfill`].
-pub struct PgTempoBackfillRepo {
+/// Postgres-backed [`FacetBackfillRepo`] over one facet column of the score
+/// tables. Thin SQL glue; the orchestration is host-tested in [`crate::backfill`].
+pub struct PgFacetBackfillRepo<T> {
     pool: PgPool,
+    /// Set by the constructors only, so no outside text reaches the SQL.
+    column: &'static str,
+    facet: std::marker::PhantomData<fn() -> T>,
 }
 
-impl PgTempoBackfillRepo {
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+impl PgFacetBackfillRepo<i32> {
+    /// The main tempo (change: follow-score-tempo-changes).
+    pub fn tempos(pool: PgPool) -> Self {
+        Self::over(pool, "tempo_bpm")
+    }
+}
+
+impl PgFacetBackfillRepo<String> {
+    /// The opening notes (change: add-music-opening-notes).
+    pub fn opening_notes(pool: PgPool) -> Self {
+        Self::over(pool, "opening_notes")
+    }
+}
+
+impl<T> PgFacetBackfillRepo<T> {
+    fn over(pool: PgPool, column: &'static str) -> Self {
+        Self {
+            pool,
+            column,
+            facet: std::marker::PhantomData,
+        }
     }
 }
 
 #[async_trait]
-impl TempoBackfillRepo for PgTempoBackfillRepo {
-    async fn page(&self, table: ScoreTable, after: &str, limit: i64) -> Result<Vec<TempoRow>> {
+impl<T> FacetBackfillRepo<T> for PgFacetBackfillRepo<T>
+where
+    T: Send
+        + Sync
+        + 'static
+        + sqlx::Type<Postgres>
+        + for<'r> sqlx::Decode<'r, Postgres>
+        + for<'q> sqlx::Encode<'q, Postgres>,
+{
+    async fn page(&self, table: ScoreTable, after: &str, limit: i64) -> Result<Vec<FacetRow<T>>> {
         // An unparseable `after` (including "") means "from the start".
         let after_uuid = uuid::Uuid::parse_str(after).ok();
         let rows = sqlx::query(&format!(
-            "SELECT id, object_key, tempo_bpm FROM {} \
+            "SELECT id, object_key, {} FROM {} \
              WHERE ($1::uuid IS NULL OR id > $1) \
              ORDER BY id ASC LIMIT $2",
+            self.column,
             score_table_name(table)
         ))
         .bind(after_uuid)
         .bind(limit)
         .fetch_all(&self.pool)
         .await
-        .context("tempo backfill page")?;
+        .context("facet backfill page")?;
         Ok(rows
             .iter()
-            .map(|r| TempoRow {
+            .map(|r| FacetRow {
                 id: r.get::<uuid::Uuid, _>("id").to_string(),
                 object_key: r.get("object_key"),
-                tempo_bpm: r.get("tempo_bpm"),
+                stored: r.get(self.column),
             })
             .collect())
     }
 
-    async fn update_tempo(
-        &self,
-        table: ScoreTable,
-        id: &str,
-        tempo_bpm: Option<i32>,
-    ) -> Result<()> {
-        let uuid = uuid::Uuid::parse_str(id).context("tempo backfill: bad id")?;
+    async fn update(&self, table: ScoreTable, id: &str, value: Option<T>) -> Result<()> {
+        let uuid = uuid::Uuid::parse_str(id).context("facet backfill: bad id")?;
         sqlx::query(&format!(
-            "UPDATE {} SET tempo_bpm = $2 WHERE id = $1",
-            score_table_name(table)
+            "UPDATE {} SET {} = $2 WHERE id = $1",
+            score_table_name(table),
+            self.column
         ))
         .bind(uuid)
-        .bind(tempo_bpm)
+        .bind(value)
         .execute(&self.pool)
         .await
-        .context("tempo backfill update")?;
+        .context("facet backfill update")?;
         Ok(())
     }
 }

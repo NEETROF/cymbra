@@ -116,6 +116,10 @@ mod tests {
         assert_eq!(m.instrument, cymbra_musicxml_core::InstrumentKind::Keyboard);
         assert_eq!(m.measure_count, 2);
         assert_eq!(m.note_count, 2); // two pitched notes, the rest excluded
+        assert_eq!(
+            m.facets.opening_notes.as_deref(),
+            Some("1 G2 -3 9/8 D4/4 r/4 | E4/4")
+        );
     }
 
     #[test]

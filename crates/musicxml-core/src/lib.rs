@@ -24,6 +24,7 @@
 pub mod meta;
 pub mod model;
 pub mod mxl;
+pub mod opening;
 mod pitch_alter;
 pub mod playback;
 pub mod repeats;
@@ -34,6 +35,7 @@ pub mod validate;
 
 pub use meta::{InstrumentKind, ScoreFacets, ScoreSummary, instrument_of, normalize_text};
 pub use model::*;
+pub use opening::opening_notes;
 pub use playback::{
     DEFAULT_VELOCITY, DRUM_CHANNEL, MELODIC_CHANNEL, PlaybackSchedule, TimedNote, grace_ms_of,
     midi_of_pitch, schedule,

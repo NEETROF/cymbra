@@ -4,13 +4,19 @@
 
 The system SHALL derive, from the same parsed document as the other facets, a compact summary of
 the opening notes of a score: clef, key signature, time signature, and the notes and rests of the
-first bars, bounded in length. A client SHALL never supply it. A score whose opening cannot be
+first bars, bounded in length. It SHALL start on the first note played, without the silence before
+it. A client SHALL never supply it. A score whose opening cannot be
 derived SHALL store no summary.
 
 #### Scenario: Score added
 
 - **WHEN** a piano score is uploaded or collected by the crawler
 - **THEN** its record carries the notes of its first bars
+
+#### Scenario: Piece that starts with a silence
+
+- **WHEN** a score starts with empty bars or rests
+- **THEN** its summary starts on the first note or hit played
 
 #### Scenario: Drum score
 

@@ -119,6 +119,9 @@ pub struct ScoreFacets {
     pub tempo_bpm: Option<u16>,
     /// Any dynamics marking (pp…ff) is present.
     pub has_dynamics: bool,
+    /// The first notes, in the text of [`crate::opening`], for the card of a
+    /// list. `None` when they cannot be told exactly.
+    pub opening_notes: Option<String>,
 }
 
 impl ScoreSummary {
@@ -180,6 +183,7 @@ impl ScoreFacets {
                 .iter()
                 .flat_map(|m| &m.directions)
                 .any(|d| matches!(d.kind, crate::DirectionKind::Dynamics(_))),
+            opening_notes: crate::opening_notes(doc),
         }
     }
 }

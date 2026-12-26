@@ -100,7 +100,7 @@ impl UserScoreRepo for PgUserScoreRepo {
         let created = DateTime::from_timestamp(s.created_at, 0)
             .ok_or_else(|| AppError::Internal(anyhow::anyhow!("bad created_at")))?;
         // Owner/rights/lifecycle columns ($1..$10), then the shared ScoreMeta
-        // block ($11..$28) via `bind_meta`.
+        // block ($12..$30) via `bind_meta`.
         let proposed = s
             .proposed_catalog_id
             .as_deref()
@@ -108,7 +108,7 @@ impl UserScoreRepo for PgUserScoreRepo {
         let sql = format!(
             "INSERT INTO music.user_scores ({}) \
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,\
-                $19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29)",
+                $19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30)",
             user_cols()
         );
         let q = sqlx::query(&sql)
