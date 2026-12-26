@@ -23,13 +23,7 @@ part 'coaching_notifier.g.dart';
 /// The one-time hints delivered through the shared coaching mechanism (change:
 /// add-welcome-onboarding, D4). Each hint is shown at the **first relevant use**
 /// of its feature and never again once dismissed.
-///
-/// The rating-deck hint keeps its **legacy** preferences key so a device that
-/// already dismissed it before this change does not see it a second time.
 enum CoachHint {
-  /// Swipe/tap gestures of the rating deck (change: add-app-score-rating).
-  ratingDeck('rating_coach_seen'),
-
   /// How points, badges and the shop work, on the first visit to the rewards
   /// surface (change: add-curation-rewards).
   rewards('coach_rewards_seen'),

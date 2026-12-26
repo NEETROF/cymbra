@@ -41,7 +41,6 @@ import '../state/play_sync_notifier.dart';
 import '../state/player_data.dart';
 import '../state/player_notifier.dart';
 import '../state/player_preferences.dart';
-import '../state/post_play_rating_notifier.dart';
 import '../state/session_summary.dart';
 import '../state/session_summary_store.dart';
 import '../theme/cymbra_theme.dart';
@@ -59,7 +58,6 @@ import '../widgets/score_font_listener.dart';
 import '../widgets/reading_aid.dart';
 import '../widgets/score_chip.dart';
 import '../widgets/scoring_overlay.dart';
-import '../widgets/post_play_rating.dart';
 import '../widgets/session_summary_modal.dart';
 import 'measure_select_screen.dart';
 import 'pre_play_setup_modal.dart';
@@ -392,57 +390,22 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         focusNode: _focusNode,
         autofocus: true,
         onKeyEvent: _onKey,
-        child: PopScope(
-          // Intercept the exit ONLY while a rating prompt is actually owed, so
-          // the native back gesture (and iOS's interactive swipe-back) keeps
-          // working untouched in every other case — a bundled score, a guest,
-          // an already-rated piece, or a run too short to have an opinion
-          // about. The top bar's `maybePop` funnels through here too, so both
-          // exit paths share one code path.
-          canPop: !ref.watch(postPlayRatingEligibleProvider(reachedEnd: false)),
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) unawaited(_requestExit());
-          },
-          // Dedicated listener widgets rather than more `ref.listen` in this
-          // build method (architecture rule 4): the font-follows-score
-          // reaction (change: add-drum-audio-channel — a percussion score
-          // installs the remembered kit, leaving restores the piano) and the
-          // play-reward level celebration (change: add-play-rewards).
-          child: ScoreFontListener(
-            percussion: ref.watch(
-              playerProvider.select((PlayerData d) => d.isPercussion),
-            ),
-            child: MicFreeRunListener(
-              child: PlayRewardListeners(child: _buildPlayer(context)),
-            ),
+        // Dedicated listener widgets rather than more `ref.listen` in this
+        // build method (architecture rule 4): the font-follows-score
+        // reaction (change: add-drum-audio-channel — a percussion score
+        // installs the remembered kit, leaving restores the piano) and the
+        // play-reward level celebration (change: add-play-rewards).
+        child: ScoreFontListener(
+          percussion: ref.watch(
+            playerProvider.select((PlayerData d) => d.isPercussion),
+          ),
+          child: MicFreeRunListener(
+            child: PlayRewardListeners(child: _buildPlayer(context)),
           ),
         ),
       ),
     );
   }
-
-  /// Leave the player, offering to rate the piece on the way out when it is
-  /// eligible (change: add-post-play-rating-prompt).
-  ///
-  /// The sheet is **non-blocking**: whatever the user does with it — rate, skip,
-  /// tap outside, back — the pop happens. Re-entrant calls (a second back press
-  /// while the sheet is up) pop immediately rather than stacking prompts.
-  Future<void> _requestExit() async {
-    if (_leaving) return;
-    _leaving = true;
-    final navigator = Navigator.of(context);
-    if (ref.read(postPlayRatingEligibleProvider(reachedEnd: false))) {
-      await showPostPlayRatingSheet(context);
-    }
-    if (!mounted) return;
-    // `pop`, not `maybePop`: the sheet has had its one chance and the exit is not
-    // negotiable from here.
-    navigator.pop();
-  }
-
-  /// True once an exit is under way, so a second back press while the sheet is up
-  /// does not stack another prompt.
-  bool _leaving = false;
 
   Widget _buildPlayer(BuildContext context) {
     return Scaffold(
@@ -1554,7 +1517,7 @@ class _MidiStatusIndicator extends ConsumerWidget {
 /// On a phone the app runs landscape-locked, where the bottom edge is the iOS
 /// home-indicator zone — a horizontal bar there overlaps it. So touch form
 /// factors lay these out as a vertical [Axis.vertical] side rail on the right
-/// (like the rating deck), clearing the indicator and handing the freed height
+/// clearing the indicator and handing the freed height
 /// back to the keyboard: slim on the phone, roomier on the tablet (bigger play
 /// button, "Wait" label, "% SPD"). Only the desktop keeps the horizontal
 /// floating pill along the bottom.

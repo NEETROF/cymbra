@@ -24,7 +24,7 @@ import 'package:music/services/legal_links.dart';
 import 'package:music/services/plan_service.dart';
 import 'package:music/services/store_client.dart';
 import 'package:music/state/plan_notifier.dart';
-import 'package:music/state/rating_activity_notifier.dart' show nowFnProvider;
+import 'package:music/state/now_provider.dart';
 import 'package:music/state/session_notifier.dart';
 
 import '../state/plan_notifier_test.mocks.dart';

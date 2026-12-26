@@ -61,7 +61,6 @@ void main() {
 
     for (final title in const [
       'How it works', // the core loop
-      'Swipe or tap the stars', // the rating hint, re-readable here
       'Points',
       'Points, badges and rewards', // shop & badges
       'Your profile',

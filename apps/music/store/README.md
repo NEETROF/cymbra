@@ -128,7 +128,7 @@ feature an ordinary installer could not reach.
 
 Shipped features **not** in the current sets — the audit trail this table
 exists for: the score hub and its search, the seasonal leaderboard, badges and
-the rewards shop, the rating deck, piano-sound selection, and the note reading
+the rewards shop, piano-sound selection, and the note reading
 aid. Adding one is a `kCaptureSurfaces` entry in `tool/store_manifest.dart`,
 a step in `capture_test.dart`, and a re-run of every target.
 

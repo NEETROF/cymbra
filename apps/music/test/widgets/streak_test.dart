@@ -20,7 +20,7 @@ import 'package:mockito/mockito.dart';
 import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/streak_service.dart';
-import 'package:music/state/rating_activity_notifier.dart';
+import 'package:music/state/now_provider.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/streak_notifier.dart';
 import 'package:music/theme/cymbra_theme.dart';

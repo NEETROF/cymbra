@@ -25,7 +25,7 @@ import 'package:music/services/update/desktop_update_service.dart';
 import 'package:music/services/update/rollout_bucket.dart';
 import 'package:music/services/update/update_installer.dart';
 import 'package:music/services/update/update_manifest.dart';
-import 'package:music/state/rating_activity_notifier.dart' show nowFnProvider;
+import 'package:music/state/now_provider.dart';
 import 'package:music/state/update_notifier.dart';
 import 'package:music/state/update_state.dart';
 

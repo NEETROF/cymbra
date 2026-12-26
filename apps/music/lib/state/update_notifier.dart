@@ -22,7 +22,7 @@ import '../services/update/app_version.dart';
 import '../services/update/desktop_update_service.dart';
 import '../services/update/rollout_bucket.dart';
 import '../services/update/update_installer.dart';
-import 'rating_activity_notifier.dart' show nowFnProvider;
+import 'now_provider.dart';
 import 'update_state.dart';
 
 part 'update_notifier.g.dart';

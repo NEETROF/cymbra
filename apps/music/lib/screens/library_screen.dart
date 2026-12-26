@@ -31,7 +31,6 @@ import '../widgets/catalog_access_widgets.dart';
 import '../widgets/courses_section.dart';
 import '../widgets/instrument_context_widgets.dart';
 import '../widgets/library_listeners.dart';
-import '../widgets/rating_invite_banner.dart';
 import '../services/connectivity_service.dart';
 import '../widgets/score_card.dart';
 import 'auth/account_menu.dart';
@@ -39,7 +38,6 @@ import 'community_screen.dart';
 import 'help_screen.dart';
 import 'onboarding/sign_in_invitation.dart';
 import 'open_score.dart';
-import 'rating_deck_screen.dart';
 import 'score_hub_screen.dart';
 import 'soundfonts_screen.dart';
 
@@ -99,17 +97,6 @@ class LibraryScreen extends ConsumerWidget {
               tooltip: l10n.scoreHubEntryTooltip,
               onPressed: () =>
                   _openGated(context, ref, SignInBenefit.saveLibrary, _openHub),
-            ),
-            IconButton(
-              key: const Key('library-rating-deck'),
-              icon: const Icon(Icons.swipe),
-              tooltip: l10n.ratingDeckEntryTooltip,
-              onPressed: () => _openGated(
-                context,
-                ref,
-                SignInBenefit.earnPoints,
-                _openRatingDeck,
-              ),
             ),
             // The Community destination — the global, seasonal boards (change:
             // add-global-leaderboard). Gated like its neighbours: reading a board
@@ -213,10 +200,6 @@ class LibraryScreen extends ConsumerWidget {
     context,
   ).push(MaterialPageRoute<void>(builder: (_) => const ScoreHubScreen()));
 
-  static void _openRatingDeck(BuildContext context) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const RatingDeckScreen()));
-
   static void _openSoundFonts(BuildContext context) => Navigator.of(
     context,
   ).push(MaterialPageRoute<void>(builder: (_) => const SoundFontsScreen()));
@@ -278,7 +261,7 @@ List<Widget> _levelSections(
   return widgets;
 }
 
-/// Signed-in body: rating nudge, courses and the favorites (grouped by level,
+/// Signed-in body: courses and the favorites (grouped by level,
 /// each with a remove-from-favorites heart) in **one vertical scroll** — on a
 /// phone the courses card alone ate most of the viewport, leaving the favorites
 /// to scroll inside a sliver of screen. An empty state points to the hub.
@@ -318,8 +301,6 @@ class _SignedInBody extends ConsumerWidget {
     ];
     return CustomScrollView(
       slivers: [
-        // Nudge to rate scores after a lull (renders nothing when not due).
-        const SliverToBoxAdapter(child: RatingInviteBanner()),
         // Daily free-open quota (change: add-score-daily-access-rewards):
         // renders nothing when the gate is off for this caller.
         const SliverToBoxAdapter(child: CatalogAccessChip()),

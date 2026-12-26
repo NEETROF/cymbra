@@ -127,15 +127,6 @@ class CatalogEntry {
   /// "{handle} · Cymbra"); `null` for bundled/catalog entries.
   final String? uploaderHandle;
 
-  /// Moderation status (`pending` | `accepted`) for a rating-deck card, so a
-  /// `pending` candidate can be labelled "potential new score" (change:
-  /// rate-pending-scores). `null` for every other surface (bundled/upload/saved).
-  final String? moderationStatus;
-
-  /// Whether this deck card is a `pending` (not-yet-validated) candidate the
-  /// community is helping evaluate.
-  bool get isPending => moderationStatus == 'pending';
-
   /// For an upload: its public-catalog proposal state — `null` (not proposed),
   /// `pending` / `accepted` / `rejected` (change: add-score-catalog-proposal). Drives
   /// the propose action + status tag on the "mes partitions" card.
@@ -182,7 +173,6 @@ class CatalogEntry {
     this.instrument,
     this.favorite = true,
     this.uploaderHandle,
-    this.moderationStatus,
     this.rightsBasis,
     this.proposalStatus,
     this.proposalRejectionReason,

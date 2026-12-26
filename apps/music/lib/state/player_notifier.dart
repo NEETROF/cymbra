@@ -554,11 +554,7 @@ class Player extends _$Player {
     );
     // Start a short lead-in before the first note, skipping leading rests/empty
     // measures — computed from the newly-loaded notes and current hand selection.
-    // A new score also resets how much of it has been heard.
-    state = updated.copyWith(
-      elapsedMs: updated.startMs,
-      furthestElapsedMs: updated.startMs,
-    );
+    state = updated.copyWith(elapsedMs: updated.startMs);
     // A different family sounds a live note on a different channel.
     _applyEcho();
     // …and it changes whether the device's mapping applies at all: a kit table
@@ -607,12 +603,8 @@ class Player extends _$Player {
       songEndMs: end,
     );
     // Seed the playhead at the effective start (0 for the demo, which opens on a
-    // note) so every load path shares the same trim-leading-silence rule — and
-    // reset how much of the (new) piece has been heard.
-    state = updated.copyWith(
-      elapsedMs: updated.startMs,
-      furthestElapsedMs: updated.startMs,
-    );
+    // note) so every load path shares the same trim-leading-silence rule.
+    state = updated.copyWith(elapsedMs: updated.startMs);
   }
 
   /// The one point a live MIDI event enters the app — and therefore the one
@@ -1526,27 +1518,9 @@ class Player extends _$Player {
     // Leaving the satisfied onset (or looping) re-arms the gate for the next one.
     // A held pitch stays *consumed* across a normal onset advance (so it can't
     // walk through a repeat), but a loop wrap re-arms from scratch.
-    // How much of the piece has now been heard (change: add-post-play-rating-
-    // prompt). Monotonic within the score, so a seek back keeps it; on a loop wrap
-    // `next` is the trimmed START, yet the playhead did just reach the end — credit
-    // `endMs`, not the wrapped position.
-    //
-    // A **selective run** never credits it (change: add-measure-range-practice):
-    // drilling bars 30–32 would otherwise mark every earlier note as "played" —
-    // `playedNoteFraction` counts notes before the high-water mark, not notes
-    // actually crossed — and a two-bar practice would look like a full
-    // playthrough to the rating prompt. This extends the rule #199 already states
-    // for `reachedEnd` ("a range-practice loop that ends early does not set it")
-    // to the note-fraction term: practice is not a playthrough.
-    final reached = s.isSelectiveRun
-        ? s.furthestElapsedMs
-        : (loop ? endMs : next);
     final leftOnset = onset.isNotEmpty && next != s.elapsedMs;
     state = s.copyWith(
       elapsedMs: next,
-      furthestElapsedMs: reached > s.furthestElapsedMs
-          ? reached
-          : s.furthestElapsedMs,
       blocked: false,
       gateSatisfied: (leftOnset || loop) ? const {} : s.gateSatisfied,
       consumedHeld: loop ? const {} : s.consumedHeld,

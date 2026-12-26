@@ -22,9 +22,8 @@ import 'rpc_deadlines.dart';
 
 part 'rating_service.g.dart';
 
-/// The swipe verdict for a score rating (change: add-app-score-rating). Left =
-/// dislike (a negative verdict), right = like, up = love. Also the granularity a
-/// tap-button carries; a star rating derives its verdict from the star value.
+/// The verdict stored with a rating (change: add-app-score-rating), derived from
+/// its star value. Ratings swiped in older versions carry one without stars.
 enum RatingVerdict {
   dislike,
   like,
@@ -44,8 +43,7 @@ enum RatingVerdict {
 }
 
 /// The verdict a 1–5 star value implies (design D2): 5 → love, 3–4 → like,
-/// 1–2 → dislike. Shared by every star surface — the deck's star sheet and the
-/// post-play prompt — so stars and swipes can never fold onto different scales.
+/// 1–2 → dislike.
 RatingVerdict verdictForStars(int stars) {
   if (stars >= 5) return RatingVerdict.love;
   if (stars >= 3) return RatingVerdict.like;
@@ -86,8 +84,8 @@ class RatingAggregate {
   final int likeCount;
   final int loveCount;
 
-  /// Curator coverage points earned by THIS rating (change: add-curation-rewards),
-  /// so the deck can show an immediate "+N" cue. 0 when nothing was awarded
+  /// Curator coverage points earned by THIS rating (change: add-curation-rewards).
+  /// 0 when nothing was awarded
   /// (daily cap hit, not engaged, already rated, or a fully-covered score).
   final int pointsAwarded;
 }
@@ -99,7 +97,7 @@ class RatingAggregate {
 /// Failures throw `AuthException`.
 abstract class RatingService {
   /// Submit (or update) the caller's rating of the catalog score [catalogId],
-  /// carrying a swipe [verdict] and an optional 1–5 [stars] value. Returns the
+  /// carrying a [verdict] and an optional 1–5 [stars] value. Returns the
   /// freshly-recomputed per-score aggregate.
   Future<RatingAggregate> submit({
     required String catalogId,

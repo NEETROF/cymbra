@@ -33,9 +33,6 @@ enum SignInBenefit {
   /// Saving scores to a personal library.
   saveLibrary,
 
-  /// Earning points by rating scores.
-  earnPoints,
-
   /// Appearing on the leaderboards.
   leaderboards,
 
@@ -55,7 +52,6 @@ enum SignInBenefit {
 String signInBenefitMessage(AppLocalizations l10n, SignInBenefit benefit) =>
     switch (benefit) {
       SignInBenefit.saveLibrary => l10n.signInInviteBenefitLibrary,
-      SignInBenefit.earnPoints => l10n.signInInviteBenefitPoints,
       SignInBenefit.leaderboards => l10n.signInInviteBenefitLeaderboards,
       SignInBenefit.goPublic => l10n.signInInviteBenefitPublic,
       SignInBenefit.keepProgress => l10n.signInInviteBenefitProgress,
