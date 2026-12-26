@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Cymbra Music, prototype</title>
+<meta name="claude:search" content="Clickable prototype of the Cymbra Music app redesign for piano and drums. Tap the buttons to go from home to the catalogue, a piece and its end screen, in phone, tablet or desktop size. Dark lacquer screens with ivory score paper and violet buttons. Also: click-through mockup, app demo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap">
+<style>
+/*FONTS*/
+html,body{margin:0;height:100%;overflow:hidden;background:#0B090F;color:#F5F0E6;font:16px/1.4 'Instrument Sans',system-ui,sans-serif;color-scheme:dark;overscroll-behavior:none}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #7FB2FF;outline-offset:2px}
+#app{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden}
+#stage{position:absolute;transform-origin:0 0}
+#stage button *{pointer-events:none}
+#bar{position:absolute;left:0;right:0;top:0;height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;box-sizing:border-box;background:#1F1B27;z-index:5}
+#bar select,#bar button{height:44px;box-sizing:border-box;border-radius:12px;background:#322C3D;color:#F5F0E6;padding:0 14px;font:600 16px 'Instrument Sans',sans-serif;border:0}
+#bar .go{flex:1;min-width:0;max-width:420px}
+#bar .x{display:none}
+#dot{display:none;position:absolute;left:6px;bottom:6px;width:44px;height:44px;border-radius:50%;background:#322C3D;z-index:4;font-weight:700;font-size:20px}
+.small #dot{display:block}
+.small #bar{display:none}
+.small.menu #bar{display:grid;grid-template-columns:1fr 1fr;align-content:center;height:auto;bottom:0;gap:10px;padding:16px max(16px,12%);background:#15121BF2}
+.small #bar .go{max-width:none;grid-column:1/3}
+.small #bar .x{display:block}
+#say{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:80%;padding:10px 18px;border-radius:20px;background:#F5F0E6;color:#1E1826;font-weight:600;font-size:15px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+#say.on{opacity:1}#say.mid{bottom:56%}
+.hot{position:absolute;border-radius:12px;background:#7FB2FF55;box-shadow:0 0 0 2px #7FB2FF;pointer-events:none;animation:h 1s forwards}
+@keyframes h{60%{opacity:1}to{opacity:0}}
+#end{position:absolute;inset:0;z-index:4;display:none;align-items:center;justify-content:center;background:#0B090FCC}
+#end.on{display:flex}
+#end>div{width:min(560px,92%);max-height:96%;overflow:auto;box-sizing:border-box;padding:20px;border-radius:24px;background:#F7F1E3;color:#1E1826}
+#end h2{margin:0 0 4px;font:800 26px/1.1 'Bricolage Grotesque',sans-serif;letter-spacing:-.6px}
+#end p{margin:0 0 12px;color:#5B5262}
+#end small{display:block;font-size:13px;font-weight:500;opacity:.85}
+.other{display:none}.res .other{display:block}
+#app>.other{position:absolute;left:50%;top:6px;transform:translateX(-50%);height:44px;padding:0 18px;border-radius:22px;background:#7FB2FF;color:#0B1A30;font-weight:700;font-size:15px;white-space:nowrap;z-index:4}
+#bar .other{background:#7FB2FF;color:#0B1A30}
+body:not(.small) #app>.other,.small #bar .other{display:none}
+#end ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#end li button{width:100%;min-height:48px;padding:6px 14px;border-radius:14px;background:#4B1FB0;color:#fff;font-weight:650;font-size:15px;text-align:left}
+#end li:last-child button{background:#E3D8C2;color:#1E1826}
+</style></head><body>
+<div id="app">
+<div id="stage" aria-live="off"></div>
+<button id="dot" aria-label="Menu du prototype">⋯</button>
+<nav id="bar" aria-label="Prototype">
+<select id="go" class="go" aria-label="Aller à un écran"></select>
+<select id="fmt" aria-label="Format"><option value="">Taille auto</option><option value="P">Téléphone</option><option value="T">Tablette</option><option value="D">Ordinateur</option></select>
+<button id="theme">Thème clair</button>
+<button id="first">Première ouverture</button>
+<button id="home">Accueil</button>
+<button class="other">Voir un autre résultat</button>
+<button class="x" id="close">Fermer</button>
+</nav>
+<button class="other">Voir un autre résultat</button>
+<div id="end" role="dialog" aria-modal="true" aria-labelledby="endt"><div><h2 id="endt">Choisis un exemple de résultat</h2><p>Dans l’app, cette liste n’existe pas : tu verras directement ton vrai résultat. Tu pourras revenir ici pour voir les autres.</p><ul></ul></div></div>
+<div id="say" role="status"></div>
+</div>
+<script>
+{
+const MAN=/*MAN*/{},$=i=>document.getElementById(i),SZ={P:[956,440],T:[1376,1032],D:[1440,900]};
+const mem=(()=>{try{return JSON.parse(localStorage.protoCymbra||'{}')}catch{return{}}})();
+const S={inst:'piano',free:{},light:!!mem.light,fmt:mem.fmt||'',partial:false,first:false,base:'places',bilan:'bilan',told:{}};
+const keep=()=>{try{localStorage.protoCymbra=JSON.stringify({light:S.light,fmt:S.fmt})}catch{}};
+// ---- names: a generic name becomes its drum screen when the drums are chosen
+const DR={places:'batterie-accueil','places-libre':'batterie-accueil-libre',lecteur:'batterie-scene','lecteur-cascade':'batterie-cascade','lecteur-portee':'batterie-portee','lecteur-partition':'batterie-partition',echange:'batterie-echange-catalogue','partiel-echange':'batterie-partiel-echange-catalogue','etape-place':'batterie-bilan','premier-morceau':'premier-morceau-batterie',passage:'batterie-scene','direct-notes':'batterie-direct-frappes','revoir-manquee':'batterie-revoir-manque'},AL={connexion:'connexion-texte','connexion-premier-score':'invitation'};
+const nm=n=>{n=AL[n]||n;if(S.inst!=='batterie'||n.includes('batterie'))return n;const d=DR[n]||'batterie-'+n;return MAN[d]?d:n;};
+const home=()=>S.guest?(S.inst==='piano'?'accueil-sans-compte':'places'):S.free[S.inst]?'places-libre':'places';
+const play=()=>{S.free[S.inst]=false;return'ouverture';};
+// first launch: the guided tour comes at the second piece
+const opn=()=>{const t=S.first&&S.one&&!S.tour;S.one=1;if(t){S.tour=1;return'visite-att';}return'ouverture';},shop=()=>S.guest?'catalogue-sans-compte':'catalogue',dr=()=>S.inst==='batterie';
+const VIS=['att','pass','vues','reg','signe'],err=d=>{const l=dr()?['retard','manque']:['retard','manquee','fausse','court','attente'],i=l.findIndex(x=>S.now.endsWith('revoir-'+x));return(dr()?'batterie-':'')+'revoir-'+l[(i+d+l.length)%l.length];};
+const SON=['son-renommer','proposer-son','sons-proposes','son-supprimer'],thm=l=>()=>{S.light=l;keep();lab();return S.now;};
+const pick=()=>S.guest?opn():S.free[S.inst]?play():'echange';
+const LES=['texte','image','video','schema','portee','nommer','placer','question','touche','jouer','accord','oreille','rythme-pret','rythme-jeu','rythme-presque','finie'];
+const les=(s,d)=>'lecon-'+LES[Math.max(0,Math.min(LES.length-1,LES.indexOf(s.slice(6))+d))];
+const PLAYER=/^(lecteur|batterie-(scene|cascade|portee|partition|grand-kit|page-suivante))/,BIL=/bilan(?!-avis$)|^etape-|^badge-obtenu|^niveau-/;
+const inst=i=>()=>{S.inst=i;return home();};
+// ---- links: [screen, button, target]; first match wins
+const L=[
+[/visite-/,/^Suivant/,()=>'visite-'+VIS[VIS.indexOf(S.now.split('visite-')[1])+1]],
+[/visite-/,/^(Terminer|Passer)/,'ouverture'],
+[/^aide/,/^La relancer/,'visite-att'],
+[/lire/,/^Clés et rep/,'lire-cles'],[/lire/,/^Repères$/,'lire-reperes'],[/lire/,/^Reprises$/,()=>dr()?'lire-reperes':'lire-reprises'],[/lire/,/^Nuances$/,()=>dr()?'lire-reperes':'lire-nuances'],
+[/lire/,/^(Tout|Notes|Dièses et bémols|Silences|Où frapper)$/,'lire'],
+[/^profil$/,/^(Réglages$|Profil privé)/,'reglages-app'],
+[/^profil-nom/,/^(Fermer|Enregistrer|Annuler)/,'profil'],
+[/sans-compte|etat-/,/^Réglages$/,'reglages-app-sans-compte'],
+[/^profil-age/,/^(Continuer|Annuler)/,'reglages-app'],
+[/^deconnexion/,/^Tout déc/,'connexion'],[/^(deconnexion|connexions-retirer)/,/^Annuler/,()=>S.now[0]==='d'?'reglages-app':'connexions'],
+[/^connexions/,/^Ajouter/,'mot-de-passe-ajouter'],[/^(connexions|credits)/,/^Retour aux/,'reglages-app'],
+[/^credits/,/^Logiciels/,'licences'],[/^licences/,/^Retour/,'credits'],
+[/^mot-de/,/^Recevoir/,'connexion-code'],[/^mot-de/,/^Retour/,'reglages-app'],
+[/^supprimer/,/^Garder/,'reglages-app'],[/^supprimer/,/^(Continuer avec|Supprimer mon compte)/,'premier-lancement'],
+...[['Apparence',''],['Mon compte','-compte'],['Confidentialité','-confidentialite'],['À propos','-a-propos']].map(([l,x])=>[/^(reglages-app|profil-age|supprimer|deconnexion)/,RegExp('^'+l+'$'),()=>{const n='reglages-app'+x;return S.guest?'reglages-app-sans-compte':MAN[n]&&MAN[n].v.some(v=>v[0]===fmt)?n:'reglages-app';}]),
+[/^bilan-avis/,/^(Envoyer|Pas maintenant|\d étoile)/,'bilan'],[/^instrument-propose/,/^Pas maintenant/,home],
+[/^reglages-app/,/^Clair$/,thm(true)],[/^reglages-app/,/^Sombre$/,thm(false)],
+[/^reglages-app/,/^Moyens/,'connexions'],[/^reglages-app/,/^Ajouter un mot/,'mot-de-passe-ajouter'],
+[/^reglages-app/,/^Se déconnecter$/,'connexion'],[/^reglages-app/,/^Se déconnecter partout/,'deconnexion-partout'],
+[/^reglages-app/,/^Profil public/,'profil-age'],[/^reglages-app/,/^Aide$/,'aide'],[/^reglages-app/,/^Licences/,'credits'],[/^reglages-app/,/^Supprimer/,'supprimer-compte'],
+[/invitation/,/^Plus tard/,()=>{S.next='';return S.bilan}],[/invitation/,/e-mail$/,'connexion-email'],[/invitation/,/^Continuer avec/,()=>{S.guest=false;return home()}],
+[/catalogue-sans/,/^Créer/,'connexion-compte'],[/catalogue-sans/,/déjà un compte/,'connexion'],[/sans-compte|etat-accueil-vide/,/^Jouer /,opn],
+[/instrument-propose/,/^Essayer/,()=>{S.inst='batterie';return home()}],
+[/premiere-fois/,/^Batterie :/,'batterie-regler-kit'],[/reglages-son/,/^Batterie :/,'batterie-choix-batterie'],
+[/reglages-son/,/^Sortie audio/,()=>dr()?null:'choix-sortie'],
+[/choix-(clavier|sortie|batterie)/,/^(Retour aux|Choix auto|Piano num|Clavier maître|Module|Celle|Haut-|Casque|Régler le retard)/,'reglages-son'],
+[/^micro-choix/,/^Par un câble/,'choix-clavier'],[/^micro-(choix|avant)/,/^Régler le micro/,()=>MAN['micro-entree'].v.some(v=>v[0]===fmt)?'micro-entree':'micro-ecoute'],
+[/^micro-entree/,/^Casque/,'micro-lent'],[/^micro-refuse/,/^Ouvrir/,'micro-choix'],
+[/^catalogue(-simple|-filtres)?$/,/^Compositeur/,'catalogue-compositeur'],
+[/^(catalogue|message|trop)/,/^Ajouter à mes/,'message'],[/^catalogue/,/^Signaler/,'signaler'],[/^signaler/,/^(Annuler|Envoyer|Réessayer)/,'catalogue'],
+[/^message-action/,/^Annuler/,'catalogue-mes'],[/^trop/,/^Voir mes/,home],
+[/^(catalogue-mes|favoris|collection)/,/^Favoris$/,'favoris'],[/^(catalogue-mes|favoris|collection)/,/^Concert de juin$/,'collection'],[/^(catalogue-mes|favoris|collection)/,/^Toutes$/,'catalogue-mes'],
+[/^(favoris|collection)$/,/^Tout$/,'catalogue'],
+[/^(catalogue-mes|favoris|collection)$/,/^Gérer/,'collection-gerer'],[/^(catalogue-mes|favoris|collection)$/,/^Ranger/,'collection-ajouter'],[/^(catalogue-mes|favoris|collection)$/,/^Retirer/,'message-action'],[/^(catalogue-mes|favoris|collection)$/,/^Proposer/,'proposer-partition'],[/^(favoris|collection)$/,/^Jouer$/,()=>pick()],
+[/^collection-/,/^(Nouvelle collection|Créer ma)/,'collection-nouvelle'],[/^collection-gerer/,/^Renommer/,'collection-renommer'],[/^collection-gerer/,/^Supprimer/,'collection-supprimer'],
+[/^collection-(renommer|supprimer|nouvelle)/,/^(Renommer|Supprimer|Garder|Créer|Annuler|Fermer)$/,'collection-gerer'],[/^collection-ajouter/,/^(Enregistrer|Annuler|Fermer)/,'catalogue-mes'],
+[/^proposer-partition/,/^(Proposer|Annuler|Fermer)/,'catalogue-mes'],
+[/^sons$/,/^Ajouter un son/,'son-ajouter'],[/^sons$/,/^Autres actions pour Piano de la/,()=>{once('son','Le menu des trois points mène tour à tour à renommer, proposer, suivre et supprimer.');S.k=((S.k??-1)+1)%4;return SON[S.k]}],
+[/^(son-|proposer-son|sons-proposes)/,/^(Ajouter$|Renommer|Supprimer|Garder|Annuler|Fermer|Proposer|Choisir un autre|Changer de)/,'sons'],
+[/classements-(saison|passee|vide)$/,/^Saison (en cours|du 2 nov\.)$/,()=>dr()?null:'classements-saisons'],
+[/classements-saisons/,/^Saison en coursencore/,'classements-saison'],[/classements-saisons/,/^Saison du 2/,'classements-passee'],
+[/scores/,/^Frère Jacques, /,'scores-un-essai'],[/scores/,/^Menuet en sol, /,'scores'],
+[/^premier-lancement/,/^Piano/,()=>{S.inst='piano';S.first=S.guest=true;S.base=home();return'premier-morceau'}],
+[/^premier-lancement/,/^Batterie/,()=>{S.inst='batterie';S.first=S.guest=true;S.base=home();return'premier-morceau'}],
+[/^premier-lancement/,/déjà un compte/,'connexion'],
+[/^premier-/,/^Passer/,()=>{S.first=S.guest=true;return'accueil-sans-compte'}],
+[/^premier-morceau/,/^Retour/,'premier-lancement'],
+[/^(premier-morceau|etat-accueil-vide)/,/^Jouer /,'reglages-premiere-fois'],
+[/^etat-accueil-vide/,/^Commencer/,'lecon-texte'],
+[/premiere-fois/,/^(C’est parti|Passer|Fermer)/,opn],
+[/premiere-fois|reglages-son/,/^Clavier :/,'micro-choix'],
+[/reglages-/,/^Son d/,'sons'],
+[/reglages-/,/^Jouer$/,()=>S.partial?'partiel-reglages-jouer':'reglages-jouer'],
+[/reglages-/,/^Affichage$/,'reglages-affichage'],
+[/reglages-/,/^Son$/,'reglages-son'],
+[/reglages-jouer/,/^(Main (gauche|droite)|Travailler seulement)/,()=>{S.partial=true;return'partiel-reglages-jouer'}],
+[/reglages-jouer/,/^(Deux mains|Tout le kit)/,()=>{S.partial=false;return'reglages-jouer'}],
+[/reglages-/,/^(Fermer|Reprendre$)/,'lecteur'],
+[/bulle-signe/,/^Tous les signes/,'lire'],
+[/bulle-signe/,/^Fermer/,'ouverture'],
+[/^(lecteur|ouverture|batterie-|bulle)/,/^Réglages, /,()=>S.partial?'partiel-reglages-jouer':'reglages-jouer'],
+[/ouverture/,/^Modifier les réglages/,'reglages-jouer'],
+[/ouverture-sans/,/^Aide/,'direct-absent'],
+[/ouverture|bulle/,/^(Lecture|Jouer sur l’écran)/,'lecteur'],
+[/./,/^Cascade$/,()=>S.inst==='batterie'?'lecteur-cascade':'lecteur'],
+[/./,/^Scène$/,'lecteur'],
+[/./,/^Portée$/,'lecteur-portee'],
+[/./,/^Partition$/,'lecteur-partition'],
+[PLAYER,/^(Pause|Revenir au début)/,'ouverture'],
+[/revoir-/,/^Erreur préc/,()=>err(-1)],[/revoir-/,/^Erreur/,()=>err(1)],
+[/revoir-/,/^Retour/,()=>S.bilan],
+[/revoir-|bilan|badge-o|niveau-o/,/^Travailler/,'passage'],
+[/^passage/,/^Travailler/,'lecteur'],
+[/^passage/,/^Toute la pièce/,'ouverture'],
+[/^badge-obtenu/,/^Voir mes badges/,'badges'],
+[/^niveau-obtenu/,/^Voir mes points/,'points'],
+[/^(badge|niveau)-obtenu/,/^Continuer/,'bilan'],
+[BIL,/voir mes scores/,'scores'],
+[BIL,/^\d étoile/,()=>dr()?null:'bilan-avis'],
+[BIL,/lassement/,'classements-morceau'],
+[BIL,/^(Réécouter|Notes à revoir|Voir les notes|Mesures? )/,'revoir-retard'],
+[BIL,/^Choisir un morceau/,'catalogue'],
+[BIL,/^Échanger/,'echange-accueil'],
+[BIL,/^Jouer (à|tout)/,()=>{S.partial=false;return'ouverture'}],
+[BIL,/^(Fermer|Mes morceaux)/,home],
+[/^connexion-premier/,/^Plus tard/,()=>S.bilan],
+[/^connexion-(email|oubli-fait)/,/^Mot de passe oubli/,'connexion-oubli'],
+[/^connexion-(email|oubli-fait)/,/^Créer un compte/,'connexion-compte'],
+[/^connexion-oubli$/,/^Envoyer/,'connexion-oubli-code'],
+[/^connexion-oubli-code/,/^Changer/,'connexion-oubli-fait'],
+[/^connexion-compte/,/^Créer/,'connexion-code'],
+[/^connexion/,/e-mail$/,'connexion-email'],
+[/^connexion/,/^Jouer sans/,()=>{S.guest=true;return home()}],
+[/^connexion/,/^(Continuer avec|Se connecter|Vérifier)/,()=>{S.guest=S.first=false;return home()}],
+[/^connexion-oubli/,/^Retour/,'connexion-email'],
+[/^connexion-(compte|email)/,/^Retour/,'connexion'],
+[/^lecon-/,/^Quitter/,'parcours'],
+[/^lecon-finie/,/^Retour/,'parcours'],
+[/^lecon-finie/,/^(Suite|Continuer)/,'lecon-texte'],
+[/^lecon-rythme-presque/,/^Encore/,'lecon-rythme-jeu'],
+[/^lecon-/,/^Étape préc/,()=>les(S.now,-1)],
+[/^lecon-aide/,/^(Passer|[a-zé]+ \d)/,'lecon-accord'],
+[/^lecon-/,/^(Suivant|Passer|Commencer|Tape ici|Plus |La |ré$|mi$|fa$|[a-zé]+ \d)/,()=>les(S.now,1)],
+[/^parcours/,/^(Commencer|La noire)/,'lecon-texte'],
+[/^micro-choix/,/^Régler le micro/,'micro-ecoute'],
+[/^micro-/,/^(Mesurer|Réessayer)/,'micro-ecoute'],
+[/^micro-/,/^Annuler/,'micro-choix'],
+[/^micro-/,/^(Commencer|Jouer avec)/,'ouverture'],
+[/^micro-/,/^Retour/,'reglages-son'],
+[/^direct-attente/,/^Voir quoi/,'direct-absent'],
+[/^direct-absent/,/^Jouer/,'ouverture'],
+[/^direct-absent/,/^Utiliser le micro/,'micro-choix'],
+[/^direct-notes/,/^Effacer/,'direct-attente'],
+[/regler-conflit/,/^Je refrappe/,'batterie-regler-piece'],
+[/regler-conflit/,/^Ce pad/,'batterie-regler-kit'],
+[/regler-kit/,/^Voir les frappes/,'batterie-direct-frappes'],
+[/regler-kit/,/À régler|^Régler les|^Tout recommencer/,'batterie-regler-piece'],
+[/regler-piece/,/^(Ma batterie|Terminer|Revenir|Arrêter)/,'batterie-regler-kit'],
+[/regler-conflit/,/^Arrêter/,'batterie-regler-kit'],
+[/./,/^Régler (le kit|ma batterie)/,'batterie-regler-kit'],
+[/^import-verifier/,/^Ajouter à/,'catalogue-mes'],
+[/^import-plusieurs/,/^Ajouter les/,'import-resultat'],
+[/^import/,/^Choisir un fichier/,'import-verifier'],
+[/^import/,/^Un autre/,'import'],
+[/^import/,/^Voir mes/,'catalogue-mes'],
+[/^import/,/^Fermer/,'catalogue-mes'],
+[/./,/^(Ajouter une partition)/,'import'],
+[/echange-accueil/,/^Choisir /,play],
+[/echange-accueil/,/^Voir tout/,'catalogue'],
+[/echange-accueil/,/^Garder/,home],
+[/echange(-catalogue)?$/,/^Échanger/,play],
+[/echange(-catalogue)?$/,/^Garder/,'catalogue'],
+[/filtres/,/^(Fermer|Tout effacer|Voir )/,'catalogue'],
+[/catalogue-mes/,/^(Mes partitions|Tout$)/,'catalogue'],
+[/catalogue|echange|etat-/,/^Mes partitions/,()=>S.inst==='piano'?'catalogue-mes':null],
+[/catalogue|etat-aucun/,/^(Niveau|Rythme|Étendue|Tempo|Pièces|Compositeur)/,'catalogue-filtres'],
+[/catalogue/,/^Classement$/,'classements-morceau'],
+[/catalogue/,/^Jouer$/,pick],
+[/etat-lecteur/,/^Catalogue/,'catalogue'],
+[/etat-(accueil|hors|panne)/,/^Réessayer/,'catalogue'],
+[/etat-lecteur/,/^Réessayer/,'ouverture'],
+[/etat-aucun/,/^Enlever/,'catalogue'],
+[/etat-mes/,/^Voir le cat/,'catalogue'],
+[/classements-joueur/,/^Fermer/,'classements-saison'],
+[/classements-morceau/,/^Fermer/,()=>S.base],
+[/classements/,/^Voir le profil/,'classements-joueur'],
+[/classements/,/^Choisir/,'catalogue'],
+[/classements-invite|parcours/,/^Se connecter/,'connexion'],
+[/^sons-deb|sons-debloquer/,/^(Débloquer|Pas maintenant)$/,'sons'],
+[/sons/,/^Débloquer /,'sons-debloquer'],
+[/scores/,/^Voir le classement/,'classements-morceau'],
+[/scores/,/^Retour/,home],
+[/./,/^Ma série : 0/,'serie-a-reprendre'],
+[/./,/^Ma série/,'serie-en-cours'],
+[/^serie/,/^(Fermer|Pas maintenant|D’accord|Reprendre ma)/,home],
+[/./,/^(Mes \d+ badges|Tous les badges)/,'badges'],
+[/profil|points/,/^Choisir un son/,'sons'],
+[/./,/^Voir les classements/,'classements-saison'],
+[/./,/^Retour au profil/,'profil'],
+[/./,/^Voir les signes/,'lire'],
+[/lire/,/^Retour à l’aide/,'aide'],
+[/accueil|places|serie/,/^Échanger/,'echange-accueil'],
+
+[/accueil|places|serie/,/^Tous$/,'scores'],
+[/accueil|places|serie/,/^Continuer/,'lecon-texte'],
+[/partiel-accueil/,/^(À deux mains|Tout le kit)/,()=>{S.partial=false;return'ouverture'}],
+[/./,/^(Rejouer|Reprendre|Jouer)( |$)/,opn],
+[/./,/^Choisir un morceau/,()=>shop()],
+[/./,/^Mon profil/,'profil'],
+[/sons/,/^Comment gagner/,'points'],
+[/classements/,/^Voir mes scores/,'scores'],
+[/./,/^Se connecter/,'connexion'],
+[/premiere-fois/,/^Lecture/,'ouverture'],
+[/./,/^(Retour|Fermer)/,()=>S.now===S.base?home():S.base],
+];
+const RAIL={Jouer:home,Parcours:'parcours',Catalogue:shop,Classements:()=>S.guest?'classements-invite':'classements-saison',Sons:'sons'};
+const RP={2:'Le morceau s’arrête à chaque note et repart quand tu la joues. C’est idéal pour découvrir. Tu peux libérer une place ainsi, mais pour « Maîtrisé », joue sans M’attendre, à 100 % de la vitesse.',3:'Débloquer des sons, ou reprendre une série arrêtée la veille. Les dépenser ne fait pas baisser ton niveau.',4:'Tes meilleurs morceaux de la saison comptent, et un morceau difficile rapporte plus. Le piano et la batterie sont séparés. Chaque morceau du catalogue a aussi son classement.',5:'Personne, tant que tu ne le rends pas public dans les réglages. S’il est public, les autres joueurs connectés voient ton nom et ton activité, et tu peux apparaître dans les classements.',6:'Rebranche-le, puis allume-le. S’il n’apparaît pas, ouvre les réglages du morceau, onglet Son, et choisis-le toi-même. Tu peux aussi jouer à l’écran.'};
+const label=e=>(e.getAttribute('aria-label')||e.textContent).replace(/[\u{E000}-\u{F8FF}\u{F0000}-\u{FFFFF}]/gu,'').replace(/\s+/g,' ').trim();
+const btns=()=>[...$('stage').querySelectorAll('button,a,[role=button]')];
+// target of a button, without changing the state unless run
+function link(e,all){const s=S.now,l=label(e),i=all.indexOf(e);
+ if(/^aide/.test(s)&&e.hasAttribute('aria-expanded')){const j=all.filter(x=>x.hasAttribute('aria-expanded')).indexOf(e);return s==='aide-recherche'?null:j<2?['aide','aide-score'][j]:()=>{say(RP[j],9000);return''};}
+ if(all[1]&&label(all[0])==='Jouer'&&/^(Parcours|Catalogue)$/.test(label(all[1]))){if(i<5&&RAIL[l])return RAIL[l];if(/^Instrument :/.test(l))return inst(S.inst==='piano'?'batterie':'piano');if(l==='Piano')return inst('piano');if(l==='Batterie')return inst('batterie');}
+ const r=L.find(([a,b])=>a.test(s)&&b.test(l));return r&&r[2];}
+// ---- screens
+const packs={},pack=k=>packs[k]||=fetch(k+'.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{delete packs[k];throw e});
+let fmt='P',W=0,H=0,rot=false,timer=0;
+const small=()=>Math.min(innerWidth,innerHeight)<600;
+function size(){const w=innerWidth,h=innerHeight,lo=Math.max(w,h),sh=Math.min(w,h);
+ rot=h>w&&small();const a=$('app');W=rot?h:w;H=rot?w:h;a.style.width=W+'px';a.style.height=H+'px';a.style.transform=rot?`translateX(${w}px) rotate(90deg)`:'';
+ document.body.classList.toggle('small',small());
+ const f=S.fmt||(small()?'P':lo/sh<1.5?'T':'D');const ch=f!==fmt;fmt=f;
+ const top=small()?0:56,[bw,bh]=SZ[fmt],k=Math.min(W/bw,(H-top)/bh,fmt==='P'?1.7:1.35),s=$('stage').style;
+ s.width=bw+'px';s.height=bh+'px';s.transform=`scale(${k})`;s.left=(W-bw*k)/2+'px';s.top=top+(H-top-bh*k)/2+'px';return ch;}
+function say(t,ms=2600){const e=$('say');e.classList.toggle('mid',PLAYER.test(S.now||''));e.textContent=t;e.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>e.classList.remove('on'),ms);}
+const once=(k,t)=>{if(!S.told[k]){S.told[k]=1;say(t,4200);}};
+const has=(n,f,l)=>MAN[n]?.v.includes(f+(l?'l':'d'));
+async function show(n){
+ if(!MAN[n])n='places';const f=has(n,fmt,0)||has(n,fmt,1)?fmt:'D';
+ if(f!==fmt){say('Cet écran n’existe pas dans cette taille.');if(S.now)return;n=home();}
+ let l=S.light;if(!has(n,fmt,l)){l=!l;}
+ const id=show.id=(show.id||0)+1;let p;try{p=await pack(`${fmt}-${l?'light':'dark'}-${n.includes('batterie')?'drums':'piano'}`);}catch{say('L’écran n’a pas pu être chargé. Touche à nouveau.');return;}
+ if(id!==show.id)return;
+ const was=S.now;S.now=n;$('stage').innerHTML=p[n];rail(n,l,id);$('go').value=n;$('end').classList.remove('on');document.body.classList.remove('menu');
+ if(/batterie/.test(n))S.inst='batterie';else if(/^(places|ouverture|lecteur|catalogue|echange|bilan|etape|scores|sons|partiel|reglages-(jouer|son|affichage|premiere))/.test(n))S.inst='piano';
+ if(/^(places|accueil-sans|parcours|catalogue|favoris|collection$|classements-(saison$|vide|passee)|sons$|profil$|scores|batterie-(accueil|catalogue|classements|scores|sons))/.test(n)&&!/filtres|compositeur|debloquer|partiel|echange/.test(n))S.base=n;
+ if(BIL.test(n)&&n!=='invitation'){S.bilan=n;if(!n.includes('partiel'))S.partial=false;}
+ if(/etape-place/.test(n))S.free.piano=true;if(n==='batterie-bilan')S.free.batterie=true;if(/accueil-libre|places-libre/.test(n))S.free[S.inst]=true;
+ document.body.classList.toggle('res',RES.test(n));clearTimeout(timer);const next=S.next;S.next='';if(next&&n==='bilan')timer=setTimeout(()=>go(next),2200);if(n==='micro-ecoute')timer=setTimeout(()=>go('micro-regle'),2600);
+ if(PLAYER.test(n))once('p','Touche les notes ou le clavier pour finir le morceau.');
+ else if(n.endsWith('ouverture')&&was!=='premier')once('a','Le jeu est dessiné avec un seul morceau, quel que soit ton choix.');
+ else if(l!==S.light&&S.light&&was)once('l'+n,'Cet écran n’est dessiné qu’en sombre.');
+ else if(S.inst==='batterie'&&/^(lecon|classements-(joueur|morceau))/.test(n))once('d','Cet écran n’est dessiné que pour le piano.');
+}
+// a screen drawn for the piano, reached from the drums: no Path, and the drums stay chosen
+async function rail(n,l,id){if(S.inst!=='batterie'||n.includes('batterie')||/^(places|ouverture|lecteur|catalogue|echange|bilan|etape|scores|sons|partiel|lecon|parcours)/.test(n))return;
+ const all=btns();if(!all[1]||label(all[1])!=='Parcours')return;const y=i=>parseFloat(all[i].style.top),d=y(2)-y(1);all[1].remove();for(const i of[2,3,4])all[i].style.top=y(i)-d+'px';
+ const a=all.find(e=>label(e)==='Piano'),b=all.find(e=>label(e)==='Batterie');if(a&&b){const t=a.style.cssText;a.style.cssText=b.style.cssText;b.style.cssText=t;return;}
+ const m=all.find(e=>/^Instrument :/.test(label(e)));if(m){const q=(await pack(`P-${l?'light':'dark'}-drums`))['batterie-accueil'].match(/<button aria-label="Instrument : batterie".*?<\/button>/s);if(q&&id===show.id)m.outerHTML=q[0];}}
+function go(n){if(!n)return;n=nm(n);if(location.hash.slice(1)===n)show(n);else location.hash=n;}
+// the button under a point: a text box without a background does not hide it, a veil or a panel does
+function hit(x,y){for(const q of document.elementsFromPoint(x,y)){if(!$('stage').contains(q))return q.closest('#end,#bar,#dot')?null:void 0;const b=q.closest('button,a,[role=button]');if(b)return b;if(q.closest('svg'))continue;const c=getComputedStyle(q);if(c.backgroundImage!=='none'||!/^(transparent|rgba\(\d+, \d+, \d+, 0\))$/.test(c.backgroundColor))return null;}return null;}
+function flash(){const st=$('stage'),b=st.getBoundingClientRect(),all=btns(),[bw]=SZ[fmt],k=(rot?b.height:b.width)/bw;
+ for(const e of all){if(!link(e,all))continue;const r=e.getBoundingClientRect(),q=hit(r.left+r.width/2,r.top+r.height/2);if(e!==q)continue;
+  const d=document.createElement('div');d.className='hot';const x=rot?r.top-b.top:r.left-b.left,y=rot?b.right-r.right:r.top-b.top;
+  d.style.cssText=`left:${x/k}px;top:${y/k}px;width:${(rot?r.height:r.width)/k}px;height:${(rot?r.width:r.height)/k}px`;st.append(d);setTimeout(()=>d.remove(),1000);}}
+function run(t){const n=typeof t==='function'?t():t;if(n)go(n);else if(n!=='')flash();}
+$('stage').addEventListener('click',ev=>{ev.preventDefault();$('say').classList.remove('on');const e=ev.target.closest('button,a,[role=button]')||(ev.detail?hit(ev.clientX,ev.clientY):null);
+ if(e){const t=link(e,btns());if(t)run(t);else flash();return;}
+ for(let q=ev.target;q&&q!==$('stage');q=q.parentElement)if(/^Cette semaine/.test(q.textContent.trim())&&q.textContent.length<90)return go('serie-en-cours');
+ if(PLAYER.test(S.now))ending();else if(/ouverture$/.test(S.now))go('lecteur');else if(/regler-piece/.test(S.now))go('batterie-regler-conflit');else flash();});
+const END=()=>S.inst==='piano'?[['64 %, une place se libère','etape-place'],['91 %, morceau maîtrisé','etape-maitrise'],['91 %, notes à retravailler','bilan'],['99 %, à 100 % de la vitesse','bilan-parfait'],['97 %, aucun passage à travailler','bilan-sans-passage'],['95 %, à 80 % de la vitesse','bilan-vitesse'],['91 %, deux scores','bilan-deux-scores'],['85 %, une seule main','partiel-bilan'],['91 %, un badge gagné','badge-obtenu'],['91 %, un niveau gagné','niveau-obtenu'],['72 %, premier score sans compte','invitation'],['Retourner au jeu','']]
+ :[['78 %, une place se libère','batterie-bilan'],['99 %, à 100 % de la vitesse','batterie-bilan-parfait'],['97 %, aucun passage à travailler','batterie-bilan-sans-passage'],['97 %, à 80 % de la vitesse','batterie-bilan-vitesse'],['81 %, deux scores','batterie-bilan-deux-scores'],['85 %, une partie du kit','batterie-partiel-bilan'],['72 %, premier score sans compte','batterie-invitation'],['Retourner au jeu','']];
+const SEEN={};let before=null;
+const RES=/bilan|^etape-|-obtenu$|invitation$/;
+function ending(){clearTimeout(timer);if(PLAYER.test(S.now))before=!!S.free[S.inst];const u=$('end').querySelector('ul');u.innerHTML=END().map(([t,n])=>`<li><button data-n="${n}">${t}${SEEN[n]?`<small>${n===S.now?'Affiché en ce moment':'Déjà vu'}</small>`:''}</button></li>`).join('');$('say').classList.remove('on');document.body.classList.remove('menu');$('end').classList.add('on');u.querySelector('button').focus();}
+document.querySelectorAll('.other').forEach(b=>b.onclick=ending);
+$('end').addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===$('end'))$('end').classList.remove('on');return;}
+ $('end').classList.remove('on');const n=b.dataset.n;if(n){SEEN[n]=1;if(before!==null)S.free[S.inst]=before;
+ // a badge or a level comes after the score, never instead of it
+ if(/-obtenu$/.test(n)){S.next=n;go('bilan');}else go(n);}else if(!PLAYER.test(S.now))go('lecteur');});
+// ---- prototype menu
+const GR=[['Première ouverture',/^premier-|premiere-fois|visite|invitation|sans-compte/],['Réglages de l’app et compte',/reglages-app|connexions|mot-de|supprimer-compte|deconnexion|credits|licences|profil-age/],['Accueil et places',/places|accueil|notification|instrument-propose|morceau-retire|^echange|partiel-echange|batterie-echange/],['Jouer',/ouverture|lecteur|scene|cascade|portee|partition|grand-kit|page-suivante|reglages|passage|bulle/],['Fin de morceau',/bilan|etape|obtenu|revoir/],['Catalogue, collections, import',/catalogue|import|etat-|collection|favoris|message|signaler|proposer-partition|trop-/],['Scores et classements',/scores|classements/],['Leçons',/parcours|lecon/],['Profil, série, points',/profil|serie|badges|points/],['Sons, clavier, batterie, micro',/son-|sons|micro|direct|regler|choix/],['Connexion',/connexion/],['Aide',/./]];
+{const g=GR.map(()=>[]);Object.keys(MAN).sort((a,b)=>MAN[a].t.localeCompare(MAN[b].t,'fr')).forEach(n=>g[GR.findIndex(x=>x[1].test(n))].push(n));
+$('go').innerHTML=GR.map(([t],i)=>`<optgroup label="${t}">${g[i].map(n=>`<option value="${n}">${MAN[n].t.replace(/</g,'&lt;')}${/batterie/.test(n)&&!/batterie/i.test(MAN[n].t)?' (batterie)':''}</option>`).join('')}</optgroup>`).join('');}
+const lab=()=>{$('theme').textContent=S.light?'Thème sombre':'Thème clair';$('fmt').value=S.fmt;};
+$('go').onchange=e=>{const n=e.target.value;S.inst=n.includes('batterie')?'batterie':'piano';go(n);};
+$('fmt').onchange=e=>{S.fmt=e.target.value;keep();size();show(S.now);};
+$('theme').onclick=()=>{S.light=!S.light;keep();lab();show(S.now);};
+$('first').onclick=()=>{S.first=S.guest=true;S.one=S.tour=0;S.free={};S.inst='piano';S.partial=false;go('premier-lancement');};
+$('home').onclick=()=>{S.free={};S.guest=S.first=false;S.partial=false;S.inst='piano';go('places');};
+$('dot').onclick=()=>document.body.classList.add('menu');
+$('close').onclick=()=>document.body.classList.remove('menu');
+addEventListener('hashchange',()=>show(location.hash.slice(1)||'places'));
+addEventListener('resize',()=>{if(size())show(S.now);});
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('end').classList.remove('on');document.body.classList.remove('menu');}});
+window.__t={S,MAN,L,btns,link,label,show,nm,go,size,flash,hit};
+size();lab();show(location.hash.slice(1)||'places');
+}
+</script></body></html>
