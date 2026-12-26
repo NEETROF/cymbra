@@ -6,7 +6,7 @@
 - [x] 1.2 Draw the missing screens listed by the audit, in three formats and both themes
 - [ ] 1.3 Check that `remove-music-rating-deck` is released, and that the six changes in flight listed in the design are archived
 - [x] 1.4 Synchronise the approved design into `design/music/`: sources, layout file, approved version; script to repeat it and list the differences
-- [ ] 1.5 Add the rule to `CLAUDE.md` and the pull request template: approved drawing named, screen shown next to it
+- [x] 1.5 Add the rule to `CLAUDE.md` and the pull request template: approved drawing named, screen shown next to it
 - [ ] 1.6 Check in CI that a pull request changing a screen names its approved drawing
 
 - [x] 1.7 Draw the temporary home without places, shown until `add-music-practice-places` ships
@@ -22,10 +22,10 @@
 
 - [ ] 2.1 Theme tokens with both values, bundled fonts and their licences
 - [ ] 2.2 Contrast test over every token pair in use
-- [ ] 2.3 Theme choice: device / light / dark, persisted
+- [x] 2.3 Theme choice: device / light / dark, persisted
 - [ ] 2.4 Shared components: buttons, chips, cards, progress bar, tabs, dialogs, empty and error states
-- [ ] 2.5 Lint rules in a `packages/` custom_lint package: direct styling in a screen, exception without a reason; tests; unit added to the CI paths
-- [ ] 2.6 Repeated-structure check over `lib/`, with its message and tests; run by the same CI job
+- [x] 2.5 Lint rules in a `packages/` custom_lint package: direct styling in a screen, exception without a reason; tests; unit added to the CI paths
+- [x] 2.6 Repeated-structure check over `lib/`, with its message and tests; run by the same CI job
 - [ ] 2.7 Component catalogue in both themes, covered by golden images; rule added to the Flutter architecture skill
 
 ## 3. Navigation
