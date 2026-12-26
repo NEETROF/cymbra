@@ -153,8 +153,10 @@ one by one with the product owner.
 
 ## Help answers
 
-Reference texts in French, for the approved layout (drawings 240 and 241). An answer stays within four
-lines on tablet and desktop. The drum wording follows the same meaning.
+Reference texts in French, approved on 2026-12-26, for the approved layout (drawings 240 and 241). An
+answer stays within four lines on tablet and desktop. On a phone, the answers about the three pieces and
+about the score keep the shorter wording of their approved drawings; the others use the text below, and
+the page scrolls. The drum wording follows the same meaning.
 
 | Question | Answer |
 |---|---|
