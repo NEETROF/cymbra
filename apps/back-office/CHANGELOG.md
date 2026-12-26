@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.29.2](https://github.com/NEETROF/cymbra/compare/back-office-v0.29.1...back-office-v0.29.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **back-office:** draw a clef that changes at the start of a bar ([#1137](https://github.com/NEETROF/cymbra/issues/1137)) ([21c745d](https://github.com/NEETROF/cymbra/commit/21c745dd11236c29ff0f2237260f902794021d83))
+
+## [0.29.1](https://github.com/NEETROF/cymbra/compare/back-office-v0.29.0...back-office-v0.29.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **music:** apply clef changes from where they are written in the bar ([#1131](https://github.com/NEETROF/cymbra/issues/1131)) ([07d8c20](https://github.com/NEETROF/cymbra/commit/07d8c207e16ec06e7ca8310496783ddc84ae5aee))
+
+## [0.29.0](https://github.com/NEETROF/cymbra/compare/back-office-v0.28.0...back-office-v0.29.0) (2026-12-24)
+
+
+### Features
+
+* **music:** find catalogue scores by their title in four languages ([#1116](https://github.com/NEETROF/cymbra/issues/1116)) ([7413487](https://github.com/NEETROF/cymbra/commit/7413487634a12a732e28d1cdf3ad502e2248c7ce))
+
+
+### Bug Fixes
+
+* **music:** give each bar the length of its own time signature ([#1118](https://github.com/NEETROF/cymbra/issues/1118)) ([12c923d](https://github.com/NEETROF/cymbra/commit/12c923d6643b7efad975e0abe70307a8db5a20cb))
+
+## [0.28.0](https://github.com/NEETROF/cymbra/compare/back-office-v0.27.0...back-office-v0.28.0) (2026-10-27)
+
+
+### Features
+
+* **lingua:** the listings, the site and the back office, for French speakers who study Italian ([#1057](https://github.com/NEETROF/cymbra/issues/1057)) ([244229b](https://github.com/NEETROF/cymbra/commit/244229b6a74c4ff7295321b3e1bbb8527d4ab10b))
+
 ## [0.27.0](https://github.com/NEETROF/cymbra/compare/back-office-v0.26.0...back-office-v0.27.0) (2026-10-15)
 
 

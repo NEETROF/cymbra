@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<score-partwise version="4.0">
+<part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+<part id="P1">
+<measure number="1">
+  <attributes><divisions>2</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>
+  <sound tempo="120"/>
+  <note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type></note>
+  <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type></note>
+  <direction><direction-type><words>poco adagio</words></direction-type><sound tempo="60"/></direction>
+  <note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type></note>
+  <note><pitch><step>F</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type></note>
+  <direction><direction-type><metronome print-object="no"><beat-unit>quarter</beat-unit><per-minute>1</per-minute></metronome></direction-type><offset>-5</offset><sound tempo="30"/></direction>
+</measure>
+<measure number="2">
+  <note><pitch><step>G</step><octave>4</octave></pitch><duration>8</duration><voice>1</voice><type>whole</type></note>
+</measure>
+</part>
+</score-partwise>

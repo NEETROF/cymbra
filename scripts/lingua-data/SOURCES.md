@@ -591,13 +591,20 @@ Reduced by `reduce-it-fr.py` (add-lingua-italian-forms-tables, change 9 of
 reads as committed. It writes Italian's forms and ranks from the English Wiktionary's Italian section,
 and their readings (`tables/it/grammar.tsv`, add-lingua-italian-grammar-tables, change 13), whose
 pinned tag pool `tables/it/tags.tsv` replaced the one tag change 4 pins for a pool-less fixture, `NOUN`,
-and Italian's estimated levels (`tables/it/level.tsv`, add-lingua-italian-levels, change 14); its glosses
-(from the Italian Wiktionary's French section) and the rest of Italian's dictionary words are change
-16's, so `tables/it-fr/gloss.tsv` is empty and `tables/it/lexical.tsv` holds the acronym rows alone. No package carries it-fr (`packs.json` is unchanged), and the Italian baseline keeps its
-fixture (`testdata/it-fr/`) until change 16. Its reducer loads `reduce_common.py` (for `write`),
-`reduce_italian_treebank.py`, MarkIT's counts, and `reduce_italian_acronyms.py`, Italian's acronym
-table (keep-lingua-italian-acronyms-and-names), two rule modules of its own that a later Italian pair
-may load: an edit of `reduce-it-fr.py` or of either module re-pins it-fr alone.
+and Italian's estimated levels (`tables/it/level.tsv`, add-lingua-italian-levels, change 14). Since
+add-lingua-pack-it-fr (change 16) it also writes it-fr's French glosses, sense runs and expressions and
+Italian's dictionary words (*IT → FR: Italian glossed in French*, below), which the levels go to; the
+owner's `lingua-pack-update` dispatch of 2026-10-24 (run 40130354122, mode `update`, `keep: en`)
+committed them. Packages carry it-fr since the Italian programme's change 20 (enable-lingua-italian)
+listed it in `packs.json`, its tables above their floor; the Italian baseline runs over these tables
+since, its fixture (`testdata/it-fr/`) before. Its reducer loads `reduce_common.py`,
+`reduce_edition_fr.py` (the French Wiktionary's rules, as es-fr's), `reduce_italian_treebank.py`,
+MarkIT's counts, and `reduce_italian_acronyms.py`, Italian's acronym table
+(keep-lingua-italian-acronyms-and-names), two rule modules of its own that a later Italian pair may
+load — and, since refine-lingua-it-fr-glosses (change 17), `reduce_french_treebank.py`, fr-en's row
+order, imported as fr-es imports it: an edit of `reduce-it-fr.py` or of either Italian module re-pins
+it-fr alone, an edit of `reduce_edition_fr.py` en-fr, es-fr and it-fr, and an edit of
+`reduce_french_treebank.py` fr-en, fr-es and it-fr.
 
 **Italian's acronym table** (keep-lingua-italian-acronyms-and-names, change 11): `NATO` and `USA`, the
 rows of `reduce_italian_acronyms.ACRONYMS` (D2), each backed by the section's own entry headed as the
@@ -625,13 +632,13 @@ branch as fr-en's was.
 
 | Table | Upstream source | Licence | Reduction |
 |---|---|---|---|
-| `tables/it/forms.tsv` (`form → lemma`) | **kaikki.org**: the English Wiktionary's (`enwiktionary`) Italian section (`kaikki-Italian.jsonl`, `DUMPS["it-fr"]`), a file of the English edition's catalogue (`EDITIONS["en"]`); **UD Italian-MarkIT**'s training and development sections at a commit (`PINNED["it-fr"]`), for homographs; **Morph-it!** 0.4.8, while pinned (I11) | kaikki: CC BY-SA 4.0 + GFDL; MarkIT: CC BY 4.0, read for counts only; Morph-it!: CC BY-SA 2.0 (dual with the LGPL) | the inflections a lemma's entry lists and the first word of each form-of target of a form's own entry — an apocope's `alt_of` among them (`un` → *uno*, `buon` → *buono*) —, lowercased, NFC, the typographic apostrophe read as `'`; never kaikki's bookkeeping or a verb's auxiliary row, a multi-word construction, an inflection tagged alternative, obsolete, archaic, rare, dated, uncommon, misspelt, nonstandard, proscribed, abbreviated or clipped, a gender or number marker, nor a row naming a derived word — a noun's or an adjective's diminutive, augmentative, pejorative, derogatory or endearing form, an adjective's adverb (`vero` → `veramente`), a noun's relational adjective (`mare` → `marittimo`), a name's demonym, a plural noun's `plural-of` row —, nor any row of a name's entry, the derived word read from its own entry, whose « diminutive of casa » is a meaning (`casetta` its own lemma). **The tables' stress marks**: every mark but on the last letter dropped (`dàre` → `dare`, `darèbbe` → `darebbe`), the last letter's kept unless the entry carrying the cell's form-of link is the bare spelling (`hà` → `ha`, `dò` → `do`; `dà` and `darà` keep theirs); a loan's marks stay (`würstel`). **A reflexive verb's rows** written with their pronoun (`mi làvo`) give their bare form, under the plain verb where the section has one (`lavo` → *lavare*; `lavarsi` no lemma) and under the reflexive otherwise (`pento` → *pentirsi*), whose rows carrying the pronoun give their bare base (`pentire`, `pentendo`, `pentite`) for the enclitic rule; a row carrying any other clitic (`me ne vàdo`, `ce la fàccio`) and every row of a verb whose infinitive carries one (`andarsene`, `esserci`) give no form, nor a clitic compound's entries (`dirmelo`, `vattene`, `eccolo`: the enclitic rule reads them; `fallo` the noun stands). **A form of a form along one part of speech** (`creduta` → `creduto` → *credere*). **Italian's tokenisation** (I7, change 6's closed tables, held to tokenize.rs by test_reduce_it_fr.py): every word the pre-pass writes is a form, the reduction failing if one is not; each elided piece and truncation a form of its word's lemma (`l'` → *lo*, `un'` → *uno*, `po'` → *poco*, `va'` → *andare*); the `di` family (`del` … `delle`) lemmas of their own, `dell'` → *dello*; the 25 other articulated prepositions no form, `dai` a form of *dare*; no plain word beginning with a piece (`c'è`, `dell'acqua`). Since refine-lingua-italian-reading: eighteen more elided pieces (`trent'` → *trenta*, `qual'` → *quale*, `prim'` → *primo* …), `coll'` and `degl'` (→ *degli*), the truncations `ca'`, `de'`, `que'`, the truncated articulated prepositions `a'`, `co'`, `da'`, `ne'`, `su'` no forms, and `mò` a word the pre-pass writes (`trent'anni`, `qual'è` no forms). **One lemma per form**: a form whose own lemma entries are names alone reads as the other word (`bambini`, a surname, → *bambino*), `roma` the city; then `OVERRIDES` — the owner's `stato` and `stati` → *essere* (2026-10-23), and `bianca` → *bianco* —, MarkIT's counts, the form's own entry, the lemma's frequency, the alphabet. **The apocopes** written without an apostrophe read as their word alone by a reviewed table (`APOCOPES`: `un` → *uno*, `buon`, `nessun`, `alcun`, `ciascun`, `qualcun`, `bel` → *bello*, `san` → *santo*, `gran`, `quel`, `tal`, `qual`, `fin` → *fino*). **Morph-it!** adds a form it lists under a ranked lemma that the Wiktionary names nowhere, never one carrying clitics, never moving a reading. **Italian written without its marks, or with others** (read-lingua-italian-unmarked-spellings): a word the section gives only as a spelling of one word — a misspelling, an alternative, obsolete, archaic or nonstandard spelling or form, never an apocope, an abbreviation, a clipping or a pointer at several words — reads as that word when wordfreq rates the word strictly commoner than the spelling and than each of its forms (`perchè` → *perché*, `caffé` → *caffè*, `fà` → *fare*, `sopratutto` → *soprattutto*; D2), the spelling's paradigm following it where no other word claims a form (`sguardi` stays *sguardo*'s, not the archaic `sguardare`'s; `accise` *accisa*'s), a form it alone reads keeping no reading when English, French or Spanish writes it more often or the section, MarkIT or Morph-it! names it (`intro`, `secure`, `abbado`), three the owner keeps apart by name (`SPELLINGS_KEPT_APART`: `casinò`, `omg`, `cè`), the reduction's report naming each spelling read and each kept apart with its reason; and the web's spellings without their accent read as their word by a reviewed list (`WEB_SPELLINGS`: `piu` → *più*, `puo` → *potere*, `cioe` → *cioè*, `lunedi` → *lunedì*; D3) and the owner's exception rows (`OWNER_EXCEPTIONS`: `perche`, `cosi`, `citta`, `caffe`, `gia`, `liberta`, and `pò` → *poco*), each a form of its word with nothing of its own, the reduction stopping, naming it, when the section names a row or a row's word is no ranked lemma. Only the forms of kept lemmas wordfreq attests, every lemma's own form, and the pieces |
+| `tables/it/forms.tsv` (`form → lemma`) | **kaikki.org**: the English Wiktionary's (`enwiktionary`) Italian section (`kaikki-Italian.jsonl`, `DUMPS["it-fr"]`), a file of the English edition's catalogue (`EDITIONS["en"]`); **UD Italian-MarkIT**'s training and development sections at a commit (`PINNED["it-fr"]`), for homographs; **Morph-it!** 0.4.8, while pinned (I11) | kaikki: CC BY-SA 4.0 + GFDL; MarkIT: CC BY 4.0, read for counts only; Morph-it!: CC BY-SA 2.0 (dual with the LGPL) | the inflections a lemma's entry lists and the first word of each form-of target of a form's own entry — an apocope's `alt_of` among them (`un` → *uno*, `buon` → *buono*) —, lowercased, NFC, the typographic apostrophe read as `'`; never kaikki's bookkeeping or a verb's auxiliary row, a multi-word construction, an inflection tagged alternative, obsolete, archaic, rare, dated, uncommon, misspelt, nonstandard, proscribed, abbreviated or clipped, a gender or number marker, nor a row naming a derived word — a noun's or an adjective's diminutive, augmentative, pejorative, derogatory or endearing form, an adjective's adverb (`vero` → `veramente`), a noun's relational adjective (`mare` → `marittimo`), a name's demonym, a plural noun's `plural-of` row —, nor any row of a name's entry, the derived word read from its own entry, whose « diminutive of casa » is a meaning (`casetta` its own lemma). **The tables' stress marks**: every mark but on the last letter dropped (`dàre` → `dare`, `darèbbe` → `darebbe`), the last letter's kept unless the entry carrying the cell's form-of link is the bare spelling (`hà` → `ha`, `dò` → `do`; `dà` and `darà` keep theirs); a loan's marks stay (`würstel`). **A reflexive verb's rows** written with their pronoun (`mi làvo`) give their bare form, under the plain verb where the section has one (`lavo` → *lavare*; `lavarsi` no lemma) and under the reflexive otherwise (`pento` → *pentirsi*), whose rows carrying the pronoun give their bare base (`pentire`, `pentendo`, `pentite`) for the enclitic rule; a row carrying any other clitic (`me ne vàdo`, `ce la fàccio`) and every row of a verb whose infinitive carries one (`andarsene`, `esserci`) give no form, nor a clitic compound's entries (`dirmelo`, `vattene`, `eccolo`: the enclitic rule reads them; `fallo` the noun stands). **A form of a form along one part of speech** (`creduta` → `creduto` → *credere*). **Italian's tokenisation** (I7, change 6's closed tables, held to tokenize.rs by test_reduce_it_fr.py): every word the pre-pass writes is a form, the reduction failing if one is not; each elided piece and truncation a form of its word's lemma (`l'` → *lo*, `un'` → *uno*, `po'` → *poco*, `va'` → *andare*); the `di` family (`del` … `delle`) lemmas of their own, `dell'` → *dello*; the 25 other articulated prepositions no form, `dai` a form of *dare*; no plain word beginning with a piece (`c'è`, `dell'acqua`). Since refine-lingua-italian-reading: eighteen more elided pieces (`trent'` → *trenta*, `qual'` → *quale*, `prim'` → *primo* …), `coll'` and `degl'` (→ *degli*), the truncations `ca'`, `de'`, `que'`, the truncated articulated prepositions `a'`, `co'`, `da'`, `ne'`, `su'` no forms, and `mò` a word the pre-pass writes (`trent'anni`, `qual'è` no forms). **One lemma per form**: a form whose own lemma entries are names alone reads as the other word (`bambini`, a surname, → *bambino*), `roma` the city; then `OVERRIDES` — the owner's `stato` and `stati` → *essere* (2026-10-23), and `bianca` → *bianco*; since change 17, `usa` → *usare* and the owner's `dati`, `lega`, `prova` (2026-10-25) —, MarkIT's counts, the form's own entry, the lemma's frequency, the alphabet. **The apocopes** written without an apostrophe read as their word alone by a reviewed table (`APOCOPES`: `un` → *uno*, `buon`, `nessun`, `alcun`, `ciascun`, `qualcun`, `bel` → *bello*, `san` → *santo*, `gran`, `quel`, `tal`, `qual`, `fin` → *fino*; since change 17, `signor` → *signore* and the euphonic `od` → *o*). **Change 17's forms rules** (refine-lingua-it-fr-glosses D11, *IT → FR: it-fr's glosses and Italian's forms refined*, below): a verb's person whose own entry holds no meaning reads as its verb (`sto`, `vado`, `sapete`), no form of a form through a plural of a plural (`viti`), no form from a feminine noun's masculine row its form does not name (`signorini` → *signorino*), no row of a table the readings set aside outranking the form's own entry naming another ranked word (`avi` → *avo*), no heading kaikki reads as a cell (« archaic »). **Morph-it!** adds a form it lists under a ranked lemma that the Wiktionary names nowhere, never one carrying clitics, never moving a reading. **Italian written without its marks, or with others** (read-lingua-italian-unmarked-spellings): a word the section gives only as a spelling of one word — a misspelling, an alternative, obsolete, archaic or nonstandard spelling or form, never an apocope, an abbreviation, a clipping or a pointer at several words — reads as that word when wordfreq rates the word strictly commoner than the spelling and than each of its forms (`perchè` → *perché*, `caffé` → *caffè*, `fà` → *fare*, `sopratutto` → *soprattutto*; D2), the spelling's paradigm following it where no other word claims a form (`sguardi` stays *sguardo*'s, not the archaic `sguardare`'s; `accise` *accisa*'s), a form it alone reads keeping no reading when English, French or Spanish writes it more often or the section, MarkIT or Morph-it! names it (`intro`, `secure`, `abbado`), three the owner keeps apart by name (`SPELLINGS_KEPT_APART`: `casinò`, `omg`, `cè`), the reduction's report naming each spelling read and each kept apart with its reason; and the web's spellings without their accent read as their word by a reviewed list (`WEB_SPELLINGS`: `piu` → *più*, `puo` → *potere*, `cioe` → *cioè*, `lunedi` → *lunedì*; D3) and the owner's exception rows (`OWNER_EXCEPTIONS`: `perche`, `cosi`, `citta`, `caffe`, `gia`, `liberta`, and `pò` → *poco*), each a form of its word with nothing of its own, the reduction stopping, naming it, when the section names a row or a row's word is no ranked lemma. Only the forms of kept lemmas wordfreq attests, every lemma's own form, and the pieces |
 | `tables/it/freq.tsv` (`lemma → rank`) | **wordfreq** Italian list; **UD Italian-MarkIT**'s frequency of a hyphenated lemma | CC BY-SA 4.0 | the top 60,000 lemmas, dense rank: wordfreq's order, inflected forms skipped, and its stems of every elided piece (`l`, `d`, `gl`, `quest` — Zipf 4.05 —, `dell`, `all`, …) but the apocopes written without an apostrophe (`APOCOPES`, read as their words) and `cent`, the euro cent, its truncations' stems that are no word (`po`, `mo`, `be`), the articulated prepositions it splits (`dai` too), and the verb forms and infinitives carrying clitics (`farlo`, `lavarsi`, `pentirmi`, `figuriamoci`); a word whose own form reads as another gives its rank to the next; a hyphenated word only when MarkIT attests it, at the lower of wordfreq's estimate and MarkIT's own frequency |
 | `tables/it/grammar.tsv` (`form → readings`) | **kaikki.org**, the same section: the tags of each form | CC BY-SA 4.0 + GFDL | the readings of the forms `forms.tsv` holds, under its ranked lemmas, as Universal Dependencies tags (add-lingua-italian-grammar-tables), in the same pass as the forms, each table form written as the forms write it (`dièdi` → `diedi`). A verb form takes its mood, tense, person and number — the passato remoto as `Tense=Past`, the imperfetto `Tense=Imp`, the conditional and the imperative with no tense, the imperative in its second singular and first and second plural alone —, or its form: the infinitive, the gerund (`VerbForm=Ger`), the present participle (`VerbForm=Part\|Tense=Pres` with its number), the past participle with its gender and number, the agreed ones through the participle's own entry. A sense merging persons or moods reads as each; none from the negative or the formal imperative, a defective verb's `-`, a clitic cluster, a dialectal, hypercorrect, regional or register-marked row, or the Classical Roman Dialect's conjugation table kaikki merges in unmarked (a table whose present's first plural ends nowhere in `-iamo` while another's does). A reflexive verb's rows read as the forms read them: without their pronoun (`mi làvo` → `lavo`, *lavare*'s), a row carrying it as its bare base under a reflexive-only lemma (`pentìrsi` → `pentire`), never as its clitic-bearing string. A noun takes its gender (`it-noun`'s argument, else its senses') on its own form and its plural, both numbers when the dictionary gives one form (`#`: `città`), the singular alone when uncountable (`-`: `gas`); an adjective its agreement and degree (`minore` names *piccolo*); a determiner (articles among them), pronoun or numeral its agreement, a pronoun's row only with a gender; the article table kaikki writes under each article in full under *il*, under the others for the forms their heads name. A table first, a form's own entry for what no table lists of the same part of speech; a form of a form along one part of speech with its own agreement, never through a nominal plural (`creduta` → *credere*; `colli` no *colla* through `colle`); a reading's part of speech one its lemma's entries hold (`parlata`, the noun, names *parlare*); change 10's spellings carry their word's readings (`perchè`, `puo`), a spelling's table only where the word's gives nothing (`moglie`). None from a doubtful row or sense, a regional or register-marked sense, a capitalised headword, an alternative-only entry (the apocopes `bel`, `buon`), a derived word's row, a feminine noun's masculine, a plural-headed determiner's or pronoun's table, or a link an override row sets aside. A reading of another ranked lemma is marked `other`, toward an entry of the dictionary that is not only regional, in a part of speech it holds with a meaning not marked archaic, poetic or literary (`dire` no *diro*), never from a poetic, Latin or literary row or sense alone (`sono` no *suonare*) nor with the cell a doubtful spelling stands for (`anno` no *avere*); the form keeps its one lemma (M8). 132,849 readings in 83 tags, 94,786 forms reading as their own lemma, 13,366 `other` marks; measured on UD Italian-PUD and MarkIT's test section (`tables/it-fr/README.md`, *The readings*) |
 | `tables/it/level.tsv` (`lemma → CEFR`) | none: derived from `freq.tsv` and the English Wiktionary's Italian section | that of `freq.tsv` and kaikki's | **estimated**, since no Italian CEFR list can be shipped (the *Profilo della lingua italiana* is not free, and no openly licensed Italian list was found; I8) and no list is read. In rank order, the ranked lemmas a CEFR list would hold take English's band sizes (1,020 A1 … 876 C2, `ENGLISH_BANDS`, equal to fr-en's and es-fr's by a test): 8,302 lemmas, A1 ranks 1–1,080 … C2 9,377–10,690. Read from the section, never from a pair's glosses, a lemma takes none when the section gives it no sense that is not a form of another word or only a name's (`km`, `facebook`; `milano`, `giovanni`: 1,728 and 635), when it is a single character whose every sense is a letter's — a letter's name read by its gloss —, a symbol's, a name's, an abbreviation's or another word's spelling (`b`, `k`, `u`, `r`, `x`, `à`: 16; `a`, `e` and `o` are A1), when every sense only spells another word by French's prefixes (`the`, `nè`, `zombie`: 9; a contraction stays a word, `del` A1 — `perchè` reads as *perché* since read-lingua-italian-unmarked-spellings), or when its own form reads as another lemma (a guard: none on these ranks). The acronym rows have no rank, so no level. Until change 16 commits it-fr's glosses no dictionary word narrows them (D4): a name keeps a level through a sense of another part of speech, from a lowercase or a capitalised entry — `roma`, `marco`, `napoli`, `francesco`, `maria` and `gesù` A1, `luigi`, `svizzera` A2, `adam`, `assunta` B1, `palestina`, `bellini` B2, `reich`, `alzheimer` C2, and initialisms (`mm`, `pc`, `cd` A2, `ps`, `ac` B1, `tar`, `pg`, `cup` B2); 59 levelled lemmas take their only senses that are no name's from a capitalised entry. The manifest says `levels_estimated`, the NOTICE that the levels are estimated (add-lingua-italian-levels; `tables/it-fr/README.md`, *The levels*) |
 | `tables/it/tags.tsv` | Italian's pinned tag pool: the 83 tags its readings carry, in byte order | — | written once by a person from the first reduction's readings, replacing change 9's placeholder `NOUN`, kept by every reduction; a tag a later one adds is appended (`tables/it-fr/README.md`) |
-| `tables/it/lexical.tsv` | Italian's acronym rows (`reduce_italian_acronyms.ACRONYMS`) | — | the acronym rows alone, `NATO` and `USA` (keep-lingua-italian-acronyms-and-names D6), until change 16's dictionary words join them — it-fr's glossed lemmas less its names, plus the rows (D5); the committed-tables check and the builder's `check_studied` accept the rows whatever their sense runs and whether glossed |
-| `tables/it-fr/gloss.tsv` | none yet | — | empty until change 16 |
+| `tables/it/lexical.tsv` | Italian's acronym rows (`reduce_italian_acronyms.ACRONYMS`); it-fr's glosses | — | it-fr's glossed lemmas less its names, plus the acronym rows `NATO` and `USA` (keep-lingua-italian-acronyms-and-names D6) — 24,216 words since the update of 2026.10.24 (24,267 with change 17's rules), the rows alone before (*IT → FR: Italian glossed in French*); the committed-tables check and the builder's `check_studied` accept the rows whatever their sense runs and whether glossed |
+| `tables/it-fr/gloss.tsv` | the French Wiktionary's Italian section and the translation tables (*IT → FR: Italian glossed in French*) | CC BY-SA 4.0 + GFDL | change 16's reduction, committed by the update of 2026.10.24 (32,691 rows); refined by change 17 (32,739 rows) |
 | `NOTICE` | the section, wordfreq, MarkIT, Morph-it! while pinned | — | the attribution stack, embedded in the pack, and the sentence saying the levels are estimated, no CEFR list read (add-lingua-italian-levels D3); UD Italian-PUD is measured against, never shipped |
 
 **The sources pinned** (`tables/it-fr/pin.json`): the Italian section derived on 2026-10-23 from the
@@ -667,9 +674,528 @@ implementation, on UD Italian-PUD, 99.26 % of 19,155 words resolved, 91.39 % of 
 99.90 % of 985 auxiliaries took PUD's lemma; MarkIT's test section, reported: 99.43 %, 94.65 % of 4,113,
 98.87 % of 530. M8's cost: 32 / 47 / 69 dictionary nouns read as a verb among wordfreq's 1,000 / 2,000 / 5,000.
 
+### IT → FR: Italian glossed in French (add-lingua-pack-it-fr)
+
+it-fr's native side (change 16 of `docs/lingua/italian-programme.md`) is written by the reduction that
+writes Italian's studied side, through the native side every pair shares (`reduce_common`) with the
+French Wiktionary's rules (`reduce_edition_fr.FR`), in es-fr's order (D1, D2): **the French
+Wiktionary's Italian section's definitions** (`kaikki-fr-Italien.jsonl`), then **the Italian
+Wiktionary's French translations** (`kaikki-it-traductions-fr.jsonl`, the direct fallback, in the
+table's order), then **the French Wiktionary's translation tables read backwards**
+(`kaikki-fr-traductions-it.jsonl`: a French entry listing an Italian word glosses it with the French
+headword, commonest French word first) — at most three words per part of speech from a table, a
+typographic apostrophe in a headword or an Italian word of either table read as `'`. Every gloss is
+French written by a person (M5). Before the shared rules read it, the section is read as it-fr reads
+it (`section_as_read`, written beside the sources as `kaikki-fr-Italien-lu.jsonl`):
+
+- **its letters out**, as es-fr's are (`te` « Te, vingtième lettre de l'alphabet cyrillique »);
+- **names and acronyms keep off common words** (D5): an acronym's sense — its headword in capitals,
+  or its sense opening « Abréviation de », « Sigle de », « Acronyme de » — and a proper noun's sense
+  that only says surname, first name, hamlet or commune (« Nom de famille », « Prénom… », « Diminutif
+  de… », « Hameau de… », « Commune d’Italie… », after the headword repeated too: « Del, hameau de
+  Saint-Denis », « Ora, commune d’Italie… ») go when the word has
+  a lowercase entry of its own, even one of form-of senses only (`TE` off `te`, `Soldi` off `soldi`,
+  `Del` off `del`, `A` « Abréviation de Azione » off `a`); any other proper noun's sense stays (`Luna`
+  « Lune, satellite de la Terre »), and a word that is only a name keeps its notes;
+- **a gloss read as a link is a gloss** (D4): a sense tagged form-of whose every target no Italian
+  entry of the section holding a meaning heads, by its exact spelling, and whose text `FR.form_of` does
+  not read as an inflection, glosses its headword (`del` « Du. », `coloro` « Celles et ceux », `c'è`
+  « Il y a ») — where a target is written in lowercase, only when the word has no other glossed sense
+  (`degli`, `delle`, `te` « Toi : pronom disjoint… », linked to `toi`, whose entry is *togliere*'s form
+  alone; not `pelle`, `collo`, `colle`, `dello`). `storie` « Pluriel de storia » stays a form, and so
+  does `della` (linked to the Italian `la`, glossed by the tables);
+- **what kaikki leaks into a sense** (the review of the implementation): an example and its
+  translation filed as a sense (`#*:`, « La traduction en français de l’exemple manque »: `io`,
+  `stesso`, `età`) and a link's address (`server.dummy`) go; a colour's hexadecimal codes are taken
+  out of the meaning they follow (`bianco` « Blanc, la couleur comme celle des os », `verde`); a head
+  line merged into a sense, its transcription between backslashes, gives the meaning written after
+  it (`sedere` « Asseoir ») or goes (`signore`'s plural form); a letter's name the section writes bare
+  (`LETTER_NAMES`: `ci` « Tsy », `ce` « Tsé », `chi` « Khi ») goes from a word holding another meaning;
+  and a word's sense repeating an earlier one up to case is shown once (`italiano` « Italien »,
+  `beige`). All of it is it-fr's own: `reduce_common.py` and `reduce_edition_fr.py` are not edited,
+  and es-fr and en-fr keep the leaks they have (change 17's list).
+
+**Expressions** (`mwe.tsv`, D6): the section's glossed headwords with a space, then those the
+translation tables gloss, then the words without a space Italian's pre-pass splits — an Italian token
+beginning with an elided piece (`all'improvviso`, `c'è`, `d'accordo`, `senz'altro`), never an
+articulated preposition written whole —, the section's first, each keyed at build by change 12's
+rules (`add-lingua-italian-expression-keys`), a headword longer than seven tokens left out there.
+**Dictionary words** (`tables/it/lexical.tsv`, D5): it-fr's glossed lemmas less those it glosses by a
+proper noun's senses alone (`reduce_edition_fr.dictionary_words`), plus the acronym rows, glossed
+through their synonyms, a synonym read from its entry in the section whatever its part of speech
+(`USA` « Amérique (continent); États-Unis »; `NATO` none). **The levels** go to the dictionary words
+alone (`estimated_levels` receives them). **Coverage** is held to `gloss_coverage.FLOORS["it-fr"]` by
+the `reduce` job; `measures.json` (no table: `split` files it nowhere) carries the translation-table
+share of the glossed 10,000 commonest, the coverage, the glossed lemmas by source and a sample of 100
+glosses of the 20,000 commonest marked by source. The update's report (`pack_report.py --measures`)
+shows the share, the glossed lemmas by source and the sample, folded, beside the coverage it measures
+itself on the new tables; `tables/it-fr/README.md` records them. Nothing of it is stored in a pack.
+
+| Table | Upstream source | Licence | Reduction |
+|---|---|---|---|
+| `tables/it-fr/gloss.tsv`, `senses.tsv` | **kaikki.org**: the French Wiktionary's (`frwiktionary`) Italian section and its French entries' Italian translations (`EDITIONS["fr"]`); the Italian Wiktionary's (`itwiktionary`) French translations (`EDITIONS["it"]`) | CC BY-SA 4.0 + GFDL | up to eight whole senses per ranked lemma, grouped by part of speech (the shared rules), from the section as read; the fallbacks for the lemmas it leaves out |
+| `tables/it-fr/mwe.tsv` | the same three files | CC BY-SA 4.0 + GFDL | the section's headwords with a space, the tables', the words the pre-pass splits (D6) |
+| `tables/it/lexical.tsv` | it-fr's glosses and runs; the acronym rows | — | the dictionary words, the rows among them |
+| `tables/it/level.tsv` | as above, and the dictionary words | — | the levels narrowed to the dictionary words |
+| `NOTICE` | the five sources: the English Wiktionary's Italian section, wordfreq, MarkIT, Morph-it! while pinned, the French and Italian Wiktionaries | — | the attribution stack; `manifest.json` names kaikki's three editions |
+
+**Predicted at implementation** (2026-10-24, after the review's fixes, on the proposal-time copies of
+the French Wiktionary's Italian section — kaikki's extract, 1,047 MB, laid out differently from the
+769,483,152 B the dump derives — and of the two translation files; the committed studied tables of
+2026.10.23; Python 3.12 and `requirements-reduce.txt`; the review obtained the same tables from the
+dumps served on 2026-10-24): 32,691 glosses — 31,006 from the section, 279 from the Italian
+Wiktionary, 1,405 read backwards, the `USA` row —, 94.8 % from a definition; coverage **89.2 / 81.8 /
+73.3 %** of the 5,000 / 10,000 / 20,000 commonest (87.6 / 79.5 / 70.5 from the definitions alone);
+18,296 expressions (10,704 of the section with a space, 7,517 of the tables, 22 + 53 split words);
+24,216 dictionary words, 8,476 glossed lemmas names alone; the section as read: 3,884 name notes, 245
+communes' notes and 83 acronym senses set aside, 33 links to a capitalised word and 36 to a lowercase
+one read as glosses, 11 lowercase links left forms beside another gloss, 35 letter senses, 7 letter
+entries and 5 letters' bare names out, 9 examples filed as senses, 226 colour codes, 9 head lines read
+for their meaning and 16 dropped, 87 glosses repeating a sense. The pack 2,645,342 B, its base
+1,551,534 B, its layer 1,094,048 B. **Committed**: the update of 2026.10.24 (`lingua-pack-update` run
+40130354122, mode `update`, `keep: en`; the release `lingua-pack-sources-it-fr-2026.10.24`, the French
+dump regenerated 2026-10-23 23:53 and the Italian one 2026-10-21 00:21) wrote these tables byte for
+byte — coverage 89.2 / 81.8 / 73.3 against the owner's floor 87.2 / 79.8 / 71.3, the pack
+`0e6795d9…`; `tables/it-fr/README.md` records them.
+
+### IT → FR: it-fr's glosses and Italian's forms refined (refine-lingua-it-fr-glosses)
+
+Change 17 of `docs/lingua/italian-programme.md`: rules of it-fr's own reducer, each measured alone
+against change 16's committed rows (`tables/it-fr/README.md`, *Refined: change 17*), no shared,
+French-edition or treebank module edited, so that only it-fr re-pins. The section as change 16 reads it
+is refined (`refine_section`), a headword's entries — every case of it — read together, an entry it
+does not change written as its line was:
+
+- **a row's order** (D2): a function word's row, or one the section opens on a proper noun, opens on
+  the part of speech UD Italian-MarkIT's training and development sections — the counts the pin
+  already records (`reduce_italian_treebank.markit_pos_counts`) — read it as at least 10 times and twice
+  as often as the section's first, never a proper noun: fr-en's rule
+  (`reduce_french_treebank.commonest_first`), imported as fr-es imports it. **`FIRST_RUN`**, a reviewed table keyed by the
+  headword's case and a part of speech, orders what MarkIT cannot — `come` (the adverb, held against
+  the treebank), `gente` (the noun), `fino` (the preposition), `pure` (the adverb), `loro` (the
+  lowercase pronoun) —, settled by the owner on 2026-10-25; the reduction fails on a row whose word has
+  no such entry;
+- **names** (D3, D4): a proper noun's sense a lowercase entry of a common part of speech repeats is the
+  common entry's (`bibbia`); a word whose lowercase entries are all a function word's or an adverb's
+  holds no proper noun's sense (`io`, `qui`);
+- **pointers** (D5, D6): an untagged « Pluriel de X » names X; an alternative form not marked obsolete,
+  archaic or dated names its word; a superlative's or a plural's quoted meaning is the sense; a noun's
+  or an adjective's pointer lends its word's senses beside a capitalised entry's or an outdated sense;
+- **the `di` family and the articles' notes** (D8): the family's links read as glosses, « Article
+  contracté souvent traduit par X » as « X » where the word has no other glossed sense, a usage note
+  out of a determiner's or a preposition's sense;
+- **communes** (D9): a proper noun's sense naming its place a commune right after its name is a name's
+  note — but a chef-lieu's or a capital's, a provincial capital's, and the reviewed list's
+  (`COMMUNES_KEPT`: `piacenza`, `cesena`, the owner's, 2026-10-25);
+- **the example, the corrections, split words** (D10): an Italian example joined to its French by a
+  dash goes; a word split after its elided piece holding `j`, `k`, `w`, `x`, `y` or a second
+  apostrophe is no expression. **`CORRECTIONS`**, fr-es's reviewed list for it-fr, each keyed by the
+  source, the headword, its part of speech and the section's text as the pinned file writes it — one
+  that finds nothing is named on the reduction's report line, to be removed —, each reported to the
+  French Wiktionary: `che` gains the relative « Qui, que » and the conjunction « Que »
+  (https://fr.wiktionary.org/wiki/che); `volere` loses an example filed as three senses
+  (https://fr.wiktionary.org/wiki/volere); `dirotto` gains « À verse (dans a dirotto) »
+  (https://fr.wiktionary.org/wiki/dirotto); `dati`, the owner's lemma of its own, reads « Données »
+  (https://fr.wiktionary.org/wiki/dati); and, fixed at review, `crypto` and `cripto` lose « Variante de
+  kripton (l’élément chimique Kr) », readers meeting them as the cryptocurrency
+  (https://fr.wiktionary.org/wiki/crypto, https://fr.wiktionary.org/wiki/cripto), and `stupidissimo`
+  reads « Très stupide », not « très léger » (https://fr.wiktionary.org/wiki/stupidissimo).
+
+Italian's forms (D11) and readings (D12), in `tables/it/`: the rules named in *IT → FR: Italian studied*
+above; **`READINGS_SET_ASIDE`**, a reviewed list of readings the section's tables give a form wrongly —
+`fate` *fare*'s present subjunctive, which *fare*'s second and third tables list beside *facciate*,
+untagged (to report at https://en.wiktionary.org/wiki/fare), set aside; and, fixed at review, `dati`'s
+own reading, a masculine singular noun by its entry's head « data (plural of dato) », read as the plural
+(https://en.wiktionary.org/wiki/dati) —, a row setting a reading aside or giving its replacement, the
+reduction failing on a row whose reading it does not give. Reduced by `lingua-pack-update` run
+40177647583 at `pack_version` `2026.10.24+d85215a` (the local prediction byte for byte), the review's
+round predicted at `2026.10.24+1cb6715`: coverage 89.4 / 82.0 / 73.4 %; 29 lemmas leave the ranks and
+29 join; UD Italian-PUD 99.27 / 91.37 / 99.90. Only it-fr re-pins: the six other pairs' tables, pins and packs do
+not move.
+
+## IT → EN: Italian glossed in English
+
+Reduced by `reduce-it-en.py` (add-lingua-pack-it-en, change 22 of `docs/lingua/italian-programme.md`):
+it-en is **Italian's first reader pair**, English speakers studying Italian. Like es-en for Spanish,
+it reads Italian's studied side — `tables/it/`, which it-fr's reduction writes — as committed and
+computes nothing of it, and writes its native side alone; its pin records the studied tables it read,
+so an it-fr reduction that moves one fails it-en's checks until it-en is reduced again (`pairs --after
+it-fr` brings it along). Its rule digest is `reduce-it-en.py`, `reduce_common.py`,
+`reduce_edition_en.py`, `reduce_italian_acronyms.py` and `reduce_italian_en.py`, it-en's own pre-pass —
+and, since change 23, the two treebank modules it-fr imports too, `reduce_french_treebank.py` and
+`reduce_italian_treebank.py` —: an edit of it-en's reducer or pre-pass re-pins it-en alone among the
+pairs glossed in English, an edit of the English edition es-en, fr-en and it-en, an edit of a treebank
+module it-en with the pairs that import it. Packages carry it-en since the Italian programme's change
+25 (enable-lingua-italian-for-english-speakers) listed it in `packs.json`, its tables above their floor. Its first update writes its folder whole: the pull request that registers it carries
+none (`pairs --after it-en` names a registered reader pair whose reference's tables are committed).
+
+| Table | Source | Licence | What we keep |
+|---|---|---|---|
+| `tables/it-en/gloss.tsv`, `senses.tsv` | **kaikki.org**: the English Wiktionary's (`enwiktionary`) Italian section (`kaikki-Italian.jsonl`, `EDITIONS["en"]`, it-en's own fetch); the Italian Wiktionary's (`itwiktionary`) English translations (`kaikki-it-traductions-en.jsonl`, `EDITIONS["it"]`) | CC BY-SA 4.0 + GFDL | up to eight whole senses per ranked lemma, grouped by part of speech (the shared rules), from the section read through the English edition's pre-passes and it-en's own (`reduce_italian_en.py`, D4: a pointer's carried meaning by a reviewed list of wordings, acronyms off common words and names off function words, no word glossed by a letter's name, the page's notes out); then the Italian Wiktionary's translations, at most three per part of speech, for what the section leaves out (D2). Never the English Wiktionary's Italian translations read backwards. A sense repeated word for word shown once |
+| `tables/it-en/mwe.tsv` | the same two files | CC BY-SA 4.0 + GFDL | the section's headwords with a space, then the Italian Wiktionary's, then the words Italian's pre-pass splits that either glosses with a meaning (`d'accordo`, `all'inizio`; D5), keyed at build by change 12's rules |
+| the acronym rows' glosses (`USA`) | it-en's own glosses of the rows' synonyms (`reduce_italian_acronyms.acronym_gloss`) | — | D6 |
+| `NOTICE`, `manifest.json` | both sides' sources: the English Wiktionary's Italian section and the Italian Wiktionary for the glosses; for the studied side, everything it-fr's notice credits — the section, wordfreq, UD Italian-MarkIT (CC BY 4.0), Morph-it! while it-fr pins it — and the French Wiktionary's Italian section, whose glosses decide Italian's dictionary words and levels; never UD Italian-PUD | — | the attribution stack; the manifest says the levels are estimated and names Italian's analyser version |
+
+**Coverage** is held to `gloss_coverage.FLOORS["it-en"]` by the extension check's `reduce` job: the
+study's figures on change 9's committed ranks with D2's fallback and D4's pre-pass, **91.3 / 84.2 / 75.7 %**
+of the 5,000 / 10,000 / 20,000 commonest (90.9 / 83.8 / 75.3 from the definitions alone), less two
+points — **89.3 / 82.2 / 73.7**, proposed for the owner to settle before the first committed
+measurement (D7, task 0.1).
+
+**Predicted at implementation** (2026-10-25, reduced locally by `build.sh --update it-en` from the bytes
+an update reads today: the English dump of 2026-10-21 11:23 — decompressed sha256 `60a6073c…`, it-fr's
+— whose Italian section is `ae7de484…`, 665,207,473 B, the file of it-fr's release
+`lingua-pack-sources-it-fr-2026.10.23`; the Italian dump of 2026-10-24 21:16 — `e007665a…`, which derives
+the same `kaikki-it-traductions-en.jsonl` as the dump it-fr pins, `e192643a…`, 7,216,558 B; the committed
+studied tables of 2026.10.24; Python 3.12 and `requirements-reduce.txt`): 33,209 glosses — 33,014 from
+the section, 194 from the Italian Wiktionary, the `USA` row —; 9,831 expressions (8,542 of the section
+with a space, 1,194 of the Italian Wiktionary, 93 + 2 split words); the section as read: 506 pointers
+read as their meaning, 36 acronym senses and 19 names' entries set aside, 6 Greek letters' senses out,
+557 notes taken out and 1 sense that was only a note, 42 entries left with no sense, 18 glosses
+repeating a sense. The pack 2,467,844 B, its base 1,551,534 B (it-fr's), its layer 916,550 B. **Committed**
+by the update of 2026.10.25 (`lingua-pack-update` run 40183685031, the release
+`lingua-pack-sources-it-en-2026.10.25`), byte for byte the prediction. **Reduced again** from the same
+pinned sources after change 17 (refine-lingua-it-fr-glosses) moved Italian's studied tables, its rules
+unchanged: 33,199 glosses (17 lemmas left the ranks — `vado`, `sto`, `signor`, `od` … —, 7 joined —
+`dati`, `lega`, `prova` …), coverage 91.3 / 84.2 / 75.8 %, the pack 2,467,552 B, its base it-fr's new one
+(1,551,196 B), its layer 916,596 B.
+
+### IT → EN: it-en's glosses refined (refine-lingua-it-en-glosses)
+
+Change 23 of `docs/lingua/italian-programme.md`: rules of it-en's own modules (`reduce_italian_en.py`,
+`reduce-it-en.py`), each measured alone against change 22's committed rows, no shared, English-edition,
+acronym or treebank module edited, so that only it-en re-pins. A pass of `read_as_italian` reads each
+headword's entries together (`HeadwordPass`), every case of it, a row the rules reorder written where its
+first entry stood and every other entry as its line was:
+
+- **one more source, at a commit** (D1): UD Italian-MarkIT's training and development sections, the files
+  it-fr's pin records (`PINNED["it-en"]` names `ITALIAN_MARKIT`; it-en's `pin.json` records them by hand,
+  it-fr's url and sha256, `4f6fc342…` and `633b6186…`), read through `held_out` for the part of speech a
+  function word's row opens on and for nothing else; CC BY 4.0, which it-en's notice already credits for
+  the studied side. Its test section and UD Italian-PUD are never read;
+- **a row's order** (D2): a function word's row opens on the part of speech MarkIT reads it as at least
+  10 times and twice as often as the section's first — fr-en's rule
+  (`reduce_french_treebank.commonest_first`) over `reduce_italian_treebank.markit_pos_counts`, imported
+  as it-fr imports them —; a row opening on a meaning the section marks archaic, obsolete, dated or
+  historical opens on its first meaning that is not; **`FIRST_RUN`**, a reviewed table keyed by the
+  headword's case, a part of speech and the sense the row opens on (a sense the section nests under
+  another read by its own text), opens 40 rows on the sense it names — `come`, `loro`, `bene`, `gente`,
+  `piano`, `forte`, `partito`, `squadra`, `presto`, `valore`, `testo`, `usato`, `morire`, `medio`,
+  `prego`, `stazione`, `tratta`, `signore`, `compagno`, and `dì`, `contrastare`, `contea`, `pro`,
+  `parlamento`, `ce`, `parmigiano`, and, on an Italian specialist's review of the gloss diff, `tanto`,
+  `costa`, `mica`, `manco`, `mona`, `ara`, `alma`, `aureo`, `galeotto`, `giullare`, `augurare`,
+  `giostra`, `domino`, `losco` (`tratta` moved from « draft » to « trafficking, trade »), all approved by
+  the owner on 2026-10-25 —; the reduction fails on a row whose sense it does not find;
+- **pointers** (D3): a labelled form or spelling (« Marche, Milan, Rome, and Venice form of di »,
+  « proscribed spelling of ché »), a clitic compound — its meaning after its closing full stop read where
+  it writes one —, a truncation and an untagged alternative form are pointers to their word; a pointer to
+  a word of one or two letters lends that word's meanings of its part of speech after the row's own,
+  within the eight-sense bound, none tagged regional, dialectal or outdated, none the row says already;
+- **carried meanings** (D4): a meaning nested under a degree's wording, a degree's and a clipping's carried
+  meaning wherever they stand, a plural's beside another part of speech;
+- **names' notes** (D6): a surname's note off a row whose word holds a common meaning, a given name's off
+  a row a common word opens, a town's, a comune's, a village's, a hamlet's, a frazione's or a
+  municipality's off a common word unless the row opens on it, the place is a city or a capital itself,
+  or a town and province, a « commune » being a place only before « in » or « of » — and **`TOWNS_KEPT`**,
+  the owner's (2026-10-25): `massa`, the capital of Massa-Carrara, which the section calls a town alone,
+  and, on the specialist's review, `sassuolo`, `orvieto`, `frascati`, `cassino` and `monopoli`, met as the
+  place or its wine, game or abbey. No note goes from a row whose every lowercase meaning the section tags
+  archaic, obsolete, dated, historical, rare, poetic, literary, regional or dialectal (`esposito` « a
+  common surname; foundling »);
+- **the page's notes and typography** (D7): `lo`'s usage note read by its last clause, a list marker
+  out, a quoted opener read as its meaning, « etc » with its period;
+- **`CORRECTIONS`** (D8), it-fr's reviewed shape for it-en, each keyed by the source, the headword, its
+  part of speech and its texts as the pinned files write them — one that finds nothing is named on the
+  reduction's report line, to be removed —: the Italian Wiktionary's `all'antica` loses « anshent », a
+  jocular spelling (to report at https://it.wiktionary.org/wiki/all%27antica); and, the owner's answer
+  (task 0.3), four feminine nouns whose « female equivalent of » pointer lends nothing gain the person's
+  meaning in a source's words, read before the section's own senses, each suggested to the English
+  Wiktionary: `amica` « friend » (`amico`'s first sense; https://en.wiktionary.org/wiki/amica#Italian),
+  `bambina` « girl, little girl » (https://en.wiktionary.org/wiki/bambina#Italian) and `compagna`
+  « companion, partner » (https://en.wiktionary.org/wiki/compagna#Italian), the Italian Wiktionary's
+  translations, and `spagnola` « Spaniard » (the noun `spagnolo`'s;
+  https://en.wiktionary.org/wiki/spagnola#Italian); and, on the specialist's review, `tratta` « trafficking,
+  trade; stretch, section (of a route) », its « trade » marked archaic and no route's stretch on the page
+  (https://en.wiktionary.org/wiki/tratta#Italian).
+
+**Predicted at implementation** (2026-10-25, reduced locally by `build.sh --reduce it-en` from it-en's
+pinned sources — the release `lingua-pack-sources-it-en-2026.10.25` and MarkIT at `e210079d` —, Python
+3.12 and `requirements-reduce.txt`), with the specialist's round: 1,536 rows of `gloss.tsv` change
+(132 / 298 / 583 / 523 of the 1,000 / 5,000 / 20,000 commonest and beyond), 341 in their first sense, no
+lemma gained or lost; 19 expressions; coverage 91.3 / 84.2 / 75.8 %, as before; the pack 2,461,617 B
+(sha256 `33a4394f…`), its base it-fr's, byte for byte (1,551,196 B), its layer 910,661 B (`53a068d2…`),
+at `pack_version` `2026.10.25+8d3fcaf.442fd70`. Only it-en re-pins:
+`tables/it/` and the eight other pairs' tables, pins and packs — it-es's among them — do not move.
+
+## IT → ES: Italian glossed in Spanish
+
+Reduced by `reduce-it-es.py` (add-lingua-pack-it-es, change 27 of `docs/lingua/italian-programme.md`):
+it-es is Italian's **thin** reader pair, Spanish speakers studying Italian. Like it-en, it reads
+Italian's studied side — `tables/it/`, which it-fr's reduction writes — as committed and computes
+nothing of it, and writes its native side alone; its pin records the studied tables it read. Its rule
+digest is `reduce-it-es.py`, `reduce_common.py`, `reduce_edition_es.py`, `reduce_italian_acronyms.py`,
+`reduce_italian_es.py` (it-es's own pre-pass) and `reduce_spanish_tables.py` (fr-es's table rules
+copied, every fr-es global a parameter, so that fr-es's and en-es's digests do not move; they adopt the
+module at their next re-pin): an edit of either of the last two re-pins it-es alone, an edit of the
+Spanish edition en-es, fr-es and it-es. Packages carry it-es since the Italian programme's change 30
+(enable-lingua-italian-for-spanish-speakers) listed it in `packs.json`, its tables above their floor and
+refined by change 28. Its first update writes its folder whole: the pull request that registers it carries none.
+
+| Table | Source | Licence | What we keep |
+|---|---|---|---|
+| `tables/it-es/gloss.tsv`, `senses.tsv` | **kaikki.org**: the Spanish Wiktionary's (`eswiktionary`) Italian section (`kaikki-es-Italiano.jsonl`); the Italian Wiktionary's (`itwiktionary`) Spanish translations (`kaikki-it-traductions-es.jsonl`); the Spanish Wiktionary's Spanish entries' Italian translations, read backwards (`kaikki-es-traductions-it.jsonl`); **Wikidata's Lexemes** (`wikidata-lexemes-it-es.jsonl`); the Italian Wiktionary's Spanish section, read backwards (`kaikki-it-Spagnolo.jsonl`); the **pivot** of the English, French, German, Portuguese, Russian, Polish and Dutch Wiktionaries' tables (`kaikki-<edition>-pivot-it-es.jsonl`) | CC BY-SA 4.0 + GFDL; Wikidata **CC0 1.0** | in this order (D2), each source for what the ones before leave out: up to eight whole senses of the section, read through the Spanish edition's pre-passes and it-es's own (`reduce_italian_es.py`, D4: names and acronyms off common words and a name's note off a word a table glosses, a worded pointer lending its word to a headword with no meaning of its own, a pointer's meaning after a colon, sense links, superscripts and stray subscripts out, a reviewed list of function words); then at most three Spanish words per part of speech from each table-shaped source — the Italian Wiktionary's table in its order, the Spanish tables read backwards commonest first, Wikidata's translation links and Spanish glosses, then its lexemes of one item, the Spanish section read backwards commonest first (a sense opening on a parenthesis, which narrows it, giving no word; only gender marks taken out), then the pivot by the tables and the editions giving each word —, every one read through fr-es's table rules and it-es's: no letter, no word with a grave accent or « ° », no Italian word given as Spanish but `ITALIAN_ALIKE`'s, each Spanish word listed once across the Italian word's parts of speech. The pivot reads a table named by a sense or a sense number, or a one-sense entry whole, never a table left to sort, no name, abbreviation, symbol, letter or affix, no capitalised word but an acronym of at most six letters (a German noun's headword aside), and no translation its extract split into its words (the Polish and Russian ones); its Spanish words read as the tables write them — split on a comma, labels, parentheses and unmatched marks out |
+| `tables/it-es/mwe.tsv` | the section and the two Wiktionaries' tables | CC BY-SA 4.0 + GFDL | the section's headwords with a space, then the two tables', then the words Italian's pre-pass splits (D6); never the pivot |
+| the acronym rows' glosses (`USA`) | it-es's own glosses of the rows' synonyms (`reduce_italian_acronyms.acronym_gloss`) | — | D7 |
+| `NOTICE`, `manifest.json` | both sides' sources: the Spanish and Italian Wiktionaries, Wikidata's Lexemes (CC0, `Cc0` in the manifest), the seven Wiktionaries of the pivot, wordfreq; for the studied side, everything it-fr's notice credits | — | the attribution stack; the manifest says the levels are estimated and names Italian's analyser version |
+
+**Coverage** is held to `gloss_coverage.FLOORS["it-es"]` by the extension check's `reduce` job: the
+study's figures on change 9's committed ranks with every source in D2's order, D4's pre-pass and D3's
+pivot, **85.2 / 76.0 / 65.1 %** of the 5,000 / 10,000 / 20,000 commonest (31.7 / 22.6 / 15.1 from the
+definitions alone; 66.9 / 53.9 / 40.8 before the pivot), less two points — **83.2 / 74.0 / 63.1**,
+settled by the owner on 2026-10-25, before the first committed measurement (D8, task 0.1). Measured
+again after the review's fixes (the Spanish section's parentheses kept, the pivot's Spanish words read
+as written): 85.2 / 76.1 / 65.1. **Committed** by the update of 2026.10.25 (`lingua-pack-update` run 40210737711,
+the release `lingua-pack-sources-it-es-2026.10.25`), byte for byte the forecast: 24,705 glosses, 1,165
+expressions, the pack 1,894,196 B, its base it-fr's (1,551,196 B), its layer 343,240 B.
+
+### IT → ES: it-es's glosses refined (refine-lingua-it-es-glosses)
+
+Change 28 of `docs/lingua/italian-programme.md`: rules of it-es's own modules (`reduce_italian_es.py`,
+`reduce-it-es.py`), each measured alone against change 27's committed rows, no shared, Spanish-edition,
+acronym, Spanish-table or treebank module edited, so that only it-es re-pins. Its rule digest gains
+fr-en's treebank rule (`reduce_french_treebank.py`) and MarkIT's counts (`reduce_italian_treebank.py`),
+imported as it-fr and it-en import them: an edit of either re-pins fr-en, fr-es, it-fr, it-en and it-es
+together.
+
+- **one more source, at a commit** (D1): UD Italian-MarkIT's training and development sections, the files
+  it-fr's pin records (`PINNED["it-es"]` names `ITALIAN_MARKIT`; it-es's `pin.json` records them by hand,
+  it-fr's url and sha256, `4f6fc342…` and `633b6186…`), read through `held_out` for a row's parts of
+  speech and for nothing else; CC BY 4.0, which it-es's notice already credits for the studied side. Its
+  test section and UD Italian-PUD are never read;
+- **agreement** (D2): a row whose first word its own source alone gives, or that fewer sources open on
+  than another word, opens on the word its sources agree on — each of the pivot's tables a source, a
+  word's support counted across its parts of speech, the second trigger's winner one some source gives
+  in the row's part of speech —; a row Wikidata's lexemes of one item alone gloss takes the next source
+  whose first word two sources give;
+- **parts of speech** (D3): a function word's row opens on MarkIT's commonest part of speech (fr-en's
+  `commonest_first`, at least 10 and twice the row's first); a row of nouns, adjectives and verbs alone
+  gains the adverb or preposition MarkIT reads, from the next source whose first word two sources give;
+- **Spanish words** (D4, D5, D6, D10): a feminine's own word for the masculine its pointer lends; no word
+  that is not Spanish (wordfreq: under 1 in Spanish, at least 3 in English, French, Portuguese, Italian
+  or German, `ITALIAN_ALIKE` kept); no place's label after another word in the two Wiktionaries'
+  tables; a first word rarer than Zipf 2.0 yields to a commoner one; the section's heraldic senses out;
+  no translation under a verb form's sense that no other source gives, and none of the pivot's verb
+  words for another verb's form;
+- **notes and repeats** (D7, D8, D9): a list of eight items or more cut at three; a given name's note read
+  « Pablo (nombre de pila) » (the owner's short form, task 0.3); a surname's note off a common word a
+  table glosses; taxa and repeated senses out, and an expression's sense that only opens another;
+- **`DI_FAMILY`** (D11): `del` and `dello` « Del » (the pivot's), `della` « De la », `dei` and `degli`
+  « De los », `delle` « De las », the last four written by a person (task 0.1), each to be suggested to
+  the Spanish Wiktionary (https://es.wiktionary.org/wiki/della and the pages of `dei`, `degli`, `delle`);
+- **`FIRST_RUN`** (D12): 20 rows open on a sense a source gives the word — `bene`, `solo`, `contro`,
+  `posto`, `nulla`, `subito`, `ci`, `che`, `sotto`, `ora`, `ma`; the owner's `stipendio`, `volto`,
+  `decina`, `aderenza` (task 0.2); `entrambi`, `bravo`, `costume`, `alunna`, `voglia`, added after the
+  proposal's review —; the reduction fails on a row whose sense the source no longer writes;
+- **`CORRECTIONS`** (D12), it-fr's reviewed shape for it-es, each keyed by the source, the headword, its
+  part of speech and the source's sense as the pinned file writes it, with the page it is reported to —
+  one that finds nothing is named on the reduction's report line, to be removed —: 44 rows, 22 of them
+  round 2's (the specialist's review of the gloss diff, every word a source's: the cognates that lead or
+  that no rule keeps, `autista` without « autista », Spanish for autistic, `insufficienza` without the
+  Polish table's « cero », and the specialist's rows, each reported to the page whose table or entry
+  wrote the source's text); the glosses
+  a person wrote among them, approved by the owner on 2026-10-25 and marked so (`BY_A_PERSON`): `a`'s
+  « A » and `te`'s « ti » (task 0.1), `svezia` « Suecia » (task 0.2), and `tessera` « Tarjeta, carné »,
+  `cancellato` « Cancelado, borrado », `ognuno` « Cada uno » (task 0.4); `the`, `tag` and `trad` left
+  unglossed;
+- **round 2** (D17, the owner's, 2026-10-25): a first word agreement displaces stays after the lead when
+  it is the cognate of a lemma of a learned suffix and Spanish writes it at Zipf 3 or more (D2g); an item
+  that is no Spanish word goes from a sense a rule brought into the row (D5c); a long list's items are
+  ordered by the sources giving them, then by Spanish frequency, before the cut (D7c).
+
+**Predicted at implementation** (2026-10-25, reduced locally by `build.sh --reduce it-es` from it-es's
+pinned sources — the release `lingua-pack-sources-it-es-2026.10.25` and MarkIT at `e210079d` —, Python
+3.12 and `requirements-reduce.txt`), with round 2: 2,092 rows of `gloss.tsv` change (154 / 396 / 780 /
+762 of the 1,000 / 5,000 / 20,000 commonest and beyond), 2,033 in their first sense; `dei`, `degli` and
+`delle` gained, `the`, `tag` and `trad` lost; 2 expressions; coverage 85.2 / 76.1 / 65.1 %, as before;
+the pack 1,896,498 B (sha256 `87c19186…`), its base it-fr's, byte for byte (1,551,196 B), its layer
+345,542 B (`5a617579…`), at `pack_version` `2026.10.25+5cfe31f.442fd70`. Only it-es re-pins: `tables/it/` and the
+eight other pairs' tables, pins and packs do not move.
+
+## IT → ES: the sources it-es reads, the pivot among them
+
+Registered, derived and pinned by add-lingua-it-es-pivot-sources (change 27a of
+`docs/lingua/italian-programme.md`), before it-es has a reducer: change 27 (`add-lingua-pack-it-es`)
+reads them into it-es's glosses, its order, filters, floor and credits its own (D6). Until then no
+pack, table or other pair reads them, and no committed pin names them. it-es measured 57.8 / 46.8 /
+35.0 % of the 5,000 / 10,000 / 20,000 commonest Italian lemmas glossed with its three planned sources,
+about 25 points under fr-es; on 2026-10-22 (I4, I11, #1004) the owner chose the full pivot, every pair
+kept, with Wikidata's lexemes and the Italian Wiktionary's Spanish section: **84.8 / 76.3 / 65.8**
+together on the study's ranking (strict 79.1 / 69.6 / 58.6). `DUMPS["it-es"]` reads, by edition:
+
+| File | Dump (`EDITIONS`) | Kind | Licence | What change 27 reads it for |
+|---|---|---|---|---|
+| `kaikki-es-Italiano.jsonl` | the Spanish Wiktionary (`es`) | Italian entries | CC BY-SA 4.0 + GFDL | the definitions, which gloss first (D1) |
+| `kaikki-es-traductions-it.jsonl` | the Spanish Wiktionary | Spanish entries' Italian translations | CC BY-SA 4.0 + GFDL | read backwards (D1) |
+| `kaikki-it-traductions-es.jsonl` | the Italian Wiktionary (`it`) | Italian entries' Spanish translations | CC BY-SA 4.0 + GFDL | the direct fallback (D1) |
+| `kaikki-it-Spagnolo.jsonl` | the Italian Wiktionary | Spanish entries | CC BY-SA 4.0 + GFDL | read backwards: the first gloss of each sense that is not a form, on a lowercase entry that is no name or character, split on « , » and « ; » into at most three parts of at most two words (D3); es-it's definitions to come |
+| `kaikki-<edition>-pivot-it-es.jsonl`, one each | the English (`en`), French (`fr`), German (`de`), Portuguese (`pt`), Russian (`ru`), Polish (`pl`) and Dutch (`nl`) Wiktionaries | the pivot (`("pivot", <edition>, "it", "es")`) | CC BY-SA 4.0 + GFDL | an Italian and a Spanish word listed under one sense of a table (D2) |
+| `wikidata-lexemes-it-es.jsonl` | Wikidata's Lexemes (`wikidata`) | lexeme pairs (`("lexemes", "it", "es")`) | **CC0 1.0** | an Italian and a Spanish sense linked by Wikidata (D3) |
+
+**The pivot** (D2, `pack_sources.pivot_groups`). For each entry of the edition's own language, its
+Italian and Spanish translations are grouped by the table's `sense`, else its `sense_index`, else the
+sense the table sits under, else the whole entry; one record per group: the entry's `word` and `pos`,
+`by` — what keyed the group: `sense`, `sense_index`, `under` (with `under`, that sense's 1-based
+position) or `entry`, the table naming none —, `sense` and `sense_index` where the table gives them
+(a number written as text, whichever way the edition writes it; a translation giving both is grouped
+by both), `several_senses`, and the `it` and `es` words, each once, in the table's order. A group
+with the words of one language alone gives nothing. A file of translations per language would drop
+`sense_index` and lose the entry: the Polish tables, keyed by a sense number alone (16,498 of 16,503
+rows), would collapse to one group per entry. Of the research's 175,556 pivot rows, 50,392 (28.7 %)
+name no sense — French 25,568, Russian 13,475, Portuguese 10,147, Dutch 1,197 —, 14,044 of them on
+entries of several senses, and 166 French tables are « Traductions à trier suivant le sens »: kept
+under the entry, marked so, for change 27 to decide (D6.5). The pivot's errors cluster on homographs
+and participles (`sparato` « Bragueta », `sino` « Seno », `braccia` « Braza »). Each file's derived
+size is to be measured at the first update: the research's figures understate them (a sample of the
+Dutch dump, 22 % of it, already derives 1.0 MB, the size it gave the whole). An update refuses a pivot
+file it reads that is derived empty — a change of the dump's format, not a dictionary —, naming the
+pair, the file and the dump; `derive` does not, since it writes a dump's whole catalogue whichever pair
+reads the dump first.
+
+**Wikidata's Lexemes, an edition of its own** (D3). `EDITIONS["wikidata"]` reads
+`https://dumps.wikimedia.org/wikidatawiki/entities/latest-lexemes.json.gz`, the latest weekly dump
+(`wikidata-20261021-lexemes.json.gz`, 655,273,999 B gzipped, on 2026-10-22 and 2026-10-25; each kept
+about six weeks), recorded in the pin as a kaikki dump is — its address, its `Last-Modified`, the
+sha256 and size of its decompressed bytes — under the record `wikidata`, not `kaikki-wikidata`, and
+never kept. The dump is one JSON array, an entity a line ending in « , » but the last, which the
+Wiktionary dumps' line reader would skip silently; its own reader (`pack_sources.lexeme_pairs`)
+strips the comma, parses the Italian (`Q652`) and Spanish (`Q1321`) lexemes alone, collects them
+all, then writes the pairs: `by` `item`, an Italian and a Spanish sense naming the same item (P5137),
+with the `item`; `translation`, a translation link between the two (P5972, either way, once);
+`gloss`, a Spanish gloss of an Italian sense. Each side names the lemma, the lexical category (an
+item: `Q1084` a noun), the lexeme and the sense; a deprecated statement names nothing. The pairs are
+sorted by their senses' ids, so the file does not move with the order the dump's shards are written
+in. A dump holding no Italian or no Spanish lexeme, pairing none of their senses by an item, or with
+a line naming either language that is no JSON, fails the update rather than publish an empty file. The research read 2,904 Italian words in
+4,103 pairs of one item, 193 translation links and 8 glosses. Published zstd-compressed in it-es's
+own sources release, like every derived file; a re-reduction reads it from there, checked by its
+sha256, and fetches no Lexemes dump. The release notes name its licence beside the dump (`dumps`).
+
+**The pivot's exception (I11).** M5 glosses a word with words a person wrote, never pivoted through a
+third language. For it-es and es-it alone, because no source written directly for either pair reaches
+a shippable coverage — Wikidata and the Italian Wiktionary's Spanish section together 65.3 / 53.2 /
+40.5 —, the owner made the exception on 2026-10-22: each Italian and Spanish word is still one a person
+wrote, their pairing inferred from a shared sense, entry or item, never machine-translated. Change 27
+modifies the main spec's *A gloss is in the reader's language, written by a person* for it-es (D6.9).
+Apertium's dictionary (GPL-2.0-only) and the Open Multilingual Wordnet (a pivot through English
+synsets, its Spanish side partly machine-built, its Italian licence ambiguous) were researched and not
+taken.
+
+**The cost** (D5). An it-es update fetches, besides the Spanish and Italian dumps of its planned
+sources, the seven pivot editions' — the English (2.98 GB), the French (0.74 GB) and the five others
+(0.93 GB: German 310,139,452 B, Russian 308,932,290 B, Polish 137,850,882 B, Dutch 134,749,717 B,
+Portuguese 37,273,122 B), about 4.65 GB gzipped — and the Lexemes dump (0.66 GB): **about 5.3 GB of
+dumps per it-es update**, none cached (`read_edition` fetches each once per run); a re-reduction from
+the pin reads the derived files from the release. Once it-es has tables, the monthly dry run of every
+pair reads these dumps too. Since a dump's whole catalogue is derived at its first read, every
+English- and French-dump derivation writes one more file, the pivot, every Spanish-dump derivation
+two more, the Spanish Wiktionary's Italian section and its Spanish entries' Italian translations, and
+every Italian-dump derivation two more, its Spanish translations and its Spanish section; no other pair's `DUMPS` names any of them, so no other pin moves.
+
+## EN → IT: English glossed in Italian
+
+Reduced by `reduce-en-it.py` (add-lingua-pack-en-it, change 36 of `docs/lingua/italian-programme.md`):
+English glossed in Italian, the first pair glossed in Italian — Italian speakers studying English. Like
+en-es, it reads English's studied side — `tables/en/`, which en-fr's reduction writes — as committed and
+writes its native side alone, from three tables written by people in Italian, in en-es's order: the
+Italian Wiktionary's English section, its definitions first; the English Wiktionary's Italian
+translations; the Italian Wiktionary's English translations read backwards. No pivot, no machine
+translation. Its rule digest is `reduce-en-it.py`, `reduce_common.py` and `reduce_edition_it.py`: en-es's
+table readers are copied into the reducer, not shared, so that en-es's pin does not move (D3). No
+package carried en-it before change 45 (`enable-lingua-italian-speakers`), which lists it. Its first update writes its folder whole: the pull request
+that registers it carries none.
+
+| Table | Source | Licence | What we keep |
+|---|---|---|---|
+| `tables/en-it/gloss.tsv`, `senses.tsv` | **kaikki.org**: the Italian Wiktionary's (`itwiktionary`) English section (`kaikki-it-Inglese.jsonl`, `EDITIONS["it"]`); the English Wiktionary's (`enwiktionary`) English entries' Italian translations (`kaikki-en-traductions-it.jsonl`, `EDITIONS["en"]`); the Italian Wiktionary's Italian entries' English translations, read backwards (`kaikki-it-traductions-en.jsonl`, it-en's file) | CC BY-SA 4.0 + GFDL | up to eight senses per lemma grouped by part of speech (the shared rules), from the section read by the Italian edition's rules and pre-pass (change 35); then, for what it leaves out, at most three Italian words per part of speech from the direct table, in its order, its disused words and translators' notes out; then from the inverted table, the commonest Italian word first (wordfreq), each listed once. A letter glosses no word in either direction. The tables' words keep their case and take the edition's typography |
+| `tables/en-it/mwe.tsv` | the same three files | CC BY-SA 4.0 + GFDL | keyed as en-es keys them: the section's multi-word headwords, then the tables'; `LOCUTIONS` is empty |
+| `NOTICE`, `manifest.json` | both sides' sources | — | the studied side as en-es's notice credits it (ESDB with its WordNet notice, wordfreq, the French Wiktionary's form links and dictionary words, CEFR-J, Octanove), and the native side (the Italian Wiktionary's definitions and English translations, the English Wiktionary's Italian translations, wordfreq's Italian list). The levels are CEFR-J's and Octanove's |
+
+**Coverage** is held to `gloss_coverage.FLOORS["en-it"]`: the study's figures on English's committed
+ranks (2026-10-26, reduced locally from the bytes an update reads that day: the Italian dump of
+2026-10-24 21:16, decompressed sha256 `e007665a…`; the English dump of 2026-10-21 11:23, `60a6073c…`),
+**91.4 / 82.8 / 70.3 %** of the 5,000 / 10,000 / 20,000 commonest (84.8 / 72.2 / 53.0 from the
+definitions alone, 90.6 / 81.1 / 67.0 with the direct table), less two points — **89.4 / 80.8 / 68.3**,
+settled by the owner on 2026-10-26, before the first committed measurement (D6, task 0.1). 21,526 glosses
+of 40,685 lemmas: 13,677 from the section (55 through a pointer), 6,125 from the direct table, 1,724
+from the inverted one; 13,423 expressions; 12.8 % of the 8,276 glossed among the 10,000 commonest from a
+table. **Committed** by the update of 2026.10.26 (`lingua-pack-update` run 40324469757, the release
+`lingua-pack-sources-en-it-2026.10.26`), byte for byte the study: the pack 1,553,528 B, its base
+English's one (935,260 B, en-es's), its layer 618,493 B.
+
+### EN → IT: en-it's glosses refined (refine-lingua-en-it-glosses)
+
+Change 37 of `docs/lingua/italian-programme.md`: rules of en-it's own module, `reduce_english_it.py`,
+imported by `reduce-en-it.py` alone, each measured alone against change 36's committed rows; no shared
+or Italian-edition module edited, no new source — the part of speech's evidence is what en-it's pin
+already holds: the two translation tables and wordfreq's Italian and English lists, credited in its
+notice. Its rule digest gains the module: an edit of it re-pins en-it and no other pair.
+
+- **the section** (D5–D9, D13): a frame before the translation out when short items follow (`my` « il
+  mio, la mia, i miei, le mie »); a name's note off a word with a common entry, a given name's note read
+  « Giovanni (nome) » (it-es's short form, the owner's); a pointer's wording; a heraldic sense wherever
+  it stands, and a tincture's; an abbreviation's English expansion, unless the word keeps no Italian
+  sense or four of its senses or more are expansions alone; a wiki's text; a state's code beside another
+  sense — a sense D7, D9 or D13 would take that is the word's only one stays;
+- **the tables** (D10b): an item holding « ə » out, a one-letter item joined to the word before it
+  (`mx` « signor/a »);
+- **the rows** (D2, D3, D10a, D11): a row of two classes of parts of speech or more opens on the class
+  the English Wiktionary's first translated sense names when its best word in either table rates 0.5
+  Zipf above the row's first class's on wordfreq's Italian list, a verb never yielding to a noun; a row
+  missing that class (never an adjective's row opened on a verb), or whose first sense describes and
+  shares no word with either table (the table's word at Zipf 3 or more), opens on the English
+  Wiktionary's first sense, at most three words, none English, no interjection's, no lemma under three
+  letters; a sense whose every item an earlier one holds, « X / X », an item repeated inside a sense out;
+  a contraction no source glosses reads as a pointer, « contrazione di you are » — the section's frame,
+  the full form composed by rule, **generated**, no Italian word written (task 0.1, the owner's) —, and
+  `doesn't` its own full form;
+- **`FIRST_RUN`** (D4): 34 rows open on a sense a source writes — `that`, `this`, `an`, `me`, `can`,
+  `will`, `do`, `very`, `even`, `still`, `down`, `big`, `course`, `take`, `after`, `feel`, `money`,
+  `way`, `set`, `since`, `read`, `run`, `about`, `through`, `cock`, `cervix`, `inquisition`,
+  `connection` (« collegamento » the inverted table's, the rest the direct one's), `large`,
+  `preservative`, `former`, `none`, `bye`, `conductor`;
+- **`CORRECTIONS`** (D12): 23 rows — the false friends `prove`, `disposable`, `ultimately`, `editor`,
+  `fabric`, `firm`, `passionate`, `sacred`; the pages copied from another word, `some` (*many*'s) and
+  `trash` (*thrash*'s senses); `media`'s English sentences; `tide`, `whiplash`, `tory`; the misspellings
+  « squaglia » (`scale`), « referenzia » (`he`), « grupo » (`social`), « sù » (`top`), « stazine »
+  (`station`), « orundo » (`original`), « armoia » (`sort`), and `head`'s « capoccia » opening the row;
+  and `lot` « molto, parecchio (a lot) », the expression *a lot*'s words with « (a lot) » **written by a
+  person** (task 0.2, the owner's, `BY_A_PERSON`). Each op names the source it reads and the page it is
+  reported to — the Italian Wiktionary's English entry for a section's slip (https://it.wiktionary.org/wiki/some,
+  …/trash, …/scale, …), the English Wiktionary's entry for a table's word —; one that finds nothing is
+  named on the reduction's summary line, and the tests over the committed tables fail;
+- **round 2** (the specialist's review of the gloss diff, the owner's, 2026-10-26): a reviewed row is
+  never moved by D2 or D3; `FIRST_RUN` gains `cop`, `whenever`, `flash`, `epic`, `piece`, `graph`,
+  `whatsoever`, `shine`, `cope`, `express`, `joint`, `stir`, `forum`, and `CORRECTIONS` `spare` and
+  `intense` (Webster's English sentences, https://it.wiktionary.org/wiki/intense), every word a source's;
+  D6 keeps a given name on a word that only names itself (`henry`), D8 reads « armi parlanti » as
+  heraldry, D5 « rafforzativo » as a frame.
+
+**Predicted at implementation** (2026-10-26, reduced locally by `build.sh --reduce en-it` from the
+pinned release `lingua-pack-sources-en-it-2026.10.26`, Python 3.12 and `requirements-reduce.txt`),
+round 1 byte for byte the design's prototype (1,035 rows); with round 2, 1,027 rows of `gloss.tsv`
+change (152 / 308 / 402 / 165 of the 1,000 / 5,000 / 20,000 commonest and beyond), 613 in their first
+sense; 54 lemmas gained, none lost; 9 expressions; coverage **92.1 / 83.1 / 70.6 %**; `gloss.tsv`
+`dcf37238…`, `senses.tsv` `ede1bb63…`, `mwe.tsv` `9767baf4…`, `NOTICE` unchanged; the pack 1,550,149 B
+(`fd8adda6…`), its base English's, byte for byte (935,260 B), its layer 615,114 B (`cc38c3ce…`), at
+`pack_version` `2026.10.26+0a3353d.fb7962e`. Only en-it re-pins: `tables/en/` and the nine other pairs' tables, pins
+and packs do not move.
+
 ## The editions' dumps
 
-kaikki is read at **three addresses, one dump per Wiktionary edition**
+kaikki is read at **one address per Wiktionary edition** — the English, French and Spanish ones,
+the Italian one since add-lingua-pack-it-fr, and the German, Portuguese, Russian, Polish and Dutch
+ones since add-lingua-it-es-pivot-sources, for it-es's pivot alone, beside Wikidata's Lexemes dump,
+read as an edition of its own (*IT → ES* above) —
 (migrate-lingua-pack-sources-to-raw-dumps, change 38 of `docs/lingua/language-matrix-programme.md`):
 kaikki has marked its per-language files deprecated and keeps its dumps of whole editions. Every file
 a pair reads of kaikki is derived from the dump of the edition that writes it, in one pass per
@@ -685,10 +1211,16 @@ derived from the dumps served on 2026-10-08:
 | **English** (`kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz`): 2,981,058,381 B gzipped, 25,614,284,530 B decompressed, regenerated 2026-10-03 08:24 | `kaikki-Spanish.jsonl` | Spanish entries | 928,737,891 B | es-fr (forms, readings, genders), es-en (glosses) |
 | | `kaikki-French.jsonl` | French entries | 510,058,226 B | fr-en (French's forms, readings and levels, and fr-en's glosses) |
 | | `kaikki-en-traductions-es.jsonl` | English entries' Spanish translations | 13,762,773 B | en-es (direct) |
+| | `kaikki-en-traductions-it.jsonl` | English entries' Italian translations | 9,684,334 B (the dump regenerated 2026-10-21) | en-it (direct; add-lingua-pack-en-it) |
 | **French** (`kaikki.org/frwiktionary/raw-wiktextract-data.jsonl.gz`): 736,590,407 B gzipped, 6,865,136,428 B decompressed, regenerated 2026-10-02 00:10 | `kaikki-Anglais.jsonl` | English entries | 145,705,523 B | en-fr |
 | | `kaikki-fr-Espagnol.jsonl` | Spanish entries | 212,331,331 B | es-fr |
 | | `kaikki-fr-traductions.jsonl` | French entries' Spanish translations | 6,191,621 B | es-fr (inverted), fr-es (direct) |
 | | `kaikki-fr-traductions-en.jsonl` | French entries' English translations | 14,573,988 B | fr-en (expressions; registered again by add-lingua-fr-en-translated-expressions, measured on this dump) |
+| | `kaikki-fr-Italien.jsonl` | Italian entries | 769,483,152 B (the proposal's measure; the review derived it again from the dump regenerated 2026-10-23) | it-fr (glosses, expressions; add-lingua-pack-it-fr) |
+| | `kaikki-fr-traductions-it.jsonl` | French entries' Italian translations | about 7 MB | it-fr (inverted) |
+| **Italian** (`kaikki.org/itwiktionary/raw-wiktextract-data.jsonl.gz`): 43,849,715 B gzipped, regenerated 2026-10-21 | `kaikki-it-traductions-fr.jsonl` | Italian entries' French translations | about 1.2 MB | it-fr (direct) |
+| | `kaikki-it-traductions-en.jsonl` | Italian entries' English translations | 7,216,558 B (the dumps of 2026-10-21 and 2026-10-24 alike) | it-en (direct; add-lingua-pack-it-en), en-it (inverted) |
+| | `kaikki-it-Inglese.jsonl` | English entries | 13,670,867 B (the dump of 2026-10-24) | en-it (definitions, expressions; add-lingua-pack-en-it) |
 | **Spanish** (`kaikki.org/eswiktionary/raw-wiktextract-data.jsonl.gz`): 103,226,106 B gzipped, 1,233,016,167 B decompressed, regenerated 2026-10-02 12:12 | `kaikki-es-English.jsonl` | English entries | 36,426,539 B | en-es |
 | | `kaikki-es-Frances.jsonl` | French entries | 7,438,610 B | fr-es (definitions) |
 | | `kaikki-es-traductions.jsonl` | Spanish entries' French translations | 1,537,580 B | es-fr (direct), fr-es (inverted) |
@@ -706,6 +1238,11 @@ D3). The French edition's French entries' English translations (`kaikki-fr-tradu
 are registered again, for fr-en's expressions alone — no word is glossed from them
 (add-lingua-fr-en-translated-expressions D1, D6): the French edition's catalogue derives four files
 in its one pass, and `DUMPS["fr-en"]` reads two editions, each its own record of fr-en's pin.
+add-lingua-pack-it-fr (D3) adds the French edition's Italian entries and its French entries' Italian
+translations, and a fourth edition, the Italian Wiktionary, with its Italian entries' French
+translations: the French catalogue derives six files, and since a dump's whole catalogue is derived
+at its first read, **every French-dump derivation** — en-fr's, es-fr's, fr-en's and fr-es's updates,
+the monthly dry run — **writes about 0.77 GB more**, the Italian section, whichever pair reads it.
 
 **An update can keep an edition** (add-lingua-fr-en-translated-expressions D6).
 `pack_sources.py fetch-live --keep-edition E` (repeatable; `build.sh` passes `LINGUA_KEEP_EDITIONS`,
@@ -1029,7 +1566,8 @@ edition (generalise-lingua-gloss-reducer):
 |---|---|---|---|
 | `reduce_edition_fr.py` | French (frwiktionary) | en-fr, es-fr | Today's rules, unchanged: the form-of wordings (« Pluriel de », « Forme de », also read for en-fr's own forms), « Présent », « Graphie » for expressions, the pointers and placeholders (« → voir », « Définition manquante ou à compléter »), a coordinator left hanging (« ou », « et »), a letter's name; a gloss of translation-table words opens on a capital |
 | `reduce_edition_en.py` | English (enwiktionary) | es-en | Senses tagged `form-of` or `alt-of`, naming their word in `form_of` or `alt_of`; untagged « plural of », « inflection of », « alternative form of », « synonym of », « only used in », « see »; no placeholder (an undefined sense has no gloss, tagged `no-gloss`, and is left out); a letter's name; glosses stay in lower case, as the edition writes a foreign word's senses. Its senses read as meanings before the shared rules read them (`read_as_meanings`, refine-lingua-es-en-glosses): a sense nested under a label or a pointer by its own gloss; a shortened or respelled form (« apocopic form of », « pronunciation spelling of »…, an untagged one a pointer too) by the meaning it carries or its target's senses, a pronoun's case form by its meaning; a place's name after a function word spelled like it; the edition's descriptions in lower case, one ellipsis, curly double quotes, no numbered sense, nothing after a line break. Two settings, es-en's alone and off until the owner picks them: long parentheses (M20, `LONG_PARENTHESIS` as `EN.long_parenthesis`, 0 keeps them) and the merging of a word's same-part-of-speech etymologies before the round-robin (`MERGE_SAME_POS_ETYMOLOGIES`, a pre-pass `reduce-es-en.py` runs) |
-| `reduce_edition_es.py` | Spanish (eswiktionary) | en-es, fr-es | Untagged « Forma del plural de », « Grafía obsoleta de », « Participio pasado del verbo (to) read », a tense or a person followed by « de » or « del » — the « de » is required, so « Femenino. » stays a meaning; sense-link subscripts taken out whole — one, a range or two (« dejar₉ », « Madrid₁₋₂ », « bottom₉ o ₁₀ »), after a lower-case letter, the word's period or a stray space, never after a capital (« C₄H₁₀ » keeps its digits) nor a preposition (« similar a ₁ » names one of the entry's senses) — and « Véase también »; a letter's name. Its notes to its readers (refine-lingua-en-es-glosses): a maintenance template (« ^([cita requerida]) »), a disambiguation note (« [sentido del sustantivo] »), a reference to numbered senses (« (definiciones [1,2]) »), the expansion notice, and a usage note after the meaning, a sentence opening on a closed list (« A veces », « Usado », « Se dice »…), a second sentence that carries the meaning kept. Its senses read in their order before the shared rules read them (`read_as_meanings`, a pre-pass en-es and fr-es run): the senses it marks obsolete or outdated after the others, nothing left out; one ellipsis « … », straight double quotes paired « » (`typography`, which en-es and fr-es also apply to the translation tables' words) |
+| `reduce_edition_es.py` | Spanish (eswiktionary) | en-es, fr-es, it-es | Untagged « Forma del plural de », « Grafía obsoleta de », « Participio pasado del verbo (to) read », a tense or a person followed by « de » or « del » — the « de » is required, so « Femenino. » stays a meaning; sense-link subscripts taken out whole — one, a range or two (« dejar₉ », « Madrid₁₋₂ », « bottom₉ o ₁₀ »), after a lower-case letter, the word's period or a stray space, never after a capital (« C₄H₁₀ » keeps its digits) nor a preposition (« similar a ₁ » names one of the entry's senses) — and « Véase también »; a letter's name. Its notes to its readers (refine-lingua-en-es-glosses): a maintenance template (« ^([cita requerida]) »), a disambiguation note (« [sentido del sustantivo] »), a reference to numbered senses (« (definiciones [1,2]) »), the expansion notice, and a usage note after the meaning, a sentence opening on a closed list (« A veces », « Usado », « Se dice »…), a second sentence that carries the meaning kept. Its senses read in their order before the shared rules read them (`read_as_meanings`, a pre-pass en-es and fr-es run): the senses it marks obsolete or outdated after the others, nothing left out; one ellipsis « … », straight double quotes paired « » (`typography`, which en-es and fr-es also apply to the translation tables' words) |
+| `reduce_edition_it.py` | Italian (itwiktionary) | en-it (add-lingua-pack-en-it); fr-it and es-it to come (changes 47, 51); it-fr and it-en read only its translation tables, and it-es takes the notes out of its Spanish section itself, so none of them loads it | Its census: the English, French and Spanish sections of kaikki's dump of 2026-10-21 (add-lingua-italian-edition-rules). Untagged pointers are its Italian wordings followed by « di » or an articled form and a target of at most three words that ends the sense (« plurale di », « femminile di », a person, « participio … di », « passato … di », « variante [statunitense, ortografica…] di », « comparativo di », « superlativo di », « forma corta di »), the English grammar wordings (« simple past tense e past participle di »), the Spanish section's English bot pointers and « vedi » and a word; with text after its target, a sense is a meaning (« plurale di that: quelli, quelle »); « contrazione di » never points, « abbreviazione di » only when the word it names lends a gloss. Its notes: the placeholder « definizione mancante; se vuoi, aggiungila tu », « vedi italiano » after a meaning, « (inv) », template residue; a letter's name (« nome della lettera X », « La lettera Zeta »); glosses in lower case, as the edition writes them, so a gloss of translation-table words keeps its words' case. Its senses read as meanings before the shared rules read them (`read_as_meanings`): residue out before the pointer test; a pointer names the word its wording names, not kaikki's last link, and lends that word's gloss; a sense tagged `form-of` not worded as a pointer is a meaning when its word has no other (`hear`); a gloss nested under a pointer by its own text (`could`); « vedi italiano » alone, or with a qualifier, the headword itself (`panda`); obsolete, archaic and heraldic senses after the others of their entry; a headword — word or expression — whose every sense with a gloss is heraldic left out, for the translation tables to gloss (`le`, « arms of alliance »); gender and number marks out (« merda f » → « merda »), never after « di » or « of », « … », straight quotes paired « » (`typography`, which the pairs also apply to the tables' words) |
 
 Each module's docstring holds the census its rules come from, measured on the data es-fr pins. The
 French-native pairs' reducers bind the French edition; `reduce_common.py` imports no edition, so a
@@ -1045,8 +1583,12 @@ reducer and every `reduce_*.py` module importing it loads, read from `sys.module
 `reduce_edition_es.py`, and fr-es's `reduce-fr-es.py`, `reduce_common.py`, `reduce_edition_es.py`,
 `reduce_french_acronyms.py` and `reduce_french_treebank.py` (refine-lingua-fr-es-glosses D8); it-fr's are
 `reduce-it-fr.py`, `reduce_common.py`, `reduce_italian_acronyms.py` (Italian's acronym table,
-keep-lingua-italian-acronyms-and-names) and `reduce_italian_treebank.py`. Editing the English edition re-pins
-es-en and fr-en alone, the Spanish edition en-es and fr-es alone, either French module (the treebank's,
+keep-lingua-italian-acronyms-and-names) and `reduce_italian_treebank.py`, and it-en's `reduce-it-en.py`,
+`reduce_common.py`, `reduce_edition_en.py`, `reduce_italian_acronyms.py` and `reduce_italian_en.py`
+(add-lingua-pack-it-en D4), and it-es's `reduce-it-es.py`, `reduce_common.py`, `reduce_edition_es.py`,
+`reduce_italian_acronyms.py`, `reduce_italian_es.py` and `reduce_spanish_tables.py` (add-lingua-pack-it-es
+D4), and en-it's `reduce-en-it.py`, `reduce_common.py` and `reduce_edition_it.py` (add-lingua-pack-en-it
+D1): editing the Italian edition re-pins en-it alone. Editing the English edition re-pins es-en, fr-en and it-en alone, the Spanish edition en-es, fr-es and it-es alone, either French module (the treebank's,
 the acronyms') fr-en and fr-es alone (each pair's own rules, such as en-es's and fr-es's passes over their section, live in
 its reducer); editing `reduce_common.py` re-pins every pair. `check-reducer` fails, naming the module, when a
 reducer loads a rule module its record does not name, and tests refuse a `reduce_*` import a
@@ -1083,7 +1625,7 @@ their seven tables, `tags.tsv` and NOTICE byte for byte; only `pack_version` (`2
 
 ## Allowed vs denied licences
 
-- **Allowed** (commercial use OK): permissive (ESDB/SCOWL and WordNet), CC BY, CC BY-SA (the derived tables are published, satisfying share-alike).
+- **Allowed** (commercial use OK): permissive (ESDB/SCOWL and WordNet), CC0 (Wikidata's Lexemes, read by it-es since add-lingua-it-es-pivot-sources; the builder's `Licence::Cc0`, never denied, since add-lingua-pack-it-es D9), CC BY, CC BY-SA (the derived tables are published, satisfying share-alike).
 - **Denied** (never enter a pack): **GPL / AGPL** (viral — e.g. Apertium, FreeLing dictionaries), **any non-commercial** (CC BY-NC-*, e.g. Lemlat, LatMor, SUBTLEX-ESP as distributed, UD Italian-ISDT).
 
 The denylist is code, not just prose: `lingua_pack::licence::is_denied` fails the build on `Gpl`/`Agpl`/`NonCommercial`, and the build also fails if a source is missing from the `NOTICE`.

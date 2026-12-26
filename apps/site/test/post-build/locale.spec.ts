@@ -17,10 +17,11 @@ const DELETION: Record<Lang, string> = {
   fr: "/suppression-compte",
   en: "/en/delete-account",
   es: "/es/eliminar-cuenta",
+  it: "/it/elimina-account",
 };
 // Astro gives the root `404.astro` its special filename; `localised404()` copies the
 // others to `dist/<locale>/404.html`, outside `outputFileFor`'s one-directory-per-page rule.
-const NOT_FOUND: Record<Lang, string> = { fr: "404.html", en: "en/404.html", es: "es/404.html" };
+const NOT_FOUND: Record<Lang, string> = { fr: "404.html", en: "en/404.html", es: "es/404.html", it: "it/404.html" };
 
 const read = (file: string) => readFileSync(resolve(dist, file), "utf8");
 
@@ -45,14 +46,20 @@ describe("each locale's pages say their language", () => {
   // The Lingua leaving page (change: add-lingua-usage-counts, D12): the question in the
   // page's language, its island told the same language, and kept out of search results like
   // the site's other utility pages. The answers are fixed: no field to type in.
-  const LEAVING: Record<Lang, string> = { fr: "/lingua/au-revoir/", en: "/en/lingua/goodbye/", es: "/es/lingua/adios/" };
+  const LEAVING: Record<Lang, string> = {
+    fr: "/lingua/au-revoir/",
+    en: "/en/lingua/goodbye/",
+    es: "/es/lingua/adios/",
+    it: "/it/lingua/arrivederci/",
+  };
   const QUESTION: Record<Lang, string> = {
     fr: "Pourquoi quittez-vous Cymbra Lingua ?",
     en: "Why are you leaving Cymbra Lingua?",
     es: "¿Por qué dejas Cymbra Lingua?",
+    it: "Perché lasci Cymbra Lingua?",
   };
   /** The block the plain form is sent back to (`thanks_path` in backend/server/src/web_lingua.rs). */
-  const THANKS: Record<Lang, string> = { fr: "merci", en: "thanks", es: "gracias" };
+  const THANKS: Record<Lang, string> = { fr: "merci", en: "thanks", es: "gracias", it: "grazie" };
   for (const lang of LANGS) {
     it(`${lang}: the leaving page asks its question in ${lang}, with six answers and no field`, () => {
       const html = read(outputFileFor(LEAVING[lang]));
@@ -84,17 +91,20 @@ describe("each locale's pages say their language", () => {
   }
 
   // The Spanish home and Music pages (change: extend-site-spanish-locale, D1): static
-  // pages, in Spanish, mounting no island — but the Music page's desktop downloads
-  // (change: add-music-download-page), whose server render is already the fallback.
-  it('es: /es/ is <html lang="es"> and mounts no island', () => {
-    const html = read(outputFileFor("/es/"));
-    expect(html).toContain('<html lang="es"');
-    expect(html).not.toContain("<astro-island");
-  });
-  it('es: /es/music is <html lang="es"> and mounts only the desktop downloads island', () => {
-    const html = read(outputFileFor("/es/music"));
-    expect(html).toContain('<html lang="es"');
-    expect([...html.matchAll(/<astro-island\b[^>]*component-url="([^"]+)"/g)]).toHaveLength(1);
-    expect(html).toContain('href="https://github.com/NEETROF/cymbra/releases"');
-  });
+  // And the Italian ones (change: add-site-italian-locale, D4). They mount no island, but for
+  // the Music page's desktop downloads (change: add-music-download-page), whose server render
+  // is already the fallback.
+  for (const lang of ["es", "it"]) {
+    it(`${lang}: /${lang}/ is <html lang="${lang}"> and mounts no island`, () => {
+      const html = read(outputFileFor(`/${lang}/`));
+      expect(html).toContain(`<html lang="${lang}"`);
+      expect(html).not.toContain("<astro-island");
+    });
+    it(`${lang}: /${lang}/music is <html lang="${lang}"> and mounts only the desktop downloads island`, () => {
+      const html = read(outputFileFor(`/${lang}/music`));
+      expect(html).toContain(`<html lang="${lang}"`);
+      expect([...html.matchAll(/<astro-island[^>]*component-url="([^"]+)"/g)]).toHaveLength(1);
+      expect(html).toContain('href="https://github.com/NEETROF/cymbra/releases"');
+    });
+  }
 });

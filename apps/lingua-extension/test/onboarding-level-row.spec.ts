@@ -78,4 +78,42 @@ describe("onboarding — a language's level (add-lingua-spanish-levels)", () => 
       "Niveles estimados según la frecuencia de las palabras, a falta de una lista MCER de uso libre para el francés.",
     );
   });
+  it("asks Italian's level in French, its levels estimated (enable-lingua-italian D3)", async () => {
+    const row = mount("it", true);
+    expect(row.querySelector("h2")?.textContent).toBe("Quel est ton niveau d'italien ?");
+    expect(row.querySelector(".note")?.textContent).toBe(
+      "Niveaux estimés d'après la fréquence des mots, faute de liste CEFR libre de droits pour l'italien.",
+    );
+    row.querySelector<HTMLButtonElement>('button[data-lvl="B1"]')!.click();
+    await settle();
+    expect(row.querySelector(".confirm")?.textContent).toBe(
+      "Niveau enregistré : B1 (estimé). Tu peux fermer cet onglet et commencer à lire.",
+    );
+  });
+
+  it("asks Italian's level in English, its levels estimated (enable-lingua-italian-for-english-speakers D3)", async () => {
+    const row = mount("it", true, "en");
+    expect(row.querySelector("h2")?.textContent).toBe("What's your Italian level?");
+    expect(row.querySelector(".note")?.textContent).toBe(
+      "Levels estimated from word frequency, as no freely licensed CEFR list exists for Italian.",
+    );
+    row.querySelector<HTMLButtonElement>('button[data-lvl="B1"]')!.click();
+    await settle();
+    expect(row.querySelector(".confirm")?.textContent).toBe(
+      "Level saved: B1 (estimated). You can close this tab and start reading.",
+    );
+  });
+
+  it("asks Italian's level in Spanish, its levels estimated (enable-lingua-italian-for-spanish-speakers D3)", async () => {
+    const row = mount("it", true, "es");
+    expect(row.querySelector("h2")?.textContent).toBe("¿Cuál es tu nivel de italiano?");
+    expect(row.querySelector(".note")?.textContent).toBe(
+      "Niveles estimados según la frecuencia de las palabras, a falta de una lista MCER de uso libre para el italiano.",
+    );
+    row.querySelector<HTMLButtonElement>('button[data-lvl="B1"]')!.click();
+    await settle();
+    expect(row.querySelector(".confirm")?.textContent).toBe(
+      "Nivel guardado: B1 (estimado). Puedes cerrar esta pestaña y empezar a leer.",
+    );
+  });
 });

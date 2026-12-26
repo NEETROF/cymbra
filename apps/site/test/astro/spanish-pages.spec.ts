@@ -3,7 +3,7 @@ import { loadRenderers } from "astro:container";
 import { getContainerRenderer as vueRenderer } from "@astrojs/vue/container-renderer";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Coverage, Routes } from "../../src/lib/lingua-pairs";
-import { MATRIX, ROUTES, TODAY } from "../support/lingua";
+import { MATRIX, NINE_PAIRS, ROUTES, TODAY } from "../support/lingua";
 
 // The Spanish home and Music pages rendered as the build renders them, through Astro's
 // Container API (change: extend-site-spanish-locale). As `lingua-page.spec.ts` does, the
@@ -12,7 +12,10 @@ import { MATRIX, ROUTES, TODAY } from "../support/lingua";
 // - today's pairs (en-fr, es-fr): the card names every language read and its readers, and
 //   opens the English Lingua page (D3);
 // - the matrix (es-en and en-es beside them): the card names English, read with a Spanish
-//   gloss, and opens `/es/lingua` — what the build will do once change 35 ships en-es.
+//   gloss, and opens `/es/lingua` — what the build will do once change 35 ships en-es;
+// - the nine pairs (en-es, fr-es and it-es among them, the Italian programme's change 30):
+//   English, French or Italian, read with a Spanish gloss, no audience, and `/es/lingua`
+//   (change: add-lingua-italian-spanish-listings, D1).
 // Whatever the pairs, the Spanish brand and « Music » open the Spanish pages (D5), and the
 // account and code links the English ones (D4).
 
@@ -51,7 +54,7 @@ const linkOf = (html: string, where: "nav" | "footer", label: string) => {
 };
 const hreflangs = (html: string) => [...html.matchAll(/<link rel="alternate" hreflang="([a-z]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]]);
 const switchTo = (html: string) =>
-  [...(html.match(/<nav class="nav-links">(.*?)<\/nav>/s)?.[1] ?? "").matchAll(/<a href="([^"]+)">(FR|EN|ES)<\/a>/g)].map((m) => [m[2], m[1]]);
+  [...(html.match(/<nav class="nav-links">(.*?)<\/nav>/s)?.[1] ?? "").matchAll(/<a href="([^"]+)">(FR|EN|ES|IT)<\/a>/g)].map((m) => [m[2], m[1]]);
 const main = (html: string) => html.match(/<main>(.*?)<\/main>/s)?.[1] ?? "";
 
 let container: AstroContainer;
@@ -74,7 +77,7 @@ describe("/es/ with today's pairs", () => {
     expect(linkOf(html, "nav", "Lingua")).toBe("/en/lingua");
   });
 
-  it("is Spanish, its brand opens /es/, and it names its French and English twins", async () => {
+  it("is Spanish, its brand opens /es/, and it names its French, English and Italian twins", async () => {
     shipToday();
     const html = await render(SpanishHome);
     expect(html).toContain('<html lang="es">');
@@ -84,10 +87,12 @@ describe("/es/ with today's pairs", () => {
       ["fr", "https://cymbra.app/"],
       ["en", "https://cymbra.app/en/"],
       ["es", "https://cymbra.app/es/"],
+      ["it", "https://cymbra.app/it/"],
     ]);
     expect(switchTo(html)).toEqual([
       ["FR", "/"],
       ["EN", "/en/"],
+      ["IT", "/it/"],
     ]);
     expect(main(html)).toContain('<section id="productos" class="products-grid container">');
     expect(main(html)).toContain('<section id="funciones" class="features container">');
@@ -113,6 +118,20 @@ describe("/es/ with the matrix: a pair glossed in Spanish ships", () => {
   });
 });
 
+describe("/es/ with it-es: Italian for Spanish speakers ships", () => {
+  it("names English, French or Italian, read with a Spanish gloss, no audience, and opens /es/lingua", async () => {
+    ship(NINE_PAIRS, ROUTES);
+    const html = await render(SpanishHome);
+    const card = linguaCard(html);
+    expect(card.body).toBe(
+      "Lee la web en inglés, en francés o en italiano con las palabras que aún no conoces resaltadas en la propia página. Un porcentaje honesto por página, un clic para la traducción y tu vocabulario, que se construye solo.",
+    );
+    expect(card.body).not.toContain("Pensada para");
+    expect(card.href).toBe("/es/lingua");
+    expect(linkOf(html, "nav", "Lingua")).toBe("/es/lingua");
+  });
+});
+
 describe("/es/music/", () => {
   it("is Spanish, names its twins, and carries the store buttons and the eight cards", async () => {
     shipToday();
@@ -123,10 +142,12 @@ describe("/es/music/", () => {
       ["fr", "https://cymbra.app/music/"],
       ["en", "https://cymbra.app/en/music/"],
       ["es", "https://cymbra.app/es/music/"],
+      ["it", "https://cymbra.app/it/music/"],
     ]);
     expect(switchTo(html)).toEqual([
       ["FR", "/music"],
       ["EN", "/en/music"],
+      ["IT", "/it/music"],
     ]);
     expect(main(html)).toContain('<a class="btn btn-primary" href="https://apps.apple.com/app/id6789557194" rel="noopener">App Store (iOS, iPadOS, macOS)</a>');
     expect(main(html)).toContain('href="/es/music#descargar"');

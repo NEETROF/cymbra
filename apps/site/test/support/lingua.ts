@@ -29,6 +29,15 @@ export const ROUTES: Routes = {
   // English to Spanish. A route of a pair a list does not ship is never read.
   "fr-en": ["fr-en/base-memory/2.0"],
   "fr-es": ["fr-en/base-memory/2.0", "en-es/base-memory/2.1"],
+  // Italian's for French speakers (the Italian programme's change 2,
+  // add-lingua-italian-translation-models): through English, it-en then en-fr.
+  "it-fr": ["it-en/base-memory/2.0", "en-fr/base-memory/2.0"],
+  // Italian's for English speakers (the same change 2): it-en alone, the direct model of its pair.
+  "it-en": ["it-en/base-memory/2.0"],
+  // Italian's for Spanish speakers (the same change 2): through English, it-en then en-es.
+  "it-es": ["it-en/base-memory/2.0", "en-es/base-memory/2.1"],
+  // English's for Italian speakers (the same change 2): en-it alone, the direct model of its pair.
+  "en-it": ["en-it/base-memory/2.1"],
 };
 
 /**
@@ -53,4 +62,56 @@ export const WITH_FR_EN: Coverage = {
 export const SIX_PAIRS: Coverage = {
   tops: TODAY.tops,
   glossed: { ...WITH_FR_EN.glossed, "fr-es": [83.2, 70.8, 56.8] },
+};
+
+/**
+ * The six pairs and the one the Italian programme's change 20 (enable-lingua-italian) lists after
+ * them: it-fr (Italian for French speakers), with the figures its committed tables measured
+ * (change 16, add-lingua-pack-it-fr; refreshed by change 17, #1062). Change 21
+ * (add-lingua-italian-listings) writes the pages for it.
+ */
+export const SEVEN_PAIRS: Coverage = {
+  tops: TODAY.tops,
+  glossed: { ...SIX_PAIRS.glossed, "it-fr": [89.4, 82.0, 73.4] },
+};
+
+/**
+ * The seven pairs and the one the Italian programme's change 25
+ * (enable-lingua-italian-for-english-speakers) lists after them: it-en (Italian for English
+ * speakers), with the figures its committed tables measured (changes 22 and 23,
+ * add-lingua-pack-it-en, refine-lingua-it-en-glosses). Change 26
+ * (add-lingua-italian-english-listings) writes the pages' scenarios for it.
+ */
+export const EIGHT_PAIRS: Coverage = {
+  tops: TODAY.tops,
+  glossed: { ...SEVEN_PAIRS.glossed, "it-en": [91.3, 84.2, 75.8] },
+};
+
+/**
+ * The eight pairs and the one the Italian programme's change 30
+ * (enable-lingua-italian-for-spanish-speakers) lists after them: it-es (Italian for Spanish
+ * speakers), with the figures its committed tables measured (changes 27 and 28,
+ * add-lingua-pack-it-es, refine-lingua-it-es-glosses). Change 31
+ * (add-lingua-italian-spanish-listings) writes the pages' scenarios for it.
+ */
+export const NINE_PAIRS: Coverage = {
+  tops: TODAY.tops,
+  glossed: { ...EIGHT_PAIRS.glossed, "it-es": [85.2, 76.1, 65.1] },
+};
+
+/**
+ * The eight pairs and the one the Italian programme's change 45 (enable-lingua-italian-speakers)
+ * lists beside them: en-it (English for Italian speakers), with the figures its committed tables
+ * measured (changes 36 and 37, add-lingua-pack-en-it, refine-lingua-en-it-glosses) — the scenario
+ * *Nine pairs on a phone*, en-it the ninth.
+ */
+export const EIGHT_AND_EN_IT: Coverage = {
+  tops: TODAY.tops,
+  glossed: { ...EIGHT_PAIRS.glossed, "en-it": [92.1, 83.1, 70.6] },
+};
+
+/** The nine pairs and en-it: the ten change 45 ships, it-es listed before en-it. */
+export const TEN_PAIRS: Coverage = {
+  tops: TODAY.tops,
+  glossed: { ...NINE_PAIRS.glossed, "en-it": [92.1, 83.1, 70.6] },
 };

@@ -155,7 +155,7 @@ class ScoreCard extends StatelessWidget {
                       right: 8,
                       child: _LeaderboardBadge(
                         catalogId: entry.catalogId!,
-                        title: entry.title,
+                        title: entry.displayTitle(l10n),
                       ),
                     ),
                 ],
@@ -168,7 +168,7 @@ class ScoreCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      entry.title,
+                      entry.displayTitle(l10n),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -178,10 +178,11 @@ class ScoreCard extends StatelessWidget {
                         height: 1.15,
                       ),
                     ),
-                    if (entry.composer.isNotEmpty) ...[
+                    if (entry.displayComposer(l10n) case final composer
+                        when composer.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
-                        entry.composer,
+                        composer,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -318,7 +319,8 @@ class _CoverArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Seed on title+composer so the cover is stable even if a re-crawl changes
+    // Seed on the ORIGINAL title+composer so the cover does not change with the
+    // app's language, and so the cover is stable even if a re-crawl changes
     // the row id (idea 1).
     final seed = '${entry.title}|${entry.composer}'.hashCode;
     final base = _gradients[seed.abs() % _gradients.length];

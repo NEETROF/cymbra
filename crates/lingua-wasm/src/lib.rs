@@ -140,9 +140,17 @@ fn fresh_state(packs: &PackSet) -> LinguaState {
 /// not that of `hacer tiempo`, which wins the key. A card whose lemma is itself a key — the
 /// winner's name (`hacer tiempo`), a lemma chain (`bueno día`) — is read there, as before.
 ///
-/// An Italian expression card is read at its lemma, as an English one is, until
-/// add-lingua-italian-expression-keys gives Italian keys of its own (add-lingua-italian-baseline
-/// D2): its key is its words' lemmas, and its pack carries no expression names.
+/// An Italian expression card is read as a Spanish one is (add-lingua-italian-expression-keys
+/// D8): at its lemma first — a card made before Italian expressions were named holds the key it
+/// was shown under (`ad alto voce`) — then at the key its lemma, a name (`al dente`), reads as
+/// (`a il dente`), the gloss of the headword the card is named by, the key's own where none is
+/// (`vale la pena` shows its own gloss, not that of `valere la pena`, which wins the key).
+///
+/// An Italian expression may be named without a space too (`d'accordo`, `anch'io`): an Italian
+/// card whose lemma holds none but reads, through Italian's reading, as two tokens or more, each a
+/// lemma, is read in the table at that key (`di accordo`), the gloss of the headword it is named
+/// by first, and as a word where the table has nothing there; a lemma read as one token
+/// (`perché`, `po'` read `poco`) is a word, as before (add-lingua-italian-word-card D5).
 fn readable_gloss(pack: Option<&Pack>, card: &Card) -> Option<String> {
     pack.and_then(|pack| pack_gloss(pack, &card.lemma))
         .or_else(|| card.gloss.clone())
@@ -154,8 +162,11 @@ fn readable_gloss(pack: Option<&Pack>, card: &Card) -> Option<String> {
 fn pack_gloss(pack: &Pack, lemma: &str) -> Option<String> {
     let lemma = without_edge_punctuation(lemma);
     let gloss = if !lemma.contains(' ') {
-        if pack.studied() == StudiedLanguage::French
-            && let Some(gloss) = french_expression_key(lemma, pack.lexicon())
+        // A French or an Italian expression named without a space: read at the key its name reads
+        // as, when that is two tokens or more (add-lingua-french-word-card D8,
+        // add-lingua-italian-word-card D5).
+        if let studied @ (StudiedLanguage::French | StudiedLanguage::Italian) = pack.studied()
+            && let Some(gloss) = reading_expression_key(lemma, studied, pack.lexicon())
                 .and_then(|key| pack.expression_gloss_named(&key, lemma))
         {
             return Some(gloss.to_owned());
@@ -165,11 +176,13 @@ fn pack_gloss(pack: &Pack, lemma: &str) -> Option<String> {
         match pack.studied() {
             StudiedLanguage::French => french_expression_key(lemma, pack.lexicon())
                 .and_then(|key| pack.expression_gloss_named(&key, lemma)),
-            StudiedLanguage::Spanish => pack.expression(lemma).or_else(|| {
-                reading_expression_key(lemma, StudiedLanguage::Spanish, pack.lexicon())
-                    .and_then(|key| pack.expression_gloss_named(&key, lemma))
-            }),
-            StudiedLanguage::English | StudiedLanguage::Italian => pack.expression(lemma),
+            studied @ (StudiedLanguage::Spanish | StudiedLanguage::Italian) => {
+                pack.expression(lemma).or_else(|| {
+                    reading_expression_key(lemma, studied, pack.lexicon())
+                        .and_then(|key| pack.expression_gloss_named(&key, lemma))
+                })
+            }
+            StudiedLanguage::English => pack.expression(lemma),
         }
     };
     gloss.map(str::to_owned)

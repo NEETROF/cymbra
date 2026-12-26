@@ -13,7 +13,16 @@
 // contract): expression/dynamics directions, lyrics, ties, slurs, tuplet
 // numbers/brackets, and the playback cursor (playback is out of scope here).
 
-import type { Clef, NoteEvent, RenderedScore, RepeatMarks, ScoreDocument, System, Unpitched } from "./geometry";
+import type {
+  Clef,
+  NoteEvent,
+  RenderedScore,
+  RepeatMarks,
+  NotationMeasure,
+  ScoreDocument,
+  System,
+  Unpitched,
+} from "./geometry";
 import * as S from "./smufl";
 
 // Staff space (px): every dimension derives from it, matching partition_painter.dart.
@@ -133,7 +142,6 @@ interface Ctx {
   svg: Svg;
   doc: ScoreDocument;
   width: number;
-  divPerMeasure: number;
   twoStaff: boolean;
   /** Percussion route (change: add-drum-notation-render): single staff, percussion
    *  clef, no armature, written-position heads, voice-aware stems and rests. */
@@ -170,7 +178,6 @@ export function renderNotation(rendered: RenderedScore, width: number): RenderRe
     svg,
     doc,
     width,
-    divPerMeasure: divisionsPerMeasure(doc),
     twoStaff,
     percussion,
     clefAt: computeClefAt(doc),
@@ -194,27 +201,40 @@ function percussionRestY(twoVoice: boolean, voice: number, midY: number, s: numb
   return voice <= 1 ? midY - s : midY + s;
 }
 
-function divisionsPerMeasure(doc: ScoreDocument): number {
-  const a = doc.attributes;
-  const beatType = a.time.beat_type === 0 ? 4 : a.time.beat_type;
-  const perMeasure = Math.floor((a.divisions * a.time.beats * 4) / beatType);
-  return perMeasure > 0 ? perMeasure : a.divisions * 4;
+/** Length of one measure in divisions: its own signature's, or its content's when
+ * that runs longer — the span the playback schedule gives the same bar. */
+function divisionsOf(measure: NotationMeasure, divisions: number): number {
+  const { beats, beat_type } = measure.time;
+  let span = Math.floor((divisions * beats * 4) / (beat_type === 0 ? 4 : beat_type));
+  for (const n of measure.notes) {
+    span = Math.max(span, n.position_divisions + n.duration_divisions);
+  }
+  return span > 0 ? span : divisions * 4;
 }
 
-// Clef in effect per staff for each measure, honouring mid-piece clef changes.
+// Clef in effect per staff at the start of each measure, honouring mid-piece clef
+// changes. A change further inside a measure only shows in the next one.
 function computeClefAt(doc: ScoreDocument): Map<number, Clef>[] {
   const running = new Map<number, Clef>();
   for (const c of doc.attributes.clefs) running.set(c.staff, c);
   const out: Map<number, Clef>[] = [];
   for (const m of doc.measures) {
-    for (const c of m.clefs) running.set(c.staff, c);
+    for (const c of m.clefs) if (clefPosition(c) === 0) running.set(c.staff, c);
     out.push(new Map(running));
+    for (const c of m.clefs) running.set(c.staff, c);
   }
   return out;
 }
 
-function clefFor(clefs: Map<number, Clef>, staff: number): Clef {
-  return clefs.get(staff) ?? (staff >= 2 ? { staff: 2, sign: "F", line: 4 } : { staff: 1, sign: "G", line: 2 });
+const clefPosition = (c: Clef): number => c.position_divisions ?? 0;
+
+/** The clef in force on a staff at a position of a bar that opens under `clefs` and
+ *  declares `changes` (ordered by position). */
+function clefFor(clefs: Map<number, Clef>, staff: number, changes: Clef[] = [], position = 0): Clef {
+  const change = changes.filter((c) => c.staff === staff && clefPosition(c) <= position).at(-1);
+  return (
+    change ?? clefs.get(staff) ?? (staff >= 2 ? { staff: 2, sign: "F", line: 4 } : { staff: 1, sign: "G", line: 2 })
+  );
 }
 
 function paintSystem(ctx: Ctx, system: System, yTop: number, isFirst: boolean): void {
@@ -258,7 +278,8 @@ function paintSystem(ctx: Ctx, system: System, yTop: number, isFirst: boolean): 
   }
 
   if (isFirst) {
-    const t = doc.attributes.time;
+    // The opening metre: `attributes.time` holds the last one declared.
+    const t = doc.measures[0]?.time ?? doc.attributes.time;
     const timeWidth = drawTimeSignature(svg, hx, trebleBottom, t.beats, t.beat_type);
     if (twoStaff) drawTimeSignature(svg, hx, bassBottom, t.beats, t.beat_type);
     hx += timeWidth;
@@ -355,12 +376,78 @@ function drawStaffLines(svg: Svg, bottom: number, width: number): void {
   }
 }
 
-function drawClef(svg: Svg, clef: Clef, x: number, staffBottom: number, size: number): void {
+// `size` is the staff space the clef is placed with; `scale` shrinks the glyph on its line.
+function drawClef(svg: Svg, clef: Clef, x: number, staffBottom: number, size: number, scale = 1): void {
   // The percussion clef is centred on the staff (middle line), whatever `line`
   // the exporter declared — its SMuFL registration is the staff centre.
   const line = clef.sign === "percussion" ? 3 : clef.line;
   const baselineY = staffBottom - (line - 1) * size;
-  svg.glyph(S.clefGlyph(clef.sign), x, baselineY, size);
+  svg.glyph(S.clefGlyph(clef.sign), x, baselineY, size * scale);
+}
+
+/** Size of a clef change shown at the start of a bar, and the room it takes before
+ *  the first note (or the key change), in staff spaces — as in the app's Partition. */
+const openingClefScale = 0.9;
+const openingClefLead = 2.6;
+
+/** The clefs that change at the bar line opening a measure, compared with those the
+ *  previous bar ended on. A clef restated for no change is not engraved. */
+function openingClefChanges(ctx: Ctx, measureIdx: number): Clef[] {
+  if (ctx.percussion || measureIdx === 0) return [];
+  const { measures } = ctx.doc;
+  return (ctx.twoStaff ? [1, 2] : [1])
+    .filter((staff) => measures[measureIdx].clefs.some((c) => c.staff === staff && clefPosition(c) === 0))
+    .flatMap((staff) => {
+      const before = clefFor(ctx.clefAt[measureIdx - 1], staff, measures[measureIdx - 1].clefs, Infinity);
+      const now = clefFor(ctx.clefAt[measureIdx], staff);
+      return before.sign === now.sign && before.line === now.line ? [] : [now];
+    });
+}
+
+/** Size of a clef written inside a bar, and the width of the widest clef glyph in
+ *  staff spaces at full size. */
+const innerClefScale = 0.7;
+const clefWidth = 2.8;
+
+interface InnerClefs {
+  /** The last note column before the change. */
+  from: number;
+  at: number;
+  /** Room taken, `clearance` of it between the clef and the column it precedes. */
+  width: number;
+  clearance: number;
+  clefs: Clef[];
+}
+
+/** The clef changes written after the start of a bar, one entry per position —
+ *  the app's Partition painter follows the same rules. */
+function innerClefsOf(measure: NotationMeasure, opening: Map<number, Clef>, divPerMeasure: number): InnerClefs[] {
+  const byPosition = new Map<number, Clef[]>();
+  for (const c of measure.clefs) {
+    const at = clefPosition(c);
+    if (at === 0) continue;
+    const before = clefFor(opening, c.staff, measure.clefs, at - 1);
+    // A clef restated for no change is not engraved.
+    if (before.sign === c.sign && before.line === c.line) continue;
+    byPosition.set(at, [...(byPosition.get(at) ?? []), c]);
+  }
+  return [...byPosition].map(([at, clefs]) => {
+    const from = Math.max(0, ...measure.notes.map((n) => n.position_divisions).filter((p) => p < at));
+    // An accidental or a grace note already sits left of the column.
+    const crowded = measure.notes.some(
+      (n) =>
+        n.position_divisions === at && clefs.some((c) => c.staff === n.staff) && (n.is_grace || n.accidental != null),
+    );
+    const afterLastNote = at >= divPerMeasure;
+    return {
+      from,
+      at,
+      width: s * (clefWidth * innerClefScale + (crowded ? 1.8 : 0.3)),
+      // After the last note the clef goes right up to the bar line.
+      clearance: afterLastNote ? -s : s * (crowded ? 2.5 : 0.9),
+      clefs,
+    };
+  });
 }
 
 function drawKeySignature(svg: Svg, xStart: number, staffBottom: number, fifths: number, isBass: boolean): number {
@@ -437,14 +524,24 @@ function paintMeasure(
   const clefs = ctx.clefAt[measureIdx];
   const beamGroups = new Map<string, StemNote[]>();
 
+  // A clef change at the start of a bar inside a line: drawn there, past the dots of
+  // a repeat, reserving space before the first note. At the head of a line the header
+  // already carries it (no previous measure on the line).
+  const openingClefs = previousKeyFifths === null ? [] : openingClefChanges(ctx, measureIdx);
+  const clefX = s * (measure.repeats?.forward ? 1.4 : 0.3);
+  const clefLead = openingClefs.length === 0 ? 0 : clefX - s * 0.3 + s * openingClefLead;
+  for (const c of openingClefs) {
+    drawClef(ctx.svg, c, measureX + clefX, c.staff >= 2 ? bassBottom : trebleBottom, s, openingClefScale);
+  }
+
   // A mid-system key change (modulation): cancelling naturals + the new
-  // signature at the measure start, reserving space before the first note.
+  // signature after any clef change, reserving space before the first note.
   // Never on a percussion staff (no armature, no cancelling naturals).
+  const keyX = measureX + s * 0.3 + clefLead;
   let keyLead = 0;
   if (!ctx.percussion && previousKeyFifths !== null && measure.key_fifths !== previousKeyFifths) {
-    keyLead = drawKeyChange(ctx.svg, measureX + s * 0.3, trebleBottom, previousKeyFifths, measure.key_fifths, false);
-    if (ctx.twoStaff)
-      drawKeyChange(ctx.svg, measureX + s * 0.3, bassBottom, previousKeyFifths, measure.key_fifths, true);
+    keyLead = drawKeyChange(ctx.svg, keyX, trebleBottom, previousKeyFifths, measure.key_fifths, false);
+    if (ctx.twoStaff) drawKeyChange(ctx.svg, keyX, bassBottom, previousKeyFifths, measure.key_fifths, true);
   }
 
   // Voice census for the percussion two-voice rules: rests displace by voice only
@@ -470,10 +567,24 @@ function paintMeasure(
     }
   }
 
+  const divPerMeasure = divisionsOf(measure, ctx.doc.attributes.divisions);
+  // Clefs written inside the bar push the columns after them right. A percussion
+  // staff keeps its one clef.
+  const innerClefs = ctx.percussion ? [] : innerClefsOf(measure, clefs, divPerMeasure);
+  const innerWidth = innerClefs.reduce((sum, c) => sum + c.width, 0);
   const xForPosition = (position: number): number => {
-    const frac = ctx.divPerMeasure > 0 ? clamp(position / ctx.divPerMeasure, 0, 1) : 0;
-    return measureX + s + keyLead + frac * (measureWidth - keyLead - 2.4 * s);
+    const frac = clamp(position / divPerMeasure, 0, 1);
+    const lead = clefLead + keyLead;
+    const x = measureX + s + lead + frac * (measureWidth - lead - innerWidth - 2.4 * s);
+    return innerClefs.reduce((sum, c) => sum + c.width * clamp((position - c.from) / (c.at - c.from), 0, 1), x);
   };
+  for (const change of innerClefs) {
+    const x = xForPosition(change.at) - change.clearance - s * clefWidth * innerClefScale;
+    for (const c of change.clefs) {
+      const staffBottom = c.staff >= 2 && ctx.twoStaff ? bassBottom : trebleBottom;
+      drawClef(ctx.svg, c, x, staffBottom, s, innerClefScale);
+    }
+  }
 
   for (let ni = 0; ni < measure.notes.length; ni++) {
     const note = measure.notes[ni];
@@ -490,7 +601,7 @@ function paintMeasure(
         (collided.has(ni) ? S.noteheadWidth * s : 0),
       trebleBottom,
       bassBottom,
-      clefs,
+      clef: clefFor(clefs, note.staff, measure.clefs, note.position_divisions),
       beamGroups,
       multiVoice,
     });
@@ -506,7 +617,8 @@ interface PaintNoteOpts {
   x: number;
   trebleBottom: number;
   bassBottom: number;
-  clefs: Map<number, Clef>;
+  /** The clef in force at the note. */
+  clef: Clef;
   beamGroups: Map<string, StemNote[]>;
   /** Both voices present in this measure (drives percussion rest displacement). */
   multiVoice: boolean;
@@ -559,7 +671,7 @@ function paintNote(ctx: Ctx, o: PaintNoteOpts): void {
   const pitch = note.pitch;
   if (pitch == null) return;
 
-  const y = yForPitch(pitch.step, pitch.octave, staffBottom, clefFor(o.clefs, note.staff));
+  const y = yForPitch(pitch.step, pitch.octave, staffBottom, o.clef);
   drawLedgerLines(svg, x, y, staffBottom);
 
   const head = S.headGlyph(note, ctx.doc.attributes.divisions);

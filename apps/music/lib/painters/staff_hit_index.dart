@@ -82,8 +82,13 @@ sealed class SymbolDescriptor with _$SymbolDescriptor {
   const factory SymbolDescriptor.accidental({required String token}) =
       AccidentalSymbol;
 
-  /// A clef, by MusicXML sign (`G`/`F`/`C`).
-  const factory SymbolDescriptor.clef({required String sign}) = ClefSymbol;
+  /// A clef, by MusicXML sign (`G`/`F`/`C`). [isChange] marks the small clef
+  /// announcing a change within the music, whose help explains the change
+  /// instead of which hand the clef usually carries.
+  const factory SymbolDescriptor.clef({
+    required String sign,
+    @Default(false) bool isChange,
+  }) = ClefSymbol;
 
   /// The key signature (armature) as a whole, by fifths (sharps > 0, flats < 0).
   const factory SymbolDescriptor.keySignature({required int fifths}) =

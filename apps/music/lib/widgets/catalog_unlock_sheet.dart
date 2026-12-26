@@ -120,10 +120,14 @@ class _CatalogUnlockSheetState extends ConsumerState<_CatalogUnlockSheet> {
               ],
             ),
             const SizedBox(height: 12),
-            Text(entry.title, style: Theme.of(context).textTheme.titleMedium),
-            if (entry.composer.isNotEmpty)
+            Text(
+              entry.displayTitle(l10n),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (entry.displayComposer(l10n) case final composer
+                when composer.isNotEmpty)
               Text(
-                entry.composer,
+                composer,
                 style: const TextStyle(color: CymbraColors.onSurfaceVariant),
               ),
             const SizedBox(height: 12),

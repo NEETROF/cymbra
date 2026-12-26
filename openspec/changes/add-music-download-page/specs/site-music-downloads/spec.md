@@ -8,7 +8,7 @@ Lets a visitor of cymbra.app, and a subscriber who has just paid on the web, get
 
 ### Requirement: The Music page offers Windows through the Microsoft Store
 
-The site's Music page, in French, English and Spanish, SHALL present a Windows card whose action installs Cymbra Music from the Microsoft Store through the Store's web installer, so that the visitor does not have to browse the Store. The card SHALL NOT offer any other Windows download.
+The site's Music page, in French, English, Spanish and Italian, SHALL present a Windows card whose action installs Cymbra Music from the Microsoft Store through the Store's web installer, so that the visitor does not have to browse the Store. The card SHALL NOT offer any other Windows download.
 
 #### Scenario: Windows card
 

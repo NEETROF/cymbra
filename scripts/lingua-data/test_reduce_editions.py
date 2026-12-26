@@ -40,6 +40,8 @@ import reduce_edition_es as spanish  # noqa: E402
 from reduce_edition_es import ES  # noqa: E402
 import reduce_edition_fr as french  # noqa: E402
 from reduce_edition_fr import FR  # noqa: E402
+import reduce_edition_it as italian  # noqa: E402
+from reduce_edition_it import IT  # noqa: E402
 
 
 def _reducer(pair):
@@ -55,9 +57,11 @@ en_fr = _reducer("en-fr")
 es_fr = _reducer("es-fr")
 es_en = _reducer("es-en")
 en_es = _reducer("en-es")
+fr_es = _reducer("fr-es")
 # The studied languages, as the pairs that study them describe them.
 ENGLISH = en_fr.EN
 SPANISH = es_fr.ES
+FRENCH = fr_es.FR
 
 
 class Entries(unittest.TestCase):
@@ -514,11 +518,12 @@ class TheEnglishEditionSettings(Entries):
         ])
 
     def test_spec_scenario_a_setting_of_the_english_edition(self):
-        # Either setting changed re-pins es-en and fr-en, the pairs glossed in English
-        # (add-lingua-pack-fr-en: *A rule of the English edition*): it is in their rules and in no
-        # French-native pair's — nor en-es's, glossed by the Spanish edition — and reduce_common.py,
-        # which every pair loads, is not edited for it.
-        for pair in ("es-en", "fr-en"):
+        # Either setting changed re-pins es-en, fr-en and it-en, the pairs glossed in English
+        # (add-lingua-pack-fr-en: *A rule of the English edition*, as add-lingua-pack-it-en D11 words
+        # it): it is in their rules and in no French-native pair's — nor en-es's or fr-es's, glossed
+        # by the Spanish edition, nor it-fr's — and reduce_common.py, which every pair loads, is not
+        # edited for it.
+        for pair in ("es-en", "fr-en", "it-en"):
             self.assertEqual(
                 [p.name for p in ps.rule_files(Path(_HERE) / f"reduce-{pair}.py")][:3],
                 [f"reduce-{pair}.py", "reduce_common.py", "reduce_edition_en.py"],
@@ -531,14 +536,18 @@ class TheEnglishEditionSettings(Entries):
         copy.mkdir()
         for path in Path(_HERE).glob("reduce[-_]*.py"):
             (copy / path.name).write_bytes(path.read_bytes())
-        pairs = ("en-fr", "es-fr", "es-en", "en-es", "fr-en", "fr-es")
-        others = ("en-fr", "es-fr", "en-es", "fr-es")
+        pairs = ("en-fr", "es-fr", "es-en", "en-es", "fr-en", "fr-es", "it-fr", "it-en", "it-es")
+        glossed_in_english = ("es-en", "fr-en", "it-en")
+        others = ("en-fr", "es-fr", "en-es", "fr-es", "it-fr", "it-es")
         before = {pair: ps.rules_sha256(copy / f"reduce-{pair}.py") for pair in pairs}
         self.assertEqual(before, {pair: ps.rules_sha256(Path(_HERE) / f"reduce-{pair}.py") for pair in pairs})
         # The committed pairs' digests are the ones their pins record: fr-en's glosses moved no other,
-        # nor fr-es's (add-lingua-pack-fr-es).
+        # nor fr-es's (add-lingua-pack-fr-es), nor it-en's (add-lingua-pack-it-en), whose own pin its
+        # first update writes.
         for pair in pairs:
-            self.assertEqual(before[pair], ps.get(ps.load(Path(_HERE) / "tables" / pair / "pin.json"), "reducer.sha256"), pair)
+            pin = Path(_HERE) / "tables" / pair / "pin.json"
+            if pin.is_file():
+                self.assertEqual(before[pair], ps.get(ps.load(pin), "reducer.sha256"), pair)
         for name, old, new in (
             ("reduce_edition_en.py", "LONG_PARENTHESIS = 0\n", "LONG_PARENTHESIS = 40\n"),
             ("reduce_edition_en.py", "MERGE_SAME_POS_ETYMOLOGIES = False\n", "MERGE_SAME_POS_ETYMOLOGIES = True\n"),
@@ -551,14 +560,18 @@ class TheEnglishEditionSettings(Entries):
             self.assertIn(old, text)
             edition.write_text(text.replace(old, new), encoding="utf-8")
             after = {pair: ps.rules_sha256(copy / f"reduce-{pair}.py") for pair in pairs}
-            self.assertNotEqual(after["es-en"], before["es-en"], new)
-            self.assertNotEqual(after["fr-en"], before["fr-en"], new)
+            for pair in glossed_in_english:
+                self.assertNotEqual(after[pair], before[pair], f"{pair}: {new}")
             self.assertEqual({p: after[p] for p in others}, {p: before[p] for p in others}, new)
             before = after
-        # A rule of es-en's own reducer re-pins es-en alone, and one of fr-en's fr-en alone.
+        # A rule of es-en's own reducer re-pins es-en alone, one of fr-en's fr-en alone, and one of
+        # it-en's — its reducer or its own pre-pass module — it-en alone; one of it-es's — its reducer, its
+        # pre-pass or its copy of fr-es's table rules — it-es alone (add-lingua-pack-it-es D4).
         for pair, old, new in (
             ("es-en", 'if entry.get("pos") == "character":', "if False:"),
             ("fr-en", '"à la": (', '"à le": ('),
+            ("it-en", 'if entry.get("pos") == "character":', "if False:"),
+            ("it-es", "PIVOT_LONGEST = 60\n", "PIVOT_LONGEST = 61\n"),
         ):
             reducer = copy / f"reduce-{pair}.py"
             text = reducer.read_text(encoding="utf-8")
@@ -568,12 +581,19 @@ class TheEnglishEditionSettings(Entries):
             self.assertNotEqual(after[pair], before[pair], new)
             self.assertEqual({p: after[p] for p in pairs if p != pair}, {p: before[p] for p in pairs if p != pair}, new)
             before = after
-        # The Spanish edition's rules are en-es's and fr-es's (add-lingua-pack-en-es D1,
-        # add-lingua-pack-fr-es D1: *A rule of the Spanish edition*).
+        for name, pair in (("reduce_italian_en.py", "it-en"), ("reduce_italian_es.py", "it-es"), ("reduce_spanish_tables.py", "it-es")):
+            module = copy / name
+            module.write_text(module.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
+            after = {p: ps.rules_sha256(copy / f"reduce-{p}.py") for p in pairs}
+            self.assertNotEqual(after[pair], before[pair], name)
+            self.assertEqual({p: after[p] for p in pairs if p != pair}, {p: before[p] for p in pairs if p != pair}, name)
+            before = after
+        # The Spanish edition's rules are en-es's, fr-es's and it-es's (add-lingua-pack-en-es D1,
+        # add-lingua-pack-fr-es D1, add-lingua-pack-it-es D5: *A rule of the Spanish edition*).
         edition = copy / "reduce_edition_es.py"
         edition.write_text(edition.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
         after = {pair: ps.rules_sha256(copy / f"reduce-{pair}.py") for pair in pairs}
-        glossed_in_spanish = ("en-es", "fr-es")
+        glossed_in_spanish = ("en-es", "fr-es", "it-es")
         for pair in glossed_in_spanish:
             self.assertNotEqual(after[pair], before[pair], pair)
         self.assertEqual(
@@ -2360,14 +2380,30 @@ class AGlossIsWrittenInTheReadersLanguage(Entries):
         self.assertNotIn("maison", (self.dir / "en-es.jsonl").read_text(encoding="utf-8"))
         self.assertNotIn("casa", (self.dir / "en-fr.jsonl").read_text(encoding="utf-8"))
 
+    # The programme's I11 (the owner, 2026-10-22): it-es and es-it alone read seven Wiktionaries'
+    # tables as a pivot — an Italian and a Spanish word a person listed under one sense of a third
+    # language's entry —, because no source written for either pair reaches a shippable coverage
+    # (add-lingua-it-es-pivot-sources D2; change 27 modifies the main spec's requirement for it-es).
+    PIVOT_PAIRS = {"it-es", "es-it"}
+
     def test_every_translation_file_a_pair_reads_pairs_its_studied_and_native_languages(self):
         for pair, editions in ps.DUMPS.items():
             studied, native = pair.split("-")
             for edition, names in editions.items():
                 for name in names:
                     kind, lang, *into = ps.EDITIONS[edition]["files"][name]
-                    if kind == "translations":
+                    if kind in ("translations", "lexemes"):
+                        # A table, or Wikidata's lexemes (add-lingua-it-es-pivot-sources D3): the two
+                        # languages paired directly, by a sense or an item they share.
                         self.assertEqual({lang, *into}, {studied, native}, f"{pair}: {name}")
+                    elif kind == "pivot":
+                        self.assertIn(pair, self.PIVOT_PAIRS, f"{pair}: {name} is a pivot, which I11 allows it-es and es-it alone")
+                        self.assertEqual(set(into), {studied, native}, f"{pair}: {name}")
+                    elif lang == native:
+                        # The studied language's own Wiktionary defining the reader's words, read
+                        # backwards (it-es's `kaikki-it-Spagnolo.jsonl`, D3): the headword, written in
+                        # the reader's language, glosses the word its definition gives.
+                        self.assertEqual(edition, studied, f"{pair}: {name} holds entries of the reader's language")
                     else:
                         self.assertEqual(lang, studied, f"{pair}: {name} holds entries of the studied language")
 
@@ -3858,6 +3894,561 @@ class EnEsGlossesReadAsMeanings(Entries):
                 {p: after[p] for p in pairs if p not in moved}, {p: before[p] for p in pairs if p not in moved}, new
             )
             before = after
+
+
+
+class ItFrGlossesRefined(Entries):
+    """refine-lingua-it-fr-glosses: it-fr's own rules, in its reducer, and fr-en's treebank rule imported as
+    fr-es imports it (D1)."""
+
+    def test_spec_scenario_nothing_else_moves(self):
+        # it-fr's rule digest names the treebank's module and moves with each of its rules; en-fr's,
+        # es-fr's, es-en's, en-es's, fr-en's and fr-es's do not — no shared, French-edition or treebank
+        # module is edited. Every other committed pin records the rules it was reduced with.
+        pairs = ("en-fr", "es-fr", "es-en", "en-es", "fr-en", "fr-es", "it-fr")
+        for pair in pairs[:-1]:
+            self.assertEqual(
+                ps.rules_sha256(Path(_HERE) / f"reduce-{pair}.py"),
+                ps.get(ps.load(Path(_HERE) / "tables" / pair / "pin.json"), "reducer.sha256"),
+                pair,
+            )
+        self.assertEqual(
+            [p.name for p in ps.rule_files(Path(_HERE) / "reduce-it-fr.py")],
+            [
+                "reduce-it-fr.py",
+                "reduce_common.py",
+                "reduce_edition_fr.py",
+                "reduce_french_treebank.py",
+                "reduce_italian_acronyms.py",
+                "reduce_italian_treebank.py",
+            ],
+        )
+        copy = self.dir / "rules"
+        copy.mkdir()
+        for path in Path(_HERE).glob("reduce[-_]*.py"):
+            (copy / path.name).write_bytes(path.read_bytes())
+        before = {pair: ps.rules_sha256(copy / f"reduce-{pair}.py") for pair in pairs}
+        for name, old, new, moved in (
+            # D2–D10 and D11–D12, one edit each of it-fr's reducer: it-fr alone.
+            ("reduce-it-fr.py", '"pure": ("lowercase", "ADV",', '"pure": ("lowercase", "ADJ",', ("it-fr",)),
+            ("reduce-it-fr.py", '_OLD = frozenset({"archaic", "obsolete", "dated"})', '_OLD = frozenset({"archaic"})', ("it-fr",)),
+            ("reduce-it-fr.py", '("Qui, que.",),', '("Qui.",),', ("it-fr",)),
+            ("reduce-it-fr.py", '"cesena": "Cesena', '"cesenatico": "Cesena', ("it-fr",)),
+            ("reduce-it-fr.py", '_EXAMPLE_SHARE = 0.6', '_EXAMPLE_SHARE = 0.5', ("it-fr",)),
+            ("reduce-it-fr.py", '"signor": ("signore",', '"signore": ("signore",', ("it-fr",)),
+            ("reduce-it-fr.py", '"prova": (\n        "prova",', '"prova": (\n        "provare",', ("it-fr",)),
+            ("reduce-it-fr.py", '("fate", "fare", "VERB|Mood=Sub', '("fate", "fare", "VERB|Mood=Ind', ("it-fr",)),
+            # fr-en's treebank rule: fr-en, fr-es and it-fr together.
+            ("reduce_french_treebank.py", "TREEBANK_RATIO = 2\n", "TREEBANK_RATIO = 3\n", ("fr-en", "fr-es", "it-fr")),
+        ):
+            rules = copy / name
+            text = rules.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            rules.write_text(text.replace(old, new), encoding="utf-8")
+            after = {pair: ps.rules_sha256(copy / f"reduce-{pair}.py") for pair in pairs}
+            for pair in moved:
+                self.assertNotEqual(after[pair], before[pair], f"{name}: {new}")
+            self.assertEqual({p: after[p] for p in pairs if p not in moved}, {p: before[p] for p in pairs if p not in moved}, new)
+            before = after
+        # Neither the shared rules nor the French edition's carry a rule of this change.
+        for name in ("reduce_common.py", "reduce_edition_fr.py", "reduce_french_treebank.py"):
+            text = (Path(_HERE) / name).read_text(encoding="utf-8")
+            self.assertNotIn("refine-lingua-it-fr-glosses", text, name)
+
+
+class ItEnGlossesRefined(Entries):
+    """refine-lingua-it-en-glosses: it-en's own rules, in its reducer and its pre-pass module, and fr-en's
+    treebank rule and MarkIT's counts imported as it-fr imports them (D1)."""
+
+    # The rules change 22 committed it-en's tables with (add-lingua-pack-it-en, its pin on 2026-10-25).
+    CHANGE_22_RULES = "7f4aed6ba5fc0940e865cd7068371a3fd56519b7ee4df484b698afa77cb9302e"
+
+    def test_spec_scenario_nothing_else_moves(self):
+        # it-en's rule digest moves — from change 22's — and names the two treebank modules; en-fr's,
+        # es-fr's, es-en's, en-es's, fr-en's, fr-es's and it-fr's do not: no shared, English-edition,
+        # acronym or treebank module is edited, and every other committed pin records the rules it was
+        # reduced with.
+        pairs = ("en-fr", "es-fr", "es-en", "en-es", "fr-en", "fr-es", "it-fr", "it-en")
+        for pair in pairs[:-1]:
+            self.assertEqual(
+                ps.rules_sha256(Path(_HERE) / f"reduce-{pair}.py"),
+                ps.get(ps.load(Path(_HERE) / "tables" / pair / "pin.json"), "reducer.sha256"),
+                pair,
+            )
+        self.assertNotEqual(ps.rules_sha256(Path(_HERE) / "reduce-it-en.py"), self.CHANGE_22_RULES)
+        self.assertEqual(
+            [p.name for p in ps.rule_files(Path(_HERE) / "reduce-it-en.py")],
+            [
+                "reduce-it-en.py",
+                "reduce_common.py",
+                "reduce_edition_en.py",
+                "reduce_french_treebank.py",
+                "reduce_italian_acronyms.py",
+                "reduce_italian_en.py",
+                "reduce_italian_treebank.py",
+            ],
+        )
+        copy = self.dir / "rules"
+        copy.mkdir()
+        for path in Path(_HERE).glob("reduce[-_]*.py"):
+            (copy / path.name).write_bytes(path.read_bytes())
+        before = {pair: ps.rules_sha256(copy / f"reduce-{pair}.py") for pair in pairs}
+        for name, old, new, moved in (
+            # D2b, D2c, D6 in it-en's pre-pass module, D8 in its reducer: it-en alone.
+            ("reduce_italian_en.py", 'OUTDATED = frozenset({"archaic", "obsolete", "dated", "historical"})', 'OUTDATED = frozenset({"archaic"})', ("it-en",)),
+            ("reduce_italian_en.py", '"lowercase", "adv", "how",', '"lowercase", "conj", "as soon as",', ("it-en",)),
+            ("reduce_italian_en.py", '"massa": "Massa,', '"carrara": "Massa,', ("it-en",)),
+            ("reduce-it-en.py", '("friend",),', '("friend, companion",),', ("it-en",)),
+            # MarkIT's counts: it-fr and it-en together.
+            ("reduce_italian_treebank.py", 'HELD_OUT_SUFFIX = "-ud-test.conllu"', 'HELD_OUT_SUFFIX = "-ud-held.conllu"', ("it-fr", "it-en")),
+            # fr-en's treebank rule: fr-en, fr-es, it-fr and it-en together.
+            ("reduce_french_treebank.py", "TREEBANK_RATIO = 2\n", "TREEBANK_RATIO = 3\n", ("fr-en", "fr-es", "it-fr", "it-en")),
+        ):
+            rules = copy / name
+            text = rules.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            rules.write_text(text.replace(old, new), encoding="utf-8")
+            after = {pair: ps.rules_sha256(copy / f"reduce-{pair}.py") for pair in pairs}
+            for pair in moved:
+                self.assertNotEqual(after[pair], before[pair], f"{name}: {new}")
+            self.assertEqual({p: after[p] for p in pairs if p not in moved}, {p: before[p] for p in pairs if p not in moved}, new)
+            before = after
+        # Neither the shared rules, the English edition's, Italian's acronym table nor the treebanks'
+        # modules carry a rule of this change.
+        for name in ("reduce_common.py", "reduce_edition_en.py", "reduce_italian_acronyms.py", "reduce_french_treebank.py", "reduce_italian_treebank.py"):
+            text = (Path(_HERE) / name).read_text(encoding="utf-8")
+            self.assertNotIn("refine-lingua-it-en-glosses", text, name)
+
+
+
+class ItEsGlossesRefined(Entries):
+    """refine-lingua-it-es-glosses: it-es's own rules, in its reducer and its own module, and fr-en's
+    treebank rule and MarkIT's counts imported as it-fr and it-en import them (D1)."""
+
+    # The rules change 27 committed it-es's tables with (add-lingua-pack-it-es, its pin on 2026-10-25).
+    CHANGE_27_RULES = "8327a6c88e09b4730dac423e551e6d76efc7a5d6ff751b4dcf7502236c87dd3c"
+
+    def test_spec_scenario_nothing_else_moves(self):
+        # it-es's rule digest moves — from change 27's — and names the two treebank modules; en-fr's,
+        # es-fr's, es-en's, en-es's, fr-en's, fr-es's, it-fr's and it-en's do not: no shared, Spanish-edition,
+        # acronym, Spanish-table or treebank module is edited, and every other committed pin records the
+        # rules it was reduced with.
+        pairs = ("en-fr", "es-fr", "es-en", "en-es", "fr-en", "fr-es", "it-fr", "it-en", "it-es")
+        for pair in pairs[:-1]:
+            self.assertEqual(
+                ps.rules_sha256(Path(_HERE) / f"reduce-{pair}.py"),
+                ps.get(ps.load(Path(_HERE) / "tables" / pair / "pin.json"), "reducer.sha256"),
+                pair,
+            )
+        self.assertNotEqual(ps.rules_sha256(Path(_HERE) / "reduce-it-es.py"), self.CHANGE_27_RULES)
+        self.assertEqual(
+            [p.name for p in ps.rule_files(Path(_HERE) / "reduce-it-es.py")],
+            [
+                "reduce-it-es.py",
+                "reduce_common.py",
+                "reduce_edition_es.py",
+                "reduce_french_treebank.py",
+                "reduce_italian_acronyms.py",
+                "reduce_italian_es.py",
+                "reduce_italian_treebank.py",
+                "reduce_spanish_tables.py",
+            ],
+        )
+        copy = self.dir / "rules"
+        copy.mkdir()
+        for path in Path(_HERE).glob("reduce[-_]*.py"):
+            (copy / path.name).write_bytes(path.read_bytes())
+        before = {pair: ps.rules_sha256(copy / f"reduce-{pair}.py") for pair in pairs}
+        for name, old, new, moved in (
+            # D6a in it-es's own module, D3's sections in its reducer: it-es alone.
+            ("reduce_italian_es.py", "RARE_BELOW = 2.0\n", "RARE_BELOW = 1.5\n", ("it-es",)),
+            ("reduce-it-es.py", 'MARKIT = ("it_markit-ud-train.conllu", "it_markit-ud-dev.conllu")', 'MARKIT = ("it_markit-ud-train.conllu",)', ("it-es",)),
+            # MarkIT's counts: it-fr, it-en and it-es together.
+            ("reduce_italian_treebank.py", 'HELD_OUT_SUFFIX = "-ud-test.conllu"', 'HELD_OUT_SUFFIX = "-ud-held.conllu"', ("it-fr", "it-en", "it-es")),
+            # fr-en's treebank rule: fr-en, fr-es, it-fr, it-en and it-es together.
+            ("reduce_french_treebank.py", "TREEBANK_RATIO = 2\n", "TREEBANK_RATIO = 3\n", ("fr-en", "fr-es", "it-fr", "it-en", "it-es")),
+        ):
+            rules = copy / name
+            text = rules.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            rules.write_text(text.replace(old, new), encoding="utf-8")
+            after = {pair: ps.rules_sha256(copy / f"reduce-{pair}.py") for pair in pairs}
+            for pair in moved:
+                self.assertNotEqual(after[pair], before[pair], f"{name}: {new}")
+            self.assertEqual({p: after[p] for p in pairs if p not in moved}, {p: before[p] for p in pairs if p not in moved}, new)
+            before = after
+        # Neither the shared rules, the Spanish edition's, Italian's acronym table, fr-es's copied table
+        # rules nor the treebanks' modules carry a rule of this change.
+        for name in (
+            "reduce_common.py",
+            "reduce_edition_es.py",
+            "reduce_italian_acronyms.py",
+            "reduce_spanish_tables.py",
+            "reduce_french_treebank.py",
+            "reduce_italian_treebank.py",
+        ):
+            text = (Path(_HERE) / name).read_text(encoding="utf-8")
+            self.assertNotIn("refine-lingua-it-es-glosses", text, name)
+
+
+# — The Italian Wiktionary (add-lingua-italian-edition-rules) —
+# Recorded from its English, French and Spanish sections, derived from kaikki's dump of the whole
+# edition (2026-10-21, the bytes it-en and it-es pin), as `common.WORD_GLOSS` reads them; the made-up
+# entries say so.
+IT_LABOUR = {"word": "labour", "pos": "noun", "senses": [{"glosses": ["lavoro"], "raw_tags": ["diritto"], "topics": ["economics"]}]}
+IT_LABOR = {
+    "word": "labor",
+    "pos": "noun",
+    "senses": [{"glosses": ["variante statunitense di labour"], "raw_tags": ["US", "diritto"], "topics": ["economics"]}],
+}
+IT_THOSE = {"word": "those", "pos": "adj", "senses": [{"glosses": ["plurale di that: quelli, quelle"]}]}
+IT_ISNT = {"word": "isn't", "pos": "verb", "senses": [{"glosses": ["contrazione di is not"]}]}
+IT_FC = {"word": "FC", "pos": "abbrev", "senses": [{"glosses": ["abbreviazione di football club"]}]}
+IT_HEAR = {
+    "word": "hear",
+    "pos": "verb",
+    "senses": [
+        {"glosses": ["sentire, udire"], "tags": ["form-of"], "form_of": [{"word": "udire"}]},
+        {"glosses": ["ascoltare, dare udienza"], "tags": ["form-of"], "form_of": [{"word": "ascoltare"}]},
+        {"glosses": ["capire"], "tags": ["form-of"], "raw_tags": ["popolare"], "form_of": [{"word": "capire"}]},
+    ],
+}
+# `go`'s second verb entry, cut to two senses.
+IT_GO = [
+    {"word": "go", "pos": "verb", "senses": [{"glosses": ["andare"]}, {"glosses": ["andarsene"]}]},
+    {
+        "word": "go",
+        "pos": "verb",
+        "senses": [
+            {"glosses": ["vado"], "tags": ["form-of"], "form_of": [{"word": "vado"}]},
+            {"glosses": ["vai"], "tags": ["form-of"], "form_of": [{"word": "vai"}]},
+        ],
+    },
+]
+IT_PANDA = {"word": "panda", "pos": "noun", "senses": [{"glosses": ["vedi italiano"], "topics": ["zoology"]}]}
+IT_CARPA = {
+    "word": "carpa",
+    "pos": "noun",
+    "senses": [
+        {"glosses": ["vedi italiano (pesce)"], "topics": ["ichthyology"]},
+        {"glosses": ["tenda"]},
+        {"glosses": ["carpa"], "topics": ["heraldry"]},
+    ],
+}
+IT_PERNICIOSO = {"word": "pernicioso", "pos": "adj", "senses": [{"glosses": ["pernicioso, vedi italiano (dannoso)"]}]}
+# `close`'s adjective, cut to its first three senses.
+IT_CLOSE = {
+    "word": "close",
+    "pos": "adj",
+    "senses": [
+        {"glosses": ["chiuso (nell'inglese moderno generalmente rimpiazzato da closed)"], "tags": ["archaic"]},
+        {"glosses": ["vicino"]},
+        {"glosses": ["intimo, stretto"]},
+    ],
+}
+IT_LE = {
+    "word": "le",
+    "pos": "article",
+    "senses": [
+        {
+            "glosses": [
+                "articolo che si usa per le pezze onorevoli e il leone (per l'aquila si usa la), mentre per tutte le "
+                "altre pezze e le altre figure si usa l'articolo indeterminativo un e une"
+            ],
+            "topics": ["heraldry"],
+        }
+    ],
+}
+IT_MORT = [
+    {
+        "word": "mort",
+        "pos": "adj",
+        "senses": [
+            {
+                "glosses": ["attributo che qualifica l'animale giacente sul lato destro, con la testa e le zampe abbandonate"],
+                "topics": ["heraldry"],
+            },
+            {"glosses": ["morto"]},
+        ],
+    },
+    {"word": "mort", "pos": "noun", "senses": [{"glosses": ["morte"]}]},
+]
+IT_ARMS_OF_ALLIANCE = {
+    "word": "arms of alliance",
+    "pos": "phrase",
+    "senses": [
+        {
+            "glosses": [
+                "armi della moglie, che un uomo unisce alle proprie, secondo le regole del marshalling: arma d'alleanza"
+            ],
+            "topics": ["heraldry"],
+        }
+    ],
+}
+# The Italian Wiktionary's English translations (`kaikki-it-traductions-en.jsonl`), the entry that lists it.
+IT_ARMA_D_ALLEANZA = {
+    "pos": "phrase",
+    "translations": [{"sense": "termine araldico", "word": "arms of alliance"}],
+    "word": "arma d'alleanza",
+}
+IT_ZETA = {
+    "word": "zeta",
+    "pos": "noun",
+    "senses": [{"glosses": ["La lettera Zeta"]}, {"glosses": ["La lettera Greca 'Zeta'."]}],
+}
+IT_EVENT = {"word": "event", "pos": "noun", "senses": [{"glosses": ["avvenimento m., evento m., fatto m"]}]}
+IT_SINGING = {
+    "word": "singing",
+    "pos": "verb",
+    "senses": [{"glosses": ["participio presente di sing"], "tags": ["form-of"], "form_of": [{"word": "sing"}]}],
+}
+IT_SING = {"word": "sing", "pos": "verb", "senses": [{"glosses": ["cantare"]}]}
+IT_NEIGHBORHOOD = {
+    "word": "neighborhood",
+    "pos": "noun",
+    "senses": [{"glosses": ["() vicinato"], "raw_tags": ["US"]}, {"glosses": ["intorno"]}],
+}
+IT_NEIGHBORHOODS = {
+    "word": "neighborhoods",
+    "pos": "noun",
+    "senses": [
+        {"glosses": ["() plurale di neighborhood"], "tags": ["form-of"], "raw_tags": ["US"], "form_of": [{"word": "neighborhood"}]}
+    ],
+}
+IT_ANCHOR = {
+    "word": "anchor",
+    "pos": "noun",
+    "senses": [{"glosses": ["ancora: costituita da:"], "topics": ["heraldry"]}, {"glosses": ["conduttore, presentatore"]}],
+}
+# `could`, cut to its first four senses.
+IT_COULD = {
+    "word": "could",
+    "pos": "verb",
+    "senses": [
+        {"glosses": ["passato semplice di can (potere)"], "tags": ["form-of"], "form_of": [{"word": "potere"}]},
+        {"glosses": ["condizionale di can"], "tags": ["form-of"], "form_of": [{"word": "condizionale"}]},
+        {
+            "glosses": ["condizionale di can", "utilizzato in contrapposizione alla situazione attuale"],
+            "tags": ["form-of"],
+            "form_of": [{"word": "condizionale"}],
+        },
+        {
+            "glosses": ["condizionale di can", "utilizzato per indicare un'ipotesi"],
+            "tags": ["form-of"],
+            "form_of": [{"word": "condizionale"}],
+        },
+    ],
+}
+IT_MAIL = {
+    "word": "mail",
+    "pos": "noun",
+    "senses": [
+        {"glosses": ["(inv) posta"]},
+        {"glosses": ["definizione mancante; se vuoi, aggiungila tu"]},
+        {"glosses": ["[crema]], fior fiore"]},
+    ],
+}
+
+
+class TheItalianEdition(Entries):
+    """add-lingua-italian-edition-rules: the Italian Wiktionary's rules (`reduce_edition_it.py`) and its
+    pre-pass, read as the pairs glossed from it will read them (changes 36, 47, 51): letters out, then
+    `read_as_meanings`, then the shared rules."""
+
+    def italian(self, studied, lemmas, *entries):
+        words = common.without_letter_senses(self.jsonl(*entries), str(self.dir / "words.jsonl"), edition=IT)
+        read = italian.read_as_meanings(words, str(self.dir / "meanings.jsonl"))
+        glosses = common.reduce_gloss(read, set(lemmas), **common.WORD_GLOSS, studied=studied, edition=IT)
+        return glosses, read
+
+    def test_it_is_the_edition_s_shape(self):
+        self.assertEqual(IT.code, "it")
+        self.assertFalse(IT.capitalised)
+        self.assertEqual((IT.pointer_tags, IT.pointer_fields), (frozenset({"form-of"}), ("form_of",)))
+        self.assertEqual((IT.mwe_form_of, IT.dangling, IT.long_parenthesis), (None, None, 0))
+
+    def test_spec_scenario_a_pointer_lends_the_word_it_names(self):
+        glosses, _ = self.italian(ENGLISH, {"labor", "labour"}, IT_LABOR, IT_LABOUR)
+        self.assertEqual(glosses["labor"], "lavoro")
+        # Tagged, kaikki names the gloss's last link: the wording's word is named instead (D3).
+        self.assertEqual(glosses, {"labor": "lavoro", "labour": "lavoro"})
+
+    def test_spec_scenario_a_pointer_carrying_a_meaning(self):
+        glosses, _ = self.italian(ENGLISH, {"those"}, IT_THOSE)
+        self.assertEqual(glosses["those"], "plurale di that: quelli, quelle")
+        self.assertFalse(IT.form_of.match("plurale di that: quelli, quelle"))
+        self.assertTrue(IT.form_of.match("plurale di that"))
+
+    def test_spec_scenario_a_contraction_and_an_abbreviation(self):
+        glosses, _ = self.italian(ENGLISH, {"isn't", "fc"}, IT_ISNT, IT_FC)
+        self.assertEqual(glosses, {"isn't": "contrazione di is not", "fc": "abbreviazione di football club"})
+        # Made up: an abbreviation whose word lends a gloss points at it.
+        ps_ = {"word": "ps", "pos": "noun", "senses": [{"glosses": ["abbreviazione di postscript"]}]}
+        postscript = {"word": "postscript", "pos": "noun", "senses": [{"glosses": ["poscritto"]}]}
+        glosses, _ = self.italian(ENGLISH, {"ps", "postscript"}, ps_, postscript)
+        self.assertEqual(glosses["ps"], "poscritto")
+
+    def test_spec_scenario_a_meaning_kaikki_tags_as_a_form(self):
+        glosses, _ = self.italian(ENGLISH, {"hear"}, IT_HEAR)
+        self.assertEqual(glosses["hear"], "sentire, udire; ascoltare, dare udienza; capire")
+        # A word with another meaning keeps such senses as pointers: `go` does not read « vado ».
+        glosses, _ = self.italian(ENGLISH, {"go"}, *IT_GO)
+        self.assertEqual(glosses["go"], "andare; andarsene")
+
+    def test_spec_scenario_the_italian_word_is_the_same(self):
+        glosses, _ = self.italian(ENGLISH, {"panda"}, IT_PANDA)
+        self.assertEqual(glosses["panda"], "panda")
+        # Followed by a qualifier, the same; after a meaning, the note goes and the qualifier stays.
+        glosses, _ = self.italian(SPANISH, {"carpa", "pernicioso"}, IT_CARPA, IT_PERNICIOSO)
+        self.assertEqual(glosses["carpa"], "carpa (pesce); tenda; carpa")
+        self.assertEqual(glosses["pernicioso"], "pernicioso (dannoso)")
+
+    def test_spec_scenario_an_obsolete_sense_last(self):
+        glosses, _ = self.italian(ENGLISH, {"close"}, IT_CLOSE)
+        self.assertEqual(
+            glosses["close"],
+            "vicino; intimo, stretto; chiuso (nell'inglese moderno generalmente rimpiazzato da closed)",
+        )
+
+    def test_spec_scenario_a_word_glossed_by_heraldry_alone(self):
+        glosses, read = self.italian(FRENCH, {"le", "mort"}, IT_LE, *IT_MORT)
+        self.assertNotIn("le", glosses)
+        self.assertNotIn('"word": "le"', Path(read).read_text(encoding="utf-8"))
+        # A word with another meaning keeps its heraldic sense, after the others of its entry.
+        self.assertTrue(glosses["mort"].startswith("morto; "), glosses["mort"])
+        # The translation tables gloss `le`: the shared fallback reads what the definitions leave out.
+        table = {"le": {"DET": ["il", "lo"]}}
+        self.assertEqual(common.fallback_glosses({"le"}, glosses, [(table, list)], edition=IT), {"le": ("il, lo", [("DET", 1)])})
+
+    def test_spec_scenario_an_expression_glossed_by_heraldry_alone(self):
+        _, read = self.italian(ENGLISH, set(), IT_ARMS_OF_ALLIANCE)
+        expressions = common.reduce_expressions(read, studied=ENGLISH, edition=IT)
+        self.assertEqual(expressions, {})
+        inverted = common.read_translations(self.jsonl(IT_ARMA_D_ALLEANZA, name="it-en.jsonl"), inverted=True, studied=ENGLISH)
+        self.assertEqual(
+            common.fallback_expressions(expressions, [(inverted, list)], edition=IT),
+            {"arms of alliance": "arma d'alleanza"},
+        )
+
+    def test_spec_scenario_a_letter_s_name(self):
+        glosses, _ = self.italian(SPANISH, {"zeta"}, IT_ZETA)
+        self.assertNotIn("zeta", glosses)
+        self.assertTrue(IT.letter.search("nome della lettera X"))
+        self.assertFalse(IT.letter.search("lettera circolare"))
+
+    def test_spec_scenario_a_gender_mark_and_a_pointer_s_word(self):
+        self.assertEqual(italian.typography("avvenimento m., evento m., fatto m"), "avvenimento, evento, fatto")
+        self.assertEqual(italian.typography("participio presente di sing"), "participio presente di sing")
+        glosses, read = self.italian(ENGLISH, {"event", "singing", "sing"}, IT_EVENT, IT_SINGING, IT_SING)
+        self.assertEqual(glosses["event"], "avvenimento, evento, fatto")
+        self.assertEqual(glosses["singing"], "cantare")
+        senses = [json.loads(line) for line in Path(read).read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(senses[1]["senses"][0]["form_of"], [{"word": "sing"}])
+
+    def test_spec_scenario_a_table_gloss_keeps_its_case(self):
+        self.assertEqual(common.translation_gloss({"ADV": ["su"]}, list, edition=IT), ("su", [("ADV", 1)]))
+
+    def test_the_notes_go(self):
+        glosses, _ = self.italian(ENGLISH, {"mail"}, IT_MAIL)
+        self.assertEqual(glosses["mail"], "posta; crema, fior fiore")
+        for gloss in ("definizione mancante; se vuoi, aggiungila tu", "(inv)", "[[]]", "()"):
+            self.assertEqual(common.clean_gloss(gloss, 300, edition=IT), "", gloss)
+        # « approfondimento » is a word as well as a template's residue.
+        self.assertEqual(
+            common.clean_gloss("introspezione, approfondimento", 300, edition=IT), "introspezione, approfondimento"
+        )
+
+    def test_template_residue_goes_before_the_pointer_test(self):
+        glosses, _ = self.italian(ENGLISH, {"neighborhood", "neighborhoods"}, IT_NEIGHBORHOOD, IT_NEIGHBORHOODS)
+        self.assertEqual(glosses, {"neighborhood": "vicinato; intorno", "neighborhoods": "vicinato; intorno"})
+
+    def test_a_heraldic_sense_last(self):
+        glosses, _ = self.italian(ENGLISH, {"anchor"}, IT_ANCHOR)
+        self.assertEqual(glosses["anchor"], "conduttore, presentatore; ancora: costituita da")
+
+    def test_a_gloss_nested_under_a_pointer(self):
+        glosses, _ = self.italian(ENGLISH, {"could"}, IT_COULD)
+        self.assertEqual(
+            glosses["could"], "utilizzato in contrapposizione alla situazione attuale; utilizzato per indicare un'ipotesi"
+        )
+
+    def test_typography(self):
+        for text, written in (
+            ("tanto... quanto", "tanto… quanto"),
+            ('il tasto "shift" della tastiera', "il tasto «shift» della tastiera"),
+            ('anche nel senso di "persona', 'anche nel senso di "persona'),
+            ("esperto, , provetto", "esperto, provetto"),
+            ("applicazione , uso ( pratico )", "applicazione, uso (pratico)"),
+            ("merda f", "merda"),
+            ("plurale di f", "plurale di f"),
+        ):
+            self.assertEqual(italian.typography(text), written, text)
+
+    def test_a_line_it_cannot_read_is_written_as_it_is(self):
+        src = self.dir / "entries.jsonl"
+        src.write_text('not json\n[1, 2]\n{"word": "x", "pos": "noun"}\n', encoding="utf-8")
+        out = italian.read_as_meanings(str(src), str(self.dir / "out.jsonl"))
+        self.assertEqual(Path(out).read_text(encoding="utf-8"), src.read_text(encoding="utf-8"))
+
+    def test_spec_scenario_the_italian_edition_s_rules_edited(self):
+        # Every committed pair loads the one edition whose senses are its definitions, and none but en-it
+        # loads the Italian one: editing it moves no other committed pair's rule digest (D1). Every committed pin
+        # records the rules and the pack_version its tables were reduced under.
+        editions = {
+            "en-fr": "reduce_edition_fr.py",
+            "es-fr": "reduce_edition_fr.py",
+            "it-fr": "reduce_edition_fr.py",
+            "es-en": "reduce_edition_en.py",
+            "fr-en": "reduce_edition_en.py",
+            "it-en": "reduce_edition_en.py",
+            "en-es": "reduce_edition_es.py",
+            "fr-es": "reduce_edition_es.py",
+            "it-es": "reduce_edition_es.py",
+            # en-it (add-lingua-pack-en-it D1), the first pair glossed from the Italian Wiktionary.
+            "en-it": "reduce_edition_it.py",
+        }
+        pairs = sorted(p.name for p in (Path(_HERE) / "tables").iterdir() if (p / "pin.json").is_file())
+        self.assertEqual(pairs, sorted(editions))
+        for pair, edition in editions.items():
+            reducer = Path(_HERE) / f"reduce-{pair}.py"
+            loaded = [p.name for p in ps.rule_files(reducer) if p.name.startswith("reduce_edition_")]
+            self.assertEqual(loaded, [edition], pair)
+            pin = Path(_HERE) / "tables" / pair / "pin.json"
+            self.assertEqual(ps.rules_sha256(reducer), ps.get(ps.load(pin), "reducer.sha256"), pair)
+            manifest = json.loads((pin.parent / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(ps.pack_version(pin, reducer), manifest["meta"]["pack_version"], pair)
+        copy = self.dir / "rules"
+        copy.mkdir()
+        for path in Path(_HERE).glob("reduce[-_]*.py"):
+            (copy / path.name).write_bytes(path.read_bytes())
+        others = [pair for pair, edition in editions.items() if edition != "reduce_edition_it.py"]
+        before = {pair: ps.rules_sha256(copy / f"reduce-{pair}.py") for pair in others}
+        for old, new in (
+            ('_NO_LONGER_USED = frozenset({"obsolete", ', "_NO_LONGER_USED = frozenset({"),
+            ("    capitalised=False,\n", "    capitalised=True,\n"),
+        ):
+            module = copy / "reduce_edition_it.py"
+            text = module.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            module.write_text(text.replace(old, new), encoding="utf-8")
+            self.assertEqual({pair: ps.rules_sha256(copy / f"reduce-{pair}.py") for pair in others}, before, new)
+        # en-it (add-lingua-pack-en-it D1), the first pair glossed from the Italian Wiktionary, loads it, and
+        # moves with it; no committed pair does. Its own rules are its own module's (refine-lingua-en-it-glosses
+        # D1), which no other pair loads.
+        reader = copy / "reduce-en-it.py"
+        self.assertEqual(
+            [p.name for p in ps.rule_files(reader)],
+            ["reduce-en-it.py", "reduce_common.py", "reduce_edition_it.py", "reduce_english_it.py"],
+        )
+        own = [p.stem.removeprefix("reduce-") for p in sorted(copy.glob("reduce-*.py")) if "reduce_english_it.py" in ps.loaded_rules(p)]
+        self.assertEqual(own, ["en-it"])
+        loading = [p.stem.removeprefix("reduce-") for p in sorted(copy.glob("reduce-*.py")) if "reduce_edition_it.py" in ps.loaded_rules(p)]
+        self.assertEqual(loading, ["en-it"])
+        moved = ps.rules_sha256(reader)
+        module = copy / "reduce_edition_it.py"
+        module.write_text(module.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
+        self.assertNotEqual(ps.rules_sha256(reader), moved)
+        self.assertEqual({pair: ps.rules_sha256(copy / f"reduce-{pair}.py") for pair in others}, before)
 
 
 if __name__ == "__main__":

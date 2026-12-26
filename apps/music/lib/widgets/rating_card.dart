@@ -247,7 +247,7 @@ class _StarsSheet extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              entry.title,
+              entry.displayTitle(l10n),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(

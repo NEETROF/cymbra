@@ -2,8 +2,10 @@
 
 The reduced tables of Cymbra Lingua's Italian→French data pack, committed so that every build makes
 the same pack with no download, and so that a change to the dictionary is a pull request whose diff
-shows it (add-lingua-italian-forms-tables, change 9 of `docs/lingua/italian-programme.md`). No
-extension package carries the pack yet: `packs.json` does not list it-fr.
+shows it (add-lingua-italian-forms-tables, change 9 of `docs/lingua/italian-programme.md`).
+Extension packages carry the pack since `enable-lingua-italian` (change 20) lists it-fr in
+`apps/lingua-extension/packs.json`, which it does because these tables stand at or above their
+coverage floor (add-lingua-pack-it-fr, change 16).
 
 They are in two folders (split-lingua-pack-tables-by-language). it-fr is Italian's reference pair
 (`../it/studied.json`, the programme's I5): its reduction writes Italian's own tables in `../it/`,
@@ -11,18 +13,22 @@ which every pair studying Italian reads as committed (it-en, it-es), and this fo
 records the sources of both. Change 9 writes Italian's forms and ranks, change 13 its readings
 (`../it/grammar.tsv`, add-lingua-italian-grammar-tables, *The readings* below) and their pinned tag
 pool (`../it/tags.tsv`), change 14 its estimated levels (`../it/level.tsv`, add-lingua-italian-levels,
-*The levels* below); its glosses and the rest of its dictionary words are change 16's, so `gloss.tsv`
-is empty and `../it/lexical.tsv` holds change 11's acronym rows alone. The Italian
-baseline (`crates/lingua-wasm/tests/italian_baseline.rs`) keeps its hand-written fixture
-(`scripts/lingua-data/testdata/it-fr/`) until change 16: a pack of forms and ranks alone would blind
-its gloss, expression and level probes; the readings are pinned by
-`crates/lingua-pack/tests/it_fr_grammar.rs` over the committed tables instead.
+*The levels* below), and change 16 (add-lingua-pack-it-fr) its French glosses, sense runs and
+expressions in this folder and Italian's dictionary words in `../it/lexical.tsv`, which the levels go
+to (*The glosses* below); change 17 (refine-lingua-it-fr-glosses) refines the glosses and some of
+Italian's forms (*Refined: change 17* below). The Italian baseline (`crates/lingua-wasm/tests/italian_baseline.rs`) runs
+over the pack these tables build since change 16 re-blessed it once — its hand-written fixture
+(`scripts/lingua-data/testdata/it-fr/`) before, a pack of forms and ranks alone blinding its gloss,
+expression and level probes —; the readings are pinned by `crates/lingua-pack/tests/it_fr_grammar.rs`
+over the committed tables too.
 
 In this folder:
 
 | File | What it maps | From |
 |---|---|---|
-| `gloss.tsv` | nothing yet: change 16 glosses Italian in French | — |
+| `gloss.tsv` | lemma → its French gloss, up to eight senses grouped by part of speech | kaikki.org: the French Wiktionary's Italian section, then the Italian Wiktionary's French translations, then the French Wiktionary's translation tables read backwards (CC BY-SA 4.0 + GFDL; change 16) |
+| `senses.tsv` | lemma → its gloss's sense runs, a part of speech and how many senses | the same |
+| `mwe.tsv` | expression → its French gloss, keyed at build as Italian is read (change 12) | the same: the section's headwords with a space, the tables', the words Italian's pre-pass splits |
 | `NOTICE` | the attribution stack, embedded in the pack, and the sentence saying the levels are estimated | — |
 | `manifest.json` | Italian glossed in French, Italian's analyser version (`ITALIAN_ANALYZER_VERSION`, read from lingua-core), `pack_version` (the snapshot), `levels_estimated` (change 14) | — |
 | `pin.json` | the raw sources these tables and `../it/` came from, and the pack, base and layer they build | — |
@@ -34,8 +40,8 @@ In `../it/`, Italian's tables, written by it-fr's reduction:
 | `forms.tsv` | form → lemma | kaikki.org, the English Wiktionary's Italian section (CC BY-SA 4.0 + GFDL), with UD Italian-MarkIT's counts to choose between lemmas (CC BY 4.0) and Morph-it!'s forms the Wiktionary names nowhere (CC BY-SA 2.0) |
 | `freq.tsv` | lemma → frequency rank, the 60,000 commonest | wordfreq 3.1.1 (CC BY-SA 4.0); a hyphenated word by MarkIT's own frequency too |
 | `grammar.tsv` | form → its readings, as Universal Dependencies tags (`form<TAB>lemma<TAB>tag<TAB>other\|-`) | kaikki.org, the same section (add-lingua-italian-grammar-tables, change 13) |
-| `level.tsv` | lemma → its estimated CEFR level, 8,302 lemmas of English's level sizes | none: derived from `freq.tsv` and the same section (add-lingua-italian-levels, change 14) |
-| `lexical.tsv` | Italian's dictionary words: the acronym rows alone, `NATO` and `USA`, until change 16 writes the rest | `reduce_italian_acronyms.ACRONYMS` (keep-lingua-italian-acronyms-and-names D6); change 16's glosses |
+| `level.tsv` | lemma → its estimated CEFR level, 8,302 lemmas of English's level sizes, Italian's dictionary words alone since change 16 | none: derived from `freq.tsv`, the same section and `lexical.tsv` (add-lingua-italian-levels, change 14) |
+| `lexical.tsv` | Italian's dictionary words: it-fr's glossed lemmas less those it glosses by a proper noun's senses alone, plus the acronym rows `NATO` and `USA` | it-fr's glosses and runs (change 16); `reduce_italian_acronyms.ACRONYMS` (keep-lingua-italian-acronyms-and-names D6) |
 | `tags.tsv` | Italian's pinned tag pool: the 83 tags its readings carry, in byte order; written by no reducer | committed by hand from the reduction's readings (change 13), replacing change 9's placeholder `NOUN` |
 | `studied.json` | the pair whose reduction writes `../it/`: it-fr | committed by hand |
 
@@ -59,7 +65,21 @@ In `../it/`, Italian's tables, written by it-fr's reduction:
   `b137343dc095e038ebfaef7c743185e85ec35f5322a1b8629b600e6e898c7024`), read for its lexicon
   `current_version/morph-it_048.txt` under its CC BY-SA 2.0 option, the sha256 checked at every
   fetch. Kept by the owner on 2026-10-23 (task 5.1).
-- **wordfreq `it` 3.1.1**, pinned by version and by `../../requirements-reduce.txt`'s hashes.
+- **kaikki.org, the French Wiktionary's Italian section** (`kaikki-fr-Italien.jsonl`, 769,483,152 B,
+  sha256 `eb79761b83400a816a0e70552204e6b3556ef561489cf003f0252862bc6542b5`) **and its French entries'
+  Italian translations** (`kaikki-fr-traductions-it.jsonl`, 7,469,549 B, sha256 `a39a2ad5…`), derived
+  from the French edition's dump regenerated on 2026-10-23 23:53 (Last-Modified), read on 2026-10-24,
+  decompressed sha256 `7ce93a41…` (6,865,138,291 B; 736,596,796 B gzipped), not kept; kept as the zstd
+  assets `kaikki-fr-Italien.jsonl.zst` (29,272,128 B) and `kaikki-fr-traductions-it.jsonl.zst`
+  (1,018,694 B) of the release `lingua-pack-sources-it-fr-2026.10.24`, published by
+  `lingua-pack-update` run 40130354122 (mode `update`, `keep: en`: the English section above stays the
+  2026.10.23 release's). The glosses and expressions, and their inverted fallback (change 16).
+- **kaikki.org, the Italian Wiktionary's French translations** (`kaikki-it-traductions-fr.jsonl`,
+  1,273,076 B, sha256 `424c527e…`), derived from the Italian edition's dump regenerated on 2026-10-21
+  00:21, decompressed sha256 `09f22a16…` (566,646,259 B; 43,849,715 B gzipped), kept as
+  `kaikki-it-traductions-fr.jsonl.zst` (156,241 B) in the same release: the glosses' direct fallback.
+- **wordfreq `it` 3.1.1**, pinned by version and by `../../requirements-reduce.txt`'s hashes; wordfreq
+  `fr`, the same package, orders the French tables read backwards.
 
 ## The rules (`reduce-it-fr.py`)
 
@@ -105,17 +125,21 @@ In `../it/`, Italian's tables, written by it-fr's reduction:
 - **One lemma per form (D5, M8).** A form whose own lemma entries are names alone reads as the other
   word (`bambini`, a surname → *bambino*); `roma`, which no other word reads, stays the city; every
   other form is left to `OVERRIDES` — the owner's `stato` and `stati` → *essere* (2026-10-23; « lo
-  Stato » reads as *essere*, the accepted cost), and `bianca` → *bianco* —, then MarkIT's counts,
-  the form's own entry, the lemma's frequency, the alphabet.
+  Stato » reads as *essere*, the accepted cost), and `bianca` → *bianco*; since change 17, `usa` →
+  *usare* and the owner's `dati` → *dati*, `lega` → *lega*, `prova` → *prova* (2026-10-25), no `dato`
+  row —, then MarkIT's counts, the form's own entry (since change 17, by a meaning alone where a
+  verb's table gives the form as a person: *Refined: change 17*), the lemma's frequency, the alphabet.
 - **The apocopes** written without an apostrophe read as their word alone by a reviewed table
   (`APOCOPES`): `un` → *uno*, `buon` → *buono*, `nessun`, `alcun`, `ciascun`, `qualcun`, `bel` →
   *bello*, `san` → *santo*, `gran` → *grande*, `quel` → *quello*, `tal` → *tale*, `qual` → *quale*,
-  and `fin` → *fino* (« fin qui », refine-lingua-italian-reading D7).
+  and `fin` → *fino* (« fin qui », refine-lingua-italian-reading D7); since change 17, `signor` →
+  *signore* (« Variante de signore » in the French section) and the euphonic `od` → *o*.
 - **Acronyms in capitals (keep-lingua-italian-acronyms-and-names).** A reviewed table,
   `reduce_italian_acronyms.ACRONYMS`, the owner's decision row by row (2026-10-23: `NATO` and `USA`
   only; `FAI` and `AGI` too rare in the corpora, `TARI` already read as the tax): each written
   into `forms.tsv` as a form in capitals that is its own lemma — the only forms holding a capital —
-  and into `lexical.tsv`, with no rank and no level; `nato` stays *nascere*'s and `usa` *uso*'s.
+  and into `lexical.tsv`, with no rank and no level; `nato` stays *nascere*'s and `usa` reads as
+  *usare* (*uso*'s until change 17's override row).
   Italian's analysis reads a word standing alone in capitals as written, so « della NATO » is the
   alliance and « LA NATO HA VOTATO » the participle. The reduction fails on a row the section's own
   entry does not back, or whose lower case the tables read as no other word (`check_lowercase`): `ONU`
@@ -133,6 +157,259 @@ In `../it/`, Italian's tables, written by it-fr's reduction:
   lemmas of their own with a rank (`de`, `ca`, `que`, and the prepositions' `a`, `co`, `ne`, `su`,
   `da`), which wordfreq counts with the truncations' own uses; a hyphenated word is ranked when
   MarkIT attests it, at the lower of wordfreq's estimate and MarkIT's frequency.
+
+## The glosses (`gloss.tsv`, `senses.tsv`, `mwe.tsv`): change 16
+
+Written by the same reduction as `../it/`, through the native side every pair shares
+(`reduce_common`) with the French Wiktionary's rules (`reduce_edition_fr.FR`), in es-fr's order
+(add-lingua-pack-it-fr D1, D2): **the French Wiktionary's Italian section**, its definitions first;
+then **the Italian Wiktionary's French translations**, in the table's order; then **the French
+Wiktionary's translation tables read backwards**, commonest French word first — at most three words
+per part of speech from a table, every gloss French written by a person. The section is read as it-fr
+reads it first (`section_as_read`, `../../SOURCES.md`, *IT → FR: Italian glossed in French*): letters
+out; an acronym's sense, and a proper noun's that only says surname, first name, hamlet or commune,
+kept off a word with a lowercase entry (D5: `TE` off `te`, `Ora` off `ora`; `luna` keeps « Lune,
+satellite de la Terre »); a gloss filed as a link read as a gloss when no entry holding a meaning heads
+its target (D4: `del` « Du. », `coloro` « Celles et ceux », `c'è` « Il y a », `te` « Toi : pronom
+disjoint… »); and kaikki's leaks read out — examples and addresses dropped, colour codes taken out, a
+head line merged into a sense read for its meaning, a letter's bare name dropped beside a common word,
+a repeated sense shown once (the review of the implementation).
+
+The update of **2026.10.24** (`lingua-pack-update` run 40130354122, mode `update`, `keep: en`, the
+release `lingua-pack-sources-it-fr-2026.10.24`) wrote these tables, byte for byte what the
+implementation predicted from local copies of the sources.
+
+**Coverage**, the share of the commonest lemmas of `../it/freq.tsv` with a gloss
+(`gloss_coverage.py --pair it-fr`), against the floor the owner settled before this measurement
+(2026-10-24, D7: the study's figures less two points; never lowered after it):
+
+| | 5,000 | 10,000 | 20,000 |
+|---|---|---|---|
+| it-fr, committed | **89.2 %** | **81.8 %** | **73.3 %** |
+| Floor (`FLOORS["it-fr"]`) | 87.2 % | 79.8 % | 71.3 % |
+| From the definitions alone | 87.6 % | 79.5 % | 70.5 % |
+
+**The glossed lemmas by source**: 32,691 rows — 31,006 from the section's definitions (94.8 %), 279
+from the Italian Wiktionary's translations, 1,405 from the French tables read backwards, and the
+acronym row `USA` (« Amérique (continent); États-Unis », through its synonyms; `NATO` has none). Of the
+8,183 glossed among the 10,000 commonest, 2.8 % come from a table (46 direct, 187 read backwards).
+**The section as read**: 3,884 name notes, 245 communes' notes and 83 acronym senses set aside; 33
+links to a capitalised word and 36 to a lowercase one read as glosses, 11 left forms beside another
+gloss; 35 letter senses, 7 letter entries and 5 letters' bare names out; 9 examples filed as senses
+and 16 head lines with no meaning dropped, 9 head lines read for their meaning, 226 colour codes taken
+out; 87 glosses repeating a sense shown once.
+
+**Expressions** (`mwe.tsv`, D6): 18,296 — 10,704 of the section's headwords with a space, 7,517 of the
+tables', 22 + 53 words the pre-pass splits (`all'improvviso`, `c'è`, `d'accordo`, `senz'altro`). Keyed
+at build by change 12's rules: 14,776 keyed, 3,520 left out (a word the pack does not hold, or past
+seven tokens; 61 longer than seven); 4,677 named headwords, 140 keys several headwords reach; 157 keys
+end on `di`, and over change 11a's corpus (1,011,235 blocks) 3,000 of 296,509 matches are the `di`
+family read once more as `di`, on 91 expressions.
+
+**Dictionary words** (`../it/lexical.tsv`): 24,216 — the glossed lemmas less the 8,476 glossed by a
+proper noun's senses alone (Italian's names count; English's is 3,046), plus `NATO` and `USA`. Of the
+1,425 commonest lemmas, 102 are no dictionary word: 49 unglossed (`facebook`, `ok`, `web`, `entro`,
+`supporto`) and 53 names (`italia`, `roma`, `milano`).
+
+**The pack** these tables build: 2,645,342 B, sha256 `0e6795d938bc0ca7307ff461e3175d1768f8edcf3b6ccae7efc4a2b3688793c5`
+(50.5 % of the 5 MiB budget); its base 1,551,534 B (`f8c78228…`), Italian's, its layer 1,094,048 B
+(`0927f745…`).
+
+**A sample of 100 glosses** of the 20,000 commonest, drawn by the reduction (`SAMPLE_SEED`, D8) and
+marked by source — `section` the French Wiktionary's Italian section, `it-wikt` the Italian
+Wiktionary's French translations, `fr tables` the French tables read backwards; a gloss past 100
+characters cut here:
+
+| Rank | Lemma | Source | Gloss |
+|---:|---|---|---|
+| 47 | `degli` | section | Article contracté souvent traduit par des. Note d’usage : il s’emploie alternativement à dei devan… |
+| 212 | `padre` | section | Père |
+| 312 | `sociale` | section | Social, relatif à une société, une communauté, une collectivité; Social, qui se préoccupe du fonct… |
+| 561 | `discorso` | section | Discours |
+| 616 | `conoscere` | section | Connaître; Connaître, avoir compétence pour juger |
+| 729 | `battaglia` | section | Bataille, combat général ordonné entre deux armées |
+| 812 | `otto` | section | Huit |
+| 956 | `specialmente` | section | Spécialement, tout particulièrement |
+| 967 | `caro` | section | Cher, coûteux; Carvi — Carum carvi ^(Linné - 1753) |
+| 1027 | `veloce` | section | Rapide; Rapidement, Vite |
+| 1045 | `sentenza` | section | Sentence, maxime |
+| 1260 | `senato` | section | Sénat |
+| 1300 | `cambiamento` | section | Changement, transformation |
+| 1305 | `estremamente` | section | Extrêmement, d’une manière extrême, au dernier degré, au dernier point, à la dernière limite; Extr… |
+| 1374 | `industriale` | section | Industriel, qui appartient à l’industrie; Industriel, qù l’industrie est développée; Industriel, q… |
+| 1474 | `uccidere` | section | Rectifier, tuer, abattre |
+| 1481 | `bambina` | section | Enfant |
+| 2020 | `dottore` | section | Docteur, titulaire d’un doctorat ou médecin |
+| 2311 | `austria` | section | Autriche |
+| 2461 | `idiota` | section | Idiot, idiote |
+| 2813 | `collegato` | section | Connecter, joindre ou attacher ensemble deux objets (machines, personne et macine ou serveur dista… |
+| 2858 | `televisivo` | section | Télévisé |
+| 3093 | `galera` | section | Galère; Prison |
+| 3099 | `invasione` | section | Invasion, irruption faite dans le dessein de piller un pays, ou de s’en emparer; Invasion, action… |
+| 3132 | `cerchio` | section | Cercle, dans un plan euclidien, lieu de tous les points équidistants d’un point donné appelé le ce… |
+| 3304 | `fumetto` | section | Bande dessinée, œuvre utilisant des images fixes non purement photographiques, généralement des de… |
+| 3408 | `contattare` | section | Contacter, entrer en contact, en relation avec |
+| 3467 | `chirurgia` | section | Chirurgie |
+| 4348 | `pago` | section | Satisfait, content; Paiement, paie; Pagus, subdivision territoriale médiévale; Pag, île croate en… |
+| 4437 | `siracusa` | section | Syracuse, commune et ville de la région de Sicile en Italie; Syracuse, province autour de cette vi… |
+| 4630 | `ferrovia` | section | Chemin de fer, mode de transport guidé dans lequel des convois, les trains, de véhicules, les wago… |
+| 4893 | `commettere` | section | Commettre, construire, fabriquer, faire, opérer, poser |
+| 4950 | `toscano` | section | Toscan |
+| 5264 | `attrezzi` | section | Outil; Agrès, appareil |
+| 5323 | `pci` | section | Abréviation de Partito Comunista Italiano, nom d’un parti politique italien; Abréviation de Partit… |
+| 5758 | `nicole` | section | Nicole |
+| 5807 | `evidenziare` | section | Mettre en évidence |
+| 5822 | `interfaccia` | section | Interface |
+| 5947 | `tigre` | section | Tigre |
+| 6319 | `ministeriale` | section | Ministériel, qui concerne un ministère (ou des ministères) |
+| 6392 | `ferroviario` | section | Ferroviaire, relatif aux chemins de fer |
+| 6585 | `controparte` | fr tables | Adversaire, partie adverse |
+| 6706 | `compressione` | section | Compression |
+| 7033 | `este` | section | Este, commune d’Italie de la province de Padoue dans la région de Vénétie |
+| 7060 | `mosaico` | section | Mosaïque, assemblage de morceaux de faïence représentant un motif artistique; Mosaïque, symptômes… |
+| 7675 | `camorra` | section | Camorra; Confusion, désordre |
+| 7774 | `strappare` | section | Arracher, détacher avec effort, ôter de force |
+| 7934 | `biodiversità` | section | Biodiversité, diversité des organismes vivants, qui s’apprécie en considérant la diversité des esp… |
+| 8145 | `riunito` | section | Ensemble composé d’un fauteuil spécialisé et de divers outils utilisés pour les soins dentaires ou… |
+| 8493 | `incomprensibile` | section | Incompréhensible |
+| 9004 | `delinquere` | section | Commettre un délit |
+| 9355 | `spargere` | section | Répandre, verser |
+| 9694 | `fisiologia` | section | Physiologie |
+| 9803 | `chiarimento` | section | Éclaircissement, action de rendre moins serré, moins épais; Éclaircissement, explication d’une cho… |
+| 9881 | `paranoia` | section | Paranoïa |
+| 9966 | `elba` | section | Elbe, île italienne; Elbe, fleuve |
+| 10071 | `celentano` | section | Nom de famille italien |
+| 10077 | `collisione` | section | Collision, choc de deux corps |
+| 10085 | `cosmico` | section | Cosmique, relatif à l’univers |
+| 10298 | `nanna` | section | Dodo, lit dans le langage enfantin; Sommeil en parlant des enfants |
+| 10545 | `caucaso` | section | Caucase, chaîne de montagnes |
+| 10591 | `kung` | section | Nom de famille |
+| 10616 | `nuoro` | section | Nuoro, ville de la région de Sardaigne en Italie; Nuoro, province autour de cette ville |
+| 10831 | `astronauta` | section | Astronaute |
+| 11288 | `transessuale` | section | Transsexuel |
+| 11373 | `innamorare` | section | Séduire, rendre amoureux |
+| 11423 | `primaverile` | section | Printanier, qui se rapporte au printemps |
+| 11847 | `conscio` | section | Conscient, qui a une connaissance claire de soi, de la réalité des choses, de se qu’il éprouve; Co… |
+| 11960 | `telo` | section | Toile, tissu d'armure simple, de fils de lin, de chanvre, de coton, etc; Flèche, trait qu’on lance… |
+| 12105 | `spacco` | section | Fente |
+| 12691 | `aloe` | fr tables | Aloès |
+| 13136 | `gelateria` | section | Crèmerie, endroit où on vend des glaces; Glacier, établissement qui vend des glaces |
+| 13617 | `tempistica` | fr tables | Timing |
+| 13671 | `cons` | section | Nom de famille |
+| 13747 | `ossidazione` | section | Oxydation, corrosion par l’oxygène de l’air ou celui dissous dans l’eau; Oxydation, réaction chimi… |
+| 13928 | `misteriosamente` | section | Mystérieusement, avec mystère |
+| 14306 | `longitudine` | section | Longitude |
+| 14838 | `demente` | fr tables | Fou; Aliéné |
+| 14916 | `notificato` | section | Notifier |
+| 15486 | `gradazione` | section | Gradation |
+| 15578 | `sopracciglio` | section | Sourcil |
+| 15582 | `stelvio` | section | Stelvio, commune d’Italie de la province de Bolzano dans la région du Trentin-Haut-Adige |
+| 15990 | `redistribuzione` | section | Redistribution |
+| 16398 | `ostruzione` | section | Obstruction |
+| 16660 | `rouen` | section | Rouen (ville de Normandie) |
+| 16802 | `indovino` | section | Devin |
+| 17061 | `incenso` | section | Encens |
+| 18276 | `remunerazione` | section | Rémunération |
+| 18291 | `setaccio` | section | Tamis, sorte de crible, de sas qui sert à passer des matières pulvérulentes, les liquides troubles… |
+| 18350 | `ammonizione` | section | Admonestation, avertissement |
+| 18595 | `archivista` | section | Archiviste, personne qui est préposée à la garde des archives |
+| 18860 | `baxter` | section | Nom de famille |
+| 18930 | `frittura` | section | Friture |
+| 19010 | `panoramico` | section | Panoramique |
+| 19104 | `zeppa` | section | Cale; Semelle compensée |
+| 19226 | `landini` | section | Nom de famille |
+| 19403 | `civic` | section | Nom de famille |
+| 19438 | `elusione` | section | Fait d'éluder |
+| 19527 | `olivieri` | section | Nom de famille |
+| 19829 | `situa` | section | Situer |
+
+**Known defects**: change 16's list went to change 17, which fixed or decided each item (*Refined:
+change 17*, below).
+
+## Refined: change 17 (refine-lingua-it-fr-glosses)
+
+Rules of it-fr's own reducer (`reduce-it-fr.py`), each measured alone against change 16's committed
+rows — a class counted in ranked lemmas by band (1–1,000 / 1,001–5,000 / 5,001–20,000 / beyond), a rule
+kept where every row it changes among the 5,000 commonest reads right or no worse and those of
+5,001–20,000 right in a majority, the criteria written before the figures —, with fr-en's treebank
+rule imported as fr-es imports it: `reduce_common.py`, `reduce_edition_fr.py` and
+`reduce_french_treebank.py` are not edited, and no other pair moves. The section as change 16 reads it
+is refined (`refine_section`), a headword's entries — every case of it — read together:
+
+| Rule | What it does | Rows (bands) | For example |
+|---|---|---|---|
+| D2, MarkIT's order | a function word's row, or one the section opens on a proper noun, opens on the part of speech UD Italian-MarkIT's training and development sections read it as at least 10 times and twice as often as the section's first, never a proper noun (`reduce_french_treebank.commonest_first`); a reviewed table, `FIRST_RUN`, orders what MarkIT cannot (the owner, 2026-10-25): `come` held at « Comme », `gente`, `fino`, `pure`, `loro` | 14 (14 / 0 / 0 / 0), 13 first senses | `fra` « Entre, durant; Frère », `spesso` « Beaucoup, fréquemment, souvent; Gros, épais », `proprio`, `molto`, `solo`, `uno`, `più` (an adverb's run); `gente` « Gens… », `fino` « Jusque; Fin », `loro` « Ils, elles, eux; … » |
+| D3, a name its common entry repeats | a proper noun's sense a lowercase entry of a common part of speech gives word for word is the common entry's | 12 (0 / 3 / 5 / 4), 2 | `bibbia`, `rinascimento`, `corano` read as nouns, so dictionary words with a level |
+| D4, no name under a function word | a proper noun's entry, no acronym, left out of a word whose lowercase entries are all a function word's or an adverb's | 5 (5 / 0 / 0 / 0) | `io` (Io, Inachus's daughter), `qui` « Ici » (Riri), `qua`, `oltre`, `anzi` |
+| D5, pointers read | an untagged « Pluriel de X », an alternative form not marked obsolete, archaic or dated, a superlative's or a plural's quoted meaning | 28 (0 / 1 / 7 / 20), 60 lemmas gained (0 / 8 / 13 / 39) | `lettere`, `terzi` « Tiers », `paro` « Paire », `pochissimo` « Très peu », `ceneri` « Cendre », `can` « Khan, prince mongol »; `fora`, `maio` not followed |
+| D6, a pointer lending beside a name or an old sense | a noun's or an adjective's pointer lends its word's senses when the word's other senses are a capitalised entry's or outdated, the lent entries first | 3 (0 / 1 / 2 / 0) | `gemelli` « Jumeau; Gémeaux…; Bouton de manchette », `spezie` « Épice…; Espèce », `arme`; never a verb form's (`regolo`) |
+| D8, the `di` family and the articles' notes | the `di` family's links read as glosses, « Article contracté souvent traduit par X » read « X » where the word has no other glossed sense, a usage note out of a determiner's or a preposition's sense | 10 (6 / 1 / 2 / 1), 1 gained | `della` « De la », `degli`, `delle` « Des », `del` « Du », `cogli` « Avec les »; `sebbene` keeps its note |
+| D9, communes | a proper noun's sense naming its place a commune right after its name is a name's note, set aside as change 16's are — but a chef-lieu's or a capital's, a provincial capital's (« Province autour de cette ville ») and the reviewed list's (`COMMUNES_KEPT`: `piacenza`, `cesena`, the owner, 2026-10-25) | 14 (2 / 4 / 5 / 3), `trani` and `melano` left with no gloss | `vittoria` « Victoire », `ro` « Rhô », `don`, `lana`; `bordeaux`, `colonia`, `matera` keep their city |
+| D10, the example, the corrections, split words | an Italian example joined to its French by a dash goes; `CORRECTIONS` (below); a word split after its elided piece holding `j`, `k`, `w`, `x`, `y` or a second apostrophe is no expression | 1 example row (`io`'s three senses); 3 split words | `c'hwerty`, `l'wha`, `d'n'b` |
+
+**The corrections** (`CORRECTIONS`, the owner's reading, 2026-10-25), each keyed by the section's text
+as the pinned file writes it — an update finding one firing on nothing names it on the report's line,
+for it to be removed — and reported to the French Wiktionary: `che` gains the relative pronoun « Qui,
+que » and the conjunction « Que », read before its own entries (« Qui, que; Quoi; Que; Quel »);
+`volere` loses an example filed as three senses; `dirotto` gains the adjective « À verse (dans a
+dirotto) » (its participle lent `dirompere`'s « Écanguer »); `dati`, a lemma of its own by the owner's
+row, reads « Données », the plural; and, fixed at review, `crypto` and `cripto` lose « Variante de
+kripton (l’élément chimique Kr) » — readers meet them as the cryptocurrency, which no sense of the section
+names — and `stupidissimo` reads « Très stupide », not the section's « très léger ».
+
+**Italian's forms** (`../it/`, D11), judged on the dictionary's entries and MarkIT's training and
+development counts: a verb's person whose own entry holds no meaning — the verb's inflection written
+without its tag, an ellipsis, another part of speech's pointer marked obsolete, archaic, literary,
+poetic, dated or colloquial — reads as its verb (`sto` → *stare*, `vado` → *andare*, `sapete` →
+*sapere*; never a function word's homograph, a contraction, an acronym's headword or another word's
+inflection: `contra`, `cogli`, `tari`, `dee`, `mei` keep theirs); no form of a form through a plural of
+a plural (`viti` leaves the tables, `crochi` → *croco*); no form from a feminine noun's masculine row
+its form's own entry does not name (`signorini` → *signorino*; `gattaro`, `lavandaio`, `pecoro`,
+`puttano` leave); no row of a table the readings set aside outranks the form's own entry naming another
+ranked word (`avi`, `ava` → *avo*, `pozzi` → *pozzo*, `fuor` → *fuori*, `volse` → *volgere*), and no
+heading kaikki reads as a cell gives a form (« archaic », « infinitive », « subjunctive » leave;
+`imperative` reads as *imperativo*, its own entry). `signor` and `od` join the apocopes; `usa` → *usare*
+and the owner's `dati`, `lega`, `prova` join the overrides. **The readings** (D12): `fate` reads no
+subjunctive, and `dati` reads as a masculine plural noun, not the singular its own entry's head gives
+(`READINGS_SET_ASIDE`, a row setting a reading aside or giving its replacement; the reduction fails on a
+row it does not find). `vadi` leaves the tables with `vado` (rule 1): the colloquial subjunctive of
+*andare* (« che tu vadi »), which *andare*'s table does not list, read before as the plural of the
+obsolete noun `vado`, the ford — as `viti` leaves by rule 2.
+
+**The figures**, of the tables `lingua-pack-update` run 40177647583 wrote (mode `reduce`, `pack_version`
+`2026.10.24+d85215a`), equal to the local prediction, with the review's round (2026-10-25: `dati`'s
+plural reading, `crypto`, `cripto` and `stupidissimo`) predicted the same way at `2026.10.24+1cb6715`:
+- `forms.tsv` 129,610 → 129,629 lines: 58 forms change lemma, 10 leave, 29 join; `freq.tsv` moves by
+  renumbering alone — 29 lemmas leave (`sto`, `vado`, `signor`, `sapete`, `speriamo`, `torno`, `guardo`,
+  `incontra`, `od`, `segui` … `sieno`) and `dati` (259), `prova` (302), `lega` (709) and 26 lemmas at the
+  cut join, the 60,000th (`modino`) at Zipf 2.06; `grammar.tsv` moves in 62 forms, its own and `other`
+  marks where a form changes lemma, `fate`'s subjunctive and `dati`'s plural;
+- 32,739 glosses (31,086 from the section, 278 from the Italian Wiktionary, 1,374 read backwards, the
+  `USA` row); coverage **89.4 / 82.0 / 73.4 %** against the floor 87.2 / 79.8 / 71.3; against change 16's
+  rows, 92 change (27 / 11 / 22 / 32), 59 in their first sense, 69 lemmas gain a gloss (`dati`, `prova`,
+  `lega` among them) and 21 lose one (`trani`, `melano`, and the 19 that leave the ranks);
+- 18,293 expressions; 24,267 dictionary words (+67, −16); 8,302 levels, 19 joining (`dati`, `prova`,
+  `lega` A1; `lettere`, `terzi` A2; `bibbia`, `gemelli`, `pochissimo` B1; `rinascimento`, `corano` B2 …)
+  and 19 leaving (`sto`, `vado` A1, `sapete`, `speriamo` A2 … and nine at C2's end), 25 changing band;
+- the pack 2,645,721 B (sha256 `7c73fd30…`), its base 1,551,196 B (`b1301e06…`), its layer 1,094,765 B
+  (`274908f7…`) — at `2026.10.24+d85215a`, before the review's round, 2,644,651 B (`26c51cc8…`);
+- UD Italian-PUD **99.27 / 91.37 / 99.90** (19,155 words, 8,909 content words, 985 auxiliaries; the gates
+  hold), read after the rules: +5 content words — `signor` +1 (*signore*), `lega` +1, `prova` +2, and its
+  plural `prove` +2 (no form before, *prova*'s again), `dati` −1 (PUD lemmatises its ten nouns *dato*,
+  which stay misses, and its one participle *dare*) — and 2 more words resolved (`prove`); MarkIT's test
+  section 99.43 / 94.65 / 98.87, unchanged.
+
+**Left, with their reasons** (D13): 494 lemmas of the levelled span the levels pass over because no
+source glosses them — the 25 commonest
+Italian words among them, to contribute upstream: `ex`, `post`, `ok`, `web`, `beh`, `entro`, `oh`, `pro`,
+`club`, `supporto`, `super`, `prof`, `super-io`, `leader`, `live`, `anti`, `forum`, `max`, `mm`, `frega`,
+`set`, `city`, `mar`, `rio`, `email` —; names spelled as a common word's form (`Rossi` *rosso*,
+`Bianchi` *bianco*, `Conti` *conto*, `Bari` *barare*, as French's `Lot`), `Esposito` and `Ferrari` after
+« Dott. » and « Prof. », the press's « la Nato », « gli Usa », « tra USA e NATO » and « dai retta » —
+Italian's analysis's, in the programme's backlog —; the `di` retry's partitives and its 30 literal
+phrases, which stay offered; species named in common rows; a verb form's borrowed senses, read as its
+verb's (`assicurato` « Assurer, certifier, garantir »: the card names the verb, the owner's choice, D7);
+and surnames glossed « Nom de famille » alone (`lexa`, `santangelo`), names, so no dictionary words.
 
 ## Measured
 
@@ -157,6 +434,13 @@ The pack these tables build, sha256
 the pinned interpreter and wordfreq, the tables come out byte for byte. At implementation, on
 kaikki.org's per-language extract of 2026-10-21 (623,702 entries, against this file's 624,122), the
 same rules read PUD 99.26 / 91.39 / 99.90 and MarkIT's test section 99.43 / 94.65 / 98.87.
+
+**On the tables of 2026.10.24** (change 16's update; pack `0e6795d9…`, 2,645,342 B), measured on
+2026-10-24 with Italian at `1.4.0`: PUD **99.26 / 91.31 / 99.90** (19,155 words, 8,909 content words,
+985 auxiliaries; the gates hold), MarkIT's test section 99.43 / 94.65 / 98.87. These are the figures
+the tables of 2026.10.23 give on the same day too: change 16's glosses, dictionary words and levels
+move no lemma; the content figure moved from 91.38 with the analyser's later changes, not
+here.
 
 What misses, read on these tables by the lookup (the cascade's first step, which reproduces the
 binary's figures): one auxiliary of 985 (`voglia`, PUD's *volere*); 768 of PUD's 8,909 content words
@@ -188,23 +472,24 @@ and +0.08 / +0.17 / 0 with it). The owner keeps it (2026-10-23).
 ## What one lemma per form costs (M8)
 
 A lemma is keyed by its own form, so a dictionary noun whose form reads as a verb's leaves the pack:
-« la porta » shows *portare*'s card. Among wordfreq's 1,000, 2,000 and 5,000 commonest words, **32,
-47 and 69** dictionary nouns read as a verb and are no ranked lemma (Spanish 30 / 48 / 95, French 30
-/ 55 / 135), measured on these tables. Among the 2,000 (rank, noun, verb): 21 sono essere, 50 era
-essere, 51 stato essere (the owner's override), 84 fa fare, 105 sei essere, 156 detto dire, 181
-visto vedere, 186 so sapere, 256 dato dare, 267 credo credere, 335 successo succedere, 342 scritto
-scrivere, 352 porta portare, 354 state essere, 359 letto leggere, 383 possa potere, 424 dati dare,
-491 prova provare, 499 fatta fare, 516 messo mettere, 528 ero essere, 559 pare parere, 568 trovato
-trovare, 675 cerca cercare, 732 nota notare, 758 portato portare, 853 iniziato iniziare, 882 vale
-valere, 924 chiama chiamare, 935 resta restare, 960 scoperto scoprire, 983 passa passare, 1007
-parlato parlare, 1112 lega legare, 1214 permesso permettere, 1261 creato creare, 1287 conosciuto
-conoscere, 1456 stia stare, 1567 caccia cacciare, 1604 conta contare, 1621 reso rendere, 1701
-scritta scrivere, 1704 tratto trarre, 1793 formato formare, 1855 punta puntare, 1903 venuto venire,
-1942 aggiunto aggiungere. An override row keeps one noun and reads every verb form it shares as the
-noun; the owner may name rows, each with its reason, at any reduction. Two of them came with the
-names rule's narrowing (the review of 2026-10-23) and are left for change 17's refinements: `dato`
-reads as *dare* (MarkIT's counts, 9 *dare* against 3 *dato*) and `dati` with it (« i dati »), and
-`lega` as *legare* (one count), whose `leghe` is then no form.
+« la porta » shows *portare*'s card. Among wordfreq's 1,000, 2,000 and 5,000 commonest words, **30,
+44 and 66** dictionary nouns read as a verb and are no ranked lemma (Spanish 30 / 48 / 95, French 30
+/ 55 / 135), measured on these tables — 32 / 47 / 69 before change 17's rows for `dati`, `prova` and
+`lega`. Among the 2,000 (rank, noun, verb): 21 sono essere, 50 era essere, 51 stato essere (the
+owner's override), 84 fa fare, 105 sei essere, 156 detto dire, 181 visto vedere, 186 so sapere, 256
+dato dare, 267 credo credere, 335 successo succedere, 342 scritto scrivere, 352 porta portare, 354
+state essere, 359 letto leggere, 383 possa potere, 499 fatta fare, 516 messo mettere, 528 ero essere,
+559 pare parere, 568 trovato trovare, 675 cerca cercare, 732 nota notare, 758 portato portare, 853
+iniziato iniziare, 882 vale valere, 924 chiama chiamare, 935 resta restare, 960 scoperto scoprire,
+983 passa passare, 1007 parlato parlare, 1214 permesso permettere, 1261 creato creare, 1287
+conosciuto conoscere, 1456 stia stare, 1567 caccia cacciare, 1604 conta contare, 1621 reso rendere,
+1701 scritta scrivere, 1704 tratto trarre, 1793 formato formare, 1855 punta puntare, 1903 venuto
+venire, 1942 aggiunto aggiungere. An override row keeps one noun and reads every verb form it shares
+as the noun; the owner may name rows, each with its reason, at any reduction. Change 17's, the
+owner's (2026-10-25): `dati` → *dati*, the plural noun as a lemma of its own (« i dati »), `lega` →
+*lega* (`leghe` its plural again) and `prova` → *prova* (`prove` too); `dato` stays *dare*'s (MarkIT's
+counts, 9 *dare* against 3 *dato*): « mi ha dato » is the very common participle, which the noun
+« donnée » would misread in conversation.
 
 ## The levels (`../it/level.tsv`)
 
@@ -213,8 +498,9 @@ Italian CEFR word list can be shipped: the *Profilo della lingua italiana* is no
 licensed Italian list was found. Italian's levels are estimated from frequency, as Spanish's and
 French's are, and the manifest says `levels_estimated`: the extension labels them estimated and the
 ladder borrows English's typical vocabularies, saying so — no code of their own; Italian is shown by
-those paths once change 20 widens the extension's studied languages. No list is read, measured against
-or committed; a licence request for one stays the owner's.
+those paths since the Italian programme's change 20 (enable-lingua-italian) widened the extension's
+studied languages. No list is read, measured against or committed; a licence request for one stays
+the owner's.
 
 **The derivation** (D1). The lemmas of `../it/freq.tsv`, in rank order then lemma, take English's
 level sizes — 1,020 A1, 1,158 A2, 2,015 B1, 2,347 B2, 886 C1, 876 C2: 8,302 lemmas — skipping those a
@@ -223,17 +509,18 @@ CEFR list would leave out, a lemma left out giving its slot to the next. The siz
 so an English update cannot move Italian's levels unannounced.
 
 **Which lemmas take one** (D2) is read from the English Wiktionary's Italian section — the source of
-the forms, never a pair's glosses: change 16 passes Italian's dictionary words once it commits it-fr's
-(D4). Within the levelled span (ranks 1–10,690), 2,388 ranked lemmas take no level:
+the forms —, and since change 16 among Italian's dictionary words alone (D4; add-lingua-pack-it-fr
+D5). Within the levelled span (ranks 1–11,651, change 17's tables), 3,349 ranked lemmas take no
+level:
 
 | Rule | Left out | For example |
 |---|---|---|
-| 1. the section gives it no sense that is not a form of another word… | 1,728 | `facebook`, `of`, `eh`, `ecc`, `km`, `http`: none has an entry in the section |
-| …or only a name's, written there with a capital | 635 | `italia`, `milano`, `europa`, `giovanni`, `google` |
+| 1. the section gives it no sense that is not a form of another word… | 1,995 | `facebook`, `of`, `eh`, `ecc`, `km`, `http`: none has an entry in the section |
+| …or only a name's, written there with a capital | 707 | `italia`, `milano`, `europa`, `giovanni`, `google` |
 | 2. a single character the section gives no word's sense — a letter's, its name read by its gloss, a symbol's, a name's, an abbreviation's, another word's spelling | 16 | `b`, `r` (« alternative spelling of er »), `x` (« abbreviation of per »), `é`, `u` (« the name of the Latin script letter U/u »), `k`, `à` (« obsolete spelling of ha »); `a` (the preposition), `e` and `o` (the conjunctions) keep their place |
 | 3. every sense it is given, a name's aside, only spells another word, read by French's prefixes, not kaikki's `alt_of` pointer — so a contraction or an apocope stays a word | 9 | `the` (« misspelling of tè »), `nè`, `can`, `are`, `contenente`, `zombie`, `buddha`, `ro`, `homo` |
 | 4. its own form reads as another lemma in `forms.tsv` | 0 | none: the ranks keep no such lemma (change 9's D6) and the builder refuses one; the rule stays as a guard |
-| 5. Italian's dictionary words do not list it | — | not read until change 16 passes them (D4) |
+| 5. Italian's dictionary words do not list it | 622 | since change 16: a name it-fr glosses by a proper noun alone (`roma`, `napoli`, `maria`, `francesco`, `gesù`, `luigi`; 128) or a word the sources do not gloss (`ok`, `web`, `club`, `entro`, `supporto`; 494); `bibbia`, `rinascimento` and `corano` are words since change 17 |
 
 Every word the pre-pass writes has a level through its lemma: the `di` family (`del`, `della`, …),
 the articles (*il*, *lo*, *uno*), the elided pieces' and the truncations' words and the split
@@ -244,12 +531,19 @@ The acronym rows have no rank, so no level.
 
 | Level | Lemmas | Ranks | First words |
 |---|---|---|---|
-| A1 | 1,020 | 1–1,080 | di, e, che, il, a, in, non, per |
-| A2 | 1,158 | 1,081–2,380 | impegno, luigi, maestro, morale, nascita, piani, principe, professore |
-| B1 | 2,015 | 2,381–4,855 | sconto, soddisfazione, sospensione, stronzo, suonare, terrorismo, terzi, tuttora |
-| B2 | 2,347 | 4,857–8,052 | ricercatore, rimediare, ripartire, ritirato, rotonda, saldo, satana, sconfiggere |
-| C1 | 886 | 8,053–9,371 | bassano, bunker, cacao, camerino, cartina, cessazione, cestino, cognizione |
-| C2 | 876 | 9,377–10,690 | ventenne, veridicità, videocamera, vile, vitello, abisso, accensione, aderente |
+| A1 | 1,020 | 1–1,102 | di, e, che, il, a, in, non, per |
+| A2 | 1,158 | 1,103–2,469 | occidentale, partecipare, principalmente, principio, quartiere, ridere, risolvere, sostegno |
+| B1 | 2,015 | 2,470–5,108 | organo, palco, parcheggio, pilota, pistola, profondità, quindici, rapida |
+| B2 | 2,347 | 5,111–8,658 | cocaina, considerevole, convocazione, cuffie, didattica, ebreo, economicamente, energetico |
+| C1 | 886 | 8,659–10,151 | riconciliazione, salato, sbarramento, sbloccare, scadente, scandaloso, semplificare, sensore |
+| C2 | 876 | 10,153–11,651 | prefisso, preposto, privatizzazione, rallentamento, rampa, ranch, rapire, restrizione |
+
+The table's figures are change 17's tables: 19 lemmas joined the levels (`dati`, `prova`, `lega`, ranked
+again; `lettere`, `terzi`, `pochissimo`, `ceneri`, glossed by its pointer rules; `bibbia`, `rinascimento`,
+`corano`, `gemelli`, words again) and 19 left (ten verb forms read as their verb, `sto`, `vado`,
+`sapete`…, and nine at C2's end), 25 changed band. On the tables of 2026.10.24 (change 16), 578 lemmas
+left the levels — 458 that it-fr does not gloss, 120 it glosses by a proper noun alone — and 578
+joined, 1,162 changed band.
 
 These are a local reduction's, made as the update makes it — Python 3.12 and
 `requirements-reduce.txt`, `build.sh --reduce it-fr` from the pinned 2026.10.23 sources (the release
@@ -295,9 +589,12 @@ lemmas are left out instead of 2,466: 272 fewer names — exactly the 272 name-o
 none of them in the section; 9 spellings instead of 18, change 10 reading most as their word (`perchè`
 → *perché*); 16 letters instead of 18, wordfreq's elision stems (`l`, `d`) being no ranks.
 
-**Known weaknesses**, as French's and Spanish's: a name keeps a level through a sense of another
-part of speech, from a lowercase or a capitalised entry, until change 16 narrows the levels to
-dictionary words (D4). From a lowercase entry: `roma` (« a type of rice »), `marco` (the mark),
+**Known weaknesses**, as French's and Spanish's: until change 16 narrowed the levels to dictionary
+words (D4), a name kept a level through a sense of another part of speech, from a lowercase or a
+capitalised entry. Since the tables of 2026.10.24, `roma`, `marco`, `napoli`, `francesco`, `maria`,
+`gesù`, `luigi`, `adam`, `assunta`, `palestina`, `bellini`, `reich` and the initialisms `mm`, `cd`,
+`ps`, `ac`, `tar`, `cup` take none; `svizzera` (A2), `alzheimer` (C1), `pc` (A2) and `pg` (B2) keep one,
+glossed as nouns by it-fr. Before it, from a lowercase entry: `roma` (« a type of rice »), `marco` (the mark),
 `napoli` (« Neapolitan ») and `francesco` (« French ») A1, `luigi` (the louis d'or), `svizzera` (a
 hamburger), `brasile` (brazilwood) and `matteo` (« alternative form of matto ») A2. From a capitalised
 entry — 59 levelled lemmas take their only senses that are no name's from one, words written in
@@ -532,7 +829,7 @@ No rule was changed on these treebanks' figures: the rules were written, and the
 design decided (`openspec/changes/add-lingua-italian-grammar-tables/design.md`, *As implemented*), on
 the dictionary's own entries before they were measured; the review's, on its tags.
 
-**M8's cost** is change 9's, unmoved: 32 / 47 / 69 dictionary nouns read as a verb among wordfreq's
+**M8's cost** is change 9's (30 / 44 / 66 since change 17's rows): the dictionary nouns read as a verb among wordfreq's
 1,000 / 2,000 / 5,000, none of whose readings is kept — « la porta » opens *portare*'s card, which
 names *porgere* (`porta`, the feminine of its participle `porto`) and no noun.
 

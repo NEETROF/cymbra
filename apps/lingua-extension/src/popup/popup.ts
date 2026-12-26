@@ -4,6 +4,7 @@ import { reviewOutlookJson } from "../analyzer/engine.ts";
 import { readingLanguage } from "../analyzer/pairs.ts";
 import { popup as enPopup } from "../i18n/en/popup.ts";
 import { popup as esPopup } from "../i18n/es/popup.ts";
+import { popup as itPopup } from "../i18n/it/popup.ts";
 import { popup as frPopup } from "../i18n/fr/popup.ts";
 import { DEFAULT_INTERFACE_LANGUAGE, fillPageInLanguage, type InterfaceLanguage } from "../i18n/index.ts";
 import { mountSettings, type SettingsTab, type SettingsView } from "../reading/settings-view.ts";
@@ -62,7 +63,7 @@ const storageArea: AsyncStorageArea = {
 const store: AsyncStorageArea = messagedArea();
 
 /** The popup's copy by interface language (localise-lingua-reading-surfaces D1). */
-const POPUP_COPY: Record<InterfaceLanguage, PopupCopy> = { fr: frPopup, en: enPopup, es: esPopup };
+const POPUP_COPY: Record<InterfaceLanguage, PopupCopy> = { fr: frPopup, en: enPopup, es: esPopup, it: itPopup };
 
 /** The interface language and the copy, read with the first storage read, before anything renders. */
 let language: InterfaceLanguage = DEFAULT_INTERFACE_LANGUAGE;
@@ -154,6 +155,8 @@ function render(stats: PageStats | null, onReader: boolean): void {
 }
 
 let settings: SettingsView | null = null;
+/** The language of the page this popup opened on: the voice to hear is its, not the reader's first. */
+let pageLanguage: string | null = null;
 
 /**
  * Réglages: the shared view, mounted the first time they open. Its engine port and speaker
@@ -169,7 +172,11 @@ async function showSettings(tab?: SettingsTab): Promise<void> {
     settings = mountSettings($("settings-body"), port, storageArea, {
       persist: async () => saveBackup(store, await port.backup()),
       store,
-      speaker: createSpeaker(browserSpeechEngine(), await readingLanguage(port), storedVoicePreference(storageArea)),
+      speaker: createSpeaker(
+        browserSpeechEngine(),
+        await readingLanguage(port).then((first) => () => pageLanguage ?? first),
+        storedVoicePreference(storageArea),
+      ),
       // Safari: the host app now shows the provider's sheet; the next open collects the token.
       onHandedOff: () => window.close(),
       // The language read with this page's first storage read (localise-lingua-settings D1).
@@ -260,6 +267,9 @@ async function refreshDeck(stats: PageStats | null): Promise<void> {
 async function refresh(enabled = true): Promise<void> {
   const stats = (await send({ type: "getStats" })) as PageStats | null;
   hasReader = stats !== null;
+  const was = pageLanguage;
+  pageLanguage = stats?.language ?? null;
+  if (pageLanguage !== was) void settings?.refresh();
   if (enabled) render(stats, await activeTabIsReader());
   await refreshDeck(stats);
 }

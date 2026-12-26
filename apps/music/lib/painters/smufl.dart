@@ -137,6 +137,25 @@ class Smufl {
     return count * adv * s + s * 0.4;
   }
 
+  /// Staff steps of the old signature's accidentals that a change to
+  /// [newFifths] cancels: a step keeps its accidental only if the new signature
+  /// alters the same step the same way.
+  static List<int> _cancelledSteps(int oldFifths, int newFifths) {
+    final oldSteps = oldFifths > 0 ? _sharpSteps : _flatSteps;
+    final oldCount = oldFifths.abs().clamp(0, 7);
+    final kept = (oldFifths > 0) == (newFifths > 0)
+        ? newFifths.abs().clamp(0, 7)
+        : 0;
+    return [for (var i = kept; i < oldCount; i++) oldSteps[i]];
+  }
+
+  /// The width [drawKeyChange] consumes, without drawing.
+  static double keyChangeWidth(int oldFifths, int newFifths, double s) {
+    final added = newFifths.abs().clamp(0, 7);
+    final count = _cancelledSteps(oldFifths, newFifths).length + added;
+    return count * 0.95 * s + (added > 0 ? s * 0.4 : 0);
+  }
+
   /// Draws a key change from [oldFifths] to [newFifths] at a modulation: a
   /// natural cancels every accidental that leaves the signature (drawn on its
   /// old staff position), then the new signature follows. Returns the width it
@@ -151,24 +170,11 @@ class Smufl {
     bool isBass,
     Color color,
   ) {
-    final oldSharp = oldFifths > 0;
-    final oldSteps = oldSharp ? _sharpSteps : _flatSteps;
-    final oldCount = oldFifths.abs().clamp(0, 7);
-    final newSharp = newFifths > 0;
-    final newSteps = newSharp ? _sharpSteps : _flatSteps;
-    final newCount = newFifths.abs().clamp(0, 7);
-    // A step keeps its accidental only if the new signature alters the same step
-    // the same way; otherwise a natural cancels it.
-    final kept = <int>{
-      if (oldSharp == newSharp)
-        for (var i = 0; i < newCount; i++) newSteps[i],
-    };
+    final cancelled = _cancelledSteps(oldFifths, newFifths);
 
     const adv = 0.95;
     var x = xStart;
-    for (var i = 0; i < oldCount; i++) {
-      final step = oldSteps[i];
-      if (kept.contains(step)) continue;
+    for (final step in cancelled) {
       draw(
         canvas,
         accidentalNatural,

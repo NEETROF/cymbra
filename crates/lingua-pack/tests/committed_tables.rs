@@ -31,7 +31,7 @@ use lingua_core::analysis::tokenize::{
     ITALIAN_ELISIONS, ITALIAN_TRUNCATED_PREPOSITIONS, ITALIAN_TRUNCATIONS, is_elided, tokenize,
 };
 use lingua_core::engine::{
-    expression_piece, french_expression_key, holds_french_contraction, reading_expression_key,
+    expression_piece, french_expression_key, holds_contraction, reading_expression_key,
     shared_spans, word_grammar,
 };
 use lingua_core::knowledge::level::{CefrLevel, CefrLevels};
@@ -114,7 +114,7 @@ fn section_of<'a>(sections: &'a [(String, Vec<u8>)], name: &str) -> Option<&'a [
 fn every_committed_pair_holds_to_its_studied_language() {
     let pairs = check_committed_tables(&tables()).unwrap_or_else(|e| panic!("{e}"));
     for pair in [
-        "en-fr", "es-fr", "es-en", "en-es", "fr-en", "fr-es", "it-fr",
+        "en-fr", "es-fr", "es-en", "en-es", "fr-en", "fr-es", "it-fr", "en-it",
     ] {
         assert!(pairs.iter().any(|p| p == pair), "{pair} is read");
     }
@@ -2120,7 +2120,7 @@ fn spec_scenario_the_committed_pairs_give_each_level_to_its_own_lemma() {
         assert_eq!(carried, table.len(), "{pair}");
     }
     for pair in [
-        "en-fr", "es-fr", "es-en", "en-es", "fr-en", "fr-es", "it-fr",
+        "en-fr", "es-fr", "es-en", "en-es", "fr-en", "fr-es", "it-fr", "en-it",
     ] {
         assert_eq!(
             level_table(&tables().join(studied_of(pair))).len(),
@@ -2227,7 +2227,7 @@ fn every_french_headword_holding_a_contraction_holds_au_or_aux_and_is_named() {
     // D3: a key no longer says two of its pieces were one written word (`au fait` is `à le
     // faire`), so the matcher reads them from the headword that won the key, which the pack names
     // wherever the two differ, and reads it only when it holds the word « au » or « aux »
-    // (`holds_french_contraction`). Every winning headword whose reading joins two pieces — the
+    // (`holds_contraction`). Every winning headword whose reading joins two pieces — the
     // halves of « au » or « aux », sharing a span — holds that word and is named; a key the pack
     // does not name is its own headword, every piece apart. Measured: fr-en 448 such headwords,
     // fr-es 157.
@@ -2263,7 +2263,7 @@ fn every_french_headword_holding_a_contraction_holds_au_or_aux_and_is_named() {
             let pieces: Vec<_> = reading.into_iter().map(|(token, _)| token).collect();
             if shared_spans(&pieces).contains(&true) {
                 assert!(
-                    holds_french_contraction(headword),
+                    holds_contraction(headword, StudiedLanguage::French),
                     "{pair}: {headword} joins two pieces without « au » or « aux »"
                 );
                 assert_eq!(name, Some(headword), "{pair}: {key} is not named");
@@ -2688,8 +2688,9 @@ fn spec_scenario_a_layer_and_its_base() {
 // Italian's readings (add-lingua-italian-grammar-tables, change 13) are `tables/it/grammar.tsv`, and
 // `tags.tsv` is their pinned pool, written by hand once from the first reduction's readings (D8).
 // Italian's acronym rows (keep-lingua-italian-acronyms-and-names, change 11) are forms in capitals
-// that are their own lemmas, and its dictionary words until change 16 glosses it-fr. Italian's levels
-// (add-lingua-italian-levels, change 14) are `tables/it/level.tsv`, estimated as French's are.
+// that are their own lemmas, and dictionary words beside the lemmas it-fr glosses since change 16
+// (add-lingua-pack-it-fr, the update of 2026.10.24). Italian's levels (add-lingua-italian-levels,
+// change 14) are `tables/it/level.tsv`, estimated as French's are, given to the dictionary words.
 
 /// Italian's acronym rows as `tables/it/forms.tsv` holds them (keep-lingua-italian-acronyms-and-names
 /// D2): the forms holding a capital, each its own lemma.
@@ -2718,10 +2719,12 @@ fn it_fr() -> &'static (Vec<u8>, SplitPack) {
 fn spec_scenario_the_reference_and_the_pipeline() {
     // tables/it/studied.json names it-fr; tags.tsv holds the readings' tags, change 13's pool
     // (add-lingua-italian-grammar-tables D8), which replaced change 9's one canonical tag;
-    // lexical.tsv holds change 11's acronym rows alone until change 16's dictionary words
-    // (keep-lingua-italian-acronyms-and-names D6); level.tsv holds change 14's estimated levels
+    // lexical.tsv holds Italian's dictionary words — it-fr's glossed lemmas less those it glosses by a
+    // proper noun's senses alone — and change 11's acronym rows (add-lingua-pack-it-fr D5,
+    // keep-lingua-italian-acronyms-and-names D6); level.tsv holds change 14's estimated levels
     // (add-lingua-italian-levels), which the manifest says are estimated; the pack builds whole and
-    // in parts to its pin; no package lists it-fr.
+    // in parts to its pin; a package carries it-fr once the list of shipped pairs names it, which
+    // it does since enable-lingua-italian.
     let it = tables().join("it");
     assert_eq!(json(&it.join(STUDIED_RECORD))["reference"], "it-fr");
     let pin = std::fs::read_to_string(it.join("tags.tsv")).unwrap();
@@ -2731,7 +2734,7 @@ fn spec_scenario_the_reference_and_the_pipeline() {
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/lingua-extension/packs.json"),
     );
     assert!(
-        !packs["pairs"]
+        packs["pairs"]
             .as_array()
             .unwrap()
             .iter()
@@ -2750,13 +2753,48 @@ fn spec_scenario_the_reference_and_the_pipeline() {
             "tags.tsv"
         ]
     );
-    assert_eq!(
-        std::fs::read_to_string(it.join("lexical.tsv")).unwrap(),
-        "NATO\nUSA\n"
-    );
     let dir = tables().join("it-fr");
+    let glossed = tsv(&dir.join("gloss.tsv"));
+    let senses = tsv(&dir.join("senses.tsv"));
+    assert!(senses.keys().eq(glossed.keys()), "senses.tsv's lemmas");
+    let names: BTreeSet<&String> = senses
+        .iter()
+        .filter(|(_, runs)| runs.split('\t').all(|run| run.starts_with("PROPN:")))
+        .map(|(lemma, _)| lemma)
+        .collect();
+    let mut expected: BTreeSet<String> = glossed
+        .keys()
+        .filter(|lemma| !names.contains(lemma))
+        .cloned()
+        .collect();
+    expected.extend(italian_acronyms());
+    assert_eq!(
+        std::fs::read_to_string(it.join("lexical.tsv"))
+            .unwrap()
+            .lines()
+            .map(str::to_owned)
+            .collect::<Vec<_>>(),
+        expected.into_iter().collect::<Vec<_>>(),
+        "Italian's dictionary words: it-fr's glossed lemmas less its names, plus the rows"
+    );
+    // Every glossed lemma is ranked, but the acronym rows (add-lingua-pack-it-fr D10), as fr-en's.
+    let ranked = tsv(&it.join("freq.tsv"));
+    let rows = italian_acronyms();
+    assert!(
+        glossed
+            .keys()
+            .all(|l| ranked.contains_key(l) || rows.contains(l)),
+        "an unranked lemma glossed"
+    );
     let held = files(&dir);
-    for file in ["NOTICE", "gloss.tsv", "manifest.json", "pin.json"] {
+    for file in [
+        "NOTICE",
+        "gloss.tsv",
+        "manifest.json",
+        "mwe.tsv",
+        "pin.json",
+        "senses.tsv",
+    ] {
         assert!(held.iter().any(|f| f == file), "it-fr/{file}");
     }
     assert!(
@@ -2765,12 +2803,14 @@ fn spec_scenario_the_reference_and_the_pipeline() {
             "README.md",
             "gloss.tsv",
             "manifest.json",
-            "pin.json"
+            "mwe.tsv",
+            "pin.json",
+            "senses.tsv"
         ]
         .contains(&f.as_str())),
         "it-fr/ holds {held:?}"
     );
-    assert_eq!(std::fs::read_to_string(dir.join("gloss.tsv")).unwrap(), "");
+    assert!(glossed.len() > 30_000, "{} glosses", glossed.len());
     let manifest = json(&dir.join("manifest.json"));
     assert_eq!(manifest["meta"]["studied"], "it");
     assert_eq!(manifest["meta"]["native"], "fr");
@@ -2787,12 +2827,21 @@ fn spec_scenario_the_reference_and_the_pipeline() {
         serde_json::json!([
             "reduce-it-fr.py",
             "reduce_common.py",
+            "reduce_edition_fr.py",
+            "reduce_french_treebank.py",
             "reduce_italian_acronyms.py",
             "reduce_italian_treebank.py"
         ])
     );
     let sources = pin["sources"].as_object().unwrap();
-    for name in ["kaikki-en", "markit-dev", "markit-train", "wordfreq"] {
+    for name in [
+        "kaikki-en",
+        "kaikki-fr",
+        "kaikki-it",
+        "markit-dev",
+        "markit-train",
+        "wordfreq",
+    ] {
         assert!(sources.contains_key(name), "pin.json records {name}");
     }
     assert!(
@@ -2807,12 +2856,26 @@ fn spec_scenario_the_reference_and_the_pipeline() {
         english.keys().map(String::as_str).collect::<Vec<_>>(),
         ["kaikki-Italian.jsonl"]
     );
+    // it-fr's glosses (add-lingua-pack-it-fr D3): the French Wiktionary's Italian section and its
+    // Italian translations, the Italian Wiktionary's French translations.
+    let french = sources["kaikki-fr"]["files"].as_object().unwrap();
+    assert_eq!(
+        french.keys().map(String::as_str).collect::<BTreeSet<_>>(),
+        BTreeSet::from(["kaikki-fr-Italien.jsonl", "kaikki-fr-traductions-it.jsonl"])
+    );
+    let italian = sources["kaikki-it"]["files"].as_object().unwrap();
+    assert_eq!(
+        italian.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["kaikki-it-traductions-fr.jsonl"]
+    );
     let notice = std::fs::read_to_string(dir.join("NOTICE")).unwrap();
     for credit in [
         "enwiktionary",
         "Italian section",
         "wordfreq",
         "UD Italian-MarkIT",
+        "frwiktionary",
+        "itwiktionary",
     ] {
         assert!(notice.contains(credit), "it-fr/NOTICE names {credit:?}");
     }
@@ -2834,29 +2897,62 @@ fn spec_scenario_the_reference_and_the_pipeline() {
     let pack = Pack::load(whole).unwrap();
     assert_eq!(pack.pair().key(), "it-fr");
     // The vocabulary estimate counts the ranked lemmas that are dictionary words or levelled
-    // (`Pack::dictionary_words`): the rows have no rank, so until change 16's dictionary words it
-    // counts Italian's levelled lemmas alone (add-lingua-italian-levels).
+    // (`Pack::dictionary_words`): every levelled lemma is a dictionary word (add-lingua-pack-it-fr
+    // D5), and the rows have no rank, so it counts Italian's ranked dictionary words.
     let counted: BTreeSet<&str> = pack
         .dictionary_words()
         .into_iter()
         .map(|(lemma, _)| lemma)
         .collect();
+    let ranks = tsv(&tables().join("it/freq.tsv"));
+    let words = dictionary_words_of("it");
+    let ranked_words: BTreeSet<&str> = words
+        .iter()
+        .filter(|word| ranks.contains_key(*word))
+        .map(String::as_str)
+        .collect();
+    assert_eq!(counted, ranked_words);
+}
+
+#[test]
+fn every_italian_levelled_lemma_is_a_dictionary_word() {
+    // add-lingua-pack-it-fr D5: Italian's estimated levels go to its dictionary words alone
+    // (*Italian's estimated levels*): the names change 14 levelled through a sense of another part
+    // of speech, or from a capitalised entry, take none once it-fr glosses them by a name alone.
     let levels = tsv(&tables().join("it/level.tsv"));
-    assert_eq!(counted, levels.keys().map(String::as_str).collect());
+    let words: BTreeSet<String> = dictionary_words_of("it").into_iter().collect();
+    assert_eq!(levels.len(), 8_302);
+    let stray: Vec<&String> = levels.keys().filter(|l| !words.contains(*l)).collect();
+    assert!(stray.is_empty(), "levelled, no dictionary word: {stray:?}");
+    for name in [
+        "roma",
+        "marco",
+        "napoli",
+        "francesco",
+        "maria",
+        "gesù",
+        "palestina",
+        "mm",
+        "cd",
+    ] {
+        assert!(!levels.contains_key(name), "{name} levelled");
+        assert!(!words.contains(name), "{name} a dictionary word");
+    }
 }
 
 #[test]
 fn spec_scenario_italian_s_acronym_rows() {
     // keep-lingua-italian-acronyms-and-names D2, D4, D6: `tables/it/forms.tsv` maps `NATO` to `NATO`
     // and `USA` to `USA`, the forms holding a capital; `freq.tsv` holds neither, and there is no
-    // level; `nato` and `usa` keep their readings; the rows are Italian's dictionary words.
+    // level; `nato` and `usa` keep their readings — `usa` *usare*'s since refine-lingua-it-fr-glosses
+    // D11's override row; the rows are Italian's dictionary words.
     assert_eq!(
         italian_acronyms(),
         BTreeSet::from(["NATO".to_owned(), "USA".to_owned()])
     );
     let forms = tsv(&tables().join("it/forms.tsv"));
     assert_eq!(forms["nato"], "nascere");
-    assert_eq!(forms["usa"], "uso");
+    assert_eq!(forms["usa"], "usare");
     let ranks = tsv(&tables().join("it/freq.tsv"));
     let lexical: BTreeSet<String> = std::fs::read_to_string(tables().join("it/lexical.tsv"))
         .unwrap()
@@ -2883,12 +2979,54 @@ fn spec_scenario_italian_s_acronym_rows() {
         assert_eq!(pack.rank(row), None, "{row}");
         assert_eq!(pack.level(row), None, "{row}");
         assert!(pack.is_dictionary_word(row), "{row}");
-        // Unglossed until change 16 (D3, D6): the card shows the acronym alone.
-        assert_eq!(pack.gloss(row), None, "{row}");
     }
+    // Glossed through the row's synonyms (D3; add-lingua-pack-it-fr D5): `USA` joins `america`'s
+    // first sense and `Stati Uniti`'s, a proper noun's entry; `NATO`, which names neither, none —
+    // the card shows the acronym alone.
+    assert_eq!(pack.gloss("USA"), Some("Amérique (continent); États-Unis"));
+    assert_eq!(pack.gloss("NATO"), None);
     assert_eq!(lexicon.lemma_of("nato"), Some("nascere"));
-    assert_eq!(lexicon.lemma_of("usa"), Some("uso"));
+    assert_eq!(lexicon.lemma_of("usa"), Some("usare"));
     assert!(pack.rank("nascere").is_some());
+}
+
+#[test]
+fn spec_scenario_italian_s_forms_refined() {
+    // refine-lingua-it-fr-glosses D11: a verb's person whose own entry holds no meaning reads as its
+    // verb (`sto`, `vado`, `sapete`), no form of a form through a plural of a plural (`viti`), no
+    // feminine noun's masculine row its form does not name (`signorini`), no row of the dialect's
+    // table outranking the form's own entry naming another ranked word (`avi`, `ava`), no heading
+    // read as a cell (« archaic »); the apocope and euphonic rows (`signor`, `od`), and the owner's
+    // rows — `dati`, `lega`, `prova` the nouns, their plurals back, `dato` still *dare*'s.
+    let forms = tsv(&tables().join("it/forms.tsv"));
+    let ranks = tsv(&tables().join("it/freq.tsv"));
+    for (form, lemma) in [
+        ("sto", "stare"),
+        ("vado", "andare"),
+        ("sapete", "sapere"),
+        ("signorini", "signorino"),
+        ("avi", "avo"),
+        ("ava", "avo"),
+        ("signor", "signore"),
+        ("od", "o"),
+        ("dati", "dati"),
+        ("dato", "dare"),
+        ("lega", "lega"),
+        ("leghe", "lega"),
+        ("prova", "prova"),
+        ("prove", "prova"),
+    ] {
+        assert_eq!(forms.get(form).map(String::as_str), Some(lemma), "{form}");
+    }
+    for form in ["viti", "archaic", "subjunctive", "infinitive"] {
+        assert!(!forms.contains_key(form), "{form} is a form");
+    }
+    for lemma in ["dati", "lega", "prova"] {
+        assert!(ranks.contains_key(lemma), "{lemma} unranked");
+    }
+    for form in ["sto", "vado", "sapete", "signor", "od", "dato"] {
+        assert!(!ranks.contains_key(form), "{form} ranked");
+    }
 }
 
 #[test]
@@ -3020,18 +3158,37 @@ fn spec_scenario_italian_s_pin_is_the_readings_tags() {
 #[test]
 fn spec_scenario_the_base_s_pool() {
     // add-lingua-italian-grammar-tables D8: it-fr's base lays its tag pool out as the pin, then the
-    // readings' tags outside it — none —, and holds nothing of a pair's senses: the whole pack's pool
-    // and the base's are the pin, and the layer carries no sense tag (it-fr glosses nothing yet).
+    // readings' tags outside it — none —, and holds nothing of a pair's senses: the base's pool is the
+    // pin; the whole pack's is the pin followed by the tags only it-fr's sense runs carry, which its
+    // layer holds (split-lingua-pack-format).
     let pin = std::fs::read_to_string(tables().join("it/tags.tsv")).unwrap();
     let pin: Vec<&str> = pin.lines().collect();
     let (whole, split) = it_fr();
-    for (part, bytes) in [("whole", whole), ("base", &split.base)] {
+    let pool_of = |bytes: &[u8], part: &str| -> Vec<String> {
         let parts = sections(bytes);
         let pool = section_of(&parts, section::TAGS).unwrap_or_else(|| panic!("{part}: a pool"));
-        let pool: Vec<&str> = std::str::from_utf8(pool).unwrap().split('\n').collect();
-        assert_eq!(pool, pin, "it-fr's {part} pool");
-    }
-    assert!(section_of(&sections(&split.layer), section::SENSES_TAGS).is_none());
+        std::str::from_utf8(pool)
+            .unwrap()
+            .split('\n')
+            .map(str::to_owned)
+            .collect()
+    };
+    assert_eq!(pool_of(&split.base, "base"), pin, "it-fr's base pool");
+    let whole_pool = pool_of(whole, "whole");
+    assert_eq!(
+        whole_pool[..pin.len()],
+        pin[..],
+        "it-fr's whole pool opens on the pin"
+    );
+    let layer_parts = sections(&split.layer);
+    let layer = section_of(&layer_parts, section::SENSES_TAGS).expect("the layer's sense tags");
+    let layer: Vec<&str> = std::str::from_utf8(layer).unwrap().split('\n').collect();
+    assert_eq!(
+        whole_pool[pin.len()..],
+        layer[..],
+        "then the layer's sense tags"
+    );
+    assert!(layer.iter().all(|tag| !pin.contains(tag)));
 }
 
 #[test]
@@ -3122,4 +3279,831 @@ fn spec_scenario_every_italian_pack_says_so() {
     assert!(BaseMeta::read(&split.base).unwrap().levels_estimated);
     assert!(section_of(&sections(&split.base), section::LEVELS).is_some());
     assert!(section_of(&sections(&split.layer), section::LEVELS).is_none());
+}
+
+// it-en (add-lingua-pack-it-en, the Italian programme's change 22): Italian's first reader pair, the
+// native side alone, read against tables/it/ as committed (D1). Its first update wrote its folder
+// whole; no package listed it before change 25 (enable-lingua-italian-for-english-speakers), which
+// lists it (D10).
+
+/// it-en's pack, whole and as its base and layer, built once per test binary.
+fn it_en() -> &'static (Vec<u8>, SplitPack) {
+    static IT_EN: OnceLock<(Vec<u8>, SplitPack)> = OnceLock::new();
+    IT_EN.get_or_init(|| {
+        let inputs =
+            inputs_from_tables(&tables(), "it-en").unwrap_or_else(|e| panic!("it-en: {e}"));
+        build_whole_and_split(&inputs).unwrap_or_else(|e| panic!("split it-en: {e}"))
+    })
+}
+
+#[test]
+fn spec_scenario_italian_s_first_reader_pair() {
+    // Its folder holds exactly a pair's file set — its native side, pin and README —, its manifest
+    // studies Italian glossed in English, and its studied side is tables/it, which it-fr writes. Its
+    // pin records its own pack and parts and — a reader pair's record — it-fr as the reference and
+    // the sha256 of each studied table it was built on, as committed; its rules are its own reducer,
+    // its pre-pass, Italian's acronym rows and the English edition's (D1, D4).
+    let mut own: Vec<String> = PAIR_SIDE.iter().map(|t| (*t).to_owned()).collect();
+    own.extend(["pin.json".to_owned(), "README.md".to_owned()]);
+    own.sort();
+    assert_eq!(files(&tables().join("it-en")), own, "it-en/");
+    let manifest = json(&tables().join("it-en/manifest.json"));
+    assert_eq!(manifest["meta"]["studied"], "it");
+    assert_eq!(manifest["meta"]["native"], "en");
+    let pairs = check_committed_tables(&tables()).unwrap_or_else(|e| panic!("{e}"));
+    assert!(pairs.iter().any(|p| p == "it-en"), "it-en is read");
+
+    let pin = json(&tables().join("it-en/pin.json"));
+    let (whole, split) = it_en();
+    assert_eq!(
+        pin["pack"]["sha256"],
+        sha256_hex(whole).as_str(),
+        "it-en: pin.json"
+    );
+    assert_eq!(pin["pack"]["size"], whole.len());
+    assert_eq!(pin["base"]["sha256"], sha256_hex(&split.base).as_str());
+    assert_eq!(pin["layer"]["sha256"], sha256_hex(&split.layer).as_str());
+    assert!(whole.len() < MAX_PACK_BYTES);
+    assert!(Pack::assemble(&split.base, &split.layer).is_ok());
+    // One base for Italian: it-en's is it-fr's, byte for byte.
+    assert_eq!(split.base, it_fr().1.base, "it-en ships it-fr's base");
+    assert_eq!(pin["studied"]["reference"], "it-fr");
+    for name in STUDIED_SIDE.iter().chain(&["lexical.tsv", "tags.tsv"]) {
+        let committed = std::fs::read(tables().join("it").join(name)).unwrap();
+        assert_eq!(
+            pin["studied"]["tables"][name],
+            sha256_hex(&committed).as_str(),
+            "it-en: it/{name}"
+        );
+    }
+    // Since change 23 (refine-lingua-it-en-glosses D1), its rules hold fr-en's treebank rule and
+    // MarkIT's counts too, which it-fr imports as well.
+    assert_eq!(
+        pin["reducer"]["files"],
+        serde_json::json!([
+            "reduce-it-en.py",
+            "reduce_common.py",
+            "reduce_edition_en.py",
+            "reduce_french_treebank.py",
+            "reduce_italian_acronyms.py",
+            "reduce_italian_en.py",
+            "reduce_italian_treebank.py"
+        ])
+    );
+    // Its own fetch of the English Wiktionary's Italian section and the Italian Wiktionary's
+    // English translations (D3), under its own release; pinned at a commit, MarkIT's training and
+    // development sections, it-fr's, read for the order of a row alone (refine-lingua-it-en-glosses
+    // D1), and no held-out treebank.
+    let sources = pin["sources"].as_object().unwrap();
+    assert_eq!(
+        sources.keys().map(String::as_str).collect::<Vec<_>>(),
+        [
+            "kaikki-en",
+            "kaikki-it",
+            "markit-dev",
+            "markit-train",
+            "wordfreq"
+        ]
+    );
+    // In the order the pin writes them, its pinned sources first, as `fetch_pinned` reads them.
+    let written = std::fs::read_to_string(tables().join("it-en/pin.json")).unwrap();
+    let at = |name: &str| {
+        written
+            .find(&format!("\"{name}\": {{"))
+            .unwrap_or_else(|| panic!("it-en/pin.json records {name}"))
+    };
+    let order = [
+        "markit-train",
+        "markit-dev",
+        "kaikki-en",
+        "kaikki-it",
+        "wordfreq",
+    ];
+    assert!(
+        order.windows(2).all(|pair| at(pair[0]) < at(pair[1])),
+        "it-en/pin.json writes its sources in the order {order:?}"
+    );
+    let it_fr_pin = json(&tables().join("it-fr/pin.json"));
+    for name in ["markit-train", "markit-dev"] {
+        assert_eq!(
+            sources[name], it_fr_pin["sources"][name],
+            "{name}: it-fr's commit and sha256"
+        );
+    }
+    for (name, file) in [
+        ("kaikki-en", "kaikki-Italian.jsonl"),
+        ("kaikki-it", "kaikki-it-traductions-en.jsonl"),
+    ] {
+        let record = &sources[name];
+        assert!(
+            record["release"]
+                .as_str()
+                .unwrap()
+                .starts_with("lingua-pack-sources-it-en-"),
+            "{name}: it-en's own release"
+        );
+        assert_eq!(
+            record["files"]
+                .as_object()
+                .unwrap()
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            [file]
+        );
+    }
+    // A reader pair's pack carries a lexical table: its dictionary words are it-fr's.
+    assert!(section_of(&sections(whole), section::LEXICAL).is_some());
+    let pack = Pack::load(whole).unwrap();
+    assert_eq!(pack.pair().key(), "it-en");
+    assert_eq!(
+        pack.dictionary_words(),
+        Pack::load(&it_fr().0).unwrap().dictionary_words(),
+        "it-en's dictionary words are it-fr's"
+    );
+    // The acronym rows are glossed through their synonyms (D6), the only unranked lemmas it glosses.
+    let glossed = tsv(&tables().join("it-en/gloss.tsv"));
+    let ranked = tsv(&tables().join("it/freq.tsv"));
+    let rows = italian_acronyms();
+    assert!(
+        glossed.contains_key("USA"),
+        "USA glossed through its synonyms"
+    );
+    assert!(
+        glossed
+            .keys()
+            .all(|l| ranked.contains_key(l) || rows.contains(l)),
+        "an unranked lemma glossed"
+    );
+}
+
+#[test]
+fn spec_scenario_the_credits_of_it_en() {
+    // it-en's notice names both sides' sources — the English Wiktionary's Italian section, the
+    // Italian Wiktionary, and every source of Italian's studied tables: wordfreq, UD Italian-MarkIT,
+    // Morph-it! while it-fr keeps it, and the French Wiktionary's Italian section, whose glosses decide
+    // Italian's dictionary words and levels —, never UD Italian-PUD; its manifest says the levels are
+    // estimated and names Italian's analyser version (D8). The pack carries both.
+    let notice = std::fs::read_to_string(tables().join("it-en/NOTICE")).unwrap();
+    let notice = notice.split_whitespace().collect::<Vec<_>>().join(" ");
+    for credit in [
+        "English Wiktionary (enwiktionary), Italian section",
+        "English glosses of Italian words and expressions",
+        "Italian Wiktionary (itwiktionary)",
+        "English translations its Italian entries list",
+        "wordfreq",
+        "Robyn Speer",
+        "UD Italian-MarkIT",
+        "French Wiktionary (frwiktionary), Italian section",
+        "which lemmas the it-fr pack glosses",
+        "The levels are estimated, not taken from a CEFR list",
+    ] {
+        assert!(notice.contains(credit), "it-en/NOTICE names {credit:?}");
+    }
+    let it_fr_pin = json(&tables().join("it-fr/pin.json"));
+    assert_eq!(
+        it_fr_pin["sources"]
+            .as_object()
+            .unwrap()
+            .contains_key("morph-it"),
+        notice.contains("Morph-it!"),
+        "Morph-it! credited while it-fr pins it"
+    );
+    assert!(!notice.contains("PUD"), "PUD is a gate, never shipped");
+    let manifest = json(&tables().join("it-en/manifest.json"));
+    assert_eq!(manifest["meta"]["levels_estimated"], true);
+    assert_eq!(
+        manifest["meta"]["analyzer_version"],
+        lingua_core::analysis::ITALIAN_ANALYZER_VERSION
+    );
+    assert_eq!(
+        manifest["meta"]["licences"][0],
+        "kaikki / enwiktionary, itwiktionary, frwiktionary (CC BY-SA 4.0 + GFDL)"
+    );
+    let pack = Pack::load(&it_en().0).unwrap();
+    assert!(pack.meta().levels_estimated);
+    for credit in [
+        "enwiktionary",
+        "itwiktionary",
+        "frwiktionary",
+        "UD Italian-MarkIT",
+    ] {
+        assert!(
+            pack.notice().contains(credit),
+            "the pack's notice names {credit:?}"
+        );
+    }
+}
+
+#[test]
+fn spec_scenario_it_en_is_shipped_once_italian_is_enabled_for_english_speakers() {
+    // No package listed it-en while the list of shipped pairs did not name it (D10); change 25
+    // (enable-lingua-italian-for-english-speakers D1) lists it right after it-fr — last until change
+    // 30 (enable-lingua-italian-for-spanish-speakers) listed it-es after it —, with its
+    // `testdata/it-en/`, the it-fr fixture glossed in English.
+    let packs = json(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/lingua-extension/packs.json"),
+    );
+    let pairs = packs["pairs"].as_array().unwrap();
+    let it_fr = pairs.iter().position(|p| p == "it-fr").unwrap();
+    assert_eq!(pairs[it_fr + 1], "it-en", "{pairs:?}");
+    assert!(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../scripts/lingua-data/testdata/it-en")
+            .is_dir(),
+        "it-en's fixture, for test builds"
+    );
+}
+
+// it-es (add-lingua-pack-it-es, the Italian programme's change 27): Italian's thin reader pair, glossed in
+// Spanish from the Spanish and Italian Wiktionaries, Wikidata and a pivot of seven Wiktionaries' tables.
+// Its first update wrote its folder whole (D1); no package listed it before change 30
+// (enable-lingua-italian-for-spanish-speakers), which lists it (D11).
+
+/// it-es's pack, whole and as its base and layer, built once per test binary.
+fn it_es() -> &'static (Vec<u8>, SplitPack) {
+    static IT_ES: OnceLock<(Vec<u8>, SplitPack)> = OnceLock::new();
+    IT_ES.get_or_init(|| {
+        let inputs =
+            inputs_from_tables(&tables(), "it-es").unwrap_or_else(|e| panic!("it-es: {e}"));
+        build_whole_and_split(&inputs).unwrap_or_else(|e| panic!("split it-es: {e}"))
+    })
+}
+
+#[test]
+fn spec_scenario_italian_glossed_in_spanish() {
+    // Its folder holds exactly a pair's file set — its native side, pin and README —, its manifest
+    // studies Italian glossed in Spanish, and its studied side is tables/it, which it-fr writes. Its
+    // pin records its own pack and parts and — a reader pair's record — it-fr as the reference and
+    // the sha256 of each studied table it was built on, as committed; its rules are its own reducer,
+    // its pre-pass, its copy of fr-es's table rules, Italian's acronym rows and the Spanish edition's (D1, D4).
+    let mut own: Vec<String> = PAIR_SIDE.iter().map(|t| (*t).to_owned()).collect();
+    own.extend(["pin.json".to_owned(), "README.md".to_owned()]);
+    own.sort();
+    assert_eq!(files(&tables().join("it-es")), own, "it-es/");
+    let manifest = json(&tables().join("it-es/manifest.json"));
+    assert_eq!(manifest["meta"]["studied"], "it");
+    assert_eq!(manifest["meta"]["native"], "es");
+    let pairs = check_committed_tables(&tables()).unwrap_or_else(|e| panic!("{e}"));
+    assert!(pairs.iter().any(|p| p == "it-es"), "it-es is read");
+
+    let pin = json(&tables().join("it-es/pin.json"));
+    let (whole, split) = it_es();
+    assert_eq!(
+        pin["pack"]["sha256"],
+        sha256_hex(whole).as_str(),
+        "it-es: pin.json"
+    );
+    assert_eq!(pin["pack"]["size"], whole.len());
+    assert_eq!(pin["base"]["sha256"], sha256_hex(&split.base).as_str());
+    assert_eq!(pin["layer"]["sha256"], sha256_hex(&split.layer).as_str());
+    assert!(whole.len() < MAX_PACK_BYTES);
+    assert!(Pack::assemble(&split.base, &split.layer).is_ok());
+    // One base for Italian: it-es's is it-fr's, byte for byte.
+    assert_eq!(split.base, it_fr().1.base, "it-es ships it-fr's base");
+    assert_eq!(pin["studied"]["reference"], "it-fr");
+    for name in STUDIED_SIDE.iter().chain(&["lexical.tsv", "tags.tsv"]) {
+        let committed = std::fs::read(tables().join("it").join(name)).unwrap();
+        assert_eq!(
+            pin["studied"]["tables"][name],
+            sha256_hex(&committed).as_str(),
+            "it-es: it/{name}"
+        );
+    }
+    // Since change 28 (refine-lingua-it-es-glosses D1), its rules hold fr-en's treebank rule and
+    // MarkIT's counts too, which it-fr and it-en import as well.
+    assert_eq!(
+        pin["reducer"]["files"],
+        serde_json::json!([
+            "reduce-it-es.py",
+            "reduce_common.py",
+            "reduce_edition_es.py",
+            "reduce_french_treebank.py",
+            "reduce_italian_acronyms.py",
+            "reduce_italian_es.py",
+            "reduce_italian_treebank.py",
+            "reduce_spanish_tables.py"
+        ])
+    );
+    // Its own fetch of every file it reads (change 27a's D4), under its own release: the Spanish and
+    // Italian Wiktionaries, the seven Wiktionaries of the pivot and Wikidata's Lexemes; pinned at a
+    // commit, MarkIT's training and development sections, it-fr's, read for a row's parts of speech
+    // alone (refine-lingua-it-es-glosses D1), and no held-out treebank.
+    let sources = pin["sources"].as_object().unwrap();
+    assert_eq!(
+        sources.keys().map(String::as_str).collect::<Vec<_>>(),
+        // In the map's order, the records' names sorted.
+        [
+            "kaikki-de",
+            "kaikki-en",
+            "kaikki-es",
+            "kaikki-fr",
+            "kaikki-it",
+            "kaikki-nl",
+            "kaikki-pl",
+            "kaikki-pt",
+            "kaikki-ru",
+            "markit-dev",
+            "markit-train",
+            "wikidata",
+            "wordfreq"
+        ]
+    );
+    // In the order the pin writes them, its pinned sources first, as `fetch_pinned` reads them.
+    let written = std::fs::read_to_string(tables().join("it-es/pin.json")).unwrap();
+    let at = |name: &str| {
+        written
+            .find(&format!("\"{name}\": {{"))
+            .unwrap_or_else(|| panic!("it-es/pin.json records {name}"))
+    };
+    let order = [
+        "markit-train",
+        "markit-dev",
+        "kaikki-es",
+        "kaikki-it",
+        "kaikki-en",
+        "kaikki-fr",
+        "kaikki-de",
+        "kaikki-pt",
+        "kaikki-ru",
+        "kaikki-pl",
+        "kaikki-nl",
+        "wikidata",
+        "wordfreq",
+    ];
+    assert!(
+        order.windows(2).all(|pair| at(pair[0]) < at(pair[1])),
+        "it-es/pin.json writes its sources in the order {order:?}"
+    );
+    let it_fr_pin = json(&tables().join("it-fr/pin.json"));
+    for name in ["markit-train", "markit-dev"] {
+        assert_eq!(
+            sources[name], it_fr_pin["sources"][name],
+            "{name}: it-fr's commit and sha256"
+        );
+    }
+    for (name, record) in sources
+        .iter()
+        .filter(|(name, _)| *name != "wordfreq" && !name.starts_with("markit-"))
+    {
+        assert!(
+            record["release"]
+                .as_str()
+                .unwrap()
+                .starts_with("lingua-pack-sources-it-es-"),
+            "{name}: it-es's own release"
+        );
+    }
+    assert_eq!(
+        sources["wikidata"]["files"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["wikidata-lexemes-it-es.jsonl"]
+    );
+    // A reader pair's pack carries a lexical table: its dictionary words are it-fr's.
+    assert!(section_of(&sections(whole), section::LEXICAL).is_some());
+    let pack = Pack::load(whole).unwrap();
+    assert_eq!(pack.pair().key(), "it-es");
+    assert_eq!(
+        pack.dictionary_words(),
+        Pack::load(&it_fr().0).unwrap().dictionary_words(),
+        "it-es's dictionary words are it-fr's"
+    );
+    // The acronym rows are glossed through their synonyms (D7), the only unranked lemmas it glosses.
+    let glossed = tsv(&tables().join("it-es/gloss.tsv"));
+    let ranked = tsv(&tables().join("it/freq.tsv"));
+    let rows = italian_acronyms();
+    assert!(
+        glossed.contains_key("USA"),
+        "USA glossed through its synonyms"
+    );
+    assert!(
+        glossed
+            .keys()
+            .all(|l| ranked.contains_key(l) || rows.contains(l)),
+        "an unranked lemma glossed"
+    );
+}
+
+#[test]
+fn spec_scenario_the_credits_of_it_es() {
+    // it-es's notice names both sides' sources — the Spanish and Italian Wiktionaries, Wikidata's
+    // Lexemes under CC0, the seven Wiktionaries of the pivot, and every source of Italian's studied
+    // tables: wordfreq, UD Italian-MarkIT, Morph-it! while it-fr keeps it, and the French Wiktionary's
+    // Italian section —, never UD Italian-PUD; its manifest says the levels are estimated, names
+    // Italian's analyser version and Wikidata's licence `Cc0`, never denied (D9). The pack carries both.
+    let notice = std::fs::read_to_string(tables().join("it-es/NOTICE")).unwrap();
+    let notice = notice.split_whitespace().collect::<Vec<_>>().join(" ");
+    for credit in [
+        "Spanish Wiktionary (eswiktionary), Italian section",
+        "Italian Wiktionary (itwiktionary)",
+        "Wikidata Lexemes",
+        "CC0 1.0",
+        "English (enwiktionary), French (frwiktionary), German (dewiktionary)",
+        "Portuguese (ptwiktionary), Russian (ruwiktionary), Polish (plwiktionary) and Dutch (nlwiktionary)",
+        "wordfreq",
+        "Robyn Speer",
+        "UD Italian-MarkIT",
+        "French Wiktionary (frwiktionary), Italian section",
+        "which lemmas the it-fr pack glosses",
+        "The levels are estimated, not taken from a CEFR list",
+    ] {
+        assert!(notice.contains(credit), "it-es/NOTICE names {credit:?}");
+    }
+    let it_fr_pin = json(&tables().join("it-fr/pin.json"));
+    assert_eq!(
+        it_fr_pin["sources"]
+            .as_object()
+            .unwrap()
+            .contains_key("morph-it"),
+        notice.contains("Morph-it!"),
+        "Morph-it! credited while it-fr pins it"
+    );
+    assert!(!notice.contains("PUD"), "PUD is a gate, never shipped");
+    let manifest = json(&tables().join("it-es/manifest.json"));
+    assert_eq!(manifest["meta"]["levels_estimated"], true);
+    assert_eq!(
+        manifest["meta"]["analyzer_version"],
+        lingua_core::analysis::ITALIAN_ANALYZER_VERSION
+    );
+    assert!(
+        manifest["sources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["name"] == "Wikidata" && s["licence"] == "Cc0"),
+        "Wikidata's CC0"
+    );
+    let pack = Pack::load(&it_es().0).unwrap();
+    assert!(pack.meta().levels_estimated);
+    for credit in [
+        "eswiktionary",
+        "itwiktionary",
+        "Wikidata",
+        "nlwiktionary",
+        "UD Italian-MarkIT",
+    ] {
+        assert!(
+            pack.notice().contains(credit),
+            "the pack's notice names {credit:?}"
+        );
+    }
+}
+
+#[test]
+fn spec_scenario_it_es_s_glosses_refined() {
+    // Change 28 (refine-lingua-it-es-glosses): the committed rows open on the word their sources agree
+    // on (D2, D3), the `di` family reads through its reviewed table (D11), `FIRST_RUN` and `CORRECTIONS`
+    // write their rows (D12), the glosses a person wrote among them (tasks 0.1, 0.2, 0.4).
+    let glossed = tsv(&tables().join("it-es/gloss.tsv"));
+    let senses = tsv(&tables().join("it-es/senses.tsv"));
+    let mwe = tsv(&tables().join("it-es/mwe.tsv"));
+    for (lemma, gloss) in [
+        ("del", "Del"),
+        ("dello", "Del"),
+        ("della", "De la"),
+        ("dei", "De los"),
+        ("degli", "De los"),
+        ("delle", "De las"),
+        ("posto", "Lugar, sitio, puesto"),
+        (
+            "a",
+            "A; En (cuando se trata de un concepto más que un lugar físico)",
+        ),
+        ("te", "Ti, te"),
+        ("cui", "Que; Cuyo"),
+        ("porca", "Cerda; Caballón, camellón"),
+        ("svezia", "Suecia"),
+        ("tessera", "Tarjeta, carné"),
+        ("cancellato", "Cancelado, borrado"),
+        ("ognuno", "Cada uno"),
+        ("caso", "Caso"),
+        ("ragazza", "Chica, muchacha, niña; Novia"),
+        ("paolo", "Pablo (nombre de pila)"),
+        ("cavallo", "Caballo"),
+        ("persona", "Persona (ser humano)"),
+        ("evidente", "Evidente"),
+        ("faccia", "Cara"),
+        // Round 2 (D17): a displaced cognate kept, a foreign item out, the reviewed rows.
+        (
+            "insufficienza",
+            "Falta, carencia; Insuficiencia; Superficialidad",
+        ),
+        ("prestazione", "Rendimiento, hazaña, proeza; Prestación"),
+        ("marmo", "Mármol, sepulcro"),
+        ("cattura", "Captura, detención, arresto"),
+        ("autista", "Conductor, chófer"),
+        ("loro", "Ellos, ellas; Ustedes; Su, sus"),
+        ("strada", "Calle, carretera, camino"),
+    ] {
+        assert_eq!(glossed[lemma], gloss, "it-es: {lemma}");
+    }
+    for (lemma, first) in [
+        ("andare", "Ir, andar"),
+        ("ancora", "Todavía"),
+        ("spesso", "A menudo, frecuentemente, con frecuencia"),
+        ("rapidamente", "Rápidamente"),
+        ("don", "Don"),
+        ("inoltre", "Además, "),
+        ("talvolta", "A veces, de vez en cuando"),
+    ] {
+        assert!(
+            glossed[lemma].starts_with(first),
+            "it-es: {lemma} opens on {first:?}, not {:?}",
+            glossed[lemma]
+        );
+    }
+    for lemma in ["del", "dello", "della", "dei", "degli", "delle"] {
+        assert_eq!(senses[lemma], "ADP:1", "it-es: {lemma} is a preposition");
+    }
+    for lemma in ["the", "tag", "trad"] {
+        assert!(!glossed.contains_key(lemma), "it-es: {lemma} unglossed");
+    }
+    assert_eq!(mwe["d'accordo"], "De acuerdo, vale");
+}
+
+#[test]
+fn spec_scenario_it_es_is_shipped_once_italian_is_enabled_for_spanish_speakers() {
+    // No package listed it-es while the list of shipped pairs did not name it (D11); change 30
+    // (enable-lingua-italian-for-spanish-speakers D1) lists it right after it-en — last until change
+    // 45 (enable-lingua-italian-speakers) listed en-it after it —, with its `testdata/it-es/`, the it-fr
+    // fixture glossed in Spanish.
+    let packs = json(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/lingua-extension/packs.json"),
+    );
+    let pairs = packs["pairs"].as_array().unwrap();
+    let it_en = pairs.iter().position(|p| p == "it-en").unwrap();
+    assert_eq!(pairs[it_en + 1], "it-es", "{pairs:?}");
+    assert!(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../scripts/lingua-data/testdata/it-es")
+            .is_dir(),
+        "it-es's fixture, for test builds"
+    );
+}
+
+// en-it (add-lingua-pack-en-it, the Italian programme's change 36): English glossed in Italian, the first
+// pair glossed in Italian, from the Italian Wiktionary's English section and the two Wiktionaries'
+// translation tables. Its first update wrote its folder whole (D7); no package listed it before change 45
+// (enable-lingua-italian-speakers), which lists it (D11).
+
+/// en-it's pack, whole and as its base and layer, built once per test binary.
+fn en_it() -> &'static (Vec<u8>, SplitPack) {
+    static EN_IT: OnceLock<(Vec<u8>, SplitPack)> = OnceLock::new();
+    EN_IT.get_or_init(|| {
+        let inputs =
+            inputs_from_tables(&tables(), "en-it").unwrap_or_else(|e| panic!("en-it: {e}"));
+        build_whole_and_split(&inputs).unwrap_or_else(|e| panic!("split en-it: {e}"))
+    })
+}
+
+#[test]
+fn spec_scenario_english_glossed_in_italian() {
+    // Its folder holds exactly a pair's file set — its native side, pin and README —, its manifest
+    // studies English glossed in Italian with English's analyser and CEFR levels (not estimated), and
+    // its studied side is tables/en, which en-fr writes. Its pin records its own pack and parts and —
+    // a reader pair's record — en-fr as the reference and the sha256 of each studied table it was
+    // built on, as committed; its rules are its reducer, the shared rules and the Italian edition's (D1).
+    let mut own: Vec<String> = PAIR_SIDE.iter().map(|t| (*t).to_owned()).collect();
+    own.extend(["pin.json".to_owned(), "README.md".to_owned()]);
+    own.sort();
+    assert_eq!(files(&tables().join("en-it")), own, "en-it/");
+    let manifest = json(&tables().join("en-it/manifest.json"));
+    assert_eq!(manifest["meta"]["studied"], "en");
+    assert_eq!(manifest["meta"]["native"], "it");
+    assert_eq!(
+        manifest["meta"]["analyzer_version"],
+        lingua_core::analysis::ANALYZER_VERSION
+    );
+    assert!(manifest["meta"].get("levels_estimated").is_none());
+    let pairs = check_committed_tables(&tables()).unwrap_or_else(|e| panic!("{e}"));
+    assert!(pairs.iter().any(|p| p == "en-it"), "en-it is read");
+
+    let pin = json(&tables().join("en-it/pin.json"));
+    let (whole, split) = en_it();
+    assert_eq!(
+        pin["pack"]["sha256"],
+        sha256_hex(whole).as_str(),
+        "en-it: pin.json"
+    );
+    assert_eq!(pin["pack"]["size"], whole.len());
+    assert_eq!(pin["base"]["sha256"], sha256_hex(&split.base).as_str());
+    assert_eq!(pin["layer"]["sha256"], sha256_hex(&split.layer).as_str());
+    assert!(whole.len() < MAX_PACK_BYTES);
+    assert!(Pack::assemble(&split.base, &split.layer).is_ok());
+    // One base for English: en-it's is the one en-es's pin records, byte for byte.
+    assert_eq!(
+        pin["base"]["sha256"],
+        json(&tables().join("en-es/pin.json"))["base"]["sha256"],
+        "en-it ships English's one base"
+    );
+    assert_eq!(pin["studied"]["reference"], "en-fr");
+    for name in STUDIED_SIDE.iter().chain(&["lexical.tsv", "tags.tsv"]) {
+        let committed = std::fs::read(tables().join("en").join(name)).unwrap();
+        assert_eq!(
+            pin["studied"]["tables"][name],
+            sha256_hex(&committed).as_str(),
+            "en-it: en/{name}"
+        );
+    }
+    // Change 37 (refine-lingua-en-it-glosses D1): en-it's own rules, in a module no other pair loads.
+    assert_eq!(
+        pin["reducer"]["files"],
+        serde_json::json!([
+            "reduce-en-it.py",
+            "reduce_common.py",
+            "reduce_edition_it.py",
+            "reduce_english_it.py"
+        ])
+    );
+    // Its own fetch, under its own release: the Italian Wiktionary's English section and English
+    // translations, the English Wiktionary's Italian translations; nothing pinned at a commit.
+    let sources = pin["sources"].as_object().unwrap();
+    assert_eq!(
+        sources.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["kaikki-en", "kaikki-it", "wordfreq"]
+    );
+    let release = pin["sources"]["kaikki-it"]["release"].as_str().unwrap();
+    assert_eq!(release, "lingua-pack-sources-en-it-2026.10.26");
+    assert_eq!(pin["sources"]["kaikki-en"]["release"], release);
+    assert!(pin["sources"]["kaikki-it"]["files"]["kaikki-it-Inglese.jsonl"].is_object());
+    assert!(pin["sources"]["kaikki-it"]["files"]["kaikki-it-traductions-en.jsonl"].is_object());
+    assert!(pin["sources"]["kaikki-en"]["files"]["kaikki-en-traductions-it.jsonl"].is_object());
+    // Its dictionary words are en-fr's; its levels English's CEFR lists.
+    let pack = Pack::load(whole).unwrap();
+    assert_eq!(pack.pair().key(), "en-it");
+    assert!(!pack.meta().levels_estimated);
+    assert_eq!(
+        pack.dictionary_words(),
+        Pack::load(shipped("en-fr")).unwrap().dictionary_words(),
+        "en-it's dictionary words are en-fr's"
+    );
+    // A definition first, then each table (D2); a translator's note out; listed once.
+    let glossed = tsv(&tables().join("en-it/gloss.tsv"));
+    for (lemma, gloss) in [
+        ("house", "casa; alloggiare"),
+        ("interior", "interiore, interno"),
+        ("enrichment", "arricchimento"),
+        ("misinformation", "disinformazione"),
+        ("left-hand", "sinistro"),
+        ("i", "io"),
+    ] {
+        assert_eq!(glossed[lemma], gloss, "en-it: {lemma}");
+    }
+    let mwe = tsv(&tables().join("en-it/mwe.tsv"));
+    assert_eq!(
+        mwe["give up"],
+        "cedere, abbandonare, rinunciare; arrendersi"
+    );
+    assert_eq!(mwe["arms of alliance"], "arma d'alleanza");
+}
+
+#[test]
+fn spec_scenario_en_it_s_glosses_refined() {
+    // Change 37 (refine-lingua-en-it-glosses), re-reduced at en-it's pin: the requirements' scenarios
+    // as the committed rows read them — the part of speech two signals agree on (D2), the missing main
+    // sense and a row of descriptions (D3), the reviewed rows (D4, D12, a person's « (a lot) » among
+    // them), frames, names, heraldry, expansions and repeats out (D5–D10), contractions read as
+    // pointers (D11) — and what no rule moves.
+    let glossed = tsv(&tables().join("en-it/gloss.tsv"));
+    for (lemma, gloss) in [
+        ("prove", "dimostrare, provare"),
+        ("its", "suo; possessivo di it"),
+        ("rescue", "salvare; salvataggio"),
+        ("goddamn", "dannato, maledetto"),
+        ("my", "il mio, la mia, i miei, le mie"),
+        ("summer", "estate"),
+        ("john", "Giovanni (nome)"),
+        (
+            "side",
+            "lato; faccia di una medaglia; allearsi; schierarsi; sgrossare",
+        ),
+        ("uk", "Regno Unito"),
+        ("national", "nazionale"),
+        ("mx", "signor/a"),
+        ("disposable", "monouso, usa e getta"),
+        ("some", "qualche, alcuni, alcune; del, della"),
+        ("trash", "spazzatura, immondizia, rifiuti; scartare"),
+        ("you're", "contrazione di you are"),
+        (
+            "how'd",
+            "contrazione di how did; contrazione di how would; contrazione di how had",
+        ),
+        ("doesn't", "contrazione di does not"),
+        (
+            "audio",
+            "relativo all'ascolto, alla riproduzione sonora; sonoro, audio, segnale sonoro",
+        ),
+    ] {
+        assert_eq!(glossed[lemma], gloss, "en-it: {lemma}");
+    }
+    for (lemma, opening) in [
+        ("make", "fare, creare, fabbricare; "),
+        (
+            "that",
+            "quello, quella; che, il quale, la quale, i quali, le quali; ",
+        ),
+        ("can", "potere; latta, lattina, scatola, barattolo; "),
+        ("lot", "molto, parecchio (a lot); lotto; "),
+    ] {
+        assert!(
+            glossed[lemma].starts_with(opening),
+            "en-it: {lemma} « {} »",
+            glossed[lemma]
+        );
+    }
+    assert!(glossed["make"].ends_with("; marca"), "en-it: make");
+    // Round 2 (the specialist's review of the gloss diff): a reviewed row holds its order, and the rows
+    // read worse open on a source's words.
+    for (lemma, gloss) in [
+        ("henry", "Enrico (nome); henry"),
+        ("intense", "intenso"),
+        ("spare", "di scorta, di ricambio; risparmiare; ricambio"),
+        ("whenever", "ogni volta che; in qualsiasi momento"),
+        ("ash", "cenere; frassino; cenerino"),
+    ] {
+        assert_eq!(glossed[lemma], gloss, "en-it: {lemma}");
+    }
+    for (lemma, opening) in [
+        ("cop", "poliziotto; "),
+        ("express", "esprimere; "),
+        ("cope", "affrontare, far fronte; resistere, fronteggiare; "),
+        ("so", "così, molto; "),
+    ] {
+        assert!(
+            glossed[lemma].starts_with(opening),
+            "en-it: {lemma} « {} »",
+            glossed[lemma]
+        );
+    }
+    assert!(
+        glossed["csi"].starts_with("California Security Institute; "),
+        "a list of expansions stays"
+    );
+    for lemma in ["i's", "you's", "women's", "someone's", "n't"] {
+        assert!(
+            !glossed.contains_key(lemma),
+            "en-it: {lemma} is no contraction"
+        );
+    }
+}
+
+#[test]
+fn spec_scenario_the_credits_of_en_it() {
+    // en-it's notice names both sides' sources: the studied side as en-es's notice credits it and the
+    // native side — the Italian Wiktionary's definitions and English translations, the English
+    // Wiktionary's Italian translations, wordfreq's Italian list. The pack carries it.
+    let notice = std::fs::read_to_string(tables().join("en-it/NOTICE")).unwrap();
+    let notice = notice.split_whitespace().collect::<Vec<_>>().join(" ");
+    for credit in [
+        "ESDB (English Speller Database, SCOWLv2, en-wl/wordlist)",
+        "WordNet, used by ESDB",
+        "wordfreq (English and Italian frequency lists)",
+        "Robyn Speer",
+        "Italian Wiktionary (itwiktionary)",
+        "English translations its Italian entries list",
+        "English Wiktionary (enwiktionary)",
+        "Italian translations its English entries list",
+        "French Wiktionary (frwiktionary)",
+        "which lemmas en-fr glosses: the dictionary words",
+        "CEFR-J: The CEFR-J Wordlist Version 1.5",
+        "Octanove: Octanove Vocabulary Profile C1/C2 v1.0",
+    ] {
+        assert!(notice.contains(credit), "en-it/NOTICE names {credit:?}");
+    }
+    let manifest = json(&tables().join("en-it/manifest.json"));
+    assert_eq!(
+        manifest["meta"]["licences"][2],
+        "kaikki / itwiktionary, enwiktionary, frwiktionary (CC BY-SA 4.0 + GFDL)"
+    );
+    let pack = Pack::load(&en_it().0).unwrap();
+    for credit in ["itwiktionary", "enwiktionary", "frwiktionary", "CEFR-J"] {
+        assert!(
+            pack.notice().contains(credit),
+            "the pack's notice names {credit:?}"
+        );
+    }
+}
+
+#[test]
+fn spec_scenario_en_it_is_shipped_once_italian_is_an_interface_language() {
+    // No package listed en-it while the list of shipped pairs did not name it (D11); change 45
+    // (enable-lingua-italian-speakers D1), the Italian interface, lists it, last, after it-es. Its
+    // fixture, `testdata/en-it/`, is there for the test builds.
+    let packs = json(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/lingua-extension/packs.json"),
+    );
+    let pairs = packs["pairs"].as_array().unwrap();
+    assert_eq!(pairs.last().unwrap(), "en-it", "{pairs:?}");
+    let it_es = pairs.iter().position(|p| p == "it-es").unwrap();
+    assert_eq!(pairs[it_es + 1], "en-it", "{pairs:?}");
+    assert!(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../scripts/lingua-data/testdata/en-it")
+            .is_dir(),
+        "en-it's fixture"
+    );
 }

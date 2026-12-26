@@ -27,6 +27,12 @@ path = "src/bin/backfill_mutopia_titles.rs"
 name = "regrade-percussion-difficulty"
 path = "src/bin/regrade_percussion_difficulty.rs"
 
+# One-off maintenance bin: recompute stored content fingerprints after the
+# fingerprint stopped hashing percussion notes as rests. Ships in the crawler image.
+[[bin]]
+name = "backfill-fingerprints"
+path = "src/bin/backfill_fingerprints.rs"
+
 [dependencies]
 # Shared notation engine: validation + .mxl re-parse + the parsed model that
 # metadata/difficulty read. Single source of truth across app/backend/crawler.
@@ -51,7 +57,7 @@ serde_yaml = "0.9"
 csv = "1"
 sha2 = "0.10"
 # .mxl container build (spec-shaped ZIP); deflate only, no native backends.
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9.0.5", default-features = false, features = ["deflate-flate2"] }
 clap = { version = "4", features = ["derive"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

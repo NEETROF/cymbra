@@ -45,9 +45,10 @@ pub mod section {
     /// core that simply ignores the section.
     pub const LEVELS: &str = "levels";
     /// Multi-word expressions: an FST mapping a key — the words' dictionary
-    /// forms, lowercase, joined by single spaces; for French, the pieces French's
-    /// analysis reads in the headword, its determiners as written
-    /// (add-lingua-french-expression-keys) — to an expression id.
+    /// forms, lowercase, joined by single spaces; for French, Spanish and Italian, the
+    /// pieces the language's analysis reads in the headword, its determiners as written
+    /// (add-lingua-french-expression-keys, add-lingua-spanish-expression-keys,
+    /// add-lingua-italian-expression-keys) — to an expression id.
     /// Optional and additive, like [`LEVELS`]: written only when the pair's
     /// sources hold expressions, ignored by a core that does not read it.
     pub const EXPR: &str = "expr";
@@ -59,19 +60,23 @@ pub mod section {
     /// dictionary writes it (`au revoir`), for the expressions whose key differs
     /// from it (`à le revoir`) — a key that is its own headword has none
     /// (add-lingua-french-expression-keys D3), or `al menos` for `a el menos`
-    /// (add-lingua-spanish-expression-keys D3). Written for a pack studying French
-    /// or Spanish only, when one name differs. Optional and additive, like
+    /// (add-lingua-spanish-expression-keys D3), or `al dente` for `a il dente`
+    /// (add-lingua-italian-expression-keys D4). Written for a pack studying French,
+    /// Spanish or Italian only, when one name differs. Optional and additive, like
     /// [`EXPR`]: a core that predates it ignores it and reports keys, as English
     /// does.
     pub const EXPR_NAMES_ZST: &str = "expr.names.zst";
-    /// The other headwords of the keys several reach, for a pack studying French
-    /// (pick-lingua-expression-written-as-the-page D1): `count u32 | count × (key id
+    /// The other headwords of the keys several reach, for a pack studying French, Spanish
+    /// or Italian (pick-lingua-expression-written-as-the-page D1,
+    /// pick-lingua-spanish-expression-written-as-the-page D1,
+    /// add-lingua-italian-expression-keys D4): `count u32 | count × (key id
     /// u32, other id u32)`, little-endian, sorted by key id and then in the order the
     /// builder ranks a key's headwords (add-lingua-french-expression-keys D6). A key id
     /// is one [`EXPR`] maps to, whose gloss and name are the headword that wins the key;
     /// an other id is one no key maps to, filed in [`EXPR_ZST`] and [`EXPR_NAMES_ZST`]
     /// like any expression — a headword of its own, with its gloss and its name.
-    /// Written only for a pack studying French in which a key has other headwords.
+    /// Written only for a pack studying French, Spanish or Italian in which a key has other
+    /// headwords.
     /// Optional and additive, like [`EXPR_NAMES_ZST`]: a core that predates it ignores
     /// it, and answers every key with the headword it answered before.
     pub const EXPR_OTHERS: &str = "expr.others";
@@ -456,8 +461,9 @@ impl Pack {
     /// The native-language gloss of a multi-word expression, keyed by its
     /// dictionary form: the words' lemmas, lowercase, joined by single spaces
     /// (`starting point` is looked up as `start point`); for a pack studying
-    /// French, the key [`french_expression_key`](crate::engine::french_expression_key)
-    /// makes of its headword (`au revoir` is looked up as `à le revoir`). `None`
+    /// French, Spanish or Italian, the key
+    /// [`reading_expression_key`](crate::engine::reading_expression_key) makes of its
+    /// headword (`au revoir` is looked up as `à le revoir`, `al dente` as `a il dente`). `None`
     /// when the pack carries no expression table, or holds no such key.
     pub fn expression(&self, key: &str) -> Option<&str> {
         let id = self.expressions.as_ref()?.get(key.as_bytes())?;
@@ -1399,28 +1405,24 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn spec_scenario_an_italian_pack_glossed_in_a_language_the_core_does_not_know_as_native() {
-        // add-lingua-italian-baseline D3: Italian is no native language before change 32, so a
-        // pack studying Italian glossed in Italian is refused as glossed in an unknown native
-        // language — the pack-glossed-in-its-own-language rule cannot fire for it yet.
+    fn spec_scenario_an_italian_pack_glossed_in_italian_is_refused_as_its_own_studied_language() {
+        // add-lingua-italian-native-language D1, rewriting add-lingua-italian-baseline D3's test:
+        // Italian is a native language now, so a pack studying Italian glossed in Italian is
+        // refused as glossed in the language it studies, not as an unknown native language.
         let bytes = sample_pack_bytes_with("it", "it", ITALIAN_ANALYZER_VERSION);
         let err = Pack::load(&bytes)
             .err()
             .expect("a pack glossed in Italian is refused");
         assert!(
-            matches!(&err, PackError::UnknownNative(tag) if tag == "it"),
+            matches!(&err, PackError::NativeStudied(StudiedLanguage::Italian)),
             "{err}"
         );
         assert!(err.to_string().contains("\"it\""), "{err}");
-        assert!(matches!(
-            Pack::pair_in(&bytes),
-            Err(PackError::UnknownNative(tag)) if tag == "it"
-        ));
-        // A pack of another language glossed in Italian is refused the same way.
-        assert!(matches!(
-            Pack::load(&sample_pack_bytes_with("en", "it", ANALYZER_VERSION)),
-            Err(PackError::UnknownNative(tag)) if tag == "it"
-        ));
+        // A pack of another language glossed in Italian loads: the en-it pair of change 36.
+        let pack = Pack::load(&sample_pack_bytes_with("en", "it", ANALYZER_VERSION))
+            .expect("an en-it pack loads");
+        assert_eq!(pack.meta().pair_key(), "en-it");
+        assert_eq!(pack.pair().native, NativeLanguage::Italian);
     }
 
     #[test]

@@ -259,6 +259,11 @@ NotationHelp notationHelpFor(
           body: l10n.notationHelpSharpBody,
         ),
       };
+    case ClefSymbol(:final sign, isChange: true):
+      return (
+        title: l10n.notationHelpClefChangeTitle,
+        body: l10n.notationHelpClefChangeBody(sign),
+      );
     case ClefSymbol(:final sign):
       return switch (sign) {
         'F' => (

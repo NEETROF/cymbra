@@ -170,9 +170,38 @@ fn the_italian_fixture_studies_italian_at_its_analyser_version() {
     // (keep-lingua-italian-acronyms-and-names D7).
     assert_eq!(pack.lexicon().lemma_of("NATO"), Some("NATO"));
     assert_eq!(pack.lexicon().lemma_of("nato"), Some("nascere"));
-    // Its expressions are keyed by their words' lemmas, as Italian is read today.
-    assert_eq!(pack.expression("ad alto voce"), Some("à voix haute"));
-    assert_eq!(pack.expression("a causa di"), Some("à cause de"));
+    // Its expressions are keyed as Italian is read and named by their headwords
+    // (add-lingua-italian-expression-keys D1, D2, D4): `alta` is `alto`, the article of « al »
+    // and of « alla » written, `l'` read `lo`, `d'accordo` two tokens.
+    for (key, name, gloss) in [
+        ("ad alto voce", Some("ad alta voce"), "à voix haute"),
+        ("a causa di", None, "à cause de"),
+        ("a il dente", Some("al dente"), "al dente"),
+        ("a la romano", Some("alla romana"), "à la romaine"),
+        ("fare lo amore", Some("fare l'amore"), "faire l'amour"),
+        ("anche io", Some("anch'io"), "moi aussi"),
+        ("di accordo", Some("d'accordo"), "d'accord"),
+        ("vicino a", None, "près de"),
+    ] {
+        assert_eq!(pack.expression(key), Some(gloss), "{key}");
+        assert_eq!(pack.expression_name(key), name, "{key}");
+    }
+    // Two headwords of one key are both kept, the one written as the key winning it.
+    for (key, headwords) in [
+        (
+            "valere la pena",
+            [
+                ("valere la pena", "valoir la peine"),
+                ("vale la pena", "ça vaut la peine"),
+            ],
+        ),
+        (
+            "un poco",
+            [("un poco", "un peu, quelque peu"), ("un po'", "un peu")],
+        ),
+    ] {
+        assert_eq!(pack.expression_headwords(key), headwords, "{key}");
+    }
     // No word the baseline kept whole and Italian's pre-pass splits is listed: it shows as Italian
     // reads it.
     for whole in ["l'uomo", "dell'acqua", "nel", "dirmelo"] {
@@ -221,6 +250,132 @@ fn the_fr_es_fixture_is_the_french_fixture_glossed_in_spanish() {
     assert_eq!(pack.gloss("maison"), Some("casa"));
     assert_eq!(pack.gloss("être"), Some("ser, estar"));
     assert!(pack.notice().contains("hand-written"));
+}
+
+#[test]
+fn the_it_en_fixture_is_the_italian_fixture_glossed_in_english() {
+    // enable-lingua-italian-for-english-speakers D1: hand-written in the it-fr fixture's layout, its
+    // Italian forms, ranks, levels and pin byte for byte, its words and expressions glossed in
+    // English, stamped with Italian's analyser version as committed, so that `yarn gen:pack` builds
+    // it-en once the list names it — its base the it-fr fixture's, which `gen_pack.sh` requires.
+    let root = testdata_dir().parent().unwrap().to_path_buf();
+    for table in ["forms.tsv", "freq.tsv", "level.tsv", "tags.tsv"] {
+        assert_eq!(
+            std::fs::read(root.join("it-en").join(table)).unwrap(),
+            std::fs::read(root.join("it-fr").join(table)).unwrap(),
+            "{table}"
+        );
+    }
+    let italian = inputs_from_dir(&root.join("it-fr")).expect("read the it-fr fixture");
+    let inputs = inputs_from_dir(&root.join("it-en")).expect("read the it-en fixture");
+    assert_eq!(inputs.form_lemma, italian.form_lemma);
+    assert_eq!(inputs.ranks, italian.ranks);
+    assert_eq!(inputs.levels, italian.levels);
+    assert_eq!(inputs.tag_pool, italian.tag_pool);
+    assert_eq!(inputs.meta.analyzer_version, italian.meta.analyzer_version);
+    assert_eq!(inputs.meta.levels_estimated, italian.meta.levels_estimated);
+    let lemmas =
+        |glosses: &[(String, String)]| glosses.iter().map(|(l, _)| l.clone()).collect::<Vec<_>>();
+    assert_eq!(lemmas(&inputs.glosses), lemmas(&italian.glosses));
+    assert_eq!(lemmas(&inputs.expressions), lemmas(&italian.expressions));
+    assert!(inputs.readings.is_empty() && inputs.senses.is_empty());
+    assert!(inputs.meta.pack_version.contains("fixture"));
+    let bytes = build_pack(&inputs).expect("build");
+    assert!(bytes.len() < MAX_PACK_BYTES);
+    let pack = Pack::load(&bytes).expect("the core loads it at Italian's version");
+    assert_eq!(pack.studied(), StudiedLanguage::Italian);
+    assert_eq!(pack.meta().analyzer_version, ITALIAN_ANALYZER_VERSION);
+    assert_eq!(pack.meta().pair_key(), "it-en");
+    assert_eq!(pack.lexicon().lemma_of("è"), Some("essere"));
+    assert_eq!(pack.gloss("città"), Some("city, town"));
+    assert_eq!(pack.gloss("essere"), Some("to be"));
+    assert!(pack.notice().contains("hand-written"));
+}
+
+#[test]
+fn the_it_es_fixture_is_the_italian_fixture_glossed_in_spanish() {
+    // enable-lingua-italian-for-spanish-speakers D1: hand-written in the it-fr fixture's layout, its
+    // Italian forms, ranks, levels and pin byte for byte, its words and expressions glossed in
+    // Spanish, stamped with Italian's analyser version as committed, so that `yarn gen:pack` builds
+    // it-es once the list names it — its base the it-fr fixture's, which `gen_pack.sh` requires.
+    let root = testdata_dir().parent().unwrap().to_path_buf();
+    for table in ["forms.tsv", "freq.tsv", "level.tsv", "tags.tsv"] {
+        assert_eq!(
+            std::fs::read(root.join("it-es").join(table)).unwrap(),
+            std::fs::read(root.join("it-fr").join(table)).unwrap(),
+            "{table}"
+        );
+    }
+    let italian = inputs_from_dir(&root.join("it-fr")).expect("read the it-fr fixture");
+    let inputs = inputs_from_dir(&root.join("it-es")).expect("read the it-es fixture");
+    assert_eq!(inputs.form_lemma, italian.form_lemma);
+    assert_eq!(inputs.ranks, italian.ranks);
+    assert_eq!(inputs.levels, italian.levels);
+    assert_eq!(inputs.tag_pool, italian.tag_pool);
+    assert_eq!(inputs.meta.analyzer_version, italian.meta.analyzer_version);
+    assert_eq!(inputs.meta.levels_estimated, italian.meta.levels_estimated);
+    let lemmas =
+        |glosses: &[(String, String)]| glosses.iter().map(|(l, _)| l.clone()).collect::<Vec<_>>();
+    assert_eq!(lemmas(&inputs.glosses), lemmas(&italian.glosses));
+    assert_eq!(lemmas(&inputs.expressions), lemmas(&italian.expressions));
+    assert!(inputs.readings.is_empty() && inputs.senses.is_empty());
+    assert!(inputs.meta.pack_version.contains("fixture"));
+    let bytes = build_pack(&inputs).expect("build");
+    assert!(bytes.len() < MAX_PACK_BYTES);
+    let pack = Pack::load(&bytes).expect("the core loads it at Italian's version");
+    assert_eq!(pack.studied(), StudiedLanguage::Italian);
+    assert_eq!(pack.meta().analyzer_version, ITALIAN_ANALYZER_VERSION);
+    assert_eq!(pack.meta().pair_key(), "it-es");
+    assert_eq!(pack.lexicon().lemma_of("è"), Some("essere"));
+    assert_eq!(pack.gloss("città"), Some("ciudad"));
+    assert_eq!(pack.gloss("essere"), Some("ser, estar"));
+    assert!(pack.notice().contains("hand-written"));
+}
+
+#[test]
+fn the_en_it_fixture_is_the_en_es_fixture_glossed_in_italian() {
+    // add-lingua-pack-en-it D8: hand-written in the en-es fixture's layout, its English forms, ranks,
+    // readings, levels, senses and pin byte for byte, its words and expressions glossed in Italian,
+    // stamped with English's analyser version, so that `yarn gen:pack` builds en-it now the list
+    // names it (change 45, enable-lingua-italian-speakers) — its base the en-es fixture's.
+    let root = testdata_dir().parent().unwrap().to_path_buf();
+    for table in [
+        "forms.tsv",
+        "freq.tsv",
+        "grammar.tsv",
+        "level.tsv",
+        "senses.tsv",
+        "tags.tsv",
+    ] {
+        assert_eq!(
+            std::fs::read(root.join("en-it").join(table)).unwrap(),
+            std::fs::read(root.join("en-es").join(table)).unwrap(),
+            "{table}"
+        );
+    }
+    let spanish = inputs_from_dir(&root.join("en-es")).expect("read the en-es fixture");
+    let inputs = inputs_from_dir(&root.join("en-it")).expect("read the en-it fixture");
+    assert_eq!(inputs.meta.native, "it");
+    assert_eq!(inputs.meta.analyzer_version, spanish.meta.analyzer_version);
+    let lemmas =
+        |glosses: &[(String, String)]| glosses.iter().map(|(l, _)| l.clone()).collect::<Vec<_>>();
+    assert_eq!(lemmas(&inputs.glosses), lemmas(&spanish.glosses));
+    assert_eq!(lemmas(&inputs.expressions), lemmas(&spanish.expressions));
+    let bytes = build_pack(&inputs).expect("build");
+    assert!(bytes.len() < MAX_PACK_BYTES);
+    let pack = Pack::load(&bytes).expect("the core loads a pack glossed in Italian");
+    assert_eq!(pack.studied(), StudiedLanguage::English);
+    assert_eq!(pack.meta().analyzer_version, ANALYZER_VERSION);
+    assert_eq!(pack.meta().pair_key(), "en-it");
+    assert_eq!(pack.lexicon().lemma_of("running"), Some("run"));
+    assert_eq!(pack.gloss("run"), Some("correre"));
+    assert_eq!(pack.gloss("can"), Some("lattina; potere, sapere"));
+    let split = build_split(&inputs).expect("split");
+    assert_eq!(
+        split.base,
+        build_split(&spanish).expect("split en-es").base,
+        "one base for English"
+    );
 }
 
 #[test]
@@ -444,7 +599,15 @@ fn the_fixtures_build_whole_as_recorded_and_split_by_their_pin() {
     // row `NATO` → `NATO` and `nato` → `nascere` and its manifest `1.3.0`;
     // refine-lingua-italian-reading D8 moves it, the fixture gaining the words the pre-pass now
     // writes (`trenta`, `quale`, `glielo`, `ultima` … `quei`, `mò`), `pò` → `poco`, `sarà` →
-    // `essere` (the `elisioni` page's, at review), ten glosses and its manifest `1.4.0`.
+    // `essere` (the `elisioni` page's, at review), ten glosses and its manifest `1.4.0`;
+    // add-lingua-italian-expression-keys D9 moves it, Italian's expressions named and every headword
+    // of a key kept, the fixture gaining ten expressions, the words they need and its
+    // `pack_version` `0.0.2-fixture`, at no new analyser version.
+    // enable-lingua-italian-for-english-speakers D1 adds it-en's, the it-fr fixture glossed in
+    // English, born with the same pin.
+    // enable-lingua-italian-for-spanish-speakers D1 adds it-es's, the it-fr fixture glossed in
+    // Spanish, born with the same pin. add-lingua-pack-en-it D8 adds en-it's, the en-es fixture glossed
+    // in Italian, born with en-es's pin.
     let root = testdata_dir().parent().unwrap().to_path_buf();
     for (pair, size, sha256) in [
         (
@@ -479,8 +642,23 @@ fn the_fixtures_build_whole_as_recorded_and_split_by_their_pin() {
         ),
         (
             "it-fr",
-            6485,
-            "c90681b0decd62cb0c7d9959e696d09282e42a506e814c3ea079b0d090a1bcdf",
+            7051,
+            "5aa6bf770e4cb0332264fe810d1eab7a41fb553e35ae16273b9827c5a5de8799",
+        ),
+        (
+            "it-en",
+            7221,
+            "f5bfe8334dbdd1474e65cc748192a5b93cf7fda6aa5dec2f03180dd247cb971e",
+        ),
+        (
+            "it-es",
+            7112,
+            "d1bf4b65a2f071e24ea32558622e0f643e44cbfb535ca1e0bef3b83c53439e2a",
+        ),
+        (
+            "en-it",
+            1991,
+            "ee0074087116d9537a5ffefaf0550dc826423a40cd3a8084871aac69948bbc60",
         ),
     ] {
         let inputs = inputs_from_dir(&root.join(pair)).unwrap_or_else(|e| panic!("{pair}: {e}"));

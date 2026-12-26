@@ -17,7 +17,8 @@
 //! Wiktionary's tags as Universal Dependencies tags, one reading per mood, person and number, and the
 //! other dictionary forms a form names. The card's Italian — its tense names, the merge of moods — is
 //! change 18's; this pins what it reads. Every probe asks a lemma the tables keep: the Italian
-//! baseline runs over its hand-written fixture until change 16, so the readings are pinned here.
+//! baseline ran over its hand-written fixture until change 16, so the readings were pinned here, and
+//! stay pinned beside it.
 
 use std::path::Path;
 use std::sync::OnceLock;
@@ -312,6 +313,49 @@ fn spec_scenario_a_dialect_s_table() {
     assert_eq!(
         Card::of("ebbe", "avere"),
         Card::reading(&["VERB|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin"])
+    );
+}
+
+#[test]
+fn spec_scenario_an_imperative_read_as_a_subjunctive() {
+    // refine-lingua-it-fr-glosses D12: *fare*'s second and third tables list `fàte` beside `facciàte`
+    // as the present subjunctive's second person plural, untagged; the reviewed list sets that reading
+    // aside, and `fate` reads as the present indicative and the imperative alone.
+    assert_eq!(
+        Card::of("fate", "fare"),
+        Card::reading(&[
+            "VERB|Mood=Imp|Number=Plur|Person=2|VerbForm=Fin",
+            "VERB|Mood=Ind|Number=Plur|Person=2|Tense=Pres|VerbForm=Fin",
+        ])
+        .naming("fata", &["NOUN|Gender=Fem|Number=Plur"])
+    );
+}
+
+#[test]
+fn spec_scenario_a_plural_noun_read_as_a_singular() {
+    // refine-lingua-it-fr-glosses D12, fixed at review: the English section heads `dati` « data (plural of
+    // dato) » with no number, so its own entry gave a masculine singular noun; the reviewed list reads it
+    // as the plural, and its other readings stay.
+    let card = Card::of("dati", "dati");
+    assert_eq!(card.readings, owned(&["NOUN|Gender=Masc|Number=Plur"]));
+    assert!(
+        card.others.iter().any(|(lemma, readings)| lemma == "dare"
+            && readings == &owned(&["VERB|Gender=Masc|Number=Plur|Tense=Past|VerbForm=Part"])),
+        "{card:?}"
+    );
+}
+
+#[test]
+fn spec_scenario_a_verb_s_first_person_read_as_its_verb() {
+    // refine-lingua-it-fr-glosses D11, rule 1: `sto`, beside an ellipsis, and `vado`, beside an obsolete
+    // noun, are their verbs' first persons; `sapete`, its own entry sapere's inflection written without
+    // its tag, its second person plural.
+    const FIRST_SINGULAR: &str = "VERB|Mood=Ind|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin";
+    assert_eq!(Card::of("sto", "stare"), Card::reading(&[FIRST_SINGULAR]));
+    assert_eq!(Card::of("vado", "andare"), Card::reading(&[FIRST_SINGULAR]));
+    assert_eq!(
+        Card::of("sapete", "sapere"),
+        Card::reading(&["VERB|Mood=Ind|Number=Plur|Person=2|Tense=Pres|VerbForm=Fin"])
     );
 }
 

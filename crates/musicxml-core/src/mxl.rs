@@ -167,4 +167,47 @@ mod tests {
         let mxl = build_mxl(bad, "score.musicxml", "<score-partwise/>");
         assert!(decode(&mxl).is_err());
     }
+
+    /// Offset of the last occurrence of `sig` in `bytes`.
+    fn last_offset(bytes: &[u8], sig: &[u8]) -> usize {
+        bytes.windows(sig.len()).rposition(|w| w == sig).unwrap()
+    }
+
+    /// `build_mxl`, with the rootfile entry's declared uncompressed size
+    /// overwritten in the central directory (offset 24 of its record).
+    fn mxl_declaring_size(inner: &str, declared: u32) -> Vec<u8> {
+        let mut mxl = build_mxl(CONTAINER, "score.musicxml", inner);
+        let record = last_offset(&mxl, b"PK\x01\x02");
+        mxl[record + 24..record + 28].copy_from_slice(&declared.to_le_bytes());
+        mxl
+    }
+
+    #[test]
+    fn rejects_entry_declaring_more_than_the_guard() {
+        let mxl = mxl_declaring_size("<score-partwise/>", MAX_DECOMPRESSED as u32 + 1);
+        let err = decode(&mxl).unwrap_err().to_string();
+        assert!(err.contains("too large"), "{err}");
+    }
+
+    #[test]
+    fn rejects_entry_inflating_past_its_declared_size() {
+        let mxl = mxl_declaring_size(&"<score-partwise/>".repeat(1000), 17);
+        assert!(decode(&mxl).is_err());
+    }
+
+    #[test]
+    fn central_directory_name_wins_over_the_local_header() {
+        // GHSA-m665-v7pm-7grj: the two headers of one entry disagree. Only the
+        // central directory is ever consulted, so the local name is inert.
+        let mut mxl = build_mxl(CONTAINER, "score.musicxml", "<score-partwise/>");
+        let local = last_offset(&mxl, b"PK\x03\x04") + 30;
+        mxl[local..local + 14].copy_from_slice(b"../evil.sh.xml");
+        assert_eq!(decode(&mxl).unwrap(), b"<score-partwise/>");
+
+        let aliased = CONTAINER.replace("score.musicxml", "../evil.sh.xml");
+        let mut mxl = build_mxl(&aliased, "score.musicxml", "<score-partwise/>");
+        let local = last_offset(&mxl, b"PK\x03\x04") + 30;
+        mxl[local..local + 14].copy_from_slice(b"../evil.sh.xml");
+        assert!(decode(&mxl).is_err());
+    }
 }

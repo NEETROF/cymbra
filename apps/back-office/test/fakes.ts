@@ -25,6 +25,7 @@ export interface EditCall {
   composer?: string;
   arranger?: string;
   level?: string;
+  localizedNames?: { lang: string; title?: string; composer?: string }[];
 }
 
 export interface FakeState {

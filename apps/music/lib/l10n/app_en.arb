@@ -884,6 +884,10 @@
   "@entryLegalSuffix": {
     "description": "Trailing punctuation after the Privacy link in the consent notice."
   },
+  "scoreUntitled": "Untitled",
+  "@scoreUntitled": {
+    "description": "Shown in place of the title for a score that has none in any language."
+  },
   "scoreHubTitle": "Score Hub",
   "@scoreHubTitle": {
     "description": "Title of the Score Hub screen (search/discover catalog scores)."
@@ -2630,6 +2634,19 @@
   "notationHelpCClefBody": "Its centre points at middle C, setting the note names around it.",
   "@notationHelpCClefBody": {
     "description": "Bubble body explaining the C clef."
+  },
+  "notationHelpClefChangeTitle": "Clef change",
+  "@notationHelpClefChangeTitle": {
+    "description": "Bubble title for the small clef announcing a clef change within the music."
+  },
+  "notationHelpClefChangeBody": "From here on, the notes on this staff are read in the {sign, select, F{bass clef} C{C clef} other{treble clef}}.",
+  "@notationHelpClefChangeBody": {
+    "description": "Bubble body for a clef change; sign is the MusicXML clef sign (G, F or C).",
+    "placeholders": {
+      "sign": {
+        "type": "String"
+      }
+    }
   },
   "notationHelpKeySignatureTitle": "Key signature",
   "@notationHelpKeySignatureTitle": {

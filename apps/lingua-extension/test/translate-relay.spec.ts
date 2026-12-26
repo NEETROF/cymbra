@@ -82,8 +82,25 @@ describe("relayTranslation", () => {
     expect(marks.map((m) => fr.slice(m.start, m.end))).toEqual(["maison"]);
   });
 
-  it("The shipped pairs today: en-fr and es-fr are marked, as before; es-en, en-es, fr-en and fr-es were listed ahead of their readers, and it-fr is, inert until the Italian programme's change 20 (routes-by-pair D4, matrix-marks D5, french-translation D7, it-fr-translation-marks D4)", () => {
-    expect(MARKED_PAIRS).toEqual(["en-fr", "es-fr", "es-en", "en-es", "fr-en", "fr-es", "it-fr"]);
+  it("The shipped pairs today: en-fr and es-fr are marked, as before; es-en, en-es, fr-en, fr-es, it-fr, it-en and it-es were listed ahead of their readers and ship marked since their packs are listed (routes-by-pair D4, matrix-marks D5, french-translation D7, it-fr-translation-marks D4, enable-lingua-italian D5, it-en-translation-marks D3, enable-lingua-italian-for-english-speakers D4, it-es-translation-marks D4, enable-lingua-italian-for-spanish-speakers D4)", () => {
+    expect(MARKED_PAIRS).toEqual([
+      "en-fr",
+      "es-fr",
+      "es-en",
+      "en-es",
+      "fr-en",
+      "fr-es",
+      "it-fr",
+      "it-en",
+      "it-es",
+      "en-it",
+    ]);
+    // Every marked pair ships: en-it, listed ahead of its readers by measure-lingua-en-it-translation-marks
+    // (D4), ships since the Italian programme's change 45 (enable-lingua-italian-speakers).
+    expect(MARKED_PAIRS.filter((pair) => !SHIPPED_PAIRS.includes(pair))).toEqual([]);
+    expect(SHIPPED_PAIRS).toContain("en-it");
+    expect(SHIPPED_PAIRS).toContain("it-en"); // since enable-lingua-italian-for-english-speakers (D4)
+    expect(SHIPPED_PAIRS).toContain("it-es"); // since enable-lingua-italian-for-spanish-speakers (D4)
     // Keyed by pair, never by studied language: a language alone is not in the list.
     expect(MARKED_PAIRS).not.toContain("en");
     expect(MARKED_PAIRS).not.toContain("es");
@@ -168,7 +185,8 @@ describe("relayTranslation", () => {
       selection: { start: 7, end: 13 }, // « caduta »
       language: "it",
     };
-    expect(MARKED_PAIRS).toContain("it-fr"); // 93 of 97, 3 % withheld; inert until change 20 lists it-fr
+    expect(MARKED_PAIRS).toContain("it-fr"); // 93 of 97, 3 % withheld
+    expect(SHIPPED_PAIRS).toContain("it-fr"); // since enable-lingua-italian (D5)
     const result = await relayTranslation(access, request, pairOf(request.language, "fr"));
     expect(pairs).toEqual(["it-fr", "it-fr"]);
     expect(seen).toEqual([
@@ -178,6 +196,92 @@ describe("relayTranslation", () => {
     if (result.kind !== "translated") throw new Error("not translated");
     const { sentence: fr, marks } = result.translation;
     expect(marks.map((m) => fr.slice(m.start, m.end))).toEqual(["chute"]);
+  });
+
+  it("An Italian selection, judged in English: a reader of English on an Italian page goes through it-en, marked in the English sentence on it-en's own figures, the fragment moving a tag that landed on a neighbour (it-en-translation-marks D4)", async () => {
+    // As measured (results-it-en.jsonl, k 52): the tag lands on « in », the fragment alone is « Battle ».
+    const { access, seen, pairs } = engine((markup) => ({
+      ok: true,
+      html:
+        markup === "battaglia" ? "Battle" : "However, this was erased when Julian was killed <b>in</b> battle in 363.",
+    }));
+    const request = {
+      sentence: "Tuttavia, questo fu cancellato quando Giuliano fu ucciso in battaglia nel 363.",
+      selection: { start: 60, end: 69 }, // « battaglia »
+      language: "it",
+    };
+    expect(MARKED_PAIRS).toContain("it-en"); // 94 of 97, 3 % withheld; shipped since change 25 listed it-en
+    expect(SHIPPED_PAIRS).toContain("it-en"); // since enable-lingua-italian-for-english-speakers (D4)
+    const result = await relayTranslation(access, request, pairOf(request.language, "en"));
+    expect(pairs).toEqual(["it-en", "it-en"]);
+    expect(seen).toEqual([
+      "Tuttavia, questo fu cancellato quando Giuliano fu ucciso in <b>battaglia</b> nel 363.",
+      "battaglia",
+    ]);
+    if (result.kind !== "translated") throw new Error("not translated");
+    const { sentence: en, marks } = result.translation;
+    expect(marks.map((m) => en.slice(m.start, m.end))).toEqual(["battle"]);
+  });
+
+  it("An Italian selection, through English, judged in Spanish: a reader of Spanish on an Italian page goes through it-es, marked in the Spanish sentence on it-es's own figures, the fragment moving a tag that landed on a neighbour (it-es-translation-marks D4)", async () => {
+    // As measured (results-it-es.jsonl, k 15): the tag lands on « su », the fragment alone is « Mayor ».
+    const { access, seen, pairs } = engine((markup) => ({
+      ok: true,
+      html:
+        markup === "maggiore"
+          ? "Mayor"
+          : "Los productores de Miami Bass se desprendieron en su arte de mover traseros, <b>su</b> mayor preocupación.",
+    }));
+    const request = {
+      sentence:
+        "I produttori di Miami Bass sono stati distaccati nella loro arte di far muovere i sederi - la loro preoccupazione maggiore.",
+      selection: { start: 114, end: 122 }, // « maggiore »
+      language: "it",
+    };
+    expect(request.sentence.slice(114, 122)).toBe("maggiore");
+    // 90 of 95, 5 % withheld; shipped since change 30 (enable-lingua-italian-for-spanish-speakers D4)
+    // lists it-es in packs.json.
+    expect(MARKED_PAIRS).toContain("it-es");
+    expect(SHIPPED_PAIRS).toContain("it-es");
+    const result = await relayTranslation(access, request, pairOf(request.language, "es"));
+    expect(pairs).toEqual(["it-es", "it-es"]);
+    expect(seen).toEqual([
+      "I produttori di Miami Bass sono stati distaccati nella loro arte di far muovere i sederi - la loro preoccupazione <b>maggiore</b>.",
+      "maggiore",
+    ]);
+    if (result.kind !== "translated") throw new Error("not translated");
+    const { sentence: es, marks } = result.translation;
+    expect(marks.map((m) => es.slice(m.start, m.end))).toEqual(["mayor"]);
+  });
+
+  it("An English selection, judged in Italian: a reader of Italian on an English page goes through en-it, marked in the Italian sentence on en-it's own figures, the fragment moving a tag that landed on a neighbour (en-it-translation-marks D4)", async () => {
+    // As measured (results-en-it.jsonl, k 63): the tag lands on « un », the fragment alone is « ufficiale ».
+    const { access, seen, pairs } = engine((markup) => ({
+      ok: true,
+      html:
+        markup === "officer"
+          ? "ufficiale"
+          : "Joseph Darnand, che divenne <b>un</b> ufficiale delle SS e guidò i paramilitari di Milice che braccarono i membri della Resistenza, fu giustiziato nell'ottobre 1945.",
+    }));
+    const request = {
+      sentence:
+        "Joseph Darnand, who became an SS officer and led the Milice paramilitaries who hunted down members of the Resistance, was executed in October 1945.",
+      selection: { start: 33, end: 40 }, // « officer »
+      language: "en",
+    };
+    expect(request.sentence.slice(33, 40)).toBe("officer");
+    // 94 of 96, 4 % withheld; listed ahead of its readers, live since change 45 lists en-it.
+    expect(MARKED_PAIRS).toContain("en-it");
+    expect(SHIPPED_PAIRS).toContain("en-it");
+    const result = await relayTranslation(access, request, pairOf(request.language, "it"));
+    expect(pairs).toEqual(["en-it", "en-it"]);
+    expect(seen).toEqual([
+      "Joseph Darnand, who became an SS <b>officer</b> and led the Milice paramilitaries who hunted down members of the Resistance, was executed in October 1945.",
+      "officer",
+    ]);
+    if (result.kind !== "translated") throw new Error("not translated");
+    const { sentence: italian, marks } = result.translation;
+    expect(marks.map((m) => italian.slice(m.start, m.end))).toEqual(["ufficiale"]);
   });
 
   it("translates a sentence through an unmeasured pair untagged, once, without a mark (pivot D3)", async () => {

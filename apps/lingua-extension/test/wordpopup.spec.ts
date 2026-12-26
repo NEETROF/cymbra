@@ -218,14 +218,14 @@ describe("word popup card", () => {
 
 describe("a French word's card, for readers of English and Spanish (enable-lingua-french D3)", () => {
   /** The card of « parle » (parler), seen apart from its dictionary form, in the interface language given. */
-  const french = (language: "en" | "es") => {
+  const french = (language: "en" | "es" | "it") => {
     const card = createCard(undefined, language);
     card.show(
       content({
         language: "fr",
         headword: "parler",
         surface: "parle",
-        gloss: language === "en" ? "to speak, to talk" : "hablar",
+        gloss: { en: "to speak, to talk", es: "hablar", it: "parlare" }[language],
         sentence: "Il parle trop vite.",
         grammar: {
           gloss: null,
@@ -242,7 +242,7 @@ describe("a French word's card, for readers of English and Spanish (enable-lingu
     return card.el;
   };
 
-  for (const language of ["en", "es"] as const) {
+  for (const language of ["en", "es", "it"] as const) {
     it(`${language}: the lines are the interface's, and every French word in them says it is French`, () => {
       const el = french(language);
       expect(el.querySelector(".headword")?.getAttribute("lang")).toBe("fr");
@@ -257,12 +257,148 @@ describe("a French word's card, for readers of English and Spanish (enable-lingu
       expect(marked.every((node) => node.getAttribute("lang") === "fr")).toBe(true);
       const line = el.querySelector(".grammar-line")?.textContent ?? "";
       expect(line).toBe(
-        language === "en"
-          ? "third-person singular present indicative of parler"
-          : "tercera persona del singular del presente de indicativo de parler",
+        {
+          en: "third-person singular present indicative of parler",
+          es: "tercera persona del singular del presente de indicativo de parler",
+          it: "terza persona singolare dell'indicativo presente di parler",
+        }[language],
       );
     });
   }
+});
+
+describe("an Italian word's card, for readers of French (enable-lingua-italian D3)", () => {
+  /** The card of « parli » (parlare), seen apart from its dictionary form, in the French interface. */
+  const italian = () => {
+    const card = createCard(undefined, "fr");
+    const fin = (Mood: string, Person: string) => ({
+      pos: "VERB",
+      features: { Mood, Number: "Sing", Person, Tense: "Pres", VerbForm: "Fin" },
+    });
+    card.show(
+      content({
+        language: "it",
+        headword: "parlare",
+        surface: "parli",
+        gloss: "parler",
+        sentence: "Parli troppo in fretta.",
+        grammar: {
+          gloss: null,
+          senses: [],
+          readings: [fin("Ind", "2"), fin("Sub", "1"), fin("Sub", "2"), fin("Sub", "3")],
+          others: [],
+          pieces: [],
+        },
+      }),
+      () => {},
+    );
+    return card.el;
+  };
+
+  it("the lines are French, every Italian word in them says it is Italian, the moods named apart", () => {
+    const el = italian();
+    expect(el.querySelector(".headword")?.getAttribute("lang")).toBe("it");
+    const marked = [...el.querySelectorAll("[lang]")].filter((node) => node !== el);
+    expect(marked.length).toBeGreaterThan(1);
+    expect(marked.map((node) => [node.textContent, node.getAttribute("lang")])).toEqual(
+      expect.arrayContaining([
+        ["parlare", "it"],
+        ["parli", "it"],
+      ]),
+    );
+    expect(marked.every((node) => node.getAttribute("lang") === "it")).toBe(true);
+    expect(el.querySelector(".grammar-line")?.textContent).toBe(
+      "2e personne du singulier du présent de l’indicatif et 1re, 2e et 3e personnes du singulier du présent du subjonctif de parlare",
+    );
+  });
+});
+
+describe("an Italian word's card, for readers of English (enable-lingua-italian-for-english-speakers D3)", () => {
+  /** The card of « parlò » (parlare), in the passato remoto, in the English interface. */
+  const italian = () => {
+    const card = createCard(undefined, "en");
+    card.show(
+      content({
+        language: "it",
+        headword: "parlare",
+        surface: "parlò",
+        gloss: "to speak, to talk",
+        sentence: "Parlò troppo in fretta.",
+        grammar: {
+          gloss: null,
+          senses: [],
+          readings: [
+            { pos: "VERB", features: { Mood: "Ind", Number: "Sing", Person: "3", Tense: "Past", VerbForm: "Fin" } },
+          ],
+          others: [],
+          pieces: [],
+        },
+      }),
+      () => {},
+    );
+    return card.el;
+  };
+
+  it('the lines are English, the tense named "past historic (passato remoto)", every Italian word in them marked as Italian', () => {
+    const el = italian();
+    expect(el.querySelector(".headword")?.getAttribute("lang")).toBe("it");
+    const marked = [...el.querySelectorAll("[lang]")].filter((node) => node !== el);
+    expect(marked.length).toBeGreaterThan(1);
+    expect(marked.map((node) => [node.textContent, node.getAttribute("lang")])).toEqual(
+      expect.arrayContaining([
+        ["parlare", "it"],
+        ["parlò", "it"],
+      ]),
+    );
+    expect(marked.every((node) => node.getAttribute("lang") === "it")).toBe(true);
+    expect(el.querySelector(".grammar-line")?.textContent).toBe(
+      "third-person singular past historic (passato remoto) of parlare",
+    );
+  });
+});
+
+describe("an Italian word's card, for readers of Spanish (enable-lingua-italian-for-spanish-speakers D3)", () => {
+  /** The card of « parlò » (parlare), in the passato remoto, in the Spanish interface. */
+  const italian = () => {
+    const card = createCard(undefined, "es");
+    card.show(
+      content({
+        language: "it",
+        headword: "parlare",
+        surface: "parlò",
+        gloss: "hablar",
+        sentence: "Parlò troppo in fretta.",
+        grammar: {
+          gloss: null,
+          senses: [],
+          readings: [
+            { pos: "VERB", features: { Mood: "Ind", Number: "Sing", Person: "3", Tense: "Past", VerbForm: "Fin" } },
+          ],
+          others: [],
+          pieces: [],
+        },
+      }),
+      () => {},
+    );
+    return card.el;
+  };
+
+  it("the lines are Spanish, the tense named « pretérito perfecto simple de indicativo », every Italian word in them marked as Italian", () => {
+    const el = italian();
+    expect(el.querySelector(".headword")?.getAttribute("lang")).toBe("it");
+    const marked = [...el.querySelectorAll("[lang]")].filter((node) => node !== el);
+    expect(marked.length).toBeGreaterThan(1);
+    expect(marked.map((node) => [node.textContent, node.getAttribute("lang")])).toEqual(
+      expect.arrayContaining([
+        ["parlare", "it"],
+        ["parlò", "it"],
+      ]),
+    );
+    expect(marked.every((node) => node.getAttribute("lang") === "it")).toBe(true);
+    expect(el.querySelector(".grammar-line")?.textContent).toBe(
+      "tercera persona del singular del pretérito perfecto simple de indicativo de parlare",
+    );
+  });
 });
 
 describe("a card that waits for the engine", () => {

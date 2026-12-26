@@ -41,11 +41,13 @@ export const MUSIC_DESKTOP_DOWNLOADS: Record<Lang, string> = {
   fr: "/music#telecharger",
   en: "/en/music#download",
   es: "/es/music#descargar",
+  it: "/it/music#scarica",
 };
 const FIREFOX: Record<Lang, string> = {
   fr: "Firefox (ordinateur et Android)",
   en: "Firefox (desktop and Android)",
   es: "Firefox (escritorio y Android)",
+  it: "Firefox (computer e Android)",
 };
 
 /** Cymbra Music's store listings alone — where the desktop downloads are shown beside them. */

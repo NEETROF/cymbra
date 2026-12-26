@@ -32,5 +32,5 @@
 - [ ] 5.1 Against a local backend with one ingested rollout-0 release: the Linux card shows its version, the link resolves to the GitHub asset, and the SHA-256 shown equals the downloaded file's; the Windows button opens the Store web installer.
 - [ ] 5.2 Pause that release: the page shows the fallback within the cache lifetime; unpause: it returns.
 - [ ] 5.3 Download the AppImage from the page on clean Ubuntu 22.04, 24.04, Debian 12 and Fedora and follow the card's steps; install the Windows build through the page's Store button on a machine with Smart App Control on; adjust the cards' wording to what actually shows (D11).
-- [ ] 5.4 Stop the backend: the fallback shows with no error text; re-check in all three locales and on a phone-width viewport.
+- [ ] 5.4 Stop the backend: the fallback shows with no error text; re-check in all four locales and on a phone-width viewport.
 - [ ] 5.5 `openspec validate add-music-download-page --strict` passes (with `add-desktop-auto-update` available for the delta).

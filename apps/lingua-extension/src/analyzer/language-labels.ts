@@ -1,6 +1,7 @@
 import { languages as en } from "../i18n/en/languages.ts";
 import { languages as es } from "../i18n/es/languages.ts";
 import { languages as fr, type LanguageWords } from "../i18n/fr/languages.ts";
+import { languages as it } from "../i18n/it/languages.ts";
 import type { InterfaceLanguage } from "../i18n/index.ts";
 import type { NativeLanguage, StudiedLanguage } from "./types.ts";
 
@@ -12,18 +13,17 @@ import type { NativeLanguage, StudiedLanguage } from "./types.ts";
 // name anywhere but the catalogue's modules, so a surface always names the language it speaks of,
 // in the language it speaks.
 
-/** The catalogue's `languages` module by interface language: the one place that holds all three. */
-const MODULES: Record<InterfaceLanguage, typeof fr> = { fr, en, es };
+/** The catalogue's `languages` module by interface language: the one place that holds them all. */
+const MODULES: Record<InterfaceLanguage, typeof fr> = { fr, en, es, it };
 
 /**
  * A language the catalogue names: a studied language, or a native one — French among them, whose
  * voices the read-aloud block spoke of before French was a studied language
- * (add-lingua-french-read-aloud D4), and a studied one too since enable-lingua-french — or Italian,
- * whose voices the read-aloud block speaks of before enable-lingua-italian widens the studied
- * languages (add-lingua-italian-read-aloud D3): the level titles, keyed by the studied language,
- * name it only from then.
+ * (add-lingua-french-read-aloud D4), and a studied one too since enable-lingua-french. Italian, which
+ * the read-aloud block spoke of before it was studied (add-lingua-italian-read-aloud D3), is a
+ * studied language since enable-lingua-italian, which dropped its explicit arm here.
  */
-export type NamedLanguage = StudiedLanguage | NativeLanguage | "it";
+export type NamedLanguage = StudiedLanguage | NativeLanguage;
 
 /** The languages the catalogue names, by code: what `isNamedLanguage` reads a plain tag against. */
 const NAMED: Record<NamedLanguage, true> = { en: true, es: true, fr: true, it: true };
@@ -51,13 +51,14 @@ function words(language: InterfaceLanguage, named: NamedLanguage): LanguageWords
 
 /**
  * The gender of the noun the word card's language line puts the language after, by interface
- * language — the catalogue's `selection.readAs`: « mot » is masculine, « palabra » feminine, and
+ * language — the catalogue's `selection.readAs`: « mot » is masculine, « palabra » and « parola » feminine, and
  * English agrees in nothing (read-lingua-card-in-another-studied-language D4).
  */
 const READ_AS_NOUN: Record<InterfaceLanguage, "masculine" | "feminine"> = {
   fr: "masculine",
   en: "masculine",
   es: "feminine",
+  it: "feminine",
 };
 
 /**
@@ -82,13 +83,19 @@ export function listedLanguageName(language: InterfaceLanguage, studied: NamedLa
 }
 
 /**
- * A native language named in its own language — « Français », "English", « Español » — the same in
- * every interface language (add-lingua-native-language-choice D4): a reader finds their own language
- * whatever the interface speaks.
+ * A native language named in its own language — « Français », "English", « Español », « Italiano »
+ * — the same in every interface language (add-lingua-native-language-choice D4,
+ * add-lingua-italian-native-language D3): a reader finds their own language whatever the interface
+ * speaks.
  */
 export function nativeLanguageName(language: InterfaceLanguage, native: NativeLanguage): string {
   const names = MODULES[language].ownNames;
-  const entries: Record<NativeLanguage, string> = { fr: names.french, en: names.english, es: names.spanish };
+  const entries: Record<NativeLanguage, string> = {
+    fr: names.french,
+    en: names.english,
+    es: names.spanish,
+    it: names.italian,
+  };
   return entries[native];
 }
 

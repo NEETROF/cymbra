@@ -36,15 +36,25 @@
 //! the Italian stage shows its effect as the diff of a re-bless. It is not Italian support: no
 //! listed pair studies Italian.
 //!
-//! The pack is the hand-written it-fr fixture (`scripts/lingua-data/testdata/it-fr/`) until the
-//! Italian tables are committed (change 16); the engine starts on the real en-fr pack, built from
-//! the committed tables, as a French-native reader's engine does.
+//! The pack is built from the committed Italian tables, `tables/it/` and `tables/it-fr/`, since
+//! add-lingua-pack-it-fr (change 16) committed it-fr's glosses and re-blessed the golden once; it was
+//! the hand-written fixture (`scripts/lingua-data/testdata/it-fr/`) before, which the tests that build
+//! it still read. The engine starts on the real en-fr pack, built from the committed tables, as a
+//! French-native reader's engine does.
 //!
 //! A pull request that changes `baseline/it-fr.golden` re-blesses it with
 //! `LINGUA_BLESS=1 cargo test -p lingua-wasm --test italian_baseline` and says why: an Italian
 //! rule that bumps Italian's analyser version (and the fixture's manifest with it), the fixture
-//! replaced by the committed tables, or an en-fr update, which moves the `beside en-fr` line
-//! alone. `lingua-pack-update` re-blesses on its own branch.
+//! replaced by the committed tables, an en-fr update, which moves the `beside en-fr` line
+//! alone, or a rule of the pack builder and the phrase gloss that reads the fixture's expressions,
+//! with the probes it adds, at no new analyser version (add-lingua-italian-expression-keys D9: the
+//! `pack` line; four phrase probes — « ad alta voce » named as the dictionary writes it, « a causa
+//! dello sciopero » meeting `a causa di` by the `di` family read once more as `di`, « un po' di
+//! pane » and « C'è un po' di pane » meeting `un po'` —; eight phrase probes added), or the
+//! probes a later change adds (add-lingua-italian-word-card D6: the card's 24 grammar probes and 40
+//! lemmas asked as themselves, `support/italian.rs`, which the extension's
+//! `test/word-card-it-fr.spec.ts` renders with the interface in French; probes added, none moved).
+//! `lingua-pack-update` re-blesses on its own branch.
 //!
 //! Host only: the pack builder is native (C zstd), and the wasm surface is the same methods.
 
@@ -60,7 +70,7 @@ use lingua_core::analysis::tokenize::{
     ITALIAN_CONTRACTIONS, ITALIAN_ELIDED_PREPOSITIONS, ITALIAN_ELISIONS,
     ITALIAN_TRUNCATED_PREPOSITIONS, ITALIAN_TRUNCATIONS, tokenize,
 };
-use support::italian::ITALIAN;
+use support::italian::{CARD_PROBES, ITALIAN, MORE_LEMMAS, REFERENCE_GRAMMAR};
 use support::{PackSource, first_difference, testdata_pack};
 use unicode_normalization::UnicodeNormalization;
 
@@ -101,6 +111,26 @@ fn italian_output_has_not_moved() {
          and say why in the pull request. Otherwise the change is wrong.",
         first_difference(&expected, actual)
     );
+}
+
+/// The probes are the reference's, then the card's 24, then the 40 lemmas as themselves, each
+/// probe once (add-lingua-italian-word-card D6).
+#[test]
+fn the_probes_are_the_references_then_the_cards_then_forty_lemmas() {
+    let (reference, rest) = ITALIAN.grammar.split_at(REFERENCE_GRAMMAR.len());
+    let (card, more) = rest.split_at(CARD_PROBES.len());
+    assert_eq!(reference, REFERENCE_GRAMMAR);
+    assert_eq!(reference.len(), 32);
+    assert_eq!(card, CARD_PROBES);
+    assert_eq!(card.len(), 24);
+    assert_eq!(more.len(), 40);
+    for ((written, lemma), expected) in more.iter().zip(MORE_LEMMAS) {
+        assert_eq!((written, lemma), (expected, expected));
+    }
+    let mut probes = ITALIAN.grammar.to_vec();
+    probes.sort_unstable();
+    probes.dedup();
+    assert_eq!(probes.len(), ITALIAN.grammar.len(), "each probe once");
 }
 
 /// The blocks of the corpus page `name`.
@@ -220,11 +250,11 @@ fn what_the_baseline_shows_today() {
     }
 
     // An elided word is its pieces, each its own span and lemmatised by Italian's cascade: `Lo` is
-    // the fixture's article `il`, `c'è` hides `essere` no longer (add-lingua-italian-tokenisation
-    // D3).
+    // the article `lo` (the tables read `l'` as *lo*), `c'è` hides `essere` no longer
+    // (add-lingua-italian-tokenisation D3).
     let elisioni_json = analysed(&engine, "elisioni");
     let elisioni = tokens(&elisioni_json);
-    assert!(has(&elisioni, "Lo", "il"), "{elisioni:?}");
+    assert!(has(&elisioni, "Lo", "lo"), "{elisioni:?}");
     assert!(has(&elisioni, "uomo", "uomo"), "{elisioni:?}");
     assert!(has(&elisioni, "una", "uno"), "{elisioni:?}");
     assert!(has(&elisioni, "amica", "amica"), "{elisioni:?}");
@@ -374,7 +404,7 @@ fn what_the_baseline_shows_today() {
         .find(|t| t["surface"] == "città")
         .expect("the NFD block's `città`, composed");
     assert_eq!(citta["lemma"], "città");
-    assert_eq!(citta["gloss"], "ville");
+    assert_eq!(citta["gloss"], "Cité, ville");
     for (surface, lemma) in [("è", "essere"), ("più", "più")] {
         assert!(
             nfd.iter()
@@ -446,7 +476,11 @@ fn what_the_baseline_shows_today() {
         );
     }
 
-    // The nomi page's names are set aside, as any proper noun, and counted nowhere.
+    // The nomi page's names are set aside, as any proper noun, and counted nowhere — but six the
+    // committed tables read as words of the pack, a known defect (add-lingua-pack-it-fr, *Known data
+    // defects*, for change 17): `Rossi` as *rosso*, `Bianchi` as *bianco*, `Conti` as *conto*, `Bari`
+    // as *barare*, and `Esposito` and `Ferrari`, read as unknown words where the fixture set them
+    // aside.
     let nomi = analysed(&engine, "nomi");
     let class_of = |surface: &str| -> Vec<String> {
         nomi["tokens"]
@@ -457,9 +491,12 @@ fn what_the_baseline_shows_today() {
             .map(|t| t["class"].as_str().expect("a class").to_owned())
             .collect()
     };
+    for name in ["Rossi", "Bianchi", "Esposito", "Ferrari", "Conti", "Bari"] {
+        assert_eq!(class_of(name), ["Unknown"], "{name}");
+    }
     for name in [
-        "Rossi", "Bianchi", "Esposito", "Ferrari", "Milano", "Moretti", "Conti", "Napoli",
-        "Torino", "Firenze", "Pisa", "Venezia", "Bari", "Italia", "Europa", "Anna",
+        "Milano", "Moretti", "Napoli", "Torino", "Firenze", "Pisa", "Venezia", "Italia", "Europa",
+        "Anna",
     ] {
         let classes = class_of(name);
         assert!(
@@ -643,7 +680,7 @@ fn the_nfd_block_s_citta_is_glossed_once_italian_composes_it() {
         .find(|t| t["block"] == NFD_BLOCK && t["surface"] == "citt\u{e0}")
         .expect("the NFD block's `città`, composed");
     assert_eq!(token["lemma"], "citt\u{e0}");
-    assert_eq!(token["gloss"], "ville");
+    assert_eq!(token["gloss"], "Cité, ville");
     let (start, end) = (
         token["start"].as_u64().expect("a start") as usize,
         token["end"].as_u64().expect("an end") as usize,

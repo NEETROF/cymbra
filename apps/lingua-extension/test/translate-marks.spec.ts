@@ -302,8 +302,131 @@ describe("A pair's marks are measured before they are shown", () => {
     expect(firstTier(strict)).toBe(true);
   });
 
+  it("An Italian selection, judged in English: it-en, the Italian selections through the it-en model alone, is listed on its own figures — 94 of 97, 3 % withheld, whatever it-fr's are (measure-lingua-it-en-translation-marks D2, D4)", () => {
+    expect(nativeOf("it-en")).toBe("en");
+    expect(judged("it-en")).toEqual({ correct: 94, shown: 97, withheld: 3, total: 100 });
+    // The tier verdict against the list: on the tier, so listed — inert until the Italian programme's
+    // change 25 (enable-lingua-italian-for-english-speakers) lists it-en in packs.json (D3).
+    expect(firstTier(judged("it-en"))).toBe(true);
+    expect(MARKED_PAIRS.includes("it-en")).toBe(firstTier(judged("it-en")));
+    // Its own measurement, on it-fr's selections: the same ids, another route, another native language.
+    const lines = results("it-en");
+    expect(lines.map((line) => line.id)).toEqual(results("it-fr").map((line) => line.id));
+    expect(judged("it-en")).not.toEqual(judged("it-fr"));
+    // No request trapped and every fragment reconciled; the experiment left empty, no it-en gloss
+    // table being committed at the run (the Italian programme's change 22).
+    expect(lines.every((line) => line.trapped === false && line.alone !== null && line.alone !== "")).toBe(true);
+    expect(lines.every((line) => line.gloss === null)).toBe(true);
+    // An Italian selection marked in the English sentence: « Nel corso » → « Throughout », an
+    // expression's rendering (the criteria's example, step 6).
+    expect(lines.find((line) => line.k === 6)?.shown).toMatch(/^⟦Throughout⟧ history/u);
+    // One judge — the doubtful lines named, and the tier held with them counted wrong (92 / 97).
+    const rows = readFileSync(join(marks, "judged-it-en.tsv"), "utf8")
+      .split("\n")
+      .slice(1)
+      .filter((row) => row !== "")
+      .map((row) => row.split("\t"));
+    const doubtful = rows.filter((row) => row[6]!.startsWith("doubtful")).map((row) => row[0]);
+    expect(doubtful).toEqual(["14", "20"]);
+    const strict = { ...judged("it-en"), correct: judged("it-en").correct - doubtful.length };
+    expect(firstTier(strict)).toBe(true);
+  });
+
+  it("An Italian selection, through English, judged in Spanish: it-es, the Italian selections through it-en then en-es, is listed on its own figures — 90 of 95, 5 % withheld, whatever it-en's and it-fr's are (measure-lingua-it-es-translation-marks D2, D4, D5)", () => {
+    expect(nativeOf("it-es")).toBe("es");
+    expect(judged("it-es")).toEqual({ correct: 90, shown: 95, withheld: 5, total: 100 });
+    // The tier verdict against the list: on the tier, so listed — inert until the Italian programme's
+    // change 30 (enable-lingua-italian-for-spanish-speakers) listed it-es in packs.json (D4), live since.
+    expect(firstTier(judged("it-es"))).toBe(true);
+    expect(MARKED_PAIRS.includes("it-es")).toBe(firstTier(judged("it-es")));
+    // Its own measurement, on it-en's and it-fr's selections: the same ids, another route, another
+    // native language.
+    const lines = results("it-es");
+    expect(lines.map((line) => line.id)).toEqual(results("it-en").map((line) => line.id));
+    expect(lines.map((line) => line.id)).toEqual(results("it-fr").map((line) => line.id));
+    expect(judged("it-es")).not.toEqual(judged("it-en"));
+    expect(judged("it-es")).not.toEqual(judged("it-fr"));
+    // No request trapped, no fragment trapped; one fragment the route translated as nothing, named:
+    // k 58 « seguito », whose sentence's marks stand unreconciled (« Más ⟦tarde⟧ »).
+    expect(lines.every((line) => line.trapped === false && line.alone !== null)).toBe(true);
+    expect(lines.filter((line) => line.alone === "").map((line) => line.k)).toEqual([58]);
+    expect(lines.find((line) => line.k === 58)?.shown).toMatch(/^Más ⟦tarde⟧, Felipe/u);
+    // The experiment filled: tables/it-es/gloss.tsv holds glosses (changes 27 and 28).
+    expect(lines.every((line) => line.gloss !== null)).toBe(true);
+    expect(lines.find((line) => line.k === 0)?.gloss?.marks).toEqual(["parte"]);
+    // An Italian selection marked in the Spanish sentence: « Nel corso » → « A lo largo de », an
+    // expression's rendering (the criteria's example, step 6).
+    expect(lines.find((line) => line.k === 6)?.shown).toMatch(/^A ⟦lo largo⟧ de la historia/u);
+    // One judge, checked by a blind second one — the doubtful lines named, and the tier held with
+    // those committed correct counted wrong (86 / 95); a doubtful line committed wrong would not be
+    // subtracted twice.
+    const rows = readFileSync(join(marks, "judged-it-es.tsv"), "utf8")
+      .split("\n")
+      .slice(1)
+      .filter((row) => row !== "")
+      .map((row) => row.split("\t"));
+    const doubtful = rows.filter((row) => row[6]!.startsWith("doubtful")).map((row) => row[0]);
+    expect(doubtful).toEqual(["6", "14", "20", "75"]);
+    const doubtfulCorrect = rows.filter((row) => row[5] === "correct" && row[6]!.startsWith("doubtful")).length;
+    const strict = { ...judged("it-es"), correct: judged("it-es").correct - doubtfulCorrect };
+    expect(strict.correct).toBe(86);
+    expect(firstTier(strict)).toBe(true);
+  });
+
+  it("An English selection, judged in Italian: en-it, the English selections through the en-it model alone, is listed on its own figures — 94 of 96, 4 % withheld, judged by two agent judges (measure-lingua-en-it-translation-marks D2, D3, D4, D5)", () => {
+    expect(nativeOf("en-it")).toBe("it");
+    expect(judged("en-it")).toEqual({ correct: 94, shown: 96, withheld: 4, total: 100 });
+    // The tier verdict against the list: on the tier, so listed — inert until the Italian programme's
+    // change 45 (enable-lingua-italian-speakers) listed en-it in packs.json (D4), live since.
+    expect(firstTier(judged("en-it"))).toBe(true);
+    expect(MARKED_PAIRS.includes("en-it")).toBe(firstTier(judged("en-it")));
+    // Its own measurement, on en-fr's and en-es's selections: the same ids, another model, another
+    // native language.
+    const lines = results("en-it");
+    expect(lines.map((line) => line.id)).toEqual(results("en-fr").map((line) => line.id));
+    expect(lines.map((line) => line.id)).toEqual(results("en-es").map((line) => line.id));
+    expect(judged("en-it")).not.toEqual(judged("en-fr"));
+    expect(judged("en-it")).not.toEqual(judged("en-es"));
+    // No request trapped and every fragment reconciled.
+    expect(lines.every((line) => line.trapped === false && line.alone !== null && line.alone !== "")).toBe(true);
+    // The experiment filled: tables/en-it/gloss.tsv holds glosses (changes 36 and 37).
+    expect(lines.every((line) => line.gloss !== null)).toBe(true);
+    expect(lines.find((line) => line.k === 0)?.gloss?.marks).toEqual(["transizione"]);
+    // An English selection marked in the Italian sentence: « make up » → « costituiscono », where
+    // en-fr marked « qui » (the criteria's example, step 57).
+    expect(lines.find((line) => line.k === 57)?.marks).toEqual(["costituiscono"]);
+    // Two judges, the second blind to the first: the one line they disagreed on committed wrong with
+    // both verdicts (k 70), and the tier held with the doubtful lines committed correct counted wrong
+    // too (88 / 96).
+    const rows = readFileSync(join(marks, "judged-en-it.tsv"), "utf8")
+      .split("\n")
+      .slice(1)
+      .filter((row) => row !== "")
+      .map((row) => row.split("\t"));
+    const disagreed = rows
+      .filter((row) => row[5] === "wrong" && row[6]!.startsWith("doubtful: A "))
+      .map((row) => row[0]);
+    expect(disagreed).toEqual(["70"]);
+    const doubtful = rows.filter((row) => row[5] === "correct" && row[6]!.startsWith("doubtful")).map((row) => row[0]);
+    expect(doubtful).toEqual(["18", "22", "32", "33", "75", "77"]);
+    const strict = { ...judged("en-it"), correct: judged("en-it").correct - doubtful.length };
+    expect(strict.correct).toBe(88);
+    expect(firstTier(strict)).toBe(true);
+  });
+
   it("structural: the list is the judged pairs on the first tier — every listed pair judged, a judged pair listed exactly when its committed judgment reaches the tier, a pair with no judged file not listed (measure-lingua-it-fr-translation-marks D4)", () => {
-    expect(MARKED_PAIRS).toEqual(["en-fr", "es-fr", "es-en", "en-es", "fr-en", "fr-es", "it-fr"]);
+    expect(MARKED_PAIRS).toEqual([
+      "en-fr",
+      "es-fr",
+      "es-en",
+      "en-es",
+      "fr-en",
+      "fr-es",
+      "it-fr",
+      "it-en",
+      "it-es",
+      "en-it",
+    ]);
     for (const pair of MARKED_PAIRS) expect(judgedPairs(), pair).toContain(pair);
     for (const pair of judgedPairs()) expect(MARKED_PAIRS.includes(pair), pair).toBe(firstTier(judged(pair)));
     expect(existsSync(join(marks, "judged-de-fr.tsv"))).toBe(false);

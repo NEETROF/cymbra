@@ -10,6 +10,7 @@ import {
   esOr,
   fill,
   frenchHomeLinguaCard,
+  italianHomeLinguaCard,
   LINGUA_TEXT,
   type LinguaPageText,
   linguaPageText,
@@ -18,7 +19,18 @@ import {
   STUDIED,
   studiedLanguage,
 } from "../src/lib/lingua-text";
-import { MATRIX, ROUTES, SIX_PAIRS, TODAY, WITH_FR_EN } from "./support/lingua";
+import {
+  EIGHT_AND_EN_IT,
+  EIGHT_PAIRS,
+  MATRIX,
+  NINE_PAIRS,
+  ROUTES,
+  SEVEN_PAIRS,
+  SIX_PAIRS,
+  TEN_PAIRS,
+  TODAY,
+  WITH_FR_EN,
+} from "./support/lingua";
 import { STUDIED as CAPTURED } from "../../lingua-extension/tool/capture/plan.mjs";
 
 // The words around the data (change: add-site-lingua-matrix-pages, D2 and D4), built from
@@ -39,6 +51,11 @@ const today = shipped(TODAY);
 const matrix = shipped(MATRIX);
 const withFrEn = shipped(WITH_FR_EN);
 const six = shipped(SIX_PAIRS);
+const seven = shipped(SEVEN_PAIRS);
+const eight = shipped(EIGHT_PAIRS);
+const nine = shipped(NINE_PAIRS);
+const eightAndEnIt = shipped(EIGHT_AND_EN_IT);
+const ten = shipped(TEN_PAIRS);
 const discord = { discordUrl: "https://discord.gg/example" };
 const noDiscord = { discordUrl: null };
 const card = (t: LinguaPageText, key: CardKey) => t.cards.find((c) => c.key === key)!;
@@ -194,7 +211,7 @@ describe("the matrix: each page leads with its readers' pairs (D2)", () => {
     expect(t.coverage.perPair).toBe(false);
     expect(t.coverage.head).toEqual(["Palabras más frecuentes", "Inglés"]);
     expect(t.coverage.note).toBe(
-      "Las definiciones proceden del Wikcionario y de traducciones escritas por personas, nunca de una traducción automática. La traducción ampliada, opcional, traduce el inglés.",
+      "Los significados proceden del Wikcionario y, para el italiano, también de Wikidata, escritos por personas, nunca por una traducción automática. La traducción ampliada, opcional, traduce el inglés.",
     );
   });
 
@@ -261,10 +278,10 @@ describe("the Spanish home's Lingua card follows the shipped pairs (change: exte
   });
 
   it("refuses a language the Spanish table does not name, and an empty list, at build time", () => {
-    const italian = shipped({ tops: MATRIX.tops, glossed: { "it-fr": [1, 1, 1] } }, {});
-    expect(() => spanishHomeLinguaCard(italian.pairs)).toThrow(/the es table has no name for the language "it"/);
-    const forItalians = shipped({ tops: MATRIX.tops, glossed: { "en-it": [1, 1, 1] } }, {});
-    expect(() => spanishHomeLinguaCard(forItalians.pairs)).toThrow(/the es table has no speakers for the language "it"/);
+    const german = shipped({ tops: MATRIX.tops, glossed: { "de-fr": [1, 1, 1] } }, {});
+    expect(() => spanishHomeLinguaCard(german.pairs)).toThrow(/the es table has no name for the language "de"/);
+    const forGermans = shipped({ tops: MATRIX.tops, glossed: { "en-de": [1, 1, 1] } }, {});
+    expect(() => spanishHomeLinguaCard(forGermans.pairs)).toThrow(/the es table has no speakers for the language "de"/);
     expect(() => spanishHomeLinguaCard([])).toThrow(/no shipped pair to describe/);
   });
 });
@@ -311,7 +328,7 @@ describe("the coverage table and the translation note per pair (D4)", () => {
       "Les définitions viennent du Wiktionnaire et de traductions écrites par des personnes, jamais d'une traduction automatique. La traduction étendue, facultative, traduit l'anglais vers le français, l'espagnol vers le français (en passant par l'anglais), l'espagnol vers l'anglais et l'anglais vers l'espagnol.",
     );
     expect(linguaPageText("es", matrix, noDiscord).coverage.note).toBe(
-      "Las definiciones proceden del Wikcionario y de traducciones escritas por personas, nunca de una traducción automática. La traducción ampliada, opcional, traduce del inglés al español, del inglés al francés, del español al francés (pasando por el inglés) y del español al inglés.",
+      "Los significados proceden del Wikcionario y, para el italiano, también de Wikidata, escritos por personas, nunca por una traducción automática. La traducción ampliada, opcional, traduce del inglés al español, del inglés al francés, del español al francés (pasando por el inglés) y del español al inglés.",
     );
   });
 
@@ -394,19 +411,22 @@ describe("each studied language's card and levels, one sentence each (change: ad
     }
     expect(studiedLanguage("en")).toEqual({ namesTenseAndGender: false, levelsEstimated: false });
     expect(studiedLanguage("fr")).toEqual({ namesTenseAndGender: true, levelsEstimated: true });
+    // Italian (change: add-lingua-italian-listings, D1): its card names the tense and the gender
+    // (changes 13 and 18), its levels are estimated (change 14).
+    expect(studiedLanguage("it")).toEqual({ namesTenseAndGender: true, levelsEstimated: true });
   });
 
   it("refuses a studied language the table does not describe, naming it, at build time", () => {
-    expect(() => studiedLanguage("it")).toThrow(/STUDIED does not describe the studied language "it"/);
+    expect(() => studiedLanguage("de")).toThrow(/STUDIED does not describe the studied language "de"/);
     expect(() => studiedLanguage("constructor")).toThrow(/does not describe the studied language "constructor"/);
     // A language the French table could name but `STUDIED` does not describe fails the page.
     const names = LINGUA_TEXT.fr.names;
-    names.it = "italien";
+    names.de = "allemand";
     try {
-      const italian = shipped({ tops: MATRIX.tops, glossed: { "it-fr": [1, 1, 1] } }, {});
-      expect(() => linguaPageText("fr", italian, noDiscord)).toThrow(/does not describe the studied language "it"/);
+      const german = shipped({ tops: MATRIX.tops, glossed: { "de-fr": [1, 1, 1] } }, {});
+      expect(() => linguaPageText("fr", german, noDiscord)).toThrow(/does not describe the studied language "de"/);
     } finally {
-      delete names.it;
+      delete names.de;
     }
   });
 });
@@ -452,6 +472,191 @@ describe("the coverage table at a phone's width (change: add-lingua-french-listi
   });
 });
 
+describe("Italian studied: it-fr beside the six pairs (change: add-lingua-italian-listings, D1, D2)", () => {
+  /** What the page appends to a card: its body after the table's own sentence. */
+  const appended = (t: LinguaPageText, lang: "fr" | "en" | "es", key: CardKey) =>
+    card(t, key).body.slice(LINGUA_TEXT[lang].cards.find((c) => c.key === key)!.body.length);
+
+  it("French: the audience, the card and the levels name Italian after English and Spanish", () => {
+    const t = linguaPageText("fr", seven, noDiscord);
+    expect(t.tagline).toMatch(/^Une extension navigateur qui surligne les mots d'anglais, d'espagnol ou d'italien que vous ne connaissez pas encore/);
+    expect(t.description).toBe(
+      "Une extension navigateur qui surligne, sur la page que vous lisez, les mots d'anglais, d'espagnol ou d'italien que vous ne connaissez pas encore. Analyse hors-ligne, aucun compte requis.",
+    );
+    expect(t.heroNote).toBe(
+      "Disponible sur Chrome, Edge et les navigateurs Chromium, sur Firefox (ordinateur et Android) et sur Safari (iPhone, iPad, Mac). Conçue pour les francophones qui apprennent l'anglais, l'espagnol ou l'italien. Aussi pour les anglophones qui apprennent l'espagnol ou le français : l'interface et les traductions sont en anglais. Aussi pour les hispanophones qui apprennent l'anglais ou le français : l'interface et les traductions sont en espagnol.",
+    );
+    expect(card(t, "languages").title).toBe("🧭 Anglais, espagnol et italien → français · Espagnol et français → anglais · Anglais et français → espagnol");
+    expect(appended(t, "fr", "click")).toBe(" En espagnol, en italien et en français, la carte nomme aussi le temps et le genre.");
+    expect(appended(t, "fr", "level")).toBe(
+      " Pour l'espagnol, l'italien et le français, les niveaux sont estimés d'après la fréquence des mots, faute de liste CEFR libre de droits.",
+    );
+    // English is never among them (*English is never said to be estimated*).
+    expect(appended(t, "fr", "click")).not.toMatch(/anglais/i);
+    expect(appended(t, "fr", "level")).not.toMatch(/anglais/i);
+  });
+
+  it("French: seven rows, English → French, Spanish → French and Italian → French first", () => {
+    const { coverage: table } = linguaPageText("fr", seven, noDiscord);
+    expect(table.perPair).toBe(true);
+    expect(table.head).toEqual(["Mots les plus courants", `5${NNBSP}000`, `10${NNBSP}000`, `20${NNBSP}000`]);
+    expect(table.rows).toEqual([
+      ["Anglais → français", `95${NBSP}%`, `90${NBSP}%`, `79${NBSP}%`],
+      ["Espagnol → français", `88${NBSP}%`, `77${NBSP}%`, `64${NBSP}%`],
+      ["Italien → français", `89${NBSP}%`, `82${NBSP}%`, `73${NBSP}%`],
+      ["Espagnol → anglais", `90${NBSP}%`, `80${NBSP}%`, `70${NBSP}%`],
+      ["Français → anglais", `94${NBSP}%`, `87${NBSP}%`, `76${NBSP}%`],
+      ["Anglais → espagnol", `96${NBSP}%`, `91${NBSP}%`, `80${NBSP}%`],
+      ["Français → espagnol", `83${NBSP}%`, `71${NBSP}%`, `57${NBSP}%`],
+    ]);
+    // it-fr's route goes through English (change 2): « (en passant par l'anglais) ».
+    expect(table.note).toBe(
+      "Les définitions viennent du Wiktionnaire et de traductions écrites par des personnes, jamais d'une traduction automatique. La traduction étendue, facultative, traduit l'anglais vers le français, l'espagnol vers le français (en passant par l'anglais), l'italien vers le français (en passant par l'anglais), l'espagnol vers l'anglais, le français vers l'anglais, l'anglais vers l'espagnol et le français vers l'espagnol (en passant par l'anglais).",
+    );
+  });
+
+  it("French: without it-fr's route, the note says Italian is not translated yet", () => {
+    const { "it-fr": _, ...routes } = ROUTES;
+    expect(linguaPageText("fr", shipped(SEVEN_PAIRS, routes), noDiscord).coverage.note).toMatch(
+      / Pas encore pour l'italien vers le français\.$/,
+    );
+  });
+
+  // One order on every page (the requirement's « the page's readers' pairs first »): the readers'
+  // studied languages, then the other readers'. Italian is French speakers' alone, so it follows
+  // Spanish on the French page and French on the English one.
+  it("English and Spanish: Italian named in their sentences, for French speakers, never offered to their readers", () => {
+    const en = linguaPageText("en", seven, noDiscord);
+    expect(en.heroNote).toContain(" Also for French speakers learning English, Spanish or Italian: the interface and the translations are in French.");
+    expect(en.heroNote).toMatch(/Made for English speakers learning Spanish or French\./);
+    expect(appended(en, "en", "click")).toBe(" In Spanish, French and Italian, the card also names the tense and the gender.");
+    expect(appended(en, "en", "level")).toBe(
+      " For Spanish, French and Italian, the levels are estimated from word frequency, as no CEFR list can be shipped freely.",
+    );
+    expect(en.coverage.rows.map((row) => row[0])).toContain("Italian → French");
+    const es = linguaPageText("es", seven, noDiscord);
+    expect(es.heroNote).toContain(" También para francohablantes que aprenden inglés, español o italiano: la interfaz y las traducciones están en francés.");
+    expect(es.heroNote).toMatch(/Pensada para hispanohablantes que aprenden inglés o francés\./);
+    expect(appended(es, "es", "click")).toBe(" En francés, en español y en italiano, la tarjeta también indica el tiempo verbal y el género.");
+    expect(appended(es, "es", "level")).toMatch(/^ Para el francés, el español y el italiano, los niveles se estiman/);
+    expect(es.coverage.rows.map((row) => row[0])).toContain("Italiano → francés");
+    // The tagline names what the page's own readers study: no Italian for English or Spanish speakers.
+    expect(en.tagline).not.toMatch(/Italian/);
+    expect(es.tagline).not.toMatch(/italiano/);
+  });
+
+  it("the English and Spanish homes' cards do not move", () => {
+    expect(englishHomeLinguaCard(seven.pairs)).toEqual(englishHomeLinguaCard(six.pairs));
+    expect(spanishHomeLinguaCard(seven.pairs)).toEqual(spanishHomeLinguaCard(six.pairs));
+  });
+});
+
+describe("Italian for English speakers: it-en beside the seven pairs (change: add-lingua-italian-english-listings, D1)", () => {
+  // The Italian programme's change 25 lists it-en after it-fr; nothing in the site's code moves for
+  // it: the English home card, the pages' audiences and the table are built from the shipped pairs.
+  it("the English home card: Spanish, French or Italian, and the English Lingua page", () => {
+    expect(englishHomeLinguaCard(eight.pairs)).toEqual({
+      body: "Read the web in Spanish, French or Italian with the words you do not know yet highlighted in place. An honest per-page percentage, one click for the meaning, and a vocabulary that builds itself as you read.",
+      href: "/en/lingua",
+    });
+  });
+
+  it("English: the audience names Italian, and eight rows, Spanish → English, French → English and Italian → English first", () => {
+    const t = linguaPageText("en", eight, noDiscord);
+    expect(t.tagline).toMatch(/^A browser extension that highlights the Spanish, French or Italian words you do not know yet/);
+    expect(t.heroNote).toMatch(/ Made for English speakers learning Spanish, French or Italian\. /);
+    expect(card(t, "languages").title).toBe("🧭 Spanish, French and Italian → English · English, Spanish and Italian → French · English and French → Spanish");
+    expect(t.coverage.rows.map((row) => row[0])).toEqual([
+      "Spanish → English",
+      "French → English",
+      "Italian → English",
+      "English → French",
+      "Spanish → French",
+      "Italian → French",
+      "English → Spanish",
+      "French → Spanish",
+    ]);
+    expect(t.coverage.rows[2]).toEqual(["Italian → English", "91%", "84%", "76%"]);
+    // it-en's route is its own model (change 2): no « (through English) ».
+    expect(t.coverage.note).toContain(" French to English, Italian to English, English to French,");
+  });
+
+  it("French and Spanish: Italian named among English speakers' languages, offered to no Spanish speaker", () => {
+    const fr = linguaPageText("fr", eight, noDiscord);
+    expect(fr.heroNote).toContain(" Aussi pour les anglophones qui apprennent l'espagnol, le français ou l'italien : l'interface et les traductions sont en anglais.");
+    expect(fr.coverage.rows.map((row) => row[0])).toContain("Italien → anglais");
+    const es = linguaPageText("es", eight, noDiscord);
+    expect(es.heroNote).toContain(" También para anglohablantes que aprenden español, francés o italiano: la interfaz y las traducciones están en inglés.");
+    expect(es.heroNote).toMatch(/Pensada para hispanohablantes que aprenden inglés o francés\./);
+    expect(es.tagline).not.toMatch(/italiano/);
+    expect(es.coverage.rows.map((row) => row[0])).toContain("Italiano → inglés");
+  });
+
+  it("the Spanish and French homes' cards do not move", () => {
+    expect(spanishHomeLinguaCard(eight.pairs)).toEqual(spanishHomeLinguaCard(seven.pairs));
+    expect(frenchHomeLinguaCard(eight.pairs)).toEqual(frenchHomeLinguaCard(seven.pairs));
+  });
+});
+
+describe("Italian for Spanish speakers: it-es beside the eight pairs (change: add-lingua-italian-spanish-listings, D1)", () => {
+  // The Italian programme's change 30 lists it-es after it-en; nothing in the site's code moves for
+  // it: the Spanish home card, the pages' audiences and the table are built from the shipped pairs.
+  it("the Spanish home card: English, French or Italian, no audience, and the Spanish Lingua page", () => {
+    const card = spanishHomeLinguaCard(nine.pairs);
+    expect(card).toEqual({
+      body: "Lee la web en inglés, en francés o en italiano con las palabras que aún no conoces resaltadas en la propia página. Un porcentaje honesto por página, un clic para la traducción y tu vocabulario, que se construye solo.",
+      href: "/es/lingua",
+    });
+    expect(card.body).not.toContain("Pensada para");
+  });
+
+  it("Spanish: the audience names Italian, and nine rows, English → Spanish, French → Spanish and Italian → Spanish first", () => {
+    const t = linguaPageText("es", nine, noDiscord);
+    expect(t.tagline).toMatch(/^Una extensión para el navegador que resalta las palabras en inglés, en francés o en italiano que todavía no conoces/);
+    expect(t.heroNote).toMatch(/ Pensada para hispanohablantes que aprenden inglés, francés o italiano\. /);
+    expect(card(t, "languages").title).toBe("🧭 Inglés, francés e italiano → español · Inglés, español e italiano → francés · Español, francés e italiano → inglés");
+    // The readers' studied languages first, in `packs.json`'s order, then the others': Italian now
+    // comes before Spanish on the Spanish page.
+    expect(card(t, "click").body).toMatch(/ En francés, en italiano y en español, la tarjeta también indica el tiempo verbal y el género\.$/);
+    expect(card(t, "level").body).toMatch(/ Para el francés, el italiano y el español, los niveles se estiman /);
+    expect(t.coverage.rows.map((row) => row[0])).toEqual([
+      "Inglés → español",
+      "Francés → español",
+      "Italiano → español",
+      "Inglés → francés",
+      "Español → francés",
+      "Italiano → francés",
+      "Español → inglés",
+      "Francés → inglés",
+      "Italiano → inglés",
+    ]);
+    expect(t.coverage.rows[2]).toEqual(["Italiano → español", `85${NNBSP}%`, `76${NNBSP}%`, `65${NNBSP}%`]);
+    // it-es's route goes through English (change 2): « (pasando por el inglés) ».
+    expect(t.coverage.note).toContain(" del francés al español (pasando por el inglés), del italiano al español (pasando por el inglés),");
+  });
+
+  it("French and English: Italian named among Spanish speakers' languages, and it-es's row", () => {
+    const fr = linguaPageText("fr", nine, noDiscord);
+    expect(fr.heroNote).toContain(" Aussi pour les hispanophones qui apprennent l'anglais, le français ou l'italien : l'interface et les traductions sont en espagnol.");
+    expect(card(fr, "languages").title).toBe("🧭 Anglais, espagnol et italien → français · Espagnol, français et italien → anglais · Anglais, français et italien → espagnol");
+    expect(fr.coverage.rows.map((row) => row[0])).toContain("Italien → espagnol");
+    const en = linguaPageText("en", nine, noDiscord);
+    expect(en.heroNote).toContain(" Also for Spanish speakers learning English, French or Italian: the interface and the translations are in Spanish.");
+    expect(card(en, "languages").title).toBe("🧭 Spanish, French and Italian → English · English, Spanish and Italian → French · English, French and Italian → Spanish");
+    expect(en.coverage.rows.map((row) => row[0])).toContain("Italian → Spanish");
+  });
+
+  it("Spanish: without it-es's route, the note says Italian into Spanish is not translated yet", () => {
+    const { "it-es": _, ...routes } = ROUTES;
+    expect(linguaPageText("es", shipped(NINE_PAIRS, routes), noDiscord).coverage.note).toMatch(/ Pendiente: del italiano al español\.$/);
+  });
+
+  it("the English and French homes' cards do not move", () => {
+    expect(englishHomeLinguaCard(nine.pairs)).toEqual(englishHomeLinguaCard(eight.pairs));
+    expect(frenchHomeLinguaCard(nine.pairs)).toEqual(frenchHomeLinguaCard(eight.pairs));
+  });
+});
+
 describe("the English home's Lingua card follows the shipped pairs (change: add-lingua-french-listings, D9)", () => {
   const REST =
     "with the words you do not know yet highlighted in place. An honest per-page percentage, one click for the meaning, and a vocabulary that builds itself as you read.";
@@ -479,8 +684,8 @@ describe("the English home's Lingua card follows the shipped pairs (change: add-
 
 describe("nothing but the site's own text reaches set:html", () => {
   it("refuses a language the table has no name for, at build time", () => {
-    const italian = shipped({ tops: MATRIX.tops, glossed: { "it-fr": [1, 1, 1] } }, {});
-    expect(() => linguaPageText("fr", italian, noDiscord)).toThrow(/no name for the language "it"/);
+    const german = shipped({ tops: MATRIX.tops, glossed: { "de-fr": [1, 1, 1] } }, {});
+    expect(() => linguaPageText("fr", german, noDiscord)).toThrow(/no name for the language "de"/);
   });
 
   it("names a language from the table's own entries, never from the object's prototype", () => {
@@ -565,6 +770,13 @@ describe("the French home's Lingua card follows the shipped pairs (change: add-s
     expect(frenchHomeLinguaCard(six.pairs).body).toBe(`Lisez le web en anglais ou en espagnol, ${REST}`);
   });
 
+  it("it-fr beside the six pairs (the Italian programme's change 20): English, Spanish or Italian", () => {
+    expect(frenchHomeLinguaCard(seven.pairs)).toEqual({
+      body: `Lisez le web en anglais, en espagnol ou en italien, ${REST}`,
+      href: "/lingua",
+    });
+  });
+
   it("en-fr alone: English", () => {
     const english = shipped({ tops: TODAY.tops, glossed: { "en-fr": TODAY.glossed["en-fr"] } });
     expect(frenchHomeLinguaCard(english.pairs)).toEqual({ body: `Lisez le web en anglais, ${REST}`, href: "/lingua" });
@@ -577,7 +789,9 @@ describe("the French home's Lingua card follows the shipped pairs (change: add-s
 });
 
 describe("the captures' words (change: add-site-lingua-showcase, D10, D11)", () => {
-  const LANGS = ["fr", "en", "es"] as const;
+  // The languages `plan.mjs` captures: Italian since enable-lingua-italian-speakers (D5, D6), which
+  // captured the extension in Italian and rewrote change 41's stubs against its captures.
+  const LANGS = ["fr", "en", "es", "it"] as const;
   const extension = (path: string) => readFileSync(resolve(__dirname, `../../lingua-extension/src/i18n/${path}`), "utf8");
   const label = (lang: string, module: string, key: string) =>
     extension(`${lang}/${module}.ts`).match(new RegExp(`^  ${key}: "([^"]+)",$`, "m"))?.[1];
@@ -585,10 +799,12 @@ describe("the captures' words (change: add-site-lingua-showcase, D10, D11)", () 
     fr: (text) => `« ${text} »`,
     en: (text) => `“${text}”`,
     es: (text) => `«${text}»`,
+    it: (text) => `«${text}»`,
   };
 
   it.each(LANGS)("%s: a heading, the hero's alt text, the video's label and caption, and every capture's alt text and caption", (lang) => {
-    const { showcase, hints } = linguaPageText(lang, six, noDiscord);
+    // The Italian page is built only with en-it (D3): the ten pairs.
+    const { showcase, hints } = linguaPageText(lang, lang === "it" ? ten : six, noDiscord);
     expect(showcase.heading).toBeTruthy();
     expect(showcase.hero.alt.length).toBeGreaterThan(40);
     expect(showcase.video.label).toBeTruthy();
@@ -612,7 +828,8 @@ describe("the captures' words (change: add-site-lingua-showcase, D10, D11)", () 
 
   it.each(LANGS)("%s: the alt texts name the languages the capture's reader studies (tool/capture/plan.mjs)", (lang) => {
     const t = LINGUA_TEXT[lang];
-    const [first, second] = CAPTURED[lang];
+    // A reader of one studied language (the Italian set) reads a second page in it (D5).
+    const [first, second = first] = CAPTURED[lang];
     expect(t.showcase.hero.alt).toContain(t.names[first]);
     expect(t.showcase.shareAlt).toContain(t.names[first]);
     expect(t.showcase.shots.second.alt).toContain(t.names[second]);
@@ -628,5 +845,148 @@ describe("the captures' words (change: add-site-lingua-showcase, D10, D11)", () 
     }
     expect(showcase.video.caption).toContain(quoted[lang](label(lang, "card", "known")!));
     expect(showcase.shots["reader-eink"].alt).toContain(quoted[lang](label(lang, "colours", "presetEinkMono")!));
+  });
+});
+
+describe("the Italian table (change: add-site-italian-locale, D6)", () => {
+  // en-it, the pair change 45 lists (Italian speakers study English), beside the nine pairs: the
+  // Italian page it builds, in Italian numbers and with each language's article.
+  const withEnIt = shipped(
+    { tops: NINE_PAIRS.tops, glossed: { ...NINE_PAIRS.glossed, "en-it": [91.4, 82.8, 70.3] } },
+    { ...ROUTES, "en-it": ["en-it/base-memory/2.0"] },
+  );
+
+  it("leads with its readers, Italian speakers studying English, then the other readers", () => {
+    const t = linguaPageText("it", withEnIt, noDiscord);
+    expect(t.description).toContain("le parole in inglese che non conosci ancora");
+    expect(t.heroNote).toContain("Pensata per italofoni che imparano l'inglese.");
+    expect(t.heroNote).toContain(
+      "Anche per francofoni che imparano l'inglese, lo spagnolo o l'italiano: l'interfaccia e le traduzioni sono in francese.",
+    );
+    expect(t.closing.body).toContain('<a href="/it/music">Cymbra Music</a>');
+  });
+
+  it("writes numbers as Italian does: 5000 solid, 20.000 grouped, 96% with no space", () => {
+    const t = linguaPageText("it", withEnIt, noDiscord);
+    expect(t.coverage.head).toEqual(["Parole più comuni", "5000", "10.000", "20.000"]);
+    expect(t.coverage.rows[0]).toEqual(["Inglese → italiano", "91%", "83%", "70%"]);
+  });
+
+  it("contracts « da » and « a » with each language's article", () => {
+    const { note } = linguaPageText("it", withEnIt, noDiscord).coverage;
+    for (const words of ["dall'inglese all'italiano", "dallo spagnolo al francese", "dal francese allo spagnolo", "dall'italiano all'inglese"]) {
+      expect(note).toContain(words);
+    }
+  });
+
+  it("names the card's tense and gender and the estimated levels, never for English", () => {
+    const t = linguaPageText("it", withEnIt, noDiscord);
+    expect(card(t, "click").body).toContain(" Per le parole in spagnolo, in italiano e in francese, la carta indica anche il tempo verbale e il genere.");
+    expect(card(t, "level").body).toContain(" Per lo spagnolo, l'italiano e il francese, i livelli sono stimati");
+    expect(card(t, "level").title).toContain("QCER");
+  });
+
+  it("quotes the word card's three buttons as the Italian card labels them, «» without inner spaces", () => {
+    const catalogue = readFileSync(resolve(__dirname, "../../lingua-extension/src/i18n/it/card.ts"), "utf8");
+    const body = card(linguaPageText("it", withEnIt, noDiscord), "click").body;
+    for (const key of ["known", "addToDeck", "ignore"]) {
+      const text = catalogue.match(new RegExp(`^  ${key}: "([^"]+)",$`, "m"))?.[1];
+      expect(text, `it/card.ts ${key}`).toBeTruthy();
+      expect(body).toContain(`«${text}»`);
+    }
+  });
+
+  it("is built only with its readers' pair (D3, as Spanish's)", () => {
+    expect(() => linguaPageText("it", nine, noDiscord)).toThrow("the it page is built only with a pair glossed in its language");
+  });
+
+  it("names Italian speakers in the French, English and Spanish tables", () => {
+    expect(LINGUA_TEXT.fr.speakers.it).toBe("italophones");
+    expect(LINGUA_TEXT.en.speakers.it).toBe("Italian speakers");
+    expect(LINGUA_TEXT.es.speakers.it).toBe("italohablantes");
+  });
+});
+
+describe("English for Italian speakers: en-it beside the eight or nine pairs (enable-lingua-italian-speakers, D6)", () => {
+  it("Nine pairs on a phone: en-it beside the eight, the Italian page's nine rows, English → Italian first", () => {
+    const t = linguaPageText("it", eightAndEnIt, noDiscord);
+    expect(t.coverage.rows.map((row) => row[0])).toEqual([
+      "Inglese → italiano",
+      "Inglese → francese",
+      "Spagnolo → francese",
+      "Italiano → francese",
+      "Spagnolo → inglese",
+      "Francese → inglese",
+      "Italiano → inglese",
+      "Inglese → spagnolo",
+      "Francese → spagnolo",
+    ]);
+    expect(t.coverage.rows[0]).toEqual(["Inglese → italiano", "92%", "83%", "71%"]);
+  });
+
+  it("the ten pairs, it-es listed before en-it: still English → Italian first on the Italian page", () => {
+    const t = linguaPageText("it", ten, noDiscord);
+    expect(t.coverage.rows).toHaveLength(10);
+    expect(t.coverage.rows[0][0]).toBe("Inglese → italiano");
+    expect(t.coverage.rows.map((row) => row[0])).toContain("Italiano → spagnolo");
+  });
+
+  it("names the scale « QCER » on the Italian page, and says neither that English's levels are estimated nor that its card names a gender", () => {
+    const t = linguaPageText("it", ten, noDiscord);
+    expect(card(t, "level").title).toContain("QCER");
+    expect(card(t, "level").title).not.toContain("CEFR");
+    expect(card(t, "click").body).not.toMatch(/In inglese[^.]*genere/);
+    expect(card(t, "level").body).not.toMatch(/l'inglese[^.]*stimat/);
+  });
+
+  it("the French, English and Spanish pages name Italian speakers' English, and en-it's row", () => {
+    const fr = linguaPageText("fr", ten, noDiscord);
+    const en = linguaPageText("en", ten, noDiscord);
+    const es = linguaPageText("es", ten, noDiscord);
+    expect(fr.coverage.rows.map((row) => row[0])).toContain("Anglais → italien");
+    expect(en.coverage.rows.map((row) => row[0])).toContain("English → Italian");
+    expect(es.coverage.rows.map((row) => row[0])).toContain("Inglés → italiano");
+    // Each page still leads with its own readers' pairs.
+    expect(fr.coverage.rows[0][0]).toBe("Anglais → français");
+    expect(en.coverage.rows[0][0]).toBe("Spanish → English");
+    expect(es.coverage.rows[0][0]).toBe("Inglés → español");
+  });
+});
+
+describe("the Italian home's Lingua card follows the shipped pairs (change: add-site-italian-locale, D4)", () => {
+  it("before a pair glossed in Italian: every language read, its readers, and the English Lingua page", () => {
+    const { body, href } = italianHomeLinguaCard(nine.pairs);
+    expect(body).toBe(
+      "Leggi il web in inglese, in spagnolo, in francese o in italiano, con le parole che non conosci ancora evidenziate direttamente nella pagina. Una percentuale reale per pagina, un clic per la traduzione e il tuo vocabolario, che si costruisce da solo. Pensata per francofoni, anglofoni e ispanofoni, con l'interfaccia e le traduzioni nella propria lingua.",
+    );
+    expect(href).toBe("/en/lingua");
+  });
+
+  it("with today's two French-glossed pairs: French speakers alone", () => {
+    expect(italianHomeLinguaCard(today.pairs).body).toMatch(/^Leggi il web in inglese o in spagnolo, .* Pensata per francofoni, con l'interfaccia/);
+  });
+
+  it("once en-it ships: English, read with an Italian gloss, no audience, and /it/lingua", () => {
+    const pairs = shipped({ tops: NINE_PAIRS.tops, glossed: { ...NINE_PAIRS.glossed, "en-it": [91.4, 82.8, 70.3] } }).pairs;
+    const { body, href } = italianHomeLinguaCard(pairs);
+    expect(body).toMatch(/^Leggi il web in inglese, con le parole/);
+    expect(body).not.toContain("Pensata per");
+    expect(href).toBe("/it/lingua");
+  });
+
+  it("refuses a language its table cannot name", () => {
+    const pairs = shipped({ tops: [1], glossed: { "de-fr": [1] } }, {}).pairs;
+    expect(() => italianHomeLinguaCard(pairs)).toThrow('the it table has no name for the language "de"');
+  });
+});
+
+describe("the Italian note on pairs extended translation does not serve yet (review of change 41)", () => {
+  it("reads whole whether a pair is named by its studied language or by both", () => {
+    const one = shipped({ tops: [5000], glossed: { "en-it": [90] } }, {});
+    expect(linguaPageText("it", one, noDiscord).coverage.note).toContain(" Non ancora disponibile: l'inglese.");
+    const two = shipped({ tops: [5000], glossed: { "en-it": [90], "en-fr": [95] } }, {});
+    expect(linguaPageText("it", two, noDiscord).coverage.note).toContain(
+      " Non ancora disponibile: dall'inglese all'italiano e dall'inglese al francese.",
+    );
   });
 });

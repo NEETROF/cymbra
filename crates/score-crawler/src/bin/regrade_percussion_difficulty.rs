@@ -38,14 +38,11 @@
 //!     cargo run -p score-crawler --bin regrade-percussion-difficulty
 //!     cargo run -p score-crawler --bin regrade-percussion-difficulty -- --apply
 
-use std::sync::Arc;
-
 use anyhow::{Context, Result};
 use clap::Parser;
 use cymbra_music::PgDifficultyBackfillRepo;
 use cymbra_platform::config::Config;
-use cymbra_storage::{LocalFirstStore, ObjectStorage, S3Params};
-use score_crawler::backfill::run_percussion_regrade;
+use score_crawler::backfill::{run_percussion_regrade, score_object_store};
 use score_crawler::cli::init_tracing;
 
 #[derive(Parser, Debug)]
@@ -61,31 +58,6 @@ struct Cli {
     /// Verbose (debug) logging.
     #[arg(short, long)]
     verbose: bool,
-}
-
-/// The corpus object store, from the same `CYMBRA_SCORE_*` environment the
-/// backend's maintenance passes read (sibling: `cymbra_server::maintenance::
-/// score_object_store`). Rebuilt here rather than imported so this bin does not
-/// drag the whole server composition root into the crawler image.
-fn score_object_store(cfg: &Config) -> Result<Arc<dyn ObjectStorage>> {
-    let s3 = cfg
-        .score_storage
-        .as_ref()
-        .context("CYMBRA_SCORE_S3_BUCKET (+ credentials) is required to reach the score corpus")?;
-    Ok(Arc::new(
-        LocalFirstStore::from_config(
-            &cfg.score_local_root,
-            &S3Params {
-                bucket: s3.bucket.clone(),
-                endpoint: s3.endpoint.clone(),
-                region: s3.region.clone(),
-                access_key: s3.access_key.clone(),
-                secret_key: s3.secret_key.clone(),
-                allow_http: s3.allow_http,
-            },
-        )
-        .context("building the score object store")?,
-    ))
 }
 
 #[tokio::main]

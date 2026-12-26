@@ -392,7 +392,7 @@ class Loops(unittest.TestCase):
     def release(self, pair: str) -> subprocess.CompletedProcess:
         return self.run_step(
             "lingua-pack-update.yml",
-            "Keep kaikki's bytes as the snapshot's release",
+            "Keep the sources' bytes as the snapshot's release",
             PAIR=pair,
             SNAPSHOT="2026.10.08",
             GITHUB_SHA="0" * 40,
@@ -654,6 +654,10 @@ class Loops(unittest.TestCase):
         for mode, keep, refused in (
             ("update", "en", False),
             ("update", "en,es", False),
+            # it-es's Wikidata record is an edition too (add-lingua-pack-it-es).
+            ("update", "wikidata", False),
+            ("update", "es,wikidata", False),
+            ("update", "wiki", True),
             ("update", "", False),
             ("reduce", "en", True),
             ("dry", "en", True),
@@ -673,13 +677,17 @@ class Loops(unittest.TestCase):
     def test_a_french_dispatch_runs_in_the_fr_group(self):
         workflow = WORKFLOWS / "lingua-pack-update.yml"
         text = workflow.read_text(encoding="utf-8")
-        self.assertIn("options: [en-fr, es-fr, es-en, en-es, fr-en, fr-es, it-fr, all]", text)
-        groups = {pair: concurrency_group(workflow, pair) for pair in ("en-fr", "en-es", "es-fr", "es-en", "fr-en", "fr-es", "all", "")}
+        self.assertIn("options: [en-fr, es-fr, es-en, en-es, fr-en, fr-es, it-fr, it-en, it-es, en-it, all]", text)
+        groups = {
+            pair: concurrency_group(workflow, pair) for pair in ("en-fr", "en-es", "en-it", "es-fr", "es-en", "fr-en", "fr-es", "all", "")
+        }
         self.assertEqual(
             groups,
             {
                 "en-fr": "lingua-pack-update-en",
                 "en-es": "lingua-pack-update-en",
+                # en-it reads tables/en, which en-fr writes (add-lingua-pack-en-it D8).
+                "en-it": "lingua-pack-update-en",
                 "es-fr": "lingua-pack-update-es",
                 "es-en": "lingua-pack-update-es",
                 # fr-en writes tables/fr/, which fr-es reads (add-lingua-pack-fr-es): one run at a time.
@@ -724,10 +732,138 @@ class Loops(unittest.TestCase):
         self.assertIn(f"report {self.temp}/committed/it-fr scripts/lingua-data/tables/it-fr ", reports["it-fr"])
         self.assertIn("'forms.tsv': 'casa\\tcasa'", reports["it"])
 
+    def test_spec_scenario_it_en_s_first_update(self):
+        """it-en (add-lingua-pack-it-en D3): registered, reduced after it-fr, its first update writing its
+        folder whole — the pull request carries none."""
+        self.italian_before_its_first_update()
+        (self.tables / "it-fr").mkdir()
+        (self.tables / "it-fr" / "pin.json").write_text("{}\n")
+        # Before its first update, it-en is no pair of any run, it-fr's update brings nothing along.
+        done = self.reduce_job()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("reduce it-en", self.built())
+        self.log.unlink()
+        done = self.update("update", "it-fr")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.built(), ["update it-fr"])
+        self.log.unlink()
+        # Dispatched, its update runs with no folder of its own: reduced alone, reported against none,
+        # its raw sources kept for the release step.
+        shutil.rmtree(self.temp / "committed")
+        shutil.rmtree(self.data / "work")
+        done = self.update("update", "it-en")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.built(), ["update it-en"])
+        self.assertEqual(self.kept_work(), ["it-en"])
+        self.assertEqual(list((self.temp / "committed" / "it-en").iterdir()), [], "reported against no tables")
+        self.log.unlink()
+        # Once committed, it-fr's update brings it along, reduced again from its own pin, after it-fr —
+        # and every pair's runs reduce it after the references.
+        (self.tables / "it-en").mkdir()
+        (self.tables / "it-en" / "pin.json").write_text("{}\n")
+        done = self.update("update", "it-fr")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.built(), ["update it-fr", "reduce it-en"])
+        self.log.unlink()
+        done = self.reduce_job()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.built()[-2:], ["reduce es-en", "reduce it-en"])
+
+    def test_spec_scenario_it_es_s_first_update(self):
+        """it-es (add-lingua-pack-it-es D1): registered, reduced after it-fr, its first update writing its
+        folder whole — the pull request carries none."""
+        self.italian_before_its_first_update()
+        (self.tables / "it-fr").mkdir()
+        (self.tables / "it-fr" / "pin.json").write_text("{}\n")
+        # Before its first update, it-es is no pair of any run.
+        done = self.reduce_job()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("reduce it-es", self.built())
+        self.log.unlink()
+        # Dispatched, its update runs with no folder of its own: reduced alone, reported against none,
+        # its raw sources kept for the release step.
+        done = self.update("update", "it-es")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.built(), ["update it-es"])
+        self.assertEqual(self.kept_work(), ["it-es"])
+        self.assertEqual(list((self.temp / "committed" / "it-es").iterdir()), [], "reported against no tables")
+        self.log.unlink()
+        # Once committed, it-fr's update brings it along, reduced again from its own pin, after it-fr.
+        (self.tables / "it-es").mkdir()
+        (self.tables / "it-es" / "pin.json").write_text("{}\n")
+        shutil.rmtree(self.temp / "committed")
+        done = self.update("update", "it-fr")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.built(), ["update it-fr", "reduce it-es"])
+
+    def test_spec_scenario_en_it_s_first_update(self):
+        """en-it (add-lingua-pack-en-it D7, D8): registered, reduced after en-fr, its first update writing
+        its folder whole — the pull request carries none."""
+        # Before its first update, en-it is no pair of any run.
+        done = self.reduce_job()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.built(), ["reduce en-fr", "reduce es-fr", "reduce en-es", "reduce es-en"])
+        self.log.unlink()
+        # Dispatched, its update runs with no folder of its own: reduced alone, reported against none,
+        # its raw sources kept for the release step.
+        done = self.update("update", "en-it")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.built(), ["update en-it"])
+        self.assertEqual(self.kept_work(), ["en-it"])
+        self.assertEqual(list((self.temp / "committed" / "en-it").iterdir()), [], "reported against no tables")
+        self.log.unlink()
+        # Once committed, en-fr's update brings it along with en-es, each reduced again from its own pin.
+        (self.tables / "en-it").mkdir()
+        (self.tables / "en-it" / "pin.json").write_text("{}\n")
+        shutil.rmtree(self.temp / "committed")
+        done = self.update("update", "en-fr")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.built(), ["update en-fr", "reduce en-es", "reduce en-it"])
+
+    def test_spec_scenario_it_es_s_release_names_wikidata_and_cc0(self):
+        # it-es's release holds a file derived from Wikidata's Lexemes dump (change 27a's review): its
+        # notes name Wikidata's data in their header and its CC0 in the licence footer, beside the dump's
+        # own line; a release of kaikki's files alone names neither.
+        log = self.gh()
+        release = "lingua-pack-sources-it-es-2026.10.25"
+        wikidata = self.dumped(release, ["wikidata-lexemes-it-es.jsonl"])
+        wikidata.update(url="https://dumps.wikimedia.org/wikidatawiki/entities/latest-lexemes.json.gz")
+        (self.tables / "it-es").mkdir()
+        self.pin(
+            "it-es",
+            {
+                "snapshot": "2026.10.25",
+                "sources": {
+                    "kaikki-es": self.dumped(release, ["kaikki-es-Italiano.jsonl"]),
+                    "wikidata": wikidata,
+                    "wordfreq": {"version": "3.1.1"},
+                },
+            },
+        )
+        done = self.release("it-es")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        created = [line for line in log.read_text().splitlines() if line.startswith("release create")]
+        self.assertIn("scripts/lingua-data/work/it-es/wikidata-lexemes-it-es.jsonl.zst", created[0])
+        notes = (self.temp / "notes.md").read_text()
+        self.assertIn("The kaikki.org data and Wikidata data read for Cymbra Lingua's it-es data pack", notes)
+        self.assertIn("pair derives from kaikki's dumps of whole Wiktionary editions, and from Wikidata's Lexemes dump.", notes)
+        self.assertIn("- `wikidata`: the dump https://dumps.wikimedia.org/wikidatawiki/entities/latest-lexemes.json.gz", notes)
+        self.assertIn("; licence CC0 1.0 (Wikidata)\n", notes)
+        self.assertIn("Licence: Wiktionary content, CC BY-SA 4.0 and GFDL", notes)
+        self.assertIn("Wikidata's Lexemes: CC0 1.0 (public domain)", notes)
+        # A release of kaikki's files alone.
+        self.pin("it-es", {"snapshot": "2026.10.25", "sources": {"kaikki-es": self.dumped(release, ["kaikki-es-Italiano.jsonl"])}})
+        done = self.release("it-es")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        notes = (self.temp / "notes.md").read_text()
+        self.assertNotIn("Wikidata", notes)
+        self.assertIn("The kaikki.org data read for Cymbra Lingua's it-es data pack", notes)
+
     def test_an_italian_dispatch_runs_in_the_it_group(self):
         workflow = WORKFLOWS / "lingua-pack-update.yml"
         self.assertEqual(concurrency_group(workflow, "it-fr"), "lingua-pack-update-it")
         self.assertEqual(concurrency_group(workflow, "it-en"), "lingua-pack-update-it")
+        self.assertEqual(concurrency_group(workflow, "it-es"), "lingua-pack-update-it")
 
     # — lingua-extension-check, the `check` job's build of every pair —
 

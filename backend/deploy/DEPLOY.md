@@ -553,6 +553,24 @@ It only rewrites the `title` (the composer already came from the MusicXML) and i
 `title_norm`/`work_key`, never a curator-edited row. Idempotent — a second dry run
 reports `updated: 0`.
 
+### Maintenance: catalogue names and search text
+
+The catalogue search reads one stored text per score, holding its titles and composers in every
+language. The migration fills it for existing rows; one bin of the backend image aligns it
+with the app. It is a dry run without `--apply`, and safe to repeat. Run it again after writing to
+`music.catalog_score_names` by hand.
+
+```bash
+cd /opt/cymbra/backend/deploy
+./backup.sh                                                   # snapshot the DB first
+
+# align the search text with the names, and make every displayed title searchable
+docker compose -f docker-compose.prod.yml run --rm server rebuild-catalog-search
+docker compose -f docker-compose.prod.yml run --rm server rebuild-catalog-search --apply
+```
+
+Verify: a second dry run reports `would rebuild 0`, then search a French title in the app.
+
 ### Maintenance: re-derive each score's instrument (before any drum rollout)
 
 `music.catalog_scores` and `music.user_scores` carry an `instrument` column
@@ -594,6 +612,29 @@ select instrument, count(*) from music.catalog_scores group by 1 order by 2 desc
 All-`unknown` means the pass has not run. Spot-check that the known drum parts
 (`Drumset`, `Snare Drum`, `Schlagzeug`) read `percussion` and that two-staff keyboard
 rows read `keyboard` before turning the flag on.
+
+### Maintenance: refresh the announced tempos
+
+The `tempo_bpm` of `music.catalog_scores` and `music.user_scores` is computed when a
+score is ingested, so a change to how the parser reads tempos leaves the stored values
+behind. This pass re-parses every score with the current parser and updates the column.
+Run it after deploying the server version that follows tempo changes
+(`follow-score-tempo-changes`).
+
+```bash
+cd /opt/cymbra/backend/deploy
+./backup.sh                                                   # snapshot the DB first
+
+# dry run — writes nothing, prints what WOULD change, per table
+docker compose -f docker-compose.prod.yml run --rm server backfill-tempos
+
+# apply once the counts look right
+docker compose -f docker-compose.prod.yml run --rm server backfill-tempos --apply
+```
+
+Idempotent and resumable: a row whose bytes cannot be read or parsed keeps its value and
+is logged, and a second run reports everything `unchanged`. `--page-size <n>` (default
+500) tunes the streaming batch.
 
 ### Enabling user score upload (the ScoreService)
 

@@ -25,15 +25,53 @@ Inputs, in `--work`:
   a lemma the tables rank, which the Wiktionary names nowhere, joins the table (D3). Read while the
   owner keeps it among the pinned sources (I11); `MORPH_IT = None` leaves it out.
 - wordfreq `it` (the installed, pinned package): the 60,000 commonest lemmas and which forms are
-  attested at all (D6).
+  attested at all (D6); wordfreq `fr`, which orders the French tables read backwards.
+- `kaikki-fr-Italien.jsonl`, `kaikki-it-traductions-fr.jsonl`, `kaikki-fr-traductions-it.jsonl`
+  (add-lingua-pack-it-fr): the French Wiktionary's Italian section, the French glosses of words and
+  expressions; the French translations the Italian Wiktionary's Italian entries list; the French
+  Wiktionary's translation tables, read backwards — derived from the French and the Italian editions'
+  dumps (pack_sources.py EDITIONS). A reduction without them stops, naming them.
 
 Outputs, in `--work`: Italian's `forms.tsv` and `freq.tsv`, its readings `grammar.tsv`
 (add-lingua-italian-grammar-tables, the section's `Italian's word grammar`), its estimated levels
 `level.tsv` (add-lingua-italian-levels, the section's `Italian's estimated levels`), its dictionary
-words `lexical.tsv` (the acronym rows alone until change 16's glosses write the rest), it-fr's
-`gloss.tsv` (empty until change 16), `NOTICE` and `manifest.json`, which says the levels are
-estimated. Italian's pinned tag pool, `tables/it/tags.tsv`,
-is a person's: no reduction writes it.
+words `lexical.tsv`, it-fr's `gloss.tsv`, `senses.tsv` and `mwe.tsv` (add-lingua-pack-it-fr, the
+section's *Italian is glossed in French from the French Wiktionary's Italian section and the translation
+tables*), `NOTICE` and `manifest.json`, which says the levels are estimated; and `measures.json`, what
+the reduction measures of its glosses for the update's report, which no table holds. Italian's pinned
+tag pool, `tables/it/tags.tsv`, is a person's: no reduction writes it.
+
+it-fr's native side (add-lingua-pack-it-fr D1–D6) is the native side every pair shares
+(`reduce_common`) read with the French Wiktionary's rules (`reduce_edition_fr.FR`), in es-fr's order —
+the section's definitions, the Italian Wiktionary's translations, the French tables read backwards —,
+over the section as it-fr reads it (`section_as_read`: its letters out, names and acronyms kept off
+common words, a gloss filed as a link read as a gloss); its expressions add the words Italian's
+pre-pass splits (`split_word`); Italian's dictionary words are its glossed lemmas less its names, plus
+the acronym rows, glossed through their synonyms (`acronym_glosses`), and the levels go to them.
+
+it-fr's glosses and Italian's forms refined (refine-lingua-it-fr-glosses, the programme's change 17), by
+it-fr's own rules — no shared, French-edition or treebank module is edited, so only it-fr re-pins (D1):
+- the section as read is refined after change 16's reading (`refine_section`, `refine_headword`): a
+  function word's row opens on the part of speech UD Italian-MarkIT reads it as, fr-en's rule
+  (`reduce_french_treebank.commonest_first`, imported as fr-es imports it), and a reviewed table orders
+  what MarkIT cannot (`FIRST_RUN`: `come`, `fino`, `gente`, `loro`, `pure`; D2, 14 rows of the 1,000); a
+  name's sense a common entry repeats is the common entry's (D3, 12 rows: `bibbia`, `corano`), and a
+  function word's or an adverb's row holds no name (D4, 5: `io`, `qui`); a pointer the shared rules
+  cannot follow is read — by its text, an alternative form not marked outdated, a quoted meaning (D5,
+  27 rows, 56 lemmas gained: `lettere`, `paro`, `pochissimo`) —, and a noun's pointer lends beside a
+  name or an outdated sense (D6, 3: `gemelli`, `spezie`); the `di` family's links and « Article contracté
+  souvent traduit par X » read as glosses, an article's usage note out (D8, 10: `della` « De la », `del`
+  « Du »); a commune's note is set aside as change 16's notes are (D9, 14: `vittoria`, `ro`;
+  `COMMUNES_KEPT`); an Italian example joined to its French by a dash goes, the sources' slips are
+  corrected by name (`CORRECTIONS`: `che`, `volere`, `dirotto`, `dati`), and a split word that is no
+  Italian is no expression (D10: `c'hwerty`, `d'n'b`);
+- Italian's forms: a verb's person whose own entry holds no meaning reads as its verb (`no_meaning`,
+  `Lexicon.drop_inflection_lemmas`: `sto`, `vado`, `sapete`), never through a plural of a plural
+  (`viti`), from a feminine noun's masculine row its form does not name (`signorini`), from a row of a
+  table the readings set aside where the form's own entry names another ranked word (`avi`, `ava`), nor
+  from a heading kaikki reads as a cell (« archaic »); `signor` and `od` among the apocopes, `usa`,
+  `dati`, `lega` and `prova` among the overrides (D11); and a reading set aside or read otherwise by name
+  (`READINGS_SET_ASIDE`: `fate`'s subjunctive out, `dati` a plural, D12).
 
 Italian's acronyms (keep-lingua-italian-acronyms-and-names D2, D6): Italian's analysis reads a word
 standing alone in capitals as written, and the reviewed table `ACRONYMS` of
@@ -41,7 +79,8 @@ standing alone in capitals as written, and the reviewed table `ACRONYMS` of
 `NATO` and `USA`. The section's entries headed exactly as a row are read for the table (`check_rows`),
 each row's lower case must be a form of the tables read as another word (`check_lowercase`), and each
 row is written into `forms.tsv` as its own lemma, capitals kept, and into `lexical.tsv`, with no rank;
-`nato` and `usa` keep their readings. The rows' gloss is change 16's (`acronym_gloss`).
+`nato` and `usa` keep their readings. The rows are glossed through their expansions or synonyms
+(`acronym_gloss`; `acronym_glosses`, add-lingua-pack-it-fr D5).
 
 What a form is (D3). An Italian word, lowercased and in NFC, the typographic apostrophe read as `'`,
 in the letters of the section's Italian entries (`_TOKEN`). A form's candidate lemmas come from the
@@ -108,6 +147,8 @@ import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import reduce_common as common  # noqa: E402 — the rules every pair shares
+import reduce_edition_fr as french  # noqa: E402 — the French Wiktionary's rules: it-fr's glosses are French
+import reduce_french_treebank as french_treebank  # noqa: E402 — fr-en's row order (refine-lingua-it-fr-glosses D2)
 import reduce_italian_acronyms as acronyms  # noqa: E402 — Italian's acronym table (keep-lingua-italian-acronyms-and-names)
 import reduce_italian_treebank as treebank  # noqa: E402 — UD Italian-MarkIT's counts (D2, D5, D6)
 
@@ -172,6 +213,18 @@ _MARKERS = frozenset({"m", "f", "n", "c", "p", "s", "mf", "pl", "sg", "mpl", "fp
 # the verb's, the adverb's (`ecco`'s) and the interjection's (« vattene! », go away!). A noun or an
 # adjective spelled like one (`fallo`, the foul) stands.
 _CLITIC_POS = frozenset({"verb", "adv", "intj"})
+# refine-lingua-it-fr-glosses D11, rule 1 — a form's own entry counts only by a meaning when a verb's table
+# gives it as a person of a mood: what is no meaning there is that verb's inflection written without its
+# tag (« second-person singular present indicative/imperative of finire », `sapete`'s « (you) know »,
+# kaikki's raw tag « of sapere »), an ellipsis (`sto`: « ellipsis of sto bene »), or another part of
+# speech's pointer the section marks with one of these tags (`vado`: « alternative form of guado »,
+# obsolete, poetic). Never a function word's homograph (`contra`, `ei`, `isso`), a contraction (`cogli`,
+# `trai`), a form the section heads as an acronym (`tari`, the tax) or one another word reads as its
+# inflection (`dee`, the plural of `dea`).
+_OUTDATED_POINTER = frozenset({"obsolete", "archaic", "literary", "poetic", "dated", "colloquial"})
+_FUNCTION_WORDS = frozenset({"prep", "conj", "pron", "det", "article", "particle"})
+_WRITTEN_OF = re.compile(rf"\bof ([{_LETTERS}']+)(?:,? (?:and|or) ([{_LETTERS}']+))?\W*$", re.IGNORECASE)
+_RAW_OF = re.compile(rf"^of ([{_LETTERS}']+)$", re.IGNORECASE)
 
 # Change 6's closed tables (add-lingua-italian-tokenisation D3–D5; lingua-core's
 # `ITALIAN_ELISIONS`, `ITALIAN_ELIDED_PREPOSITIONS`, `ITALIAN_CONTRACTIONS`, `ITALIAN_TRUNCATIONS`,
@@ -333,10 +386,15 @@ APOCOPES = {
     "fin": ("fino", "fino before a word (« fin qui », « fin da »); also the elided piece fin'"),
     "gran": ("grande", "grande before a consonant (« un gran numero »)"),
     "nessun": ("nessuno", "nessuno before a noun (« nessun dubbio »); also the elided piece nessun'"),
+    # refine-lingua-it-fr-glosses D11: the euphonic `od`, which the section glosses only as « Variante de o », too
+    # short a word to lend (`ed` and `ad`, glossed as words, « et », « À, dans sa forme euphonique », stay lemmas).
+    "od": ("o", "the euphonic o before a vowel (« od altro »), which the section reads only as « Variante de o »"),
     "qual": ("quale", "quale before a vowel or a consonant (« qual è »)"),
     "qualcun": ("qualcuno", "qualcuno before altro (« qualcun altro »); also the elided piece qualcun'"),
     "quel": ("quello", "quello before a consonant (« quel giorno »)"),
     "san": ("santo", "santo before a consonant (« San Marco »); its own entry, the Greek letter, would win"),
+    # refine-lingua-it-fr-glosses D11: an apocope the section reads only as « Variante de signore » (`Sig.`).
+    "signor": ("signore", "signore before a name (« il signor Rossi »); the section reads it only as « Variante de signore »"),
     "tal": ("tale", "tale before a noun (« tal modo »)"),
     "un": ("uno", "the article before a vowel or a consonant (« un uomo »); also the elided piece un'"),
 }
@@ -397,6 +455,30 @@ OVERRIDES = {
         "the feminine of bianco (« la casa bianca »); the section's noun entry (the cue ball) and MarkIT's one "
         "count, a proper noun's, would read it as the noun, and the names rule leaves a form with a common "
         "reading of its own to D5",
+    ),
+    # refine-lingua-it-fr-glosses D11: a clear error, and the owner's rows of 2026-10-25 (tasks 0.5, 0.6). Each
+    # reads every verb form it shares as its row's word; `dato` has no row: « mi ha dato » is the very common
+    # participle of dare (MarkIT 9 against 3), which the noun « donnée » would misread in conversation.
+    "usa": (
+        "usare",
+        "the third person and the imperative of usare (« usa il telefono »), which the adjective uso's literary "
+        "feminine and MarkIT's one count, lemmatised usa, would take: a clear error",
+    ),
+    "dati": (
+        "dati",
+        "« i dati », the data, the plural noun as a lemma of its own (the English section heads it « data (plural of "
+        "dato) »), glossed « Données »: a row cannot read it as dato while dato reads as dare, and « sono stati dati » "
+        "then reads as the noun; the owner's decision of 2026-10-25, UD Italian-PUD one word lower its accepted cost",
+    ),
+    "lega": (
+        "lega",
+        "la lega, the league (« la Lega »), whose plural leghe comes back; MarkIT's one count is legare's; the owner's "
+        "decision of 2026-10-25",
+    ),
+    "prova": (
+        "prova",
+        "una prova, a test or a proof (« a prova di »), not provare's third person; MarkIT reads it 3 times as the verb "
+        "and once as the noun; the owner's decision of 2026-10-25",
     ),
 }
 
@@ -606,6 +688,36 @@ def _is_compound(sense):
     return gloss.startswith("combined form of")
 
 
+def no_meaning(sense, pos):
+    """What a sense that is no form-of is, for refine-lingua-it-fr-glosses D11's rule 1: `()` when it is no
+    meaning wherever its word is a person of a verb's table — an ellipsis, or another part of speech's
+    pointer marked obsolete, archaic, literary, poetic, dated or colloquial (`_OUTDATED_POINTER`) —; the
+    verbs it names when it is a verb's inflection written without its tag (« … indicative/imperative of
+    finire », « (you) know » with the raw tag « of sapere »), no meaning only where one of them is a verb
+    whose table gives the word as a person; None when it is a meaning."""
+    tags = set(sense.get("tags") or ())
+    if "ellipsis" in tags:
+        return ()
+    if pos != "verb":
+        if (sense.get("alt_of") or sense.get("form_of")) and tags & _OUTDATED_POINTER:
+            return ()
+        return None
+    named = _WRITTEN_OF.search(((sense.get("glosses") or [""])[0] or "").strip())
+    verbs = {nfc_lower(v) for v in (named.groups() if named else ()) if v}
+    for raw in sense.get("raw_tags") or ():
+        found = _RAW_OF.match(str(raw).strip())
+        if found:
+            verbs.add(nfc_lower(found.group(1)))
+    return frozenset(verbs) if verbs else None
+
+
+def _masculine_row(tags, genders):
+    """A feminine noun's masculine row, singular or plural (`signorina`: `signorino`, `signorini`), as
+    the readings read it (`read_readings`): refine-lingua-it-fr-glosses D11's rule 3 gives it no form
+    either, unless the form's own entry names the noun (`echi`, *eco*'s)."""
+    return "masculine" in tags and ("plural" not in tags or bool(genders and "Masc" not in genders))
+
+
 class Survey:
     """What the reading of the forms needs to know of the whole section first (a first pass):
 
@@ -724,6 +836,22 @@ class Lexicon:
         self._meaning = set()
         self._web_entries = collections.defaultdict(list)
         self._web_listed = collections.defaultdict(list)
+        # refine-lingua-it-fr-glosses D11. Rule 1: the verbs whose table gives a form as a person of a mood
+        # (`finite`); the words a lemma entry holding rule 1's no-meanings alone makes a lemma, with that
+        # entry's parts of speech, and the verbs its inflections written without their tag name; the words
+        # holding a meaning, and those rule 1 never reads (a function word's homograph, a contraction, an
+        # acronym's headword); the forms it read as their verb. Rule 2: the nouns' plurals. Rule 4: the
+        # links a table the readings set aside gives (`_dialect_rows`), and those another table gives.
+        self.finite = collections.defaultdict(set)
+        self._inflection_lemmas = collections.defaultdict(set)
+        self._written_of = collections.defaultdict(list)
+        self._meant = set()
+        self._kept_apart = set()
+        self.inflections_read = []
+        self.noun_plurals = set()
+        self._plurals_of = set()
+        self.dialect_links = set()
+        self._table_links = set()
 
     def link(self, form, word, pos):
         self.candidates[form].add(word)
@@ -761,8 +889,8 @@ class Lexicon:
             self.poses[word].add(pos)
         # A name's rows are no forms of a word (D3): its demonyms, its other spellings.
         if pos != "name":
-            for form in self._rows(entry, word, (word,)):
-                self.link(form, word, pos)
+            self._read_own_entry(entry, word, pos, senses)
+            self._read_rows(entry, word, pos)
         for sense in senses:
             for target in _form_targets(sense):
                 target = nfc_lower(target)
@@ -779,6 +907,103 @@ class Lexicon:
                     self.link(word, web_spelling(target), pos)
                 elif is_form(target) and target not in PIECES:
                     self.link(word, target, pos)
+
+    def _read_own_entry(self, entry, word, pos, senses):
+        """What refine-lingua-it-fr-glosses D11 needs of a word's own entry, a name's aside: rule 1's —
+        whether it holds a meaning, or, a lemma entry, only no-meanings (`no_meaning`) and the verbs its
+        inflections written without their tag name; whether the word is one rule 1 never reads —, and
+        rule 2's: whether it is a noun's plural."""
+        raw = unicodedata.normalize("NFC", (entry.get("word") or "").strip())
+        if (
+            pos in _FUNCTION_WORDS
+            or pos == "contraction"
+            or any("contraction" in (s.get("tags") or ()) for s in senses)
+            or (len(raw) > 1 and raw.isupper())
+        ):
+            self._kept_apart.add(word)
+        if pos == "noun":
+            for sense in senses:
+                if _is_form_of(sense) and "plural" in (sense.get("tags") or ()):
+                    self.noun_plurals.add(word)
+                    self._plurals_of.update((word, nfc_lower(t)) for t in _form_targets(sense))
+        meanings = [s for s in senses if not _is_form_of(s)]
+        if not senses or not meanings:
+            return
+        kinds = [no_meaning(s, pos) for s in meanings]
+        if any(kind is None for kind in kinds):
+            self._meant.add(word)
+            return
+        self._inflection_lemmas[word].add(pos)
+        self._written_of[word].extend(kind for kind in kinds if kind)
+
+    def _read_rows(self, entry, word, pos):
+        """A lemma's rows linked to it as forms (D3; refine-lingua-it-fr-glosses D11): never a feminine
+        noun's masculine row its form's own entry does not name (rule 3); a verb's rows recorded by the
+        table they come from — one the readings set aside (`_dialect_rows`) or another (rule 4) — and
+        each person of a mood its table gives (rule 1)."""
+        dialect = _dialect_rows(entry.get("forms") or ()) if pos == "verb" else set()
+        genders = noun_genders(entry)[0] if pos == "noun" else ()
+        for i, form, tags in self._table_rows(entry, word, (word,)):
+            if pos == "noun" and _masculine_row(tags, genders) and word not in self.survey.form_links.get(form, ()):
+                self.stats["a feminine noun's masculine rows, no form"] += 1
+                continue
+            self.link(form, word, pos)
+            if pos == "noun" and "plural" in tags:
+                self._plurals_of.add((form, word))
+            if pos == "verb":
+                (self.dialect_links if i in dialect else self._table_links).add((form, word))
+                if any(features.get("VerbForm") == "Fin" for features in verb_features(tags)):
+                    self.finite[form].add(word)
+
+    def drop_inflection_lemmas(self):
+        """refine-lingua-it-fr-glosses D11, rule 1: a word a verb's table gives as a person of a mood, whose
+        own entries, a name's aside, hold no meaning but rule 1's no-meanings, is no lemma of its own: it
+        reads as its verb (`sto` → *stare*, `vado` → *andare*, `sapete` → *sapere*) — unless rule 1 never
+        reads it, an inflection written without its tag names no verb whose table gives it, or another
+        word reads it as its inflection (a candidate that is neither one of those verbs nor, along a verb's
+        link, a form of one — `parse`, the participle `parso`'s feminine plural —: `dee`, *dea*'s plural;
+        `este`, `mei`, *meo*'s). A name's entry keeps it a lemma, which the names rule then reads
+        (`name_or_word`)."""
+        for word, poses in sorted(self._inflection_lemmas.items()):
+            verbs = self.finite.get(word)
+            if word in self._meant or word in self._kept_apart or not verbs:
+                continue
+            if not all(named & verbs for named in self._written_of.get(word, ())):
+                continue
+            others = {
+                c
+                for c in self.candidates.get(word, ())
+                if c != word
+                and c not in verbs
+                and not ("verb" in self.links.get(word, {}).get(c, ()) and self.survey.form_links.get(c, set()) & verbs)
+            }
+            if others:
+                continue
+            names = self.poses.get(word, set()) & {"name"}
+            self.links.get(word, {}).get(word, set()).difference_update(poses)
+            if names:
+                self.poses[word] = names
+            else:
+                self.lemmas.discard(word)
+                self.poses.pop(word, None)
+                self.candidates[word].discard(word)
+                self.links.get(word, {}).pop(word, None)
+            self.inflections_read.append(word)
+            self.stats["verb forms whose own entry holds no meaning, read as their verb"] += 1
+
+    def plural_links(self, form, candidate):
+        """Whether `form` is `candidate`'s plural — by its own noun entry or `candidate`'s table — and
+        `candidate` itself a noun's plural (rule 2): a plural of a plural."""
+        return (form, candidate) in self._plurals_of and candidate in self.noun_plurals
+
+    def dialect_only(self):
+        """The `(form, verb)` links only a table the readings set aside gives (rule 4): neither another
+        table nor the form's own entry (`cresi`, credere's obsolete past historic by its own entry too)."""
+        return {
+            (form, verb)
+            for form, verb in self.dialect_links - self._table_links
+            if verb not in self.survey.form_links.get(form, ())
+        }
 
     def _record_boundary(self, entry, word):
         """What `web_boundary` needs of one entry: each sense's kind (`_sense_kind`), whether the entry
@@ -946,22 +1171,34 @@ class Lexicon:
         return form
 
     def _rows(self, entry, word, owners):
-        """The inflections an entry lists that are forms of its word (D3): never the bookkeeping, a
-        doubtful row, a derived word's row, a word that is no form, a piece or a split contraction, nor
-        a gender or number marker but the word's own; each written as Italian writes it."""
-        for row in entry.get("forms") or ():
+        """The inflections an entry lists that are forms of its word (`_table_rows`), each form alone."""
+        for _, form, _ in self._table_rows(entry, word, owners):
+            yield form
+
+    def _table_rows(self, entry, word, owners):
+        """The inflections an entry lists that are forms of its word (D3), as `(index, form, tags)`:
+        never the bookkeeping, a doubtful row, a derived word's row, a word that is no form, a piece or a
+        split contraction, nor a gender or number marker but the word's own, nor a row whose form is one
+        of the tags its table's rows carry — a heading kaikki reads as a cell (*essere*'s « archaic »,
+        « subjunctive »: refine-lingua-it-fr-glosses D11, rule 4); each written as Italian writes it."""
+        rows = entry.get("forms") or ()
+        headings = {tag for row in rows for tag in row.get("tags") or ()}
+        for i, row in enumerate(rows):
             tags = set(row.get("tags") or ())
             if tags & _BOOKKEEPING or tags & _DOUBTFUL or tags & _DERIVED:
                 continue
             text = nfc_lower(row.get("form"))
             if not text or " " in text:
                 continue
+            if text in headings:
+                self.stats["a table's headings, no form"] += 1
+                continue
             form = self._written(text, owners)
             if not is_form(form) or form in PIECES or (form in CONTRACTIONS and form != DAI):
                 continue
             if form in _MARKERS and form != word:
                 continue
-            yield form
+            yield i, form, tags
 
 
 def read_kaikki(path, survey=None, spellings=None, readings=None):
@@ -975,6 +1212,7 @@ def read_kaikki(path, survey=None, spellings=None, readings=None):
         lexicon.read(entry)
         if readings is not None:
             read_readings(entry, readings, survey, spellings)
+    lexicon.drop_inflection_lemmas()
     lexicon.drop_clitic_rows()
     lexicon.drop_spelling_rows()
     return lexicon
@@ -1225,11 +1463,15 @@ def follow(word, pos, links, poses, choose, overrides=OVERRIDES):
     return choose(word, along) if along else word
 
 
-def reach(form, options, links, step):
+def reach(form, options, links, step, plurals=None):
     """A form's lemmas (D3): each candidate followed along the part of speech of the entry linking the
     form to it; `creduta`, the feminine of the participle `creduto` (a verb entry), itself the past
     participle of *credere*, reaches *credere*. The form's own entry, and a candidate no entry links
-    it to (`del`), stand as they are. `step(word, pos)` is `follow` over the lexicon."""
+    it to (`del`), stand as they are; and so does a noun's plural's candidate that is itself a noun's
+    plural (`plurals`: `(form, candidate)` → whether the form is the candidate's plural, and the
+    candidate a plural, refine-lingua-it-fr-glosses D11, rule 2): `viti`, the plural of `vite`, itself
+    *vita*'s plural, reaches no *vita*; `faccie`, a misspelling of the plural `facce`, still reaches
+    *faccia*. `step(word, pos)` is `follow` over the lexicon."""
     reached = set()
     for candidate in options:
         linked = links.get(form, {}).get(candidate, set())
@@ -1237,6 +1479,9 @@ def reach(form, options, links, step):
             reached.add(candidate)
             continue
         for pos in linked:
+            if pos == "noun" and plurals is not None and plurals(form, candidate):
+                reached.add(candidate)
+                continue
             word = candidate
             for _ in range(_FOLLOW_STEPS):
                 nxt = step(word, pos)
@@ -1286,11 +1531,18 @@ def forms_for(lexicon, step, ranks, counts, frequency, overrides=OVERRIDES):
     entries read the compound), so it is a form only where another word's row lists it (`fatti`,
     the plural of `fatto`)."""
     forms = {}
+    dialect = lexicon.dialect_only()
     for form, options in lexicon.candidates.items():
         if form in CONTRACTIONS and form != DAI:
             continue
-        options = reach(form, options, lexicon.links, step)
-        lemma = choose_lemma(form, {o for o in options if o in ranks}, counts, lexicon.lemmas, frequency, overrides)
+        ranked = {o for o in reach(form, options, lexicon.links, step, lexicon.plural_links) if o in ranks}
+        lemma = choose_lemma(form, ranked, counts, lexicon.lemmas, frequency, overrides)
+        if (form, lemma) in dialect and form not in overrides:
+            # refine-lingua-it-fr-glosses D11, rule 4: a row of a table the readings set aside does not
+            # outrank the form's own entry naming another ranked word (`avi`, `ava` → *avo*).
+            named = {w for w in lexicon.survey.form_links.get(form, ()) if w in ranks and w != lemma}
+            if named:
+                lemma = choose_lemma(form, named, counts, lexicon.lemmas, frequency, overrides)
         if lemma is None:
             continue
         if lemma == form or frequency(form) > 0:
@@ -2075,6 +2327,46 @@ def grammar_rows(readings, forms, ranks, overrides=OVERRIDES):
     return sorted(f"{form}\t{lemma}\t{tag}\t{mark}\n" for form, lemma, tag, mark in rows)
 
 
+# refine-lingua-it-fr-glosses D12 — a reading the section gives a form wrongly, set aside or read otherwise by
+# name: `(form, lemma, tag) → (replacement tag or None, reason)`. A row only where a table writes a cell
+# wrongly, or an entry's head names the form wrongly, and no rule of the readings reads it right; the
+# form's other readings stay, a row with a replacement reads the reading as that tag — one of the pinned
+# pool's (`tables/it/tags.tsv`) —, and the reduction fails on a row whose reading it does not give
+# (`without_readings_set_aside`). Editing it changes the rules' sha256, as for any rule.
+READINGS_SET_ASIDE = {
+    ("dati", "dati", "NOUN|Gender=Masc|Number=Sing"): (
+        "NOUN|Gender=Masc|Number=Plur",
+        "« i dati », the data, the plural noun the owner's override row reads as a lemma of its own: the English "
+        "section heads it « data (plural of dato) » with no number, so its own entry gives the singular; fixed at "
+        "review (2026-10-25)",
+    ),
+    ("fate", "fare", "VERB|Mood=Sub|Number=Plur|Person=2|Tense=Pres|VerbForm=Fin"): (
+        None,
+        "fare's second and third tables list fàte beside facciàte in the present subjunctive's second person plural, "
+        "untagged; the subjunctive is facciate, and fate fare's present indicative and imperative alone",
+    ),
+}
+
+
+def without_readings_set_aside(rows, table=READINGS_SET_ASIDE):
+    """`grammar.tsv`'s rows with each reading `table` names (D12), whatever its mark, left out — or, where the
+    row gives a replacement, read as that tag with the same mark —, and the rows of `table` that name a
+    reading the rows do not give, sorted: the reduction refuses them. The rows come back in the order they
+    came, each replacement where its reading stood."""
+    named = {key: False for key in table}
+    kept = []
+    for row in rows:
+        form, lemma, tag, mark = row.rstrip("\n").split("\t")
+        if (form, lemma, tag) in named:
+            named[(form, lemma, tag)] = True
+            replacement = table[(form, lemma, tag)][0]
+            if replacement is not None:
+                kept.append(f"{form}\t{lemma}\t{replacement}\t{mark}\n")
+            continue
+        kept.append(row)
+    return kept, sorted(key for key, found in named.items() if not found)
+
+
 def _carried(rows, sources):
     """`rows` with each spelling of `sources` (spelling → the forms whose readings it carries) carrying
     those forms' rows, re-keyed, and none of its own."""
@@ -2252,7 +2544,7 @@ def decisions(forms, lexicon, step, counts, frequency, overrides=OVERRIDES):
     reaches several (`porta`: *porta* and *portare*, MarkIT's counts deciding)."""
     decided = collections.Counter()
     for form in forms:
-        options = reach(form, lexicon.candidates.get(form, set()), lexicon.links, step)
+        options = reach(form, lexicon.candidates.get(form, set()), lexicon.links, step, lexicon.plural_links)
         if len(options) > 1:
             decided[decided_by(form, options, counts, lexicon.lemmas, frequency, overrides)] += 1
     return decided
@@ -2422,6 +2714,1319 @@ def levels_report(levels, left_out, ranks, bands=ENGLISH_BANDS):
     return f"levels={len(levels)} estimated: {'; '.join(spans)}; left out: {out}"
 
 
+# — it-fr's native side: Italian glossed in French (add-lingua-pack-it-fr) —
+#
+# The French Wiktionary's Italian section glosses a word or an expression first; where it says
+# nothing, the French translations the Italian Wiktionary's Italian entries list, in the table's
+# order; then the French entries whose translation tables list the Italian word, read backwards,
+# commonest French word first — at most three words per part of speech from a table (D2), es-fr's
+# order. Every gloss is French written by a person: never English, never a machine translation, never
+# a pivot through another language (M5). The rules are the native side every pair shares
+# (`reduce_common`), read with the French Wiktionary's (`reduce_edition_fr.FR`); neither module is
+# edited (D1). it-fr's own: the section read as it-fr reads it (`section_as_read`: its letters out,
+# D5's names and acronyms kept off common words, D4's links read as glosses), the typographic
+# apostrophe read as `'` in every Italian word (`straight`), the words Italian's pre-pass splits
+# offered as expressions (D6), and the acronym rows glossed through a synonym read whatever its part
+# of speech (D5).
+
+# The native side's sources, in `--work` (pack_sources.py DUMPS["it-fr"]): the French Wiktionary's
+# Italian section, the Italian Wiktionary's French translations (direct) and the French
+# Wiktionary's Italian translations (inverted, read backwards).
+SECTION = "kaikki-fr-Italien.jsonl"
+DIRECT = "kaikki-it-traductions-fr.jsonl"
+INVERTED = "kaikki-fr-traductions-it.jsonl"
+# What the native side writes beside its sources, as it reads them — no table: `pack_sources.py
+# split` files none of them.
+SECTION_READ = "kaikki-fr-Italien-lu.jsonl"
+DIRECT_READ = "kaikki-it-traductions-fr-lu.jsonl"
+INVERTED_READ = "kaikki-fr-traductions-it-lu.jsonl"
+
+EDITION = french.FR
+
+# Italian for the shared rules (`reduce_common.Studied`): change 9's token pattern, and the
+# coordinators — the conjunctions UD Italian-MarkIT's training and development sections tag CCONJ at
+# least twice, CCONJ the commonest of their tags (`cioè` 5 against ADV 4, `sia` 16 against AUX 14;
+# `quindi`, `però`, `anzi` are ADV there): a `conj` entry of the section is CCONJ when its word is one.
+IT = common.Studied(
+    code="it",
+    token=_TOKEN,
+    # Not read by the native side; kept for the shared rules' interface.
+    form_of_target=re.compile(rf"([{_LETTERS}]+)\s*\.?$"),
+    coordinators=frozenset(
+        {"e", "ed", "o", "ma", "sia", "oppure", "né", "cioè", "ovvero", "ossia", "nonché", "bensì"}
+    ),
+)
+
+# D5: what a proper noun's sense says when it only says the word is a surname, a first name, a hamlet
+# or a commune — « Nom de famille. », « Prénom masculin. », « Diminutif de Salvatore. », « Hameau de
+# Caldarola. », « Commune d’Italie de la province de… » —, after the headword repeated too (« Del,
+# hameau de Saint-Denis. », « Ora, commune d’Italie… »), or after « Commune, » (« Commune, commune
+# d’Italie… », `Bianco`). The communes since the review of the implementation: `ora`, `vita`, `lei`,
+# `paese`, `mese` held a town of Italy or Spain beside their own senses.
+_NAME_NOTE = re.compile(
+    r"(?:commune,\s*)?(?:nom de famille|prénom|diminutif de|hameau de|commune d(?:e\b|['’]))", re.IGNORECASE
+)
+# D5: an acronym's sense that its headword does not show in capitals alone (`A`, `PdC`, « Abréviation
+# de Azione, nom d'un parti politique italien »).
+_ACRONYM_NOTE = re.compile(r"(?:abréviation|sigle|acronyme)\b", re.IGNORECASE)
+
+
+def straight(text):
+    """An Italian word as it-fr reads it (D2): in NFC, the typographic apostrophe read as `'`, its
+    case kept."""
+    return unicodedata.normalize("NFC", (text or "").strip()).replace("’", "'")
+
+
+# What kaikki leaks into a sense of the section, read by it-fr's own pre-pass — never the shared
+# rules, so that no other pair moves (the review of the implementation):
+# - an example and its translation filed as a sense (« età glaciale.\n#*: ère glaciaire. », `stesso`,
+#   `età`), or the wiki's note that its translation is missing (`io`): the sense goes;
+_EXAMPLE = re.compile(r"#[*:]|la traduction en français de l[’']exemple manque", re.IGNORECASE)
+# - a link's address (kaikki's placeholder host `server.dummy`, in `io`'s example): the sense goes;
+_ADDRESS = re.compile(r"https?://|\bwww\.|\.dummy\b", re.IGNORECASE)
+# - a colour's hexadecimal codes, a swatch after a real meaning (`bianco` « Blanc, la couleur comme
+#   celle des os… #FFFFFF », `verde` « Vert, couleur verte. — #C2F732 #00FF00 … »): the codes go, with
+#   the dash before them, and the meaning stays;
+_HEX = re.compile(r"\s*(?:[—–]\s*)?#[0-9A-Fa-f]{6}\b(?:\s*#[0-9A-Fa-f]{6}\b)*")
+# - the entry's head line merged into a sense, its transcription between backslashes
+#   (« \se.ˈde.re\intransitif2ᵉ groupe (voir la conjugaison)* Asseoir. »): the meaning written after
+#   the leak's last « * » stays (`sedere` « Asseoir »), and a sense with none goes (`signore`
+#   « signore\si.ˈɲɔ.re\fémininpluriel:Pluriel de signora. »).
+_HEAD_LINE = re.compile(r"\\[^\\\n]{1,80}\\")
+
+# A letter's name in another alphabet that `FR.letter` does not read — the section writes it bare
+# (« Tsy. ») —, by the Italian word that is also that letter: a reviewed table, the noun senses whose
+# whole gloss is the name. Such a sense goes only from a word holding a common word's meaning in another
+# sense (`ci`, the pronoun; `ce`; `chi`, « Qui »), so a word that is only a letter keeps its name (`nu`,
+# beside the province `NU`; `rho`, beside the town). Never a French word that happens to name a letter:
+# `nudo` « Nu », `guado` « Gué ».
+LETTER_NAMES = {
+    "ce": "Tsé",
+    "cha": "Kha",
+    "chi": "Khi",
+    "ci": "Tsy",
+    "csi": "Ksi",
+    "dze": "Dzé",
+    "ef": "Ef",
+    "em": "Em",
+    "en": "En",
+    "epsilon": "Epsilon",
+    "eta": "Êta",
+    "fi": "Phi",
+    "gamma": "Gamma",
+    "iota": "Iota",
+    "jer": "Er",
+    "jery": "Ery",
+    "kappa": "Kappa",
+    "ksi": "Ksi",
+    "mu": "Mu",
+    "ni": "Nu",
+    "nu": "Nu",
+    "omega": "Oméga",
+    "omicron": "Omicron",
+    "phi": "Phi",
+    "pi": "Pi",
+    "psi": "Psi",
+    "rho": "Rhô",
+    "ro": "Rhô",
+    "sigma": "Sigma",
+    "teta": "Thêta",
+    "theta": "Thêta",
+    "tsi": "Tsy",
+    "tze": "Tsé",
+    "u": "Ou",
+    "upsilon": "Upsilon",
+    "xi": "Ksi",
+    "ypsilon": "Upsilon",
+    "zeta": "Zêta",
+}
+
+
+def _bare_text(text):
+    """A sense as written, up to case, composition and its closing period."""
+    return unicodedata.normalize("NFC", text).strip().rstrip(".").strip().casefold()
+
+
+def _letter_name(entry, sense):
+    """Whether a sense is only the name of the letter its word also is (`LETTER_NAMES`)."""
+    name = LETTER_NAMES.get(straight(entry.get("word")))
+    return entry.get("pos") == "noun" and name is not None and _bare_text(_gloss_text(sense)) == _bare_text(name)
+
+
+def _with_text(sense, text):
+    return {**sense, "glosses": [text, *sense["glosses"][1:]]}
+
+
+def read_sense(sense):
+    """A sense as it-fr reads it (the review's leaks): `(sense, what)` — the sense rewritten (its colour
+    codes out, a head line's meaning kept) or None when it goes, and what was read, None when nothing
+    was."""
+    text = _gloss_text(sense)
+    if not text:
+        return sense, None
+    if _EXAMPLE.search(text):
+        return None, "examples filed as a sense"
+    if _ADDRESS.search(text):
+        return None, "senses holding an address"
+    if _HEAD_LINE.search(text):
+        after = text.rsplit("* ", 1)
+        if len(after) == 2 and after[1].strip() and not _HEAD_LINE.search(after[1]):
+            return _with_text(sense, after[1].strip()), "head lines read for their meaning"
+        return None, "head lines with no meaning"
+    if _HEX.search(text):
+        cut = _HEX.sub("", text).strip()
+        return (_with_text(sense, cut), "colour codes taken out") if cut else (None, "colour codes taken out")
+    return sense, None
+
+
+def _gloss_text(sense):
+    glosses = sense.get("glosses") if isinstance(sense, dict) else None
+    return glosses[0].strip() if isinstance(glosses, list) and glosses and isinstance(glosses[0], str) else ""
+
+
+def _without_headword(text, headword):
+    """A sense without the headword it opens on, and its comma (« Del, hameau de Saint-Denis. »)."""
+    if headword and text.startswith(headword):
+        rest = text[len(headword) :].lstrip()
+        if rest.startswith(","):
+            return rest[1:].lstrip()
+    return text
+
+
+def _name_note(entry, sense):
+    """Whether a sense only says its proper noun is a surname, a first name, a hamlet or a commune (D5)."""
+    return entry.get("pos") == "name" and bool(_NAME_NOTE.match(_without_headword(_gloss_text(sense), straight(entry.get("word")))))
+
+
+def _acronym_sense(entry, sense):
+    """Whether a sense is an acronym's (D5): its entry's headword is written in capitals, as the
+    shared rules read an acronym (`TE` « Province de Térame »), or the sense says it is one."""
+    return common._acronym(straight(entry.get("word"))) or bool(_ACRONYM_NOTE.match(_gloss_text(sense)))
+
+
+def _link_targets(sense):
+    """The words a sense tagged form-of points at (`form_of`), as written; empty when it is no such
+    sense."""
+    if not isinstance(sense, dict) or "form-of" not in (sense.get("tags") or ()):
+        return []
+    return [straight(ref.get("word")) for ref in sense.get("form_of") or () if isinstance(ref, dict) and ref.get("word")]
+
+
+# The pointer wordings of the Italian section that the French edition's form-of pattern misses, read
+# as inflections by D4 too (the review of the implementation): a clitic compound (« Agglutination du
+# verbe abalienare avec le pronom gli »), a pronominal form, an old spelling, a person written
+# « seconde ». Never a gloss, whatever their target: `gli`, the target of 104,895 compounds' links,
+# heads only form-of entries.
+_POINTER_WORDING = re.compile(
+    r"(?:agglutination d[eu]\b|forme pronominale d|ancienne orthographe d|seconde personne\b)", re.IGNORECASE
+)
+
+
+def _link(sense):
+    """D4's candidate: a sense tagged form-of whose text neither the French edition's form-of pattern
+    (`FR.form_of`: « Pluriel de… », « Première personne… ») nor it-fr's `_POINTER_WORDING` reads as an
+    inflection, with its targets and whether one of them is written in lowercase; None otherwise."""
+    targets = _link_targets(sense)
+    text = _gloss_text(sense)
+    if not targets or not text or EDITION.form_of.match(text) or _POINTER_WORDING.match(text):
+        return None
+    return targets, any(t == t.lower() for t in targets)
+
+
+def _as_gloss(sense):
+    """A link read as a gloss (D4): the sense without its form-of tag and its target."""
+    out = {k: v for k, v in sense.items() if k != "form_of"}
+    out["tags"] = [t for t in sense.get("tags") or () if t != "form-of"]
+    if not out["tags"]:
+        del out["tags"]
+    return out
+
+
+class SectionReading:
+    """What the section says of itself, read in a first pass, for `section_as_read`: the headwords
+    whose entry holds a meaning, as written (D4's exact-spelling test), the words with a lowercase entry
+    of their own that is no proper noun's (D5), and, by word as the shared rules key it (lowercased),
+    whether it holds a glossed sense of its own, one D5 may set aside, a meaning that is no letter's
+    name (`LETTER_NAMES`), and D4's links. Each sense is read as the pre-pass reads it (`read_sense`)."""
+
+    def __init__(self):
+        self.headed = set()
+        self.lowercase = set()
+        self.own = set()
+        self.set_aside = set()
+        self.beyond_letters = set()
+        self.links = collections.defaultdict(list)
+
+    def read(self, entry):
+        word = straight(entry.get("word"))
+        if not word:
+            return
+        if word == word.lower() and entry.get("pos") != "name":
+            self.lowercase.add(word)
+        if entry.get("pos") == "character":
+            return
+        key = word.lower()
+        for sense in entry.get("senses") or ():
+            if not isinstance(sense, dict) or common._names_a_letter(sense, EDITION):
+                continue
+            sense, _ = read_sense(sense)
+            if sense is None:
+                continue
+            link = _link(sense)
+            if link is not None:
+                self.links[key].append(link)
+                continue
+            text = _gloss_text(sense)
+            if not text or common._is_form_of(sense, text, edition=EDITION):
+                continue
+            if not common.clean_gloss(text, common.WORD_GLOSS["per_sense"], edition=EDITION):
+                continue
+            # A headword heads a word of the section only by a meaning: an entry of form-of senses alone
+            # (`toi`, *togliere*'s) is no Italian word a link could name (the review).
+            self.headed.add(word)
+            # A common word's meaning beside a bare letter's name: a lowercase entry's, no proper
+            # noun's — never a province's acronym (`NU`) or a commune (`Ro`), which leave `nu` and `ro`
+            # their letter.
+            if word == key and entry.get("pos") != "name" and not _letter_name(entry, sense):
+                self.beyond_letters.add(key)
+            if word != key and (_name_note(entry, sense) or _acronym_sense(entry, sense)):
+                self.set_aside.add(key)
+            else:
+                self.own.add(key)
+
+    def drops_letter(self, entry, sense):
+        """Whether a sense that only names the letter its word also is goes: the word holds a common
+        word's meaning in another sense — a lowercase entry's, no proper noun's."""
+        return _letter_name(entry, sense) and straight(entry.get("word")).lower() in self.beyond_letters
+
+    def sets_aside(self, entry, sense):
+        """Whether D5 keeps a sense off its common word: an acronym's sense, or a proper noun's that
+        only says surname, first name or hamlet, of a capitalised headword whose word the section
+        gives a lowercase entry of its own — even one of form-of senses only."""
+        word = straight(entry.get("word"))
+        key = word.lower()
+        return word != key and key in self.lowercase and (_name_note(entry, sense) or _acronym_sense(entry, sense))
+
+    def unheaded(self, targets):
+        """Whether no Italian entry of the section holding a meaning heads any of `targets`, by its
+        exact spelling: `toi`, whose entry is *togliere*'s form alone, heads no word."""
+        return not any(t in self.headed for t in targets)
+
+    def glossed_otherwise(self, key):
+        """Whether a word holds a glossed sense besides its lowercase links, once D5 has set aside the
+        name notes and acronyms: a meaning of its own, a name's that stays, or a link to a
+        capitalised word D4 reads as a gloss."""
+        return (
+            key in self.own
+            or (key in self.set_aside and key not in self.lowercase)
+            or any(not lowercase and self.unheaded(targets) for targets, lowercase in self.links[key])
+        )
+
+    def reads_as_gloss(self, key, sense):
+        """D4: whether a link glosses its headword — every target headed by no Italian entry, its
+        text no inflection, and, where a target is written in lowercase, its word glossed by nothing
+        else."""
+        link = _link(sense)
+        if link is None:
+            return False
+        targets, lowercase = link
+        return self.unheaded(targets) and (not lowercase or not self.glossed_otherwise(key))
+
+
+def section_as_read(src, dst, stats=None, counts=None, forms=None, refined=None):
+    """The French Wiktionary's Italian section as it-fr reads it, written to `dst` — a pre-pass the
+    shared rules then read: change 16's reading (`read_section`: letters out, names and acronyms kept
+    off common words, links read as glosses, kaikki's leaks read out), then change 17's refinement of
+    it (`refine_section`, refine-lingua-it-fr-glosses D2–D10: a row's order by MarkIT and the reviewed
+    `FIRST_RUN`, names a common word does not need, pointers read, the `di` family, communes, the
+    Italian example, `CORRECTIONS`). `counts` are MarkIT's parts of speech
+    (`reduce_italian_treebank.markit_pos_counts`), None to keep the section's order but the reviewed
+    table's; `forms` the forms table (`form → lemma`), which the example rule reads, None to leave
+    examples as they are; `refined` (a `Refinement`), when given, records what the reviewed lists
+    found. The intermediate file is removed. Answers `dst`."""
+    stats = stats if stats is not None else collections.Counter()
+    first = f"{dst}.change-16"
+    read_section(src, first, stats)
+    try:
+        refine_section(first, dst, stats, refined or Refinement(counts, forms))
+    finally:
+        os.remove(first)
+    return dst
+
+
+def read_section(src, dst, stats=None):
+    """The French Wiktionary's Italian section as change 16 reads it, written to `dst`, in two passes
+    over `src` (`SectionReading`, then the rewrite):
+
+    - **Letters out** (es-fr's `without_letter_senses`): an entry of the `character` part of speech,
+      and a sense naming a letter (`FR.letter`): `te` « Te, vingtième lettre de l'alphabet
+      cyrillique ».
+    - **The headword's typographic apostrophe read as `'`** (D2): `c’è`, `essere d’accordo`.
+    - **Names and acronyms keep off common words** (D5): an acronym's sense, and a proper noun's
+      sense that only says surname, first name or hamlet, go when the word has a lowercase entry of
+      its own, even one of form-of senses only (`TE` « Province de Térame » off `te`, `Soldi` « Nom
+      de famille » off `soldi`, `Del` « Del, hameau de Saint-Denis » off `del`); any other proper
+      noun's sense stays (`Luna` « Lune, satellite de la Terre »), and a word that is only a name
+      keeps its notes.
+    - **A gloss read as a link is a gloss** (D4): a sense tagged form-of whose every target no
+      Italian entry heads, by its exact spelling, and whose text `FR.form_of` does not read as an
+      inflection, loses its tag and its target — `del` « Du. », `coloro` « Celles et ceux », `c’è`
+      « Il y a » —; where a target is written in lowercase, only when the word has no other glossed
+      sense (`degli`, `delle`, `te` « Toi : pronom disjoint… »; not `pelle`, `collo`, `colle`, nor
+      `dello`). An entry heads its word only by a meaning: `toi`, *togliere*'s form alone, heads none.
+      « Pluriel de storia » (target « Pluriel ») stays a form, and so does `della`, linked to the
+      Italian `la`.
+    - **What kaikki leaks into a sense** (the review, `read_sense`): an example filed as a sense and a
+      link's address go, a colour's codes are taken out, a head line merged into a sense gives the
+      meaning after it or goes; and a letter's name the section writes bare (`LETTER_NAMES`: `ci`
+      « Tsy », `ce` « Tsé », `chi` « Khi ») goes from a word holding another meaning.
+
+    An entry left with no sense goes; an entry it does not change is written as its line was, and a
+    line it cannot read is left out. `stats` (a Counter), when given, counts what each rule did."""
+    stats = stats if stats is not None else collections.Counter()
+    reading = SectionReading()
+    for entry in _entries(src):
+        reading.read(entry)
+    with open(src, encoding="utf-8") as f, open(dst, "w", encoding="utf-8") as out:
+        for line in f:
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("pos") == "character":
+                stats["letter entries"] += 1
+                continue
+            word = straight(entry.get("word"))
+            key = word.lower()
+            senses = entry.get("senses")
+            changed = isinstance(entry.get("word"), str) and word != entry["word"]
+            if isinstance(senses, list):
+                kept = []
+                for sense in senses:
+                    if isinstance(sense, dict) and common._names_a_letter(sense, EDITION):
+                        stats["letter senses"] += 1
+                        continue
+                    if isinstance(sense, dict):
+                        sense, what = read_sense(sense)
+                        if what is not None:
+                            stats[what] += 1
+                        if sense is None:
+                            continue
+                        if reading.drops_letter(entry, sense):
+                            stats["letter names written bare"] += 1
+                            continue
+                    if isinstance(sense, dict) and reading.sets_aside(entry, sense):
+                        if _acronym_sense(entry, sense):
+                            stats["acronym senses"] += 1
+                        elif re.search(r"commune d", _gloss_text(sense), re.IGNORECASE):
+                            stats["name notes, communes"] += 1
+                        else:
+                            stats["name notes"] += 1
+                        continue
+                    if reading.reads_as_gloss(key, sense):
+                        lowercase = _link(sense)[1]
+                        stats["links read as a gloss, a lowercase target" if lowercase else "links read as a gloss"] += 1
+                        kept.append(_as_gloss(sense))
+                        continue
+                    link = _link(sense)
+                    if link is not None and reading.unheaded(link[0]) and link[1]:
+                        stats["lowercase links kept beside another gloss"] += 1
+                    kept.append(sense)
+                if not kept and senses:
+                    stats["entries left with no sense"] += 1
+                    continue
+                if kept != senses:
+                    changed = True
+                    entry = {**entry, "senses": kept}
+            if changed:
+                out.write(json.dumps({**entry, "word": word}, ensure_ascii=False) + "\n")
+            else:
+                out.write(line if line.endswith("\n") else line + "\n")
+    return dst
+
+
+# — it-fr's glosses refined (refine-lingua-it-fr-glosses, the Italian programme's change 17) —
+#
+# Change 16's reading leaves rows that read wrong — the wrong sense first, a name a common word does
+# not need, a pointer the shared rules cannot follow, an article's usage note, a commune, an example,
+# a source's slip — and change 16's review listed them for this change, « measured on the committed
+# tables ». Each rule below is it-fr's own, read after change 16's (`refine_section`), never a shared
+# or a French-edition module's, so that no other pair moves (D1); each was measured alone against the
+# committed rows, a class counted in ranked lemmas by band (1–1,000, 1,001–5,000, 5,001–20,000,
+# beyond), and kept only where every row it changes among the 5,000 commonest reads right or no worse
+# and those of 5,001–20,000 read right in a majority (the design's *Measured*, criteria written
+# before the figures). The census, against the committed rows: D2 14 rows (all of the 1,000), D3 12,
+# D4 5, D5 27 rows and 56 lemmas gained, D6 3, D8 10, D9 14 (`trani`, `melano` lost), D10's example 1
+# — 88 rows, 57 lemmas gained; and four corrections (`CORRECTIONS`) and three split words on top.
+
+# D2 — the reviewed table: a row the treebank's rule does not move, or moves wrongly, opened on the
+# entries of the headword's case and part of speech the row names, ahead of the treebank's rule (a
+# row moves entries only, never adds or removes a sense). Settled by the owner on 2026-10-25 (task
+# 0.1); the reduction fails on a row whose word has no such entry (`Refinement.first_runs`). Editing
+# it changes the rules' sha256, as for any rule.
+FIRST_RUN = {
+    "come": (
+        "lowercase",
+        "ADV",
+        "« Comme » first: MarkIT reads come 39 times as a subordinating conjunction and 16 as an adverb, so the "
+        "treebank's rule would open it on « Dès que », worse — held against the treebank",
+    ),
+    "fino": (
+        "lowercase",
+        "ADP",
+        "« Jusque » (until) before « Fin » (thin): MarkIT reads fino 8 times, as an adverb, a part of speech the row "
+        "has not",
+    ),
+    "gente": (
+        "lowercase",
+        "NOUN",
+        "« Gens » (people) before « Gentil, fin », an old literary adjective: MarkIT reads gente 12 times as a noun "
+        "and never as an adjective, but the treebank's rule moves no content word",
+    ),
+    "loro": (
+        "lowercase",
+        "PRON",
+        "« Ils, elles, eux » before the courtesy Loro: both entries are pronouns, the capitalised one first, so a "
+        "part of speech alone cannot order them",
+    ),
+    "pure": ("lowercase", "ADV", "« Aussi » (also) before « Pure »: MarkIT reads pure 3 times, too few for its rule"),
+}
+_FIRST_RUN_CASES = frozenset({"lowercase", "capitalised"})
+
+# D3, D4 — the parts of speech of a word whose row holds no proper noun's sense (D4): fr-en's function
+# words (`le`, `on`), an articulated preposition (kaikki's `contraction`), and the adverbs, added after
+# reading fr-en's count (`qui` « Riri », `qua` « Loulou », `oltre`, `anzi`) — a widening recorded as such.
+_FUNCTION_POS = frozenset({"prep", "conj", "pron", "det", "article", "particle", "contraction", "adv"})
+
+# D5, D6 — what marks a sense outdated: an alternative form so marked is not followed (`fora`, `maio`),
+# and an outdated sense does not keep a plural from lending (`spezie`).
+_OLD = frozenset({"archaic", "obsolete", "dated"})
+# D5 — an untagged pointer naming its word in its text (« Pluriel de lettera. », « Variante désuète de
+# così. »): the word after its last « de », « du » or « d' », when it is the whole remainder.
+_TEXT_TARGET = re.compile(r"^.*?\b(?:de|du|d['’])\s*([a-zàèéìíîòóùú'’-]+)\s*\.?\s*$", re.IGNORECASE)
+# D5 — a superlative's or a plural's pointer writing its meaning in « » (« Superlatif de poco : « très
+# peu ». », « Pluriel de cenere (« cendre »). »): the quoted text is the sense. Only these two
+# wordings: a clitic compound's « (« le ») » names a pronoun (`vallo`).
+_QUOTED_MEANING = re.compile(r"^(?:superlatif|pluriel)\b[^«]*«\s*([^»]+?)\s*»", re.IGNORECASE)
+
+# D8 — an article read through its translation (« Article contracté souvent traduit par De la. »), the
+# usage note after it left out; and a usage note, « Note d'usage » to the sense's end with a dash
+# before it, out of a determiner's or a preposition's sense, which Italian's tokenisation and the
+# card's readings already carry (`del`, `degli`, `cogli`); another part of speech's note stays, a
+# reader's (`sebbene` « Quoique. Note d'usage : suivi d'un verbe au subjonctif »).
+_TRANSLATED_BY = re.compile(r"^article contracté souvent traduit par (.+?)\.?(?:\s+Note d[’']usage\b.*)?$", re.IGNORECASE)
+_USAGE_NOTE = re.compile(r"\s*[—–-]?\s*Note d[’']usage\b.*$")
+_NOTE_POS = frozenset({"article", "det", "prep", "contraction"})
+
+# D9 — a proper noun's sense designating its place a commune right after its name (« Vittoria, commune
+# et ville… », « Ro (commune italienne… », « Lana, commune du Pays basque… »), the word « commune »
+# alone deciding: a name's note, kept off a word with a lowercase entry as change 16's notes are —
+# unless the sense names the place a chef-lieu or a capital too (`bordeaux`), or names it something
+# else first (`colonia` « Cologne, ville, commune… », which the pattern does not read), or one of the
+# headword's proper nouns' senses is, or ends on, « province autour de cette ville » (a provincial
+# capital: `brindisi`, `foggia`, `matera`), or the reviewed list keeps it.
+_COMMUNE = re.compile(r"^[^,(]*(?:,\s*|\(\s*)commune\b", re.IGNORECASE)
+_MORE_THAN_A_COMMUNE = re.compile(r"chef-lieu|capitale", re.IGNORECASE)
+_PROVINCE = re.compile(r"province autour de cette ville\.?\s*$", re.IGNORECASE)
+# D9 — the communes a reviewed list keeps beside their word: provincial capitals whose province the
+# section does not give, which the rule would take (settled by the owner on 2026-10-25, task 0.3, option
+# (a)). Editing it changes the rules' sha256, as for any rule.
+COMMUNES_KEPT = {
+    "cesena": "Cesena, a provincial capital (Forlì-Cesena) whose province the section does not give: without the row, "
+    "cesena reads « Grive litorne » alone",
+    "piacenza": "Plaisance, a provincial capital whose province the section does not give: without the row, piacenza "
+    "loses its city",
+}
+
+# D10 — an Italian example and its French translation filed as one sense (« io sono in Francia. — moi,
+# je suis en France »): a sense whose text before « — » ends a sentence, holds a form of the headword,
+# is at least `_EXAMPLE_SHARE` forms of the tables and holds none of these French-only words. `mai`'s
+# « Jamais, en nul temps. — Note d'usage… » and `toccata`'s « … — orgue, clavecin… » are no examples.
+_FRENCH_ONLY = frozenset(
+    "pour avec dans sur est les des du une et je nous vous ils elles ce cette qui pas au aux sont été".split()
+)
+_EXAMPLE_WORD = re.compile(r"[a-zàâäçéèêëîïôöùûüœ']+")
+_EXAMPLE_SHARE = 0.6
+
+# D10 — the sources' slips, corrected by name (fr-es's `CORRECTIONS`, for it-fr): each keyed by the source
+# (`section`, the French Wiktionary's Italian section), the headword as written, its part of speech and
+# its senses' texts as the pinned file writes them, with the corrected texts or None (the entry goes),
+# the reason, and the page it is reported to. A correction replaces the senses of the entry whose texts
+# are exactly `text`: a corrected text the source writes keeps that sense as written, any other is a
+# meaning of its own. One that `added` writes a new entry of its part of speech, read before the
+# section's own entries of the word — so the row's order and the round-robin keep it in front unless
+# the treebank or the table says otherwise —, when the word's entries of that part of speech read
+# `text`, in order (none: `()`). A correction that finds nothing is named by the reduction's report,
+# and removed (`unfired`). The owner reads each (tasks 0.4, 0.6, 2026-10-25). Editing the list changes
+# the rules' sha256, as for any rule.
+Correction = collections.namedtuple(
+    "Correction", "source headword pos text corrected reason report added", defaults=(False,)
+)
+
+CORRECTIONS = (
+    Correction(
+        "section",
+        "che",
+        "pron",
+        ("Quoi.",),
+        ("Qui, que.",),
+        "the relative pronoun is missing: the section gives che only the interrogative « Quoi », though MarkIT reads che "
+        "700 times as a pronoun; « qui, que » are the French tables' own words for it",
+        "https://fr.wiktionary.org/wiki/che",
+        True,
+    ),
+    Correction(
+        "section",
+        "che",
+        "conj",
+        (),
+        ("Que.",),
+        "the conjunction is missing: the section gives che no conjunction, though MarkIT reads che 406 times as one and "
+        "the French tables list che under « que »",
+        "https://fr.wiktionary.org/wiki/che",
+        True,
+    ),
+    Correction(
+        "section",
+        "volere",
+        "verb",
+        (
+            "Vouloir.",
+            "Volerci, falloir.",
+            "Il faut dix heures pour aller à Brindisi.",
+            "Ci vuole un uovo per la torta.",
+            "Il faut un œuf pour le gâteau.",
+        ),
+        ("Vouloir.", "Volerci, falloir."),
+        "two examples and a translation of « volerci » filed as three senses, with no marker and no dash",
+        "https://fr.wiktionary.org/wiki/volere",
+    ),
+    Correction(
+        "section",
+        "dirotto",
+        "adj",
+        (),
+        ("À verse (dans a dirotto).",),
+        "the section has no adjective: its participle pointer lends dirompere's « Écanguer » (to scutch flax), while "
+        "readers meet dirotto in « piovere a dirotto », to pour down",
+        "https://fr.wiktionary.org/wiki/dirotto",
+        True,
+    ),
+    # Fixed at review (2026-10-25): two senses that mislead a reader.
+    Correction(
+        "section",
+        "crypto",
+        "noun",
+        ("Variante de kripton (l’élément chimique Kr).",),
+        None,
+        "readers meet crypto as the cryptocurrency, never as the gas: D5 would lend it kripton's « Krypton (l’élément "
+        "chimique Kr) »; no sense of the section says « crypto-monnaie », so the entry goes",
+        "https://fr.wiktionary.org/wiki/crypto",
+    ),
+    Correction(
+        "section",
+        "cripto",
+        "noun",
+        ("Variante de kripton (l’élément chimique Kr).",),
+        None,
+        "as crypto: readers meet cripto as the cryptocurrency (« cripto e blockchain »), and no sense of the section "
+        "says so; the entry goes rather than lending « Krypton »",
+        "https://fr.wiktionary.org/wiki/cripto",
+    ),
+    Correction(
+        "section",
+        "stupidissimo",
+        "adj",
+        ("Superlatif de stupido : « très léger ».",),
+        ("Très stupide.",),
+        "a slip: the superlative of stupido is « très stupide », not « très léger » (the meaning of leggerissimo)",
+        "https://fr.wiktionary.org/wiki/stupidissimo",
+    ),
+    Correction(
+        "section",
+        "dati",
+        "noun",
+        ("Pluriel de dato.",),
+        ("Données.",),
+        "« i dati », a lemma of its own by the owner's row (OVERRIDES), are « les données »: the pointer would lend "
+        "dato's singular « Donnée », one given fact; the section glosses its other plural nouns of their own in the "
+        "plural (forbici « Ciseaux »)",
+        "https://fr.wiktionary.org/wiki/dati",
+    ),
+)
+
+
+def unfired(fired):
+    """The corrections that fired on nothing (D10): each, as the report names it — the page was
+    corrected, or the entry is gone, and the correction is to be removed."""
+    return [f"{c.headword} ({c.source}, {c.pos})" for c in CORRECTIONS if c not in fired]
+
+
+class Refinement:
+    """What `refine_section` reads besides a headword's own entries, and what it records:
+
+    - `counts`: MarkIT's parts of speech (`reduce_italian_treebank.markit_pos_counts`), D2's evidence,
+      or None to keep the section's order but the reviewed table's;
+    - `forms`: the forms table (`form → lemma`), the example rule's (D10);
+    - `requests`, `lent`: the words a pointer lends its senses from beside a name or an old sense
+      (D6), `(word, part of speech)`, and their senses once read;
+    - `fired`, `first_runs`, `kept`: the corrections that fired, the `FIRST_RUN` rows that found their
+      entries, the `COMMUNES_KEPT` rows that kept a commune;
+    - `stats`: what each rule did, the section's report."""
+
+    def __init__(self, counts=None, forms=None):
+        self.counts = counts
+        self.forms = forms or {}
+        self.requests = set()
+        self.lent = {}
+        self.fired = set()
+        self.first_runs = set()
+        self.kept = set()
+        self.stats = collections.Counter()
+        self._of_lemma = None
+
+    def forms_of(self, word):
+        """The forms the tables read as `word`, and `word` itself (D10)."""
+        if self._of_lemma is None:
+            self._of_lemma = collections.defaultdict(set)
+            for form, lemma in self.forms.items():
+                self._of_lemma[lemma].add(form)
+        return self._of_lemma.get(word, set()) | {word}
+
+
+def _capitalised(entry):
+    word = straight(entry.get("word"))
+    return word != word.lower()
+
+
+def _senses(entry):
+    senses = entry.get("senses")
+    return senses if isinstance(senses, list) else []
+
+
+def _tags(sense):
+    return set(sense.get("tags") or ()) if isinstance(sense, dict) else set()
+
+
+def _a_meaning(sense):
+    """Whether a sense holds a meaning as the shared rules read it: a text that is no pointer."""
+    text = _gloss_text(sense)
+    return bool(text) and not common._is_form_of(sense, text, edition=EDITION)
+
+
+def _a_pointer(sense):
+    """Whether a sense only points at another word, as the shared rules read it."""
+    text = _gloss_text(sense)
+    return bool(text) and common._is_form_of(sense, text, edition=EDITION)
+
+
+def _as_meaning(sense, text=None):
+    """A sense read as a meaning: its pointer fields and tags out, its text `text` when given."""
+    out = {k: v for k, v in sense.items() if k not in ("form_of", "alt_of")}
+    tags = [t for t in sense.get("tags") or () if t not in ("form-of", "alt-of")]
+    if tags:
+        out["tags"] = tags
+    else:
+        out.pop("tags", None)
+    return _with_text(out, text) if text is not None else out
+
+
+def _capitalised_first(text):
+    return text[:1].upper() + text[1:]
+
+
+def _pointer_read(sense):
+    """D5: a pointer the shared rules cannot follow, read — `(sense, what)`, `what` None when nothing
+    was read. A superlative's or a plural's quoted meaning is the sense (`pochissimo` « Très peu »,
+    `ceneri` « Cendre »); a pointer naming no word in kaikki's fields is given the word its text names
+    (« Pluriel de lettera. »), or its `alt_of`'s word unless the sense is marked obsolete, archaic or
+    dated (« Variante de paio. »; not `fora`, `maio`), as a `form_of` the shared rules lend through."""
+    text = _gloss_text(sense)
+    if not text:
+        return sense, None
+    quoted = _QUOTED_MEANING.match(text)
+    if quoted:
+        return _as_meaning(sense, _capitalised_first(quoted.group(1))), "quoted meanings read"
+    if sense.get("form_of") or not _a_pointer(sense):
+        return sense, None
+    if sense.get("alt_of"):
+        if _tags(sense) & _OLD:
+            return sense, None
+        ref = sense["alt_of"][0]
+        target, what = (ref.get("word") if isinstance(ref, dict) else None), "alternative forms read as pointers"
+    elif "«" in text:
+        return sense, None
+    else:
+        named = _TEXT_TARGET.match(text)
+        target, what = (named.group(1) if named else None), "pointers named by their text"
+    if not target:
+        return sense, None
+    tags = list(sense.get("tags") or ())
+    return {**sense, "form_of": [{"word": target}], "tags": tags if "form-of" in tags else [*tags, "form-of"]}, what
+
+
+def _article_read(entry, key, glossed_otherwise, stats):
+    """D8: the `di` family's links read as glosses whatever their target (`dei`'s contraction,
+    `dello`'s); « Article contracté souvent traduit par X » read « X » where the word has no other
+    glossed sense (`della` « De la », `degli` « Des », `cogli` « Avec les »; not `pelle`); a usage
+    note out of a determiner's or a preposition's sense (`del` « Du »). `entry` itself when nothing
+    moves."""
+    senses, changed = [], False
+    for sense in _senses(entry):
+        if not isinstance(sense, dict):
+            senses.append(sense)
+            continue
+        text = _gloss_text(sense)
+        translated = _TRANSLATED_BY.match(text) if text else None
+        if translated and not glossed_otherwise:
+            sense = _as_meaning(sense, _capitalised_first(translated.group(1).strip()))
+            stats["articles read through their translation"] += 1
+            changed = True
+        elif key in DI_FAMILY and sense.get("form_of"):
+            sense = _as_meaning(sense)
+            stats["the di family's links read as glosses"] += 1
+            changed = True
+        text = _gloss_text(sense)
+        if entry.get("pos") in _NOTE_POS and text and _USAGE_NOTE.search(text):
+            sense = _with_text(sense, _USAGE_NOTE.sub("", text).strip())
+            stats["usage notes out of an article's or a preposition's sense"] += 1
+            changed = True
+        senses.append(sense)
+    return {**entry, "senses": senses} if changed else entry
+
+
+def italian_example(text, word, refined):
+    """D10: whether a sense is an Italian example and its French translation joined by a dash — its
+    text before « — » ends a sentence, holds a form of `word`, is at least `_EXAMPLE_SHARE` forms of the
+    tables (`refined.forms`) and holds no French-only word (`_FRENCH_ONLY`)."""
+    if " — " not in text:
+        return False
+    before = text.split(" — ", 1)[0].strip()
+    words = _EXAMPLE_WORD.findall(before.lower().replace("’", "'"))
+    if not words or before[-1:] not in ".?!" or set(words) & _FRENCH_ONLY:
+        return False
+    if sum(1 for w in words if w in refined.forms) / len(words) < _EXAMPLE_SHARE:
+        return False
+    return bool(set(words) & refined.forms_of(word))
+
+
+def _entry_read(entry, key, glossed_otherwise, refined, stats):
+    """One entry through D5, D8 and D10's example rule, or None when it is left with no sense."""
+    senses, changed = [], False
+    for sense in _senses(entry):
+        if not isinstance(sense, dict):
+            senses.append(sense)
+            continue
+        if italian_example(_gloss_text(sense), key, refined):
+            stats["examples with their translation"] += 1
+            changed = True
+            continue
+        read, what = _pointer_read(sense)
+        if what is not None:
+            stats[what] += 1
+            changed = True
+        senses.append(read)
+    if changed:
+        if not senses:
+            return None
+        entry = {**entry, "senses": senses}
+    return _article_read(entry, key, glossed_otherwise, stats)
+
+
+def _corrected(entries, refined, final):
+    """D10's `CORRECTIONS` over a headword's entries: each entry a correction names by its texts
+    replaced or left out, and the entries the additions write, first, in the list's order."""
+    added, out = [], []
+    for correction in CORRECTIONS:
+        if not correction.added or correction.source != "section":
+            continue
+        ofpos = [e for e in entries if straight(e.get("word")) == correction.headword and e.get("pos") == correction.pos]
+        if not any(straight(e.get("word")) == correction.headword for e in entries):
+            continue
+        if tuple(_gloss_text(s) for e in ofpos for s in _senses(e)) != correction.text:
+            continue
+        if final:
+            refined.fired.add(correction)
+            refined.stats["corrections"] += 1
+        senses = [{"glosses": [text]} for text in correction.corrected or ()]
+        if senses:
+            added.append(
+                {"word": correction.headword, "lang_code": "it", "lang": "Italien", "pos": correction.pos, "senses": senses}
+            )
+    for entry in entries:
+        for correction in CORRECTIONS:
+            if correction.added or correction.source != "section":
+                continue
+            if straight(entry.get("word")) != correction.headword or entry.get("pos") != correction.pos:
+                continue
+            if tuple(_gloss_text(s) for s in _senses(entry)) != correction.text:
+                continue
+            if final:
+                refined.fired.add(correction)
+                refined.stats["corrections"] += 1
+            if correction.corrected is None:
+                entry = None
+            else:
+                by_text = {_gloss_text(s): s for s in _senses(entry)}
+                entry = {**entry, "senses": [by_text.get(text) or {"glosses": [text]} for text in correction.corrected]}
+            break
+        if entry is not None:
+            out.append(entry)
+    return added + out
+
+
+def _communes_read(key, entries, refined, stats):
+    """D9: a proper noun's sense naming its place a commune right after its name (`_COMMUNE`) left out
+    of a word with a lowercase entry of its own, as change 16's notes are, but a chef-lieu's or a
+    capital's, a provincial capital's (`_PROVINCE`) and a commune the reviewed list keeps
+    (`COMMUNES_KEPT`); a proper noun's entry left with no sense goes."""
+    if not any(not _capitalised(e) and e.get("pos") != "name" for e in entries):
+        return entries
+    names = [e for e in entries if _capitalised(e) and e.get("pos") == "name"]
+    if not names or any(_PROVINCE.search(_gloss_text(s)) for e in names for s in _senses(e)):
+        return entries
+
+    def commune(sense):
+        text = _gloss_text(sense)
+        return bool(_COMMUNE.match(text)) and not _MORE_THAN_A_COMMUNE.search(text)
+
+    if not any(commune(s) for e in names for s in _senses(e)):
+        return entries
+    if key in COMMUNES_KEPT:
+        refined.kept.add(key)
+        stats["communes kept by the reviewed list"] += 1
+        return entries
+    out = []
+    for entry in entries:
+        if any(entry is name for name in names):
+            kept = [s for s in _senses(entry) if not commune(s)]
+            stats["communes' notes set aside"] += len(_senses(entry)) - len(kept)
+            if not kept:
+                continue
+            if len(kept) != len(_senses(entry)):
+                entry = {**entry, "senses": kept}
+        out.append(entry)
+    return out
+
+
+def _names_read(entries, stats):
+    """D3, D4: a proper noun's sense a lowercase entry of a common part of speech gives word for word
+    (up to case and its closing period) left out of the proper noun's entry, so that the common
+    entry's run carries it (`bibbia`, `rinascimento`, `corano`); and a proper noun's entry of a
+    capitalised headword, no acronym, left out when every lowercase entry of the word is a function
+    word's or an adverb's (`_FUNCTION_POS`: `io`, `qui`, `qua`, `oltre`, `anzi`)."""
+    lower = [e for e in entries if not _capitalised(e)]
+    repeated = {_bare_text(_gloss_text(s)) for e in lower if e.get("pos") != "name" for s in _senses(e) if _a_meaning(s)}
+    function = bool(lower) and all(e.get("pos") in _FUNCTION_POS for e in lower if _senses(e))
+    out = []
+    for entry in entries:
+        if _capitalised(entry) and entry.get("pos") == "name":
+            if function and not common._acronym(straight(entry.get("word"))):
+                stats["names under a function word or an adverb"] += 1
+                continue
+            if repeated:
+                kept = [s for s in _senses(entry) if _bare_text(_gloss_text(s)) not in repeated]
+                stats["names a common entry repeats"] += len(_senses(entry)) - len(kept)
+                if not kept:
+                    continue
+                if len(kept) != len(_senses(entry)):
+                    entry = {**entry, "senses": kept}
+        out.append(entry)
+    return out
+
+
+def _base(sense):
+    """The word a sense's `form_of` names first, as the shared rules key it (lowercased)."""
+    ref = (sense.get("form_of") or [{}])[0]
+    return straight(ref.get("word") if isinstance(ref, dict) else "").lower()
+
+
+def _lent_read(entries, refined, final, stats):
+    """D6: a noun's or an adjective's pointers given their word's senses — its lowercase entries of that
+    part of speech, none archaic, obsolete or dated — when the word's every other sense is a capitalised
+    entry's or so marked, the lent entries first (`gemelli` « Jumeau; Gémeaux…; Bouton de manchette »,
+    `spezie` « Épice…; Espèce », `arme`). A verb form's pointer lends nothing beside a name (`regolo`).
+    Before the lenders are read (`final` false), the words asked for are recorded."""
+    lower = [e for e in entries if not _capitalised(e)]
+    pointers = [(e, s) for e in lower for s in _senses(e) if _a_pointer(s) and s.get("form_of")]
+    if not pointers or any(e.get("pos") not in ("noun", "adj") for e, _ in pointers):
+        return entries
+    if any(_a_meaning(s) and not _tags(s) & _OLD for e in lower for s in _senses(e)):
+        return entries
+    if not any(_a_meaning(s) and (_capitalised(e) or _tags(s) & _OLD) for e in entries for s in _senses(e)):
+        return entries
+    if not final:
+        refined.requests.update((_base(s), e.get("pos")) for e, s in pointers)
+        return entries
+    stats["pointers lending beside a name or an old sense"] += 1
+    lent, rest = [], []
+    for entry in entries:
+        if _capitalised(entry) or not any(s.get("form_of") for s in _senses(entry)):
+            rest.append(entry)
+            continue
+        senses = []
+        for sense in _senses(entry):
+            senses.extend(refined.lent.get((_base(sense), entry.get("pos")), []) if sense.get("form_of") else [sense])
+        lent.append({**entry, "senses": senses})
+    return lent + rest
+
+
+def _ordered(key, entries, refined, final, stats):
+    """D2: the order of a headword's entries — a `FIRST_RUN` row's case and part of speech first, the
+    others in their order; else fr-en's rule over MarkIT (`reduce_french_treebank.commonest_first`):
+    a function word's row, or one the section opens on a proper noun, opens on the part of speech
+    MarkIT reads it as at least 10 times and twice as often as the section's first, never a proper
+    noun; a noun, a verb or an adjective as the section writes it."""
+    if key in FIRST_RUN:
+        case, upos, _ = FIRST_RUN[key]
+        hit = [
+            e
+            for e in entries
+            if _capitalised(e) == (case == "capitalised")
+            and common.kaikki_upos(e.get("pos") or "", key, studied=IT) == upos
+        ]
+        if hit and final:
+            refined.first_runs.add(key)
+        moved = hit + [e for e in entries if not any(e is h for h in hit)]
+        if [id(e) for e in moved] != [id(e) for e in entries]:
+            stats["rows opened by the reviewed table"] += 1
+        return moved
+    if refined.counts is None or len(entries) < 2:
+        return entries
+    upos = [common.kaikki_upos(e.get("pos") or "", key, studied=IT) for e in entries]
+    first = next((u for e, u in zip(entries, upos) if not common._acronym(straight(e.get("word")))), upos[0])
+    order = french_treebank.commonest_first(french_treebank.word_key(key), upos, first, refined.counts)
+    if order is None:
+        return entries
+    stats["rows opened by MarkIT's commonest part of speech"] += 1
+    return [entries[k] for k in order]
+
+
+def refine_headword(key, entries, refined, final=True):
+    """A headword's entries — every case of it — as change 17 reads them: `CORRECTIONS` first; then
+    each entry through D5 (pointers), D8 (the `di` family, usage notes) and D10's example rule; then
+    the headword's through D9 (communes), D3 and D4 (names), D6 (pointers lending beside a name) and
+    D2 (the row's order). An entry left with no sense goes. `final` false records D6's lenders and
+    counts nothing: the first of `refine_section`'s two readings."""
+    stats = refined.stats if final else collections.Counter()
+    entries = _corrected(entries, refined, final)
+    glossed_otherwise = any(
+        _a_meaning(s) and not _TRANSLATED_BY.match(_gloss_text(s))
+        for e in entries
+        for s in _senses(e)
+        if isinstance(s, dict)
+    )
+    read = []
+    for entry in entries:
+        entry = _entry_read(entry, key, glossed_otherwise, refined, stats)
+        if entry is not None:
+            read.append(entry)
+    read = _communes_read(key, read, refined, stats)
+    read = _names_read(read, stats)
+    read = _lent_read(read, refined, final, stats)
+    read = _ordered(key, read, refined, final, stats)
+    out = []
+    for entry in read:
+        if isinstance(entry.get("senses"), list) and not entry["senses"]:
+            stats["entries left with no sense, change 17"] += 1
+            continue
+        out.append(entry)
+    return out
+
+
+def _one_word(entry):
+    """A headword as `refine_section` groups it — lowercased, the typographic apostrophe read as `'`
+    — when it is one word, else None: a multi-word headword's entries are read one by one."""
+    key = straight(entry.get("word")).lower()
+    return key if key and " " not in key else None
+
+
+def refine_section(src, dst, stats, refined):
+    """The section as change 16 reads it (`src`), refined by change 17's rules (`refine_headword`),
+    written to `dst`: a one-word headword's entries — every case of it — read together and written
+    where its first entry stood, any other entry alone; an entry it does not change is written as its
+    line was. Four passes over `src`: the headwords with two entries or more; those entries, and the
+    words D6 lends from; their senses; the rewrite."""
+    refined.stats = stats
+    seen, several = set(), set()
+    for entry in _entries(src):
+        key = _one_word(entry)
+        if key is not None:
+            (several if key in seen else seen).add(key)
+    del seen
+    groups = collections.defaultdict(list)
+    for line, entry in _lines(src):
+        key = _one_word(entry)
+        if key in several:
+            groups[key].append((line, entry))
+        else:
+            refine_headword(key or straight(entry.get("word")).lower(), [entry], refined, final=False)
+    for key, members in groups.items():
+        refine_headword(key, [entry for _, entry in members], refined, final=False)
+    if refined.requests:
+        for entry in _entries(src):
+            key = straight(entry.get("word")).lower()
+            if _capitalised(entry) or (key, entry.get("pos")) not in refined.requests:
+                continue
+            refined.lent.setdefault((key, entry.get("pos")), []).extend(
+                s for s in _senses(entry) if isinstance(s, dict) and _a_meaning(s) and not _tags(s) & _OLD
+            )
+    written = set()
+    with open(dst, "w", encoding="utf-8") as out:
+        for line, entry in _lines(src):
+            key = _one_word(entry)
+            if key in several:
+                if key in written:
+                    continue
+                written.add(key)
+                members = groups[key]
+            else:
+                members = [(line, entry)]
+            lines = {id(e): text for text, e in members}
+            for kept in refine_headword(key or straight(entry.get("word")).lower(), [e for _, e in members], refined):
+                out.write(lines.get(id(kept)) or json.dumps(kept, ensure_ascii=False) + "\n")
+    return dst
+
+
+def _lines(path):
+    """Each line of a section as read that is a JSON object, with its entry (`read_section` writes no
+    other)."""
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(entry, dict):
+                yield (line if line.endswith("\n") else line + "\n"), entry
+
+
+def straight_translations(src, dst, *, inverted):
+    """A translation file (`pack_sources.derive`) with its Italian words read as Italian is written
+    (D2): the typographic apostrophe as `'`, in NFC — the entry's word in the Italian Wiktionary's own
+    entries (`inverted` false), each translation's word in the French entries' tables read backwards
+    (`d’accordo` listed under « d'accord »). An entry it does not change is written as its line was."""
+    with open(src, encoding="utf-8") as f, open(dst, "w", encoding="utf-8") as out:
+        for line in f:
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(entry, dict):
+                continue
+            if inverted:
+                listed = entry.get("translations") if isinstance(entry.get("translations"), list) else []
+                read = [{**t, "word": straight(t["word"])} if isinstance(t, dict) and isinstance(t.get("word"), str) else t for t in listed]
+                changed = read != listed
+                entry = {**entry, "translations": read}
+            else:
+                word = entry.get("word")
+                changed = isinstance(word, str) and straight(word) != word
+                if changed:
+                    entry = {**entry, "word": straight(word)}
+            out.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n" if changed else (line if line.endswith("\n") else line + "\n"))
+    return dst
+
+
+def native_side(section, ranks, sources):
+    """The native side step by step, so that the lemmas each source glosses are kept (D2, D8): the
+    section's definitions gloss first; then each `(source, order)` of `sources` in turn — the Italian
+    Wiktionary's French translations, then the French tables read backwards — glosses what the steps
+    before left out; the expressions the same way. The tables `reduce_common.native_tables` gives,
+    `(glosses, runs, expressions, steps)`, the steps `{"definitions": lemmas, "direct": lemmas,
+    "inverted": lemmas, "section expressions": headwords}`, each the set a step glossed."""
+    runs = {}
+    glosses = common.reduce_gloss(section, set(ranks), **common.WORD_GLOSS, runs=runs, studied=IT, edition=EDITION)
+    expressions = common.reduce_expressions(section, studied=IT, edition=EDITION)
+    steps = {"definitions": frozenset(glosses), "section expressions": frozenset(expressions)}
+    for name, source in zip(("direct", "inverted"), sources):
+        found = common.fallback_glosses(ranks, glosses, [source], edition=EDITION)
+        for lemma, (gloss, gloss_runs) in found.items():
+            glosses[lemma], runs[lemma] = gloss, gloss_runs
+        steps[name] = frozenset(found)
+    expressions.update(common.fallback_expressions(expressions, sources, edition=EDITION))
+    return glosses, runs, expressions, steps
+
+
+def without_repeated_senses(glosses, runs):
+    """A word's gloss without a sense that repeats an earlier one up to case, composition and its
+    closing period (the review: `italiano` « Italien; italien », `passato` « Passé; Passé », `beige`
+    « Beige; Beige », read across the section's or a table's parts of speech), its run shortened — it-fr's
+    tables only, so that no other pair moves. Edits `glosses` and `runs` in place; answers the lemmas
+    whose gloss moved, sorted."""
+    moved = []
+    for lemma, gloss in sorted(glosses.items()):
+        senses = gloss.split("; ")
+        word_runs = runs.get(lemma) or []
+        poses = [pos for pos, n in word_runs for _ in range(n)]
+        if len(poses) != len(senses):
+            continue
+        seen, kept = set(), []
+        for sense, pos in zip(senses, poses):
+            if _bare_text(sense) in seen:
+                continue
+            seen.add(_bare_text(sense))
+            kept.append((sense, pos))
+        if len(kept) == len(senses):
+            continue
+        new_runs = []
+        for _, pos in kept:
+            if new_runs and new_runs[-1][0] == pos:
+                new_runs[-1][1] += 1
+            else:
+                new_runs.append([pos, 1])
+        glosses[lemma] = "; ".join(sense for sense, _ in kept)
+        runs[lemma] = [tuple(run) for run in new_runs]
+        moved.append(lemma)
+    return moved
+
+
+# A word split after its elided piece that is no Italian (refine-lingua-it-fr-glosses D10): a letter
+# Italian writes only in loans after the piece, or a second apostrophe (`c'hwerty`, `l'wha`, `d'n'b`;
+# `d'antan`, French and harmless, stays).
+_NO_ITALIAN_AFTER_A_PIECE = re.compile(r"[jkwxy']")
+
+
+def split_word(word, forms):
+    """Whether `word` is one word Italian's pre-pass splits into two tokens or more (D6): no space,
+    an Italian token beginning with an elided piece (`d'accordo`, `all'improvviso`, `c'è`,
+    `senz'altro`), which the pre-pass splits there (`_ELIDED_START`), and no form of the tables — a
+    form is looked up whole. An articulated preposition written whole (`alla`) is none: its pieces
+    are a preposition and an article, which a key writes as the page does (change 12's D2), and
+    offered alone it would answer every « alla » with « à la ». Nor is a word whose letters after the
+    piece hold `j`, `k`, `w`, `x` or `y`, or a second apostrophe (refine-lingua-it-fr-glosses D10:
+    `c'hwerty`, `d'n'b`)."""
+    if " " in word or not _TOKEN.fullmatch(word) or word in forms:
+        return False
+    piece = _ELIDED_START.match(word)
+    return bool(piece) and not _NO_ITALIAN_AFTER_A_PIECE.search(word[piece.end() - 1 :])
+
+
+def section_words(path, forms, wanted):
+    """One pass over the section as read: `(split, entries)` — the words Italian's pre-pass splits
+    (`split_word`), glossed as expressions are (`reduce_common.reduce_expressions`' sense rules: a
+    proper noun's entry and a pointer left out, each sense whole but past `EXPRESSION_SENSE_LEN`, three
+    joined across the word's entries), and the `wanted` headwords (lowercased) glossed the same way
+    whatever their part of speech, a proper noun's included (D5: an acronym row's synonyms)."""
+    split, entries = {}, {}
+    for entry in _entries(path):
+        word = re.sub(r"\s+", " ", straight(entry.get("word")).lower())
+        named = (entry.get("pos") or "") == "name"
+        into = []
+        if word in wanted:
+            into.append(entries)
+        if not named and split_word(word, forms):
+            into.append(split)
+        if not into:
+            continue
+        senses = []
+        for sense in entry.get("senses") or ():
+            text = _gloss_text(sense)
+            if not text or common._is_form_of(sense, text, edition=EDITION):
+                continue
+            cleaned = common.clean_gloss(text, common.EXPRESSION_SENSE_LEN, edition=EDITION)
+            if cleaned:
+                senses.append(cleaned)
+        if senses:
+            for table in into:
+                table.setdefault(word, []).append(senses)
+    return tuple({w: common._join_senses(per_entry, 3) for w, per_entry in table.items()} for table in (split, entries))
+
+
+def table_split_words(sources, forms, taken):
+    """The words Italian's pre-pass splits that the translation tables gloss and the section does not
+    (`taken`), from each `(source, order)` in turn, as `reduce_common.fallback_expressions` glosses a
+    headword with a space — which it skips for having none (D6: `d'accordo` « D'accord »)."""
+    out = {}
+    for source, order in sources:
+        for headword, by_pos in source.items():
+            if headword in taken or headword in out or not split_word(headword, forms):
+                continue
+            words = []
+            for found in by_pos.values():
+                words.extend(w for w in found if w not in words)
+            gloss, _ = common.translation_gloss({"X": words}, order, edition=EDITION)
+            if gloss:
+                out[headword] = gloss
+    return out
+
+
+def acronym_glosses(glosses, expressions, entries):
+    """Each acronym row's gloss (keep-lingua-italian-acronyms-and-names D3, `acronym_gloss`; D5 here):
+    from it-fr's own glosses of the row's expansions, else of its synonyms — a word's from `glosses`,
+    a headword with a space from `expressions` —, a synonym the pair does not gloss read from its
+    entry in the section whatever its part of speech (`entries`, `section_words`): `Stati Uniti`, a
+    proper noun's entry, which `reduce_expressions` and the translation readers skip. `USA` « Amérique
+    (continent); États-Unis »; `NATO`, which names neither, none. `acronym → (gloss, runs)`."""
+    words = {w: g for w, g in entries.items() if " " not in w}
+    phrases = {w: g for w, g in entries.items() if " " in w}
+    out = {}
+    for acronym, row in sorted(acronyms.ACRONYMS.items()):
+        got = acronyms.acronym_gloss(row, {**words, **glosses}, {**phrases, **expressions})
+        if got:
+            out[acronym] = got
+    return out
+
+
+def row_words(rows=None):
+    """The expansions and synonyms of the acronym rows, lowercased as the pair keys them."""
+    rows = acronyms.ACRONYMS if rows is None else rows
+    return {straight(w).lower() for expansions, synonyms, _, _ in rows.values() for w in (*expansions, *synonyms)}
+
+
+# D8's sample: 100 glossed lemmas of the 20,000 commonest, drawn by this seed, each marked by source.
+SAMPLE_SIZE = 100
+SAMPLE_TOP = 20_000
+SAMPLE_SEED = 20261024
+# The tops coverage is measured at, as `gloss_coverage.py` counts them, and the top the translation
+# share is read at (`measures.json`, en-es's and fr-es's shape).
+COVERAGE_TOPS = (5_000, 10_000, 20_000)
+MEASURED_TOP = 10_000
+
+
+def source_of(lemma, steps):
+    """The source that glossed a lemma: `definitions`, `direct` or `inverted`, or None."""
+    return next((name for name in ("definitions", "direct", "inverted") if lemma in steps.get(name, ())), None)
+
+
+def coverage(ranks, glosses, tops=COVERAGE_TOPS):
+    """The share of each top's commonest ranked lemmas with a gloss, in percent to one decimal — as
+    `gloss_coverage.measure` reads the committed tables."""
+    ranked = sorted(ranks, key=lambda lemma: (ranks[lemma], lemma))
+    return [round(100 * sum(1 for lemma in ranked[:top] if lemma in glosses) / len(ranked[:top]), 1) for top in tops]
+
+
+def measures(ranks, glosses, steps, top=MEASURED_TOP):
+    """What the reduction measures of its glosses and stores in no pack (D8), for the update's report
+    (`pack_report.py --measures`): among the glossed lemmas of the `top` commonest, the share a
+    translation table glossed, with the lemmas each table glossed there; the coverage at each of
+    `COVERAGE_TOPS`; the glossed lemmas by source; and the sample, each lemma with its rank, its
+    source and its gloss."""
+    import random
+
+    ranked = sorted(ranks, key=lambda lemma: (ranks[lemma], lemma))
+    commonest = set(ranked[:top])
+    direct = sorted(steps["direct"] & commonest)
+    inverted = sorted(steps["inverted"] & commonest)
+    glossed = len(steps["definitions"] & commonest) + len(direct) + len(inverted)
+    share = round(100 * (len(direct) + len(inverted)) / glossed, 1) if glossed else 0.0
+    pool = [lemma for lemma in ranked[:SAMPLE_TOP] if lemma in glosses]
+    drawn = random.Random(SAMPLE_SEED).sample(pool, min(SAMPLE_SIZE, len(pool)))
+    sample = [[lemma, ranks[lemma], source_of(lemma, steps), glosses[lemma]] for lemma in sorted(drawn, key=ranks.get)]
+    return {
+        "top": top,
+        "glossed": glossed,
+        "share": share,
+        "direct": direct,
+        "inverted": inverted,
+        "coverage": dict(zip((str(t) for t in COVERAGE_TOPS), coverage(ranks, glosses))),
+        "by source": {name: len(steps[name]) for name in ("definitions", "direct", "inverted")},
+        "sample": sample,
+    }
+
+
 def analyser_version(path=_ANALYSIS_RS):
     """Italian's analyser version, read from lingua-core so a bump cannot leave the manifest behind
     (the pack would be refused at load, `Pack::load`)."""
@@ -2434,9 +4039,10 @@ def analyser_version(path=_ANALYSIS_RS):
 
 def notice(morph_it=True):
     """it-fr's attribution stack (D9): the section, wordfreq, MarkIT — and Morph-it!, under its
-    CC BY-SA 2.0 option, while it is pinned —, each with its licence's address, then the levels'
-    sentence: estimated, no CEFR list read (add-lingua-italian-levels D3). UD Italian-PUD is measured
-    against, never shipped."""
+    CC BY-SA 2.0 option, while it is pinned —, the French Wiktionary's Italian section and translation
+    tables and the Italian Wiktionary's French translations (add-lingua-pack-it-fr D8), each with its
+    licence's address, then the levels' sentence: estimated, no CEFR list read (add-lingua-italian-levels
+    D3). UD Italian-PUD is measured against, never shipped."""
     text = """Cymbra Lingua data pack — IT->FR attributions.
 
 kaikki.org extract of the English Wiktionary (enwiktionary), Italian section: CC BY-SA 4.0
@@ -2461,6 +4067,16 @@ Morph-it!, a free morphological lexicon for the Italian language, by Marco Baron
 LGPL — the forms it lists that the Wiktionary names nowhere, under the lemmas the tables rank.
 """
     text += """
+kaikki.org extract of the French Wiktionary (frwiktionary), Italian section: CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/) + GFDL (https://www.gnu.org/licenses/fdl-1.3.html)
+— the French glosses of Italian words and expressions, from its Italian entries, and from its French
+entries' translation tables where those say nothing.
+
+kaikki.org extract of the Italian Wiktionary (itwiktionary): CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/) + GFDL (https://www.gnu.org/licenses/fdl-1.3.html)
+— the French translations its Italian entries list, where the French Wiktionary has no gloss.
+"""
+    text += """
 The levels are estimated, not taken from a CEFR list: the commonest lemmas by wordfreq's ranks take
 the sizes of English's CEFR levels, the English Wiktionary's Italian section saying which lemmas take
 one, and every pack studying Italian reads them as committed.
@@ -2471,8 +4087,13 @@ one, and every pack studying Italian reads them as committed.
 def manifest(pack_version, morph_it=True):
     """it-fr's manifest (D9): Italian glossed in French, Italian's analyser version, and
     `levels_estimated`: Italian's levels are derived from frequency, not taken from a CEFR list, and
-    the extension says so (add-lingua-italian-levels D3)."""
-    licences = ["kaikki / enwiktionary (CC BY-SA 4.0 + GFDL)", "wordfreq (CC BY-SA 4.0)", "UD Italian-MarkIT (CC BY 4.0)"]
+    the extension says so (add-lingua-italian-levels D3). kaikki's licence names the three editions
+    it-fr reads (add-lingua-pack-it-fr D8)."""
+    licences = [
+        "kaikki / enwiktionary, frwiktionary, itwiktionary (CC BY-SA 4.0 + GFDL)",
+        "wordfreq (CC BY-SA 4.0)",
+        "UD Italian-MarkIT (CC BY 4.0)",
+    ]
     sources = [
         {"name": "kaikki", "licence": "CcBySa"},
         {"name": "wordfreq", "licence": "CcBySa"},
@@ -2495,12 +4116,25 @@ def manifest(pack_version, morph_it=True):
     }
 
 
-def reduce(work, max_lemmas, pack_version, frequency, top_n, morph_it=MORPH_IT, report=print, foreign=None):
+def reduce(
+    work, max_lemmas, pack_version, frequency, top_n, morph_it=MORPH_IT, report=print, foreign=None, native_frequency=None
+):
     """The reduction over the raw sources in `work`, its tables written there. `morph_it` is the
     archive's file name in `work`, or None to read the Wiktionary alone. `foreign(word)` is the highest
     Zipf frequency English, French and Spanish give a word (D3's test, read for D2's forms too), None
-    to skip that test. Answers what the report prints, as a dict, for the measurement."""
+    to skip that test. `native_frequency(word)` is a French word's Zipf frequency, which orders the
+    French tables read backwards (add-lingua-pack-it-fr D2); None reads their words alphabetically.
+    Answers what the report prints, as a dict, for the measurement."""
     kaikki = os.path.join(work, KAIKKI)
+    # it-fr's native side reads the French and the Italian Wiktionaries (add-lingua-pack-it-fr D2,
+    # D3): a reduction without them would write an it-fr that glosses nothing, so it stops first.
+    absent = [name for name in (SECTION, DIRECT, INVERTED) if not os.path.isfile(os.path.join(work, name))]
+    if absent:
+        raise SystemExit(
+            f"it-fr: {', '.join(os.path.join(work, name) for name in absent)} missing: it-fr's glosses read the "
+            "French Wiktionary's Italian section and translations and the Italian Wiktionary's French "
+            "translations (pack_sources.py DUMPS['it-fr'])"
+        )
     survey = survey_kaikki(kaikki)
     kept = {}
     spellings = dictionary_spellings(kaikki, frequency, kept)
@@ -2564,19 +4198,83 @@ def reduce(work, max_lemmas, pack_version, frequency, top_n, morph_it=MORPH_IT, 
     common.write(work, "forms.tsv", "".join(f"{f}\t{l}\n" for f, l in sorted(written.items())))
     # The readings of the forms and ranks just chosen (add-lingua-italian-grammar-tables D1): the
     # acronym rows, capitalised headwords, carry none (D5).
-    grammar = spelling_rows(grammar_rows(readings, forms, ranks), forms, spellings)
+    # A reading the section's tables give a form wrongly, set aside by name before any spelling carries it
+    # (refine-lingua-it-fr-glosses D12).
+    read, unread = without_readings_set_aside(grammar_rows(readings, forms, ranks))
+    if unread:
+        raise SystemExit(
+            f"it-fr: {len(unread)} row(s) of READINGS_SET_ASIDE name a reading the tables do not give: "
+            + ", ".join(" ".join(row) for row in unread)
+        )
+    grammar = spelling_rows(read, forms, spellings)
     common.write(work, "grammar.tsv", "".join(grammar))
     common.write(work, "freq.tsv", "".join(f"{l}\t{r}\n" for l, r in sorted(ranks.items(), key=lambda kv: (kv[1], kv[0]))))
-    # Italian's estimated levels (add-lingua-italian-levels D1, D2): from the ranks, the forms just
-    # chosen and the section's senses — no pair's glosses: change 16 passes Italian's dictionary words
-    # once it commits it-fr's (D4). The acronym rows have no rank, so the rank order never reaches them.
-    levels, left_out = estimated_levels(ranks, forms, read_level_senses(kaikki))
+    # it-fr's native side (add-lingua-pack-it-fr), after the studied side, keyed by the lemmas just
+    # ranked: the section as it-fr reads it (D4, D5), its definitions first, then the Italian
+    # Wiktionary's French translations in the table's order, then the French tables read backwards,
+    # commonest French word first (D2).
+    stats = collections.Counter()
+    # Change 17's refinement (refine-lingua-it-fr-glosses): a row's order read over MarkIT's parts of
+    # speech (D2), the example rule over the forms just chosen (D10); the reviewed lists checked after.
+    refined = Refinement(treebank.markit_pos_counts([os.path.join(work, name) for name in MARKIT]), forms)
+    section = section_as_read(os.path.join(work, SECTION), os.path.join(work, SECTION_READ), stats, refined=refined)
+    missed_runs = sorted(set(FIRST_RUN) - refined.first_runs)
+    if missed_runs:
+        raise SystemExit(
+            f"it-fr: {len(missed_runs)} row(s) of FIRST_RUN name an entry the section does not give: "
+            + ", ".join(f"{word} ({FIRST_RUN[word][0]} {FIRST_RUN[word][1]})" for word in missed_runs)
+        )
+    missed_corrections = unfired(refined.fired)
+    direct = common.read_translations(
+        straight_translations(os.path.join(work, DIRECT), os.path.join(work, DIRECT_READ), inverted=False),
+        inverted=False,
+        studied=IT,
+    )
+    inverted = common.read_translations(
+        straight_translations(os.path.join(work, INVERTED), os.path.join(work, INVERTED_READ), inverted=True),
+        inverted=True,
+        studied=IT,
+    )
+    by_french = common.by_native_frequency(native_frequency or (lambda word: 0.0))
+    sources = [(direct, list), (inverted, by_french)]
+    glosses, runs, expressions, steps = native_side(section, ranks, sources)
+    # A sense repeating an earlier one goes (the review), before the acronym rows read the glosses.
+    repeated = without_repeated_senses(glosses, runs)
+    stats["glosses repeating a sense"] = len(repeated)
+    # The words Italian's pre-pass splits, after the headwords with a space: the section's, then the
+    # tables' (D6); and the entries of the acronym rows' synonyms, whatever their part of speech (D5).
+    split, row_entries = section_words(section, forms, row_words())
+    split_tables = table_split_words(sources, forms, split)
+    with_space = len(expressions)
+    expressions.update(split)
+    expressions.update(split_tables)
+    # Each acronym row glossed from it-fr's own glosses of its expansions, else of its synonyms
+    # (keep-lingua-italian-acronyms-and-names D3), the only unranked lemmas it glosses.
+    glossed_acronyms = acronym_glosses(glosses, expressions, row_entries)
+    for acronym, (gloss, gloss_runs) in glossed_acronyms.items():
+        glosses[acronym], runs[acronym] = gloss, gloss_runs
+    common.write(work, "gloss.tsv", "".join(f"{l}\t{g}\n" for l, g in sorted(glosses.items())))
+    common.write(
+        work,
+        "senses.tsv",
+        "".join(
+            f"{w}\t" + "\t".join(f"{pos}:{n}" for pos, n in r) + "\n" for w, r in sorted(runs.items()) if w in glosses
+        ),
+    )
+    common.write(work, "mwe.tsv", "".join(f"{w}\t{g}\n" for w, g in sorted(expressions.items())))
+    # Italian's dictionary words (keep-lingua-italian-acronyms-and-names D5, the rule of
+    # leave-lingua-names-out-of-english-and-spanish-words): it-fr's glossed lemmas less those it glosses
+    # by a proper noun's senses alone, plus every acronym row, glossed or not. `pack_sources.py split`
+    # files them into tables/it/.
+    words = sorted(set(french.dictionary_words(glosses, runs)) | set(acronyms.ACRONYMS))
+    common.write(work, "lexical.tsv", "".join(f"{word}\n" for word in words))
+    # Italian's estimated levels (add-lingua-italian-levels D1, D2, D4): from the ranks, the forms just
+    # chosen and the section's senses, given only to Italian's dictionary words (add-lingua-pack-it-fr
+    # D5). The acronym rows have no rank, so the rank order never reaches them.
+    levels, left_out = estimated_levels(ranks, forms, read_level_senses(kaikki), set(words))
     common.write(work, "level.tsv", "".join(f"{l}\t{lvl}\n" for l, lvl in sorted(levels.items())))
-    # Italian's dictionary words (lexical.tsv): the acronym rows alone, glossed or not, until change 16's
-    # glosses write the rest — its dictionary words less its names, plus the rows (D5, D6). it-fr's
-    # glosses: none yet, change 16's (D9).
-    common.write(work, "lexical.tsv", "".join(f"{word}\n" for word in sorted(acronyms.ACRONYMS)))
-    common.write(work, "gloss.tsv", "")
+    measured = measures(ranks, glosses, steps)
+    common.write(work, "measures.json", json.dumps(measured, indent=2, ensure_ascii=False) + "\n")
     common.write(work, "NOTICE", notice(morph_it is not None))
     common.write(
         work, "manifest.json", json.dumps(manifest(pack_version, morph_it is not None), indent=2, ensure_ascii=False) + "\n"
@@ -2597,6 +4295,7 @@ def reduce(work, max_lemmas, pack_version, frequency, top_n, morph_it=MORPH_IT, 
         "morph-it top lemmas": by_lemma.most_common(10),
         "m8": {top: len(nouns) for top, nouns in m8_cost(forms, ranks, lexicon, top_n).items()},
         "read": dict(lexicon.stats),
+        "verb forms read as their verb": sorted(lexicon.inflections_read),
         "dictionary spellings": dict(spellings),
         "dictionary spellings kept apart": dict(kept),
         "foreign readings": alien,
@@ -2605,6 +4304,24 @@ def reduce(work, max_lemmas, pack_version, frequency, top_n, morph_it=MORPH_IT, 
         "grammar": readings_figures(grammar, forms),
         "levels": dict(collections.Counter(levels.values())),
         "levels left out": {rule: len(lemmas) for rule, lemmas in left_out.items()},
+        "glosses": len(glosses),
+        "glossed by source": measured["by source"],
+        "coverage": measured["coverage"],
+        "translation share": measured["share"],
+        "expressions": len(expressions),
+        "expressions by source": {
+            "the section, with a space": len(steps["section expressions"]),
+            "the tables, with a space": with_space - len(steps["section expressions"]),
+            "split words, the section": len(split),
+            "split words, the tables": len(split_tables),
+        },
+        "section as read": dict(stats),
+        "corrections fired": len(CORRECTIONS) - len(missed_corrections),
+        "corrections that fired on nothing": missed_corrections,
+        "communes kept": sorted(refined.kept),
+        "acronym glosses": {acronym: gloss for acronym, (gloss, _) in glossed_acronyms.items()},
+        "dictionary words": len(words),
+        "names": len(set(glosses) - set(words)),
     }
     report(f"reduced it-fr: forms={summary['forms']} lemmas={summary['lemmas']} (the last, {last}, at Zipf {summary['last zipf']})")
     report(
@@ -2618,6 +4335,36 @@ def reduce(work, max_lemmas, pack_version, frequency, top_n, morph_it=MORPH_IT, 
         + ", ".join(f"{n} {what}" for what, n in sorted(named.items()))
     )
     report(f"reduced it-fr: {levels_report(levels, left_out, ranks)}")
+    by_source = summary["glossed by source"]
+    report(
+        f"reduced it-fr: glosses={len(glosses)} (the French Wiktionary's Italian section {by_source['definitions']}, the "
+        f"Italian Wiktionary's French translations {by_source['direct']}, the French tables read backwards "
+        f"{by_source['inverted']}, the acronym rows {len(glossed_acronyms)}); of the 5,000 / 10,000 / 20,000 "
+        "commonest lemmas, " + " / ".join(f"{share} %" for share in summary["coverage"].values()) + " glossed; of the "
+        f"{measured['glossed']:,} glossed among the {measured['top']:,} commonest, {measured['share']} % from a "
+        f"translation table (direct {len(measured['direct'])}, inverted {len(measured['inverted'])})"
+    )
+    report(
+        f"reduced it-fr: expressions={len(expressions)} ("
+        + ", ".join(f"{what} {n}" for what, n in summary["expressions by source"].items())
+        + ")"
+    )
+    report(
+        "reduced it-fr: the section as read: "
+        + ", ".join(f"{n} {what}" for what, n in sorted(stats.items()))
+    )
+    report(
+        f"reduced it-fr: {summary['corrections fired']} of {len(CORRECTIONS)} corrections fired"
+        + (f"; fired on nothing, to remove: {', '.join(missed_corrections)}" if missed_corrections else "")
+        + f"; communes kept by the reviewed list: {', '.join(summary['communes kept']) or 'none'}"
+    )
+    report(
+        f"reduced it-fr: dictionary words={len(words)} ({summary['names']} glossed as names alone; the acronym rows "
+        + ", ".join(f"{a} « {g} »" for a, g in summary["acronym glosses"].items())
+        + ")"
+    )
+    for lemma, rank, source, gloss in measured["sample"]:
+        report(f"reduced it-fr: sample: {rank}\t{lemma}\t{source}\t{gloss}")
     report(
         f"reduced it-fr: M8's cost, dictionary nouns read as a verb among wordfreq's 1,000 / 2,000 / 5,000: "
         f"{summary['m8'][1000]} / {summary['m8'][2000]} / {summary['m8'][5000]}"
@@ -2625,6 +4372,10 @@ def reduce(work, max_lemmas, pack_version, frequency, top_n, morph_it=MORPH_IT, 
     if morph_it is not None:
         report(f"reduced it-fr: Morph-it! added {len(added)} form(s) under {len(by_lemma)} lemma(s)")
     report("reduced it-fr: read " + ", ".join(f"{n} {what}" for what, n in sorted(lexicon.stats.items())))
+    report(
+        f"reduced it-fr: verb forms whose own entry holds no meaning, read as their verb={len(lexicon.inflections_read)}: "
+        + ", ".join(sorted(lexicon.inflections_read))
+    )
     for line in spellings_report(spellings, kept):
         report(f"reduced it-fr: {line}")
     report(
@@ -2673,6 +4424,15 @@ def main():
         """The highest Zipf frequency English, French and Spanish give `word` (D3's test)."""
         return max(zipf_frequency(word, lang) for lang in ("en", "fr", "es"))
 
+    french_zipf = {}
+
+    def native_frequency(word):
+        """A French word's Zipf frequency, which orders the French tables read backwards
+        (add-lingua-pack-it-fr D2)."""
+        if word not in french_zipf:
+            french_zipf[word] = zipf_frequency(word, "fr")
+        return french_zipf[word]
+
     reduce(
         a.work,
         a.max_lemmas,
@@ -2681,6 +4441,7 @@ def main():
         lambda n: top_n_list("it", n),
         report=lambda line: print(line, file=sys.stderr),
         foreign=foreign,
+        native_frequency=native_frequency,
     )
 
 
