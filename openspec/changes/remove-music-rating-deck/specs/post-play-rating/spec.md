@@ -7,6 +7,21 @@
 **Reason**: a window on the way out interrupts a player who has not finished the piece.
 **Migration**: the rating stays available on the end-of-piece summary.
 
+### Requirement: Eligibility of a played score for the rating prompt
+
+**Reason**: it covered the window shown on early exit, which is gone.
+**Migration**: replaced by "Eligibility for the rating on the summary".
+
+### Requirement: The outcome is confirmed by a transient toast
+
+**Reason**: it covered the window shown on early exit, which is gone.
+**Migration**: replaced by "The rating given on the summary is confirmed by a toast".
+
+### Requirement: A prompt failure is never surfaced as a technical error
+
+**Reason**: it covered the window shown on early exit, which is gone.
+**Migration**: replaced by "A failed rating never shows a technical error".
+
 ## MODIFIED Requirements
 
 ### Requirement: Rating offered at the end of a played run
@@ -100,7 +115,9 @@ bounded size. There SHALL be no global limit across scores.
 - **WHEN** the player has refused more scores than the retained maximum
 - **THEN** the persisted memory keeps at most that maximum, discarding the oldest entries
 
-### Requirement: Eligibility of a played score for the rating prompt
+## ADDED Requirements
+
+### Requirement: Eligibility for the rating on the summary
 
 A played score SHALL be eligible for the rating prompt only when all of the following hold: the user is
 signed in; the score is in the public catalog; the caller has not rated it already; and the player has
@@ -134,7 +151,7 @@ end-of-piece summary asks.
   a failed read)
 - **THEN** no rating prompt is presented
 
-### Requirement: The outcome is confirmed by a transient toast
+### Requirement: The rating given on the summary is confirmed by a toast
 
 Answering the prompt SHALL retire the affordance from the summary, and the outcome SHALL be confirmed by
 a transient toast rather than in place, so it still appears when the player has left the summary. The
@@ -151,7 +168,7 @@ toast SHALL report a success only once the rating is actually recorded, never on
 - **WHEN** a submission fails
 - **THEN** the failure is reported and no success confirmation is shown for it
 
-### Requirement: A prompt failure is never surfaced as a technical error
+### Requirement: A failed rating never shows a technical error
 
 A failed submission MUST NOT block leaving the player, MUST NOT interrupt the summary flow, and MUST NOT
 surface a raw transport or exception string. The user SHALL see only a localized message, if anything.
