@@ -45,7 +45,7 @@ use crate::proto::{
     AdminListSoundFontsRequest, AdminListSoundFontsResponse, AdminRemoveUserScoreRequest,
     AdminRemoveUserScoreResponse, AdminSearchUserScoresRequest, AdminSearchUserScoresResponse,
     AdminSoundFont, AdminUserScore, CatalogAccessState as ProtoAccessState,
-    CatalogHit as ProtoCatalogHit, CatalogLocalizedName, Course as ProtoCourse,
+    CatalogHit as ProtoCatalogHit, CatalogLocalizedName, ComposerSuggestion, Course as ProtoCourse,
     CourseProgress as ProtoCourseProgress, CourseSummary as ProtoCourseSummary,
     CreateScoreCollectionRequest, CreateScoreCollectionResponse, CuratorBadge, CuratorReliability,
     CuratorRewards as ProtoRewards, DeleteScoreCollectionRequest, DeleteScoreCollectionResponse,
@@ -72,9 +72,9 @@ use crate::proto::{
     SetScoreFavoriteRequest, SetScoreFavoriteResponse, SetSoundFontModerationStatusRequest,
     SetSoundFontModerationStatusResponse, SetSoundFontPricingRequest, SetSoundFontPricingResponse,
     SoundFont as ProtoSoundFont, SubmitScoreRatingRequest, SubmitScoreRatingResponse,
-    UnlockCatalogScoreForTodayRequest, UnlockCatalogScoreForTodayResponse,
-    UpdateCatalogScoreRequest, UpdateCatalogScoreResponse, UpdateSoundFontRequest,
-    UpdateSoundFontResponse, UploadScoreRequest,
+    SuggestComposersRequest, SuggestComposersResponse, UnlockCatalogScoreForTodayRequest,
+    UnlockCatalogScoreForTodayResponse, UpdateCatalogScoreRequest, UpdateCatalogScoreResponse,
+    UpdateSoundFontRequest, UpdateSoundFontResponse, UploadScoreRequest,
     score_service_server::{ScoreService, ScoreServiceServer},
 };
 use crate::soundfont::SoundFontRepo;
@@ -312,6 +312,8 @@ fn to_record_with_proposal(
         instrument: m.instrument.as_str().to_string(),
         rights_basis: s.rights_basis,
         opening_notes: m.facets.opening_notes,
+        kit_pieces: m.facets.kit_pieces.map(i32::from),
+        has_open_hi_hat: m.facets.has_open_hi_hat,
         // Joined by the listing.
         collection_ids: Vec::new(),
     }
@@ -1226,6 +1228,31 @@ impl ScoreService for ScoreGrpc {
     // and the identity source for the owner-scoped ops). Search + bytes are
     // catalog-wide, so they require identity but do not scope by owner.
 
+    async fn suggest_composers(
+        &self,
+        req: Request<SuggestComposersRequest>,
+    ) -> Result<Response<SuggestComposersResponse>, Status> {
+        let id = identity(&req)?;
+        self.guard_enumeration(&id).await?;
+        let eligible_for_percussion = self.drums_eligible(&id).await;
+        let r = req.into_inner();
+        let composers = self
+            .module
+            .suggest_composers(
+                &r.text,
+                r.instrument.as_deref().map(crate::repo::Instrument::parse),
+                eligible_for_percussion,
+            )
+            .await?
+            .into_iter()
+            .map(|c| ComposerSuggestion {
+                name: c.name,
+                author: c.author,
+            })
+            .collect();
+        Ok(Response::new(SuggestComposersResponse { composers }))
+    }
+
     async fn search_catalog(
         &self,
         req: Request<SearchCatalogRequest>,
@@ -1272,6 +1299,9 @@ impl ScoreService for ScoreGrpc {
                 staff_count: r.staff_count.map(|v| v.clamp(0, i16::MAX as i32) as i16),
                 min_bpm: r.min_bpm,
                 max_bpm: r.max_bpm,
+                min_kit_pieces: r.min_kit_pieces.map(|v| v.clamp(0, i16::MAX as i32) as i16),
+                max_kit_pieces: r.max_kit_pieces.map(|v| v.clamp(0, i16::MAX as i32) as i16),
+                has_open_hi_hat: r.has_open_hi_hat,
             },
             moderation_status: r.moderation_status,
             review_queue: r.review_queue.unwrap_or(false),
@@ -4223,6 +4253,52 @@ mod tests {
             .unwrap()
             .into_inner();
         assert_eq!(hit.id, DEBUSSY);
+    }
+
+    #[tokio::test]
+    async fn suggest_composers_answers_names_and_needs_an_identity() {
+        let g = grpc().await;
+        let ask = |text: &str| SuggestComposersRequest {
+            text: text.into(),
+            instrument: Some("keyboard".into()),
+        };
+        let err = g
+            .suggest_composers(Request::new(ask("deb")))
+            .await
+            .unwrap_err();
+        assert_eq!(err.code(), tonic::Code::Unauthenticated);
+        let found = g
+            .suggest_composers(authed(ask("Déb"), "u1"))
+            .await
+            .unwrap()
+            .into_inner();
+        assert_eq!(
+            found.composers,
+            [ComposerSuggestion {
+                name: "Claude Debussy".into(),
+                author: "claude debussy".into(),
+            }]
+        );
+    }
+
+    #[tokio::test]
+    async fn an_active_kit_filter_leaves_out_scores_without_a_kit() {
+        let g = grpc().await;
+        for (max_kit_pieces, total) in [(None, 2), (Some(3), 0), (Some(i32::MAX), 0)] {
+            let page = g
+                .search_catalog(authed(
+                    SearchCatalogRequest {
+                        max_kit_pieces,
+                        limit: 10,
+                        ..Default::default()
+                    },
+                    "u1",
+                ))
+                .await
+                .unwrap()
+                .into_inner();
+            assert_eq!(page.total, total, "{max_kit_pieces:?}");
+        }
     }
 
     #[tokio::test]

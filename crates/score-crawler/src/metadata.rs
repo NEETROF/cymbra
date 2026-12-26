@@ -120,6 +120,7 @@ mod tests {
             m.facets.opening_notes.as_deref(),
             Some("1 G2 -3 9/8 D4/4 r/4 | E4/4")
         );
+        assert_eq!(m.facets.kit_pieces, None, "a kit is a drum score's");
     }
 
     #[test]

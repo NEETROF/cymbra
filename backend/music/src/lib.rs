@@ -21,6 +21,7 @@ pub mod catalog_edit;
 pub mod catalog_limits;
 pub mod catalog_names;
 pub mod catalog_search;
+pub mod composer_suggestions;
 pub mod content_report;
 pub mod course;
 pub mod course_progress;
@@ -82,10 +83,10 @@ pub mod user_scores;
 pub mod user_soundfont;
 
 pub use backfill::{
-    BackfillReport, BackfillRow, DifficultyBackfillRepo, DifficultyBackfillReport, DifficultyRow,
-    FacetBackfillRepo, FacetBackfillReport, FacetRow, FingerprintBackfillRepo,
+    AddedFacets, BackfillReport, BackfillRow, DifficultyBackfillRepo, DifficultyBackfillReport,
+    DifficultyRow, FacetBackfillRepo, FacetBackfillReport, FacetRow, FingerprintBackfillRepo,
     FingerprintBackfillReport, FingerprintRow, InstrumentBackfillRepo, InstrumentBackfillReport,
-    InstrumentRow, ScoreTable, TitleBackfillRepo, TitleUpdate, plan_title_update,
+    InstrumentRow, ScoreTable, TitleBackfillRepo, TitleUpdate, added_facets, plan_title_update,
     run_facet_backfill, run_instrument_backfill, run_title_backfill, tempo_facet,
 };
 pub use badges::{BadgeRepo, RawBadgeCounters};
@@ -146,8 +147,9 @@ pub use offline_secret::{
     FakeOfflineSecretRepo, OFFLINE_SECRET_LEN, OfflineSecretRepo, generate_offline_secret,
 };
 pub use pg::{
-    PgCatalogRepo, PgCatalogSearchRepo, PgDifficultyBackfillRepo, PgFacetBackfillRepo,
-    PgFingerprintBackfillRepo, PgInstrumentBackfillRepo, PgScoreRatingRepo, PgTitleBackfillRepo,
+    PgAddedFacetsRepo, PgCatalogRepo, PgCatalogSearchRepo, PgDifficultyBackfillRepo,
+    PgFacetBackfillRepo, PgFingerprintBackfillRepo, PgInstrumentBackfillRepo, PgScoreRatingRepo,
+    PgTitleBackfillRepo,
 };
 pub use pg_badges::PgBadgeRepo;
 pub use pg_catalog_daily_access::PgCatalogDayAccessRepo;
