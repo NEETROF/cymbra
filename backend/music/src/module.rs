@@ -518,7 +518,6 @@ impl ScoreModule {
         //    (`upgrade_raises_limit`), so the surface can upsell.
         let extended = self.plan_extends_quotas(owner_id).await;
         let quotas = self.score_quotas.score_quotas(extended);
-        let raised = self.score_quotas.score_quotas(true);
         let recent = self
             .repo
             .count_recent(owner_id, quotas.upload_window_days)
@@ -526,9 +525,7 @@ impl ScoreModule {
         if recent >= quotas.upload_max as i64 {
             return Err(AppError::ResourceExhausted(format!(
                 "upload quota reached ({} per {} days); upgrade_raises_limit={}",
-                quotas.upload_max,
-                quotas.upload_window_days,
-                raised.upload_max > quotas.upload_max
+                quotas.upload_max, quotas.upload_window_days, !extended
             )));
         }
         if let Some(cap) = quotas.library_max {
@@ -536,7 +533,7 @@ impl ScoreModule {
             if held >= cap {
                 return Err(AppError::ResourceExhausted(format!(
                     "private library full ({cap} scores); upgrade_raises_limit={}",
-                    raised.library_max.is_none_or(|max| max > cap)
+                    !extended
                 )));
             }
         }
@@ -668,7 +665,7 @@ impl ScoreModule {
             remaining,
             quotas.upload_max,
             quotas.upload_window_days,
-            self.score_quotas.score_quotas(true).upload_max > quotas.upload_max,
+            !extended,
         ))
     }
 
@@ -2513,9 +2510,6 @@ mod tests {
         let (remaining, max, window, upgrade) = m.upload_allowance("u1").await.unwrap();
         assert_eq!((remaining, max, window), (2, 2, 7));
         assert!(upgrade, "the free plan can be raised by upgrading");
-        // Equal quotas on both plans: no plan would help (change: make-music-free).
-        let (same, _repo, _store) = module(50, 7);
-        assert!(!same.upload_allowance("u1").await.unwrap().3);
 
         for i in 0..2 {
             let xml = VALID.replace("Test Piece", &format!("Piece {i}"));

@@ -3,7 +3,7 @@ layout: ../../layouts/Legal.astro
 title: Condiciones de uso
 description: Las condiciones que aceptas al crear una cuenta Cymbra o al utilizar los servicios Cymbra.
 lang: es
-updated: 26/12/2026
+updated: 30/08/2026
 alternates:
   fr: /cgu
   en: /en/terms
@@ -114,13 +114,3 @@ pero actuamos cuando se nos notifica.
   responsabilidades descritas en A.2.
 
 Los datos de contacto del editor figuran en el artículo 8.
-
-### A.4 Gratuidad
-
-- Cymbra Music es **gratis**: la aplicación no pone a la venta ni suscripciones ni
-  contenidos.
-- Si algún día se propusiera una oferta de pago, sería opcional y se presentaría con su
-  precio. No se te cobraría nada sin una compra por tu parte.
-- Una suscripción contratada con anterioridad sigue siendo válida hasta el final del
-  periodo pagado. Su gestión, su cancelación y su reembolso dependen de la tienda que la
-  cobró (App Store, Google Play o Paddle).

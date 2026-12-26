@@ -82,11 +82,6 @@ Future<void> main() async {
       plansEnabledProvider.overrideWith(
         (ref) => ref.watch(flagsProvider).getBool('plans.enabled', or: false),
       ),
-      // The Premium offer (change: make-music-free): off in tests, and off in the
-      // app until the server says otherwise.
-      premiumOfferEnabledProvider.overrideWith(
-        (ref) => premiumOfferEnabledIn(ref.watch(flagsProvider)),
-      ),
       // Drum-feature visibility (changes: add-drums-access,
       // graduate-drums-from-beta): plain `false` in tests, the remote
       // `drums.enabled` flag in the app — shown until the server says off.

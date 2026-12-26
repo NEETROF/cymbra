@@ -21,7 +21,6 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../services/legal_links.dart';
 import '../../state/app_language.dart';
 import '../../state/app_locale.dart';
-import '../../state/plan_notifier.dart';
 import '../../state/session_notifier.dart';
 import '../../state/session_state.dart';
 import '../../widgets/curator_chip.dart';
@@ -55,10 +54,6 @@ class AccountMenu extends ConsumerWidget {
     final activeLanguage =
         AppLanguage.fromCode(ref.watch(appLocaleProvider).languageCode) ??
         AppLanguage.en;
-
-    // Hidden while Premium is not offered, unless this player still holds a plan
-    // (change: make-music-free).
-    final showPlan = ref.watch(planEntryVisibleProvider);
 
     void onSelected(String value) {
       switch (value) {
@@ -176,7 +171,7 @@ class AccountMenu extends ConsumerWidget {
             icon: const Icon(Icons.more_vert),
             onSelected: onSelected,
             itemBuilder: (context) => [
-              if (showPlan) planItem(),
+              planItem(),
               languageItem(),
               ...legalItems(),
             ],
@@ -206,7 +201,7 @@ class AccountMenu extends ConsumerWidget {
             value: 'connected',
             child: Text(l10n.connectedAccountsManage),
           ),
-          if (showPlan) planItem(),
+          planItem(),
           PopupMenuItem<String>(
             key: const Key('account-help'),
             value: 'help',

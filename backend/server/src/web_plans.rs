@@ -239,7 +239,6 @@ mod tests {
         config.expect_plan_config().returning(|| PlanConfig {
             enabled: true,
             grace_days: 3,
-            premium_offer: true,
         });
         let mut clock = MockClock::new();
         clock.expect_now().returning(|| t(5));

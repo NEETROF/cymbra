@@ -22,7 +22,6 @@ import 'package:music/state/curator_profile_notifier.dart';
 import 'package:music/state/reward_shop_notifier.dart';
 
 import '../support/prefs_fakes.dart';
-import '../support/soundfont_fakes.dart';
 import 'curator_rewards_test.mocks.dart';
 
 @GenerateNiceMocks([MockSpec<CuratorRewardsService>()])
@@ -78,7 +77,6 @@ ProviderContainer _container(
   final c = ProviderContainer(
     overrides: [
       curatorRewardsServiceProvider.overrideWithValue(service),
-      noDownloadedSounds,
       preferencesServiceProvider.overrideWithValue(
         FakePreferencesService(prefs),
       ),
@@ -239,7 +237,6 @@ void main() {
           (_) async => const RedeemResultView(owned: true, newBalance: 150),
         );
         final c = _container(service);
-        c.listen(rewardShopProvider, (_, _) {});
         await c.read(rewardShopProvider.future);
 
         await c.read(rewardShopProvider.notifier).redeem('grand');
@@ -260,7 +257,6 @@ void main() {
       when(service.listShop()).thenAnswer((_) async => [_item('grand')]);
       when(service.redeem('grand')).thenThrow(Exception('boom'));
       final c = _container(service);
-      c.listen(rewardShopProvider, (_, _) {});
       await c.read(rewardShopProvider.future);
 
       await c.read(rewardShopProvider.notifier).redeem('grand');
@@ -278,7 +274,6 @@ void main() {
         service.listShop(),
       ).thenAnswer((_) async => [_item('a'), _item('b', cost: 150)]);
       final c = _container(service);
-      c.listen(rewardShopProvider, (_, _) {});
       await c.read(rewardShopProvider.future);
       final byKey = c.read(rewardShopItemsByKeyProvider);
       expect(byKey.keys, containsAll(['a', 'b']));

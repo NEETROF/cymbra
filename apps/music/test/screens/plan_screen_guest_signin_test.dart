@@ -81,7 +81,6 @@ void main() {
           storeClientProvider.overrideWithValue(_Store()),
           appPlatformProvider.overrideWithValue(AppPlatform.ios),
           plansEnabledProvider.overrideWithValue(true),
-          premiumOfferEnabledProvider.overrideWithValue(true),
           nowFnProvider.overrideWithValue(() => DateTime.utc(2026, 3, 1)),
         ],
       );

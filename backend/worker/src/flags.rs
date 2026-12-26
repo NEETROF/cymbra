@@ -128,7 +128,6 @@ impl cymbra_plans::PlanConfigSource for WorkerPlanConfig {
                     &ctx,
                 )
                 .clamp(0, 365) as u32,
-            premium_offer: self.flags.premium_offered(),
         }
     }
 }

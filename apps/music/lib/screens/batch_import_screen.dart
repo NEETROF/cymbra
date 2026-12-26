@@ -18,7 +18,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/score_upload_service.dart';
 import '../state/batch_import_notifier.dart';
-import '../state/plan_notifier.dart';
 import '../state/score_catalog.dart' show PracticeLevel;
 import '../theme/cymbra_theme.dart';
 
@@ -157,13 +156,13 @@ String _levelLabel(AppLocalizations l10n, PracticeLevel level) =>
     };
 
 /// Says, before anything is uploaded, how much of the selection cannot land.
-class _QuotaWarning extends ConsumerWidget {
+class _QuotaWarning extends StatelessWidget {
   const _QuotaWarning({required this.state});
 
   final BatchImportState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final allowance = state.allowance!;
     return Container(
@@ -182,8 +181,7 @@ class _QuotaWarning extends ConsumerWidget {
               state.overAllowanceCount,
             ),
           ),
-          if (allowance.upgradeRaisesLimit &&
-              ref.watch(premiumOfferEnabledProvider))
+          if (allowance.upgradeRaisesLimit)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(

@@ -55,9 +55,8 @@ class _NoStore extends Fake implements StoreClient {
 }
 
 Future<({MockPlanService service, _RecordingLauncher launcher})> _pumpGuestMenu(
-  WidgetTester tester, {
-  bool premiumOffer = true,
-}) async {
+  WidgetTester tester,
+) async {
   final service = MockPlanService();
   final launcher = _RecordingLauncher();
   await tester.binding.setSurfaceSize(const Size(1200, 900));
@@ -72,7 +71,6 @@ Future<({MockPlanService service, _RecordingLauncher launcher})> _pumpGuestMenu(
         storeClientProvider.overrideWithValue(_NoStore()),
         appPlatformProvider.overrideWithValue(AppPlatform.ios),
         plansEnabledProvider.overrideWithValue(true),
-        premiumOfferEnabledProvider.overrideWithValue(premiumOffer),
         nowFnProvider.overrideWithValue(() => DateTime.utc(2026, 3, 1)),
       ],
       child: localizedApp(const Scaffold(body: Center(child: AccountMenu()))),
@@ -128,14 +126,6 @@ void main() {
     expect(find.byKey(const Key('plan-guest')), findsOneWidget);
     expect(find.byKey(const Key('plan-guest-sign-in')), findsOneWidget);
     verifyNever(guest.service.getMyPlan(any));
-  });
-
-  testWidgets('a guest has no plan entry while Premium is not offered', (
-    tester,
-  ) async {
-    await _pumpGuestMenu(tester, premiumOffer: false);
-    expect(find.byKey(const Key('account-plan')), findsNothing);
-    expect(find.byKey(const Key('account-language')), findsOneWidget);
   });
 
   testWidgets('a guest opens the terms through the launcher', (tester) async {

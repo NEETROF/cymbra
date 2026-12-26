@@ -9,7 +9,7 @@ alternates:
   it: /it/assistenza
 ---
 
-Une question sur Cymbra Music, un problème avec votre compte ?
+Une question sur Cymbra Music, un problème avec votre compte ou votre abonnement ?
 Écrivez-nous : chaque message reçoit une réponse.
 
 ## Nous contacter
@@ -26,8 +26,7 @@ Pour que nous puissions vous aider rapidement, précisez si possible :
 
 ### Mon abonnement
 
-Cymbra Music est gratuit : aucun abonnement n'est en vente. Si vous en avez encore un
-en cours, il se gère depuis la boutique qui l'a encaissé :
+Un abonnement se gère depuis la boutique qui l'a encaissé :
 
 - **App Store** : Réglages → votre nom → *Abonnements* ;
 - **Google Play** : Play Store → votre profil → *Paiements et abonnements* ;

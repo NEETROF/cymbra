@@ -93,10 +93,6 @@ stored here (D5).
   `plans.soundfont_library.max_fonts.{free,premium}`, `plans.scores.*`,
   `billing.{apple,google,web}.enabled`.
 - Disable everything: `plans.enabled = false` (no redeploy).
-- Stop offering Premium, keep betas: `music.premium_offer.enabled = false` (the default) —
-  nothing can be bought, a lapse withdraws nothing, plans already held still count. Leave
-  the `billing.*` switches on while a subscription runs: off, its renewals and
-  cancellations would be ignored.
 - Disable one purchase channel: `billing.<channel>.enabled = false` — its
   notification endpoint acknowledges and ignores (logged), the paywall hides it.
 - Sweeps: `plans_reconcile` (daily 04:10 UTC — re-read paid rows ending within 3

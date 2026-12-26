@@ -7,7 +7,7 @@ alternates:
   en: /en/terms
   es: /es/terminos
   it: /it/termini
-updated: 26/12/2026
+updated: 30/08/2026
 ---
 
 By creating an account or using the **Cymbra services** (published by **NEETROF**),
@@ -108,12 +108,3 @@ reports.
   responsibilities set out in A.2.
 
 The publisher's details are in section 8.
-
-### A.4 Free of charge
-
-- Cymbra Music is **free**: the app sells neither subscriptions nor content.
-- If a paid offer were introduced one day, it would be optional and shown with its price.
-  Nothing would be charged without a purchase on your part.
-- A subscription bought earlier stays valid until the end of the paid period. Managing,
-  cancelling and refunding it follow the terms of the store that charged it (App Store,
-  Google Play or Paddle).
