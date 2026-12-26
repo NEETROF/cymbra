@@ -97,7 +97,7 @@ fn purchase_view(
     let channel = platform.map(Platform::channel);
     let can_purchase = match (managed_on, channel) {
         (Some(_), _) => false,
-        (None, Some(c)) => paywall.channel_enabled(c) && svc.enabled(),
+        (None, Some(c)) => paywall.channel_enabled(c) && svc.premium_offered(),
         (None, None) => false,
     };
     (managed_on, can_purchase, channel.filter(|_| can_purchase))
@@ -201,7 +201,7 @@ pub async fn redeem(
 }
 
 /// A hosted web checkout URL for `product_id`, bound to `user_id` — refused when
-/// plans or the web channel are off, when the product is not offered, or when the
+/// plans, the Premium offer or the web channel are off, when the product is not offered, or when the
 /// account is already subscribed on any paid channel.
 pub async fn create_checkout(
     svc: &PlanService,
@@ -210,7 +210,7 @@ pub async fn create_checkout(
     user_id: &str,
     product_id: &str,
 ) -> Result<String> {
-    if !svc.enabled() || !paywall.channel_enabled(Channel::Web) {
+    if !svc.premium_offered() || !paywall.channel_enabled(Channel::Web) {
         return Err(AppError::FailedPrecondition("web channel disabled".into()));
     }
     let web = web.ok_or_else(|| AppError::Config("web billing not configured".into()))?;
@@ -285,10 +285,19 @@ mod tests {
 
     /// A service over mocks: `rows` for `u1`, no memberships, no codes.
     fn service(enabled: bool, rows: Vec<EntitlementRow>) -> PlanService {
+        service_with_offer(enabled, true, rows)
+    }
+
+    fn service_with_offer(
+        enabled: bool,
+        premium_offer: bool,
+        rows: Vec<EntitlementRow>,
+    ) -> PlanService {
         let mut config = MockPlanConfigSource::new();
         config.expect_plan_config().returning(move || PlanConfig {
             enabled,
             grace_days: 3,
+            premium_offer,
         });
         let mut clock = MockClock::new();
         clock.expect_now().returning(|| t(5));
@@ -348,6 +357,24 @@ mod tests {
         let json = serde_json::to_value(&v).unwrap();
         assert!(json.get("can_purchase_here").is_some());
         assert!(json.get("ends_without_renewal").is_some());
+    }
+
+    /// change: make-music-free — an installed older app asks for the plan and is told
+    /// nothing can be bought, on every platform; the checkout refuses too.
+    #[tokio::test]
+    async fn nothing_is_for_sale_while_the_offer_is_off() {
+        let svc = service_with_offer(true, false, vec![]);
+        for platform in [Platform::Ios, Platform::Android, Platform::Web] {
+            let v = plan_view(&svc, &paywall(true), &PlanSnapshot::free(), Some(platform));
+            assert!(!v.can_purchase_here);
+            assert_eq!(v.purchase_channel, None);
+            assert!(v.products.is_empty());
+        }
+        let web: Arc<dyn WebBillingProvider> = Arc::new(MockWebBillingProvider::new());
+        let err = create_checkout(&svc, &paywall(true), Some(&web), "u1", "premium_monthly")
+            .await
+            .unwrap_err();
+        assert!(matches!(err, AppError::FailedPrecondition(_)));
     }
 
     #[test]

@@ -64,11 +64,16 @@ class PlanListener extends ConsumerWidget {
     });
 
     // A private `.sf2` import refused by the plan's library quota (HTTP 403):
-    // say so with the upsell — the import stays local-only.
+    // say so — the import stays local-only — with the upsell only while Premium is
+    // offered (change: make-music-free).
     ref.listen(libraryQuotaCueProvider, (previous, next) {
       if (previous == null || next == previous) return;
       final l10n = AppLocalizations.of(context);
       final messenger = ScaffoldMessenger.of(context);
+      if (!ref.read(premiumOfferEnabledProvider)) {
+        showAppSnackBar(messenger, l10n.libraryQuotaFull);
+        return;
+      }
       messenger.showSnackBar(
         SnackBar(
           content: Text(l10n.libraryQuotaUpsell),
@@ -90,6 +95,8 @@ class PlanListener extends ConsumerWidget {
       final after = next.valueOrNull;
       if (after == null) return;
       if (!ref.read(plansEnabledProvider)) return;
+      // Nothing is taken back while Premium is not offered (make-music-free).
+      if (!ref.read(premiumOfferEnabledProvider)) return;
       final withdrawal = ref.read(planWithdrawalProvider.notifier);
       if (after.isPremium) {
         withdrawal.armForNextLapse();

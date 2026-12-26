@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/audio_service.dart';
@@ -19,10 +21,12 @@ import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/private_soundfont_service.dart';
 import 'package:music/services/soundfont_catalog_service.dart';
+import 'package:music/services/soundfont_storage.dart';
 import 'package:music/services/soundfont_importer.dart';
 import 'package:music/services/soundfont_source.dart';
 import 'package:music/state/imported_soundfonts.dart';
 import 'package:music/state/piano_catalog.dart';
+import 'package:music/state/plan_notifier.dart';
 import 'package:music/state/reward_shop_notifier.dart';
 import 'package:music/state/selected_piano.dart';
 
@@ -84,11 +88,18 @@ ProviderContainer _container({
   List<PianoEntry>? serverFonts,
   List<RewardShopItemView> shop = const [],
   _ShopFake? shopFake,
+  bool premiumOffer = false,
+  Directory? storage,
 }) {
   final container = ProviderContainer(
     overrides: [
       preferencesServiceProvider.overrideWithValue(prefs),
       audioServiceProvider.overrideWithValue(audio),
+      premiumOfferEnabledProvider.overrideWithValue(premiumOffer),
+      if (storage != null)
+        soundFontStorageDirProvider.overrideWith((ref) async => storage)
+      else
+        noDownloadedSounds,
       curatorRewardsServiceProvider.overrideWithValue(
         shopFake ?? _ShopFake(shop),
       ),
@@ -338,6 +349,41 @@ void main() {
       expect(prefs.store[SelectedPiano.prefsKey], defaultPianoId);
     },
   );
+
+  group('a sound downloaded before the plan ended', () {
+    late Directory dir;
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('sounds');
+      File('${dir.path}/reward-grand.sf2').writeAsBytesSync([1]);
+    });
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    Future<String> selectWith({required bool premiumOffer}) async {
+      final container = _container(
+        prefs: FakePreferencesService(),
+        audio: RecordingAudioService(),
+        serverFonts: [fakeDownloadPiano(id: 'reward-grand', label: 'Reward')],
+        shop: [_reward('reward-grand', owned: false, redeemable: false)],
+        premiumOffer: premiumOffer,
+        storage: dir,
+      );
+      await container.read(rewardShopProvider.future);
+      await pumpEventQueue();
+      expect(container.read(unobtainableSoundIdsProvider), isEmpty);
+      await container
+          .read(selectedPianoProvider.notifier)
+          .select('reward-grand');
+      return container.read(selectedPianoProvider);
+    }
+
+    test('stays usable while Premium is not offered', () async {
+      expect(await selectWith(premiumOffer: false), 'reward-grand');
+    });
+
+    test('is locked again while Premium is offered', () async {
+      expect(await selectWith(premiumOffer: true), defaultPianoId);
+    });
+  });
 
   test('an owned reward font is selectable', () async {
     final container = _container(

@@ -24,6 +24,7 @@ import 'package:music/services/auth_service.dart';
 import 'package:music/services/file_picker_service.dart';
 import 'package:music/services/score_upload_service.dart';
 import 'package:music/state/batch_import_notifier.dart';
+import 'package:music/state/plan_notifier.dart';
 import 'package:music/state/score_catalog.dart';
 
 /// A hand fake (not mockito) because the batch drives it many times with
@@ -132,10 +133,12 @@ Future<ProviderContainer> _pump(
   WidgetTester tester, {
   required List<PickedScoreFile> files,
   _FakeUpload? upload,
+  bool premiumOffer = false,
 }) async {
   final container = ProviderContainer(
     overrides: [
       scoreUploadServiceProvider.overrideWithValue(upload ?? _FakeUpload()),
+      premiumOfferEnabledProvider.overrideWithValue(premiumOffer),
     ],
   );
   addTearDown(container.dispose);
@@ -245,9 +248,19 @@ void main() {
     );
     expect(
       find.text(
-        'Your plan allows 2 more imports: 1 of these files cannot be imported now.',
+        'You can import 2 more files for now: 1 of these files cannot be imported yet.',
       ),
       findsOneWidget,
+    );
+    // Nothing is for sale: no plan is mentioned, whatever the server answers.
+    expect(find.text('A higher plan raises this limit.'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await _pump(
+      tester,
+      files: [_file('a.musicxml'), _file('b.musicxml'), _file('c.musicxml')],
+      upload: upload,
+      premiumOffer: true,
     );
     expect(find.text('A higher plan raises this limit.'), findsOneWidget);
   });

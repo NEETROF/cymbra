@@ -173,12 +173,16 @@ pub const CATALOG_LIMITS_ENUM_WINDOW_S: &str = "catalog.access_limits.enum_windo
 
 /// Kill-switch of the plan system: off ⇒ every plan-aware seam answers `free`.
 pub const PLANS_ENABLED: &str = "plans.enabled";
+/// Whether Premium is offered at all (change: make-music-free). Off = nothing is for
+/// sale: no paywall, no purchase, no withdrawal of downloads when a plan ends. Distinct
+/// from `plans.enabled`, which also carries every beta programme.
+pub const MUSIC_PREMIUM_OFFER_ENABLED: &str = "music.premium_offer.enabled";
 /// Days a row in provider billing-retry stays active past `ends_at`.
 pub const PLANS_GRACE_DAYS: &str = "plans.grace_days";
 /// Store/MoR product ids offered on the paywall (JSON array of strings; prices come
 /// from the store).
 pub const PLANS_PREMIUM_PRODUCTS: &str = "plans.premium.products";
-/// Private `.sf2` library cap for the free plan (today's constant).
+/// Private `.sf2` library cap for the free plan.
 pub const PLANS_SF_LIBRARY_MAX_FREE: &str = "plans.soundfont_library.max_fonts.free";
 /// Private `.sf2` library cap for a plan granting `soundfont_library.extended`.
 pub const PLANS_SF_LIBRARY_MAX_PREMIUM: &str = "plans.soundfont_library.max_fonts.premium";
@@ -721,6 +725,13 @@ pub fn builtin() -> Vec<KeyDef> {
             true,
             "Plan system kill-switch: off = everyone is free, no betas, no paywall.",
         ),
+        flag(
+            MUSIC_PREMIUM_OFFER_ENABLED,
+            APP_MUSIC,
+            false,
+            true,
+            "Premium offer in Cymbra Music: off = nothing is for sale (no paywall, no purchase) and downloads are kept when a plan ends. Beta programmes are not affected.",
+        ),
         cfg(
             PLANS_GRACE_DAYS,
             APP_MUSIC,
@@ -738,7 +749,7 @@ pub fn builtin() -> Vec<KeyDef> {
         cfg(
             PLANS_SF_LIBRARY_MAX_FREE,
             APP_MUSIC,
-            FlagValue::Int(5),
+            FlagValue::Int(50),
             false,
             "Private .sf2 library cap on the free plan.",
         ),
@@ -752,7 +763,7 @@ pub fn builtin() -> Vec<KeyDef> {
         cfg(
             PLANS_SCORES_UPLOAD_QUOTA_FREE,
             APP_MUSIC,
-            FlagValue::Json(json!({"max": 5, "window_days": 7})),
+            FlagValue::Json(json!({"max": 50, "window_days": 7})),
             false,
             "Rolling score-upload quota on the free plan ({max, window_days}).",
         ),
@@ -766,7 +777,7 @@ pub fn builtin() -> Vec<KeyDef> {
         cfg(
             PLANS_SCORES_LIBRARY_MAX_FREE,
             APP_MUSIC,
-            FlagValue::Int(20),
+            FlagValue::Int(500),
             false,
             "Private score-library cap on the free plan (accepted catalog scores excluded).",
         ),
@@ -974,6 +985,7 @@ mod tests {
             LEADERBOARD_PER_PIECE_ENABLED,
             LEADERBOARD_GLOBAL_ENABLED,
             ONBOARDING_ENABLED,
+            MUSIC_PREMIUM_OFFER_ENABLED,
             PLATFORM_MAINTENANCE,
             NOTIFICATIONS_ENABLED,
             DISCORD_ENABLED,
@@ -985,6 +997,28 @@ mod tests {
             DISCORD_LINGUA_REPORT,
         ] {
             assert_eq!(r.get_by_key(key).unwrap().default, FlagValue::Bool(false));
+        }
+    }
+
+    #[test]
+    fn free_quotas_equal_the_premium_ones() {
+        // change: make-music-free — the free plan holds the former Premium values.
+        let r = Registry::default();
+        for (free, premium) in [
+            (PLANS_SF_LIBRARY_MAX_FREE, PLANS_SF_LIBRARY_MAX_PREMIUM),
+            (
+                PLANS_SCORES_UPLOAD_QUOTA_FREE,
+                PLANS_SCORES_UPLOAD_QUOTA_PREMIUM,
+            ),
+            (
+                PLANS_SCORES_LIBRARY_MAX_FREE,
+                PLANS_SCORES_LIBRARY_MAX_PREMIUM,
+            ),
+        ] {
+            assert_eq!(
+                r.get_by_key(free).unwrap().default,
+                r.get_by_key(premium).unwrap().default
+            );
         }
     }
 

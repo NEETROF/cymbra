@@ -560,7 +560,7 @@ async fn import_mine(
                     Json(serde_json::json!({
                         "code": "library_quota",
                         "max": max,
-                        "upgrade_raises_limit": !extended,
+                        "upgrade_raises_limit": s.library_max(true) > max,
                     })),
                 )
                     .into_response();
@@ -2215,7 +2215,7 @@ mod tests {
     #[tokio::test]
     async fn import_mine_quota_caps_plain_user_but_not_moderator() {
         // Seed the plain user at the cap with distinct content.
-        let seed: Vec<UserFontEntry> = (0..5)
+        let seed: Vec<UserFontEntry> = (0..crate::DEFAULT_LIBRARY_MAX_FONTS)
             .map(|i| user_entry(&format!("f{i}"), "u", &format!("sha{i}")))
             .collect();
         let repo: Arc<dyn UserSoundFontRepo> = Arc::new(FakeUserSoundFontRepo::with(seed));
@@ -2224,7 +2224,7 @@ mod tests {
             Arc::new(FakeStore::default()),
             ident("u", &["user"]),
         );
-        // The 6th import for a plain user is refused (quota).
+        // One import past the cap is refused for a plain user (quota).
         let resp = r
             .oneshot(post("/me/soundfonts?label=Sixth", sf2_bytes()))
             .await
@@ -2232,7 +2232,7 @@ mod tests {
         assert_eq!(resp.status(), StatusCode::FORBIDDEN);
 
         // A moderator at the same count is exempt.
-        let mod_seed: Vec<UserFontEntry> = (0..5)
+        let mod_seed: Vec<UserFontEntry> = (0..crate::DEFAULT_LIBRARY_MAX_FONTS)
             .map(|i| user_entry(&format!("m{i}"), "mod", &format!("msha{i}")))
             .collect();
         let mod_repo: Arc<dyn UserSoundFontRepo> = Arc::new(FakeUserSoundFontRepo::with(mod_seed));
