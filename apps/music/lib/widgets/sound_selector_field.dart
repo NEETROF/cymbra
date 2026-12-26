@@ -23,24 +23,20 @@ import '../state/reward_shop_notifier.dart';
 import '../theme/cymbra_theme.dart';
 
 /// A **combobox** to choose the instrument sound (SoundFont) the synth plays with
-/// — the same control everywhere a score is played (the pre-play setup popup and
-/// the rating deck). A pure selector: importing and managing SoundFonts lives on
+/// in the pre-play setup popup. A pure selector: importing and managing SoundFonts lives on
 /// the dedicated management screen (change: add-soundfont-moderation), reached
 /// from the home top bar — not here.
 ///
 /// Controlled: the parent owns [value] (a font id) and reacts to [onChanged], so
-/// it can be a draft (applied on Validate in the popup) or immediate (live in the
-/// deck). [family] is the **loaded score's** instrument family (change:
+/// it can stay a draft until Validate. [family] is the **loaded score's** instrument family (change:
 /// add-drum-audio-channel): only that family's fonts are offered — a percussion
 /// score lists kits, everything else pianos, whatever the home context says.
-/// [dense] drops the caption for a compact form that fits an app bar.
 class SoundSelectorField extends ConsumerStatefulWidget {
   const SoundSelectorField({
     super.key,
     required this.value,
     required this.onChanged,
     this.family = SoundFamily.keyboard,
-    this.dense = false,
   });
 
   /// The selected sound's catalog id.
@@ -51,9 +47,6 @@ class SoundSelectorField extends ConsumerStatefulWidget {
 
   /// The loaded score's instrument family; the catalog is filtered to it.
   final SoundFamily family;
-
-  /// Compact form (dropdown only) for tight spots like an app bar.
-  final bool dense;
 
   @override
   ConsumerState<SoundSelectorField> createState() => _SoundSelectorFieldState();
@@ -112,7 +105,6 @@ class _SoundSelectorFieldState extends ConsumerState<SoundSelectorField> {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           isExpanded: true,
-          isDense: widget.dense,
           value: selectedId,
           hint: Text(
             // Shown only with no selectable font of the family (null value):
@@ -162,8 +154,6 @@ class _SoundSelectorFieldState extends ConsumerState<SoundSelectorField> {
         ),
       ),
     );
-
-    if (widget.dense) return dropdown;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

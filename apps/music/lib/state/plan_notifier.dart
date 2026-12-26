@@ -24,7 +24,7 @@ import '../services/auth_service.dart';
 import '../services/legal_links.dart';
 import '../services/plan_service.dart';
 import '../services/store_client.dart';
-import 'rating_activity_notifier.dart' show nowFnProvider;
+import 'now_provider.dart';
 import 'session_notifier.dart';
 
 part 'plan_notifier.freezed.dart';

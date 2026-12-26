@@ -93,16 +93,6 @@ class _FakeCatalog implements CatalogService {
     if (err != null) throw err;
     return ScoreBytesResult(data: Uint8List(0), etag: '', unchanged: false);
   }
-
-  @override
-  Future<Uint8List> ratingPreviewBytes(String catalogId) async => Uint8List(0);
-
-  @override
-  Future<CatalogSearchPage> ratingDeck({
-    int limit = 20,
-    int offset = 0,
-    ScoreInstrument? instrument,
-  }) async => const CatalogSearchPage(hits: [], nextOffset: 0, total: 0);
 }
 
 class _FakeUpload implements ScoreUploadService {

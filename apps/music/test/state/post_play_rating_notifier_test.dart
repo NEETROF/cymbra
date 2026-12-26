@@ -18,8 +18,6 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/rating_service.dart';
-import 'package:music/state/player_data.dart';
-import 'package:music/state/player_notifier.dart';
 import 'package:music/state/post_play_rating_core.dart';
 import 'package:music/state/post_play_rating_notifier.dart';
 import 'package:music/state/score_catalog.dart';
@@ -47,24 +45,6 @@ const _bundledEntry = CatalogEntry(
   level: PracticeLevel.beginner,
 );
 
-/// A player pinned to a fixed state, so the eligibility provider sees a
-/// deterministic played fraction without driving a real playback loop.
-class _FixedPlayer extends Player {
-  _FixedPlayer(this._value);
-  final PlayerData _value;
-  @override
-  PlayerData build() => _value;
-}
-
-/// `n` notes 500 ms apart; the playhead sits at [furthestMs].
-PlayerData _playedTo(double furthestMs, {int n = 4}) => PlayerData(
-  notes: [
-    for (var i = 0; i < n; i++)
-      TimedNote(pitch: 60 + i, startMs: i * 500, durationMs: 500),
-  ],
-  furthestElapsedMs: furthestMs,
-);
-
 void main() {
   late MockRatingService rating;
   late FakePreferencesService prefs;
@@ -72,7 +52,6 @@ void main() {
   ProviderContainer build({
     CatalogEntry? selected = _catalogEntry,
     bool online = true,
-    PlayerData? player,
     Map<String, String>? storedPrefs,
   }) {
     rating = MockRatingService();
@@ -85,9 +64,6 @@ void main() {
         ratingServiceProvider.overrideWithValue(rating),
         preferencesServiceProvider.overrideWithValue(prefs),
         canUseOnlineServicesProvider.overrideWithValue(online),
-        playerProvider.overrideWith(
-          () => _FixedPlayer(player ?? _playedTo(2000)),
-        ),
       ],
     );
     addTearDown(container.dispose);
@@ -98,9 +74,9 @@ void main() {
   }
 
   /// Resolves the notifier's async build, then reports eligibility.
-  Future<bool> eligible(ProviderContainer c, {bool reachedEnd = false}) async {
+  Future<bool> eligible(ProviderContainer c) async {
     await c.read(postPlayRatingProvider.future);
-    return c.read(postPlayRatingEligibleProvider(reachedEnd: reachedEnd));
+    return c.read(postPlayRatingEligibleProvider);
   }
 
   group('eligibility', () {
@@ -162,14 +138,6 @@ void main() {
       // Still eligible after any number of re-reads.
       expect(await eligible(c), isTrue);
     });
-
-    test('too little played does not prompt on an early exit', () async {
-      // 1 of 4 notes passed = 25%… so drop to a score where it is below.
-      final c = build(player: _playedTo(0, n: 8)); // 1/8 = 12.5%
-      expect(await eligible(c), isFalse);
-      // …but finishing the run prompts regardless of the note count.
-      expect(await eligible(c, reachedEnd: true), isTrue);
-    });
   });
 
   group('decline', () {
@@ -179,7 +147,7 @@ void main() {
       await c.read(postPlayRatingProvider.notifier).decline('c1');
       expect(prefs.store[PostPlayRating.prefsKey], 'c1');
       // …and the same score is no longer eligible.
-      expect(c.read(postPlayRatingEligibleProvider(reachedEnd: true)), isFalse);
+      expect(c.read(postPlayRatingEligibleProvider), isFalse);
     });
 
     test('appends to what a previous launch stored', () async {
@@ -227,10 +195,10 @@ void main() {
       expect(data.rated, RatedState.rated);
       // …and a rating needs no entry in the refusal list to achieve that.
       expect(prefs.store[PostPlayRating.prefsKey], isNull);
-      expect(c.read(postPlayRatingEligibleProvider(reachedEnd: true)), isFalse);
+      expect(c.read(postPlayRatingEligibleProvider), isFalse);
     });
 
-    test('folds stars onto the deck\'s verdict scale', () async {
+    test('folds stars onto the verdict scale', () async {
       for (final (stars, verdict) in const [
         (1, RatingVerdict.dislike),
         (2, RatingVerdict.dislike),

@@ -34,7 +34,6 @@ import 'package:music/services/soundfont_catalog_service.dart';
 import 'package:music/services/soundfont_importer.dart';
 import 'package:music/services/soundfont_preview_service.dart';
 import 'package:music/services/soundfont_source.dart';
-import 'package:music/state/card_preview_notifier.dart' show CardPreviewScore;
 import 'package:music/state/imported_soundfonts.dart';
 import 'package:music/state/piano_catalog.dart';
 import 'package:music/state/sound_preview_sample.dart';

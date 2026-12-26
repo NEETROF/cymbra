@@ -52,7 +52,6 @@ CatalogEntry catalogEntryFromHit(CatalogHit h) => CatalogEntry(
   highestMidi: h.highestMidi,
   timeSig: h.timeSig,
   keyFifths: h.keyFifths,
-  moderationStatus: h.moderationStatus,
   contributorCredit: h.contributorCredit,
   hasPreview: h.hasPreview,
   instrument: h.instrument,
