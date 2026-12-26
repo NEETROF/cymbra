@@ -58,7 +58,7 @@ class SelectedPiano extends _$SelectedPiano {
       }
     });
     // React to the shop the same way: a costed font the account no longer owns
-    // is locked again (the plan lapsed and the withdrawal took its file back),
+    // is locked again (another account signed in),
     // and [select] would refuse it from now on. Keeping it as the active
     // instrument would claim a sound the app cannot load, so fall back to the
     // default — the same self-heal as a removed font, on the other axis.

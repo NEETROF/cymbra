@@ -383,7 +383,6 @@ impl cymbra_plans::PlanConfigSource for FlagPlanConfig {
                     &ctx,
                 )
                 .clamp(0, 365) as u32,
-            premium_offer: self.flags.premium_offered(),
         }
     }
 }
@@ -654,29 +653,6 @@ impl cymbra_feature_flags::CampaignDirectory for CampaignExistence {
     }
 }
 
-/// The plans → music bridge for withdrawal on lapse (design D13): rotating the
-/// user's offline cache secret makes every cached catalog score unreadable.
-pub struct OfflineSecretRotator {
-    secrets: Arc<dyn cymbra_music::OfflineSecretRepo>,
-}
-
-impl OfflineSecretRotator {
-    pub fn new(secrets: Arc<dyn cymbra_music::OfflineSecretRepo>) -> Self {
-        Self { secrets }
-    }
-}
-
-#[async_trait]
-impl cymbra_plans::CacheSecretRotator for OfflineSecretRotator {
-    async fn rotate(&self, user_id: &str) -> Result<()> {
-        let fresh = cymbra_music::generate_offline_secret();
-        self.secrets
-            .rotate(user_id, &fresh)
-            .await
-            .map_err(|e| AppError::Internal(anyhow::anyhow!("rotate offline secret: {e}")))
-    }
-}
-
 /// Flag-backed paywall knobs: per-channel switches + the product ids offered.
 pub struct FlagPaywallConfig {
     flags: Arc<FlagService>,
@@ -937,28 +913,6 @@ mod tests {
         ));
         svc.refresh().await.unwrap();
         svc
-    }
-
-    /// The offer and the plans switch reach the plan service apart: neither moves the
-    /// other (change: make-music-free).
-    #[tokio::test]
-    async fn the_plan_config_reads_the_offer_apart_from_the_plans_switch() {
-        use cymbra_plans::PlanConfigSource;
-        let read = |keys: &'static [&'static str]| async move {
-            let on = keys.iter().map(|key| StoredOverride {
-                value_type: cymbra_feature_flags::ValueType::Bool,
-                value: FlagValue::Bool(true),
-                ..int_override(key, 0)
-            });
-            let cfg = FlagPlanConfig::new(service(on.collect()).await).plan_config();
-            (cfg.enabled, cfg.premium_offer)
-        };
-        assert_eq!(read(&[]).await, (false, false));
-        assert_eq!(read(&[registry::PLANS_ENABLED]).await, (true, false));
-        assert_eq!(
-            read(&[registry::MUSIC_PREMIUM_OFFER_ENABLED]).await,
-            (false, true)
-        );
     }
 
     /// Online translation access is the flag evaluated with the caller's LINGUA betas: a

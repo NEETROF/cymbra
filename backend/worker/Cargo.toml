@@ -45,7 +45,7 @@ cymbra-discord = { path = "../discord" }
 # the admin pool.
 cymbra-lingua = { path = "../lingua" }
 # Plans: erasure cancels an active web-MoR subscription first, and the worker
-# runs the withdrawal sweep + provider reconciliation (change: add-premium-subscription).
+# runs the provider reconciliation (change: add-premium-subscription).
 cymbra-plans = { path = "../plans" }
 sqlxmq.workspace = true
 sqlx.workspace = true

@@ -41,11 +41,6 @@ enum SignInBenefit {
 
   /// Keeping progress and library after the no-account try.
   keepProgress,
-
-  /// Subscribing to premium, which is attached to the Cymbra account — that is
-  /// what makes it follow the user on every device (change:
-  /// open-app-without-sign-in-wall).
-  subscribe,
 }
 
 /// The localized benefit line shown in the invitation.
@@ -55,7 +50,6 @@ String signInBenefitMessage(AppLocalizations l10n, SignInBenefit benefit) =>
       SignInBenefit.leaderboards => l10n.signInInviteBenefitLeaderboards,
       SignInBenefit.goPublic => l10n.signInInviteBenefitPublic,
       SignInBenefit.keepProgress => l10n.signInInviteBenefitProgress,
-      SignInBenefit.subscribe => l10n.signInInviteBenefitSubscribe,
     };
 
 /// Route name of the invitation screen, so the sign-in listener pops exactly

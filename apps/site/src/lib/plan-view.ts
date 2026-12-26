@@ -59,13 +59,6 @@ export function codeFromQuery(search: string): string {
   return (params.get("code") ?? "").trim().toUpperCase();
 }
 
-/** The `_ptxn` transaction id from the checkout page's query, or `null`. */
-export function transactionFromQuery(search: string): string | null {
-  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const v = (params.get("_ptxn") ?? "").trim();
-  return v.length ? v : null;
-}
-
 /** Store management pages (D6): the store owns store subscriptions. */
 export const STORE_MANAGE_URL: Record<"apple" | "google", string> = {
   apple: "https://apps.apple.com/account/subscriptions",
@@ -75,7 +68,6 @@ export const STORE_MANAGE_URL: Record<"apple" | "google", string> = {
 export type ManageAction =
   | { kind: "portal" } // active web row → fetch the provider portal URL at click time
   | { kind: "store"; channel: "apple" | "google"; url: string; note: string }
-  | { kind: "purchase"; products: string[] } // free (or code/admin) + web channel open
   | { kind: "none" };
 
 /** Which management action the account page offers for this plan. */
@@ -90,7 +82,6 @@ export function manageAction(lang: Lang, plan: PlanView): ManageAction {
       note: t(lang, channel === "apple" ? "manageStoreApple" : "manageStoreGoogle"),
     };
   }
-  if (plan.can_purchase_here && plan.products.length) return { kind: "purchase", products: plan.products };
   return { kind: "none" };
 }
 
@@ -114,13 +105,6 @@ export function planSummary(lang: Lang, plan: PlanView): { title: string; lines:
     );
   }
   return { title, lines };
-}
-
-/** Product id → label (the two known ids; anything else shown as-is). */
-export function productLabel(lang: Lang, productId: string): string {
-  if (productId.includes("month")) return t(lang, "productMonthly");
-  if (productId.includes("year")) return t(lang, "productYearly");
-  return productId;
 }
 
 /**

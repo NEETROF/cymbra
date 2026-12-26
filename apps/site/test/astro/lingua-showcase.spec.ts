@@ -142,7 +142,7 @@ describe("the store buttons (D11)", () => {
     expect(html).toContain('<a class="btn btn-primary" href="https://apps.apple.com/app/id6789557194" rel="noopener">');
   });
 
-  it("the post-checkout downloads keep the store links and add the desktop downloads, readable without scripts", async () => {
+  it("the account page's downloads keep the store links and add the desktop downloads, readable without scripts", async () => {
     const html = await container.renderToString(Downloads, { props: { lang: "en" } });
     expect(html).toContain(
       '<section class="downloads"><h3>Get Cymbra Music</h3><div class="cta-row left"><a class="btn btn-ghost" href="https://apps.apple.com/app/id6789557194" rel="noopener">App Store (iOS, iPadOS, macOS)</a><a class="btn btn-ghost" href="https://play.google.com/store/apps/details?id=com.cymbra.music" rel="noopener">Google Play</a></div>',

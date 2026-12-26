@@ -1,0 +1,11 @@
+# Addresses that no longer have a page (Cloudflare Pages reads this file). Each one is
+# still in src/lib/pinned-routes.ts; `yarn check:routes` checks the two agree.
+# The former web checkout (change: make-music-free).
+/checkout /account 301
+/checkout/ /account 301
+/checkout/done /account 301
+/checkout/done/ /account 301
+/en/checkout /en/account 301
+/en/checkout/ /en/account 301
+/en/checkout/done /en/account 301
+/en/checkout/done/ /en/account 301

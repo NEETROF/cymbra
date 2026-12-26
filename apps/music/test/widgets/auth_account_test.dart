@@ -181,17 +181,6 @@ void main() {
       expect(find.byKey(const Key('account-menu')), findsNothing);
     });
 
-    testWidgets('a free player sees no plan entry while nothing is for sale', (
-      tester,
-    ) async {
-      // change: make-music-free — the offer is off by default.
-      await _signedIn(tester, const AccountMenu());
-      await tester.tap(find.byKey(const Key('account-menu')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('account-help')), findsOneWidget);
-      expect(find.byKey(const Key('account-plan')), findsNothing);
-    });
-
     testWidgets('sign out revokes online and returns to entry', (tester) async {
       final auth = FakeAuthService();
       final c = await _signedIn(tester, const AccountMenu(), auth: auth);

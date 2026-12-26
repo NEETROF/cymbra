@@ -64,7 +64,6 @@ class _FakeCatalog extends Fake implements CatalogService {
     daySlotCost: 20,
     spendableBalance: 25,
     subscriber: false,
-    upsell: true,
     openedToday: const ['a', 'b', 'c'],
   );
 
@@ -119,7 +118,6 @@ class _FakeCatalog extends Fake implements CatalogService {
       daySlotCost: 20,
       spendableBalance: 5,
       subscriber: false,
-      upsell: true,
       openedToday: const ['a', 'b', 'c', 'x'],
       paidToday: const ['x'],
     );
@@ -361,7 +359,6 @@ void main() {
       daySlotCost: 20,
       spendableBalance: 19,
       subscriber: false,
-      upsell: true,
       openedToday: const ['a'],
     );
     expect(s.freeLeft, 2);

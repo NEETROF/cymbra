@@ -44,7 +44,7 @@ enum ScoreLoadFailure {
 
   /// The piece was refused by the freemium daily quota (change:
   /// add-score-daily-access-rewards): not an error — the opener shows the
-  /// unlock flow (audition the teaser / spend points / upsell) instead of a
+  /// unlock flow (audition the teaser / spend points) instead of a
   /// snackbar. The numbers live in the daily-access provider.
   locked,
 

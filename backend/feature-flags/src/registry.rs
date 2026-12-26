@@ -167,20 +167,15 @@ pub const CATALOG_LIMITS_ENUM_WINDOW_S: &str = "catalog.access_limits.enum_windo
 // --- plans & billing (change: add-premium-subscription). Read per call by the
 // plans module + the music quotas through trait seams. `plans.enabled` is the
 // kill-switch of the whole plan system (off = everyone is `free`, no memberships,
-// exactly the pre-plan behaviour); each purchase channel has its own switch that
-// hides the paywall's purchase button and makes the provider notification route
-// acknowledge-and-ignore. Both kinds are sensitive (they change what is sold).
+// exactly the pre-plan behaviour); each purchase channel has its own switch: off,
+// the provider notification route acknowledges and ignores. Nothing is for sale
+// whatever these say (change: make-music-free). Both kinds are sensitive.
 
 /// Kill-switch of the plan system: off ⇒ every plan-aware seam answers `free`.
 pub const PLANS_ENABLED: &str = "plans.enabled";
-/// Whether Premium is offered at all (change: make-music-free). Off = nothing is for
-/// sale: no paywall, no purchase, no withdrawal of downloads when a plan ends. Distinct
-/// from `plans.enabled`, which also carries every beta programme.
-pub const MUSIC_PREMIUM_OFFER_ENABLED: &str = "music.premium_offer.enabled";
 /// Days a row in provider billing-retry stays active past `ends_at`.
 pub const PLANS_GRACE_DAYS: &str = "plans.grace_days";
-/// Store/MoR product ids offered on the paywall (JSON array of strings; prices come
-/// from the store).
+/// Store/MoR product ids recognised as Premium in notifications (JSON array of strings).
 pub const PLANS_PREMIUM_PRODUCTS: &str = "plans.premium.products";
 /// Private `.sf2` library cap for the free plan.
 pub const PLANS_SF_LIBRARY_MAX_FREE: &str = "plans.soundfont_library.max_fonts.free";
@@ -195,11 +190,11 @@ pub const PLANS_SCORES_UPLOAD_QUOTA_PREMIUM: &str = "plans.scores.upload_quota.p
 pub const PLANS_SCORES_LIBRARY_MAX_FREE: &str = "plans.scores.library_max.free";
 /// Private score-library cap for a plan granting `scores.extended_quotas`.
 pub const PLANS_SCORES_LIBRARY_MAX_PREMIUM: &str = "plans.scores.library_max.premium";
-/// Apple purchase channel (App Store): paywall button + notification route.
+/// Apple purchase channel (App Store): notification route.
 pub const BILLING_APPLE_ENABLED: &str = "billing.apple.enabled";
-/// Google purchase channel (Play): paywall button + notification route.
+/// Google purchase channel (Play): notification route.
 pub const BILLING_GOOGLE_ENABLED: &str = "billing.google.enabled";
-/// Web merchant-of-record channel: checkout creation + webhook route.
+/// Web merchant-of-record channel: webhook route.
 pub const BILLING_WEB_ENABLED: &str = "billing.web.enabled";
 
 // Sensitive legal/infra values (not casually editable).
@@ -723,14 +718,7 @@ pub fn builtin() -> Vec<KeyDef> {
             APP_MUSIC,
             false,
             true,
-            "Plan system kill-switch: off = everyone is free, no betas, no paywall.",
-        ),
-        flag(
-            MUSIC_PREMIUM_OFFER_ENABLED,
-            APP_MUSIC,
-            false,
-            true,
-            "Premium offer in Cymbra Music: off = nothing is for sale (no paywall, no purchase) and downloads are kept when a plan ends. Beta programmes are not affected.",
+            "Plan system kill-switch: off = everyone is free, no betas.",
         ),
         cfg(
             PLANS_GRACE_DAYS,
@@ -744,7 +732,7 @@ pub fn builtin() -> Vec<KeyDef> {
             APP_MUSIC,
             FlagValue::Json(json!(["premium_monthly", "premium_yearly"])),
             false,
-            "Store/MoR product ids the paywall offers (prices come from the store).",
+            "Store/MoR product ids recognised as Premium in payment notifications.",
         ),
         cfg(
             PLANS_SF_LIBRARY_MAX_FREE,
@@ -793,21 +781,21 @@ pub fn builtin() -> Vec<KeyDef> {
             APP_MUSIC,
             false,
             true,
-            "Apple purchase channel: paywall button + App Store notification route.",
+            "Apple purchase channel: App Store notification route.",
         ),
         flag(
             BILLING_GOOGLE_ENABLED,
             APP_MUSIC,
             false,
             true,
-            "Google purchase channel: paywall button + Play RTDN route.",
+            "Google purchase channel: Play notification route.",
         ),
         flag(
             BILLING_WEB_ENABLED,
             APP_MUSIC,
             false,
             true,
-            "Web merchant-of-record channel: checkout + webhook route.",
+            "Web merchant-of-record channel: webhook route.",
         ),
         // -- sensitive legal/infra values --
         cfg(
@@ -985,7 +973,6 @@ mod tests {
             LEADERBOARD_PER_PIECE_ENABLED,
             LEADERBOARD_GLOBAL_ENABLED,
             ONBOARDING_ENABLED,
-            MUSIC_PREMIUM_OFFER_ENABLED,
             PLATFORM_MAINTENANCE,
             NOTIFICATIONS_ENABLED,
             DISCORD_ENABLED,

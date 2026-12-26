@@ -2,19 +2,22 @@
 
 ## Why
 
-Cymbra Music becomes free. A subscription would return only if paid pieces exist one day. Until
-then no screen should offer Premium, and nothing should be locked behind it. Whether anyone
-has to be migrated or refunded is checked before the subscriptions are withdrawn from sale.
+Cymbra Music becomes free, with its redesign. A paid offer, if one exists one day, would be
+designed anew, so today's subscription is removed instead of being kept hidden.
 
 ## What Changes
 
-- **Premium is no longer offered**: no paywall, no upsell, no plan entry for a player without a
-  plan. The offer sits behind a server switch, off, so it can come back.
+- **Premium is removed from the app and the site**: the plan screen, the purchase flow and its
+  store package, every upsell, the web checkout and the copy that goes with them.
+- **The server sells nothing**: it answers "nothing to buy" to every version of the app, refuses
+  every checkout, and takes nothing back when a plan ends. No setting changes that.
 - **No daily limit on pieces**, and the free quotas for uploads and imported sounds take the
   former Premium values.
 - **Premium sounds** become free or unlockable with points, one by one.
 - **Offline pieces** stop depending on a plan.
-- **Points and beta programmes are untouched.**
+- **Points, beta programmes, code redemption and accounts are untouched.**
+- **Kept for the installed versions**: the calls they make, the plan ledger and the payment
+  notifications. Their removal is a later change (see the design).
 
 ## Capabilities
 
@@ -23,15 +26,23 @@ has to be migrated or refunded is checked before the subscriptions are withdrawn
 
 ### Modified Capabilities
 
-- `offline-score-cache`: the plan condition applies only while the offer is on.
-- `music-premium-paywall`: downloads are no longer deleted when a plan ends while the offer is
-  off. The other paywall requirements apply when the offer is switched on.
+- `music-premium-paywall`: removed entirely.
+- `offline-score-cache`: catalogue pieces are kept offline without a plan.
+- `backend-offline-key`: the secret no longer rotates when a plan ends.
+- `music-plan-entitlements`: a plan that ends takes nothing back; no purchase is ever offered.
+- `music-subscription-billing`: the web checkout is refused; the portal stays.
+- `music-score-daily-access`: the daily limit no longer leads to a paywall.
+- `reward-unlocks`: a sound nobody can unlock is left out instead of shown as Premium.
+- `backend-score-storage`, `user-soundfont-library`: the free quotas take the former Premium values.
 
 ## Impact
 
-- **Music** (`apps/music`): places that lead to the paywall.
-- **platform**: one new flag; existing quota flags change value.
-- **back office**: consumed as is, to set flags and sound prices.
-- **site**: checkout, prices and terms that mention Premium.
+- **Music** (`apps/music`): screens, state, store package, copy in four languages.
+- **Music, server** (`backend/plans`, consumed by `server` and `worker`): no `.proto` change.
+- **platform**: consumed as is; existing quota settings change value.
+- **back office**: consumed as is, to set sound prices.
+- **site** (`apps/site`): checkout pages removed, their addresses redirected to the account page.
 - **Stores**: subscriptions withdrawn from sale by hand; descriptions updated.
-- Independent of the other redesign changes.
+- **Other open changes** whose specs described the paywall or the checkout are amended here:
+  `open-app-without-sign-in-wall`, `swap-store-billing-to-revenuecat`, `add-site-account-pages`,
+  `pin-music-site-url-contract`, `add-music-download-page`.

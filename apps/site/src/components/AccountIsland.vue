@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // `/account` (spec `site-account`): the plan, its dated line, active betas, and the
 // channel-aware manage action — provider portal (fetched at click time) for a web
-// row, the store's own page for a store row, the web checkout when purchasable.
+// row, the store's own page for a store row. Nothing is for sale.
 // No account management here (the app owns it). State + calls live in `useAccount`.
 import { onMounted } from "vue";
 import SignInForm from "./SignInForm.vue";
 import { useAccount } from "../composables/useAccount";
 import { formatDate, t, type Lang } from "../lib/i18n";
-import { identityLabel, productLabel } from "../lib/plan-view";
+import { identityLabel } from "../lib/plan-view";
 
 const props = defineProps<{ lang: Lang }>();
 // Account deletion lives on its own page (Google Play requires a web path to it), one
@@ -32,7 +32,6 @@ const {
   boot,
   load,
   openPortal,
-  checkout,
   signOut,
 } = useAccount(props.lang, (url) => globalThis.location?.assign(url));
 
@@ -82,21 +81,6 @@ onMounted(boot);
           <template v-else-if="manage.kind === 'store'">
             <p class="muted">{{ manage.note }}</p>
             <a class="btn btn-ghost" :href="manage.url" target="_blank" rel="noopener">{{ t(lang, "openStore") }}</a>
-          </template>
-          <template v-else-if="manage.kind === 'purchase'">
-            <p class="muted">{{ t(lang, "choosePlan") }}</p>
-            <div class="products">
-              <button
-                v-for="p in manage.products"
-                :key="p"
-                type="button"
-                class="btn btn-primary"
-                :disabled="actionBusy"
-                @click="checkout(p)"
-              >
-                {{ actionBusy ? t(lang, "startingCheckout") : `${t(lang, "goPremium")} — ${productLabel(lang, p)}` }}
-              </button>
-            </div>
           </template>
           <p v-if="action.status === 'error'" class="error" role="alert">{{ action.error }}</p>
         </div>

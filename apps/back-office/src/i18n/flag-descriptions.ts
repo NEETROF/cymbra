@@ -92,11 +92,10 @@ const FR: Record<string, string> = {
     "Nombre maximum de requêtes de parcours du catalogue (recherche / navigation / deck de notation) par fenêtre.",
   "catalog.access_limits.enum_window_s": "Durée en secondes de la fenêtre de parcours du catalogue.",
   // -- plans & billing (change: add-premium-subscription) --
-  "plans.enabled": "Coupe-circuit du système de plans : désactivé, tout le monde est gratuit, sans bêta ni paywall.",
-  "music.premium_offer.enabled":
-    "Offre Premium de Cymbra Music : désactivée, rien n’est en vente (ni paywall, ni achat) et les téléchargements sont conservés quand un plan se termine. Les programmes bêta ne sont pas concernés.",
+  "plans.enabled": "Coupe-circuit du système de plans : désactivé, tout le monde est gratuit, sans bêta.",
   "plans.grace_days": "Jours pendant lesquels un abonnement en relance de paiement reste actif après sa fin.",
-  "plans.premium.products": "Identifiants produit (stores / MoR) proposés par le paywall (les prix viennent du store).",
+  "plans.premium.products":
+    "Identifiants produit (stores / MoR) reconnus comme Premium dans les notifications de paiement.",
   "plans.soundfont_library.max_fonts.free": "Plafond de la bibliothèque .sf2 privée sur le plan gratuit.",
   "plans.soundfont_library.max_fonts.premium":
     "Plafond de la bibliothèque .sf2 privée avec le déblocage « bibliothèque étendue ».",
@@ -106,9 +105,9 @@ const FR: Record<string, string> = {
     "Plafond de la bibliothèque de partitions privée sur le plan gratuit (partitions acceptées du catalogue exclues).",
   "plans.scores.library_max.premium":
     "Plafond de la bibliothèque de partitions privée avec le déblocage « quotas étendus ».",
-  "billing.apple.enabled": "Canal d’achat Apple : bouton du paywall + route des notifications App Store.",
-  "billing.google.enabled": "Canal d’achat Google : bouton du paywall + route des notifications Play.",
-  "billing.web.enabled": "Canal d’achat web (marchand officiel) : checkout hébergé + webhook.",
+  "billing.apple.enabled": "Canal d’achat Apple : route des notifications App Store.",
+  "billing.google.enabled": "Canal d’achat Google : route des notifications Play.",
+  "billing.web.enabled": "Canal d’achat web (marchand officiel) : webhook.",
   "lingua.sync.enabled":
     "Coupe-circuit de la synchronisation Cymbra Lingua (activé par défaut ; désactiver coupe le push/pull pour tous les appareils connectés sans livrer de client). Le mode local n’est pas affecté.",
   "lingua.online_translation.enabled":

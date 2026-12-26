@@ -51,7 +51,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: localizedApp(
-          const SignInInvitationScreen(benefit: SignInBenefit.subscribe),
+          const SignInInvitationScreen(benefit: SignInBenefit.saveLibrary),
         ),
       ),
     );

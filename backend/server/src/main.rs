@@ -180,8 +180,7 @@ async fn main() -> anyhow::Result<()> {
     // add-premium-subscription). Wired only when `CYMBRA_PLANS_DATABASE_URL` is set;
     // otherwise every plan-aware seam below stays on its inert default (everyone is
     // `free`, exactly the pre-plan behaviour). Even when wired, `plans.enabled`
-    // (default off) keeps it dark. The withdrawal-on-lapse rotator needs the music
-    // offline-secret store, so it gets its own small music connection.
+    // (default off) keeps it dark.
     let plan_service: Option<Arc<cymbra_plans::PlanService>> = match cfg
         .plans_database_url
         .as_deref()
@@ -196,16 +195,6 @@ async fn main() -> anyhow::Result<()> {
             flag_service.set_campaign_directory(Arc::new(cymbra_server::CampaignExistence::new(
                 Arc::new(cymbra_plans::pg::PgCampaignRepo::new(plans_pool.clone())),
             )));
-            let rotator: Option<Arc<dyn cymbra_plans::CacheSecretRotator>> =
-                match cfg.music_database_url.as_deref() {
-                    Some(music_url) => {
-                        let pool = db::connect(music_url, 2).await?;
-                        Some(Arc::new(cymbra_server::OfflineSecretRotator::new(
-                            Arc::new(PgOfflineSecretRepo::new(pool)),
-                        )))
-                    }
-                    None => None,
-                };
             Some(Arc::new(cymbra_plans::PlanService::new(
                 cymbra_plans::PlanDeps {
                     entitlements: Arc::new(cymbra_plans::pg::PgEntitlementRepo::new(
@@ -222,7 +211,6 @@ async fn main() -> anyhow::Result<()> {
                     audit: Arc::new(cymbra_plans::pg::PgAuditRepo::new(plans_pool.clone())),
                     config: Arc::new(cymbra_server::FlagPlanConfig::new(flag_service.clone())),
                     clock: Arc::new(cymbra_plans::SystemClock),
-                    rotator,
                     sandbox_accounts: Some(Arc::new(cymbra_plans::pg::PgSandboxAccountRepo::new(
                         plans_pool,
                     ))),
@@ -743,7 +731,6 @@ async fn main() -> anyhow::Result<()> {
         Some(ps) => http.merge(cymbra_server::web_plans_router(
             cymbra_server::WebPlansState {
                 svc: ps,
-                paywall: paywall_cfg.clone(),
                 cache: cache.clone(),
                 web: billing_channels
                     .web

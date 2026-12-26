@@ -37,18 +37,17 @@ a `web` (non-store) audience token.
 - **WHEN** repeated invalid codes are posted from one account or address
 - **THEN** each answer is the same neutral error and, past the limit, a rate-limit error before any lookup
 
-### Requirement: Checkout and portal are gated like the app
+### Requirement: Checkout is refused and the portal is gated like the app
 
-`POST /web/plans/checkout` SHALL refuse when `plans.enabled` or `billing.web.enabled` is off, when
-the product is not offered, or when the account already holds an active paid row from another
-channel; otherwise it SHALL return the hosted checkout URL bound to the account.
+`POST /web/plans/checkout` SHALL always be refused, because nothing is for sale (change:
+make-music-free); the route stays for the pages and apps that still call it.
 `GET /web/plans/portal` SHALL return the provider-hosted portal URL fetched at request time for an
 active `web` row and refuse otherwise (store rows are managed on the store).
 
-#### Scenario: Checkout refused when subscribed elsewhere
+#### Scenario: Checkout refused
 
-- **WHEN** an account with an active `apple` row posts a checkout request
-- **THEN** the answer is a refusal naming that the subscription is managed elsewhere and no checkout is created
+- **WHEN** a signed-in account posts a checkout request
+- **THEN** the answer is a refusal and no checkout is created
 
 #### Scenario: Portal only for web subscribers
 

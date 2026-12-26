@@ -110,12 +110,6 @@ PODS:
   - PromisesObjC (2.4.1)
   - PromisesSwift (2.4.1):
     - PromisesObjC (= 2.4.1)
-  - purchases_flutter (10.9.0):
-    - FlutterMacOS
-    - PurchasesHybridCommon (= 18.30.0)
-  - PurchasesHybridCommon (18.30.0):
-    - RevenueCat (= 5.83.1)
-  - RevenueCat (5.83.1)
   - rust_lib_music (0.0.1):
     - FlutterMacOS
   - shared_preferences_foundation (0.0.1):
@@ -138,7 +132,6 @@ DEPENDENCIES:
   - FlutterMacOS (from `Flutter/ephemeral`)
   - google_sign_in_ios (from `Flutter/ephemeral/.symlinks/plugins/google_sign_in_ios/darwin`)
   - package_info_plus (from `Flutter/ephemeral/.symlinks/plugins/package_info_plus/macos`)
-  - purchases_flutter (from `Flutter/ephemeral/.symlinks/plugins/purchases_flutter/macos`)
   - rust_lib_music (from `Flutter/ephemeral/.symlinks/plugins/rust_lib_music/macos`)
   - shared_preferences_foundation (from `Flutter/ephemeral/.symlinks/plugins/shared_preferences_foundation/darwin`)
   - sign_in_with_apple (from `Flutter/ephemeral/.symlinks/plugins/sign_in_with_apple/macos`)
@@ -162,8 +155,6 @@ SPEC REPOS:
     - nanopb
     - PromisesObjC
     - PromisesSwift
-    - PurchasesHybridCommon
-    - RevenueCat
 
 EXTERNAL SOURCES:
   connectivity_plus:
@@ -184,8 +175,6 @@ EXTERNAL SOURCES:
     :path: Flutter/ephemeral/.symlinks/plugins/google_sign_in_ios/darwin
   package_info_plus:
     :path: Flutter/ephemeral/.symlinks/plugins/package_info_plus/macos
-  purchases_flutter:
-    :path: Flutter/ephemeral/.symlinks/plugins/purchases_flutter/macos
   rust_lib_music:
     :path: Flutter/ephemeral/.symlinks/plugins/rust_lib_music/macos
   shared_preferences_foundation:
@@ -222,9 +211,6 @@ SPEC CHECKSUMS:
   package_info_plus: 12f1c5c2cfe8727ca46cbd0b26677728972d9a5b
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   PromisesSwift: 217dea0fd5d2ad65222a109c48698add13cc1c5b
-  purchases_flutter: f7f76b39ba01d14fe1fc07bb590a8958539c772c
-  PurchasesHybridCommon: 6a2230d42f14de597e3f6a0633938992c2442133
-  RevenueCat: 9a06074a6aebf09f749c19a73a96f0870ad477e6
   rust_lib_music: f580ec28c8aa8b061d87c3ea1ce697d427f0717e
   shared_preferences_foundation: 5086985c1d43c5ba4d5e69a4e8083a389e2909e6
   sign_in_with_apple: a9e97e744e8edc36aefc2723111f652102a7a727

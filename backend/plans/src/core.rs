@@ -1,6 +1,6 @@
 //! Pure, host-testable decision core (design D2, D4, D13): which rows are
-//! active, which plan is effective, which memberships are active, whether an
-//! account may enrol, and whether a lapse still needs withdrawing.
+//! active, which plan is effective, which memberships are active, and whether
+//! an account may enrol.
 //!
 //! Every function takes `now` explicitly so the invariants are testable without
 //! a clock; the service layer supplies the clock and the repos.
@@ -191,35 +191,6 @@ pub fn can_enrol(
         return Err(EnrolRefusal::TrialActive);
     }
     Ok(())
-}
-
-/// Rows whose lapse still needs withdrawing (design D13): only when **no** row is
-/// active, every non-open-ended row that has ended (past grace) or been revoked
-/// and is not yet stamped. Empty while a row is active — including grace.
-pub fn withdrawal_pending(
-    rows: &[EntitlementRow],
-    now: DateTime<Utc>,
-    grace: Duration,
-) -> Vec<&EntitlementRow> {
-    if governing_row(rows, now, grace).is_some() {
-        return Vec::new();
-    }
-    rows.iter()
-        .filter(|r| r.withdrawn_at.is_none())
-        .filter(|r| {
-            // A refunded/revoked row has ended whatever its `ends_at` says.
-            r.status.is_terminal()
-                || match row_effective_end(r, grace) {
-                    Some(end) => end <= now,
-                    None => false,
-                }
-        })
-        .collect()
-}
-
-/// Whether the plan of a lapsed user still needs the one-time withdrawal.
-pub fn needs_withdrawal(rows: &[EntitlementRow], now: DateTime<Utc>, grace: Duration) -> bool {
-    !withdrawal_pending(rows, now, grace).is_empty()
 }
 
 /// Build the app-facing snapshot **for one product** from the raw rows and
@@ -541,7 +512,6 @@ mod tests {
         let g = governing_row(&rows, t(25), GRACE).unwrap();
         assert_eq!(g.row.source, Source::Admin);
         assert_eq!(g.effective_end, None);
-        assert!(withdrawal_pending(&rows, t(25), GRACE).is_empty());
     }
 
     #[test]
@@ -665,40 +635,6 @@ mod tests {
             can_enrol(&closed, &[], t(3)),
             Err(EnrolRefusal::CampaignClosed)
         );
-    }
-
-    #[test]
-    fn withdrawal_only_after_lapse_past_grace_and_once() {
-        let mut r = row(Source::Code, Some(10), EntitlementStatus::Active);
-        // running: nothing
-        assert!(withdrawal_pending(std::slice::from_ref(&r), t(5), GRACE).is_empty());
-        // ended: pending
-        assert!(needs_withdrawal(std::slice::from_ref(&r), t(11), GRACE));
-        // stamped: not pending any more
-        r.withdrawn_at = Some(t(11));
-        assert!(!needs_withdrawal(std::slice::from_ref(&r), t(12), GRACE));
-
-        // billing retry within grace: nothing; past grace: pending
-        let g = row(Source::Google, Some(10), EntitlementStatus::BillingRetry);
-        assert!(!needs_withdrawal(std::slice::from_ref(&g), t(12), GRACE));
-        assert!(needs_withdrawal(std::slice::from_ref(&g), t(14), GRACE));
-
-        // ended trial but a paid row is active: nothing (paid row untouched)
-        let trial = row(Source::Code, Some(10), EntitlementStatus::Active);
-        let apple = row(Source::Apple, Some(20), EntitlementStatus::Active);
-        assert!(withdrawal_pending(&[trial, apple], t(15), GRACE).is_empty());
-
-        // revoked admin grant: pending immediately
-        let mut adm = row(Source::Admin, None, EntitlementStatus::Revoked);
-        adm.revoked_at = Some(t(8));
-        assert!(needs_withdrawal(std::slice::from_ref(&adm), t(9), GRACE));
-        // refunded store row: pending even if its ends_at is in the future
-        let refunded = row(Source::Apple, Some(30), EntitlementStatus::Refunded);
-        assert!(needs_withdrawal(
-            std::slice::from_ref(&refunded),
-            t(9),
-            GRACE
-        ));
     }
 
     #[test]

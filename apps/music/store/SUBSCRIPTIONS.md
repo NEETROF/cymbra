@@ -1,5 +1,11 @@
 # Premium subscription — store & merchant-of-record setup
 
+> **Nothing is sold any more** (change: make-music-free). The app and the site have no
+> purchase left and the server refuses every checkout; the site's `/checkout` addresses
+> redirect to `/account`. This page stays as the record of how each channel was set up,
+> until the subscriptions are withdrawn from sale and none is running. Do not enable a
+> channel from it.
+
 Checklist for the purchase channels of the Premium plan (changes:
 add-premium-subscription, swap-store-billing-to-revenuecat). The backend stores
 **identifiers only**; every channel is the merchant of record for its sales (Apple,

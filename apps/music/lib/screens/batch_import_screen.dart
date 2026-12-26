@@ -18,7 +18,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/score_upload_service.dart';
 import '../state/batch_import_notifier.dart';
-import '../state/plan_notifier.dart';
 import '../state/score_catalog.dart' show PracticeLevel;
 import '../theme/cymbra_theme.dart';
 
@@ -182,15 +181,6 @@ class _QuotaWarning extends ConsumerWidget {
               state.overAllowanceCount,
             ),
           ),
-          if (allowance.upgradeRaisesLimit &&
-              ref.watch(premiumOfferEnabledProvider))
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                l10n.batchImportQuotaWarningUpgrade,
-                style: const TextStyle(fontSize: 12),
-              ),
-            ),
         ],
       ),
     );

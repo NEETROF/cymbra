@@ -21,7 +21,6 @@ import 'package:music/services/catalog_service.dart';
 import 'package:music/services/score_preview_service.dart';
 import 'package:music/services/sound_clip_player.dart';
 import 'package:music/state/catalog_daily_access_notifier.dart';
-import 'package:music/state/plan_notifier.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/usage_tracking_notifier.dart';
@@ -53,7 +52,6 @@ class _FakeCatalog extends Fake implements CatalogService {
       daySlotCost: 20,
       spendableBalance: 5,
       subscriber: false,
-      upsell: true,
       openedToday: const ['x'],
       paidToday: const ['x'],
     );
@@ -123,7 +121,6 @@ CatalogAccessState _state({int balance = 25, int freeUsed = 3}) =>
       daySlotCost: 20,
       spendableBalance: balance,
       subscriber: false,
-      upsell: true,
       openedToday: const ['a', 'b', 'c'],
     );
 
@@ -140,7 +137,6 @@ ProviderContainer _container(
   _FakeCatalog catalog, {
   ScorePreviewService? preview,
   SoundClipPlayer? player,
-  bool premiumOffer = true,
 }) {
   final c = ProviderContainer(
     overrides: [
@@ -149,7 +145,6 @@ ProviderContainer _container(
       soundClipPlayerProvider.overrideWithValue(player ?? _FakeClipPlayer()),
       canUseOnlineServicesProvider.overrideWithValue(true),
       usageCollectionKillSwitchProvider.overrideWithValue(false),
-      premiumOfferEnabledProvider.overrideWithValue(premiumOffer),
     ],
   );
   addTearDown(c.dispose);
@@ -249,24 +244,12 @@ void main() {
             daySlotCost: 20,
             spendableBalance: 25,
             subscriber: false,
-            upsell: true,
             openedToday: const ['x'],
           ),
         );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalog-access-open-today')), findsOneWidget);
     expect(find.byKey(const Key('catalog-access-locked')), findsNothing);
-  });
-
-  testWidgets('sheet: no Premium upsell while the offer is off', (
-    tester,
-  ) async {
-    final c = _container(_FakeCatalog(_state()), premiumOffer: false);
-    await _pump(tester, c);
-    await _openSheet(tester);
-    expect(find.byKey(const Key('catalog-unlock-confirm')), findsOneWidget);
-    expect(find.byKey(const Key('catalog-unlock-upsell')), findsNothing);
-    expect(find.textContaining('Premium'), findsNothing);
   });
 
   testWidgets('sheet: audition plays the teaser once, never the MusicXML', (
@@ -280,7 +263,7 @@ void main() {
     await _openSheet(tester);
 
     expect(find.text('Clair de Lune'), findsOneWidget);
-    expect(find.byKey(const Key('catalog-unlock-upsell')), findsOneWidget);
+    expect(find.byKey(const Key('catalog-unlock-confirm')), findsOneWidget);
     expect(find.text('Your balance: 25 pts'), findsOneWidget);
     await tester.tap(find.byKey(const Key('catalog-unlock-listen')));
     await tester.pump();

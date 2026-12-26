@@ -3,8 +3,7 @@
 //! account's subscriptions from the store aggregator and re-apply them, so a
 //! missed notification never leaves a paying user degraded nor a refunded user
 //! active. One code path with the app-triggered plan sync
-//! ([`crate::billing::revenuecat::sync_customer`]). Runs daily from the worker,
-//! before the withdrawal sweep.
+//! ([`crate::billing::revenuecat::sync_customer`]). Runs daily from the worker.
 
 use crate::billing::revenuecat::sync_customer;
 use crate::model::Source;

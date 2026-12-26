@@ -40,7 +40,6 @@ import '../state/session_notifier.dart';
 import '../state/session_state.dart';
 import '../state/sound_preview_sample.dart';
 import '../theme/cymbra_theme.dart';
-import 'plan_screen.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/report_content_sheet.dart';
 import '../widgets/reward_celebration.dart';
@@ -385,12 +384,10 @@ class _SoundFontsScreenState extends ConsumerState<SoundFontsScreen>
   ///
   /// Locked is keyed on the COST alone, mirroring the server's entitlement gate
   /// (`soundfont_access::entitlement`, which deliberately ignores `redeemable`).
-  /// `redeemable` only decides whether the shop offers it *yet*: a costed font
-  /// awaiting release is locked and auditioned via its clip, but shown as coming
-  /// soon rather than with a dead unlock button.
+  /// `redeemable` only decides whether the shop offers it: a costed font nobody
+  /// can unlock is left out of the lists before it reaches this card.
   Widget _buildCatalogCard(PianoEntry p, RewardShopItemView? item) {
     final locked = item != null && item.pointCost > 0 && !item.owned;
-    final comingSoon = locked && !item.redeemable;
     // A locked font is auditioned via its preview clip. Grey the control **up front**
     // when the catalog reports no preview (`!p.hasPreview`); `_noPreview` is a runtime
     // fallback if a clip disappears between listing and tapping.
@@ -403,10 +400,8 @@ class _SoundFontsScreenState extends ConsumerState<SoundFontsScreen>
       onTap: noPreview ? null : () => _togglePreview(p, locked: locked),
       locked: locked,
       lockCost: locked ? item.pointCost : null,
-      // Only an actually-offered reward can be redeemed; a coming-soon one shows
-      // its cost with no action.
+      // Only an actually-offered reward can be redeemed.
       onRedeem: locked && item.redeemable ? () => _redeemReward(p.id) : null,
-      comingSoon: comingSoon,
       previewUnavailable: noPreview,
       // Catalog fonts are contributed by other people (change:
       // add-content-reporting); the caller's own fonts are the other call site
@@ -595,7 +590,6 @@ class _SoundCard extends StatelessWidget {
     this.locked = false,
     this.lockCost,
     this.onRedeem,
-    this.comingSoon = false,
     this.previewUnavailable = false,
   });
 
@@ -624,10 +618,6 @@ class _SoundCard extends StatelessWidget {
 
   /// Redeem this reward (when [locked] and actually offered).
   final VoidCallback? onRedeem;
-
-  /// The font is costed but not offered in the shop yet — locked, auditionable,
-  /// and shown as coming soon instead of carrying an unlock action.
-  final bool comingSoon;
 
   String? get _subtitle {
     final license = entry.license;
@@ -722,11 +712,7 @@ class _SoundCard extends StatelessWidget {
                 children: subtitleLines,
               ),
         trailing: locked
-            ? _RewardLock(
-                cost: lockCost ?? 0,
-                onRedeem: onRedeem,
-                comingSoon: comingSoon,
-              )
+            ? _RewardLock(cost: lockCost ?? 0, onRedeem: onRedeem)
             : (onRename == null &&
                   onRemove == null &&
                   onPropose == null &&
@@ -785,18 +771,10 @@ class _SoundCard extends StatelessWidget {
 /// The trailing affordance for a locked reward font: its point cost + an Unlock
 /// (redeem) button.
 class _RewardLock extends StatelessWidget {
-  const _RewardLock({
-    required this.cost,
-    required this.onRedeem,
-    this.comingSoon = false,
-  });
+  const _RewardLock({required this.cost, required this.onRedeem});
 
   final int cost;
   final VoidCallback? onRedeem;
-
-  /// Costed but not offered yet — show the price with a "coming soon" tag rather
-  /// than an unlock button that cannot do anything.
-  final bool comingSoon;
 
   @override
   Widget build(BuildContext context) {
@@ -813,23 +791,12 @@ class _RewardLock extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        if (comingSoon)
-          // `redeemable = false` = "included in Premium" (change:
-          // add-premium-subscription): not redeemable with points, unlocked by
-          // the plan — the tag leads to the plan screen.
-          TextButton.icon(
-            key: const Key('soundfont-included-in-premium'),
-            onPressed: () => openPlanScreen(context),
-            icon: const Icon(Icons.workspace_premium, size: 16),
-            label: Text(l10n.soundfontIncludedInPremium),
-          )
-        else
-          FilledButton.icon(
-            key: const Key('soundfont-unlock'),
-            onPressed: onRedeem,
-            icon: const Icon(Icons.workspace_premium, size: 16),
-            label: Text(l10n.soundfontsUnlock),
-          ),
+        FilledButton.icon(
+          key: const Key('soundfont-unlock'),
+          onPressed: onRedeem,
+          icon: const Icon(Icons.workspace_premium, size: 16),
+          label: Text(l10n.soundfontsUnlock),
+        ),
       ],
     );
   }

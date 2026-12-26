@@ -143,7 +143,7 @@ Future<void> openScore(
     sub.close();
     if (failure == ScoreLoadFailure.locked) {
       // Refused by the daily quota (change: add-score-daily-access-rewards):
-      // not an error — offer the teaser / the points unlock / the upsell.
+      // not an error — offer the teaser / the points unlock.
       if (context.mounted) await showCatalogUnlockSheet(context, ref, entry);
       return;
     }

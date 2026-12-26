@@ -68,7 +68,8 @@ channels are fulfilled._
   idempotency, authentication and disabled-channel semantics; restore/reconciliation re-read
   the aggregator instead of each provider; a new requirement pins identity + erasure at the
   aggregator (opaque id, no attributes, delete on erasure, no cross-account transfer).
-- `music-premium-paywall`: "restore purchases and refresh" now goes through the aggregator SDK
+- ~~`music-premium-paywall`~~ (removed with the whole paywall by `make-music-free`; the spec delta
+  is dropped so that either change can be archived first): "restore purchases and refresh" now goes through the aggregator SDK
   and settles from its result (no timed wait); the account-settings *manage* action for store
   rows is unchanged; the "receipt bound to another account" outcome is produced by the
   aggregator's restore policy rather than by a server refusal.

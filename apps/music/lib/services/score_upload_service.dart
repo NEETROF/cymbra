@@ -137,15 +137,10 @@ class UploadAllowance {
   final int max;
   final int windowDays;
 
-  /// Whether a higher plan would raise [max] — the same signal the quota refusal
-  /// carries, so the surface upsells consistently.
-  final bool upgradeRaisesLimit;
-
   const UploadAllowance({
     required this.remaining,
     required this.max,
     required this.windowDays,
-    required this.upgradeRaisesLimit,
   });
 }
 
@@ -326,7 +321,6 @@ class GrpcScoreUploadService implements ScoreUploadService {
       remaining: resp.remaining,
       max: resp.max,
       windowDays: resp.windowDays,
-      upgradeRaisesLimit: resp.upgradeRaisesLimit,
     );
   });
 

@@ -201,7 +201,6 @@ CatalogAccessState accessStateFromWire(score.CatalogAccessState a) =>
       daySlotCost: a.daySlotCost.toInt(),
       spendableBalance: a.spendableBalance.toInt(),
       subscriber: a.subscriber,
-      upsell: a.upsell,
       openedToday: List.unmodifiable(a.openedToday),
       paidToday: List.unmodifiable(a.paidToday),
     );

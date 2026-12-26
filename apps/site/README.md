@@ -3,8 +3,7 @@
 Astro (fr default, en, es, it) static site deployed on Cloudflare Pages. Lives in the
 monorepo (`apps/site`, imported 2026-08-16 from `NEETROF/cymbra-site` with its
 history) because it is becoming a **product surface** — Cymbra ID sign-in, access
-code redemption (`/redeem`), the web checkout page (`/checkout`), subscription
-management (`/account`) — that shares the backend's web API, the sign-in code and
+code redemption (`/redeem`), account page (`/account`) — that shares the backend's web API, the sign-in code and
 the legal texts with the rest of the repo.
 
 ## Commands (Yarn Berry — `corepack enable`)
@@ -32,7 +31,7 @@ The landing side is a **hub + one page per product**, fr (default), en, es and i
 | `/lingua`, `/en/lingua`, (`/es/lingua`, `/it/lingua`) | Cymbra Lingua — one component, `src/components/LinguaPage.astro`, fed by the shipped pairs (`src/lib/lingua-pairs.ts`: `src/data/lingua-coverage.json` for the pairs and their figures, the extension's `model-manifest.json` for the translation routes) and by one text table per site language (`src/lib/lingua-text.ts`); store buttons (the visitor's browser's store marked primary, see below), the captures of the extension at work and its demo video (see below), the coverage table (one column per pair while every pair is glossed in one language, one row per pair once in two — see below), the community invite when `PUBLIC_DISCORD_URL` is set. Each page leads with the pairs glossed in its language. `/es/lingua` and `/it/lingua` (`src/pages/[locale]/lingua.astro`) are built only once a pair glossed in their language ships (change `add-site-lingua-matrix-pages`; `/it/lingua` with en-it, the Italian programme's change 45) |
 
 Distribution links live in **one** place, `src/lib/stores.ts`, read by the product
-pages and by the post-checkout `Downloads` block. A channel is either `live: true`
+pages and by the account page's `Downloads` block. A channel is either `live: true`
 with a real URL, or dimmed — the App Store record `6789557194` covers iOS, iPadOS
 and macOS, so the three share one button.
 
@@ -41,10 +40,10 @@ the pages Cymbra Lingua sends its Spanish readers to — `/es/privacidad`, `/es/
 `/es/soporte`, `/es/eliminar-cuenta` and `/es/404` — and the home and Music pages, `/es/`
 and `/es/music`, as translations of the French pages, with Spanish slugs as the French
 pages have French ones. Every Spanish page's brand, « Music » links and not-found buttons
-open the Spanish home and Music pages. There is no Spanish account, code or checkout page,
+open the Spanish home and Music pages. There is no Spanish account or code page,
 and the Spanish nav and footer link the English ones: they are account flows (plans, betas,
-subscriptions, access codes, payment) that their consumers open by fixed, pinned paths —
-Music's « manage » action `/account`, Paddle `/checkout`, the access-code links `/redeem` —
+subscriptions, access codes) that their consumers open by fixed, pinned paths —
+installed Music versions `/account`, the access-code links `/redeem` —
 and `noindex` personal surfaces, so a Spanish twin would be reached from the Spanish
 navigation alone; for the same reason the Spanish Music page leaves out the French page's
 closing paragraph about them. The Spanish Lingua page, `/es/lingua`, exists once a pair
@@ -62,7 +61,7 @@ Italian (`/it/`, change `add-site-italian-locale`) follows Spanish: `/it/privacy
 `/it/assistenza`, `/it/elimina-account`, `/it/lingua/arrivederci` and `/it/404`, and the home and
 Music pages, `/it/` and `/it/music`, translations of the French pages in « tu » with no gender
 assumed of the reader (the Italian programme's I6), reviewed by the Italian reviewer agent
-(`.claude/agents/lingua-italian-reviewer.md`, I2). The account, code and checkout pages stay
+(`.claude/agents/lingua-italian-reviewer.md`, I2). The account and code pages stay
 French and English, as for Spanish. The privacy policy, the terms and the deletion page are
 **courtesy translations**: directly under their title, « Traduzione di cortesia: fa fede la
 versione francese » links the French page, which prevails (I13; `CourtesyNotice.astro`,
@@ -270,15 +269,16 @@ special filename; `yarn check:routes` asserts the four files.
 
 ## Account pages (change: add-site-account-pages)
 
-Four pages are **interactive islands** (Astro + Vue, `client:load`), everything
+Two pages are **interactive islands** (Astro + Vue, `client:load`), everything
 else stays static:
 
 | Page (fr / en) | Island | Talks to |
 |---|---|---|
 | `/redeem`, `/en/redeem` | `RedeemIsland` — sign-in gate, `?code=` prefill, neutral refusals | `POST /web/plans/redeem` |
-| `/account`, `/en/account` | `AccountIsland` — who is signed in (handle, sign-in methods), plan, betas, rights-end date, manage (web portal / store page / web checkout), sign-out | `GET /web/account/me`, `GET /web/plans/me`, `/portal`, `POST /checkout` |
-| `/checkout` (+ `/en/`) | `CheckoutIsland` — Paddle.js overlay for `_ptxn`, no sign-in | Paddle.js (CDN) |
-| `/checkout/done` (+ `/en/`) | static — "go back to the app and refresh" | — |
+| `/account`, `/en/account` | `AccountIsland` — who is signed in (handle, sign-in methods), plan, betas, rights-end date, manage (web portal / store page), sign-out | `GET /web/account/me`, `GET /web/plans/me`, `/portal` |
+
+Nothing is for sale (change: make-music-free): the former `/checkout` pages redirect to
+the account page (`public/_redirects`), because Paddle keeps their addresses.
 
 Sign-in (`SignInForm.vue`: email + Google + Apple) and the session come from the
 shared **`packages/web-auth`** package (`@cymbra/web-auth`, Yarn `portal:`), the
@@ -290,8 +290,7 @@ never shown raw.
 
 Configuration is build-time `PUBLIC_*` env (`.env.example`): `PUBLIC_API_URL`,
 `PUBLIC_GOOGLE_CLIENT_ID` / `PUBLIC_APPLE_CLIENT_ID` (a missing id hides that
-button), `PUBLIC_PADDLE_ENV` + `PUBLIC_PADDLE_CLIENT_TOKEN` (missing token ⇒
-"web checkout unavailable"). Backend side: `https://cymbra.app` in
+button). Backend side: `https://cymbra.app` in
 `CYMBRA_WEB_ORIGINS`, `web` in `CYMBRA_ALLOWED_AUDIENCES`, the site origin on the
 Google web client and the Apple Services ID. Apple matches Return URLs exactly: the
 Services ID lists what `appleReturnUrl` (`src/lib/plan-view.ts`) sends from each page
@@ -299,10 +298,9 @@ that mounts the sign-in — the page's path without its locale prefix or trailin
 `https://cymbra.app/redeem`, `/account`, `/suppression-compte`, `/delete-account`,
 `/eliminar-cuenta` and `/elimina-account`.
 
-Store builds of the app never link to `/redeem` (Apple 3.1.1); the app's "manage"
-action for a web subscription opens `/account`. The site sets no CSP today (a
-follow-up with the reverse proxy / `_headers`); the checkout page loads Paddle.js
-from `cdn.paddle.com`, Google/Apple sign-in load their SDKs on demand.
+The app links to neither page; versions published before make-music-free open
+`/account` to manage a web subscription. The site sets no CSP today (a
+follow-up with the reverse proxy / `_headers`); Google/Apple sign-in load their SDKs on demand.
 
 ## The Lingua leaving page (change: add-lingua-usage-counts)
 

@@ -187,7 +187,6 @@ pub(crate) mod tests {
                 .filter(|w| w.user_id == u)
                 .collect())
         });
-        ent.expect_mark_withdrawn().returning(|_, _| Ok(0));
         let w4 = writes.clone();
         ent.expect_list_ending_between()
             .returning(move |from, to, sources| {
@@ -216,7 +215,6 @@ pub(crate) mod tests {
         config.expect_plan_config().returning(|| PlanConfig {
             enabled: true,
             grace_days: 3,
-            premium_offer: true,
         });
         let mut clock = MockClock::new();
         clock.expect_now().returning(Utc::now);
@@ -248,7 +246,6 @@ pub(crate) mod tests {
             audit: Arc::new(audit),
             config: Arc::new(config),
             clock: Arc::new(clock),
-            rotator: None,
             sandbox_accounts: Some(Arc::new(sandbox)),
         });
         (svc, writes, events)

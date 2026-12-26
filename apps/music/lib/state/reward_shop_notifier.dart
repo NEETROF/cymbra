@@ -20,6 +20,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/curator_rewards_service.dart';
+import '../services/plan_service.dart';
 import '../services/soundfont_storage.dart';
 import 'curator_profile_notifier.dart';
 import 'plan_notifier.dart';
@@ -54,24 +55,22 @@ abstract class RewardShopState with _$RewardShopState {
 class RewardShop extends _$RewardShop {
   @override
   Future<RewardShopState> build() async {
-    // Ownership depends on the plan (premium owns the whole shop; change:
-    // add-premium-subscription): re-read when the effective plan changes
-    // (the derived sync value, so a loading→data transition of the same plan
-    // does not churn the shop).
-    ref.watch(effectivePlanProvider.select((p) => p.plan));
-    ref.watch(premiumOfferEnabledProvider);
+    // The server answers ownership per account (a plan still running owns the whole
+    // shop): re-read when the plan changes. Reading the value, not the AsyncValue,
+    // keeps a loading→data transition of the same plan from churning the shop.
+    ref.watch(
+      planProvider.select((p) => (p.valueOrNull ?? PlanSnapshotView.free).plan),
+    );
     return RewardShopState(items: await _list());
   }
 
-  /// The shop as the server lists it. While Premium is not offered, a costed sound
-  /// already on this device stays usable after a plan ends (change: make-music-free,
-  /// "Nothing purged while the offer is off"): it counts as owned here. Only the
+  /// The shop as the server lists it. A costed sound already on this
+  /// device stays usable after a plan ends (change: make-music-free): it counts as
+  /// owned here. Only the
   /// caller's own past download puts that file there — a locked sound is auditioned
   /// through its preview clip and never fetched.
   Future<List<RewardShopItemView>> _list() async {
-    final offered = ref.read(premiumOfferEnabledProvider);
     final items = await ref.read(curatorRewardsServiceProvider).listShop();
-    if (offered) return items;
     if (!items.any((i) => i.pointCost > 0 && !i.owned)) return items;
     try {
       final dir = await ref.read(soundFontStorageDirProvider.future);
@@ -132,13 +131,11 @@ Map<String, RewardShopItemView> rewardShopItemsByKey(Ref ref) {
   return {for (final i in items) i.key: i};
 }
 
-/// The sounds nobody can obtain while Premium is not offered (change:
-/// make-music-free): costed, not owned, and not redeemable with points. The sound
-/// lists leave them out rather than show a price that leads nowhere. Empty while
-/// the offer is on, where they are shown as part of Premium.
+/// The sounds nobody can obtain (change: make-music-free): costed, not owned, and
+/// not redeemable with points. The sound lists leave them out rather than show a
+/// price that leads nowhere.
 @riverpod
 Set<String> unobtainableSoundIds(Ref ref) {
-  if (ref.watch(premiumOfferEnabledProvider)) return const {};
   return {
     for (final i in ref.watch(rewardShopItemsByKeyProvider).values)
       if (i.pointCost > 0 && !i.owned && !i.redeemable) i.key,

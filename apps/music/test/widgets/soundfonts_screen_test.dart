@@ -29,7 +29,6 @@ import 'package:music/services/soundfont_preview_service.dart';
 import 'package:music/services/soundfont_source.dart';
 import 'package:music/state/imported_soundfonts.dart';
 import 'package:music/state/piano_catalog.dart';
-import 'package:music/state/plan_notifier.dart';
 import 'package:music/state/player_data.dart' show TimedNote;
 import 'package:music/state/sound_preview_sample.dart';
 
@@ -95,7 +94,6 @@ ProviderContainer _container({
   FakeSoundFontSource? source,
   FakeSoundFontPreviewService? preview,
   List<RewardShopItemView> shop = const [],
-  bool premiumOffer = false,
 }) {
   final c = ProviderContainer(
     overrides: [
@@ -116,7 +114,6 @@ ProviderContainer _container({
       ),
       curatorRewardsServiceProvider.overrideWithValue(_ShopFake(shop)),
       noDownloadedSounds,
-      premiumOfferEnabledProvider.overrideWithValue(premiumOffer),
       soundFontCatalogServiceProvider.overrideWithValue(
         FakeSoundFontCatalogService(downloadable: serverFonts ?? const []),
       ),
@@ -590,38 +587,6 @@ void main() {
     expect(source.resolved.map((e) => e.id), isNot(contains('grand')));
   });
 
-  // A costed font the shop does not offer yet is STILL costed: the server refuses
-  // its bytes on the cost alone, so it must read as locked and audition via its
-  // clip. It previously read as free, and tapping it tried to download the font.
-  testWidgets('a costed font that is not redeemable yet is locked and shows '
-      'coming soon instead of an unlock button', (tester) async {
-    final source = FakeSoundFontSource();
-    final preview = FakeSoundFontPreviewService(available: {'grand'});
-    final c = _container(
-      serverFonts: [
-        fakeDownloadPiano(id: 'grand', label: 'Grand Piano', hasPreview: true),
-      ],
-      shop: [_reward('grand', owned: false, redeemable: false)],
-      premiumOffer: true,
-      source: source,
-      preview: preview,
-    );
-    await _pump(tester, c);
-
-    // Costed → the price shows, but there is no unlock action yet.
-    expect(find.byKey(const Key('soundfont-unlock')), findsNothing);
-    expect(
-      find.byKey(const Key('soundfont-included-in-premium')),
-      findsOneWidget,
-    );
-
-    // And it is auditioned via the clip — the raw font is never downloaded.
-    await tester.tap(find.text('Grand Piano'));
-    await tester.pump();
-    expect(preview.auditioned, contains('grand'));
-    expect(source.resolved.map((e) => e.id), isNot(contains('grand')));
-  });
-
   testWidgets('an owned reward font still auditions via the local synth', (
     tester,
   ) async {
@@ -649,28 +614,21 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets(
-    'offer off: a Premium-only sound is left out, one unlockable with '
-    'points stays',
-    (tester) async {
-      final c = _container(
-        serverFonts: [
-          fakeDownloadPiano(id: 'vip', label: 'Premium Only'),
-          fakeDownloadPiano(id: 'points', label: 'With Points'),
-        ],
-        shop: [
-          _reward('vip', owned: false, redeemable: false),
-          _reward('points', owned: false),
-        ],
-      );
-      await _pump(tester, c);
-      expect(find.text('Premium Only'), findsNothing);
-      expect(
-        find.byKey(const Key('soundfont-included-in-premium')),
-        findsNothing,
-      );
-      expect(find.text('With Points'), findsOneWidget);
-      expect(find.byKey(const Key('soundfont-unlock')), findsOneWidget);
-    },
-  );
+  testWidgets('a sound nobody can obtain is left out, one unlockable with '
+      'points stays', (tester) async {
+    final c = _container(
+      serverFonts: [
+        fakeDownloadPiano(id: 'vip', label: 'Not Offered'),
+        fakeDownloadPiano(id: 'points', label: 'With Points'),
+      ],
+      shop: [
+        _reward('vip', owned: false, redeemable: false),
+        _reward('points', owned: false),
+      ],
+    );
+    await _pump(tester, c);
+    expect(find.text('Not Offered'), findsNothing);
+    expect(find.text('With Points'), findsOneWidget);
+    expect(find.byKey(const Key('soundfont-unlock')), findsOneWidget);
+  });
 }
