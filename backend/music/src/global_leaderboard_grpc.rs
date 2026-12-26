@@ -28,6 +28,7 @@ use std::sync::Arc;
 use cymbra_platform::AuthIdentity;
 use tonic::{Request, Response, Status};
 
+use crate::global_leaderboard::SeasonInstrument;
 use crate::global_leaderboard_module::{GlobalBoard, GlobalEntry, GlobalLeaderboardModule, Page};
 use crate::leaderboard::Mode;
 use crate::proto::{
@@ -89,6 +90,7 @@ impl GlobalLeaderboardService for GlobalLeaderboardGrpc {
         let viewer = caller(&req)?;
         let r = req.into_inner();
         let mode = Mode::parse(&r.mode).map_err(Status::from)?;
+        let instrument = SeasonInstrument::parse(&r.instrument).map_err(Status::from)?;
         let now = chrono::Utc::now();
         // An empty `season_id` means "the current season" (the client's default).
         let season = if r.season_id.is_empty() {
@@ -101,6 +103,7 @@ impl GlobalLeaderboardService for GlobalLeaderboardGrpc {
             .get_board(
                 &viewer,
                 mode,
+                instrument,
                 season,
                 Page {
                     offset: r.offset as i64,
@@ -210,6 +213,7 @@ mod tests {
                     season_id: String::new(),
                     offset: 0,
                     limit: 50,
+                    instrument: String::new(),
                 },
                 "a1",
             ))
@@ -239,6 +243,7 @@ mod tests {
                     season_id: String::new(),
                     offset: 0,
                     limit: 50,
+                    instrument: String::new(),
                 },
                 "a1",
             ))
@@ -257,6 +262,7 @@ mod tests {
                 season_id: String::new(),
                 offset: 0,
                 limit: 50,
+                instrument: String::new(),
             }))
             .await
             .unwrap_err();
@@ -288,6 +294,7 @@ mod tests {
                     season_id: String::new(),
                     offset: 0,
                     limit: 50,
+                    instrument: String::new(),
                 },
                 "keyboardist",
             ))
@@ -325,5 +332,53 @@ mod tests {
             GlobalConfig::default().season_at(now).id
         );
         assert!(resp.past_season_ids.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_request_without_an_instrument_gets_the_common_board() {
+        use crate::repo::Instrument;
+        use prost::Message;
+
+        let repo = Arc::new(FakeGlobalLeaderboardRepo::default());
+        repo.set_instrument("piano", Instrument::Keyboard);
+        repo.set_instrument("drums", Instrument::Percussion);
+        let g = grpc(repo.clone(), &["a1", "a2"]);
+        play(&g, "a1", "piano", 60.0).await;
+        play(&g, "a1", "drums", 70.0).await;
+        play(&g, "a1", "unknown", 10.0).await;
+        play(&g, "a2", "piano", 90.0).await;
+
+        // The bytes an installed app sends: mode "tempo" (field 1) and limit 50
+        // (field 4), nothing of field 5.
+        let old = GetGlobalLeaderboardRequest::decode(&b"\x0a\x05tempo\x20\x32"[..]).unwrap();
+        assert_eq!((old.mode.as_str(), old.limit), ("tempo", 50));
+        let ask = |instrument: &str| GetGlobalLeaderboardRequest {
+            instrument: instrument.into(),
+            ..old.clone()
+        };
+        let read = async |msg| {
+            g.get_global_leaderboard(authed(msg, "a1"))
+                .await
+                .map(Response::into_inner)
+        };
+
+        let common = read(old.clone()).await.unwrap();
+        assert_eq!(common.total, 2);
+        assert_eq!(common.entries[0].user_id, "a1");
+        assert_eq!(common.entries[0].contributing_pieces, 3);
+        assert!((common.entries[0].score - 1.4).abs() < 1e-6);
+        assert_eq!(read(ask("all")).await.unwrap(), common);
+
+        let piano = read(ask("keyboard")).await.unwrap();
+        assert_eq!(piano.entries[0].user_id, "a2");
+        assert_eq!(piano.own.expect("own standing").rank, 2);
+        let drums = read(ask("percussion")).await.unwrap();
+        assert_eq!((drums.total, drums.own.unwrap().rank), (1, 1));
+
+        // A value no board exists for is refused, never answered with another board.
+        for bad in ["unknown", "piano", "Keyboard"] {
+            let err = read(ask(bad)).await.unwrap_err();
+            assert_eq!(err.code(), tonic::Code::InvalidArgument, "{bad}");
+        }
     }
 }

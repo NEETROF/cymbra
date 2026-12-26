@@ -412,11 +412,12 @@ async fn purge_erases_global_leaderboard_season_data() {
     .execute(&admin)
     .await
     .unwrap();
-    // …and a frozen hall-of-fame standing from a closed season.
+    // …and frozen hall-of-fame standings from a closed season, one per instrument.
     sqlx::query(
         "INSERT INTO music.global_season_snapshots \
-         (season_id, mode, user_id, global_score, contributing_pieces, reached_at) \
-         VALUES ('2026-01-01', 'tempo', $1, 12.5, 3, now())",
+         (season_id, mode, user_id, global_score, contributing_pieces, reached_at, instrument) \
+         SELECT '2026-01-01', 'tempo', $1, 12.5, 3, now(), i \
+         FROM unnest(ARRAY['all', 'keyboard', 'percussion']) AS i",
     )
     .bind(uid)
     .execute(&admin)
