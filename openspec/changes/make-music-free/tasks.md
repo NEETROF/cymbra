@@ -27,4 +27,4 @@
 ## 5. Verification
 
 - [x] 5.1 Tests for a free player, a beta member and a guest
-- [ ] 5.2 Format, analyze, custom_lint, clippy, coverage at or above 80 %
+- [x] 5.2 Format, analyze, custom_lint, clippy, coverage at or above 80 %
