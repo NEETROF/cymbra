@@ -9,6 +9,8 @@ The summary offers a rating for published scores only.
 
 1. **The two server reads stay.** Removing them would break installed apps; they can go once usage of
    those versions is negligible, in a change of its own.
+   No other client calls them, so that change deletes `ListRatingDeck`, `GetRatingPreviewBytes` and their
+   code, with a breaking marker on its title (product decision, 2026-12-26).
 2. **Moderators sort pending scores alone.** The review queue already works without ratings: it lists
    pending scores first, then published scores that players rated down.
 3. **No replacement for the points of the deck.** Playing, practising and rating after a piece still

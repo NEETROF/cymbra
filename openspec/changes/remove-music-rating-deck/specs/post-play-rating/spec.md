@@ -100,3 +100,64 @@ bounded size. There SHALL be no global limit across scores.
 - **WHEN** the player has refused more scores than the retained maximum
 - **THEN** the persisted memory keeps at most that maximum, discarding the oldest entries
 
+### Requirement: Eligibility of a played score for the rating prompt
+
+A played score SHALL be eligible for the rating prompt only when all of the following hold: the user is
+signed in; the score is in the public catalog; the caller has not rated it already; and the player has
+not explicitly refused to rate it on this device. When eligibility cannot be determined, for example
+because the device is offline, the prompt MUST NOT be shown. No share of the notes is required: only the
+end-of-piece summary asks.
+
+#### Scenario: A bundled score never prompts
+
+- **WHEN** a run ends on a bundled or user-contributed score
+- **THEN** no rating prompt is presented
+
+#### Scenario: A guest is never prompted
+
+- **WHEN** a signed-out user plays a catalog score
+- **THEN** no rating prompt is presented
+
+#### Scenario: An already-rated score never prompts
+
+- **WHEN** the caller has already rated the played catalog score, on this or another device
+- **THEN** no rating prompt is presented
+
+#### Scenario: A refused score never prompts
+
+- **WHEN** the player has explicitly refused to rate the played score
+- **THEN** no rating prompt is presented
+
+#### Scenario: Unknown rated state suppresses the prompt
+
+- **WHEN** the caller's existing rating of the score could not be determined (offline or
+  a failed read)
+- **THEN** no rating prompt is presented
+
+### Requirement: The outcome is confirmed by a transient toast
+
+Answering the prompt SHALL retire the affordance from the summary, and the outcome SHALL be confirmed by
+a transient toast rather than in place, so it still appears when the player has left the summary. The
+toast SHALL report a success only once the rating is actually recorded, never on the optimistic tap.
+
+#### Scenario: A recorded rating is confirmed by a toast
+
+- **WHEN** a rating submitted from the summary is recorded
+- **THEN** a transient confirmation is shown and the rating affordance is gone from
+  the summary
+
+#### Scenario: No thanks for a rating that failed
+
+- **WHEN** a submission fails
+- **THEN** the failure is reported and no success confirmation is shown for it
+
+### Requirement: A prompt failure is never surfaced as a technical error
+
+A failed submission MUST NOT block leaving the player, MUST NOT interrupt the summary flow, and MUST NOT
+surface a raw transport or exception string. The user SHALL see only a localized message, if anything.
+
+#### Scenario: A failed submission does not break the summary
+
+- **WHEN** a rating submitted from the summary fails
+- **THEN** the summary remains usable and the see-mistakes / retry / quit actions still work
+- **AND** the failure is reported in the user's language, outside the summary
