@@ -7,7 +7,7 @@ const zz=ms=>new Promise(r=>setTimeout(r,ms));
 try{
 let t;for(let i=0;i<40;i++){await zz(300);try{t=(await(await fetch(`http://127.0.0.1:${CP}/json`)).json()).find(x=>x.type==='page');if(t)break}catch{}}
 const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const P=new Map(),errs=[];
-ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id){P.get(d.id)?.(d.result||d.error);P.delete(d.id);}else if(d.method==='Runtime.exceptionThrown')errs.push(d.params.exceptionDetails.exception?.description?.slice(0,300));};
+ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id){const done=P.get(d.id);P.delete(d.id);if(typeof done==='function')done(d.result||d.error);}else if(d.method==='Runtime.exceptionThrown')errs.push(d.params.exceptionDetails.exception?.description?.slice(0,300));};
 const C=(method,params={})=>new Promise(r=>{P.set(++id,r);ws.send(JSON.stringify({id,method,params}))});
 const J=async e=>{const r=await C('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)errs.push(r.exceptionDetails.exception?.description);return r.result?.value};
 const pt=async(x,y)=>{for(const type of['mousePressed','mouseReleased'])await C('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});await zz(420);};
