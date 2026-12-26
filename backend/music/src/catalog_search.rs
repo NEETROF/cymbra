@@ -686,6 +686,9 @@ fn matches_with_typos(q: &SearchQuery, text: &str) -> bool {
         })
 }
 
+/// One audit log line of the fake: (score id, actor, action, reason).
+pub type FakeLogEntry = (String, String, String, Option<String>);
+
 /// In-memory [`CatalogSearchRepo`] for unit tests. Matches and ranks words by
 /// the same rules as the Pg adapter, over the same stored search text; ties are
 /// ordered by `(title_norm, id)` for stable paging.
@@ -700,8 +703,8 @@ pub struct FakeCatalogSearchRepo {
     /// Records applied metadata edits (score id, editor, per-field diff) so tests can
     /// assert the audit trail (change: add-catalog-metadata-editing).
     edits: Mutex<Vec<(String, String, Vec<crate::catalog_edit::FieldChange>)>>,
-    /// The audit log: (score id, actor, action, reason).
-    log: Mutex<Vec<(String, String, String, Option<String>)>>,
+    /// The audit log, oldest first.
+    log: Mutex<Vec<FakeLogEntry>>,
 }
 
 impl FakeCatalogSearchRepo {
@@ -715,8 +718,8 @@ impl FakeCatalogSearchRepo {
         }
     }
 
-    /// The audit log so far: (score id, actor, action, reason), oldest first.
-    pub fn log(&self) -> Vec<(String, String, String, Option<String>)> {
+    /// The audit log so far, oldest first.
+    pub fn log(&self) -> Vec<FakeLogEntry> {
         self.log.lock().expect("catalog search fake lock").clone()
     }
 
