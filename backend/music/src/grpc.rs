@@ -310,6 +310,7 @@ fn to_record_with_proposal(
         rejection_reason: reason,
         instrument: m.instrument.as_str().to_string(),
         rights_basis: s.rights_basis,
+        opening_notes: m.facets.opening_notes,
     }
 }
 
@@ -377,6 +378,7 @@ fn to_hit(h: CatalogHit) -> ProtoCatalogHit {
                 composer: n.composer,
             })
             .collect(),
+        opening_notes: h.opening_notes,
     }
 }
 

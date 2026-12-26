@@ -9,6 +9,8 @@ use anyhow::Context;
 use cymbra_platform::config::Config;
 use sqlx::PgPool;
 
+use crate::{FacetBackfillRepo, ScoreTable, run_facet_backfill};
+
 /// Load `backend/.env` (falling back to the ambient one) and install the log
 /// subscriber, honouring `RUST_LOG` with an `info` default.
 pub fn init() {
@@ -32,4 +34,93 @@ pub async fn music_pool(cfg: &Config, purpose: &str, max_conns: u32) -> anyhow::
     crate::connect(db_url, max_conns)
         .await
         .context("connecting to the music database")
+}
+
+/// Command-line options of a facet refresh.
+struct FacetOpts {
+    apply: bool,
+    page_size: i64,
+}
+
+fn facet_opts(command: &str) -> anyhow::Result<FacetOpts> {
+    let mut opts = FacetOpts {
+        apply: false,
+        page_size: 500,
+    };
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--apply" => opts.apply = true,
+            "--page-size" => {
+                opts.page_size = args
+                    .next()
+                    .context("--page-size needs a value")?
+                    .parse()
+                    .context("--page-size must be an integer")?;
+            }
+            "-h" | "--help" => {
+                println!(
+                    "{command} [--apply] [--page-size <n>]\n\
+                     \n  Dry run by default (no writes). --apply persists the new values.\n\
+                     \n  Covers BOTH music.catalog_scores and music.user_scores."
+                );
+                std::process::exit(0);
+            }
+            other => anyhow::bail!("unknown argument: {other} (try --help)"),
+        }
+    }
+    Ok(opts)
+}
+
+/// The whole of a facet refresh command: read the options, then recompute the
+/// facet of every catalog and user score from its stored file.
+pub async fn facet_command<T, R>(
+    command: &str,
+    repo: fn(PgPool) -> R,
+    derive: fn(&cymbra_musicxml_core::ScoreDocument) -> Option<T>,
+) -> anyhow::Result<()>
+where
+    T: std::fmt::Debug + PartialEq + Clone + Send + Sync + 'static,
+    R: FacetBackfillRepo<T>,
+{
+    init();
+    let opts = facet_opts(command)?;
+    let cfg = Config::from_env()?;
+    let repo = repo(music_pool(&cfg, command, 4).await?);
+    let storage = crate::object_stores::score_object_store(&cfg)?;
+
+    if !opts.apply {
+        tracing::warn!("DRY RUN — no writes. Re-run with --apply to persist changes.");
+    }
+    for (label, table) in [
+        ("catalog_scores", ScoreTable::Catalog),
+        ("user_scores", ScoreTable::User),
+    ] {
+        let report = run_facet_backfill(
+            &repo,
+            storage.as_ref(),
+            table,
+            derive,
+            opts.apply,
+            opts.page_size,
+        )
+        .await?;
+        println!(
+            "{label} {} — scanned: {}, {}: {}, unchanged: {}, without a value: {}, \
+             unreadable (left as is): {}, errors: {}",
+            if opts.apply { "APPLIED" } else { "DRY RUN" },
+            report.scanned,
+            if opts.apply {
+                "rewritten"
+            } else {
+                "would rewrite"
+            },
+            report.updated,
+            report.unchanged,
+            report.without,
+            report.unreadable,
+            report.errors,
+        );
+    }
+    Ok(())
 }

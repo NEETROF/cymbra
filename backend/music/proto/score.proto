@@ -40,6 +40,10 @@ message ScoreRecord {
   // the propose affordance on a personal-use score; the server refuses such a
   // proposal regardless of what the client shows.
   string rights_basis = 18;
+  // The piece's first notes as text (change: add-music-opening-notes), written by
+  // `cymbra_musicxml_core::opening`, which documents its grammar. The first token is
+  // a version: a client draws no notes for one it does not know. Unset = none known.
+  optional string opening_notes = 19;
 }
 
 message SetScoreFavoriteRequest {
@@ -155,6 +159,10 @@ message CatalogHit {
   // `title`/`composer` above stay the originals. The app shows its own language, else
   // English, else the original, for the title and the composer separately.
   repeated CatalogLocalizedName localized_names = 24;
+  // The piece's first notes as text (change: add-music-opening-notes), written by
+  // `cymbra_musicxml_core::opening`, which documents its grammar. The first token is
+  // a version: a client draws no notes for one it does not know. Unset = none known.
+  optional string opening_notes = 25;
 }
 
 // A catalogue score's title and composer in one app language, each optional.
