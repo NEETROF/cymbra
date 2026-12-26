@@ -560,8 +560,8 @@ const it: typeof fr = {
   dlReleasesPage: "Tutte le versioni su GitHub",
   dlLinuxOneFile: "Un solo file per tutte le distribuzioni.",
   dlLinuxExecutable: "Consenti l'esecuzione: Proprietà del file → «Consentire l'esecuzione del file come programma», oppure chmod +x in un terminale.",
-  dlLinuxFolder: "Tienilo in una cartella tua, per esempio ~/Applications: lì l'app si aggiorna da sola. Altrove, ti avvisa soltanto.",
-  dlLinuxFuse: "Ha bisogno di FUSE, incluso nei desktop attuali.",
+  dlLinuxFolder: "Tienilo in una cartella tua, per esempio ~/Applications: lì l'app si aggiorna da sola. Altrove, ti avvisa soltanto che c'è una nuova versione.",
+  dlLinuxFuse: "Ha bisogno di FUSE, incluso negli ambienti desktop attuali.",
   dlLinuxMenu: "Gear Lever o AppImageLauncher lo aggiungono al menu delle applicazioni.",
   dlYourSystem: "Il tuo sistema",
 };

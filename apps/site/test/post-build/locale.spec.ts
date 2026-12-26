@@ -103,7 +103,7 @@ describe("each locale's pages say their language", () => {
     it(`${lang}: /${lang}/music is <html lang="${lang}"> and mounts only the desktop downloads island`, () => {
       const html = read(outputFileFor(`/${lang}/music`));
       expect(html).toContain(`<html lang="${lang}"`);
-      expect([...html.matchAll(/<astro-island[^>]*component-url="([^"]+)"/g)]).toHaveLength(1);
+      expect([...html.matchAll(/<astro-island\b[^>]*component-url="([^"]+)"/g)]).toHaveLength(1);
       expect(html).toContain('href="https://github.com/NEETROF/cymbra/releases"');
     });
   }

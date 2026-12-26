@@ -69,7 +69,7 @@ A Linux download link SHALL be shown only when its address is an HTTPS asset of 
 
 ### Requirement: Install guidance per platform
 
-Each card SHALL state, in the page's language, what installing that build involves. For Windows: that it installs and updates through the Microsoft Store. For Linux: that the AppImage is one file for every distribution, that it must be allowed to run as a program (file properties, or `chmod +x`), that it updates itself from the app when kept in a folder the user can write to (for example `~/Applications`), that it needs FUSE support, which current desktops include, and that an integration tool adds it to the application menu. No card SHALL suggest disabling a system security feature. The guidance SHALL be visible without any interaction beyond opening the card.
+Each card SHALL state, in the page's language, what installing that build involves. For Windows: that it installs and updates through the Microsoft Store. For Linux: that the AppImage is one file for every distribution, how to allow it to run, where to keep it so that it updates itself, that it needs FUSE, and how to add it to the application menu. No card SHALL suggest disabling a system security feature. The guidance SHALL be visible without any interaction beyond opening the card.
 
 #### Scenario: Windows card
 
@@ -79,7 +79,7 @@ Each card SHALL state, in the page's language, what installing that build involv
 #### Scenario: Linux card
 
 - **WHEN** a visitor reads the Linux card
-- **THEN** it explains making the AppImage executable, keeping it in a writable folder for self-updates, the FUSE requirement and menu integration, and links the tarball on that version's release page as an alternative
+- **THEN** it explains making the AppImage executable (file properties, or `chmod +x`), keeping it in a folder the user can write to (for example `~/Applications`) for self-updates, the FUSE support that current desktops include and an integration tool for the menu, and links the tarball on that version's release page as an alternative
 
 #### Scenario: Never a security bypass
 

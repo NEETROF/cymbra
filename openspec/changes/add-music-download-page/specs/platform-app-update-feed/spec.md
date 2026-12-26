@@ -4,7 +4,7 @@
 
 ### Requirement: Public latest-release view for download pages
 
-The backend SHALL expose an unauthenticated, read-only HTTP endpoint that returns an informational description of the latest downloadable desktop release for a product and channel: its version, release date, optional notes link, and, per `<os>-<arch>` target, the install kind, download URL, byte size and SHA-256. The latest release is the highest ingested version that is **not paused**; its staged-rollout percentage SHALL NOT affect this endpoint. The view SHALL be derived from the stored signed envelope after its signature has been re-verified against a trusted key, and SHALL NOT depend on the caller. The automatic updater SHALL NOT use this endpoint.
+The backend SHALL expose an unauthenticated, read-only HTTP endpoint that returns an informational description of the latest downloadable desktop release for a product and channel: its version, release date, optional notes link, and, per `<os>-<arch>` target, the install kind, download URL, byte size and SHA-256. The latest release is the highest ingested version that is **not paused**; its staged-rollout percentage SHALL NOT affect this endpoint.
 
 #### Scenario: A release is ingested but rolled out at zero
 
@@ -35,3 +35,17 @@ The backend SHALL expose an unauthenticated, read-only HTTP endpoint that return
 
 - **WHEN** a page served from a configured web origin requests the endpoint
 - **THEN** the response SHALL permit that origin to read it, and SHALL NOT permit any other origin
+
+### Requirement: The public view is verified and separate from the updater
+
+The public latest-release view SHALL be derived from the stored signed envelope after its signature has been re-verified against a trusted key, and SHALL NOT depend on the caller. The automatic updater SHALL NOT use this endpoint.
+
+#### Scenario: Two different callers
+
+- **WHEN** two visitors ask for the same product and channel
+- **THEN** both receive the same description
+
+#### Scenario: The updater looks for a new version
+
+- **WHEN** the installed app checks for an update
+- **THEN** it uses the signed update feed, not the public view

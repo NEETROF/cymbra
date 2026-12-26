@@ -177,6 +177,7 @@ describe("the Linux card", () => {
     expect(formatSize("fr", 98_765_432)).toBe("98,8 Mo");
     expect(formatSize("en", 98_765_432)).toBe("98.8 MB");
     expect(formatSize("es", 98_765_432)).toBe("98,8 MB");
+    expect(formatSize("it", 98_765_432)).toBe("98,8 MB");
   });
 });
 
@@ -208,7 +209,7 @@ describe("MusicDownloadsIsland", () => {
   async function render(
     answer: () => Promise<DesktopRelease | null>,
     storeProductId: string | null = "9PLF3P3MVM3S",
-    lang: "fr" | "en" | "es" = "fr",
+    lang: "fr" | "en" | "es" | "it" = "fr",
   ) {
     setDesktopReleaseClientForTest(fakeClient(answer));
     const w = mount(MusicDownloadsIsland, { props: { lang, storeProductId } });
@@ -262,7 +263,7 @@ describe("MusicDownloadsIsland", () => {
   });
 
   it("keeps the install guidance visible in every language, and never suggests turning a protection off", async () => {
-    for (const lang of ["fr", "en", "es"] as const) {
+    for (const lang of ["fr", "en", "es", "it"] as const) {
       const w = await render(async () => release(), "9PLF3P3MVM3S", lang);
       const text = w.text();
       for (const key of ["dlLinuxOneFile", "dlLinuxExecutable", "dlLinuxFolder", "dlLinuxFuse", "dlLinuxMenu", "dlWindowsBody"] as const) {

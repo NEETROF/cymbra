@@ -6,6 +6,7 @@
 // Windows ships through the Microsoft Store (a static web-installer button); Linux
 // is the self-updating AppImage the view describes as `linux-x64` (design D6).
 
+import type { Lang } from "./i18n";
 import type { Async } from "@cymbra/web-auth";
 
 /** The project's GitHub Releases page — the fallback that is always on the page. */
@@ -174,9 +175,9 @@ export function linuxCard(state: Async<DesktopRelease | null>): LinuxCard {
 }
 
 /** A download size in megabytes, in the page's language ("94,2 Mo" / "94.2 MB"). */
-export function formatSize(lang: "fr" | "en" | "es", bytes: number): string {
+export function formatSize(lang: Lang, bytes: number): string {
   const unit = lang === "fr" ? "Mo" : "MB";
-  const tag = { fr: "fr-FR", en: "en-US", es: "es-ES" }[lang];
+  const tag = { fr: "fr-FR", en: "en-US", es: "es-ES", it: "it-IT" }[lang];
   const value = new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(bytes / 1_000_000);
   return `${value} ${unit}`;
 }
