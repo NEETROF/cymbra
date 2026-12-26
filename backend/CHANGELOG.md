@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.43.0](https://github.com/NEETROF/cymbra/compare/backend-v0.42.0...backend-v0.43.0) (2026-12-26)
+
+
+### Features
+
+* **music:** Cymbra Music on Windows and Linux, with its download page ([#1141](https://github.com/NEETROF/cymbra/issues/1141)) ([a1022d0](https://github.com/NEETROF/cymbra/commit/a1022d077fc825edb2d703191e0b3eaf793cd104))
+
 ## [0.42.0](https://github.com/NEETROF/cymbra/compare/backend-v0.41.2...backend-v0.42.0) (2026-12-25)
 
 
