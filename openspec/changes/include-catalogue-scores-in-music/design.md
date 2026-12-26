@@ -25,6 +25,12 @@ its leaderboard, ratings and favourites with it (`ON DELETE CASCADE`).
 7. **Runs on the former pieces are not converted.** It is no longer the same score. Points, streak and
    activity already earned stay.
 
+8. **An admin sets and lifts the mark from the score's page in the back office.** Marking needs an
+   accepted score with a recorded source and an allowed licence. Both actions, and every moderation
+   decision, go to an append-only log that outlives the score.
+9. **Maintenance passes may complete derived columns of an included score** (tempo, opening notes,
+   instrument) but no longer rewrite its title or its level.
+
 ## Selection
 
 Five per instrument: beginner to intermediate for the piano, beginner to advanced for the drums. Public

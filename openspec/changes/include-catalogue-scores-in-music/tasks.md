@@ -11,10 +11,10 @@
 
 ## 2. Server and back office
 
-- [ ] 2.1 Migration: mark on catalogue scores; the database refuses to delete a marked row
-- [ ] 2.2 Refuse to reject, hide or replace the file of a marked score; lifting the mark needs an admin and a reason, and is audited; tests for each
-- [ ] 2.3 The crawler and the maintenance passes leave marked scores and their files untouched
-- [ ] 2.4 Back office: show the mark and explain a refusal
+- [x] 2.1 Migration: mark on catalogue scores; the database refuses to delete a marked row
+- [x] 2.2 Refuse to reject, hide or replace the file of a marked score; lifting the mark needs an admin and a reason, and is audited; tests for each
+- [x] 2.3 The crawler and the maintenance passes leave marked scores and their files untouched
+- [x] 2.4 Back office: show the mark and explain a refusal
 
 ## 3. App
 

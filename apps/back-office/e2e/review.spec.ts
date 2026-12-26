@@ -72,6 +72,23 @@ test.describe("review mode", () => {
     await expect(drawer.getByLabel("Title (French)")).toHaveValue("Clair de lune");
   });
 
+  test("says why a score shipped in the app cannot be rejected", async ({ page }) => {
+    await seed(page, {
+      loginAs: "moderator",
+      data: {
+        hits: [sampleHit({ included: true, moderationStatus: "accepted" })],
+        counts: { pending: 0, accepted: 1, rejected: 0 },
+        fail: { setModerationStatus: { code: 9, message: "included_in_app: raw detail" } },
+      },
+    });
+    await page.goto("/music/review");
+    await expect(page.getByText("In the app", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Reject (R)" }).click();
+    await expect(page.getByText("This score is shipped in the app", { exact: false })).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("included_in_app");
+    await expect(page.getByText("0 reviewed")).toBeVisible();
+  });
+
   test("does not decide the score while the drawer has the keyboard", async ({ page }) => {
     await start(page);
     await page.getByRole("button", { name: "Edit (E)" }).click();

@@ -158,6 +158,10 @@ function rowStatus(h: CatalogHit): ModerationStatus {
           <AppTag v-if="h.needsReview" variant="review" class="review-gap" :title="t('table.needsReviewHint')">{{
             t("table.needsReview")
           }}</AppTag>
+          <!-- Shipped in the app, so protected (change: include-catalogue-scores-in-music). -->
+          <AppTag v-if="h.included" variant="warn" class="review-gap" :title="t('errors.includedInApp')">{{
+            t("table.included")
+          }}</AppTag>
           <!-- A reopened proposal: the proposer's justification is the tooltip, so a
                reviewer spots re-submissions in the queue without opening each one
                (change: add-score-catalog-proposal). -->

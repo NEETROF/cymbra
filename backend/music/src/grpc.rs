@@ -67,8 +67,9 @@ use crate::proto::{
     RenameScoreCollectionRequest, RenameScoreCollectionResponse, ReportContentRequest,
     ReportContentResponse, RewardActivity, RewardShopItem, SaveCatalogScoreRequest,
     SaveCatalogScoreResponse, ScoreCollection, ScoreRecord, SearchCatalogRequest,
-    SearchCatalogResponse, SetModerationStatusRequest, SetModerationStatusResponse,
-    SetScoreFavoriteRequest, SetScoreFavoriteResponse, SetSoundFontModerationStatusRequest,
+    SearchCatalogResponse, SetCatalogScoreIncludedRequest, SetCatalogScoreIncludedResponse,
+    SetModerationStatusRequest, SetModerationStatusResponse, SetScoreFavoriteRequest,
+    SetScoreFavoriteResponse, SetSoundFontModerationStatusRequest,
     SetSoundFontModerationStatusResponse, SetSoundFontPricingRequest, SetSoundFontPricingResponse,
     SoundFont as ProtoSoundFont, SubmitScoreRatingRequest, SubmitScoreRatingResponse,
     UnlockCatalogScoreForTodayRequest, UnlockCatalogScoreForTodayResponse,
@@ -379,6 +380,7 @@ fn to_hit(h: CatalogHit) -> ProtoCatalogHit {
             })
             .collect(),
         opening_notes: h.opening_notes,
+        included: h.included,
     }
 }
 
@@ -1558,6 +1560,21 @@ impl ScoreService for ScoreGrpc {
             .update_catalog_score(&id.user_id, &r.score_id, changes)
             .await?;
         Ok(Response::new(UpdateCatalogScoreResponse {}))
+    }
+
+    async fn set_catalog_score_included(
+        &self,
+        req: Request<SetCatalogScoreIncludedRequest>,
+    ) -> Result<Response<SetCatalogScoreIncludedResponse>, Status> {
+        // Admin only (change: include-catalogue-scores-in-music): a moderator can reject
+        // a score, not lift the protection that forbids it.
+        let id = identity(&req)?;
+        cymbra_platform::guard::require_admin_in_scope(&id, cymbra_platform::MUSIC_SCOPE)?;
+        let r = req.into_inner();
+        self.module
+            .set_included(&id.user_id, &r.score_id, r.included, r.reason.as_deref())
+            .await?;
+        Ok(Response::new(SetCatalogScoreIncludedResponse {}))
     }
 
     async fn report_content(
@@ -3310,6 +3327,51 @@ mod tests {
             .unwrap()
             .into_inner();
         assert!(resp.hits.iter().any(|h| h.id == PENDING));
+    }
+
+    #[tokio::test]
+    async fn marking_a_score_as_included_is_for_an_admin_only() {
+        let g = grpc().await;
+        let set = |included, reason: Option<&str>| SetCatalogScoreIncludedRequest {
+            score_id: DEBUSSY.into(),
+            included,
+            reason: reason.map(Into::into),
+        };
+        let reject = || SetModerationStatusRequest {
+            score_id: DEBUSSY.into(),
+            status: "rejected".into(),
+            reason: None,
+        };
+        g.set_catalog_score_included(authed_admin(set(true, None), "a1"))
+            .await
+            .unwrap();
+        let get = GetCatalogScoreRequest {
+            catalog_id: DEBUSSY.into(),
+        };
+        let hit = g.get_catalog_score(authed(get, "u1")).await.unwrap();
+        assert!(hit.into_inner().included);
+
+        // Neither a user nor a moderator lifts it, and nobody rejects the score.
+        for req in [
+            authed(set(false, Some("why")), "u1"),
+            authed_moderator(set(false, Some("why")), "m1"),
+        ] {
+            let err = g.set_catalog_score_included(req).await.unwrap_err();
+            assert_eq!(err.code(), tonic::Code::PermissionDenied);
+        }
+        let err = g
+            .set_moderation_status(authed_admin(reject(), "a1"))
+            .await
+            .unwrap_err();
+        assert_eq!(err.code(), tonic::Code::FailedPrecondition);
+        assert!(err.message().contains("included_in_app"));
+
+        g.set_catalog_score_included(authed_admin(set(false, Some("claim")), "a1"))
+            .await
+            .unwrap();
+        g.set_moderation_status(authed_moderator(reject(), "m1"))
+            .await
+            .unwrap();
     }
 
     #[tokio::test]

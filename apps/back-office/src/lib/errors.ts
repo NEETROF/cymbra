@@ -103,8 +103,27 @@ export function humanError(e: unknown): string {
   // Web-auth (cookie) HTTP failures map by status to the same messages as gRPC.
   if (e instanceof WebAuthError) return httpStatusMessage(e.status);
 
-  if (e instanceof ConnectError) return connectMessage(e.code);
+  if (e instanceof ConnectError) return refusalMessage(e) ?? connectMessage(e.code);
   return t("errors.generic");
+}
+
+/** The refusals about the scores shipped in the app (change: include-catalogue-scores-in-
+ *  music): the server's reason prefix → the message that says what to do. */
+const REFUSALS = {
+  included_in_app: "errors.includedInApp",
+  not_accepted: "errors.includeNotAccepted",
+  licence_not_shippable: "errors.includeLicence",
+} as const;
+
+function refusalMessage(e: ConnectError): string | null {
+  if (e.code !== Code.FailedPrecondition) return null;
+  const reason = e.rawMessage.split(":")[0];
+  return reason in REFUSALS ? t(REFUSALS[reason as keyof typeof REFUSALS]) : null;
+}
+
+/** True when the server refused because the score is shipped in the app. */
+export function isIncludedRefusal(e: unknown): boolean {
+  return e instanceof ConnectError && refusalMessage(e) === t(REFUSALS.included_in_app);
 }
 
 /** gRPC/Connect code → the same localized messages the HTTP surfaces use. */

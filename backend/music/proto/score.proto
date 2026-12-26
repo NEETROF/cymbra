@@ -163,6 +163,9 @@ message CatalogHit {
   // `cymbra_musicxml_core::opening`, which documents its grammar. The first token is
   // a version: a client draws no notes for one it does not know. Unset = none known.
   optional string opening_notes = 25;
+  // The app ships a copy of this score (change: include-catalogue-scores-in-music): the
+  // server refuses to reject, re-queue or delete it until an admin lifts the mark.
+  bool included = 30;
 }
 
 // A catalogue score's title and composer in one app language, each optional.
@@ -370,6 +373,16 @@ message UpdateCatalogScoreRequest {
   repeated CatalogLocalizedName localized_names = 6;
 }
 message UpdateCatalogScoreResponse {}
+
+// Mark a catalog score as shipped in the app, or lift that mark (change:
+// include-catalogue-scores-in-music). Music-scope admin only, audited. Marking needs an
+// `accepted` score under a public domain, CC0 or CC-BY licence; lifting needs a `reason`.
+message SetCatalogScoreIncludedRequest {
+  string score_id = 1;
+  bool included = 2;
+  optional string reason = 3;
+}
+message SetCatalogScoreIncludedResponse {}
 
 // Submit (or update) the caller's rating of an `accepted` catalog score (change:
 // add-app-score-rating). Carries a swipe `verdict` (dislike | like | love) and an
@@ -905,6 +918,9 @@ service ScoreService {
   // only; corpus scores only. Edits title/composer/arranger/level, recomputes the search
   // keys, and audits the change.
   rpc UpdateCatalogScore(UpdateCatalogScoreRequest) returns (UpdateCatalogScoreResponse);
+
+  // Protection of the scores shipped in the app (change: include-catalogue-scores-in-music).
+  rpc SetCatalogScoreIncluded(SetCatalogScoreIncludedRequest) returns (SetCatalogScoreIncludedResponse);
 
   // Private-score takedown (change: add-private-score-catalog). Music-scope admin
   // only; never serves bytes. The removal is irreversible and audited.

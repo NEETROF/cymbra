@@ -532,7 +532,8 @@
     "resubmitted": "Re-soumise",
     "resubmittedHint": "Re-proposée après un refus — {note}",
     "percussion": "Batterie",
-    "percussionHint": "Partition de percussion — son écoute audio n'est pas encore disponible dans la console."
+    "percussionHint": "Partition de percussion — son écoute audio n'est pas encore disponible dans la console.",
+    "included": "Dans l'app"
   },
   "filters": {
     "query": "titre ou compositeur",
@@ -569,7 +570,12 @@
     "generateSampleHint": "Rend le court extrait audio que les utilisateurs entendent quand ce morceau est verrouillé dans l'app.",
     "sampleGenerated": "Extrait généré.",
     "playSample": "Écouter l'extrait",
-    "stopSample": "Arrêter l'extrait"
+    "stopSample": "Arrêter l'extrait",
+    "include": "Inclure dans l'app",
+    "includeQuestion": "Marquer cette partition comme livrée dans l'app ? Elle ne pourra plus être refusée, remise en file ni supprimée, et son fichier sera figé.",
+    "release": "Lever la protection",
+    "releaseReason": "Motif (consigné dans l'audit)",
+    "releaseConfirm": "Confirmer la levée"
   },
   "edit": {
     "heading": "Modifier les métadonnées",
@@ -817,7 +823,10 @@
     "previewDrumFontMissing": "Aucune sonorité de batterie n'est configurée pour les extraits : choisis une SoundFont de percussion acceptée dans le drapeau catalog.preview.drum_soundfont_id.",
     "previewFontMissing": "Aucune sonorité n'est configurée pour les extraits : renseigne le drapeau catalog.preview.soundfont_id.",
     "previewFontUnusable": "La sonorité configurée pour les extraits est inutilisable (introuvable, non acceptée, ou de la mauvaise famille).",
-    "previewSilent": "Ce morceau ne joue rien dans la durée de l'extrait — il n'y a rien à rendre."
+    "previewSilent": "Ce morceau ne joue rien dans la durée de l'extrait — il n'y a rien à rendre.",
+    "includedInApp": "Cette partition est livrée dans l'app : elle ne peut être ni refusée, ni remise en file, ni supprimée. Un admin doit d'abord lever la protection, avec un motif. Ses noms et son niveau restent modifiables.",
+    "includeNotAccepted": "Seule une partition acceptée peut être incluse dans l'app.",
+    "includeLicence": "Seule une partition du domaine public, CC0 ou CC-BY peut être incluse dans l'app."
   },
   "id": {
     "reveal": "Afficher l'ID complet",
