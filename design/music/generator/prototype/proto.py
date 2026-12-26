@@ -1,14 +1,16 @@
 # builds proto/ : index.html, packs of screens (format x theme x instrument), fonts
 # run from the work folder, after index.mjs
 import re,json,glob,os,base64,subprocess
-SKIP={'accueil','compte-a-rebours','batterie-compte-a-rebours','systeme'}
+A=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../approved.json')))['drawings']
+OK={x['file'][8:-8] for x in A if not x.get('superseded_by')}  # approved and still current
+SKIP={'compte-a-rebours','batterie-compte-a-rebours','systeme'}
 F={'P':'mobile','T':'tablette','D':'ordinateur'};os.makedirs('proto',exist_ok=True);used=set();man={}
 for f,s in F.items():
     packs={}
     for p in glob.glob(f'canvas/project/Refonte-*-{s}.dc.html'):
         n=os.path.basename(p)[8:-len(f'-{s}.dc.html')];th='dark'
         if n.endswith('-clair'): n=n[:-6];th='light'
-        if n in SKIP: continue
+        if n in SKIP or os.path.basename(p)[:-8] not in OK: continue
         t=open(p).read();b=t.split('</helmet>')[1].split('</x-dc>')[0].strip();used|={ord(c) for c in b if ord(c)>=0xE000}
         ti=re.sub(r'^\d+\. ','',re.search('<title>(.*?)</title>',t)[1]).split(' · ')[0].replace(', thème clair','')
         packs.setdefault((th,'drums' if 'batterie' in n else 'piano'),{})[n]=b

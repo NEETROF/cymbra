@@ -107,7 +107,7 @@ one by one with the product owner.
   with the first drum lesson. Rejected: a "coming later" page, which promises without a date, and
   showing the piano lessons, most of which need a keyboard.
 - The drum menu then has four entries and moves up by one; the 69 drum drawings with a menu are
-  corrected and approved. The clickable prototype still shows Path for the drums.
+  corrected and approved. The clickable prototype follows them.
 
 **Details the server could not provide** (2026-12-24):
 
