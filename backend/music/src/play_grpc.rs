@@ -202,7 +202,13 @@ impl PlayGrpc {
 
     /// Award the once-a-day practice award for a just-stored practice session,
     /// best-effort — same ack contract as [`Self::award_performance`].
-    async fn award_practice(&self, user_id: &str, practiced_at_ms: i64, tz_offset: i32) -> i32 {
+    async fn award_practice(
+        &self,
+        user_id: &str,
+        score_id: Option<String>,
+        practiced_at_ms: i64,
+        tz_offset: i32,
+    ) -> i32 {
         let Some(rewards) = &self.rewards else {
             return 0;
         };
@@ -210,7 +216,7 @@ impl PlayGrpc {
         // and the streak badges use, so midnight UTC falling mid-evening never
         // costs someone their daily award (design D3).
         let day = local_day(practiced_at_ms, tz_offset).to_string();
-        match rewards.award_practice(user_id, &day).await {
+        match rewards.award_practice(user_id, &day, score_id).await {
             Ok(points) => points as i32,
             Err(e) => {
                 tracing::warn!(
@@ -345,6 +351,7 @@ impl PlayService for PlayGrpc {
     ) -> Result<Response<RecordPracticeResponse>, Status> {
         let owner = caller(&req)?;
         let r = req.into_inner();
+        let score_id = r.score_id.clone();
         let practiced_at_ms = r.practiced_at_ms;
         let tz_offset_minutes = r.tz_offset_minutes;
         // A successful return IS the persisted-ack the client's outbox waits for.
@@ -362,7 +369,7 @@ impl PlayService for PlayGrpc {
         // Showing up is worth acknowledging, once for the player's local day
         // (change: add-play-rewards). Best-effort, exactly like the scored path.
         let points_awarded = self
-            .award_practice(&owner, practiced_at_ms, tz_offset_minutes)
+            .award_practice(&owner, score_id, practiced_at_ms, tz_offset_minutes)
             .await;
         // Drilling a passage keeps the streak alive exactly like a scored run
         // (change: add-practice-streak). The streak answers "did you sit down at
@@ -661,7 +668,7 @@ mod tests {
         sink.expect_award_performance()
             .returning(|_, _, _, _, _| Err(AppError::Internal(anyhow::anyhow!("ledger down"))));
         sink.expect_award_practice()
-            .returning(|_, _| Err(AppError::Internal(anyhow::anyhow!("ledger down"))));
+            .returning(|_, _, _| Err(AppError::Internal(anyhow::anyhow!("ledger down"))));
         let catalog = Arc::new(FakeCatalogSearchRepo::with(vec![FakeCatalogRow::new(
             CATALOG_ID,
             "Clair de Lune",
@@ -1401,5 +1408,24 @@ mod tests {
                 "{why}: still stored"
             );
         }
+    }
+
+    /// The ingest hands the piece and the run's score to the ledger (change:
+    /// extend-music-list-details).
+    #[tokio::test]
+    async fn the_points_history_knows_the_piece_and_the_score() {
+        let (g, rewards) = grpc_with_rewards();
+        g.record_play_session(authed(session(Some(CATALOG_ID)), "u1"))
+            .await
+            .unwrap();
+        g.record_practice(authed(practice(1_718_494_200_000, 0), "u1"))
+            .await
+            .unwrap();
+        let recent = rewards.recent_awards("u1", 10).await.unwrap();
+        let seen: Vec<_> = recent.iter().map(|e| (e.piece(), e.score_pct)).collect();
+        assert_eq!(
+            seen,
+            [(Some(CATALOG_ID), None), (Some(CATALOG_ID), Some(80.0))]
+        );
     }
 }

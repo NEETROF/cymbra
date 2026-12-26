@@ -234,4 +234,28 @@ impl UserCollectionRepo for PgUserCollectionRepo {
             .map(|r| r.get::<uuid::Uuid, _>("user_score_id").to_string())
             .collect())
     }
+
+    async fn list_memberships(&self, owner_id: &str) -> Result<Vec<(String, String)>> {
+        // Scoped through the collection, whose items can only be its owner's scores;
+        // same order as `list`.
+        let rows = sqlx::query(
+            "SELECT i.user_score_id, i.collection_id \
+             FROM music.user_score_collections c \
+             JOIN music.user_score_collection_items i ON i.collection_id = c.id \
+             WHERE c.owner_id = $1 ORDER BY c.created_at DESC, c.id DESC",
+        )
+        .bind(parse_uuid(owner_id)?)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(internal)?;
+        Ok(rows
+            .iter()
+            .map(|r| {
+                (
+                    r.get::<uuid::Uuid, _>("user_score_id").to_string(),
+                    r.get::<uuid::Uuid, _>("collection_id").to_string(),
+                )
+            })
+            .collect())
+    }
 }

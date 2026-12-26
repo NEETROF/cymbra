@@ -22,6 +22,7 @@
 //! otherwise supplies bytes + level + the rights attestation. Reads, deletes and
 //! the quota count are all owner-scoped.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use cymbra_musicxml_core::{ScoreSummary, SearchQuery, mxl, normalize_text, validate};
@@ -31,9 +32,11 @@ use sha2::{Digest, Sha256};
 
 use crate::catalog_daily_access::{AccessState, CatalogDailyAccess, OpenDecision};
 use crate::catalog_edit::{CurrentMeta, MetadataChanges, plan_edit};
+use crate::catalog_names::LocalizedName;
 use crate::catalog_search::{
     CatalogHit, CatalogQuery, CatalogSearchParams, CatalogSearchRepo, is_community_rateable,
 };
+use crate::composer_suggestions::{self, ComposerSuggestion};
 use crate::content_report::{ContentReportRepo, ReportTarget, validate as validate_report};
 use crate::curation_rewards::CurationRewardsSink;
 use crate::offline_secret::{FakeOfflineSecretRepo, OfflineSecretRepo, generate_offline_secret};
@@ -267,6 +270,14 @@ impl PlayerCaller {
             eligible_for_percussion: false,
         }
     }
+}
+
+/// What a piece is called: its original title and, for a catalogue score, its names in
+/// the app's languages (change: extend-music-list-details).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PieceName {
+    pub title: Option<String>,
+    pub localized: Vec<LocalizedName>,
 }
 
 /// The outcome of a catalog player-open (change: add-score-daily-access-rewards).
@@ -768,6 +779,72 @@ impl ScoreModule {
             .collect())
     }
 
+    /// The caller's collections holding each of their scores, newest collection first
+    /// (change: extend-music-list-details). Empty when collections are not wired: the
+    /// list of scores never depends on them.
+    pub async fn collection_ids_by_score(
+        &self,
+        owner_id: &str,
+    ) -> Result<HashMap<String, Vec<String>>> {
+        let mut out: HashMap<String, Vec<String>> = HashMap::new();
+        if let Some(collections) = self.collections.as_ref() {
+            for (score, collection) in collections.list_memberships(owner_id).await? {
+                out.entry(score).or_default().push(collection);
+            }
+        }
+        Ok(out)
+    }
+
+    /// The current names of the pieces in `ids` the caller may see, by id (change:
+    /// extend-music-list-details). The catalogue answers under the rule of its own reads
+    /// (`accepted` only unless `allow_unvalidated`), the rest are looked up among the
+    /// caller's own scores. A piece that is gone, hidden, or percussion for a caller
+    /// without the drums is simply missing from the answer.
+    pub async fn piece_names(
+        &self,
+        owner_id: &str,
+        ids: &[String],
+        allow_unvalidated: bool,
+        eligible_for_percussion: bool,
+    ) -> Result<HashMap<String, PieceName>> {
+        let visible = |i: crate::repo::Instrument| {
+            i != crate::repo::Instrument::Percussion || eligible_for_percussion
+        };
+        let hits = self.catalog.hits_by_ids(ids).await?;
+        // Only an uploaded score can be missing from the catalogue under a UUID: a
+        // bundled piece has a text id, not worth reading the caller's library for.
+        let maybe_own = ids
+            .iter()
+            .any(|id| uuid::Uuid::parse_str(id).is_ok() && !hits.iter().any(|h| h.id == *id));
+        let mut out: HashMap<String, PieceName> = hits
+            .into_iter()
+            .filter(|h| allow_unvalidated || h.moderation_status.as_deref() == Some("accepted"))
+            .filter(|h| visible(h.instrument))
+            .map(|h| {
+                let name = PieceName {
+                    title: h.title,
+                    localized: h.names,
+                };
+                (h.id, name)
+            })
+            .collect();
+        if maybe_own {
+            let mine = self.repo.list_by_owner(owner_id).await?;
+            out.extend(
+                mine.into_iter()
+                    .filter(|s| ids.contains(&s.id) && visible(s.meta.instrument))
+                    .map(|s| {
+                        let name = PieceName {
+                            title: s.meta.title,
+                            localized: Vec::new(),
+                        };
+                        (s.id, name)
+                    }),
+            );
+        }
+        Ok(out)
+    }
+
     // --- private-score takedown (change: add-private-score-catalog) ----------
 
     fn score_admin(&self) -> Result<&Arc<dyn UserScoreAdminRepo>> {
@@ -994,6 +1071,25 @@ impl ScoreModule {
             offset: q.offset.max(0),
         };
         self.catalog.search(&params).await
+    }
+
+    /// The composers whose name begins with what the player typed (change:
+    /// extend-music-catalogue-filters), among the published scores.
+    pub async fn suggest_composers(
+        &self,
+        typed: &str,
+        instrument: Option<crate::repo::Instrument>,
+        eligible_for_percussion: bool,
+    ) -> Result<Vec<ComposerSuggestion>> {
+        let words = composer_suggestions::typed_words(typed);
+        if words.is_empty() {
+            return Ok(Vec::new());
+        }
+        let spellings = self
+            .catalog
+            .composer_counts(&words, instrument, eligible_for_percussion)
+            .await?;
+        Ok(composer_suggestions::suggest(&words, spellings))
     }
 
     /// Evaluate a catalog score (change: add-moderation-back-office): set its
@@ -2749,6 +2845,77 @@ mod tests {
         // A non-positive limit clamps up to 1.
         let (hits, _) = m.search_catalog(q("", None, None, 0)).await.unwrap();
         assert_eq!(hits.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn kit_filters_compose_and_exclude_unknown_kits() {
+        let (m, cat, _lib) = catalog_module();
+        let row = |id: &str| FakeCatalogRow::new(id, id, "X", None);
+        cat.set_rows(vec![
+            row("small").with_kit(3, false),
+            row("medium").with_kit(5, true),
+            row("full").with_kit(6, true),
+            row("unknown").percussion(),
+            row("piano").piano(),
+        ]);
+        for (min, max, open, expected) in [
+            (None, Some(3), None, vec!["small"]),
+            (None, Some(5), None, vec!["medium", "small"]),
+            (Some(6), None, None, vec!["full"]),
+            (None, None, Some(true), vec!["full", "medium"]),
+            (None, None, Some(false), vec!["small"]),
+            (None, Some(5), Some(true), vec!["medium"]),
+        ] {
+            let query = CatalogQuery {
+                facets: FacetFilters {
+                    min_kit_pieces: min,
+                    max_kit_pieces: max,
+                    has_open_hi_hat: open,
+                    ..Default::default()
+                },
+                eligible_for_percussion: true,
+                limit: 50,
+                ..Default::default()
+            };
+            let (hits, _) = m.search_catalog(query).await.unwrap();
+            let ids: Vec<&str> = hits.iter().map(|h| h.id.as_str()).collect();
+            assert_eq!(ids, expected, "{min:?} {max:?} {open:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn composers_are_suggested_from_the_published_scores_of_the_instrument() {
+        use crate::repo::Instrument::{Keyboard, Percussion};
+        let (m, cat, _lib) = catalog_module();
+        let row = |id: &str, composer: &str| FakeCatalogRow::new(id, id, composer, None);
+        cat.set_rows(vec![
+            row("1", "Franz Schubert").piano(),
+            row("2", "Robert Schumann").piano(),
+            row("3", "Robert Schumann (1810-1856)").piano(),
+            row("4", "Arnold Schoenberg")
+                .piano()
+                .with_moderation_status("pending"),
+            row("5", "Otto Schlagzeug").percussion(),
+        ]);
+        for (typed, instrument, eligible, expected) in [
+            (
+                "sch",
+                Some(Keyboard),
+                true,
+                vec!["Robert Schumann", "Franz Schubert"],
+            ),
+            ("sch", Some(Percussion), true, vec!["Otto Schlagzeug"]),
+            ("sch", Some(Percussion), false, vec![]),
+            ("schu", Some(Percussion), true, vec![]),
+            ("s", Some(Keyboard), true, vec![]),
+        ] {
+            let found = m
+                .suggest_composers(typed, instrument, eligible)
+                .await
+                .unwrap();
+            let names: Vec<&str> = found.iter().map(|c| c.name.as_str()).collect();
+            assert_eq!(names, expected, "{typed} {instrument:?} {eligible}");
+        }
     }
 
     #[tokio::test]

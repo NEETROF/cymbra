@@ -9,7 +9,7 @@
 
 use cymbra_music::{
     CatalogSearchRepo, GlobalLeaderboardRepo, GlobalSeasonBest, Mode, PgCatalogSearchRepo,
-    PgGlobalLeaderboardRepo, PgSoundFontRepo, SoundFontRepo,
+    PgGlobalLeaderboardRepo, PgSoundFontRepo, SeasonInstrument, SoundFontRepo,
 };
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
@@ -123,7 +123,10 @@ async fn only_beating_another_players_record_is_announced() {
     assert_eq!(announced().await.len(), 1);
 
     // And the bests themselves are stored as before.
-    let rows = repo.season_bests("2026-09", Mode::Tempo).await.unwrap();
+    let rows = repo
+        .season_bests("2026-09", Mode::Tempo, SeasonInstrument::All)
+        .await
+        .unwrap();
     assert_eq!(
         rows.iter().filter(|r| r.catalog_score_id == piece).count(),
         2

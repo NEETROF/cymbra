@@ -20,7 +20,8 @@ Sebastian Bach.
 
 1. **What counts as one kit piece.** The kick drum; the snare with its side stick; the hi-hat closed,
    open or by foot; each tom; each cymbal; any other instrument. It is what a player must own, so the
-   foot hi-hat is not a second piece here, although the player screen draws it apart.
+   foot hi-hat is not a second piece here, although the player screen draws it apart. For the same
+   reason the bell of the ride counts with the ride.
 2. **Store the number of pieces, not the three groups**, so the limits can move without another pass.
 3. **"Full kit" means more than five pieces.** The three choices then say different things.
 4. **An unknown value never matches**, as for the other facets. A drum score with an unresolved note
@@ -31,10 +32,13 @@ Sebastian Bach.
 6. **Grouping by the written name**: capitals, accents, punctuation, dates and text in brackets are
    ignored; the most frequent spelling is shown. Choosing it sends the plain name to the existing
    filter, which finds every spelling containing it. The few others are corrected in the back office.
+   The answer carries both: the spelling to show and the plain name to send, since the most frequent
+   spelling may hold dates that the others lack.
 7. **No number of scores next to a name.** It would disagree with the result as soon as another
    filter is active.
 8. **The field takes the whole panel while it is used.** On a phone in landscape the keyboard covers
    half of the screen; the names stay above it. Same layout in the three formats.
+9. **The player's own scores carry both facets too**, because the app filters them itself.
 
 ## Risks / Trade-offs
 

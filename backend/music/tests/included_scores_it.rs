@@ -5,13 +5,13 @@
 //! Run: `cargo test -p cymbra-music --test included_scores_it -- --ignored`
 
 use cymbra_music::backfill::{
-    DifficultyBackfillRepo, FacetBackfillRepo, ScoreTable, TitleBackfillRepo,
+    AddedFacets, DifficultyBackfillRepo, FacetBackfillRepo, ScoreTable, TitleBackfillRepo,
 };
 use cymbra_music::catalog_search::CatalogSearchRepo;
 use cymbra_music::pg::PgReconcileRepo;
 use cymbra_music::reconcile::ReconcileRepo;
 use cymbra_music::{
-    PgCatalogSearchRepo, PgDifficultyBackfillRepo, PgFacetBackfillRepo, PgTitleBackfillRepo,
+    PgAddedFacetsRepo, PgCatalogSearchRepo, PgDifficultyBackfillRepo, PgTitleBackfillRepo,
 };
 use sqlx::PgPool;
 
@@ -157,11 +157,15 @@ async fn the_maintenance_passes_leave_a_marked_score_alone() {
 
     // Completing a derived column stays possible, and the file stays referenced, so
     // the reconciliation never takes it for an orphan.
-    let notes = PgFacetBackfillRepo::opening_notes(pool.clone());
-    let page = notes.page(ScoreTable::Catalog, &before, 1).await.unwrap();
+    let facets = PgAddedFacetsRepo::new(pool.clone());
+    let page = facets.page(ScoreTable::Catalog, &before, 1).await.unwrap();
     assert!(page.iter().any(|r| r.id == key));
-    notes
-        .update(ScoreTable::Catalog, &key, Some("1 x".to_string()))
+    let found = AddedFacets {
+        opening_notes: Some("1 x".to_string()),
+        ..AddedFacets::default()
+    };
+    facets
+        .update(ScoreTable::Catalog, &key, Some(found))
         .await
         .unwrap();
     let keys = PgReconcileRepo::new(pool.clone())

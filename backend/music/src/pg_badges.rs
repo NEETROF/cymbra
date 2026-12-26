@@ -162,12 +162,17 @@ impl BadgeRepo for PgBadgeRepo {
         .await
         .map_err(internal)?;
 
+        // The COMMON archive only, on both sides (change: split-music-season-
+        // leaderboards): a player also has a row per instrument, and a podium on a
+        // board with a handful of players is not this badge.
         let season_podiums: i64 = sqlx::query_scalar(
             "SELECT count(*)::bigint FROM ( \
                SELECT (SELECT count(*) FROM music.global_season_snapshots o \
                        WHERE o.season_id = s.season_id AND o.mode = s.mode \
+                         AND o.instrument = 'all' \
                          AND o.global_score > s.global_score) AS better \
-               FROM music.global_season_snapshots s WHERE s.user_id = $1 \
+               FROM music.global_season_snapshots s \
+               WHERE s.user_id = $1 AND s.instrument = 'all' \
              ) standings WHERE better < $2",
         )
         .bind(id)

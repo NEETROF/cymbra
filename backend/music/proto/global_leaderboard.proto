@@ -28,11 +28,14 @@ message GlobalLeaderboardEntry {
 
 // Read one global board: the ranked PUBLIC + age-eligible entries for `mode` in
 // `season_id`, plus the caller's own standing. `mode` is "tempo" or "reaction".
+// `instrument` keeps only the pieces of one instrument (change:
+// split-music-season-leaderboards); an unknown value is refused.
 message GetGlobalLeaderboardRequest {
   string mode = 1;      // "tempo" | "reaction"
   string season_id = 2; // a season id; empty = the CURRENT season
   int32 offset = 3;     // paging offset into the ranked public entries
   int32 limit = 4;      // page size (server clamps to a sane maximum)
+  string instrument = 5; // "keyboard" | "percussion" | "all"; empty = "all"
 }
 message GetGlobalLeaderboardResponse {
   // The season actually read (echoes back the current one when the request left
