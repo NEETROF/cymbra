@@ -55,8 +55,10 @@ name: music-release
 #     PARTNER_CENTER_CLIENT_SECRET, PARTNER_CENTER_SELLER_ID (Account settings →
 #     Legal info → Seller ID).
 #   Absent ⇒ a dry-run packages with the placeholder identity; a music-v* tag
-#   FAILS rather than skip the Store. The first submission is made by hand in
-#   Partner Center (the dry-run keeps the MSIX as an artifact for that).
+#   FAILS rather than skip the Store. With the secrets set, a dry-run also
+#   checks that they can read the app (nothing is submitted). The first
+#   submission is made by hand in Partner Center (the dry-run keeps the MSIX as an
+#   artifact for that).
 #   Android (Play upload key + store upload):
 #     PLAY_SERVICE_ACCOUNT_JSON    raw JSON key of a Google Cloud service account
 #                                  (project `cymbra`) that has been INVITED as a
@@ -552,11 +554,14 @@ jobs:
           name: windows-msix
           path: cymbra-${{ env.TAG }}-windows-x64.msix
           retention-days: 7
+      # Installed on a dry-run too: it is how the store access is tested before a
+      # real tag needs it.
       - name: Install the Microsoft Store Developer CLI
-        if: startsWith(env.TAG, 'music-v')
         uses: microsoft/microsoft-store-apppublisher@v1.1
-      - name: Submit to the Microsoft Store
-        if: startsWith(env.TAG, 'music-v')
+      # Reads the app with the same credentials the submission uses, and changes
+      # nothing in Partner Center. A dry-run without the secrets only says so; a
+      # music-v* tag without them fails.
+      - name: Check the Microsoft Store access
         shell: pwsh
         env:
           PARTNER_CENTER_TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
@@ -569,15 +574,33 @@ jobs:
                   'PARTNER_CENTER_CLIENT_SECRET','MSSTORE_PRODUCT_ID'
           $missing = $need | Where-Object { -not [Environment]::GetEnvironmentVariable($_) }
           if ($missing) {
-            Write-Host "::error::Microsoft Store submission not configured (missing: $($missing -join ', '))."
-            exit 1
+            $message = "Microsoft Store submission not configured (missing: $($missing -join ', '))."
+            if ($env:TAG -like 'music-v*') {
+              Write-Host "::error::$message"
+              exit 1
+            }
+            Write-Host "::notice::$message"
+            exit 0
           }
           msstore reconfigure --tenantId $env:PARTNER_CENTER_TENANT_ID --sellerId $env:PARTNER_CENTER_SELLER_ID `
             --clientId $env:PARTNER_CENTER_CLIENT_ID --clientSecret $env:PARTNER_CENTER_CLIENT_SECRET
           if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure failed" }
+          msstore apps get $env:MSSTORE_PRODUCT_ID | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "the credentials cannot read the app in Partner Center" }
+          Write-Host "Microsoft Store access OK"
+      - name: Submit to the Microsoft Store
+        if: startsWith(env.TAG, 'music-v')
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # `-i` takes a DIRECTORY and submits every .msix under it, so the package
+          # goes alone into its own folder; a file path is refused outright.
+          $dir = Join-Path $env:RUNNER_TEMP 'store-package'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item "cymbra-$env:TAG-windows-x64.msix" $dir
           # Uploads the package to a new submission and commits it: the Store then
           # certifies it (up to three business days) and publishes it.
-          msstore publish apps/music -i "cymbra-$env:TAG-windows-x64.msix" -id $env:MSSTORE_PRODUCT_ID
+          msstore publish apps/music -i $dir -id $env:MSSTORE_PRODUCT_ID
           if ($LASTEXITCODE -ne 0) { throw "msstore publish failed" }
 
   # --- signed update manifest (change: add-desktop-auto-update, group 6) -------

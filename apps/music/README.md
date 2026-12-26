@@ -246,8 +246,10 @@ self-updates on Windows. One-time setup:
 4. Partner Center → Account settings → User management → **Microsoft Entra
    applications**: add an application with the *Manager* role and a key; put its
    tenant id, client id, key and the account's Seller ID into the
-   `PARTNER_CENTER_*` secrets. From then on, each `music-v*` tag submits the new
-   version, certified in up to three business days.
+   `PARTNER_CENTER_*` secrets. Check them with a run of the release workflow
+   without a tag: it reads the app in Partner Center and submits nothing. From then
+   on, each `music-v*` tag submits the new version, certified in up to three
+   business days.
 
 **Linux ships an AppImage** next to the tarball, built on **ubuntu-22.04** so the
 binary also runs on Ubuntu 22.04 and Debian 12 (a binary needs a glibc at least as
