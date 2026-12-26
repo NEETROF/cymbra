@@ -24,7 +24,7 @@ use cymbra_platform::{AppError, Result};
 use sqlx::{PgPool, Row};
 
 use crate::global_leaderboard::{
-    GlobalLeaderboardRepo, GlobalScore, GlobalSeasonBest, SeasonBestRow,
+    GlobalLeaderboardRepo, GlobalScore, GlobalSeasonBest, SeasonBestRow, SeasonInstrument,
 };
 use crate::leaderboard::Mode;
 
@@ -107,7 +107,12 @@ impl GlobalLeaderboardRepo for PgGlobalLeaderboardRepo {
         Ok(())
     }
 
-    async fn season_bests(&self, season_id: &str, mode: Mode) -> Result<Vec<SeasonBestRow>> {
+    async fn season_bests(
+        &self,
+        season_id: &str,
+        mode: Mode,
+        instrument: SeasonInstrument,
+    ) -> Result<Vec<SeasonBestRow>> {
         // Join the piece's catalog `level` here so the difficulty weighting is a
         // pure computation on the aggregation side (no per-row lookup).
         let rows = sqlx::query(
@@ -116,10 +121,12 @@ impl GlobalLeaderboardRepo for PgGlobalLeaderboardRepo {
              (extract(epoch FROM b.achieved_at) * 1000)::bigint AS achieved_at_ms \
              FROM music.global_season_bests b \
              JOIN music.catalog_scores c ON c.id = b.catalog_score_id \
-             WHERE b.season_id = $1 AND b.mode = $2",
+             WHERE b.season_id = $1 AND b.mode = $2 \
+               AND ($3 = 'all' OR c.instrument = $3)",
         )
         .bind(season_id)
         .bind(mode.as_str())
+        .bind(instrument.as_str())
         .fetch_all(&self.pool)
         .await
         .map_err(internal)?;
@@ -136,17 +143,23 @@ impl GlobalLeaderboardRepo for PgGlobalLeaderboardRepo {
             .collect())
     }
 
-    async fn snapshot_standings(&self, season_id: &str, mode: Mode) -> Result<Vec<GlobalScore>> {
+    async fn snapshot_standings(
+        &self,
+        season_id: &str,
+        mode: Mode,
+        instrument: SeasonInstrument,
+    ) -> Result<Vec<GlobalScore>> {
         let rows = sqlx::query(
             "SELECT user_id::text AS user_id, global_score, contributing_pieces, \
              was_listable, \
              (extract(epoch FROM reached_at) * 1000)::bigint AS reached_at_ms \
              FROM music.global_season_snapshots \
-             WHERE season_id = $1 AND mode = $2 \
+             WHERE season_id = $1 AND mode = $2 AND instrument = $3 \
              ORDER BY global_score DESC, contributing_pieces DESC, reached_at ASC",
         )
         .bind(season_id)
         .bind(mode.as_str())
+        .bind(instrument.as_str())
         .fetch_all(&self.pool)
         .await
         .map_err(internal)?;
@@ -166,20 +179,24 @@ impl GlobalLeaderboardRepo for PgGlobalLeaderboardRepo {
         &self,
         season_id: &str,
         mode: Mode,
+        instrument: SeasonInstrument,
         standings: &[GlobalScore],
     ) -> Result<u64> {
         let mut written = 0;
-        // `DO NOTHING` makes the whole rollover idempotent: a re-delivered job (or
-        // one that crashed halfway) never rewrites an already-frozen standing.
+        // One transaction per board: the caller skips a board that already has rows,
+        // so a crash halfway must leave none rather than a truncated archive.
+        let mut tx = self.pool.begin().await.map_err(internal)?;
+        // `DO NOTHING` makes the whole rollover idempotent: a re-delivered job
+        // never rewrites an already-frozen standing.
         for s in standings {
             let user_id = uuid::Uuid::parse_str(&s.user_id)
                 .map_err(|_| AppError::InvalidArgument("invalid user id".into()))?;
             let res = sqlx::query(
                 "INSERT INTO music.global_season_snapshots \
                  (season_id, mode, user_id, global_score, contributing_pieces, reached_at, \
-                  was_listable) \
-                 VALUES ($1, $2, $3, $4, $5, $6, $7) \
-                 ON CONFLICT (season_id, mode, user_id) DO NOTHING",
+                  was_listable, instrument) \
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \
+                 ON CONFLICT (season_id, mode, instrument, user_id) DO NOTHING",
             )
             .bind(season_id)
             .bind(mode.as_str())
@@ -188,18 +205,20 @@ impl GlobalLeaderboardRepo for PgGlobalLeaderboardRepo {
             .bind(s.contributing_pieces)
             .bind(to_datetime(s.reached_at_ms)?)
             .bind(s.was_listable)
-            .execute(&self.pool)
+            .bind(instrument.as_str())
+            .execute(&mut *tx)
             .await
             .map_err(internal)?;
             written += res.rows_affected();
         }
+        tx.commit().await.map_err(internal)?;
         Ok(written)
     }
 
     async fn snapshotted_seasons(&self) -> Result<Vec<String>> {
         let rows = sqlx::query(
             "SELECT DISTINCT season_id FROM music.global_season_snapshots \
-             ORDER BY season_id DESC",
+             WHERE instrument = 'all' ORDER BY season_id DESC",
         )
         .fetch_all(&self.pool)
         .await

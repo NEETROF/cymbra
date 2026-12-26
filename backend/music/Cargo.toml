@@ -27,6 +27,10 @@ name = "backfill-opening-notes"
 path = "src/bin/backfill_opening_notes.rs"
 
 [[bin]]
+name = "backfill-season-archives"
+path = "src/bin/backfill_season_archives.rs"
+
+[[bin]]
 name = "reconcile-corpus"
 path = "src/bin/reconcile_corpus.rs"
 

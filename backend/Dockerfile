@@ -28,6 +28,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
           target/release/backfill-titles target/release/reconcile-corpus \
           target/release/backfill-instruments target/release/backfill-score-previews \
           target/release/backfill-tempos target/release/backfill-opening-notes \
+          target/release/backfill-season-archives \
           target/release/rebuild-catalog-search \
           target/release/verify-soundfont-families /usr/local/bin/ \
     # Strip debug symbols here (Dockerfile-scoped) rather than via a workspace-wide
@@ -37,6 +38,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
              /usr/local/bin/backfill-titles /usr/local/bin/reconcile-corpus \
              /usr/local/bin/backfill-instruments /usr/local/bin/backfill-score-previews \
              /usr/local/bin/backfill-tempos /usr/local/bin/backfill-opening-notes \
+             /usr/local/bin/backfill-season-archives \
              /usr/local/bin/rebuild-catalog-search \
              /usr/local/bin/verify-soundfont-families
 
@@ -63,6 +65,7 @@ COPY --from=builder /usr/local/bin/backfill-instruments /usr/local/bin/backfill-
 COPY --from=builder /usr/local/bin/backfill-score-previews /usr/local/bin/backfill-score-previews
 COPY --from=builder /usr/local/bin/backfill-tempos /usr/local/bin/backfill-tempos
 COPY --from=builder /usr/local/bin/backfill-opening-notes /usr/local/bin/backfill-opening-notes
+COPY --from=builder /usr/local/bin/backfill-season-archives /usr/local/bin/backfill-season-archives
 COPY --from=builder /usr/local/bin/rebuild-catalog-search /usr/local/bin/rebuild-catalog-search
 COPY --from=builder /usr/local/bin/verify-soundfont-families /usr/local/bin/verify-soundfont-families
 USER 1000:1000

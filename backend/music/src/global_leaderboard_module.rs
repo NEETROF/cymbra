@@ -40,12 +40,12 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use cymbra_platform::Result;
 use cymbra_user_port::{PlayerProfile, UserPort};
 
 use crate::global_leaderboard::{
-    GlobalLeaderboardRepo, GlobalScore, GlobalSeasonBest, GlobalSeasonSink,
+    GlobalLeaderboardRepo, GlobalScore, GlobalSeasonBest, GlobalSeasonSink, SeasonInstrument,
 };
 use crate::global_leaderboard_core::{self, GlobalConfig};
 use crate::leaderboard::{BestCandidate, Mode};
@@ -171,12 +171,14 @@ impl GlobalLeaderboardModule {
 
     /// Read one global board as seen by `viewer_id`: the requested page of public
     /// entries (private/ineligible players are never listed), plus the caller's own
-    /// standing. `season_id` is `None` for the live season. `now` (UTC) both
-    /// resolves the live season and drives the deterministic eligibility check.
+    /// standing, counting only the pieces of `instrument`. `season_id` is `None` for
+    /// the live season. `now` (UTC) both resolves the live season and drives the
+    /// deterministic eligibility check.
     pub async fn get_board(
         &self,
         viewer_id: &str,
         mode: Mode,
+        instrument: SeasonInstrument,
         season_id: Option<&str>,
         page: Page,
         now: DateTime<Utc>,
@@ -186,7 +188,7 @@ impl GlobalLeaderboardModule {
         let season = season_id
             .map(str::to_string)
             .unwrap_or_else(|| self.cfg.season_at(now.timestamp_millis()).id);
-        let (all, frozen) = self.standings(&season, mode).await?;
+        let (all, frozen) = self.standings(&season, mode, instrument).await?;
         let ids: Vec<String> = all.iter().map(|s| s.user_id.clone()).collect();
 
         // Which gate applies depends on where the standings came from (design D5):
@@ -262,7 +264,7 @@ impl GlobalLeaderboardModule {
         snapshot_closed_season(self.repo.as_ref(), self.user.as_ref(), &self.cfg, now).await
     }
 
-    /// The standings for one `(season, mode)` in ranking order, plus whether they
+    /// The standings for one board in ranking order, plus whether they
     /// came from a **frozen** snapshot: the archive when the season has one, else a
     /// live aggregation of its season bests (which also covers a closed-but-not-
     /// yet-snapshotted season).
@@ -270,21 +272,46 @@ impl GlobalLeaderboardModule {
     /// The flag matters because the two carry different consent: a live aggregation
     /// is gated on the CURRENT visibility, while a frozen one already recorded who
     /// had consented when the season closed.
-    async fn standings(&self, season_id: &str, mode: Mode) -> Result<(Vec<GlobalScore>, bool)> {
-        let snapshot = self.repo.snapshot_standings(season_id, mode).await?;
+    ///
+    /// An instrument board missing from an ARCHIVED season (its pass has not run, or
+    /// nobody played that instrument) is rebuilt on the fly with the consent of the
+    /// common archive — never today's, or someone who was private at the close and is
+    /// public now would be listed in it.
+    async fn standings(
+        &self,
+        season_id: &str,
+        mode: Mode,
+        instrument: SeasonInstrument,
+    ) -> Result<(Vec<GlobalScore>, bool)> {
+        let mut snapshot = self
+            .repo
+            .snapshot_standings(season_id, mode, instrument)
+            .await?;
         if !snapshot.is_empty() {
-            let mut ranked = snapshot;
-            ranked.sort_by(global_leaderboard_core::rank_cmp);
-            return Ok((ranked, true));
+            snapshot.sort_by(global_leaderboard_core::rank_cmp);
+            return Ok((snapshot, true));
         }
-        let rows = self.repo.season_bests(season_id, mode).await?;
-        Ok((global_leaderboard_core::aggregate(&rows, &self.cfg), false))
+        let rows = self.repo.season_bests(season_id, mode, instrument).await?;
+        let mut live = global_leaderboard_core::aggregate(&rows, &self.cfg);
+        if instrument == SeasonInstrument::All {
+            return Ok((live, false));
+        }
+        let common = self
+            .repo
+            .snapshot_standings(season_id, mode, SeasonInstrument::All)
+            .await?;
+        if common.is_empty() {
+            return Ok((live, false));
+        }
+        copy_consent(&mut live, &common);
+        Ok((live, true))
     }
 }
 
 /// Freeze the season that has just CLOSED at `now_ms` into the hall of fame
 /// (task 2.2, design D3). For each mode, aggregates that season's bests and writes
-/// the final standings; a season already snapshotted is left untouched, so the
+/// the final standings: the common ones, then those of each instrument. A board
+/// already snapshotted is left untouched, whatever the state of the others, so the
 /// scheduled rollover job is **idempotent** under at-least-once delivery.
 ///
 /// Per-piece all-time bests (#6) are never touched — only the per-season
@@ -305,32 +332,149 @@ pub async fn snapshot_closed_season(
     let today = now.date_naive();
     let mut written = 0;
     for mode in [Mode::Tempo, Mode::Reaction] {
-        // Already snapshotted ⇒ nothing to do (idempotent re-delivery).
-        if !repo.snapshot_standings(&season.id, mode).await?.is_empty() {
-            continue;
+        written += snapshot_common_board(repo, user, cfg, &season.id, mode, today).await?;
+        for report in complete_season(repo, cfg, &season.id, mode, true).await? {
+            written += report.written;
         }
-        let rows = repo.season_bests(&season.id, mode).await?;
-        let mut standings = global_leaderboard_core::aggregate(&rows, cfg);
-        if standings.is_empty() {
-            continue;
-        }
-        // FREEZE each player's consent to be listed as it stands now, at the close
-        // of the season (design D5). This is what keeps the archive's ranking
-        // stable when someone later goes private. The age safeguard is NOT frozen
-        // with it — `get_board` re-checks it live on every archive read.
-        let ids: Vec<String> = standings.iter().map(|s| s.user_id.clone()).collect();
-        let listable: HashSet<String> = user
-            .listable_profiles(&ids, today)
-            .await?
-            .into_iter()
-            .map(|p| p.user_id)
-            .collect();
-        for s in &mut standings {
-            s.was_listable = listable.contains(&s.user_id);
-        }
-        written += repo.write_snapshot(&season.id, mode, &standings).await?;
     }
     Ok(written)
+}
+
+/// Freeze one season's COMMON standings, with each player's consent as it stands
+/// now. Returns 0 when they are already frozen or nobody played.
+async fn snapshot_common_board(
+    repo: &dyn GlobalLeaderboardRepo,
+    user: &dyn UserPort,
+    cfg: &GlobalConfig,
+    season_id: &str,
+    mode: Mode,
+    today: NaiveDate,
+) -> Result<u64> {
+    let all = SeasonInstrument::All;
+    // Already snapshotted ⇒ nothing to do (idempotent re-delivery).
+    if !repo
+        .snapshot_standings(season_id, mode, all)
+        .await?
+        .is_empty()
+    {
+        return Ok(0);
+    }
+    let rows = repo.season_bests(season_id, mode, all).await?;
+    let mut standings = global_leaderboard_core::aggregate(&rows, cfg);
+    if standings.is_empty() {
+        return Ok(0);
+    }
+    // FREEZE each player's consent to be listed as it stands now, at the close
+    // of the season (design D5). This is what keeps the archive's ranking
+    // stable when someone later goes private. The age safeguard is NOT frozen
+    // with it — `get_board` re-checks it live on every archive read.
+    let ids: Vec<String> = standings.iter().map(|s| s.user_id.clone()).collect();
+    let listable: HashSet<String> = user
+        .listable_profiles(&ids, today)
+        .await?
+        .into_iter()
+        .map(|p| p.user_id)
+        .collect();
+    for s in &mut standings {
+        s.was_listable = listable.contains(&s.user_id);
+    }
+    repo.write_snapshot(season_id, mode, all, &standings).await
+}
+
+/// What the archive of one instrument board got, or would get in a dry run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SeasonArchiveReport {
+    pub season_id: String,
+    pub mode: Mode,
+    pub instrument: SeasonInstrument,
+    /// Standings written, or that a dry run would write.
+    pub written: u64,
+    /// Standings found already there; such a board is left untouched.
+    pub already_archived: u64,
+    /// Players absent from the common archive, so without a recorded consent:
+    /// archived, but never listed to others.
+    pub without_consent: u64,
+}
+
+/// Archive the instrument boards of every season that has a common archive (change:
+/// split-music-season-leaderboards) — the one-off pass over the seasons closed before
+/// the boards were split. Writes nothing unless `apply`, and never touches the common
+/// archives. Idempotent.
+pub async fn complete_closed_seasons(
+    repo: &dyn GlobalLeaderboardRepo,
+    cfg: &GlobalConfig,
+    apply: bool,
+) -> Result<Vec<SeasonArchiveReport>> {
+    let mut reports = Vec::new();
+    for season_id in repo.snapshotted_seasons().await? {
+        for mode in [Mode::Tempo, Mode::Reaction] {
+            reports.extend(complete_season(repo, cfg, &season_id, mode, apply).await?);
+        }
+    }
+    Ok(reports)
+}
+
+/// Archive the missing instrument boards of one closed season and mode, from its
+/// kept results. Consent comes from the common archive, so a job re-delivered days
+/// later records the same one; without a common archive there is nothing to do.
+async fn complete_season(
+    repo: &dyn GlobalLeaderboardRepo,
+    cfg: &GlobalConfig,
+    season_id: &str,
+    mode: Mode,
+    apply: bool,
+) -> Result<Vec<SeasonArchiveReport>> {
+    let common = repo
+        .snapshot_standings(season_id, mode, SeasonInstrument::All)
+        .await?;
+    let mut reports = Vec::new();
+    if common.is_empty() {
+        return Ok(reports);
+    }
+    for instrument in SeasonInstrument::SINGLE {
+        let mut report = SeasonArchiveReport {
+            season_id: season_id.to_string(),
+            mode,
+            instrument,
+            written: 0,
+            already_archived: 0,
+            without_consent: 0,
+        };
+        let archived = repo.snapshot_standings(season_id, mode, instrument).await?;
+        if archived.is_empty() {
+            let rows = repo.season_bests(season_id, mode, instrument).await?;
+            let mut standings = global_leaderboard_core::aggregate(&rows, cfg);
+            report.without_consent = copy_consent(&mut standings, &common);
+            report.written = if !apply {
+                standings.len() as u64
+            } else if standings.is_empty() {
+                0
+            } else {
+                repo.write_snapshot(season_id, mode, instrument, &standings)
+                    .await?
+            };
+        } else {
+            report.already_archived = archived.len() as u64;
+        }
+        reports.push(report);
+    }
+    Ok(reports)
+}
+
+/// Give `standings` the listing consent recorded in the `common` archive. A player
+/// absent from it never had one recorded and stays unlisted; returns how many.
+fn copy_consent(standings: &mut [GlobalScore], common: &[GlobalScore]) -> u64 {
+    let consent: HashMap<&str, bool> = common
+        .iter()
+        .map(|s| (s.user_id.as_str(), s.was_listable))
+        .collect();
+    let mut missing = 0;
+    for s in standings {
+        let recorded = consent.get(s.user_id.as_str()).copied();
+        missing += u64::from(recorded.is_none());
+        s.was_listable = recorded.unwrap_or(false);
+    }
+    missing
 }
 
 /// Build a non-sensitive board entry from a standing + the profile fields the
@@ -536,6 +680,7 @@ mod tests {
             .get_board(
                 "a1",
                 Mode::Tempo,
+                SeasonInstrument::All,
                 None,
                 Page {
                     offset: 0,
@@ -568,6 +713,7 @@ mod tests {
             .get_board(
                 "priv",
                 Mode::Tempo,
+                SeasonInstrument::All,
                 None,
                 Page {
                     offset: 0,
@@ -593,6 +739,7 @@ mod tests {
             .get_board(
                 "newcomer",
                 Mode::Tempo,
+                SeasonInstrument::All,
                 None,
                 Page {
                     offset: 0,
@@ -616,6 +763,7 @@ mod tests {
             .get_board(
                 "a",
                 Mode::Tempo,
+                SeasonInstrument::All,
                 None,
                 Page {
                     offset: 1,
@@ -634,6 +782,7 @@ mod tests {
             .get_board(
                 "a",
                 Mode::Tempo,
+                SeasonInstrument::All,
                 None,
                 Page {
                     offset: 99,
@@ -667,6 +816,7 @@ mod tests {
             .get_board(
                 "a",
                 Mode::Tempo,
+                SeasonInstrument::All,
                 None,
                 Page {
                     offset: 0,
@@ -683,6 +833,7 @@ mod tests {
             .get_board(
                 "a",
                 Mode::Tempo,
+                SeasonInstrument::All,
                 Some(&s0),
                 Page {
                     offset: 0,
@@ -708,7 +859,7 @@ mod tests {
         assert_eq!(m.run_season_snapshot(at(t1())).await.unwrap(), 0);
         let s0 = GlobalConfig::default().season_at(t0()).id;
         assert_eq!(
-            repo.snapshot_standings(&s0, Mode::Tempo)
+            repo.snapshot_standings(&s0, Mode::Tempo, SeasonInstrument::All)
                 .await
                 .unwrap()
                 .len(),
@@ -737,6 +888,7 @@ mod tests {
         m.get_board(
             viewer,
             Mode::Tempo,
+            SeasonInstrument::All,
             Some(season),
             Page {
                 offset: 0,
@@ -820,5 +972,252 @@ mod tests {
         let seasons = m.seasons(t1()).await.unwrap();
         assert_eq!(seasons.current_season_id, cfg.season_at(t1()).id);
         assert_eq!(seasons.past_season_ids, vec![cfg.season_at(t0()).id]);
+    }
+
+    // --- one board per instrument (change: split-music-season-leaderboards) ---
+
+    use crate::repo::Instrument;
+
+    /// A repo holding two piano pieces, a drum piece and one of unknown instrument.
+    fn split_repo() -> Arc<FakeGlobalLeaderboardRepo> {
+        let repo = Arc::new(FakeGlobalLeaderboardRepo::default());
+        repo.set_instrument("piano1", Instrument::Keyboard);
+        repo.set_instrument("piano2", Instrument::Keyboard);
+        repo.set_instrument("drum1", Instrument::Percussion);
+        repo.set_instrument("mixed", Instrument::Unknown);
+        repo
+    }
+
+    async fn board_of(
+        m: &GlobalLeaderboardModule,
+        viewer: &str,
+        instrument: SeasonInstrument,
+        season: Option<&str>,
+        now: i64,
+    ) -> GlobalBoard {
+        let page = Page {
+            offset: 0,
+            limit: 50,
+        };
+        m.get_board(viewer, Mode::Tempo, instrument, season, page, at(now))
+            .await
+            .unwrap()
+    }
+
+    async fn archived(
+        repo: &FakeGlobalLeaderboardRepo,
+        season: &str,
+        i: SeasonInstrument,
+    ) -> Vec<GlobalScore> {
+        repo.snapshot_standings(season, Mode::Tempo, i)
+            .await
+            .unwrap()
+    }
+
+    /// Both play the piano; "both" also plays the drums and the mixed piece.
+    async fn play_split_season(m: &GlobalLeaderboardModule) -> String {
+        play(m, "both", "piano1", 50.0, t0()).await;
+        play(m, "both", "piano2", 20.0, t0()).await;
+        play(m, "both", "drum1", 90.0, t0()).await;
+        play(m, "both", "mixed", 10.0, t0()).await;
+        play(m, "pianist", "piano1", 80.0, t0()).await;
+        GlobalConfig::default().season_at(t0()).id
+    }
+
+    fn assert_split(piano: &GlobalBoard, drums: &GlobalBoard, all: &GlobalBoard) {
+        let own = |b: &GlobalBoard| {
+            let own = b.own.clone().expect("own standing");
+            (
+                own.rank,
+                own.contributing_pieces,
+                (own.score * 100.0).round() as i64,
+            )
+        };
+        assert_eq!(own(piano), (2, 2, 70));
+        assert_eq!(own(drums), (1, 1, 90));
+        // The common board counts everything, the unknown instrument included.
+        assert_eq!(own(all), (1, 4, 170));
+        assert_eq!((piano.total, drums.total, all.total), (2, 1, 2));
+    }
+
+    #[tokio::test]
+    async fn a_player_of_both_instruments_has_two_separate_standings() {
+        let repo = split_repo();
+        let m = module(repo.clone(), &["both", "pianist"]);
+        let s0 = play_split_season(&m).await;
+
+        // Live…
+        let piano = board_of(&m, "both", SeasonInstrument::Keyboard, None, t0()).await;
+        let drums = board_of(&m, "both", SeasonInstrument::Percussion, None, t0()).await;
+        let all = board_of(&m, "both", SeasonInstrument::All, None, t0()).await;
+        assert_split(&piano, &drums, &all);
+
+        // …and the same once the season is archived: 2 common + 2 piano + 1 drum rows.
+        assert_eq!(m.run_season_snapshot(at(t1())).await.unwrap(), 5);
+        assert_eq!(
+            archived(&repo, &s0, SeasonInstrument::Keyboard).await.len(),
+            2
+        );
+        assert_eq!(
+            archived(&repo, &s0, SeasonInstrument::Percussion)
+                .await
+                .len(),
+            1
+        );
+        let s = Some(s0.as_str());
+        let piano = board_of(&m, "both", SeasonInstrument::Keyboard, s, t1()).await;
+        let drums = board_of(&m, "both", SeasonInstrument::Percussion, s, t1()).await;
+        let all = board_of(&m, "both", SeasonInstrument::All, s, t1()).await;
+        assert_split(&piano, &drums, &all);
+        // The season is offered once, not once per archive.
+        assert_eq!(m.seasons(t1()).await.unwrap().past_season_ids, vec![s0]);
+    }
+
+    #[tokio::test]
+    async fn the_rollover_completes_the_archive_a_crash_left_out() {
+        let repo = split_repo();
+        let m = module(repo.clone(), &["both", "pianist"]);
+        let s0 = play_split_season(&m).await;
+        // The first delivery stopped after the common and the piano archives.
+        for i in [SeasonInstrument::All, SeasonInstrument::Keyboard] {
+            let rows = repo.season_bests(&s0, Mode::Tempo, i).await.unwrap();
+            let standings = global_leaderboard_core::aggregate(&rows, m.config());
+            repo.write_snapshot(&s0, Mode::Tempo, i, &standings)
+                .await
+                .unwrap();
+        }
+        assert_eq!(m.run_season_snapshot(at(t1())).await.unwrap(), 1);
+        assert_eq!(
+            archived(&repo, &s0, SeasonInstrument::Percussion)
+                .await
+                .len(),
+            1
+        );
+        assert_eq!(m.run_season_snapshot(at(t1())).await.unwrap(), 0);
+    }
+
+    /// A season closed BEFORE the split: only the common archive exists, written when
+    /// "pianist" was private.
+    async fn season_closed_before_the_split(repo: &FakeGlobalLeaderboardRepo) -> String {
+        let m = GlobalLeaderboardModule::new(
+            Arc::new(FakeGlobalLeaderboardRepo::default()),
+            Arc::new(MockUserPort::new()),
+        );
+        let cfg = m.config();
+        let s0 = cfg.season_at(t0()).id;
+        for (user, piece, sub) in [
+            ("both", "piano1", 50.0),
+            ("both", "drum1", 90.0),
+            ("pianist", "piano1", 80.0),
+        ] {
+            repo.upsert_season_best(&GlobalSeasonBest {
+                user_id: user.into(),
+                season_id: s0.clone(),
+                catalog_score_id: piece.into(),
+                mode: Mode::Tempo,
+                subscore: sub,
+                achieved_at_ms: t0(),
+            })
+            .await
+            .unwrap();
+        }
+        let rows = repo
+            .season_bests(&s0, Mode::Tempo, SeasonInstrument::All)
+            .await
+            .unwrap();
+        let mut standings = global_leaderboard_core::aggregate(&rows, cfg);
+        for s in &mut standings {
+            s.was_listable = s.user_id == "both";
+        }
+        repo.write_snapshot(&s0, Mode::Tempo, SeasonInstrument::All, &standings)
+            .await
+            .unwrap();
+        s0
+    }
+
+    #[tokio::test]
+    async fn the_pass_completes_a_closed_season_with_the_consent_of_its_close() {
+        let repo = split_repo();
+        let s0 = season_closed_before_the_split(&repo).await;
+        let common = archived(&repo, &s0, SeasonInstrument::All).await;
+        let cfg = GlobalConfig::default();
+
+        // Dry run: the same figures, nothing written.
+        let dry = complete_closed_seasons(repo.as_ref(), &cfg, false)
+            .await
+            .unwrap();
+        let written = |r: &[SeasonArchiveReport]| -> Vec<_> {
+            r.iter().map(|r| (r.instrument, r.written)).collect()
+        };
+        let expected = vec![
+            (SeasonInstrument::Keyboard, 2),
+            (SeasonInstrument::Percussion, 1),
+        ];
+        assert_eq!(written(&dry), expected);
+        assert!(
+            archived(&repo, &s0, SeasonInstrument::Keyboard)
+                .await
+                .is_empty()
+        );
+
+        // Both are public TODAY: that must not list "pianist", before the pass (the
+        // board is then rebuilt on the fly) or after it.
+        let m = module(repo.clone(), &["both", "pianist"]);
+        for apply in [false, true] {
+            if apply {
+                let done = complete_closed_seasons(repo.as_ref(), &cfg, true)
+                    .await
+                    .unwrap();
+                assert_eq!(written(&done), expected);
+            }
+            let piano = board_of(&m, "pianist", SeasonInstrument::Keyboard, Some(&s0), t1()).await;
+            assert_eq!(piano.total, 1);
+            assert_eq!(piano.entries[0].user_id, "both");
+            assert_eq!(piano.own.expect("own standing").rank, 1);
+        }
+
+        // The common archive is untouched, and a second run has nothing left to do.
+        assert_eq!(archived(&repo, &s0, SeasonInstrument::All).await, common);
+        let again = complete_closed_seasons(repo.as_ref(), &cfg, true)
+            .await
+            .unwrap();
+        assert!(again.iter().all(|r| r.written == 0));
+        let kept: Vec<_> = again.iter().map(|r| r.already_archived).collect();
+        assert_eq!(kept, vec![2, 1]);
+    }
+
+    #[tokio::test]
+    async fn a_player_missing_from_the_common_archive_stays_unlisted() {
+        let repo = split_repo();
+        let s0 = season_closed_before_the_split(&repo).await;
+        let m = module(repo.clone(), &["both", "pianist", "late"]);
+        // A result delivered after the season was archived.
+        play(&m, "late", "drum1", 99.0, t0()).await;
+        let done = complete_closed_seasons(repo.as_ref(), m.config(), true)
+            .await
+            .unwrap();
+        assert_eq!(done[1].without_consent, 1);
+        let drums = board_of(&m, "late", SeasonInstrument::Percussion, Some(&s0), t1()).await;
+        assert_eq!(drums.total, 1);
+        assert_eq!(drums.entries[0].user_id, "both");
+        assert_eq!(drums.own.expect("own standing").rank, 1);
+    }
+
+    #[tokio::test]
+    async fn a_closed_season_not_archived_yet_is_read_live() {
+        let repo = split_repo();
+        let m = module(repo.clone(), &["pianist"]);
+        let s0 = play_split_season(&m).await;
+        // No archive, so no recorded consent: today's profile decides, as on the
+        // common board, and the pass leaves the season to the end-of-season job.
+        let piano = board_of(&m, "both", SeasonInstrument::Keyboard, Some(&s0), t1()).await;
+        assert_eq!(piano.total, 1);
+        assert_eq!(piano.entries[0].user_id, "pianist");
+        assert!(
+            complete_closed_seasons(repo.as_ref(), m.config(), true)
+                .await
+                .unwrap()
+                .is_empty()
+        );
     }
 }

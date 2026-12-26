@@ -658,6 +658,35 @@ docker compose -f docker-compose.prod.yml run --rm server backfill-opening-notes
 stay plain. About 1 % of the piano catalogue is expected. Idempotent and resumable, like
 the tempo pass above, with the same `--page-size`.
 
+### Maintenance: give the closed seasons their piano and drum archives
+
+The season rankings exist per instrument (`split-music-season-leaderboards`). From then on
+the end-of-season job archives the three boards of a season — common, piano, drums. The
+seasons closed before have only the common one; this pass rebuilds the two others from the
+season results, which are kept. Run it once, after deploying the server version that adds
+the column and before releasing an app that shows the boards per instrument.
+
+```bash
+cd /opt/cymbra/backend/deploy
+./backup.sh                                                   # snapshot the DB first
+
+# dry run — writes nothing, prints what WOULD be written, per season, mode and instrument
+docker compose -f docker-compose.prod.yml run --rm server backfill-season-archives
+
+# apply once the counts look right
+docker compose -f docker-compose.prod.yml run --rm server backfill-season-archives --apply
+```
+
+Whether a player is listed is copied from the common archive, never read from today's
+profile; a player absent from it is archived unlisted and counted in `without a recorded
+consent`. The common archives are not touched. Idempotent: a second run reports everything
+`already archived`. The end-of-season job completes the last closed season by itself, so
+that one may already be there.
+
+> ⚠️ Once instrument archives exist, do not roll the server back to a version older than
+> this one: it reads the archive without an instrument and would list a player up to three
+> times. Delete the rows whose `instrument` is not `all` first; the pass can write them again.
+
 ### Enabling user score upload (the ScoreService)
 
 Off by default — the server logs `score-upload disabled` until `CYMBRA_SCORE_S3_BUCKET`
