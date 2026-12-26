@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.40.0](https://github.com/NEETROF/cymbra/compare/music-v1.39.3...music-v1.40.0) (2026-12-26)
+
+
+### Features
+
+* **music:** Cymbra Music on Windows and Linux, with its download page ([#1141](https://github.com/NEETROF/cymbra/issues/1141)) ([a1022d0](https://github.com/NEETROF/cymbra/commit/a1022d077fc825edb2d703191e0b3eaf793cd104))
+* **music:** remove the swipe rating screen and the rating window on early exit ([#1143](https://github.com/NEETROF/cymbra/issues/1143)) ([895ecfb](https://github.com/NEETROF/cymbra/commit/895ecfb5edb6f4577ababf9cf10cc985d0c21684))
+
 ## [1.39.3](https://github.com/NEETROF/cymbra/compare/music-v1.39.2...music-v1.39.3) (2026-12-25)
 
 

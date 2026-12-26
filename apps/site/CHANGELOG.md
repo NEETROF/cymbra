@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/NEETROF/cymbra/compare/site-v0.17.0...site-v0.18.0) (2026-12-26)
+
+
+### Features
+
+* **music:** Cymbra Music on Windows and Linux, with its download page ([#1141](https://github.com/NEETROF/cymbra/issues/1141)) ([a1022d0](https://github.com/NEETROF/cymbra/commit/a1022d077fc825edb2d703191e0b3eaf793cd104))
+
 ## [0.17.0](https://github.com/NEETROF/cymbra/compare/site-v0.16.0...site-v0.17.0) (2026-10-27)
 
 
