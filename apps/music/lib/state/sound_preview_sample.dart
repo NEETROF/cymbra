@@ -17,11 +17,56 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/notation_engine.dart';
-import 'card_preview_notifier.dart' show CardPreviewScore;
+import '../src/rust/api/musicxml.dart' show TimeSignature;
 import 'notation_playback.dart';
 import 'player_data.dart';
 
 part 'sound_preview_sample.g.dart';
+
+/// The parsed, playback-ready form of a short score auditioned outside the
+/// player: the timed notes and rests, and the timing attributes that go with
+/// them, derived through the same notation pipeline as the player.
+class CardPreviewScore {
+  const CardPreviewScore({
+    required this.notes,
+    required this.rests,
+    this.tieContinuations = const [],
+    required this.songEndMs,
+    required this.bpm,
+    required this.keyFifths,
+    this.measureKeyFifths = const [],
+    this.measureTimes = const [],
+    required this.beats,
+    required this.beatType,
+    required this.measureStartMs,
+    required this.startMs,
+    this.isPercussion = false,
+  });
+
+  final List<TimedNote> notes;
+  final List<TimedRest> rests;
+
+  /// Render-only tie continuations (see [DerivedPlayback.tieContinuations]).
+  final List<TimedNote> tieContinuations;
+  final double songEndMs;
+  final int bpm;
+  final int keyFifths;
+  final List<int> measureKeyFifths;
+  final List<TimeSignature> measureTimes;
+  final int beats;
+  final int beatType;
+  final List<int> measureStartMs;
+
+  /// Playhead start (leading silence trimmed) — the preview loops back here.
+  final double startMs;
+
+  /// Whether the previewed score is percussion (change:
+  /// add-drum-audio-channel): the card sounds it on the drum channel with a
+  /// kit font, never as piano pitches.
+  final bool isPercussion;
+
+  bool get isEmpty => notes.isEmpty;
+}
 
 /// A short **bundled** score used to audition an instrument sound in the sound hub
 /// (change: add-soundfont-moderation) — parsed through the SAME notation pipeline
@@ -48,8 +93,9 @@ Future<CardPreviewScore> soundPreviewSample(Ref ref) async {
     bpm: derived.bpm,
     keyFifths: document.attributes.keyFifths,
     measureKeyFifths: derived.measureKeyFifths,
-    beats: document.attributes.time.beats,
-    beatType: document.attributes.time.beatType,
+    measureTimes: derived.measureTimes,
+    beats: openingTimeOf(document).beats,
+    beatType: openingTimeOf(document).beatType,
     measureStartMs: derived.measureStartMs,
     startMs: effectiveStartMs(derived.notes),
   );

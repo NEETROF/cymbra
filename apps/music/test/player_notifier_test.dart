@@ -48,6 +48,7 @@ Future<void> _flush() => Future<void>.delayed(Duration.zero);
 ScoreDocument _untitled() {
   final titled = sampleFourMeasureDocument();
   return ScoreDocument(
+    tempoMap: [],
     instruments: const [],
     playOrder: const [],
     meta: const ScoreMeta(composer: 'Christian Petzold'),
@@ -420,66 +421,6 @@ void main() {
     });
   });
 
-  group('furthest playhead (how much of the piece was heard)', () {
-    // change: add-post-play-rating-prompt — feeds `playedNoteFraction`, which
-    // decides whether the player is asked to rate the piece on the way out.
-    test('a never-started player has heard nothing', () async {
-      await build();
-      expect(read().furthestElapsedMs, read().startMs);
-      expect(read().furthestElapsedMs, 0);
-    });
-
-    test('tracks the playhead forward', () async {
-      await build();
-      notifier().toggleWaitMode(); // free run
-      notifier().togglePlay();
-      notifier().advance(300);
-      expect(read().furthestElapsedMs, 300);
-    });
-
-    test('pausing keeps the furthest point', () async {
-      await build();
-      notifier().toggleWaitMode();
-      notifier().togglePlay();
-      notifier().advance(300);
-      notifier().togglePlay(); // pause
-      notifier().advance(100); // ignored while paused
-      expect(read().furthestElapsedMs, 300);
-    });
-
-    test('restarting from the top does not lower it', () async {
-      await build();
-      notifier().toggleWaitMode();
-      notifier().togglePlay();
-      notifier().advance(700);
-      notifier().restart();
-      // The playhead is back at the top, but the piece was still heard to 700 —
-      // a restart is not amnesia about what the user already listened to.
-      expect(read().elapsedMs, read().startMs);
-      expect(read().furthestElapsedMs, 700);
-    });
-
-    test('a loop wrap does not lower it', () async {
-      await build();
-      notifier().toggleWaitMode();
-      notifier().togglePlay();
-      container.read(performanceScorerProvider.notifier).cancelRun();
-      notifier().advance(500);
-      notifier().advance(600); // crosses songEndMs (1000) → wraps to 0
-      expect(read().elapsedMs, 0);
-      expect(read().furthestElapsedMs, 1000);
-    });
-
-    test('switching hands keeps it (same piece)', () async {
-      await build();
-      notifier().toggleWaitMode();
-      notifier().togglePlay();
-      notifier().advance(400);
-      notifier().setSelectedHands(Hand.right);
-      expect(read().furthestElapsedMs, 400);
-    });
-  });
-
   group('wait mode (onset gate)', () {
     test('a single press releases the gate without holding the note', () async {
       await build(); // demo: C4 [0,500), D4 [500,1000)
@@ -699,13 +640,16 @@ void main() {
         // score demands) while attacking E5 must open the gate — the tie is a
         // single attack, never a re-press.
         final doc = ScoreDocument(
+          tempoMap: [],
           instruments: const [],
           playOrder: const [],
           meta: const ScoreMeta(title: 'Tied', composer: 'T'),
           staves: 1,
           attributes: const Attributes(
             divisions: 4,
-            clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+            clefs: [
+              Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+            ],
             keyFifths: 0,
             time: TimeSignature(beats: 4, beatType: 4),
           ),
@@ -715,7 +659,9 @@ void main() {
               index: 0,
               clefs: const [],
               keyFifths: 0,
+              time: const TimeSignature(beats: 4, beatType: 4),
               minWidth: 120,
+              columns: const [],
               directions: const [],
               notes: [
                 noteEvent(
@@ -1153,13 +1099,16 @@ void main() {
     // resolves well before songEndMs (which the rest inflates). endMs is the
     // note's resolution; songEndMs runs on to the end of the rest.
     ScoreDocument trailingRestDoc() => ScoreDocument(
+      tempoMap: [],
       instruments: const [],
       playOrder: const [],
       meta: const ScoreMeta(title: 'Trail', composer: 'T'),
       staves: 1,
       attributes: const Attributes(
         divisions: 4,
-        clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+        clefs: [
+          Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+        ],
         keyFifths: 0,
         time: TimeSignature(beats: 4, beatType: 4),
       ),
@@ -1169,7 +1118,9 @@ void main() {
           index: 0,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 120,
+          columns: const [],
           directions: const [],
           notes: [
             noteEvent(
@@ -1196,6 +1147,7 @@ void main() {
     // measure while the left hand (staff 2) stops in the 1st — so each hand
     // has a different last-note resolution.
     ScoreDocument grandStaffDoc() => ScoreDocument(
+      tempoMap: [],
       instruments: const [],
       playOrder: const [],
       meta: const ScoreMeta(title: 'Grand', composer: 'T'),
@@ -1203,8 +1155,8 @@ void main() {
       attributes: const Attributes(
         divisions: 4,
         clefs: [
-          Clef(staff: 1, sign: ClefSign.g, line: 2),
-          Clef(staff: 2, sign: ClefSign.f, line: 4),
+          Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+          Clef(staff: 2, sign: ClefSign.f, line: 4, positionDivisions: 0),
         ],
         keyFifths: 0,
         time: TimeSignature(beats: 4, beatType: 4),
@@ -1215,7 +1167,9 @@ void main() {
           index: 0,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 120,
+          columns: const [],
           directions: const [],
           notes: [
             noteEvent(
@@ -1237,7 +1191,9 @@ void main() {
           index: 1,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 120,
+          columns: const [],
           directions: const [],
           notes: [
             noteEvent(

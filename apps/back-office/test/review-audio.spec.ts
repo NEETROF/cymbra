@@ -317,7 +317,13 @@ describe("review mode editing", () => {
     await flushPromises();
 
     expect(state.editCalls).toEqual([
-      { scoreId: "a", title: "Gymnopédie no 1", composer: "", arranger: "", level: "" },
+      expect.objectContaining({
+        scoreId: "a",
+        title: "Gymnopédie no 1",
+        composer: "",
+        arranger: "",
+        level: "",
+      }),
     ]);
     // The row is re-read from the backend (it recomputes the derived search keys) and
     // the header reflects it, without leaving the burn-down.

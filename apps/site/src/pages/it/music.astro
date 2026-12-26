@@ -2,13 +2,16 @@
 import Base from '../../layouts/Base.astro';
 import Community from '../../components/Community.astro';
 import StoreButtons from '../../components/StoreButtons.astro';
+import MusicDownloadsIsland from '../../components/MusicDownloadsIsland.vue';
+import { config } from '../../lib/config';
 import { musicStores } from '../../lib/stores';
 import MusicShowcase from '../../components/MusicShowcase.astro';
 import { SHARE_COPY } from '../../lib/music-media';
 import shareImage from '../../assets/music/it/share.png';
 
 // Cymbra Music's Italian page (change: add-site-italian-locale, D4): the French page
-// translated (« tu », no gender assumed of the reader), static, no island, in the app's own
+// translated (« tu », no gender assumed of the reader), static but for the
+// desktop downloads (change: add-music-download-page), in the app's own
 // Italian terms (`apps/music/lib/l10n/app_it.arb`: Cascata, Spartito, Modalità attesa,
 // Libreria) and its Italian listing's (`apps/music/store/copy/it.md`) elsewhere. The French
 // page's closing paragraph (the plan, betas, subscription and access code, on the account and
@@ -68,6 +71,12 @@ import shareImage from '../../assets/music/it/share.png';
       <h3>🔒 Rispetto della tua privacy</h3>
       <p>Dati ospitati in Francia (UE), nessuna rivendita, nessun tracker pubblicitario.</p>
     </div>
+  </section>
+
+  <section id="scarica" class="container downloads-section">
+    <h2>Sul computer</h2>
+    <p class="muted">Windows e Linux. Su iPhone, iPad, Mac e Android, usa i pulsanti qui sopra.</p>
+    <MusicDownloadsIsland client:load lang="it" storeProductId={config.msStoreProductId} />
   </section>
 
   <Community lang="it" />

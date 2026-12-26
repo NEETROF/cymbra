@@ -8,9 +8,11 @@
 
 use anyhow::{Context, Result};
 use async_trait::async_trait;
+use cymbra_musicxml_core::SearchQuery;
 use sqlx::{PgPool, Postgres, Row, postgres::PgArguments, postgres::PgRow, query::Query};
 
 use crate::catalog_search::{CatalogHit, CatalogSearchParams, CatalogSearchRepo};
+use crate::pg_catalog_names::{attach_names, refresh_search_text, replace_name};
 use crate::repo::{CatalogEntry, CatalogRepo, ScoreFacets, ScoreMeta};
 
 /// The shared [`ScoreMeta`] columns (descriptive + facets), in the canonical bind
@@ -155,11 +157,19 @@ impl CatalogRepo for PgCatalogRepo {
             .bind(&e.level)
             .bind(&e.level_source)
             .bind(&e.content_fingerprint);
+        let mut tx = self.pool.begin().await.context("catalog insert")?;
         let result = bind_meta(q, &e.meta)
-            .execute(&self.pool)
+            .execute(&mut *tx)
             .await
             .context("catalog insert")?;
-        Ok(result.rows_affected() > 0)
+        let inserted = result.rows_affected() > 0;
+        if inserted {
+            refresh_search_text(&mut tx, id)
+                .await
+                .context("catalog insert search text")?;
+        }
+        tx.commit().await.context("catalog insert")?;
+        Ok(inserted)
     }
 }
 
@@ -247,6 +257,8 @@ fn row_to_hit(r: &PgRow) -> CatalogHit {
                 .unwrap_or_default()
                 .as_str(),
         ),
+        // Filled for the whole page by `attach_names`.
+        names: Vec::new(),
     }
 }
 
@@ -310,18 +322,70 @@ fn needs_review_sql() -> String {
     )
 }
 
-/// Build the ORDER BY body. Empty `sort` → the existing default (trigram similarity
-/// on the `$1` query, then the `(title_norm, id)` stable tiebreak), byte-for-byte
-/// unchanged so the app hub is unaffected. Non-empty → the validated keys (primary
-/// first) followed by the same `(title_norm, id)` tiebreak for stable paging.
-fn order_by_clause(sort: &[crate::catalog_search::SortKey]) -> String {
-    if sort.is_empty() {
-        return "CASE WHEN $1 = '' THEN 0 \
-                     ELSE GREATEST(COALESCE(similarity(title_norm, $1), 0), \
-                                   COALESCE(similarity(composer_norm, $1), 0)) END DESC, \
-                title_norm ASC NULLS LAST, id ASC"
-            .to_string();
+/// The SQL side of a [`SearchQuery`] over one search-text column. Words are bound,
+/// never inlined, and hold only letters, digits and spaces, so none can act as a
+/// `LIKE` wildcard.
+struct WordMatch {
+    /// Every word is there, tolerating small misspellings (index-backed).
+    matches: String,
+    /// Every word is there as typed.
+    exact: String,
+}
+
+fn word_match(query: &SearchQuery, column: &str, binds: &mut Vec<String>) -> WordMatch {
+    if query.matches_nothing() {
+        return WordMatch {
+            matches: "false".into(),
+            exact: "false".into(),
+        };
     }
+    let mut bind = |value: String| {
+        binds.push(value);
+        format!("${}::text", FIXED_SEARCH_BINDS + binds.len())
+    };
+    let (mut matches, mut exact) = (vec!["true".to_string()], vec!["true".to_string()]);
+    for word in query.words() {
+        let as_typed = format!("{column} LIKE {}", bind(format!("%{}%", word.fragment())));
+        matches.push(if word.tolerates_typo() {
+            let close = format!("{} <% {column}", bind(word.as_str().to_string()));
+            format!("({as_typed} OR {close})")
+        } else {
+            as_typed.clone()
+        });
+        exact.push(as_typed);
+    }
+    WordMatch {
+        matches: matches.join(" AND "),
+        exact: exact.join(" AND "),
+    }
+}
+
+/// How many fixed binds the search statement has; the words' binds follow.
+const FIXED_SEARCH_BINDS: usize = 19;
+
+/// The default ranking of a text query (design D5): the scores holding the words as
+/// typed, then the closest title in any language to `$1`.
+fn relevance_clause(p: &CatalogSearchParams, exact: &str) -> String {
+    let mut parts = Vec::new();
+    if !(p.text.is_blank() && p.author.is_blank()) {
+        parts.push(format!("({exact}) DESC"));
+    }
+    if !p.text.is_blank() {
+        parts.push(
+            "GREATEST(COALESCE(similarity(title_norm, $1), 0), \
+                      COALESCE((SELECT max(similarity(n.title_norm, $1)) \
+                                FROM music.catalog_score_names n \
+                                WHERE n.catalog_score_id = catalog_scores.id), 0)) DESC"
+                .to_string(),
+        );
+    }
+    parts.push("title_norm ASC NULLS LAST, id ASC".to_string());
+    parts.join(", ")
+}
+
+/// Build the ORDER BY body of an explicit sort: the validated keys (primary first)
+/// followed by the `(title_norm, id)` tiebreak for stable paging.
+fn order_by_clause(sort: &[crate::catalog_search::SortKey]) -> String {
     let mut parts: Vec<String> = Vec::new();
     for key in sort {
         if let Some(expr) = sort_sql(&key.field) {
@@ -343,29 +407,44 @@ impl PgCatalogSearchRepo {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
+
+    /// The hits of `rows`, in order, with their names in the app's languages.
+    async fn with_names(&self, rows: &[PgRow]) -> PlatformResult<Vec<CatalogHit>> {
+        let mut hits: Vec<CatalogHit> = rows.iter().map(row_to_hit).collect();
+        attach_names(&self.pool, &mut hits)
+            .await
+            .map_err(search_internal)?;
+        Ok(hits)
+    }
 }
 
 #[async_trait]
 impl CatalogSearchRepo for PgCatalogSearchRepo {
     async fn search(&self, p: &CatalogSearchParams) -> PlatformResult<(Vec<CatalogHit>, i64)> {
-        // Substring match on the normalised columns (trigram-GIN accelerated),
-        // ranked by trigram similarity with a deterministic `(title_norm, id)`
-        // tiebreak so paging is stable. The query text/author are pre-normalised
-        // by the module, so no re-parse/unaccent is needed at query time.
-        // Facet filters ($4..$13): each is a no-op when its bind is NULL; when
+        // Every word of the query must be in the stored search text (trigram-GIN
+        // accelerated), which holds the titles and composers of every language. The
+        // words are folded by the module, so nothing is re-parsed at query time.
+        // Facet filters ($3..$11): each is a no-op when its bind is NULL; when
         // set, a NULL facet column fails the predicate (unknown ⇒ excluded).
         // `COUNT(*) OVER()` reports the full match total (before LIMIT/OFFSET) on
         // every returned row — one round-trip, no separate count query.
-        // Moderation gate ($13): `moderation_status = COALESCE($13, 'accepted')` —
+        // Moderation gate ($12): `moderation_status = COALESCE($12, 'accepted')` —
         // a normal caller binds NULL and sees only `accepted`; a privileged caller
         // (authorised at the gRPC layer) binds an explicit status to select it
         // (change: add-score-moderation-gating). It composes with every filter above.
-        // ORDER BY: an empty `sort` keeps the existing default (similarity, then the
-        // `(title_norm, id)` tiebreak) so the app hub is unchanged; a non-empty
+        // ORDER BY: an empty `sort` ranks by relevance (browsing by `(title_norm, id)`
+        // only); a non-empty
         // `sort` orders by the validated keys (constant, allow-listed expressions —
         // never raw input) followed by the same stable tiebreak (change:
         // add-moderation-back-office).
-        let order_clause = order_by_clause(&p.sort);
+        let mut words = Vec::new();
+        let text = word_match(&p.text, "search_text", &mut words);
+        let author = word_match(&p.author, "composer_search_text", &mut words);
+        let order_clause = if p.sort.is_empty() {
+            relevance_clause(p, &format!("{} AND {}", text.exact, author.exact))
+        } else {
+            order_by_clause(&p.sort)
+        };
         // The re-review predicate (design D4). Computed as a returned column only in a
         // privileged (back-office) context — a review-queue read, an explicit status
         // filter, or a moderation-oriented sort — so the app hub's search never pays
@@ -382,67 +461,82 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
         } else {
             "false".to_string()
         };
-        // Moderation gate. Review-queue mode ($16 = true): `pending` scores PLUS
+        // Moderation gate. Review-queue mode ($15 = true): `pending` scores PLUS
         // `accepted` scores flagged for re-review — the moderation work list, ignoring
-        // the single-status $13. Otherwise the single-status gate ($13, accepted-only
+        // the single-status $12. Otherwise the single-status gate ($12, accepted-only
         // default) unchanged, so the app hub is unaffected.
-        let rows = sqlx::query(&format!(
+        let matches = format!("{} AND {}", text.matches, author.matches);
+        let sql = format!(
             "SELECT {HIT_COLS}, {review_flag_col} AS needs_review, \
                     COUNT(*) OVER() AS total_count FROM music.catalog_scores \
-             WHERE ($1 = '' OR title_norm ILIKE '%'||$1||'%' OR composer_norm ILIKE '%'||$1||'%') \
-               AND ($2::text IS NULL OR composer_norm ILIKE '%'||$2||'%') \
-               AND ($3::text IS NULL OR level = $3) \
-               AND ($4::text  IS NULL OR instrument = $4) \
-               AND ($5::int2  IS NULL OR min_note_value <= $5) \
-               AND ($6::bool  IS NULL OR has_chords = $6) \
-               AND ($7::bool  IS NULL OR has_tuplets = $7) \
-               AND ($8::bool  IS NULL OR has_dotted = $8) \
-               AND ($9::int2  IS NULL OR highest_midi - lowest_midi <= $9) \
-               AND ($10::int2 IS NULL OR staff_count = $10) \
-               AND ($11::int4 IS NULL OR tempo_bpm >= $11) \
-               AND ($12::int4 IS NULL OR tempo_bpm <= $12) \
-               AND ($17::bool \
-                    OR ($16::bool AND (moderation_status = 'pending' \
+             WHERE {matches} \
+               AND ($2::text IS NULL OR level = $2) \
+               AND ($3::text  IS NULL OR instrument = $3) \
+               AND ($4::int2  IS NULL OR min_note_value <= $4) \
+               AND ($5::bool  IS NULL OR has_chords = $5) \
+               AND ($6::bool  IS NULL OR has_tuplets = $6) \
+               AND ($7::bool  IS NULL OR has_dotted = $7) \
+               AND ($8::int2  IS NULL OR highest_midi - lowest_midi <= $8) \
+               AND ($9::int2 IS NULL OR staff_count = $9) \
+               AND ($10::int4 IS NULL OR tempo_bpm >= $10) \
+               AND ($11::int4 IS NULL OR tempo_bpm <= $11) \
+               AND ($16::bool \
+                    OR ($15::bool AND (moderation_status = 'pending' \
                        OR (moderation_status = 'accepted' AND {flag_predicate}))) \
-                    OR (NOT $16::bool \
-                        AND moderation_status = COALESCE($13::text, 'accepted'))) \
-               AND ($18::text IS NULL OR source = $18) \
-               AND ($19::bool IS NULL OR (preview_rendered_at IS NOT NULL) = $19) \
-               AND (instrument <> 'percussion' OR $20::bool) \
+                    OR (NOT $15::bool \
+                        AND moderation_status = COALESCE($12::text, 'accepted'))) \
+               AND ($17::text IS NULL OR source = $17) \
+               AND ($18::bool IS NULL OR (preview_rendered_at IS NOT NULL) = $18) \
+               AND (instrument <> 'percussion' OR $19::bool) \
              ORDER BY {order_clause} \
-             LIMIT $14 OFFSET $15"
-        ))
-        .bind(&p.text_norm)
-        .bind(&p.author_norm)
-        .bind(&p.level)
-        .bind(p.facets.instrument.map(|i| i.as_str()))
-        .bind(p.facets.max_note_value)
-        .bind(p.facets.has_chords)
-        .bind(p.facets.has_tuplets)
-        .bind(p.facets.has_dotted)
-        .bind(p.facets.max_ambitus_semitones)
-        .bind(p.facets.staff_count)
-        .bind(p.facets.min_bpm)
-        .bind(p.facets.max_bpm)
-        .bind(&p.moderation_status)
-        .bind(p.limit)
-        .bind(p.offset)
-        .bind(p.review_queue)
-        .bind(p.all_statuses)
-        .bind(&p.source)
-        .bind(p.has_preview)
-        .bind(p.eligible_for_percussion)
-        .fetch_all(&self.pool)
+             LIMIT $13 OFFSET $14"
+        );
+        // One-off statement: its shape follows the words, so it is always planned for
+        // them and never fills the statement cache.
+        let mut query = sqlx::query(&sql)
+            .persistent(false)
+            .bind(p.text.text())
+            .bind(&p.level)
+            .bind(p.facets.instrument.map(|i| i.as_str()))
+            .bind(p.facets.max_note_value)
+            .bind(p.facets.has_chords)
+            .bind(p.facets.has_tuplets)
+            .bind(p.facets.has_dotted)
+            .bind(p.facets.max_ambitus_semitones)
+            .bind(p.facets.staff_count)
+            .bind(p.facets.min_bpm)
+            .bind(p.facets.max_bpm)
+            .bind(&p.moderation_status)
+            .bind(p.limit)
+            .bind(p.offset)
+            .bind(p.review_queue)
+            .bind(p.all_statuses)
+            .bind(&p.source)
+            .bind(p.has_preview)
+            .bind(p.eligible_for_percussion);
+        for word in &words {
+            query = query.bind(word);
+        }
+        // Scoped to this transaction: `<%` reads its threshold from a setting, and
+        // compiling the statement (JIT) costs far more than it saves on a search.
+        let mut tx = self.pool.begin().await.map_err(search_internal)?;
+        sqlx::query(
+            "SELECT set_config('pg_trgm.word_similarity_threshold', $1, true), \
+                    set_config('jit', 'off', true)",
+        )
+        .bind(crate::catalog_search::TYPO_THRESHOLD.to_string())
+        .execute(&mut *tx)
         .await
         .map_err(search_internal)?;
+        let rows = query.fetch_all(&mut *tx).await.map_err(search_internal)?;
+        tx.commit().await.map_err(search_internal)?;
         // The window count is identical on every row; an empty page (e.g. offset
         // past the end) yields no rows, so the total is 0 there.
         let total = rows
             .first()
             .map(|r| r.get::<i64, _>("total_count"))
             .unwrap_or(0);
-        let hits = rows.iter().map(row_to_hit).collect();
-        Ok((hits, total))
+        Ok((self.with_names(&rows).await?, total))
     }
 
     async fn hits_by_ids(&self, ids: &[String]) -> PlatformResult<Vec<CatalogHit>> {
@@ -461,7 +555,7 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
         .fetch_all(&self.pool)
         .await
         .map_err(search_internal)?;
-        Ok(rows.iter().map(row_to_hit).collect())
+        self.with_names(&rows).await
     }
 
     async fn hit_by_id(
@@ -483,7 +577,8 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
         .fetch_optional(&self.pool)
         .await
         .map_err(search_internal)?;
-        Ok(row.as_ref().map(row_to_hit))
+        let rows: Vec<PgRow> = row.into_iter().collect();
+        Ok(self.with_names(&rows).await?.pop())
     }
 
     async fn object_key(
@@ -716,6 +811,11 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
             .await
             .map_err(search_internal)?;
         let inserted = result.rows_affected() > 0;
+        if inserted {
+            refresh_search_text(&mut tx, id)
+                .await
+                .map_err(search_internal)?;
+        }
         if inserted && accepted {
             cymbra_discord::pg::enqueue_notify(
                 &mut tx,
@@ -801,6 +901,15 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
             return Ok(false);
         }
 
+        for name in &plan.names {
+            replace_name(&mut tx, id, name)
+                .await
+                .map_err(search_internal)?;
+        }
+        refresh_search_text(&mut tx, id)
+            .await
+            .map_err(search_internal)?;
+
         for c in &plan.changes {
             sqlx::query(
                 "INSERT INTO music.catalog_edits \
@@ -809,7 +918,7 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
             )
             .bind(id)
             .bind(editor_id)
-            .bind(c.field)
+            .bind(&c.field)
             .bind(&c.old)
             .bind(&c.new)
             .execute(&mut *tx)
@@ -864,7 +973,7 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
         .fetch_all(&self.pool)
         .await
         .map_err(search_internal)?;
-        Ok(rows.iter().map(row_to_hit).collect())
+        self.with_names(&rows).await
     }
 }
 
@@ -1104,6 +1213,66 @@ impl InstrumentBackfillRepo for PgInstrumentBackfillRepo {
     }
 }
 
+use crate::backfill::{TempoBackfillRepo, TempoRow};
+
+/// Postgres-backed [`TempoBackfillRepo`] (change: follow-score-tempo-changes).
+/// Thin SQL glue; the orchestration is host-tested in [`crate::backfill`].
+pub struct PgTempoBackfillRepo {
+    pool: PgPool,
+}
+
+impl PgTempoBackfillRepo {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+#[async_trait]
+impl TempoBackfillRepo for PgTempoBackfillRepo {
+    async fn page(&self, table: ScoreTable, after: &str, limit: i64) -> Result<Vec<TempoRow>> {
+        // An unparseable `after` (including "") means "from the start".
+        let after_uuid = uuid::Uuid::parse_str(after).ok();
+        let rows = sqlx::query(&format!(
+            "SELECT id, object_key, tempo_bpm FROM {} \
+             WHERE ($1::uuid IS NULL OR id > $1) \
+             ORDER BY id ASC LIMIT $2",
+            score_table_name(table)
+        ))
+        .bind(after_uuid)
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await
+        .context("tempo backfill page")?;
+        Ok(rows
+            .iter()
+            .map(|r| TempoRow {
+                id: r.get::<uuid::Uuid, _>("id").to_string(),
+                object_key: r.get("object_key"),
+                tempo_bpm: r.get("tempo_bpm"),
+            })
+            .collect())
+    }
+
+    async fn update_tempo(
+        &self,
+        table: ScoreTable,
+        id: &str,
+        tempo_bpm: Option<i32>,
+    ) -> Result<()> {
+        let uuid = uuid::Uuid::parse_str(id).context("tempo backfill: bad id")?;
+        sqlx::query(&format!(
+            "UPDATE {} SET tempo_bpm = $2 WHERE id = $1",
+            score_table_name(table)
+        ))
+        .bind(uuid)
+        .bind(tempo_bpm)
+        .execute(&self.pool)
+        .await
+        .context("tempo backfill update")?;
+        Ok(())
+    }
+}
+
 use crate::backfill::{DifficultyBackfillRepo, DifficultyRow};
 
 /// Postgres-backed [`DifficultyBackfillRepo`] (change: add-drum-scoring): the
@@ -1174,6 +1343,70 @@ impl DifficultyBackfillRepo for PgDifficultyBackfillRepo {
         .execute(&self.pool)
         .await
         .context("difficulty backfill update")?;
+        Ok(())
+    }
+}
+
+use crate::backfill::{FingerprintBackfillRepo, FingerprintRow};
+
+/// Postgres-backed [`FingerprintBackfillRepo`]: the content fingerprint
+/// recompute. Thin SQL glue (coverage-excluded); the orchestration is
+/// host-tested in `score_crawler::backfill`.
+pub struct PgFingerprintBackfillRepo {
+    pool: PgPool,
+}
+
+impl PgFingerprintBackfillRepo {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+#[async_trait]
+impl FingerprintBackfillRepo for PgFingerprintBackfillRepo {
+    async fn page_fingerprints(
+        &self,
+        after: &str,
+        percussion_only: bool,
+        limit: i64,
+    ) -> Result<Vec<FingerprintRow>> {
+        // Keyset paging, as above. `content_fingerprint <> sha256` leaves out
+        // user proposals, which store their sha256 there on purpose.
+        let after_uuid = uuid::Uuid::parse_str(after).ok();
+        let rows = sqlx::query(
+            "SELECT id, object_key, content_fingerprint FROM music.catalog_scores \
+             WHERE ($1::uuid IS NULL OR id > $1) \
+               AND (NOT $2 OR instrument = 'percussion') \
+               AND content_fingerprint <> sha256 \
+             ORDER BY id ASC LIMIT $3",
+        )
+        .bind(after_uuid)
+        .bind(percussion_only)
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await
+        .context("fingerprint backfill page")?;
+        Ok(rows
+            .iter()
+            .map(|r| FingerprintRow {
+                id: r.get::<uuid::Uuid, _>("id").to_string(),
+                object_key: r.get("object_key"),
+                fingerprint: r.get("content_fingerprint"),
+            })
+            .collect())
+    }
+
+    async fn update_fingerprint(&self, id: &str, fingerprint: &str) -> Result<()> {
+        let uuid = uuid::Uuid::parse_str(id).context("fingerprint backfill: bad id")?;
+        sqlx::query(
+            "UPDATE music.catalog_scores SET content_fingerprint = $2 \
+             WHERE id = $1 AND content_fingerprint <> sha256",
+        )
+        .bind(uuid)
+        .bind(fingerprint)
+        .execute(&self.pool)
+        .await
+        .context("fingerprint backfill update")?;
         Ok(())
     }
 }
@@ -1280,6 +1513,7 @@ impl TitleBackfillRepo for PgTitleBackfillRepo {
         // Rewrite the display title AND its search key + work key together, so
         // `title`/`title_norm`/`work_key` stay mutually consistent (search matches
         // `title_norm`, never the display `title`).
+        let mut tx = self.pool.begin().await.context("backfill update_title")?;
         sqlx::query(
             "UPDATE music.catalog_scores \
              SET title = $2, title_norm = $3, work_key = $4 \
@@ -1289,9 +1523,13 @@ impl TitleBackfillRepo for PgTitleBackfillRepo {
         .bind(&update.title)
         .bind(&update.title_norm)
         .bind(&update.work_key)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await
         .context("backfill update_title")?;
+        refresh_search_text(&mut tx, uuid)
+            .await
+            .context("backfill update_title search text")?;
+        tx.commit().await.context("backfill update_title")?;
         Ok(())
     }
 }
@@ -1366,11 +1604,47 @@ mod tests {
         assert!(clause.ends_with("title_norm ASC NULLS LAST, id ASC"));
     }
 
-    /// An empty sort keeps the pre-existing default ordering (hub unaffected).
+    fn params(text: &str, author: &str) -> CatalogSearchParams {
+        CatalogSearchParams {
+            text: SearchQuery::parse(text),
+            author: SearchQuery::parse(author),
+            ..Default::default()
+        }
+    }
+
+    /// Browsing keeps the order it always had; a query ranks by relevance.
     #[test]
-    fn order_by_empty_sort_uses_similarity_default() {
-        let clause = order_by_clause(&[]);
-        assert!(clause.contains("similarity(title_norm, $1)"));
+    fn relevance_only_ranks_when_something_was_typed() {
+        assert_eq!(
+            relevance_clause(&params("", ""), "true"),
+            "title_norm ASC NULLS LAST, id ASC"
+        );
+        let clause = relevance_clause(&params("elise", ""), "EXACT");
+        assert!(clause.starts_with("(EXACT) DESC, GREATEST("));
         assert!(clause.ends_with("title_norm ASC NULLS LAST, id ASC"));
+        let author_only = relevance_clause(&params("", "bach"), "EXACT");
+        assert!(!author_only.contains("similarity"));
+    }
+
+    /// The words are bound after the fixed binds, in order, never inlined.
+    #[test]
+    fn words_are_bound_and_only_long_ones_tolerate_a_typo() {
+        let mut binds = Vec::new();
+        let m = word_match(
+            &SearchQuery::parse("nocturne op 9"),
+            "search_text",
+            &mut binds,
+        );
+        assert_eq!(binds, ["%nocturne%", "nocturne", "% op%", "% 9 %"]);
+        assert_eq!(
+            m.matches,
+            "true AND (search_text LIKE $20::text OR $21::text <% search_text) \
+             AND search_text LIKE $22::text AND search_text LIKE $23::text"
+        );
+        assert!(!m.exact.contains("<%"));
+        assert_eq!(
+            word_match(&SearchQuery::parse("%"), "search_text", &mut binds).matches,
+            "false"
+        );
     }
 }

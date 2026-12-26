@@ -195,7 +195,7 @@ sites:
   bytes, so framing never defeats it). Enforced in-run, in the resumable state
   cache, and in the catalog (`sha256 UNIQUE` + `ON CONFLICT DO NOTHING`).
 - **Musical fingerprint** — a hash of the *notes themselves* (onset, staff,
-  pitch, duration on a divisions-independent grid), so the **same piece
+  pitch or drum played, duration on a divisions-independent grid), so the **same piece
   re-encoded** by a different editor, or found on another site, is caught even
   though its bytes differ. It ignores lyrics/dynamics, so two scores differing
   only in words (hymn verses over one tune) collapse to one — usually what you
@@ -203,3 +203,7 @@ sites:
   distinct (different playable notes).
 
 At ingest, an entry already present by either key is skipped.
+
+When what the fingerprint hashes changes, stored values must follow:
+`backfill-fingerprints` recomputes them from the stored scores (percussion rows
+by default, `--all-instruments` for every row; dry run unless `--apply`).

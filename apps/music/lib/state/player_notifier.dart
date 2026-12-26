@@ -24,6 +24,7 @@ import '../services/audio_service.dart';
 import '../services/midi_service.dart';
 import '../src/rust/api/midi.dart';
 import '../src/rust/api/musicxml.dart';
+import 'app_locale.dart';
 import 'countdown.dart';
 import 'notation_data.dart';
 import 'notation_notifier.dart';
@@ -38,6 +39,7 @@ import 'input_calibration_notifier.dart';
 import 'performance_scoring_core.dart';
 import 'player_input_source.dart';
 import 'score_font.dart';
+import 'tempo_timeline.dart';
 import 'notation_playback.dart';
 import 'player_preferences.dart';
 import 'score_catalog.dart';
@@ -294,7 +296,7 @@ class Player extends _$Player {
     final entry = ref.read(selectedScoreProvider);
     _scorer.startRun(
       pieceId: _pieceIdentity(),
-      title: entry?.title ?? s.title ?? 'Demo',
+      title: _runTitle(entry, s.title),
       // hands / feet / both on a drum score — the selection the run was
       // actually judged over (change: add-drum-scoring).
       hands: s.handsSelectionName,
@@ -308,6 +310,16 @@ class Player extends _$Player {
       // add-acoustic-piano-input).
       acousticInput: s.usesMicrophoneInput,
     );
+  }
+
+  /// The title a run is recorded under: the opened score's, in the app's language
+  /// (change: localize-music-catalog-names), else what the document says.
+  String _runTitle(CatalogEntry? entry, String? documentTitle) {
+    if (entry == null) return documentTitle ?? 'Demo';
+    final name = entry.localizedNames.isEmpty
+        ? entry.title
+        : entry.titleIn(ref.read(appLocaleProvider).languageCode);
+    return name.isEmpty ? documentTitle ?? '' : name;
   }
 
   /// The identity the scored-run, practice-activity and per-score-settings paths
@@ -488,15 +500,17 @@ class Player extends _$Player {
           ? ref.read(selectedScoreProvider)?.title
           : documentTitle,
       bpm: derived.bpm,
+      tempo: derived.tempo,
       keyFifths: document.attributes.keyFifths,
-      beats: document.attributes.time.beats,
-      beatType: document.attributes.time.beatType,
+      beats: openingTimeOf(document).beats,
+      beatType: openingTimeOf(document).beatType,
       notes: derived.notes,
       rests: derived.rests,
       tieContinuations: derived.tieContinuations,
       songEndMs: derived.songEndMs,
       measureStartMs: derived.measureStartMs,
       measureKeyFifths: derived.measureKeyFifths,
+      measureTimes: derived.measureTimes,
       writtenMeasureOf: derived.writtenMeasureOf,
       measureDecors: derived.measureDecors,
       writtenMeasureCount: document.measures.length,
@@ -540,11 +554,7 @@ class Player extends _$Player {
     );
     // Start a short lead-in before the first note, skipping leading rests/empty
     // measures — computed from the newly-loaded notes and current hand selection.
-    // A new score also resets how much of it has been heard.
-    state = updated.copyWith(
-      elapsedMs: updated.startMs,
-      furthestElapsedMs: updated.startMs,
-    );
+    state = updated.copyWith(elapsedMs: updated.startMs);
     // A different family sounds a live note on a different channel.
     _applyEcho();
     // …and it changes whether the device's mapping applies at all: a kit table
@@ -567,6 +577,7 @@ class Player extends _$Player {
             pitch: n.pitch,
             startMs: n.startMs.toInt(),
             durationMs: n.durationMs.toInt(),
+            quarters: n.durationMs.toInt() * score.bpm / 60000,
           ),
         );
       }
@@ -582,6 +593,7 @@ class Player extends _$Player {
       score: score,
       title: 'Demo — C Major Scale',
       bpm: score.bpm,
+      tempo: TempoTimeline.none,
       notes: all,
       rests: const [], // the demo score has no rests; clear any prior score's
       tieContinuations: const [], // nor ties
@@ -591,12 +603,8 @@ class Player extends _$Player {
       songEndMs: end,
     );
     // Seed the playhead at the effective start (0 for the demo, which opens on a
-    // note) so every load path shares the same trim-leading-silence rule — and
-    // reset how much of the (new) piece has been heard.
-    state = updated.copyWith(
-      elapsedMs: updated.startMs,
-      furthestElapsedMs: updated.startMs,
-    );
+    // note) so every load path shares the same trim-leading-silence rule.
+    state = updated.copyWith(elapsedMs: updated.startMs);
   }
 
   /// The one point a live MIDI event enters the app — and therefore the one
@@ -1205,8 +1213,10 @@ class Player extends _$Player {
       rests: derived.rests,
       tieContinuations: derived.tieContinuations,
       songEndMs: derived.songEndMs,
+      tempo: derived.tempo,
       measureStartMs: derived.measureStartMs,
       measureKeyFifths: derived.measureKeyFifths,
+      measureTimes: derived.measureTimes,
       writtenMeasureOf: derived.writtenMeasureOf,
       measureDecors: derived.measureDecors,
     );
@@ -1488,10 +1498,9 @@ class Player extends _$Player {
     var lastBeatAccent = s.lastBeatAccent;
     if (!loop && s.metronomeEnabled) {
       final crossed = metronomeBeatsCrossed(
-        measureStartMs: s.measureStartMs,
+        beatsMs: s.tempo.beatsMs,
         beats: s.beats,
         bpm: s.bpm,
-        songEndMs: s.songEndMs,
         from: s.elapsedMs,
         to: next,
       );
@@ -1509,27 +1518,9 @@ class Player extends _$Player {
     // Leaving the satisfied onset (or looping) re-arms the gate for the next one.
     // A held pitch stays *consumed* across a normal onset advance (so it can't
     // walk through a repeat), but a loop wrap re-arms from scratch.
-    // How much of the piece has now been heard (change: add-post-play-rating-
-    // prompt). Monotonic within the score, so a seek back keeps it; on a loop wrap
-    // `next` is the trimmed START, yet the playhead did just reach the end — credit
-    // `endMs`, not the wrapped position.
-    //
-    // A **selective run** never credits it (change: add-measure-range-practice):
-    // drilling bars 30–32 would otherwise mark every earlier note as "played" —
-    // `playedNoteFraction` counts notes before the high-water mark, not notes
-    // actually crossed — and a two-bar practice would look like a full
-    // playthrough to the rating prompt. This extends the rule #199 already states
-    // for `reachedEnd` ("a range-practice loop that ends early does not set it")
-    // to the note-fraction term: practice is not a playthrough.
-    final reached = s.isSelectiveRun
-        ? s.furthestElapsedMs
-        : (loop ? endMs : next);
     final leftOnset = onset.isNotEmpty && next != s.elapsedMs;
     state = s.copyWith(
       elapsedMs: next,
-      furthestElapsedMs: reached > s.furthestElapsedMs
-          ? reached
-          : s.furthestElapsedMs,
       blocked: false,
       gateSatisfied: (leftOnset || loop) ? const {} : s.gateSatisfied,
       consumedHeld: loop ? const {} : s.consumedHeld,

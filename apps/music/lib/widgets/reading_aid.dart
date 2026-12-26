@@ -106,7 +106,6 @@ ReadingAidView readingAidViewOf(
 
   FigureToken? figure;
   if (data.readingAid == NoteReadingAid.nameAndRhythm) {
-    final beatMs = data.beatDurationMsAt(notes.first.startMs.toDouble());
     final tokens = [
       for (final n in notes)
         // A grace note is an ornament, not a held figure: quoting its written
@@ -118,8 +117,7 @@ ReadingAidView readingAidViewOf(
                 noteType: n.noteType,
                 dots: n.dots,
                 beatType: data.beatType,
-                durationMs: n.durationMs.toDouble(),
-                beatMs: beatMs > 0 ? beatMs : null,
+                quarters: n.quarters,
               ),
     ];
     // One figure for the whole onset only when every note agrees on it; mixed

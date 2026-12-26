@@ -253,6 +253,27 @@ mod tests {
         assert_eq!(seq.notes.len(), 3);
     }
 
+    /// The teaser follows the tempo changes of the score: held to the timeline
+    /// fixture shared by the engine and the app.
+    #[test]
+    fn preview_follows_the_tempo_changes_of_the_score() {
+        let doc = cymbra_musicxml_core::decode_and_parse(include_bytes!(
+            "../../../crates/musicxml-core/testdata/tempo/change-inside-bar.musicxml"
+        ))
+        .unwrap();
+        let expected: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../crates/musicxml-core/testdata/tempo/change-inside-bar.expected.json"
+        ))
+        .unwrap();
+        let seq = preview_sequence(&cymbra_musicxml_core::schedule(&doc), 30_000);
+        let played: Vec<_> = seq
+            .notes
+            .iter()
+            .map(|n| serde_json::json!([n.pitch, n.start_ms, n.duration_ms]))
+            .collect();
+        assert_eq!(serde_json::Value::from(played), expected["notes"]);
+    }
+
     #[test]
     fn object_key_is_versioned_by_the_render_instant() {
         let at = chrono::DateTime::from_timestamp_millis(1_700_000_000_123).unwrap();

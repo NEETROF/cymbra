@@ -398,8 +398,7 @@ class _PointsCue extends ConsumerWidget {
 
 /// The summary's rating affordance (change: add-post-play-rating-prompt): the
 /// shared star row, mounted only when the played score is eligible (signed in, a
-/// public-catalog score, not already rated, not already offered). A finished run
-/// always satisfies the played-enough term, hence `reachedEnd: true`. Renders
+/// public-catalog score, not already rated, not refused). Renders
 /// nothing otherwise, so the modal is byte-for-byte its old self for a bundled
 /// score or a guest.
 class _SummaryRating extends ConsumerStatefulWidget {
@@ -423,12 +422,11 @@ class _SummaryRatingState extends ConsumerState<_SummaryRating> {
   @override
   Widget build(BuildContext context) {
     if (_answered) return const SizedBox.shrink();
-    _shown |= ref.watch(postPlayRatingEligibleProvider(reachedEnd: true));
+    _shown |= ref.watch(postPlayRatingEligibleProvider);
     if (!_shown) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: PostPlayRatingRow(
-        compact: true,
         onAnswered: () => setState(() => _answered = true),
       ),
     );

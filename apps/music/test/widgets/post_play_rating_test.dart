@@ -20,8 +20,6 @@ import 'package:music/services/preferences_service.dart';
 import 'package:music/services/rating_service.dart';
 import 'package:music/state/leaderboard.dart';
 import 'package:music/state/performance_scoring_core.dart';
-import 'package:music/state/player_data.dart';
-import 'package:music/state/player_notifier.dart';
 import 'package:music/state/post_play_rating_notifier.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_summary.dart';
@@ -50,23 +48,6 @@ class _EmptyLeaderboardService implements LeaderboardService {
     List<String> scoreIds,
   ) async => const {};
 }
-
-/// A player pinned to a fixed state: 4 notes 500 ms apart, playhead at
-/// [furthestMs], so the played-note fraction is deterministic.
-class _FixedPlayer extends Player {
-  _FixedPlayer(this._value);
-  final PlayerData _value;
-  @override
-  PlayerData build() => _value;
-}
-
-PlayerData _playedTo(double furthestMs) => PlayerData(
-  notes: [
-    for (var i = 0; i < 4; i++)
-      TimedNote(pitch: 60 + i, startMs: i * 500, durationMs: 500),
-  ],
-  furthestElapsedMs: furthestMs,
-);
 
 const _catalogEntry = CatalogEntry(
   id: 'catalog:c1',
@@ -112,7 +93,6 @@ late FakePreferencesService prefs;
 ProviderContainer _container({
   CatalogEntry? selected = _catalogEntry,
   bool online = true,
-  double furthestMs = 2000,
   bool failSubmit = false,
   Map<String, String>? storedPrefs,
 }) {
@@ -124,7 +104,6 @@ ProviderContainer _container({
       preferencesServiceProvider.overrideWithValue(prefs),
       canUseOnlineServicesProvider.overrideWithValue(online),
       leaderboardServiceProvider.overrideWithValue(_EmptyLeaderboardService()),
-      playerProvider.overrideWith(() => _FixedPlayer(_playedTo(furthestMs))),
     ],
   );
   if (selected != null) {
@@ -182,70 +161,6 @@ Future<List<SummaryAction>> _openSummary(
   await tester.tap(find.text('go'));
   await tester.pumpAndSettle();
   return actions;
-}
-
-/// A screen whose back button funnels through the same exit path as the player:
-/// offer the rating when eligible, then leave whatever the user does.
-class _ExitHarness extends ConsumerStatefulWidget {
-  const _ExitHarness();
-  @override
-  ConsumerState<_ExitHarness> createState() => _ExitHarnessState();
-}
-
-class _ExitHarnessState extends ConsumerState<_ExitHarness> {
-  bool _leaving = false;
-
-  Future<void> _requestExit() async {
-    if (_leaving) return;
-    _leaving = true;
-    final navigator = Navigator.of(context);
-    if (ref.read(postPlayRatingEligibleProvider(reachedEnd: false))) {
-      await showPostPlayRatingSheet(context);
-    }
-    if (!mounted) return;
-    navigator.pop();
-  }
-
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !ref.watch(postPlayRatingEligibleProvider(reachedEnd: false)),
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) _requestExit();
-    },
-    child: Scaffold(
-      body: Center(
-        child: ElevatedButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          child: const Text('back'),
-        ),
-      ),
-    ),
-  );
-}
-
-Future<void> _openPlayer(WidgetTester tester, ProviderContainer c) async {
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: c,
-      child: localizedApp(
-        PostPlayRatingToastListener(
-          child: Scaffold(
-            body: Builder(
-              builder: (context) => ElevatedButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const _ExitHarness()),
-                ),
-                child: const Text('open'),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('open'));
-  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -425,149 +340,6 @@ void main() {
       expect(find.text('Replay mistakes'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
       expect(_summaryClose, findsOneWidget);
-    });
-  });
-
-  group('early exit', () {
-    testWidgets('the sheet fits a phone-landscape viewport', (tester) async {
-      // REGRESSION: a bottom sheet is capped at 9/16 of the screen height, and on
-      // a phone lying down that is ~210px — less than the full-size star row plus
-      // the label and the refusal button needed.
-      tester.view.physicalSize = const Size(
-        852,
-        393,
-      ); // iPhone 15 Pro, landscape
-      tester.view.devicePixelRatio = 1.0;
-      // The home-indicator inset is what tips it over: the sheet's SafeArea gives
-      // up that height, and a widget test reports zero insets unless told.
-      tester.view.padding = const FakeViewPadding(bottom: 21);
-      tester.view.viewPadding = const FakeViewPadding(bottom: 21);
-      addTearDown(tester.view.reset);
-      final c = _container();
-      addTearDown(c.dispose);
-      await _openPlayer(tester, c);
-      await tester.tap(find.text('back'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('post-play-star-5')), findsOneWidget);
-      expect(find.byKey(const Key('post-play-rating-skip')), findsOneWidget);
-    });
-
-    testWidgets('offers the rating, then leaves once it is dismissed', (
-      tester,
-    ) async {
-      final c = _container();
-      addTearDown(c.dispose);
-      await _openPlayer(tester, c);
-      await tester.tap(find.text('back'));
-      await tester.pumpAndSettle();
-      // The sheet is up and the player is still there…
-      expect(find.byKey(const Key('post-play-star-3')), findsOneWidget);
-      expect(find.text('back'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('post-play-rating-skip')));
-      await tester.pumpAndSettle();
-      // …dismissing it leaves, with nothing recorded.
-      expect(find.text('back'), findsNothing);
-      expect(find.text('open'), findsOneWidget);
-      expect(rating.submissions, isEmpty);
-    });
-
-    testWidgets('rating on the way out submits and still leaves', (
-      tester,
-    ) async {
-      final c = _container();
-      addTearDown(c.dispose);
-      await _openPlayer(tester, c);
-      await tester.tap(find.text('back'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('post-play-star-5')));
-      await tester.pumpAndSettle();
-      expect(rating.submissions, [
-        (catalogId: 'c1', verdict: RatingVerdict.love, stars: 5),
-      ]);
-      // Rating answers the question, so the sheet closes and the player is left
-      // in one tap; the toast confirms it from outside the player.
-      expect(find.text('open'), findsOneWidget);
-      expect(find.widgetWithText(AppToast, _thanksText), findsOneWidget);
-      await _letToastExpire(tester);
-    });
-
-    testWidgets('tapping outside the sheet also leaves', (tester) async {
-      final c = _container();
-      addTearDown(c.dispose);
-      await _openPlayer(tester, c);
-      await tester.tap(find.text('back'));
-      await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(10, 10)); // the barrier
-      await tester.pumpAndSettle();
-      expect(find.text('open'), findsOneWidget);
-    });
-
-    testWidgets('a failed submission does not trap the player', (tester) async {
-      final c = _container(failSubmit: true);
-      addTearDown(c.dispose);
-      await _openPlayer(tester, c);
-      await tester.tap(find.text('back'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('post-play-star-1')));
-      await tester.pumpAndSettle();
-      // The player is left regardless, and the failure is reported by a toast —
-      // which is why the listener has to outlive the player.
-      expect(find.text('open'), findsOneWidget);
-      expect(find.widgetWithText(AppToast, _failureText), findsOneWidget);
-      await _letToastExpire(tester);
-    });
-
-    testWidgets('an ineligible score leaves immediately, with no sheet', (
-      tester,
-    ) async {
-      // Only 1 of 4 notes reached (25% is the bar, and startMs 0 counts as
-      // passed) → below the threshold at furthestMs -1.
-      final c = _container(furthestMs: -1);
-      addTearDown(c.dispose);
-      await _openPlayer(tester, c);
-      await tester.tap(find.text('back'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('post-play-star-3')), findsNothing);
-      expect(find.text('open'), findsOneWidget);
-    });
-
-    testWidgets('a second back press does not stack another prompt', (
-      tester,
-    ) async {
-      final c = _container();
-      addTearDown(c.dispose);
-      await _openPlayer(tester, c);
-      await tester.tap(find.text('back'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('post-play-star-3')), findsOneWidget);
-      // A back gesture while the sheet is up dismisses the sheet — and then the
-      // exit completes, rather than the guard re-opening a second prompt. It is
-      // not a refusal either: nothing is recorded.
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('post-play-star-3')), findsNothing);
-      expect(find.text('open'), findsOneWidget);
-      expect(rating.submissions, isEmpty);
-      expect(prefs.store[PostPlayRating.prefsKey], isNull);
-    });
-
-    testWidgets('re-entering the player does not prompt again', (tester) async {
-      // The score was offered once; the memory is per score and permanent.
-      final c = _container();
-      addTearDown(c.dispose);
-      await _openPlayer(tester, c);
-      await tester.tap(find.text('back'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('post-play-rating-skip')));
-      await tester.pumpAndSettle();
-      // Back in, play again, leave again → straight out, no sheet.
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('back'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('post-play-star-3')), findsNothing);
-      expect(find.text('open'), findsOneWidget);
     });
   });
 }

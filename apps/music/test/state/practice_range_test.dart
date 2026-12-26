@@ -327,38 +327,6 @@ void main() {
       },
     );
 
-    test(
-      'a selective run does not advance the playthrough high-water mark',
-      () async {
-        // Cross-feature guard (change: add-post-play-rating-prompt): drilling the
-        // LAST bars must not make the piece look played end-to-end. The rating
-        // prompt counts notes BEFORE `furthestElapsedMs`, so crediting the range
-        // end would mark every earlier, never-played note as heard.
-        await build();
-        notifier().setPracticeRange(3, 3); // bar 4 only: [12000, 16000)
-        notifier().setPlaying(true);
-        if (read().waitMode) notifier().toggleWaitMode();
-        final before = read().furthestElapsedMs;
-        // Several laps of the last bar — each one reaches the piece's end time.
-        for (var i = 0; i < 3; i++) {
-          notifier().advance(_bar + 1);
-        }
-        expect(read().elapsedMs, 12000); // wrapped back to the range start
-        expect(
-          read().furthestElapsedMs,
-          before,
-          reason: 'practice is not a playthrough',
-        );
-
-        // A FULL run still credits it, exactly as before.
-        notifier().clearPracticeRange();
-        notifier().setPlaying(true);
-        if (read().waitMode) notifier().toggleWaitMode();
-        notifier().advance(_bar + 1);
-        expect(read().furthestElapsedMs, greaterThan(before));
-      },
-    );
-
     test('loading a new document drops a stale range', () async {
       await build();
       notifier().setPracticeRange(1, 2);

@@ -100,14 +100,6 @@ class _FakeCatalog implements CatalogService {
     String catalogId, {
     String? ifNoneMatch,
   }) async => ScoreBytesResult(data: Uint8List(0), etag: '', unchanged: false);
-  @override
-  Future<Uint8List> ratingPreviewBytes(String catalogId) async => Uint8List(0);
-  @override
-  Future<CatalogSearchPage> ratingDeck({
-    int limit = 20,
-    int offset = 0,
-    ScoreInstrument? instrument,
-  }) async => const CatalogSearchPage(hits: [], nextOffset: 0, total: 0);
 }
 
 class _FakeUpload implements ScoreUploadService {
@@ -307,6 +299,23 @@ void main() {
     c.read(catalogSearchProvider.notifier).setAuthor('Me');
     final s2 = await _settled(c);
     expect(_ids(s2), ['u1']);
+  });
+
+  test('uploads are searched word by word, like the catalogue', () async {
+    final c = _container(
+      _FakeCatalog(const []),
+      uploads: [
+        _upload('u1', 'La Lettre à Élise', 'Beethoven'),
+        _upload('u2', 'Nocturne Op. 29', 'Chopin'),
+      ],
+    );
+    await _settled(c);
+    final notifier = c.read(catalogSearchProvider.notifier);
+    notifier.setMyScoresOnly(true);
+    notifier.setQuery('beethoven elise');
+    expect(_ids(await _settled(c)), ['u1']);
+    notifier.setQuery('op 9');
+    expect(_ids(await _settled(c)), isEmpty);
   });
 
   test('the instrument filter narrows the user uploads too', () async {

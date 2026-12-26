@@ -199,13 +199,16 @@ void main() {
     // lyric-less variant reserves less room under the bass staff, so more of
     // the next line fits the viewport.
     ScoreDocument doc({required bool lyric}) => ScoreDocument(
+      tempoMap: [],
       instruments: const [],
       playOrder: const [],
       meta: const ScoreMeta(title: 'T', composer: null),
       staves: 1,
       attributes: const Attributes(
         divisions: 4,
-        clefs: [Clef(staff: 1, sign: ClefSign.g, line: 2)],
+        clefs: [
+          Clef(staff: 1, sign: ClefSign.g, line: 2, positionDivisions: 0),
+        ],
         keyFifths: 0,
         time: TimeSignature(beats: 4, beatType: 4),
       ),
@@ -215,7 +218,9 @@ void main() {
           index: 0,
           clefs: const [],
           keyFifths: 0,
+          time: const TimeSignature(beats: 4, beatType: 4),
           minWidth: 120,
+          columns: const [],
           directions: const [],
           notes: [
             noteEvent(

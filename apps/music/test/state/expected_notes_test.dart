@@ -94,43 +94,4 @@ void main() {
       expect(data.copyWith(elapsedMs: 600).expectedTimeMs, 1000);
     });
   });
-
-  group('beatDurationMsAt', () {
-    test(
-      'divides the measure span by the beat count when measures are known',
-      () {
-        const withMeasures = PlayerData(
-          measureStartMs: [0, 2000, 4000],
-          songEndMs: 6000,
-          beats: 4,
-          bpm: 200,
-        );
-        // A 2000 ms measure of four beats = 500 ms per beat, whatever the bpm says.
-        expect(withMeasures.beatDurationMsAt(0), 500);
-        expect(withMeasures.beatDurationMsAt(2500), 500);
-        // The last measure runs to the end of the song.
-        expect(withMeasures.beatDurationMsAt(4500), 500);
-      },
-    );
-
-    test('falls back to the tempo when there is no measure table', () {
-      const demo = PlayerData(bpm: 120, songEndMs: 1000);
-      expect(demo.beatDurationMsAt(0), 500);
-    });
-
-    test('falls back to the tempo outside the measure table', () {
-      const withMeasures = PlayerData(
-        measureStartMs: [1000, 2000],
-        songEndMs: 3000,
-        beats: 4,
-        bpm: 60,
-      );
-      expect(withMeasures.beatDurationMsAt(0), 1000);
-    });
-
-    test('returns 0 when neither measures nor tempo are usable', () {
-      const none = PlayerData(bpm: 0);
-      expect(none.beatDurationMsAt(0), 0);
-    });
-  });
 }

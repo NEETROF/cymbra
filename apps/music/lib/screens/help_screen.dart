@@ -29,7 +29,7 @@ void openHelp(BuildContext context) => Navigator.of(
 ).push(MaterialPageRoute<void>(builder: (_) => const HelpScreen()));
 
 /// Help & tips (D5): where a user re-reads how the app works after the one-time
-/// hints are gone — the core loop, ratings, points, the shop and badges, the
+/// hints are gone — the core loop, points, the shop and badges, the
 /// profile, leaderboards, and going public — plus a replay of the guided player
 /// sequence.
 ///
@@ -47,7 +47,6 @@ class HelpScreen extends ConsumerWidget {
     final topics = <({String title, String body})>[
       (title: l10n.helpCoreLoopTitle, body: l10n.helpCoreLoopBody),
       // The one-time hints are re-readable here, from the very same strings.
-      coachHintCopy(l10n, CoachHint.ratingDeck),
       (title: l10n.helpPointsTitle, body: l10n.helpPointsBody),
       coachHintCopy(l10n, CoachHint.rewards),
       (title: l10n.helpProfileTitle, body: l10n.helpProfileBody),

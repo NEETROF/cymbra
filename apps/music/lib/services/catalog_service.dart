@@ -19,6 +19,7 @@ import 'package:grpc/grpc.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../src/grpc/score.pbgrpc.dart' as score;
+import '../state/catalog_names.dart';
 import '../state/score_catalog.dart'
     show PracticeLevel, ScoreInstrument, scoreInstrumentFromWire;
 import 'catalog_access_state.dart';
@@ -39,6 +40,11 @@ class CatalogHit {
   final String? title;
   final String? composer;
 
+  /// Title and composer by language code, as the server sends them: every
+  /// language, so the app can switch without asking again (change:
+  /// localize-music-catalog-names).
+  final Map<String, LocalizedName> localizedNames;
+
   /// Difficulty when the catalog carries one; `null` if unleveled.
   final PracticeLevel? level;
   final String license;
@@ -53,16 +59,6 @@ class CatalogHit {
   final int? highestMidi;
   final String timeSig;
   final int keyFifths;
-
-  /// Moderation status (`pending` | `accepted`), populated for deck cards so a
-  /// `pending` candidate can be labelled "potential new score" (change:
-  /// rate-pending-scores). `null` when the surface doesn't carry it (e.g. hub
-  /// search, which only ever returns `accepted`).
-  final String? moderationStatus;
-
-  /// Whether this is a `pending` (not-yet-validated) candidate the community is
-  /// helping evaluate — drives the deck's "potential new score" framing.
-  bool get isPending => moderationStatus == 'pending';
 
   /// Opt-in public "proposé par" credit of a user-proposed catalog score (change:
   /// add-score-catalog-proposal): the proposer's public handle/display name, or
@@ -85,6 +81,7 @@ class CatalogHit {
     required this.source,
     this.title,
     this.composer,
+    this.localizedNames = const {},
     this.level,
     this.arranger,
     this.minNoteValue,
@@ -94,7 +91,6 @@ class CatalogHit {
     this.highestMidi,
     this.timeSig = '',
     this.keyFifths = 0,
-    this.moderationStatus,
     this.contributorCredit,
     this.hasPreview = false,
     this.instrument,
@@ -178,27 +174,6 @@ abstract class CatalogService {
     String? ifNoneMatch,
   });
 
-  /// Fetch a catalog score's bytes for the rating deck's **read-only preview**
-  /// (change: rate-pending-scores). Unlike [fetchScoreBytes] (player open), this serves
-  /// a `pending` candidate too so a rater can hear it before rating; it never opens
-  /// the full player and is not a library save.
-  Future<Uint8List> ratingPreviewBytes(String catalogId);
-
-  /// Source the swipe-rating deck (change: improve-rating-deck-sourcing): the
-  /// caller's **un-rated** `accepted` scores, least-rated first, paginated. A
-  /// score already rated by the caller is never returned, so the deck empties
-  /// once everything is rated.
-  ///
-  /// [instrument] narrows the deal to one family; null deals whatever the deck
-  /// has. Filtered SERVER-side on purpose: the deck is paginated least-rated
-  /// first, so keeping only the matching rows of a fetched page would empty
-  /// the pages instead of the queue.
-  Future<CatalogSearchPage> ratingDeck({
-    int limit,
-    int offset,
-    ScoreInstrument? instrument,
-  });
-
   /// The caller's per-user offline-cache secret — created on first request and
   /// stable thereafter (change: add-offline-score-cache). One input to the app's
   /// local offline-cache key derivation; the same value across the user's devices.
@@ -248,10 +223,21 @@ class GrpcCatalogService implements CatalogService {
   final score.ScoreServiceClient _client;
   final AuthedRunner _authed;
 
+  Map<String, LocalizedName> _toNames(
+    Iterable<score.CatalogLocalizedName> names,
+  ) => {
+    for (final n in names)
+      n.lang: LocalizedName(
+        title: n.hasTitle() ? n.title : null,
+        composer: n.hasComposer() ? n.composer : null,
+      ),
+  };
+
   CatalogHit _toHit(score.CatalogHit h) => CatalogHit(
     id: h.id,
     title: h.hasTitle() ? h.title : null,
     composer: h.hasComposer() ? h.composer : null,
+    localizedNames: _toNames(h.localizedNames),
     level: h.hasLevel() ? practiceLevelFromWire(h.level) : null,
     license: h.license,
     source: h.source,
@@ -263,7 +249,6 @@ class GrpcCatalogService implements CatalogService {
     highestMidi: h.hasHighestMidi() ? h.highestMidi : null,
     timeSig: h.timeSig,
     keyFifths: h.keyFifths,
-    moderationStatus: h.hasModerationStatus() ? h.moderationStatus : null,
     contributorCredit:
         h.hasContributorCredit() && h.contributorCredit.isNotEmpty
         ? h.contributorCredit
@@ -377,37 +362,6 @@ class GrpcCatalogService implements CatalogService {
         );
         return resp.hasState() ? accessStateFromWire(resp.state) : null;
       });
-
-  @override
-  Future<Uint8List> ratingPreviewBytes(String catalogId) =>
-      _authed((bearer) async {
-        final resp = await _client.getRatingPreviewBytes(
-          score.GetRatingPreviewBytesRequest(catalogId: catalogId),
-          options: bearerOptions(bearer),
-        );
-        return Uint8List.fromList(resp.data);
-      });
-
-  @override
-  Future<CatalogSearchPage> ratingDeck({
-    int limit = 20,
-    int offset = 0,
-    ScoreInstrument? instrument,
-  }) => _authed((bearer) async {
-    final resp = await _client.listRatingDeck(
-      score.ListRatingDeckRequest(
-        limit: limit,
-        offset: offset,
-        instrument: instrument?.name,
-      ),
-      options: bearerOptions(bearer),
-    );
-    return CatalogSearchPage(
-      hits: resp.hits.map(_toHit).toList(),
-      nextOffset: resp.nextOffset,
-      total: resp.hits.length, // no separate total; the page length suffices
-    );
-  });
 
   @override
   Future<Uint8List> getOfflineCacheKey() => _authed((bearer) async {

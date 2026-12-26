@@ -19,7 +19,7 @@ import Flutter
 import UIKit
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   // CoreMIDI "refresher" client: created on the main thread so that the
   // process handles MIDI configuration change notifications (hot plug).
   // Without it, enumeration on the Rust side does not see devices connected
@@ -59,12 +59,23 @@ import UIKit
   ) -> Bool {
     configureAudioSession()
     MIDIClientCreateWithBlock("CymbraMidiRefresh" as CFString, &midiRefreshClient) { _ in }
-    if let controller = window?.rootViewController as? FlutterViewController {
-      configureAudioRouting(controller: controller)
-      configureAudioInput(controller: controller)
-    }
-    GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// Under the UIScene life cycle there is no window at launch: the storyboard's
+  /// `FlutterViewController` creates the engine when the scene connects, and
+  /// everything that needs the engine is wired here.
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let messenger = engineBridge.applicationRegistrar.messenger()
+    configureAudioRouting(messenger: messenger)
+    configureAudioInput(messenger: messenger)
+  }
+
+  /// Puts the hidden route picker in the app's view hierarchy. Called by
+  /// `SceneDelegate` once the window exists.
+  func attachRoutePicker(to view: UIView) {
+    view.addSubview(routePicker)
   }
 
   // The cpal/rustysynth output (a RemoteIO AudioUnit) stays silent on iOS unless
@@ -88,10 +99,10 @@ import UIKit
   }
 
   /// Wires the route channel and starts observing the system's route changes.
-  private func configureAudioRouting(controller: FlutterViewController) {
+  private func configureAudioRouting(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
       name: AppDelegate.routingChannelName,
-      binaryMessenger: controller.binaryMessenger
+      binaryMessenger: messenger
     )
     channel.setMethodCallHandler { [weak self] call, result in
       switch call.method {
@@ -105,7 +116,6 @@ import UIKit
       }
     }
     routingChannel = channel
-    controller.view.addSubview(routePicker)
     NotificationCenter.default.addObserver(
       self,
       selector: #selector(audioRouteChanged),
@@ -162,10 +172,10 @@ import UIKit
   }
 
   /// Wires the capture-session channel (change: add-acoustic-piano-input).
-  private func configureAudioInput(controller: FlutterViewController) {
+  private func configureAudioInput(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
       name: AppDelegate.inputChannelName,
-      binaryMessenger: controller.binaryMessenger
+      binaryMessenger: messenger
     )
     channel.setMethodCallHandler { call, result in
       switch call.method {

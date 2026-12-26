@@ -1,5 +1,61 @@
 # Changelog
 
+## [1.39.3](https://github.com/NEETROF/cymbra/compare/music-v1.39.2...music-v1.39.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** bump zip to 9.0.5 and rustls to 0.23.46 ([#1140](https://github.com/NEETROF/cymbra/issues/1140)) ([84de6f5](https://github.com/NEETROF/cymbra/commit/84de6f585633c12daa9a27958032cd76f0f9e739))
+
+## [1.39.2](https://github.com/NEETROF/cymbra/compare/music-v1.39.1...music-v1.39.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **music:** keep rests, repeats and endings clear of the notes ([#1135](https://github.com/NEETROF/cymbra/issues/1135)) ([001816c](https://github.com/NEETROF/cymbra/commit/001816c856af87a7fefb7ab5d687e40cb5a71717))
+
+## [1.39.1](https://github.com/NEETROF/cymbra/compare/music-v1.39.0...music-v1.39.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **music:** play a tempo where its offset puts it ([#1133](https://github.com/NEETROF/cymbra/issues/1133)) ([a3f6818](https://github.com/NEETROF/cymbra/commit/a3f681809f23def9f342b939d397c8cb5f4060ff))
+
+## [1.39.0](https://github.com/NEETROF/cymbra/compare/music-v1.38.1...music-v1.39.0) (2026-12-25)
+
+
+### Features
+
+* **music:** follow the tempo changes of a score ([#1124](https://github.com/NEETROF/cymbra/issues/1124)) ([d2648c5](https://github.com/NEETROF/cymbra/commit/d2648c589d224262da1506ff98602af91d8ec74a))
+
+
+### Bug Fixes
+
+* **music:** apply clef changes from where they are written in the bar ([#1131](https://github.com/NEETROF/cymbra/issues/1131)) ([07d8c20](https://github.com/NEETROF/cymbra/commit/07d8c207e16ec06e7ca8310496783ddc84ae5aee))
+* **music:** keep symbols apart in the Partition view ([#1130](https://github.com/NEETROF/cymbra/issues/1130)) ([a87ba02](https://github.com/NEETROF/cymbra/commit/a87ba020c7e87243786d374476c818af5dab040c))
+* **music:** restore the clef of a bar when a repeat returns to it ([#1132](https://github.com/NEETROF/cymbra/issues/1132)) ([0569759](https://github.com/NEETROF/cymbra/commit/0569759ca50a773b1a1176c1b8449ac5d3859dbd))
+
+## [1.38.1](https://github.com/NEETROF/cymbra/compare/music-v1.38.0...music-v1.38.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **music:** adopt the UIScene life cycle required by Xcode 27 ([#1123](https://github.com/NEETROF/cymbra/issues/1123)) ([93a88ee](https://github.com/NEETROF/cymbra/commit/93a88ee111cfd0c9ce7a067c28dc1a0b69d6ea82))
+* **music:** join cross-staff beams and show clef changes in the Staff view ([#1127](https://github.com/NEETROF/cymbra/issues/1127)) ([488695c](https://github.com/NEETROF/cymbra/commit/488695ca49327712aaacdffd46c96f8a6516d0fc))
+* **music:** join cross-staff beams in the Partition view ([#1128](https://github.com/NEETROF/cymbra/issues/1128)) ([44d559b](https://github.com/NEETROF/cymbra/commit/44d559b2acdd537599faf65709765cc00223aeae))
+
+## [1.38.0](https://github.com/NEETROF/cymbra/compare/music-v1.37.0...music-v1.38.0) (2026-12-24)
+
+
+### Features
+
+* **music:** find catalogue scores by their title in four languages ([#1116](https://github.com/NEETROF/cymbra/issues/1116)) ([7413487](https://github.com/NEETROF/cymbra/commit/7413487634a12a732e28d1cdf3ad502e2248c7ce))
+
+
+### Bug Fixes
+
+* **music:** give each bar the length of its own time signature ([#1118](https://github.com/NEETROF/cymbra/issues/1118)) ([12c923d](https://github.com/NEETROF/cymbra/commit/12c923d6643b7efad975e0abe70307a8db5a20cb))
+
 ## [1.37.0](https://github.com/NEETROF/cymbra/compare/music-v1.36.0...music-v1.37.0) (2026-10-15)
 
 

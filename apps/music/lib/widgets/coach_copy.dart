@@ -23,10 +23,6 @@ typedef CoachCopy = ({String title, String body});
 /// the help surface that lets a user re-read it, use the same strings.
 CoachCopy coachHintCopy(AppLocalizations l10n, CoachHint hint) =>
     switch (hint) {
-      CoachHint.ratingDeck => (
-        title: l10n.ratingCoachTitle,
-        body: l10n.ratingCoachBody,
-      ),
       CoachHint.rewards => (
         title: l10n.coachRewardsTitle,
         body: l10n.coachRewardsBody,

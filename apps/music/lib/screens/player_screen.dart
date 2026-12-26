@@ -41,7 +41,6 @@ import '../state/play_sync_notifier.dart';
 import '../state/player_data.dart';
 import '../state/player_notifier.dart';
 import '../state/player_preferences.dart';
-import '../state/post_play_rating_notifier.dart';
 import '../state/session_summary.dart';
 import '../state/session_summary_store.dart';
 import '../theme/cymbra_theme.dart';
@@ -59,7 +58,6 @@ import '../widgets/score_font_listener.dart';
 import '../widgets/reading_aid.dart';
 import '../widgets/score_chip.dart';
 import '../widgets/scoring_overlay.dart';
-import '../widgets/post_play_rating.dart';
 import '../widgets/session_summary_modal.dart';
 import 'measure_select_screen.dart';
 import 'pre_play_setup_modal.dart';
@@ -392,57 +390,22 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         focusNode: _focusNode,
         autofocus: true,
         onKeyEvent: _onKey,
-        child: PopScope(
-          // Intercept the exit ONLY while a rating prompt is actually owed, so
-          // the native back gesture (and iOS's interactive swipe-back) keeps
-          // working untouched in every other case — a bundled score, a guest,
-          // an already-rated piece, or a run too short to have an opinion
-          // about. The top bar's `maybePop` funnels through here too, so both
-          // exit paths share one code path.
-          canPop: !ref.watch(postPlayRatingEligibleProvider(reachedEnd: false)),
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) unawaited(_requestExit());
-          },
-          // Dedicated listener widgets rather than more `ref.listen` in this
-          // build method (architecture rule 4): the font-follows-score
-          // reaction (change: add-drum-audio-channel — a percussion score
-          // installs the remembered kit, leaving restores the piano) and the
-          // play-reward level celebration (change: add-play-rewards).
-          child: ScoreFontListener(
-            percussion: ref.watch(
-              playerProvider.select((PlayerData d) => d.isPercussion),
-            ),
-            child: MicFreeRunListener(
-              child: PlayRewardListeners(child: _buildPlayer(context)),
-            ),
+        // Dedicated listener widgets rather than more `ref.listen` in this
+        // build method (architecture rule 4): the font-follows-score
+        // reaction (change: add-drum-audio-channel — a percussion score
+        // installs the remembered kit, leaving restores the piano) and the
+        // play-reward level celebration (change: add-play-rewards).
+        child: ScoreFontListener(
+          percussion: ref.watch(
+            playerProvider.select((PlayerData d) => d.isPercussion),
+          ),
+          child: MicFreeRunListener(
+            child: PlayRewardListeners(child: _buildPlayer(context)),
           ),
         ),
       ),
     );
   }
-
-  /// Leave the player, offering to rate the piece on the way out when it is
-  /// eligible (change: add-post-play-rating-prompt).
-  ///
-  /// The sheet is **non-blocking**: whatever the user does with it — rate, skip,
-  /// tap outside, back — the pop happens. Re-entrant calls (a second back press
-  /// while the sheet is up) pop immediately rather than stacking prompts.
-  Future<void> _requestExit() async {
-    if (_leaving) return;
-    _leaving = true;
-    final navigator = Navigator.of(context);
-    if (ref.read(postPlayRatingEligibleProvider(reachedEnd: false))) {
-      await showPostPlayRatingSheet(context);
-    }
-    if (!mounted) return;
-    // `pop`, not `maybePop`: the sheet has had its one chance and the exit is not
-    // negotiable from here.
-    navigator.pop();
-  }
-
-  /// True once an exit is under way, so a second back press while the sheet is up
-  /// does not stack another prompt.
-  bool _leaving = false;
 
   Widget _buildPlayer(BuildContext context) {
     return Scaffold(
@@ -800,7 +763,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         writtenMeasureOf: data.writtenMeasureOf,
         speed: data.speed,
         playableSurfaces: data.playableDrumSurfaces,
-        beatMs: data.beatMs,
+        beatsMs: data.tempo.beatsMs,
       );
       return Stack(
         children: [
@@ -866,7 +829,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         writtenMeasureOf: data.writtenMeasureOf,
         speed: data.speed,
         playableSurfaces: data.playableDrumSurfaces,
-        beatMs: data.beatMs,
+        beatsMs: data.tempo.beatsMs,
         struckMs: data.struckSurfacesMs,
         nowMs: nowMs,
         expectedSurfaces: data.expectedDrumSurfaces,
@@ -982,6 +945,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   songEndMs: data.songEndMs,
                   keyFifths: data.keyFifths,
                   measureKeyFifths: data.measureKeyFifths,
+                  measureTimes: data.measureTimes,
                   beats: data.beats,
                   beatType: data.beatType,
                   measureStartMs: data.measureStartMs,
@@ -1092,8 +1056,17 @@ class _TopBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Watch only the title here; the tempo/metronome chip watches its own slices
     // so the per-beat pulse doesn't rebuild the whole top bar.
-    final title = ref.watch(playerProvider.select((d) => d.title));
+    final documentTitle = ref.watch(playerProvider.select((d) => d.title));
     final l10n = AppLocalizations.of(context);
+    // A catalogue score keeps the name it was opened under, in the app's language
+    // (change: localize-music-catalog-names); any other shows what is engraved.
+    final entry = ref.watch(selectedScoreProvider);
+    final title =
+        entry != null &&
+            ((entry.isCatalog && entry.titleIn(l10n.localeName).isNotEmpty) ||
+                (documentTitle ?? '').isEmpty)
+        ? entry.displayTitle(l10n)
+        : documentTitle;
     // On a phone the landscape viewport is short, so the top bar compacts:
     // tighter padding, smaller type, and a narrower lead gap free vertical and
     // horizontal space for the render area. Tablet/desktop keep their sizes.
@@ -1349,6 +1322,12 @@ class _TempoChipState extends ConsumerState<_TempoChip>
   );
   bool _accent = false;
 
+  static const _label = TextStyle(
+    color: CymbraColors.onSurface,
+    fontSize: 13,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
   @override
   void dispose() {
     _pulse.dispose();
@@ -1357,9 +1336,15 @@ class _TempoChipState extends ConsumerState<_TempoChip>
 
   @override
   Widget build(BuildContext context) {
-    final (bpm, enabled, beatCount, lastAccent) = ref.watch(
+    final (bpm, digits, enabled, beatCount, lastAccent) = ref.watch(
       playerProvider.select(
-        (d) => (d.bpm, d.metronomeEnabled, d.beatCount, d.lastBeatAccent),
+        (d) => (
+          d.currentBpm,
+          d.bpmDigits,
+          d.metronomeEnabled,
+          d.beatCount,
+          d.lastBeatAccent,
+        ),
       ),
     );
     // Fire one pulse per beat: restart the decay animation whenever the beat
@@ -1420,12 +1405,22 @@ class _TempoChipState extends ConsumerState<_TempoChip>
                     : CymbraColors.onSurfaceVariant,
               ),
               const SizedBox(width: 6),
-              Text(
-                l10n.tempo(bpm),
-                style: const TextStyle(
-                  color: CymbraColors.onSurface,
-                  fontSize: 13,
-                ),
+              // The number follows the score, so its slot is as wide as the
+              // widest one of the piece: the neighbours never move.
+              Stack(
+                children: [
+                  Visibility(
+                    visible: false,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: Text(
+                      l10n.tempo(int.parse('8' * digits)),
+                      style: _label,
+                    ),
+                  ),
+                  Text(l10n.tempo(bpm), style: _label),
+                ],
               ),
             ],
           ),
@@ -1522,7 +1517,7 @@ class _MidiStatusIndicator extends ConsumerWidget {
 /// On a phone the app runs landscape-locked, where the bottom edge is the iOS
 /// home-indicator zone — a horizontal bar there overlaps it. So touch form
 /// factors lay these out as a vertical [Axis.vertical] side rail on the right
-/// (like the rating deck), clearing the indicator and handing the freed height
+/// clearing the indicator and handing the freed height
 /// back to the keyboard: slim on the phone, roomier on the tablet (bigger play
 /// button, "Wait" label, "% SPD"). Only the desktop keeps the horizontal
 /// floating pill along the bottom.
@@ -1886,6 +1881,7 @@ class _PartitionViewState extends ConsumerState<_PartitionView> {
             measureStartMs: data.measureStartMs,
             writtenMeasureOf: data.writtenMeasureOf,
             songEndMs: data.songEndMs,
+            tempo: data.tempo,
             activeNotes: data.activeNotes,
             selectedHands: data.selectedHands,
             mutedDrumPieces: data.mutedDrumPieces,
@@ -1946,6 +1942,7 @@ class _PartitionViewState extends ConsumerState<_PartitionView> {
                             measureStartMs: data.measureStartMs,
                             writtenMeasureOf: data.writtenMeasureOf,
                             songEndMs: data.songEndMs,
+                            tempo: data.tempo,
                             activeNotes: data.activeNotes,
                             selectedHands: data.selectedHands,
                             mutedDrumPieces: data.mutedDrumPieces,

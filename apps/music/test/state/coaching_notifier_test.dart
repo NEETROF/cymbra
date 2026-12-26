@@ -39,37 +39,32 @@ void main() {
       final c = _container(FakePreferencesService());
       // Pre-restore: not loaded → no hint flashes at a returning user.
       expect(c.read(coachingProvider).loaded, isFalse);
-      expect(
-        c.read(coachingProvider).shouldShow(CoachHint.ratingDeck),
-        isFalse,
-      );
+      expect(c.read(coachingProvider).shouldShow(CoachHint.rewards), isFalse);
     });
 
     test('a never-seen hint is shown once the flags load', () async {
       final c = _container(FakePreferencesService());
       await _flush();
-      expect(c.read(coachingProvider).shouldShow(CoachHint.ratingDeck), isTrue);
       expect(c.read(coachingProvider).shouldShow(CoachHint.rewards), isTrue);
+      expect(
+        c.read(coachingProvider).shouldShow(CoachHint.goingPublic),
+        isTrue,
+      );
     });
 
     test('a dismissed hint is never shown again (persisted)', () async {
       final prefs = FakePreferencesService();
       final c = _container(prefs);
       await _flush();
-      await c.read(coachingProvider.notifier).markSeen(CoachHint.ratingDeck);
+      await c.read(coachingProvider.notifier).markSeen(CoachHint.rewards);
 
-      expect(
-        c.read(coachingProvider).shouldShow(CoachHint.ratingDeck),
-        isFalse,
-      );
-      expect(prefs.store[CoachHint.ratingDeck.prefsKey], 'true');
+      expect(c.read(coachingProvider).shouldShow(CoachHint.rewards), isFalse);
+      expect(prefs.store[CoachHint.rewards.prefsKey], 'true');
       // Other hints are unaffected — "seen" is per hint.
-      expect(c.read(coachingProvider).shouldShow(CoachHint.rewards), isTrue);
-    });
-
-    test('a device that dismissed the legacy rating hint is not re-nagged', () {
-      // The rating hint keeps its pre-existing preferences key.
-      expect(CoachHint.ratingDeck.prefsKey, 'rating_coach_seen');
+      expect(
+        c.read(coachingProvider).shouldShow(CoachHint.goingPublic),
+        isTrue,
+      );
     });
 
     test('a returning user (flags stored) sees nothing', () async {

@@ -17,7 +17,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/preferences_service.dart';
 import '../services/rating_service.dart';
-import 'player_notifier.dart';
 import 'post_play_rating_core.dart';
 import 'score_catalog.dart';
 import 'session_notifier.dart';
@@ -121,7 +120,7 @@ class PostPlayRating extends _$PostPlayRating {
   /// Only a deliberate "not this one" calls this — never the mere fact of having
   /// been shown the prompt. Closing a summary to leave the player says nothing
   /// about the piece, so the offer stands and returns on the next run; the user's
-  /// escape hatch is this refusal, which is why both surfaces expose it.
+  /// escape hatch is this refusal, which is why the summary exposes it.
   ///
   /// Persisted best-effort: losing the write only risks one more prompt later.
   Future<void> decline(String catalogId) async {
@@ -138,8 +137,8 @@ class PostPlayRating extends _$PostPlayRating {
     }
   }
 
-  /// Submit a 1–5 star rating for the played score, deriving the verdict the same
-  /// way the deck does so stars and swipes fold onto one scale.
+  /// Submit a 1–5 star rating for the played score, deriving the verdict
+  /// the server expects from the star value.
   ///
   /// Optimistic: the thanks state shows immediately. A failure flips [failed] so
   /// the surface can say so in the user's language — it never throws, because the
@@ -180,41 +179,15 @@ class PostPlayRating extends _$PostPlayRating {
   }
 }
 
-/// Whether to offer the rating prompt right now.
-///
-/// [reachedEnd] distinguishes the two surfaces: the summary modal passes true (a
-/// finished run is engagement whatever the note count), the early-exit sheet
-/// passes false and is gated on having heard [kRatingPromptMinPlayedFraction] of
-/// the piece's notes.
-///
-/// Watching the played fraction (not the raw playhead) keeps this from rebuilding
-/// every frame: it only changes when the playhead passes another note.
+/// Whether the end-of-piece summary offers the rating prompt right now.
 @riverpod
-bool postPlayRatingEligible(Ref ref, {required bool reachedEnd}) {
+bool postPlayRatingEligible(Ref ref) {
   final data = ref.watch(postPlayRatingProvider).valueOrNull;
   if (data == null) return false;
-  bool decide({required double playedFraction, required bool reachedEnd}) =>
-      shouldPromptRating(
-        signedIn: ref.watch(canUseOnlineServicesProvider),
-        catalogId: data.catalogId,
-        rated: data.rated,
-        declined: data.isDeclined,
-        playedFraction: playedFraction,
-        reachedEnd: reachedEnd,
-      );
-  // Settle every cheap term first, with the playback term forced true. If one of
-  // them says no — a guest, a bundled score, already rated, already offered —
-  // there is no reason to look at the player at all, so this provider never
-  // depends on it in those cases (and the summary modal, which passes
-  // `reachedEnd`, never does either).
-  if (!decide(playedFraction: 1, reachedEnd: true)) return false;
-  if (reachedEnd) return true;
-  return decide(
-    playedFraction: ref.watch(
-      playerProvider.select(
-        (s) => playedNoteFraction(s.notes, s.furthestElapsedMs),
-      ),
-    ),
-    reachedEnd: false,
+  return shouldPromptRating(
+    signedIn: ref.watch(canUseOnlineServicesProvider),
+    catalogId: data.catalogId,
+    rated: data.rated,
+    declined: data.isDeclined,
   );
 }

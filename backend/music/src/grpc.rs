@@ -31,6 +31,7 @@ use crate::badges_module::BadgesModule;
 use crate::catalog_daily_access::AccessState;
 use crate::catalog_edit::MetadataChanges;
 use crate::catalog_limits::CatalogAccessLimiter;
+use crate::catalog_names::LocalizedName;
 use crate::catalog_search::{CatalogHit, CatalogQuery, SortKey, is_moderation_sort_field};
 use crate::course::CourseRepo;
 use crate::course_progress::CourseProgressStore;
@@ -43,9 +44,9 @@ use crate::proto::{
     AdminListSoundFontsRequest, AdminListSoundFontsResponse, AdminRemoveUserScoreRequest,
     AdminRemoveUserScoreResponse, AdminSearchUserScoresRequest, AdminSearchUserScoresResponse,
     AdminSoundFont, AdminUserScore, CatalogAccessState as ProtoAccessState,
-    CatalogHit as ProtoCatalogHit, Course as ProtoCourse, CourseProgress as ProtoCourseProgress,
-    CourseSummary as ProtoCourseSummary, CreateScoreCollectionRequest,
-    CreateScoreCollectionResponse, CuratorBadge, CuratorReliability,
+    CatalogHit as ProtoCatalogHit, CatalogLocalizedName, Course as ProtoCourse,
+    CourseProgress as ProtoCourseProgress, CourseSummary as ProtoCourseSummary,
+    CreateScoreCollectionRequest, CreateScoreCollectionResponse, CuratorBadge, CuratorReliability,
     CuratorRewards as ProtoRewards, DeleteScoreCollectionRequest, DeleteScoreCollectionResponse,
     DeleteScoreRequest, DeleteScoreResponse, DeleteSoundFontRequest, DeleteSoundFontResponse,
     GetAchievementsRequest, GetAchievementsResponse, GetCatalogDailyAccessRequest,
@@ -367,6 +368,15 @@ fn to_hit(h: CatalogHit) -> ProtoCatalogHit {
         resubmission_note: h.resubmission_note,
         has_preview: h.has_preview,
         instrument: h.instrument.as_str().to_string(),
+        localized_names: h
+            .names
+            .into_iter()
+            .map(|n| CatalogLocalizedName {
+                lang: n.lang,
+                title: n.title,
+                composer: n.composer,
+            })
+            .collect(),
     }
 }
 
@@ -1532,6 +1542,15 @@ impl ScoreService for ScoreGrpc {
             composer: r.composer,
             arranger: r.arranger,
             level: r.level,
+            names: r
+                .localized_names
+                .into_iter()
+                .map(|n| LocalizedName {
+                    lang: n.lang,
+                    title: n.title,
+                    composer: n.composer,
+                })
+                .collect(),
         };
         self.module
             .update_catalog_score(&id.user_id, &r.score_id, changes)
@@ -3300,6 +3319,11 @@ mod tests {
             composer: None,
             arranger: None,
             level: None,
+            localized_names: vec![CatalogLocalizedName {
+                lang: "fr".into(),
+                title: Some("Titre corrigé".into()),
+                composer: None,
+            }],
         };
         // A normal caller is denied and nothing changes.
         let err = g

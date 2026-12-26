@@ -1338,6 +1338,7 @@ const _: fn() = || {
         let _: u32 = Clef.staff;
         let _: crate::api::musicxml::ClefSign = Clef.sign;
         let _: i32 = Clef.line;
+        let _: u32 = Clef.position_divisions;
     }
     {
         let Direction = None::<crate::api::musicxml::Direction>.unwrap();
@@ -1382,7 +1383,9 @@ const _: fn() = || {
         let _: Vec<crate::api::musicxml::Direction> = NotationMeasure.directions;
         let _: Vec<crate::api::musicxml::Clef> = NotationMeasure.clefs;
         let _: i32 = NotationMeasure.key_fifths;
+        let _: crate::api::musicxml::TimeSignature = NotationMeasure.time;
         let _: f64 = NotationMeasure.min_width;
+        let _: Vec<crate::api::musicxml::OnsetColumn> = NotationMeasure.columns;
         let _: crate::api::musicxml::RepeatMarks = NotationMeasure.repeats;
     }
     {
@@ -1408,6 +1411,11 @@ const _: fn() = || {
         let _: Option<crate::api::musicxml::Lyric> = NoteEvent.lyric;
         let _: Option<crate::api::musicxml::Unpitched> = NoteEvent.unpitched;
         let _: Option<String> = NoteEvent.instrument_id;
+    }
+    {
+        let OnsetColumn = None::<crate::api::musicxml::OnsetColumn>.unwrap();
+        let _: u32 = OnsetColumn.position_divisions;
+        let _: f64 = OnsetColumn.min_x;
     }
     {
         let Pitch = None::<crate::api::musicxml::Pitch>.unwrap();
@@ -1445,6 +1453,8 @@ const _: fn() = || {
         let _: Vec<crate::api::musicxml::InstrumentDecl> = ScoreDocument.instruments;
         let _: Vec<crate::api::musicxml::NotationMeasure> = ScoreDocument.measures;
         let _: Vec<crate::api::musicxml::PlayedMeasure> = ScoreDocument.play_order;
+        let _: Vec<crate::api::musicxml::TempoChange> = ScoreDocument.tempo_map;
+        let _: Option<u32> = ScoreDocument.main_tempo;
     }
     {
         let ScoreMeta = None::<crate::api::musicxml::ScoreMeta>.unwrap();
@@ -1468,6 +1478,12 @@ const _: fn() = || {
         let System = None::<crate::api::musicxml::System>.unwrap();
         let _: Vec<u32> = System.measures;
         let _: u32 = System.staves;
+    }
+    {
+        let TempoChange = None::<crate::api::musicxml::TempoChange>.unwrap();
+        let _: u32 = TempoChange.measure_index;
+        let _: u32 = TempoChange.position_divisions;
+        let _: f64 = TempoChange.quarter_bpm;
     }
     {
         let TimeSignature = None::<crate::api::musicxml::TimeSignature>.unwrap();
@@ -1605,10 +1621,12 @@ impl SseDecode for crate::api::musicxml::Clef {
         let mut var_staff = <u32>::sse_decode(deserializer);
         let mut var_sign = <crate::api::musicxml::ClefSign>::sse_decode(deserializer);
         let mut var_line = <i32>::sse_decode(deserializer);
+        let mut var_positionDivisions = <u32>::sse_decode(deserializer);
         return crate::api::musicxml::Clef {
             staff: var_staff,
             sign: var_sign,
             line: var_line,
+            position_divisions: var_positionDivisions,
         };
     }
 }
@@ -1924,6 +1942,20 @@ impl SseDecode for Vec<crate::api::musicxml::NoteEvent> {
     }
 }
 
+impl SseDecode for Vec<crate::api::musicxml::OnsetColumn> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::musicxml::OnsetColumn>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::musicxml::PlayedMeasure> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1969,6 +2001,20 @@ impl SseDecode for Vec<crate::api::musicxml::System> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::musicxml::System>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::musicxml::TempoChange> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::musicxml::TempoChange>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -2061,7 +2107,9 @@ impl SseDecode for crate::api::musicxml::NotationMeasure {
         let mut var_directions = <Vec<crate::api::musicxml::Direction>>::sse_decode(deserializer);
         let mut var_clefs = <Vec<crate::api::musicxml::Clef>>::sse_decode(deserializer);
         let mut var_keyFifths = <i32>::sse_decode(deserializer);
+        let mut var_time = <crate::api::musicxml::TimeSignature>::sse_decode(deserializer);
         let mut var_minWidth = <f64>::sse_decode(deserializer);
+        let mut var_columns = <Vec<crate::api::musicxml::OnsetColumn>>::sse_decode(deserializer);
         let mut var_repeats = <crate::api::musicxml::RepeatMarks>::sse_decode(deserializer);
         return crate::api::musicxml::NotationMeasure {
             index: var_index,
@@ -2069,7 +2117,9 @@ impl SseDecode for crate::api::musicxml::NotationMeasure {
             directions: var_directions,
             clefs: var_clefs,
             key_fifths: var_keyFifths,
+            time: var_time,
             min_width: var_minWidth,
+            columns: var_columns,
             repeats: var_repeats,
         };
     }
@@ -2135,6 +2185,18 @@ impl SseDecode for crate::api::musicxml::NoteEvent {
             lyric: var_lyric,
             unpitched: var_unpitched,
             instrument_id: var_instrumentId,
+        };
+    }
+}
+
+impl SseDecode for crate::api::musicxml::OnsetColumn {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_positionDivisions = <u32>::sse_decode(deserializer);
+        let mut var_minX = <f64>::sse_decode(deserializer);
+        return crate::api::musicxml::OnsetColumn {
+            position_divisions: var_positionDivisions,
+            min_x: var_minX,
         };
     }
 }
@@ -2352,6 +2414,8 @@ impl SseDecode for crate::api::musicxml::ScoreDocument {
             <Vec<crate::api::musicxml::NotationMeasure>>::sse_decode(deserializer);
         let mut var_playOrder =
             <Vec<crate::api::musicxml::PlayedMeasure>>::sse_decode(deserializer);
+        let mut var_tempoMap = <Vec<crate::api::musicxml::TempoChange>>::sse_decode(deserializer);
+        let mut var_mainTempo = <Option<u32>>::sse_decode(deserializer);
         return crate::api::musicxml::ScoreDocument {
             meta: var_meta,
             staves: var_staves,
@@ -2359,6 +2423,8 @@ impl SseDecode for crate::api::musicxml::ScoreDocument {
             instruments: var_instruments,
             measures: var_measures,
             play_order: var_playOrder,
+            tempo_map: var_tempoMap,
+            main_tempo: var_mainTempo,
         };
     }
 }
@@ -2435,6 +2501,20 @@ impl SseDecode for crate::api::musicxml::System {
         return crate::api::musicxml::System {
             measures: var_measures,
             staves: var_staves,
+        };
+    }
+}
+
+impl SseDecode for crate::api::musicxml::TempoChange {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_measureIndex = <u32>::sse_decode(deserializer);
+        let mut var_positionDivisions = <u32>::sse_decode(deserializer);
+        let mut var_quarterBpm = <f64>::sse_decode(deserializer);
+        return crate::api::musicxml::TempoChange {
+            measure_index: var_measureIndex,
+            position_divisions: var_positionDivisions,
+            quarter_bpm: var_quarterBpm,
         };
     }
 }
@@ -2744,6 +2824,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::musicxml::Clef> {
             self.0.staff.into_into_dart().into_dart(),
             self.0.sign.into_into_dart().into_dart(),
             self.0.line.into_into_dart().into_dart(),
+            self.0.position_divisions.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -3104,7 +3185,9 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::musicxml::Notation
             self.0.directions.into_into_dart().into_dart(),
             self.0.clefs.into_into_dart().into_dart(),
             self.0.key_fifths.into_into_dart().into_dart(),
+            self.0.time.into_into_dart().into_dart(),
             self.0.min_width.into_into_dart().into_dart(),
+            self.0.columns.into_into_dart().into_dart(),
             self.0.repeats.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -3175,6 +3258,27 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::musicxml::NoteEven
     for crate::api::musicxml::NoteEvent
 {
     fn into_into_dart(self) -> FrbWrapper<crate::api::musicxml::NoteEvent> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::musicxml::OnsetColumn> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.position_divisions.into_into_dart().into_dart(),
+            self.0.min_x.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::musicxml::OnsetColumn>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::musicxml::OnsetColumn>>
+    for crate::api::musicxml::OnsetColumn
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::musicxml::OnsetColumn> {
         self.into()
     }
 }
@@ -3280,6 +3384,8 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::musicxml::ScoreDoc
             self.0.instruments.into_into_dart().into_dart(),
             self.0.measures.into_into_dart().into_dart(),
             self.0.play_order.into_into_dart().into_dart(),
+            self.0.tempo_map.into_into_dart().into_dart(),
+            self.0.main_tempo.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -3405,6 +3511,28 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::musicxml::System>>
     for crate::api::musicxml::System
 {
     fn into_into_dart(self) -> FrbWrapper<crate::api::musicxml::System> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::musicxml::TempoChange> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.measure_index.into_into_dart().into_dart(),
+            self.0.position_divisions.into_into_dart().into_dart(),
+            self.0.quarter_bpm.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::musicxml::TempoChange>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::musicxml::TempoChange>>
+    for crate::api::musicxml::TempoChange
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::musicxml::TempoChange> {
         self.into()
     }
 }
@@ -3600,6 +3728,7 @@ impl SseEncode for crate::api::musicxml::Clef {
         <u32>::sse_encode(self.staff, serializer);
         <crate::api::musicxml::ClefSign>::sse_encode(self.sign, serializer);
         <i32>::sse_encode(self.line, serializer);
+        <u32>::sse_encode(self.position_divisions, serializer);
     }
 }
 
@@ -3882,6 +4011,16 @@ impl SseEncode for Vec<crate::api::musicxml::NoteEvent> {
     }
 }
 
+impl SseEncode for Vec<crate::api::musicxml::OnsetColumn> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::musicxml::OnsetColumn>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::musicxml::PlayedMeasure> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3918,6 +4057,16 @@ impl SseEncode for Vec<crate::api::musicxml::System> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::musicxml::System>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::musicxml::TempoChange> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::musicxml::TempoChange>::sse_encode(item, serializer);
         }
     }
 }
@@ -3998,7 +4147,9 @@ impl SseEncode for crate::api::musicxml::NotationMeasure {
         <Vec<crate::api::musicxml::Direction>>::sse_encode(self.directions, serializer);
         <Vec<crate::api::musicxml::Clef>>::sse_encode(self.clefs, serializer);
         <i32>::sse_encode(self.key_fifths, serializer);
+        <crate::api::musicxml::TimeSignature>::sse_encode(self.time, serializer);
         <f64>::sse_encode(self.min_width, serializer);
+        <Vec<crate::api::musicxml::OnsetColumn>>::sse_encode(self.columns, serializer);
         <crate::api::musicxml::RepeatMarks>::sse_encode(self.repeats, serializer);
     }
 }
@@ -4036,6 +4187,14 @@ impl SseEncode for crate::api::musicxml::NoteEvent {
         <Option<crate::api::musicxml::Lyric>>::sse_encode(self.lyric, serializer);
         <Option<crate::api::musicxml::Unpitched>>::sse_encode(self.unpitched, serializer);
         <Option<String>>::sse_encode(self.instrument_id, serializer);
+    }
+}
+
+impl SseEncode for crate::api::musicxml::OnsetColumn {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.position_divisions, serializer);
+        <f64>::sse_encode(self.min_x, serializer);
     }
 }
 
@@ -4203,6 +4362,8 @@ impl SseEncode for crate::api::musicxml::ScoreDocument {
         <Vec<crate::api::musicxml::InstrumentDecl>>::sse_encode(self.instruments, serializer);
         <Vec<crate::api::musicxml::NotationMeasure>>::sse_encode(self.measures, serializer);
         <Vec<crate::api::musicxml::PlayedMeasure>>::sse_encode(self.play_order, serializer);
+        <Vec<crate::api::musicxml::TempoChange>>::sse_encode(self.tempo_map, serializer);
+        <Option<u32>>::sse_encode(self.main_tempo, serializer);
     }
 }
 
@@ -4259,6 +4420,15 @@ impl SseEncode for crate::api::musicxml::System {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<u32>>::sse_encode(self.measures, serializer);
         <u32>::sse_encode(self.staves, serializer);
+    }
+}
+
+impl SseEncode for crate::api::musicxml::TempoChange {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.measure_index, serializer);
+        <u32>::sse_encode(self.position_divisions, serializer);
+        <f64>::sse_encode(self.quarter_bpm, serializer);
     }
 }
 

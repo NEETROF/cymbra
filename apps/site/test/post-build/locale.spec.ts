@@ -91,14 +91,20 @@ describe("each locale's pages say their language", () => {
   }
 
   // The Spanish home and Music pages (change: extend-site-spanish-locale, D1): static
-  // pages, in Spanish, mounting no island.
-  // And the Italian ones (change: add-site-italian-locale, D4).
-  for (const path of ["/es/", "/es/music", "/it/", "/it/music"]) {
-    const lang = path.slice(1, 3);
-    it(`${lang}: ${path} is <html lang="${lang}"> and mounts no island`, () => {
-      const html = read(outputFileFor(path));
+  // And the Italian ones (change: add-site-italian-locale, D4). They mount no island, but for
+  // the Music page's desktop downloads (change: add-music-download-page), whose server render
+  // is already the fallback.
+  for (const lang of ["es", "it"]) {
+    it(`${lang}: /${lang}/ is <html lang="${lang}"> and mounts no island`, () => {
+      const html = read(outputFileFor(`/${lang}/`));
       expect(html).toContain(`<html lang="${lang}"`);
       expect(html).not.toContain("<astro-island");
+    });
+    it(`${lang}: /${lang}/music is <html lang="${lang}"> and mounts only the desktop downloads island`, () => {
+      const html = read(outputFileFor(`/${lang}/music`));
+      expect(html).toContain(`<html lang="${lang}"`);
+      expect([...html.matchAll(/<astro-island\b[^>]*component-url="([^"]+)"/g)]).toHaveLength(1);
+      expect(html).toContain('href="https://github.com/NEETROF/cymbra/releases"');
     });
   }
 });

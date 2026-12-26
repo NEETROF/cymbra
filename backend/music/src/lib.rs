@@ -19,6 +19,7 @@ pub mod catalog_daily_access;
 pub mod catalog_daily_access_core;
 pub mod catalog_edit;
 pub mod catalog_limits;
+pub mod catalog_names;
 pub mod catalog_search;
 pub mod content_report;
 pub mod course;
@@ -43,6 +44,7 @@ pub mod ops;
 pub mod pg;
 pub mod pg_badges;
 pub mod pg_catalog_daily_access;
+pub mod pg_catalog_names;
 pub mod pg_content_report;
 pub mod pg_curation_rewards;
 pub mod pg_global_leaderboard;
@@ -63,6 +65,7 @@ pub mod score_preview_http;
 pub mod score_preview_module;
 pub mod score_rating;
 pub mod seam;
+pub mod search_rebuild;
 pub mod soundfont;
 pub mod soundfont_access;
 pub mod soundfont_http;
@@ -80,8 +83,10 @@ pub mod user_soundfont;
 
 pub use backfill::{
     BackfillReport, BackfillRow, DifficultyBackfillRepo, DifficultyBackfillReport, DifficultyRow,
-    InstrumentBackfillRepo, InstrumentBackfillReport, InstrumentRow, ScoreTable, TitleBackfillRepo,
-    TitleUpdate, plan_title_update, run_instrument_backfill, run_title_backfill,
+    FingerprintBackfillRepo, FingerprintBackfillReport, FingerprintRow, InstrumentBackfillRepo,
+    InstrumentBackfillReport, InstrumentRow, ScoreTable, TempoBackfillRepo, TempoBackfillReport,
+    TempoRow, TitleBackfillRepo, TitleUpdate, plan_title_update, run_instrument_backfill,
+    run_tempo_backfill, run_title_backfill,
 };
 pub use badges::{BadgeRepo, RawBadgeCounters};
 pub use badges_core::{
@@ -96,6 +101,7 @@ pub use catalog_daily_access::{
 };
 pub use catalog_daily_access_core::{CallerKind, DailyAccessConfig, DayState};
 pub use catalog_limits::{CatalogAccessLimiter, CatalogLimitsConfigSource, FixedCatalogLimits};
+pub use catalog_names::{LocalizedName, NAME_LANGS, SearchTexts, SearchableRow};
 pub use catalog_search::{
     CatalogHit, CatalogObjectRef, CatalogSearchParams, CatalogSearchRepo, FakeCatalogRow,
     FakeCatalogSearchRepo,
@@ -139,11 +145,12 @@ pub use offline_secret::{
     FakeOfflineSecretRepo, OFFLINE_SECRET_LEN, OfflineSecretRepo, generate_offline_secret,
 };
 pub use pg::{
-    PgCatalogRepo, PgCatalogSearchRepo, PgDifficultyBackfillRepo, PgInstrumentBackfillRepo,
-    PgScoreRatingRepo, PgTitleBackfillRepo,
+    PgCatalogRepo, PgCatalogSearchRepo, PgDifficultyBackfillRepo, PgFingerprintBackfillRepo,
+    PgInstrumentBackfillRepo, PgScoreRatingRepo, PgTempoBackfillRepo, PgTitleBackfillRepo,
 };
 pub use pg_badges::PgBadgeRepo;
 pub use pg_catalog_daily_access::PgCatalogDayAccessRepo;
+pub use pg_catalog_names::PgSearchRebuildRepo;
 pub use pg_content_report::PgContentReportRepo;
 pub use pg_curation_rewards::PgCurationRewardsRepo;
 pub use pg_global_leaderboard::PgGlobalLeaderboardRepo;
@@ -171,6 +178,7 @@ pub use score_preview_module::{
 pub use score_rating::{
     FakeScoreRatingRepo, RatingAggregate, RatingConfig, ScoreRatingRepo, Verdict,
 };
+pub use search_rebuild::{SearchRebuildRepo, SearchRebuildReport, run_search_rebuild};
 pub use soundfont::{
     FakeSoundFontRepo, FamilyRefusal, FontEntry, KEYBOARD_FAMILY, PERCUSSION_FAMILY,
     PgSoundFontRepo, SoundFontRepo, SoundFontStatusCounts, detect_family, fake_sf2_with_banks,

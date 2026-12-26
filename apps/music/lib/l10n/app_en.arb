@@ -884,6 +884,10 @@
   "@entryLegalSuffix": {
     "description": "Trailing punctuation after the Privacy link in the consent notice."
   },
+  "scoreUntitled": "Untitled",
+  "@scoreUntitled": {
+    "description": "Shown in place of the title for a score that has none in any language."
+  },
   "scoreHubTitle": "Score Hub",
   "@scoreHubTitle": {
     "description": "Title of the Score Hub screen (search/discover catalog scores)."
@@ -1542,54 +1546,6 @@
   "@uploadFieldMeasureCount": {
     "description": "Metadata card row label: number of measures."
   },
-  "ratingDeckTitle": "Rate scores",
-  "@ratingDeckTitle": {
-    "description": "App-bar title of the swipe-rating deck screen."
-  },
-  "ratingDeckEntryTooltip": "Rate scores",
-  "@ratingDeckEntryTooltip": {
-    "description": "Tooltip for the library app-bar action that opens the rating deck."
-  },
-  "ratingDeckEmptyTitle": "All caught up",
-  "@ratingDeckEmptyTitle": {
-    "description": "Title of the rating deck's empty state, shown when every sourced score has been rated."
-  },
-  "ratingDeckEmptyBody": "You've rated every score available right now. Check back later for more.",
-  "@ratingDeckEmptyBody": {
-    "description": "Body of the rating deck's empty state."
-  },
-  "ratingDeckLoadError": "Couldn't load scores to rate.",
-  "@ratingDeckLoadError": {
-    "description": "Shown when the rating deck fails to load its cards."
-  },
-  "ratingDeckRetry": "Retry",
-  "@ratingDeckRetry": {
-    "description": "Button that reloads the rating deck after a load error."
-  },
-  "ratingDislike": "Dislike",
-  "@ratingDislike": {
-    "description": "Rating action: dislike (the left swipe / a negative verdict)."
-  },
-  "ratingLike": "Like",
-  "@ratingLike": {
-    "description": "Rating action: like (the right swipe)."
-  },
-  "ratingLove": "Love",
-  "@ratingLove": {
-    "description": "Rating action: love (the up swipe)."
-  },
-  "ratingSkip": "Skip",
-  "@ratingSkip": {
-    "description": "Advance past a card without recording any rating."
-  },
-  "ratingStarsButton": "Stars",
-  "@ratingStarsButton": {
-    "description": "Button that opens the 1–5 star rating for the current card."
-  },
-  "ratingLockedHint": "Preview the score to rate it",
-  "@ratingLockedHint": {
-    "description": "Hint shown while the rating controls are locked until the user has previewed enough of the score."
-  },
   "postPlayRatingPrompt": "How was this score?",
   "@postPlayRatingPrompt": {
     "description": "Invitation to rate the piece just played, shown in the end-of-run summary and in the leaving-the-player sheet."
@@ -1614,58 +1570,6 @@
         "type": "int"
       }
     }
-  },
-  "ratingStarsSheetTitle": "Rate this score",
-  "@ratingStarsSheetTitle": {
-    "description": "Title of the bottom sheet where the user picks a 1–5 star rating."
-  },
-  "ratingPendingBadge": "Potential new score",
-  "@ratingPendingBadge": {
-    "description": "Badge on a rating-deck card for a pending (not-yet-validated) score, framing it positively as a candidate the community is helping evaluate."
-  },
-  "ratingPreview": "Preview",
-  "@ratingPreview": {
-    "description": "Tooltip for the in-card control that opens the read-only score preview."
-  },
-  "ratingPreviewStop": "Stop preview",
-  "@ratingPreviewStop": {
-    "description": "Tooltip for the control that stops the in-card preview and returns to the card."
-  },
-  "ratingPreviewError": "Couldn't load the preview.",
-  "ratingInviteTitle": "Rate a few scores",
-  "@ratingInviteTitle": {
-    "description": "Title of the library banner inviting the user to rate scores."
-  },
-  "ratingInviteBody": "It's been a few days — your ratings guide the community and sharpen your recommendations.",
-  "@ratingInviteBody": {
-    "description": "Body of the library rating-invite banner."
-  },
-  "ratingInviteCta": "Rate scores",
-  "@ratingInviteCta": {
-    "description": "Action link of the library rating-invite banner (opens the rating deck)."
-  },
-  "@ratingPreviewError": {
-    "description": "Shown in the card when the read-only preview fails to load."
-  },
-  "ratingSubmitError": "Couldn't save your rating.",
-  "@ratingSubmitError": {
-    "description": "Snackbar shown when submitting a rating fails."
-  },
-  "ratingCardStarsHint": "Tap for stars",
-  "@ratingCardStarsHint": {
-    "description": "Subtle hint on a card that tapping it opens the star rating."
-  },
-  "ratingCoachTitle": "Swipe or tap the stars",
-  "@ratingCoachTitle": {
-    "description": "Title of the one-time coach mark shown on first opening the rating deck."
-  },
-  "ratingCoachBody": "Swipe left to dislike, right to like, up to love. Tap a card's stars for a precise rating, or use the buttons below.",
-  "@ratingCoachBody": {
-    "description": "Body of the one-time rating coach mark."
-  },
-  "ratingCoachDismiss": "Got it",
-  "@ratingCoachDismiss": {
-    "description": "Button that dismisses the one-time rating coach mark."
   },
   "accountProfile": "My profile",
   "@accountProfile": {
@@ -2022,15 +1926,6 @@
   "@curatorActivitySourceModerator": {
     "description": "Source of a deferred award: a moderator decision."
   },
-  "ratingPointsCue": "+{points} curator points",
-  "@ratingPointsCue": {
-    "description": "Transient cue when a rating earns coverage points.",
-    "placeholders": {
-      "points": {
-        "type": "int"
-      }
-    }
-  },
   "playPointsCue": "+{points} points",
   "@playPointsCue": {
     "description": "Cue on the session summary showing what the run just played earned.",
@@ -2187,10 +2082,6 @@
   "signInInviteBenefitLibrary": "Sign in to save scores to your library and find them on all your devices.",
   "@signInInviteBenefitLibrary": {
     "description": "Benefit line for the library/catalog gated action."
-  },
-  "signInInviteBenefitPoints": "Sign in to rate scores and earn points.",
-  "@signInInviteBenefitPoints": {
-    "description": "Benefit line for the rating/points gated action."
   },
   "signInInviteBenefitLeaderboards": "Sign in to appear on the leaderboards.",
   "@signInInviteBenefitLeaderboards": {
@@ -2630,6 +2521,19 @@
   "notationHelpCClefBody": "Its centre points at middle C, setting the note names around it.",
   "@notationHelpCClefBody": {
     "description": "Bubble body explaining the C clef."
+  },
+  "notationHelpClefChangeTitle": "Clef change",
+  "@notationHelpClefChangeTitle": {
+    "description": "Bubble title for the small clef announcing a clef change within the music."
+  },
+  "notationHelpClefChangeBody": "From here on, the notes on this staff are read in the {sign, select, F{bass clef} C{C clef} other{treble clef}}.",
+  "@notationHelpClefChangeBody": {
+    "description": "Bubble body for a clef change; sign is the MusicXML clef sign (G, F or C).",
+    "placeholders": {
+      "sign": {
+        "type": "String"
+      }
+    }
   },
   "notationHelpKeySignatureTitle": "Key signature",
   "@notationHelpKeySignatureTitle": {
@@ -4112,5 +4016,115 @@
   "inputDeviceSystemDefault": "System default",
   "@inputDeviceSystemDefault": {
     "description": "Input-device picker entry that follows the operating system's default microphone."
+  },
+  "updateAvailableTitle": "Update available",
+  "@updateAvailableTitle": {
+    "description": "Title of the non-blocking prompt offering a new desktop version."
+  },
+  "updateAvailableBody": "Cymbra Music {version} is ready to install ({size}).",
+  "@updateAvailableBody": {
+    "description": "Body of the update prompt: the offered version and the download size.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "updateActionUpdate": "Update now",
+  "@updateActionUpdate": {
+    "description": "Accepts the update: download, verify and install."
+  },
+  "updateActionLater": "Later",
+  "@updateActionLater": {
+    "description": "Dismisses the update prompt; it comes back at the next check."
+  },
+  "updateActionSkip": "Skip this version",
+  "@updateActionSkip": {
+    "description": "Remembers this version so it is not offered again; a newer one still is."
+  },
+  "updateActionDownloadPage": "Open the download page",
+  "@updateActionDownloadPage": {
+    "description": "Opens the release page, for installs that cannot update themselves."
+  },
+  "updateReleaseNotes": "What’s new",
+  "@updateReleaseNotes": {
+    "description": "Link to the release notes for the offered version."
+  },
+  "updateNotSelfInstallableBody": "This copy of Cymbra Music cannot update itself. Download the new version and replace it yourself.",
+  "@updateNotSelfInstallableBody": {
+    "description": "Shown for a portable zip / tarball / read-only install: a new version exists but this copy cannot replace itself."
+  },
+  "updateDownloadingTitle": "Downloading the update",
+  "@updateDownloadingTitle": {
+    "description": "Title of the download-progress surface."
+  },
+  "updateDownloadingProgress": "{received} of {total}",
+  "@updateDownloadingProgress": {
+    "description": "Download progress, already-formatted byte amounts.",
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "updateInstallingBody": "Installing. Cymbra Music will restart on its own.",
+  "@updateInstallingBody": {
+    "description": "Shown once the installer has been handed the job and the app is about to exit."
+  },
+  "updateRequiredTitle": "Update required",
+  "@updateRequiredTitle": {
+    "description": "Title of the BLOCKING screen shown when the build is below min_supported_version."
+  },
+  "updateRequiredBody": "This version of Cymbra Music is too old to connect to the service. Install {version} to carry on.",
+  "@updateRequiredBody": {
+    "description": "Body of the blocking forced-update screen. Says why, in terms the user can act on — never a transport error.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCheckAction": "Check for updates",
+  "@updateCheckAction": {
+    "description": "The manual \"check for updates\" entry in the account area (desktop only)."
+  },
+  "updateCurrentVersion": "Version {version}",
+  "@updateCurrentVersion": {
+    "description": "The running build, shown next to the manual check entry.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCheckingStatus": "Checking…",
+  "@updateCheckingStatus": {
+    "description": "Status while a manual check is running."
+  },
+  "updateUpToDateStatus": "Cymbra Music is up to date.",
+  "@updateUpToDateStatus": {
+    "description": "Result of a manual check that found nothing newer."
+  },
+  "updateErrorNetwork": "The update service is unreachable. Try again later.",
+  "@updateErrorNetwork": {
+    "description": "Update check/download failure: the service could not be reached. Never shows a status code or a transport string."
+  },
+  "updateErrorVerification": "This update could not be verified, so nothing was installed.",
+  "@updateErrorVerification": {
+    "description": "The manifest failed verification. Deliberately says nothing about WHICH step failed."
+  },
+  "updateErrorIntegrity": "The downloaded file did not match the release and was discarded.",
+  "@updateErrorIntegrity": {
+    "description": "The downloaded artifact did not match the signed manifest and was deleted."
+  },
+  "updateErrorStorage": "The update could not be saved to this device.",
+  "@updateErrorStorage": {
+    "description": "The update could not be written to disk or the installer could not be started."
   }
 }

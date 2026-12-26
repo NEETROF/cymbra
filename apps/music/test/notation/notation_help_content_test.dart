@@ -230,6 +230,26 @@ void main() {
         );
       });
 
+      test('a clef change is explained as a change to the new clef', () {
+        final bodies = <String>{};
+        for (final sign in ['G', 'F', 'C']) {
+          NotationHelp help({required bool isChange}) => notationHelpFor(
+            l10n,
+            SymbolDescriptor.clef(sign: sign, isChange: isChange),
+            solfege: solfege,
+            frenchRe: frenchRe,
+          );
+          final head = help(isChange: false);
+          final change = help(isChange: true);
+          expect(change.title, l10n.notationHelpClefChangeTitle);
+          expect(change.title, isNot(head.title));
+          // The body names the clef that takes over.
+          expect(change.body.toLowerCase(), contains(head.title.toLowerCase()));
+          bodies.add(change.body);
+        }
+        expect(bodies, hasLength(3));
+      });
+
       test('the glossary shares the on-staff help for the same symbol', () {
         const sample = SymbolDescriptor.clef(sign: 'F');
         final direct = notationHelpFor(

@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import 'catalog_names.dart';
 import 'drums_access.dart';
 
 part 'score_catalog.g.dart';
@@ -75,8 +76,18 @@ String pieceIdentityOf(CatalogEntry? entry, String? title) =>
 class CatalogEntry {
   /// Stable identifier (used as a list key and selection identity).
   final String id;
+
+  /// The original title, empty when the score has none. Identifies the piece;
+  /// to SHOW it use [displayTitle].
   final String title;
+
+  /// The original composer. To show it use [displayComposer].
   final String composer;
+
+  /// The title and composer by language code (change:
+  /// localize-music-catalog-names). Every language is kept, so a language change
+  /// needs no new request. Empty for bundled scores and uploads.
+  final Map<String, LocalizedName> localizedNames;
 
   /// Bundle path of the uncompressed `.musicxml`/`.xml` asset. Empty for a
   /// user-contributed score, whose bytes come from the backend instead.
@@ -116,15 +127,6 @@ class CatalogEntry {
   /// "{handle} · Cymbra"); `null` for bundled/catalog entries.
   final String? uploaderHandle;
 
-  /// Moderation status (`pending` | `accepted`) for a rating-deck card, so a
-  /// `pending` candidate can be labelled "potential new score" (change:
-  /// rate-pending-scores). `null` for every other surface (bundled/upload/saved).
-  final String? moderationStatus;
-
-  /// Whether this deck card is a `pending` (not-yet-validated) candidate the
-  /// community is helping evaluate.
-  bool get isPending => moderationStatus == 'pending';
-
   /// For an upload: its public-catalog proposal state — `null` (not proposed),
   /// `pending` / `accepted` / `rejected` (change: add-score-catalog-proposal). Drives
   /// the propose action + status tag on the "mes partitions" card.
@@ -155,6 +157,7 @@ class CatalogEntry {
     required this.title,
     required this.composer,
     required this.level,
+    this.localizedNames = const {},
     this.assetPath = '',
     this.contributedId,
     this.catalogId,
@@ -170,13 +173,31 @@ class CatalogEntry {
     this.instrument,
     this.favorite = true,
     this.uploaderHandle,
-    this.moderationStatus,
     this.rightsBasis,
     this.proposalStatus,
     this.proposalRejectionReason,
     this.contributorCredit,
     this.hasPreview = false,
   });
+
+  /// The title in [language], else in English, else the original (may be empty).
+  String titleIn(String language) =>
+      resolveCatalogName(localizedNames, language, title, (n) => n.title);
+
+  /// The title to show in the app's current language.
+  String displayTitle(AppLocalizations l10n) {
+    final name = titleIn(l10n.localeName);
+    return name.isEmpty ? l10n.scoreUntitled : name;
+  }
+
+  /// The composer to show in the app's current language, following the same
+  /// order as the title but independently of it. Empty when unknown.
+  String displayComposer(AppLocalizations l10n) => resolveCatalogName(
+    localizedNames,
+    l10n.localeName,
+    composer,
+    (n) => n.composer,
+  );
 
   /// Whether this is one of the caller's own uploads imported for their strictly
   /// personal use (change: add-private-score-catalog): it can never be shared or
