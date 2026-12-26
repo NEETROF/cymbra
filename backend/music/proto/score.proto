@@ -44,6 +44,10 @@ message ScoreRecord {
   // `cymbra_musicxml_core::opening`, which documents its grammar. The first token is
   // a version: a client draws no notes for one it does not know. Unset = none known.
   optional string opening_notes = 19;
+  // The caller's collections holding this score (change: extend-music-list-details),
+  // newest collection first. Ids only: ListScoreCollections gives the names. Filled by
+  // ListMyScores; empty elsewhere.
+  repeated string collection_ids = 20;
 }
 
 message SetScoreFavoriteRequest {
@@ -163,6 +167,9 @@ message CatalogHit {
   // `cymbra_musicxml_core::opening`, which documents its grammar. The first token is
   // a version: a client draws no notes for one it does not know. Unset = none known.
   optional string opening_notes = 25;
+  // Number of measures as written, without repeats (change: extend-music-list-details).
+  // Unset when unknown, never 0.
+  optional int32 measure_count = 26;
 }
 
 // A catalogue score's title and composer in one app language, each optional.
@@ -660,6 +667,16 @@ message RewardActivity {
   optional string reward_key = 4;
   optional string source = 5;  // consensus | moderator (honesty/adjustment only)
   int64 created_at = 6;        // unix millis
+  // The piece this movement is about (change: extend-music-list-details): its current
+  // title, read with the list. Unset = no piece, or one that cannot be named to the
+  // caller (deleted, or not visible to them): show a plain wording.
+  optional string title = 7;
+  // The score of the run that earned the points, 0..100 (`performance` only). Unset on
+  // movements recorded before it was kept.
+  optional float score_pct = 8;
+  // The title in the app's languages for a catalogue piece, shown like
+  // CatalogHit.localized_names. Only `lang` and `title` are filled.
+  repeated CatalogLocalizedName localized_names = 9;
 }
 
 message CuratorRewards {

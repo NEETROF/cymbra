@@ -2,10 +2,10 @@
 
 ## 1. Server
 
-- [ ] 1.1 Migration: nullable score on the points ledger; written with the performance award; piece written with the practice award
-- [ ] 1.2 Additive title and score on a movement; tests: catalogue piece, own score, deleted piece, drums hidden
-- [ ] 1.3 Additive collection identifiers on an own score; owner-only test
-- [ ] 1.4 Additive number of measures on a catalogue result, absent when it is zero
+- [x] 1.1 Migration: nullable score on the points ledger; written with the performance award; piece written with the practice award
+- [x] 1.2 Additive title and score on a movement; tests: catalogue piece, own score, deleted piece, drums hidden
+- [x] 1.3 Additive collection identifiers on an own score; owner-only test
+- [x] 1.4 Additive number of measures on a catalogue result, absent when it is zero
 - [ ] 1.5 `buf breaking` clean; deploy before the app release
 
 ## 2. App

@@ -21,6 +21,7 @@
 // service signatures.
 #![allow(clippy::result_large_err)]
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use cymbra_platform::AuthIdentity;
@@ -37,7 +38,7 @@ use crate::course::CourseRepo;
 use crate::course_progress::CourseProgressStore;
 use crate::curation_rewards::{CuratorMetrics, LedgerEntry};
 use crate::curation_rewards_module::{CurationRewardsModule, CuratorRewards};
-use crate::module::{PlayerCaller, PlayerOpen};
+use crate::module::{PieceName, PlayerCaller, PlayerOpen};
 use crate::module::{ScoreModule, UploadInput};
 use crate::proto::{
     AchievementBadge, AddScoreToCollectionRequest, AddScoreToCollectionResponse,
@@ -311,6 +312,8 @@ fn to_record_with_proposal(
         instrument: m.instrument.as_str().to_string(),
         rights_basis: s.rights_basis,
         opening_notes: m.facets.opening_notes,
+        // Joined by the listing.
+        collection_ids: Vec::new(),
     }
 }
 
@@ -379,6 +382,7 @@ fn to_hit(h: CatalogHit) -> ProtoCatalogHit {
             })
             .collect(),
         opening_notes: h.opening_notes,
+        measure_count: (h.measure_count > 0).then_some(h.measure_count),
     }
 }
 
@@ -429,7 +433,7 @@ fn to_proto_access(a: AccessState) -> ProtoAccessState {
 /// deprecated (design D8): it exists so an app version released before
 /// `GetAchievements` keeps rendering the grid it knows. New clients ignore it.
 #[allow(deprecated)]
-fn to_proto_rewards(r: CuratorRewards) -> ProtoRewards {
+fn to_proto_rewards(r: CuratorRewards, names: &HashMap<String, PieceName>) -> ProtoRewards {
     let earned: std::collections::HashSet<&str> =
         r.earned_badges.iter().map(String::as_str).collect();
     let badges = family_badges(BadgeFamily::Curation)
@@ -450,7 +454,11 @@ fn to_proto_rewards(r: CuratorRewards) -> ProtoRewards {
         coverage_contribution: r.metrics.coverage_contribution,
         alignment_rate: r.metrics.alignment_rate(),
         badges,
-        recent: r.recent.into_iter().map(to_proto_activity).collect(),
+        recent: r
+            .recent
+            .into_iter()
+            .map(|e| to_proto_activity(e, names))
+            .collect(),
     }
 }
 
@@ -474,9 +482,27 @@ fn to_proto_badge(s: BadgeStanding) -> AchievementBadge {
     }
 }
 
-/// Map one ledger entry to the wire activity feed row.
-fn to_proto_activity(e: LedgerEntry) -> RewardActivity {
+/// Map one ledger entry to the wire activity feed row, named from `names` when its
+/// piece can be (change: extend-music-list-details).
+fn to_proto_activity(e: LedgerEntry, names: &HashMap<String, PieceName>) -> RewardActivity {
+    let name = e
+        .piece()
+        .and_then(|id| names.get(id))
+        .cloned()
+        .unwrap_or_default();
     RewardActivity {
+        title: name.title,
+        localized_names: name
+            .localized
+            .into_iter()
+            .filter(|n| n.title.is_some())
+            .map(|n| CatalogLocalizedName {
+                lang: n.lang,
+                title: n.title,
+                composer: None,
+            })
+            .collect(),
+        score_pct: e.score_pct,
         kind: e.kind.as_str().to_string(),
         amount: e.amount.clamp(i32::MIN as i64, i32::MAX as i64) as i32,
         catalog_id: e.catalog_score_id,
@@ -556,10 +582,15 @@ impl ScoreService for ScoreGrpc {
             }
             None => self.module.list_contributions(&owner_id).await?,
         };
+        let mut collections = self.module.collection_ids_by_score(&owner_id).await?;
         Ok(Response::new(ListMyScoresResponse {
             scores: scores
                 .into_iter()
-                .map(|(s, status, reason)| to_record_with_proposal(s, status, reason))
+                .map(|(s, status, reason)| {
+                    let mut rec = to_record_with_proposal(s, status, reason);
+                    rec.collection_ids = collections.remove(&rec.id).unwrap_or_default();
+                    rec
+                })
                 .collect(),
         }))
     }
@@ -1413,9 +1444,26 @@ impl ScoreService for ScoreGrpc {
         req: Request<GetCuratorRewardsRequest>,
     ) -> Result<Response<ProtoRewards>, Status> {
         // The signed-in curator's own standing (change: add-curation-rewards).
-        let user_id = owner(&req)?;
-        let rewards = self.rewards()?.get_rewards(&user_id).await?;
-        Ok(Response::new(to_proto_rewards(rewards)))
+        let id = identity(&req)?;
+        let rewards = self.rewards()?.get_rewards(&id.user_id).await?;
+        // Name the pieces of the history as they are called today, under the visibility
+        // rules of the catalogue read (change: extend-music-list-details). A title is a
+        // decoration: failing to read it never costs the caller their points screen.
+        let pieces: Vec<String> = rewards
+            .recent
+            .iter()
+            .filter_map(|e| e.piece().map(str::to_string))
+            .collect();
+        let eligible = self.drums_eligible(&id).await;
+        let staff = player_caller(&id).allow_unvalidated;
+        let names = crate::seam::optional(
+            "points history titles",
+            self.module
+                .piece_names(&id.user_id, &pieces, staff, eligible)
+                .await,
+        )
+        .unwrap_or_default();
+        Ok(Response::new(to_proto_rewards(rewards, &names)))
     }
 
     async fn get_achievements(
@@ -4221,5 +4269,262 @@ mod tests {
             .unwrap()
             .into_inner();
         assert!(resp.hits.is_empty());
+    }
+
+    // --- list details (change: extend-music-list-details) --------------------
+
+    const DRUM_PIECE: &str = "77777777-7777-7777-8777-777777777777";
+    const OWN: &str = "88888888-8888-7888-8888-888888888888";
+    const OWN_DRUM: &str = "99999999-9999-7999-8999-999999999999";
+    const DELETED: &str = "aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa";
+
+    fn own_score(id: &str, title: &str, instrument: crate::repo::Instrument) -> UserScore {
+        UserScore {
+            id: id.into(),
+            owner_id: "u1".into(),
+            level: "beginner".into(),
+            rights_basis: "own_work".into(),
+            rights_ack: true,
+            sha256: id.into(),
+            size_bytes: 1,
+            object_key: id.into(),
+            created_at: 1,
+            favorite: true,
+            proposed_catalog_id: None,
+            meta: crate::repo::ScoreMeta {
+                title: Some(title.into()),
+                composer: None,
+                title_norm: None,
+                work_key: String::new(),
+                key_fifths: 0,
+                time_sig: "4/4".into(),
+                measure_count: 4,
+                instrument,
+                facets: crate::repo::ScoreFacets::default(),
+            },
+        }
+    }
+
+    /// A service with a catalogue, two scores of `u1`, collections and points; the drums
+    /// are open to every player only when `drums` is set.
+    async fn grpc_with_details(
+        drums: bool,
+    ) -> (
+        ScoreGrpc,
+        Arc<CurationRewardsModule>,
+        Arc<crate::user_collections::FakeUserCollectionRepo>,
+    ) {
+        use crate::repo::Instrument;
+        use crate::user_scores::UserScoreRepo;
+        let scores = Arc::new(FakeUserScoreRepo::default());
+        for s in [
+            own_score(OWN, "Ma valse", Instrument::Keyboard),
+            own_score(OWN_DRUM, "Mon rythme", Instrument::Percussion),
+        ] {
+            scores.insert(&s).await.unwrap();
+        }
+        let mut measured = FakeCatalogRow::new(DEBUSSY, "Clair de Lune", "Debussy", None)
+            .piano()
+            .named("es", Some("Claro de luna"), Some("Debussy"))
+            .named("fr", None, Some("Debussy"));
+        measured.measure_count = 72;
+        let catalog = Arc::new(FakeCatalogSearchRepo::with(vec![
+            measured,
+            FakeCatalogRow::new(SATIE, "Gymnopédie", "Satie", None).piano(),
+            FakeCatalogRow::new(DRUM_PIECE, "Rock basique", "Cymbra", None).percussion(),
+            FakeCatalogRow::new(PENDING, "Pending", "Anon", None).with_moderation_status("pending"),
+        ]));
+        let cols = Arc::new(crate::user_collections::FakeUserCollectionRepo::default());
+        let mut module = ScoreModule::new(
+            scores,
+            catalog,
+            Arc::new(FakeUserLibraryRepo::default()),
+            Arc::new(FakeScoreRatingRepo::default()),
+            Arc::new(FakeStore::default()),
+            5,
+            7,
+            8 * 1024 * 1024,
+        )
+        .with_collections(cols.clone());
+        if drums {
+            use cymbra_feature_flags::{FlagService, NoopBus, Registry};
+            // No stored override: `drums.enabled` at its default, on for everyone.
+            module = module.with_flags(Arc::new(FlagService::new(
+                Registry::default(),
+                None,
+                Arc::new(NoopBus),
+                Arc::new(cymbra_feature_flags::resolver::MockAdminScopeResolver::new()),
+            )));
+        }
+        let rewards = Arc::new(CurationRewardsModule::new(Arc::new(
+            crate::curation_rewards::FakeCurationRewardsRepo::default(),
+        )));
+        let g = ScoreGrpc::new(Arc::new(module)).with_rewards(rewards.clone());
+        (g, rewards, cols)
+    }
+
+    async fn history(g: &ScoreGrpc, req: Request<GetCuratorRewardsRequest>) -> Vec<RewardActivity> {
+        g.get_curator_rewards(req)
+            .await
+            .unwrap()
+            .into_inner()
+            .recent
+    }
+
+    fn titles(recent: &[RewardActivity]) -> Vec<Option<&str>> {
+        recent.iter().rev().map(|a| a.title.as_deref()).collect()
+    }
+
+    #[tokio::test]
+    async fn a_points_movement_names_its_piece_when_the_player_may_see_it() {
+        use crate::curation_rewards::CurationRewardsSink;
+        let (g, rewards, _) = grpc_with_details(true).await;
+        let ids = [DEBUSSY, OWN, DELETED, "ode-to-joy", DRUM_PIECE];
+        for (n, id) in ids.iter().enumerate() {
+            rewards
+                .award_performance("u1", id, 94.0, None, &format!("s{n}"))
+                .await
+                .unwrap();
+        }
+        rewards
+            .award_practice("u1", "2026-08-14", Some(SATIE.into()))
+            .await
+            .unwrap();
+        rewards.record_engagement("u1", SATIE).await.unwrap();
+        rewards.award_coverage("u1", SATIE, 0).await.unwrap();
+
+        let recent = history(&g, authed(GetCuratorRewardsRequest {}, "u1")).await;
+        assert_eq!(
+            titles(&recent),
+            [
+                Some("Clair de Lune"),
+                Some("Ma valse"),
+                None, // deleted: the movement stays, without a title
+                None, // an old bundled piece the server does not know
+                Some("Rock basique"),
+                Some("Gymnopédie"),
+                Some("Gymnopédie"),
+            ]
+        );
+        let played = recent.last().unwrap();
+        assert_eq!(played.score_pct, Some(94.0));
+        // Only the languages that have a title of their own.
+        let langs: Vec<_> = played.localized_names.iter().map(|n| &n.lang).collect();
+        assert_eq!(langs, ["es"]);
+        assert_eq!(
+            played.localized_names[0].title.as_deref(),
+            Some("Claro de luna")
+        );
+        // Neither a practised passage nor a rating has a score.
+        assert!(recent[..2].iter().all(|a| a.score_pct.is_none()));
+
+        // An unreviewed piece is not in the catalogue for a player; a moderator reads
+        // the catalogue in any status, here as elsewhere.
+        for user in ["u3", "mod"] {
+            rewards
+                .award_performance(user, PENDING, 94.0, None, "m1")
+                .await
+                .unwrap();
+        }
+        let recent = history(&g, authed(GetCuratorRewardsRequest {}, "u3")).await;
+        assert_eq!(titles(&recent), [None]);
+        let recent = history(&g, authed_moderator(GetCuratorRewardsRequest {}, "mod")).await;
+        assert_eq!(titles(&recent), [Some("Pending")]);
+    }
+
+    #[tokio::test]
+    async fn a_points_movement_never_names_a_drum_piece_to_a_player_without_the_drums() {
+        use crate::curation_rewards::CurationRewardsSink;
+        let (g, rewards, _) = grpc_with_details(false).await;
+        for (n, id) in [DRUM_PIECE, OWN_DRUM, DEBUSSY].iter().enumerate() {
+            rewards
+                .award_performance("u1", id, 94.0, None, &format!("s{n}"))
+                .await
+                .unwrap();
+        }
+        rewards
+            .award_practice("u1", "2026-08-14", Some(DRUM_PIECE.into()))
+            .await
+            .unwrap();
+        rewards.record_engagement("u1", DRUM_PIECE).await.unwrap();
+        rewards.award_coverage("u1", DRUM_PIECE, 0).await.unwrap();
+        let recent = history(&g, authed(GetCuratorRewardsRequest {}, "u1")).await;
+        assert_eq!(
+            titles(&recent),
+            [None, None, Some("Clair de Lune"), None, None]
+        );
+        // The points themselves are all there.
+        assert!(recent.iter().all(|a| a.amount > 0));
+    }
+
+    /// Another player's own score is never named, even if its id reaches the ledger.
+    #[tokio::test]
+    async fn a_points_movement_never_names_someone_elses_own_score() {
+        use crate::curation_rewards::CurationRewardsSink;
+        let (g, rewards, _) = grpc_with_details(true).await;
+        rewards
+            .award_performance("u2", OWN, 94.0, None, "s1")
+            .await
+            .unwrap();
+        let recent = history(&g, authed(GetCuratorRewardsRequest {}, "u2")).await;
+        assert_eq!(titles(&recent), [None]);
+    }
+
+    #[tokio::test]
+    async fn own_scores_carry_their_owners_collections_only() {
+        use crate::user_collections::{Collection, UserCollectionRepo};
+        let (g, _, cols) = grpc_with_details(true).await;
+        for (id, owner, created_at) in [("old", "u1", 1), ("new", "u1", 2), ("foreign", "u2", 3)] {
+            cols.create(&Collection {
+                id: id.into(),
+                owner_id: owner.into(),
+                name: id.into(),
+                created_at,
+            })
+            .await
+            .unwrap();
+        }
+        cols.own_score("u1", OWN);
+        // Not reachable through the app: proves the read itself is scoped to the owner.
+        cols.own_score("u2", OWN);
+        cols.add_item("old", OWN, "u1").await.unwrap();
+        cols.add_item("new", OWN, "u1").await.unwrap();
+        cols.add_item("foreign", OWN, "u2").await.unwrap();
+
+        let list = async |collection_id: Option<String>| {
+            g.list_my_scores(authed(ListMyScoresRequest { collection_id }, "u1"))
+                .await
+                .unwrap()
+                .into_inner()
+                .scores
+        };
+        let all = list(None).await;
+        let of = |id: &str| &all.iter().find(|s| s.id == id).unwrap().collection_ids;
+        assert_eq!(of(OWN), &["new", "old"]);
+        assert!(of(OWN_DRUM).is_empty());
+        // Listing one collection still says every collection of the score.
+        let one = list(Some("old".into())).await;
+        assert_eq!(one.len(), 1);
+        assert_eq!(one[0].collection_ids, ["new", "old"]);
+    }
+
+    #[tokio::test]
+    async fn a_catalogue_result_carries_its_measures_and_never_a_zero() {
+        let (g, _, _) = grpc_with_details(true).await;
+        let hits = g
+            .search_catalog(authed(
+                SearchCatalogRequest {
+                    limit: 50,
+                    ..Default::default()
+                },
+                "u1",
+            ))
+            .await
+            .unwrap()
+            .into_inner()
+            .hits;
+        let of = |id: &str| hits.iter().find(|h| h.id == id).unwrap().measure_count;
+        assert_eq!(of(DEBUSSY), Some(72));
+        assert_eq!(of(SATIE), None);
     }
 }

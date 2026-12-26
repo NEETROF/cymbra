@@ -22,6 +22,7 @@
 //! otherwise supplies bytes + level + the rights attestation. Reads, deletes and
 //! the quota count are all owner-scoped.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use cymbra_musicxml_core::{ScoreSummary, SearchQuery, mxl, normalize_text, validate};
@@ -31,6 +32,7 @@ use sha2::{Digest, Sha256};
 
 use crate::catalog_daily_access::{AccessState, CatalogDailyAccess, OpenDecision};
 use crate::catalog_edit::{CurrentMeta, MetadataChanges, plan_edit};
+use crate::catalog_names::LocalizedName;
 use crate::catalog_search::{
     CatalogHit, CatalogQuery, CatalogSearchParams, CatalogSearchRepo, is_community_rateable,
 };
@@ -267,6 +269,14 @@ impl PlayerCaller {
             eligible_for_percussion: false,
         }
     }
+}
+
+/// What a piece is called: its original title and, for a catalogue score, its names in
+/// the app's languages (change: extend-music-list-details).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PieceName {
+    pub title: Option<String>,
+    pub localized: Vec<LocalizedName>,
 }
 
 /// The outcome of a catalog player-open (change: add-score-daily-access-rewards).
@@ -766,6 +776,72 @@ impl ScoreModule {
                     .map(|pos| mine.remove(pos))
             })
             .collect())
+    }
+
+    /// The caller's collections holding each of their scores, newest collection first
+    /// (change: extend-music-list-details). Empty when collections are not wired: the
+    /// list of scores never depends on them.
+    pub async fn collection_ids_by_score(
+        &self,
+        owner_id: &str,
+    ) -> Result<HashMap<String, Vec<String>>> {
+        let mut out: HashMap<String, Vec<String>> = HashMap::new();
+        if let Some(collections) = self.collections.as_ref() {
+            for (score, collection) in collections.list_memberships(owner_id).await? {
+                out.entry(score).or_default().push(collection);
+            }
+        }
+        Ok(out)
+    }
+
+    /// The current names of the pieces in `ids` the caller may see, by id (change:
+    /// extend-music-list-details). The catalogue answers under the rule of its own reads
+    /// (`accepted` only unless `allow_unvalidated`), the rest are looked up among the
+    /// caller's own scores. A piece that is gone, hidden, or percussion for a caller
+    /// without the drums is simply missing from the answer.
+    pub async fn piece_names(
+        &self,
+        owner_id: &str,
+        ids: &[String],
+        allow_unvalidated: bool,
+        eligible_for_percussion: bool,
+    ) -> Result<HashMap<String, PieceName>> {
+        let visible = |i: crate::repo::Instrument| {
+            i != crate::repo::Instrument::Percussion || eligible_for_percussion
+        };
+        let hits = self.catalog.hits_by_ids(ids).await?;
+        // Only an uploaded score can be missing from the catalogue under a UUID: a
+        // bundled piece has a text id, not worth reading the caller's library for.
+        let maybe_own = ids
+            .iter()
+            .any(|id| uuid::Uuid::parse_str(id).is_ok() && !hits.iter().any(|h| h.id == *id));
+        let mut out: HashMap<String, PieceName> = hits
+            .into_iter()
+            .filter(|h| allow_unvalidated || h.moderation_status.as_deref() == Some("accepted"))
+            .filter(|h| visible(h.instrument))
+            .map(|h| {
+                let name = PieceName {
+                    title: h.title,
+                    localized: h.names,
+                };
+                (h.id, name)
+            })
+            .collect();
+        if maybe_own {
+            let mine = self.repo.list_by_owner(owner_id).await?;
+            out.extend(
+                mine.into_iter()
+                    .filter(|s| ids.contains(&s.id) && visible(s.meta.instrument))
+                    .map(|s| {
+                        let name = PieceName {
+                            title: s.meta.title,
+                            localized: Vec::new(),
+                        };
+                        (s.id, name)
+                    }),
+            );
+        }
+        Ok(out)
     }
 
     // --- private-score takedown (change: add-private-score-catalog) ----------

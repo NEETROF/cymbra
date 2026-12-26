@@ -263,13 +263,14 @@ impl CurationRewardsRepo for PgCurationRewardsRepo {
         amount: i64,
         piece_id: Option<&str>,
         award_key: &str,
+        score_pct: Option<f32>,
     ) -> Result<bool> {
         // Exactly-once against `curation_points_award_key_once_idx` — a retried
         // ingest re-attempts the award and this turns it into a no-op (design D4).
         let res = sqlx::query(
             "INSERT INTO music.curation_points \
-             (user_id, award_kind, amount, piece_id, award_key) \
-             VALUES ($1, $2, $3, $4, $5) \
+             (user_id, award_kind, amount, piece_id, award_key, score_pct) \
+             VALUES ($1, $2, $3, $4, $5, $6) \
              ON CONFLICT (user_id, award_key) WHERE award_key IS NOT NULL DO NOTHING",
         )
         .bind(uid(user_id)?)
@@ -277,6 +278,7 @@ impl CurationRewardsRepo for PgCurationRewardsRepo {
         .bind(amount as i32)
         .bind(piece_id)
         .bind(award_key)
+        .bind(score_pct)
         .execute(&self.pool)
         .await
         .map_err(internal)?;
@@ -391,6 +393,7 @@ impl CurationRewardsRepo for PgCurationRewardsRepo {
     async fn recent_awards(&self, user_id: &str, limit: i64) -> Result<Vec<LedgerEntry>> {
         let rows = sqlx::query(
             "SELECT p.award_kind, p.amount, p.catalog_score_id::text AS score, p.reward_key, \
+             p.piece_id, p.score_pct, \
              (extract(epoch FROM p.created_at) * 1000)::bigint AS ms, r.settled_source \
              FROM music.curation_points p \
              LEFT JOIN music.score_ratings r \
@@ -420,6 +423,8 @@ impl CurationRewardsRepo for PgCurationRewardsRepo {
                     reward_key: r.get::<Option<String>, _>("reward_key"),
                     source,
                     created_at_ms: r.get::<i64, _>("ms"),
+                    piece_id: r.get("piece_id"),
+                    score_pct: r.get("score_pct"),
                 }
             })
             .collect())

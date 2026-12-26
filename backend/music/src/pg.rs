@@ -260,6 +260,7 @@ fn row_to_hit(r: &PgRow) -> CatalogHit {
                 .as_str(),
         ),
         opening_notes: r.get("opening_notes"),
+        measure_count: r.get("measure_count"),
         // Filled for the whole page by `attach_names`.
         names: Vec::new(),
     }
@@ -268,7 +269,7 @@ fn row_to_hit(r: &PgRow) -> CatalogHit {
 const HIT_COLS: &str = "id, title, composer, level, license, source, arranger, \
      min_note_value, tempo_bpm, note_count, lowest_midi, highest_midi, time_sig, key_fifths, \
      moderation_status, proposed_by, review_reason, resubmission_note, preview_rendered_at, \
-     instrument, opening_notes";
+     instrument, opening_notes, measure_count";
 
 /// The SQL ORDER BY expression for an allow-listed sort field, or `None` when the
 /// key is unknown (already rejected by the module — defence in depth) and so

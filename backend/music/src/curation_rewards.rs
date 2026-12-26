@@ -93,6 +93,21 @@ pub struct LedgerEntry {
     pub reward_key: Option<String>,
     pub source: Option<SettlementSource>,
     pub created_at_ms: i64,
+    /// The played or practised piece (opaque: a catalog id, an upload id or a bundled
+    /// slug); `None` on rating movements, which carry `catalog_score_id`.
+    pub piece_id: Option<String>,
+    /// The score of the run that earned a performance award (0..100), when kept
+    /// (change: extend-music-list-details).
+    pub score_pct: Option<f32>,
+}
+
+impl LedgerEntry {
+    /// The piece this movement is about, if any.
+    pub fn piece(&self) -> Option<&str> {
+        self.piece_id
+            .as_deref()
+            .or(self.catalog_score_id.as_deref())
+    }
 }
 
 /// Per-curator metrics for the profile self-view + the back-office reliability
@@ -224,9 +239,9 @@ pub trait CurationRewardsRepo: Send + Sync {
     /// `(user_id, award_key)`. Returns `true` iff a row was inserted (`false` =
     /// this event has already paid, so a retried ingest never pays twice).
     ///
-    /// `piece_id` is the played piece for a performance award (opaque: a catalog
-    /// id, an upload id, or a bundled slug) and `None` for practice, which is
-    /// about the day rather than any one piece.
+    /// `piece_id` is the played or practised piece (opaque: a catalog id, an upload
+    /// id, or a bundled slug). `score_pct` is the run's score (0..100) for a
+    /// performance award and `None` for practice, which has no score.
     async fn append_play_award(
         &self,
         user_id: &str,
@@ -234,6 +249,7 @@ pub trait CurationRewardsRepo: Send + Sync {
         amount: i64,
         piece_id: Option<&str>,
         award_key: &str,
+        score_pct: Option<f32>,
     ) -> Result<bool>;
 
     /// How many times `piece` has already paid `user` a **performance** award —
@@ -375,8 +391,15 @@ pub trait CurationRewardsSink: Send + Sync {
     /// Award the flat showing-up award for a scoreless practice run, at most once
     /// per the player's `local_day` (`YYYY-MM-DD`, derived from the session's own
     /// timestamp + UTC offset). Returns the points actually awarded (0 = already
-    /// awarded for that day).
-    async fn award_practice(&self, user_id: &str, local_day: &str) -> Result<i64>;
+    /// awarded for that day). `piece_id` is the practised piece, kept on the movement
+    /// so the points history can name it; it plays no part in the award (change:
+    /// extend-music-list-details). Owned for the same reason as `level` above.
+    async fn award_practice(
+        &self,
+        user_id: &str,
+        local_day: &str,
+        piece_id: Option<String>,
+    ) -> Result<i64>;
 }
 
 // -------------------------------------------------------------------------
@@ -403,6 +426,8 @@ struct FakeLedger {
     source: Option<SettlementSource>,
     /// The played piece a `performance` award was paid for (change: add-play-rewards).
     piece_id: Option<String>,
+    /// The run's score a `performance` award was paid for.
+    score_pct: Option<f32>,
     /// The event's durable idempotency key (`NULL` for every rating-side award).
     award_key: Option<String>,
     seq: i64,
@@ -571,6 +596,7 @@ impl CurationRewardsRepo for FakeCurationRewardsRepo {
             reward_key: None,
             source: None,
             piece_id: None,
+            score_pct: None,
             award_key: None,
             seq,
         });
@@ -667,6 +693,7 @@ impl CurationRewardsRepo for FakeCurationRewardsRepo {
             reward_key: None,
             source,
             piece_id: None,
+            score_pct: None,
             award_key: None,
             seq,
         });
@@ -680,6 +707,7 @@ impl CurationRewardsRepo for FakeCurationRewardsRepo {
         amount: i64,
         piece_id: Option<&str>,
         award_key: &str,
+        score_pct: Option<f32>,
     ) -> Result<bool> {
         let mut st = self.state.lock().expect("rewards fake lock");
         // Mirrors `curation_points_award_key_once_idx`: one row per (user, key).
@@ -699,6 +727,7 @@ impl CurationRewardsRepo for FakeCurationRewardsRepo {
             reward_key: None,
             source: None,
             piece_id: piece_id.map(str::to_string),
+            score_pct,
             award_key: Some(award_key.to_string()),
             seq,
         });
@@ -817,6 +846,8 @@ impl CurationRewardsRepo for FakeCurationRewardsRepo {
                 reward_key: l.reward_key.clone(),
                 source: l.source,
                 created_at_ms: l.seq,
+                piece_id: l.piece_id.clone(),
+                score_pct: l.score_pct,
             })
             .collect())
     }
@@ -852,6 +883,7 @@ impl CurationRewardsRepo for FakeCurationRewardsRepo {
             reward_key: Some(key.to_string()),
             source: None,
             piece_id: None,
+            score_pct: None,
             award_key: None,
             seq,
         });
@@ -965,7 +997,8 @@ mod tests {
                 AwardKind::Performance,
                 8,
                 Some("p1"),
-                "performance:s1"
+                "performance:s1",
+                None
             )
             .await
             .unwrap()
@@ -979,7 +1012,8 @@ mod tests {
                     AwardKind::Performance,
                     8,
                     Some("p1"),
-                    "performance:s1"
+                    "performance:s1",
+                    None
                 )
                 .await
                 .unwrap()
@@ -991,7 +1025,8 @@ mod tests {
                 AwardKind::Performance,
                 3,
                 Some("p1"),
-                "performance:s2"
+                "performance:s2",
+                None
             )
             .await
             .unwrap()
@@ -1003,7 +1038,8 @@ mod tests {
                 AwardKind::Performance,
                 8,
                 Some("p1"),
-                "performance:s1"
+                "performance:s1",
+                None
             )
             .await
             .unwrap()
@@ -1015,23 +1051,58 @@ mod tests {
     #[tokio::test]
     async fn the_per_piece_count_counts_only_this_user_this_piece_and_performance() {
         let repo = FakeCurationRewardsRepo::default();
-        repo.append_play_award("u1", AwardKind::Performance, 8, Some("p1"), "performance:a")
-            .await
-            .unwrap();
-        repo.append_play_award("u1", AwardKind::Performance, 3, Some("p1"), "performance:b")
-            .await
-            .unwrap();
+        repo.append_play_award(
+            "u1",
+            AwardKind::Performance,
+            8,
+            Some("p1"),
+            "performance:a",
+            None,
+        )
+        .await
+        .unwrap();
+        repo.append_play_award(
+            "u1",
+            AwardKind::Performance,
+            3,
+            Some("p1"),
+            "performance:b",
+            None,
+        )
+        .await
+        .unwrap();
         // Another piece, another user, and a practice award must all be invisible
         // to p1's diminishing curve.
-        repo.append_play_award("u1", AwardKind::Performance, 8, Some("p2"), "performance:c")
-            .await
-            .unwrap();
-        repo.append_play_award("u2", AwardKind::Performance, 8, Some("p1"), "performance:d")
-            .await
-            .unwrap();
-        repo.append_play_award("u1", AwardKind::Practice, 3, None, "practice:2026-08-14")
-            .await
-            .unwrap();
+        repo.append_play_award(
+            "u1",
+            AwardKind::Performance,
+            8,
+            Some("p2"),
+            "performance:c",
+            None,
+        )
+        .await
+        .unwrap();
+        repo.append_play_award(
+            "u2",
+            AwardKind::Performance,
+            8,
+            Some("p1"),
+            "performance:d",
+            None,
+        )
+        .await
+        .unwrap();
+        repo.append_play_award(
+            "u1",
+            AwardKind::Practice,
+            3,
+            None,
+            "practice:2026-08-14",
+            None,
+        )
+        .await
+        .unwrap();
         repo.record_engagement("u1", "p1").await.unwrap();
         repo.append_coverage("u1", "p1", 10).await.unwrap(); // a rating award
         assert_eq!(
@@ -1055,16 +1126,37 @@ mod tests {
     #[tokio::test]
     async fn the_daily_headroom_read_sees_performance_only() {
         let repo = FakeCurationRewardsRepo::default();
-        repo.append_play_award("u1", AwardKind::Performance, 8, Some("p1"), "performance:a")
-            .await
-            .unwrap();
-        repo.append_play_award("u1", AwardKind::Performance, 3, Some("p2"), "performance:b")
-            .await
-            .unwrap();
+        repo.append_play_award(
+            "u1",
+            AwardKind::Performance,
+            8,
+            Some("p1"),
+            "performance:a",
+            None,
+        )
+        .await
+        .unwrap();
+        repo.append_play_award(
+            "u1",
+            AwardKind::Performance,
+            3,
+            Some("p2"),
+            "performance:b",
+            None,
+        )
+        .await
+        .unwrap();
         // Practice has its OWN once-a-day brake: it must not eat the play headroom.
-        repo.append_play_award("u1", AwardKind::Practice, 3, None, "practice:2026-08-14")
-            .await
-            .unwrap();
+        repo.append_play_award(
+            "u1",
+            AwardKind::Practice,
+            3,
+            None,
+            "practice:2026-08-14",
+            None,
+        )
+        .await
+        .unwrap();
         repo.record_engagement("u1", "p1").await.unwrap();
         repo.append_coverage("u1", "p1", 10).await.unwrap();
         assert_eq!(repo.performance_today("u1").await.unwrap(), 11);
