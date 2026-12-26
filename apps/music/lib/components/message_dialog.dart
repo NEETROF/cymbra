@@ -60,7 +60,10 @@ class MessageDialog extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: metrics.dialogWidth),
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(metrics.dialogPadding),
+          padding: EdgeInsets.symmetric(
+            horizontal: metrics.dialogPadding,
+            vertical: compact ? 20 : 32,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -71,10 +74,10 @@ class MessageDialog extends StatelessWidget {
                   compact ? TitleSize.s24 : TitleSize.s34,
                 ),
               ),
-              const SizedBox(height: Gaps.sm),
+              SizedBox(height: compact ? 5 : 10),
               Text(text, style: context.type.muted(size, height: height)),
               if (note case final note?) ...[
-                SizedBox(height: compact ? Gaps.lg : 36),
+                SizedBox(height: compact ? 15 : 37),
                 Text(
                   note,
                   style: context.type.text(
@@ -84,7 +87,7 @@ class MessageDialog extends StatelessWidget {
                   ),
                 ),
               ],
-              SizedBox(height: compact ? Gaps.xxl : 40),
+              SizedBox(height: compact ? 34 : 43),
               ButtonScale(
                 size: ButtonSize.large,
                 child: OverflowBar(

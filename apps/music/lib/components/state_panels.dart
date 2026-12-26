@@ -192,7 +192,7 @@ class NoticeBanner extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 14 : 28,
-            vertical: compact ? 12 : 22,
+            vertical: compact ? 14 : 24,
           ),
           child: Row(
             spacing: compact ? 14 : 24,
@@ -209,6 +209,7 @@ class NoticeBanner extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: compact ? 2 : 4,
                   children: [
                     Text(
                       title,

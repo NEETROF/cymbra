@@ -20,13 +20,13 @@
 
 ## 2. Foundation
 
-- [ ] 2.1 Theme tokens with both values, bundled fonts and their licences
+- [x] 2.1 Theme tokens with both values, bundled fonts and their licences
 - [ ] 2.2 Contrast test over every token pair in use
 - [x] 2.3 Theme choice: device / light / dark, persisted
-- [ ] 2.4 Shared components: buttons, chips, cards, progress bar, tabs, dialogs, empty and error states
+- [x] 2.4 Shared components: buttons, chips, cards, progress bar, tabs, dialogs, empty and error states
 - [x] 2.5 Lint rules in a `packages/` custom_lint package: direct styling in a screen, exception without a reason; tests; unit added to the CI paths
 - [x] 2.6 Repeated-structure check over `lib/`, with its message and tests; run by the same CI job
-- [ ] 2.7 Component catalogue in both themes, covered by golden images; rule added to the Flutter architecture skill
+- [x] 2.7 Component catalogue in both themes, covered by golden images; rule added to the Flutter architecture skill
 
 ## 3. Navigation
 

@@ -59,18 +59,17 @@ class SegmentedTabs<T> extends StatelessWidget {
           label: labelOf(value),
           current: value == selected,
           onTap: () => onSelected(value),
+          onCard: onCard,
           size:
               textSize ??
               (context.metrics.compact ? TextSize.s14 : TextSize.s15),
         ),
     ];
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: onCard ? tokens.raised : tokens.surface,
-        shape: const StadiumBorder(),
-      ),
+    return Material(
+      color: onCard ? tokens.raised : tokens.surface,
+      shape: const StadiumBorder(),
       child: Padding(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(
           mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
           children: [
@@ -88,12 +87,14 @@ class _Segment extends StatelessWidget {
     required this.label,
     required this.current,
     required this.onTap,
+    required this.onCard,
     required this.size,
   });
 
   final String label;
   final bool current;
   final VoidCallback onTap;
+  final bool onCard;
   final TextSize size;
 
   @override
@@ -103,27 +104,37 @@ class _Segment extends StatelessWidget {
       button: true,
       selected: current,
       inMutuallyExclusiveGroup: true,
-      child: Material(
-        color: current ? tokens.text : Colors.transparent,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40, minWidth: 44),
-            child: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Gaps.md),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.type.text(
-                    size,
-                    weight: FontWeight.w600,
-                    color: current ? tokens.background : tokens.mutedText,
+      // The tap area is as high as the outer pill, the drawn one 4 less on
+      // each side.
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: current ? tokens.text : null,
+              shape: const StadiumBorder(),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: onCard ? 40 : 36,
+                minWidth: CymbraMetrics.touch,
+              ),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: onCard ? 12 : 18),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.type.text(
+                      size,
+                      weight: FontWeight.w600,
+                      color: current ? tokens.background : tokens.mutedText,
+                    ),
                   ),
                 ),
               ),

@@ -55,6 +55,7 @@ Future<void> main() async {
   // (change: add-oss-license-attributions), alongside the Dart/Flutter pub
   // licenses Flutter already registers on its own.
   registerRustLicenseNotices();
+  registerFontLicenseNotices();
   // Lock to landscape: the on-screen keyboard (up to 88 keys) is only legible in
   // landscape. No-op on desktop/web.
   await SystemChrome.setPreferredOrientations(const [
