@@ -20,7 +20,6 @@ import '../src/rust/api/musicxml.dart' show HeadClass, TimeSignature;
 import '../state/drum_kit.dart' show isFootNote, spansMultipleVoices;
 import '../state/note_density_core.dart';
 import '../state/player_data.dart';
-import '../theme/cymbra_theme.dart';
 import 'beam_groups.dart';
 import 'notation_palette.dart';
 import 'partition_spacing.dart';
@@ -766,8 +765,7 @@ class StaffPainter extends CustomPainter {
         (measureHits != null || practiceRange != null)) {
       // The same tint as the engraved Partition picker, so both surfaces read
       // as one feature.
-      final tint = Paint()
-        ..color = CymbraColors.tertiary.withValues(alpha: 0.14);
+      final tint = Paint()..color = palette.practiceWash;
       for (var i = 0; i < measureStartMs.length; i++) {
         final startX = xForTime(measureStartMs[i].toDouble());
         final endT = i + 1 < measureStartMs.length

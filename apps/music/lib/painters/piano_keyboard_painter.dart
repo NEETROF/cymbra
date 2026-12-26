@@ -18,7 +18,7 @@ import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 
 import '../state/note_label.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/play_palette.dart';
 import 'piano_layout.dart';
 import 'smufl.dart';
 
@@ -120,6 +120,9 @@ enum _KeyState {
 /// blue, left = amber — [leftHandNotes] marks the left-hand subset), turn green
 /// once correctly held, while any other pressed key ([activeNotes]) glows purple.
 class PianoKeyboardPainter extends CustomPainter {
+  /// Colours of the theme in force (see [PlayPalette.of]).
+  final PlayPalette palette;
+
   final PianoLayout layout;
   final Set<int> activeNotes;
 
@@ -170,6 +173,7 @@ class PianoKeyboardPainter extends CustomPainter {
   final bool showOctaveMarkers;
 
   const PianoKeyboardPainter({
+    required this.palette,
     required this.layout,
     required this.activeNotes,
     this.requiredNotes = const {},
@@ -206,19 +210,18 @@ class PianoKeyboardPainter extends CustomPainter {
   /// Brightens an expected key's colour by the current [waitPulse] phase, so
   /// awaited keys "breathe" while the Wait Mode gate is blocked.
   Color _pulsed(Color base) =>
-      Color.lerp(base, const Color(0xFFFFFFFF), 0.35 * waitPulse)!;
+      Color.lerp(base, palette.highlight, 0.35 * waitPulse)!;
 
   Color _fillFor(_KeyState state, {required bool isBlack}) => switch (state) {
-    _KeyState.correct => CymbraColors.tertiary,
-    _KeyState.expectedRight => _pulsed(CymbraColors.handRight),
-    _KeyState.expectedLeft => _pulsed(CymbraColors.handLeft),
-    _KeyState.pressed => CymbraColors.primaryContainer,
+    _KeyState.correct => palette.correct,
+    _KeyState.expectedRight => _pulsed(palette.rightHand),
+    _KeyState.expectedLeft => _pulsed(palette.leftHand),
+    _KeyState.pressed => palette.pressed,
     // Chosen-but-not-yet-judged: the light lilac reads "marked", far from the
     // success green a validated chord earns (and labels stay readable on it).
-    _KeyState.selected => CymbraColors.primary,
-    _KeyState.wrong => CymbraColors.error,
-    _KeyState.idle =>
-      isBlack ? CymbraColors.pianoBlack : CymbraColors.pianoWhite,
+    _KeyState.selected => palette.accent,
+    _KeyState.wrong => palette.error,
+    _KeyState.idle => isBlack ? palette.blackKey : palette.whiteKey,
   };
 
   @override
@@ -305,7 +308,7 @@ class PianoKeyboardPainter extends CustomPainter {
             fontWeight: FontWeight.w800,
             // Awaited keys are always filled with a light hand/correct colour,
             // so the label is dark whatever the state.
-            color: CymbraColors.surfaceContainerLowest,
+            color: palette.labelOnLitKey,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -352,9 +355,7 @@ class PianoKeyboardPainter extends CustomPainter {
             fontSize: fontSize,
             height: 1.0,
             fontWeight: isMiddle ? FontWeight.w800 : FontWeight.w500,
-            color: isMiddle
-                ? CymbraColors.primaryContainer
-                : const Color(0xFF64748B),
+            color: isMiddle ? palette.pressed : palette.octaveLabel,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -365,7 +366,7 @@ class PianoKeyboardPainter extends CustomPainter {
         canvas.drawCircle(
           Offset(r.left + r.width / 2, height - fontSize - 8),
           math.max(2.0, r.width * 0.06),
-          Paint()..color = CymbraColors.primaryContainer,
+          Paint()..color = palette.pressed,
         );
       }
 
@@ -383,7 +384,7 @@ class PianoKeyboardPainter extends CustomPainter {
     final window = chosenWindow;
     if (window == null) return;
     final paint = Paint()
-      ..color = CymbraColors.outline
+      ..color = palette.boundary
       ..strokeWidth = 1.5
       ..strokeCap = StrokeCap.round;
     // Extra keys below the chosen window → boundary at its low edge.
@@ -443,7 +444,7 @@ class PianoKeyboardPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..color = const Color(0xFFE2E8F0),
+          ..color = palette.whiteKeyEdge,
       );
     } else if (highlighted) {
       // A highlighted black key is narrow; outline it so the state still reads.
@@ -452,13 +453,14 @@ class PianoKeyboardPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
-          ..color = CymbraColors.onSurface,
+          ..color = palette.text,
       );
     }
   }
 
   @override
   bool shouldRepaint(PianoKeyboardPainter old) =>
+      old.palette != palette ||
       old.activeNotes != activeNotes ||
       old.requiredNotes != requiredNotes ||
       old.leftHandNotes != leftHandNotes ||

@@ -44,6 +44,7 @@ import '../state/player_preferences.dart';
 import '../state/session_summary.dart';
 import '../state/session_summary_store.dart';
 import '../theme/cymbra_theme.dart';
+import '../theme/play_palette.dart';
 import '../state/coaching_notifier.dart';
 import '../widgets/keep_screen_awake.dart';
 import '../widgets/kit_piece_labels.dart';
@@ -510,6 +511,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                   builder: (context) {
                                     DrumKitPainter kit(double nowMs) =>
                                         DrumKitPainter(
+                                          palette: PlayPalette.of(context),
                                           lanes: data.presentedDrumLanes,
                                           hasKick: data.hasKickPedal,
                                           struckMs: data.struckSurfacesMs,
@@ -609,6 +611,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                         keyboardHeight,
                                       ),
                                       painter: PianoKeyboardPainter(
+                                        palette: PlayPalette.of(context),
                                         layout: layout,
                                         activeNotes: data.activeNotes,
                                         requiredNotes: data.expectedKeys,
@@ -745,6 +748,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (data.isPercussion && data.mode == RenderMode.stage) {
       final l10n = AppLocalizations.of(context);
       DrumHighwayPainter stage(double nowMs) => DrumHighwayPainter(
+        palette: PlayPalette.of(context),
         lanes: data.presentedDrumLanes,
         notes: data.visibleNotes,
         multiVoice: spansMultipleVoices(data.notes),
@@ -819,6 +823,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       // itself stays in the top-bar chip, off the play surface.
       final l10n = AppLocalizations.of(context);
       DrumCascadePainter cascade(double nowMs) => DrumCascadePainter(
+        palette: PlayPalette.of(context),
         lanes: data.presentedDrumLanes,
         notes: data.visibleNotes,
         multiVoice: spansMultipleVoices(data.notes),
@@ -894,6 +899,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           Positioned.fill(
             child: CustomPaint(
               painter: SynthesiaPainter(
+                palette: PlayPalette.of(context),
                 layout: layout,
                 notes: data.visibleNotes,
                 elapsedMs: data.referenceMs,

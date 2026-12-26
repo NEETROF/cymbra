@@ -17,6 +17,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/theme/play_palette.dart';
 import 'package:music/painters/piano_layout.dart';
 import 'package:music/painters/synthesia_painter.dart';
 import 'package:music/state/player_data.dart';
@@ -27,6 +28,7 @@ const double _h = 600;
 Future<ByteData> _render(List<TimedNote> notes) async {
   final recorder = ui.PictureRecorder();
   SynthesiaPainter(
+    palette: PlayPalette.former,
     layout: const PianoLayout(width: _w),
     notes: notes,
     elapsedMs: 1000,

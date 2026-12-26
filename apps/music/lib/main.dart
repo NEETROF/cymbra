@@ -27,6 +27,7 @@ import 'services/flags_integration.dart';
 import 'services/license_notices.dart';
 import 'src/rust/frb_generated.dart';
 import 'state/app_locale.dart';
+import 'state/app_theme_choice.dart';
 import 'state/audio_routing.dart';
 import 'state/catalog_daily_access_notifier.dart';
 import 'widgets/post_play_rating.dart';
@@ -54,6 +55,7 @@ Future<void> main() async {
   // (change: add-oss-license-attributions), alongside the Dart/Flutter pub
   // licenses Flutter already registers on its own.
   registerRustLicenseNotices();
+  registerFontLicenseNotices();
   // Lock to landscape: the on-screen keyboard (up to 88 keys) is only legible in
   // landscape. No-op on desktop/web.
   await SystemChrome.setPreferredOrientations(const [
@@ -121,6 +123,10 @@ Future<void> main() async {
   // it here means the first capture of the session already opens the pinned
   // device, not only once the input section has been visited.
   container.read(selectedAudioInputProvider);
+
+  // And the theme choice (change: restyle-music-app), so the first redesigned
+  // screen already opens in it.
+  container.read(appThemeChoiceNotifierProvider);
 
   // Fetch the caller's effective feature flags on launch (identity-scoped,
   // flicker-free from the persisted cache); the observer refreshes on resume.

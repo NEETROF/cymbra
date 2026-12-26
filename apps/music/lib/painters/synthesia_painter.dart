@@ -15,13 +15,16 @@
 import 'package:flutter/material.dart';
 
 import '../state/player_data.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/play_palette.dart';
 import 'piano_layout.dart';
 
 /// "Synthesia" rendering (waterfall): colored rectangles fall from the top of
 /// the screen toward the keyboard line. The X axis maps to the keys (via
 /// [PianoLayout]), the Y axis to time.
 class SynthesiaPainter extends CustomPainter {
+  /// Colours of the theme in force (see [PlayPalette.of]).
+  final PlayPalette palette;
+
   final PianoLayout layout;
   final List<TimedNote> notes;
 
@@ -35,6 +38,7 @@ class SynthesiaPainter extends CustomPainter {
   final double lookAheadMs;
 
   const SynthesiaPainter({
+    required this.palette,
     required this.layout,
     required this.notes,
     required this.elapsedMs,
@@ -45,10 +49,7 @@ class SynthesiaPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // Midnight Navy background.
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = CymbraColors.background,
-    );
+    canvas.drawRect(Offset.zero & size, Paint()..color = palette.background);
 
     final hitLineY = size.height; // bottom of the area = keyboard line
     final pxPerMs = size.height / lookAheadMs;
@@ -58,7 +59,7 @@ class SynthesiaPainter extends CustomPainter {
       Offset(0, hitLineY - 1),
       Offset(size.width, hitLineY - 1),
       Paint()
-        ..color = CymbraColors.outlineVariant.withValues(alpha: 0.6)
+        ..color = palette.edge.withValues(alpha: 0.6)
         ..strokeWidth = 1,
     );
 
@@ -122,16 +123,14 @@ class SynthesiaPainter extends CustomPainter {
 
       // Falling notes are coloured by hand (right = blue, left = amber): a
       // brighter tint in the hit zone ("play now"), success green once held.
-      final handColor = n.staff >= 2
-          ? CymbraColors.handLeft
-          : CymbraColors.handRight;
+      final handColor = n.staff >= 2 ? palette.leftHand : palette.rightHand;
       final inHitZone =
           n.startMs <= elapsedMs && elapsedMs < n.startMs + n.durationMs;
       final Color base;
       if (inHitZone && activeNotes.contains(n.pitch)) {
-        base = CymbraColors.tertiary; // well played
+        base = palette.correct; // well played
       } else if (inHitZone) {
-        base = Color.lerp(handColor, const Color(0xFFFFFFFF), 0.4)!; // play now
+        base = Color.lerp(handColor, palette.highlight, 0.4)!; // play now
       } else {
         base = handColor; // upcoming, by hand
       }
@@ -225,7 +224,7 @@ class SynthesiaPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5
-          ..color = CymbraColors.background,
+          ..color = palette.background,
       );
 
       // Vertical gradient for volume.
@@ -246,7 +245,7 @@ class SynthesiaPainter extends CustomPainter {
             bottomLeft: const Radius.circular(4),
             bottomRight: const Radius.circular(4),
           ),
-          Paint()..color = Color.lerp(b.base, const Color(0xFFFFFFFF), 0.45)!,
+          Paint()..color = Color.lerp(b.base, palette.highlight, 0.45)!,
         );
       }
     }
@@ -254,6 +253,7 @@ class SynthesiaPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SynthesiaPainter old) =>
+      old.palette != palette ||
       old.elapsedMs != elapsedMs ||
       old.activeNotes != activeNotes ||
       old.notes != notes ||

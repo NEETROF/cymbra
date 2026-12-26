@@ -115,6 +115,24 @@ state; a failed action is an `AsyncError` in the state, not a thrown exception t
 widget caught. Widget tests can pump the listener widget to assert side effects.
 Keep the ≥ 80% coverage gate green.
 
+## Look: theme first, shared component second
+
+A screen never sets its own colour, text style or shape:
+
+1. **The theme is enough?** Use the Flutter widget as it is (`FilledButton`, `Card`,
+   `Switch`, `TabBar`…) and style it in `lib/theme/app_theme.dart`.
+2. **It is not?** Use a component of `lib/components`, listed with its states in
+   `test/components/component_catalogue.dart`. Missing there, and used a second time: extract
+   it, name its approved drawing in its doc comment, add it to the catalogue and refresh the
+   golden images (`flutter test --tags golden --update-goldens test/components`, on macOS).
+3. Colours, text styles and sizes come from `context.tokens`, `context.type` and
+   `context.metrics`. A painter receives its colours as parameters.
+
+A redesigned screen is wrapped in `RedesignTheme` until the whole app is redesigned.
+`dart run custom_lint` and `dart run cymbra_lints:component_check` enforce this; an exception
+is written above the element with its reason
+(`// ignore: repeated_structure, <why it must stay separate>`).
+
 ## Localization: locales never drift
 
 Every user-facing string goes through `AppLocalizations` (ARB files in
@@ -152,3 +170,4 @@ legitimately differ per locale and look like mismatches to naive regex checks.
 - [ ] No `await notifier.action()` + branch in the UI — react via `ref.listen` on the state.
 - [ ] `ref.listen` side effects (nav/snackbar/dialog) live in a dedicated listener widget.
 - [ ] New/renamed l10n keys mirrored in **all** `app_*.arb` locales (same placeholders) — no locale silently falling back to English.
+- [ ] No colour, text style or shape set in a screen: theme first, then a component of the catalogue.

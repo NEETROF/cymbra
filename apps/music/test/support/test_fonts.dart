@@ -37,10 +37,16 @@ Future<void> loadTestFonts() async {
   _loaded = true;
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  // The app's own music font, from its bundled asset.
-  await (FontLoader(
-    'Bravura',
-  )..addFont(rootBundle.load('assets/fonts/Bravura.otf'))).load();
+  // The app's own fonts, from its bundled assets.
+  for (final MapEntry(key: family, value: file) in const {
+    'Bravura': 'Bravura.otf',
+    'Bricolage Grotesque': 'BricolageGrotesque.ttf',
+    'Instrument Sans': 'InstrumentSans.ttf',
+  }.entries) {
+    await (FontLoader(
+      family,
+    )..addFont(rootBundle.load('assets/fonts/$file'))).load();
+  }
 
   // Text and icons come from the Flutter SDK's own copies, so this needs no new
   // asset and no network. Found by walking up from the running executable —

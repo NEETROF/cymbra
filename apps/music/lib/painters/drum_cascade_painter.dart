@@ -20,7 +20,7 @@ import 'package:flutter/material.dart';
 import '../state/drum_kit.dart';
 import 'drum_kit_art.dart';
 import '../state/player_data.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/play_palette.dart';
 
 /// The percussion cascade (change: add-drum-kit-view): one lane per kit piece
 /// the score actually uses, notes falling toward the hit line — and the kick
@@ -36,6 +36,9 @@ import '../theme/cymbra_theme.dart';
 /// where feet and hands never align, which is why the paint order is pinned
 /// by a test on a coinciding onset.
 class DrumCascadePainter extends CustomPainter {
+  /// Colours of the theme in force (see [PlayPalette.of]).
+  final PlayPalette palette;
+
   /// The lanes in presentation order ([PlayerData.presentedDrumLanes]) — the
   /// same list the pad strip renders, so the two surfaces are one mapping.
   final List<DrumLane> lanes;
@@ -55,6 +58,7 @@ class DrumCascadePainter extends CustomPainter {
   final double lookAheadMs;
 
   const DrumCascadePainter({
+    required this.palette,
     required this.lanes,
     required this.notes,
     required this.multiVoice,
@@ -124,10 +128,7 @@ class DrumCascadePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = CymbraColors.background,
-    );
+    canvas.drawRect(Offset.zero & size, Paint()..color = palette.background);
     // The kit takes the bottom band; the falling surface ends on its heads.
     final art = kitArtFor(size);
     final hit = hitLineY(size);
@@ -155,15 +156,15 @@ class DrumCascadePainter extends CustomPainter {
       Rect.fromLTRB(0, hit - 14, size.width, hit + 2),
       Paint()
         ..shader = ui.Gradient.linear(Offset(0, hit - 14), Offset(0, hit + 2), [
-          CymbraColors.primary.withValues(alpha: 0.0),
-          CymbraColors.primary.withValues(alpha: 0.28),
+          palette.accent.withValues(alpha: 0.0),
+          palette.accent.withValues(alpha: 0.28),
         ]),
     );
     canvas.drawLine(
       Offset(0, hit),
       Offset(size.width, hit),
       Paint()
-        ..color = CymbraColors.primary.withValues(alpha: 0.35)
+        ..color = palette.accent.withValues(alpha: 0.35)
         ..strokeWidth = 9
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
     );
@@ -171,7 +172,7 @@ class DrumCascadePainter extends CustomPainter {
       Offset(0, hit),
       Offset(size.width, hit),
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.85)
+        ..color = palette.highlight.withValues(alpha: 0.85)
         ..strokeWidth = 2.5,
     );
     final half = (size.width / math.max(lanes.length, 1)) * 0.22;
@@ -181,7 +182,7 @@ class DrumCascadePainter extends CustomPainter {
         Offset(x - half, hit),
         Offset(x + half, hit),
         Paint()
-          ..color = kLaneHues[i % kLaneHues.length]
+          ..color = palette.laneHue(i)
           ..strokeWidth = 5
           ..strokeCap = StrokeCap.round,
       );
@@ -191,7 +192,7 @@ class DrumCascadePainter extends CustomPainter {
       Offset(0, hit - 1),
       Offset(size.width, hit - 1),
       Paint()
-        ..color = CymbraColors.outlineVariant.withValues(alpha: 0.6)
+        ..color = palette.edge.withValues(alpha: 0.6)
         ..strokeWidth = 1,
     );
   }
@@ -204,7 +205,7 @@ class DrumCascadePainter extends CustomPainter {
         Offset(art.centreXOf(i), 0),
         Offset(art.centreXOf(i), hit),
         Paint()
-          ..color = kLaneHues[i % kLaneHues.length].withValues(alpha: 0.30)
+          ..color = palette.laneHue(i).withValues(alpha: 0.30)
           ..strokeWidth = 1.5,
       );
     }
@@ -249,7 +250,7 @@ class DrumCascadePainter extends CustomPainter {
         Offset(0, y),
         Offset(size.width, y),
         Paint()
-          ..color = Colors.white.withValues(alpha: 0.10)
+          ..color = palette.highlight.withValues(alpha: 0.10)
           ..strokeWidth = 6
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
       );
@@ -259,7 +260,7 @@ class DrumCascadePainter extends CustomPainter {
       Offset(inset, y),
       Offset(size.width - inset, y),
       Paint()
-        ..color = Colors.white.withValues(alpha: bar ? 0.55 : 0.24)
+        ..color = palette.highlight.withValues(alpha: bar ? 0.55 : 0.24)
         ..strokeWidth = bar ? 2.2 : 1.2,
     );
     if (bar && number != null) _measureNumber(canvas, number, 12, y - 20);
@@ -271,7 +272,7 @@ class DrumCascadePainter extends CustomPainter {
   void _paintKickBars(Canvas canvas, Size size, double hit) {
     // The feet's amber — the SAME one the drawn bass drum and its name wear,
     // so the bar reads as that drum rather than as a generic accent.
-    const footColor = kKickHue;
+    final footColor = palette.kick;
     for (final n in notes) {
       if (!kKickGmNumbers.contains(n.pitch)) continue;
       final y = _bottomYOf(n, hit);
@@ -279,7 +280,7 @@ class DrumCascadePainter extends CustomPainter {
       final inHitZone =
           n.startMs <= elapsedMs && elapsedMs < n.startMs + n.durationMs;
       final base = inHitZone
-          ? Color.lerp(footColor, const Color(0xFFFFFFFF), 0.35)!
+          ? Color.lerp(footColor, palette.highlight, 0.35)!
           : footColor;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -332,18 +333,16 @@ class DrumCascadePainter extends CustomPainter {
     // is what lets the eye aim without reading. A foot stroke inside a lane (a
     // pedalled hi-hat) is that hue pulled toward the feet's amber, so which
     // limb plays it still reads.
-    final hue = kLaneHues[lane % kLaneHues.length];
+    final hue = palette.laneHue(lane);
     final foot = isFootNote(n, multiVoice: multiVoice);
-    final limb = foot ? Color.lerp(hue, kKickHue, 0.55)! : hue;
+    final limb = foot ? Color.lerp(hue, palette.kick, 0.55)! : hue;
     // A stroke lights ONLY when the player struck its piece inside the
     // tolerance window — never on arrival. A note that lights itself teaches
     // the surface instead of the beat, and makes a good hit look like a lucky
     // one.
     final struck =
         (elapsedMs - n.startMs).abs() <= tolerance && _recentlyStruck(lane);
-    final base = struck
-        ? Color.lerp(limb, const Color(0xFFFFFFFF), 0.75)!
-        : limb;
+    final base = struck ? Color.lerp(limb, palette.highlight, 0.75)! : limb;
     canvas.drawOval(
       rect.inflate(radius * 0.5),
       Paint()
@@ -370,6 +369,7 @@ class DrumCascadePainter extends CustomPainter {
 
   /// Everything the drawn kit needs beyond its geometry.
   DrumKitPaint get _kitPaint => DrumKitPaint(
+    palette: palette,
     struck: struckMs,
     nowMs: nowMs,
     expected: expectedSurfaces,
@@ -402,7 +402,7 @@ class DrumCascadePainter extends CustomPainter {
       text: TextSpan(
         text: '$number',
         style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.55),
+          color: palette.highlight.withValues(alpha: 0.55),
           fontSize: 13,
           fontWeight: FontWeight.w600,
           fontFamily: labelStyle?.fontFamily,
@@ -446,6 +446,7 @@ class DrumCascadePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(DrumCascadePainter old) =>
+      old.palette != palette ||
       old.elapsedMs != elapsedMs ||
       old.notes != notes ||
       old.lanes != lanes ||

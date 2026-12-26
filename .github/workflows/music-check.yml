@@ -98,6 +98,29 @@ jobs:
       - name: Riverpod/Freezed lints
         working-directory: apps/music
         run: dart run custom_lint
+      # The rules above see one file at a time; this one finds the same widget structure
+      # written in two places (packages/cymbra_lints). The findings older than the check
+      # are in component_baseline.json, compared with the target branch's: it only shrinks.
+      - name: Component check
+        working-directory: apps/music
+        env:
+          TARGET: ${{ github.base_ref }}
+        run: |
+          against=()
+          if [ -n "$TARGET" ]; then
+            git fetch --depth=1 origin "$TARGET"
+            if git cat-file -e FETCH_HEAD:apps/music/component_baseline.json 2>/dev/null; then
+              git show FETCH_HEAD:apps/music/component_baseline.json > "$RUNNER_TEMP/baseline.json"
+              against=(--against "$RUNNER_TEMP/baseline.json")
+            fi
+          fi
+          dart run cymbra_lints:component_check "${against[@]}"
+      # A Dart package without Flutter: the melos analyze and test scripts skip it.
+      - name: Component check's own analysis and tests
+        working-directory: packages/cymbra_lints
+        run: |
+          dart analyze --fatal-infos
+          dart test
       - name: Unit + widget tests (with coverage)
         run: melos run test
       - name: Enable Linux desktop

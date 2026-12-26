@@ -1,0 +1,21 @@
+name: cymbra_lints
+description: >
+  Checks that a screen of a Cymbra app uses the theme and the shared components:
+  custom_lint rules against direct styling, and a search for the same widget
+  structure written in two places. Development only, never shipped in an app.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.10.9
+
+dependencies:
+  # Same analyzer line as riverpod_lint 2: they run in one custom_lint process.
+  analyzer: ^7.0.0
+  crypto: ^3.0.6
+  custom_lint_builder: ^0.7.0
+  path: ^1.9.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
