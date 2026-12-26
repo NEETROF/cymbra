@@ -1,0 +1,65 @@
+# Tasks
+
+## 1. Decisions and missing drawings
+
+- [ ] 1.1 Take the learning tunnel's lessons under Path, without its two doors and its stars
+- [x] 1.2 Draw the missing screens listed by the audit, in three formats and both themes
+- [ ] 1.3 Check that `remove-music-rating-deck` is released, and that the six changes in flight listed in the design are archived
+- [x] 1.4 Synchronise the approved design into `design/music/`: sources, layout file, approved version; script to repeat it and list the differences
+- [ ] 1.5 Add the rule to `CLAUDE.md` and the pull request template: approved drawing named, screen shown next to it
+- [ ] 1.6 Check in CI that a pull request changing a screen names its approved drawing
+
+- [x] 1.7 Draw the temporary home without places, shown until `add-music-practice-places` ships
+
+- [x] 1.8 Redraw the invitation after the first run and the sign-in page: no promise about what was played before; draw the guest catalogue with the number of scores an account opens
+
+- [x] 1.9 Draw the settings page, with and without an account, the date of birth window and both account confirmations
+- [x] 1.10 Draw the sign-in methods, the password form and the licences and credits
+- [x] 1.11 Draw the summary without a passage to practise, and the one with two scores
+
+## 2. Foundation
+
+- [ ] 2.1 Theme tokens with both values, bundled fonts and their licences
+- [ ] 2.2 Contrast test over every token pair in use
+- [ ] 2.3 Theme choice: device / light / dark, persisted
+- [ ] 2.4 Shared components: buttons, chips, cards, progress bar, tabs, dialogs, empty and error states
+- [ ] 2.5 Lint rules in a `packages/` custom_lint package: direct styling in a screen, exception without a reason; tests; unit added to the CI paths
+- [ ] 2.6 Repeated-structure check over `lib/`, with its message and tests; run by the same CI job
+- [ ] 2.7 Component catalogue in both themes, covered by golden images; rule added to the Flutter architecture skill
+
+## 3. Navigation
+
+- [ ] 3.1 Rail for phone, tablet and desktop, with the instrument switch and the profile
+- [ ] 3.1a Path hidden for an instrument without lessons, from the last list received; back to Play when switching from Path
+- [ ] 3.2 Map every former entry point to its new place; test each one
+- [ ] 3.3 Guest states of the signed-in areas; the first lessons shipped in the app
+
+- [ ] 3.4 Settings page: four groups, guest version, public profile switch with the date of birth, sign-out everywhere, deletion confirmed then re-authenticated; the account menu is removed
+
+## 4. Screens
+
+- [ ] 4.1 Home, catalogue and filters, path, sounds, profile
+- [ ] 4.1a Sound pictures: the two painters with the default picture of each instrument, and the picture of sounds the player added
+- [ ] 4.1b Later, step 4 of the order: optional model on a catalogue font (migration, listing, admin update with its checks), choice in the back office; the existing catalogue fonts given a model
+- [ ] 4.2 Player: cascade, staff and full score for the piano; cascade, staff and stage for the drums; painters take their colours as parameters
+- [ ] 4.3 Settings, tempo shown with the speed and following it, bar selection, end-of-piece summary, mistake replay; the score shows about two seconds before a badge or level announcement, with a test of the order
+- [ ] 4.3a Choice of the passage to practise, a pure function; tests: tie, fewer than three notes, repeats, wrong extra notes, one hand, kit parts, one-measure piece
+- [ ] 4.3b Guided tour at the second piece, once per device; the former seen state counts
+- [ ] 4.3c Mistake review one at a time, with the score as a second listening choice
+- [ ] 4.3d Help: questions, search, answers of the design in the four languages, each shown only with the feature it describes
+- [ ] 4.4 Lessons, leaderboards, first launch, account
+- [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
+
+## 5. Verification
+
+- [ ] 5.1 Golden images refreshed in both themes; rail and settings in the four languages
+- [ ] 5.2 Text at 130 %, screen reader labels, reduced motion, tall window on iPad
+- [ ] 5.3 Frame times of the cascade on a mid-range Android device, no worse than before
+- [ ] 5.4 Every screen compared with its approved drawing, in three formats and both themes
+- [ ] 5.5 Format, analyze, custom_lint, tests with coverage at or above 80 %
+- [ ] 5.5a Usage actions listed in the design, without a title or a name
+- [ ] 5.6 Store screenshots and the site showcase
+
+## 6. Follow-up, once the redesign is done
+
+- [ ] 6.1 Open a separate change to review the lesson content: some wording is not understandable for a beginner (starting points in the design, "Lesson content review")
