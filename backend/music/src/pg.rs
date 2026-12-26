@@ -269,13 +269,39 @@ fn row_to_hit(r: &PgRow) -> CatalogHit {
         measure_count: r.get("measure_count"),
         // Filled for the whole page by `attach_names`.
         names: Vec::new(),
+        included: r
+            .get::<Option<chrono::DateTime<chrono::Utc>>, _>("included_at")
+            .is_some(),
     }
+}
+
+/// Append one row to the audit log of a catalogue score, on the caller's transaction
+/// (change: include-catalogue-scores-in-music).
+async fn log_score_action(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    score_id: uuid::Uuid,
+    actor: uuid::Uuid,
+    action: &str,
+    reason: Option<&str>,
+) -> PlatformResult<()> {
+    sqlx::query(
+        "INSERT INTO music.catalog_score_log (catalog_score_id, actor, action, reason) \
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(score_id)
+    .bind(actor)
+    .bind(action)
+    .bind(reason)
+    .execute(&mut **tx)
+    .await
+    .map_err(search_internal)?;
+    Ok(())
 }
 
 const HIT_COLS: &str = "id, title, composer, level, license, source, arranger, \
      min_note_value, tempo_bpm, note_count, lowest_midi, highest_midi, time_sig, key_fifths, \
      moderation_status, proposed_by, review_reason, resubmission_note, preview_rendered_at, \
-     instrument, opening_notes, measure_count";
+     instrument, opening_notes, measure_count, included_at";
 
 /// The SQL ORDER BY expression for an allow-listed sort field, or `None` when the
 /// key is unknown (already rejected by the module — defence in depth) and so
@@ -718,6 +744,9 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
         .await
         .map_err(search_internal)?;
         let updated = row.is_some();
+        if updated {
+            log_score_action(&mut tx, id, reviewer, status, reason).await?;
+        }
         // Every acceptance enqueues the render, percussion included (change:
         // add-drum-audio-channel lifted the add-drums-access skip): the render
         // module owns the font-availability decision and returns `Dormant`
@@ -970,6 +999,40 @@ impl CatalogSearchRepo for PgCatalogSearchRepo {
 
         tx.commit().await.map_err(search_internal)?;
         Ok(true)
+    }
+
+    async fn set_included(
+        &self,
+        score_id: &str,
+        admin_id: &str,
+        included: bool,
+        reason: Option<&str>,
+    ) -> PlatformResult<bool> {
+        let (Ok(id), Ok(admin)) = (
+            uuid::Uuid::parse_str(score_id),
+            uuid::Uuid::parse_str(admin_id),
+        ) else {
+            return Ok(false); // malformed id → nothing changed
+        };
+        let mut tx = self.pool.begin().await.map_err(search_internal)?;
+        let updated = sqlx::query(
+            "UPDATE music.catalog_scores \
+             SET included_at = CASE WHEN $2 THEN now() END \
+             WHERE id = $1 AND (included_at IS NOT NULL) <> $2",
+        )
+        .bind(id)
+        .bind(included)
+        .execute(&mut *tx)
+        .await
+        .map_err(search_internal)?
+        .rows_affected()
+            > 0;
+        if updated {
+            let action = if included { "included" } else { "released" };
+            log_score_action(&mut tx, id, admin, action, reason).await?;
+        }
+        tx.commit().await.map_err(search_internal)?;
+        Ok(updated)
     }
 
     async fn rating_deck(
@@ -1436,7 +1499,7 @@ impl DifficultyBackfillRepo for PgDifficultyBackfillRepo {
             "SELECT id, object_key, level FROM music.catalog_scores \
              WHERE ($1::uuid IS NULL OR id > $1) \
                AND instrument = 'percussion' \
-               AND level_source = 'heuristic' \
+               AND level_source = 'heuristic' AND included_at IS NULL \
              ORDER BY id ASC LIMIT $2",
         )
         .bind(after_uuid)
@@ -1607,13 +1670,14 @@ impl TitleBackfillRepo for PgTitleBackfillRepo {
         //
         // Anti-clobber (change: add-catalog-metadata-editing): skip rows that carry
         // the manual-edit marker (`edited_by IS NOT NULL`) so this automated
-        // metadata-refresh path never overwrites a moderator's correction.
+        // metadata-refresh path never overwrites a moderator's correction. A score
+        // shipped in the app keeps its names too (`included_at`).
         let after_uuid = uuid::Uuid::parse_str(after).ok();
         let rows = sqlx::query(
             "SELECT id, object_key, title, source_item_id, composer FROM music.catalog_scores \
              WHERE ($1::uuid IS NULL OR id > $1) \
                AND ($2::text IS NULL OR source = $2) \
-               AND edited_by IS NULL \
+               AND edited_by IS NULL AND included_at IS NULL \
              ORDER BY id ASC LIMIT $3",
         )
         .bind(after_uuid)

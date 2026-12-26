@@ -532,7 +532,8 @@
     "resubmitted": "Re-submitted",
     "resubmittedHint": "Re-proposed after a rejection — {note}",
     "percussion": "Drums",
-    "percussionHint": "Percussion score — its audio audition is not available in the console yet."
+    "percussionHint": "Percussion score — its audio audition is not available in the console yet.",
+    "included": "In the app"
   },
   "filters": {
     "query": "title or composer",
@@ -569,7 +570,12 @@
     "generateSampleHint": "Render the short audio teaser users hear when this piece is locked in the app.",
     "sampleGenerated": "Sample generated.",
     "playSample": "Play sample",
-    "stopSample": "Stop sample"
+    "stopSample": "Stop sample",
+    "include": "Include in the app",
+    "includeQuestion": "Mark this score as shipped in the app? It can then no longer be rejected, re-queued or deleted, and its file is frozen.",
+    "release": "Lift the protection",
+    "releaseReason": "Reason (recorded in the audit log)",
+    "releaseConfirm": "Confirm"
   },
   "edit": {
     "heading": "Edit metadata",
@@ -817,7 +823,10 @@
     "previewDrumFontMissing": "No drum sound is configured for previews: pick an accepted percussion SoundFont in the catalog.preview.drum_soundfont_id flag.",
     "previewFontMissing": "No sound is configured for previews: set the catalog.preview.soundfont_id flag.",
     "previewFontUnusable": "The SoundFont configured for previews is unusable (missing, not accepted, or the wrong family).",
-    "previewSilent": "This piece sounds nothing within the preview's length — there is nothing to render."
+    "previewSilent": "This piece sounds nothing within the preview's length — there is nothing to render.",
+    "includedInApp": "This score is shipped in the app: it can be neither rejected, re-queued nor deleted. An admin must lift the protection first, with a reason. Its names and level stay editable.",
+    "includeNotAccepted": "Only an accepted score can be included in the app.",
+    "includeLicence": "Only a public domain, CC0 or CC-BY score can be included in the app."
   },
   "id": {
     "reveal": "Show full ID",

@@ -482,6 +482,13 @@ export function installE2EClients(): void {
         if (data.hit && data.hit.id === scoreId) Object.assign(data.hit, edit);
         return {};
       },
+      // The mark of a score shipped in the app (change: include-catalogue-scores-in-music).
+      setCatalogScoreIncluded: async (req: { scoreId: string; included: boolean }) => {
+        failIfSet("setCatalogScoreIncluded");
+        const row = hits.find((h) => h.id === req.scoreId);
+        if (row) row.included = req.included;
+        return {};
+      },
       getCatalogScoreBytes: async () => {
         failIfSet("getCatalogScoreBytes");
         return { data: Uint8Array.from(data.bytes ?? [1, 2, 3]) };

@@ -104,6 +104,9 @@ pub struct CatalogHit {
     /// Its names in the app's languages (change: localize-music-catalog-names);
     /// `title`/`composer` stay the originals.
     pub names: Vec<LocalizedName>,
+    /// The app ships a copy of this score (change: include-catalogue-scores-in-music),
+    /// which protects it: see [`crate::ScoreModule::set_included`].
+    pub included: bool,
 }
 
 /// One validated sort key (change: add-moderation-back-office): an allow-listed
@@ -387,6 +390,17 @@ pub trait CatalogSearchRepo: Send + Sync {
         plan: &crate::catalog_edit::EditPlan,
     ) -> Result<bool>;
 
+    /// Mark a score as shipped in the app, or lift the mark, and write the audit row in
+    /// the same transaction (change: include-catalogue-scores-in-music). `false` when
+    /// nothing changed: no such score, or it is already in that state.
+    async fn set_included(
+        &self,
+        score_id: &str,
+        admin_id: &str,
+        included: bool,
+        reason: Option<&str>,
+    ) -> Result<bool>;
+
     /// The rating deck's source (change: improve-rating-deck-sourcing, widened by
     /// rate-pending-scores): the caller's **un-rated** `pending` + `accepted` scores
     /// (never `rejected`, nor a `pending` one from [`REVIEW_FIRST_SOURCES`]), ordered
@@ -474,6 +488,8 @@ pub struct FakeCatalogRow {
     pub preview_rendered_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Names in the app's languages (change: localize-music-catalog-names).
     pub names: Vec<LocalizedName>,
+    /// Shipped in the app (change: include-catalogue-scores-in-music).
+    pub included: bool,
 }
 
 impl FakeCatalogRow {
@@ -611,6 +627,7 @@ impl FakeCatalogRow {
             opening_notes: self.opening_notes.clone(),
             measure_count: self.measure_count,
             names: self.names.clone(),
+            included: self.included,
         }
     }
 
@@ -697,6 +714,9 @@ fn matches_with_typos(q: &SearchQuery, text: &str) -> bool {
         })
 }
 
+/// One audit log line of the fake: (score id, actor, action, reason).
+pub type FakeLogEntry = (String, String, String, Option<String>);
+
 /// In-memory [`CatalogSearchRepo`] for unit tests. Matches and ranks words by
 /// the same rules as the Pg adapter, over the same stored search text; ties are
 /// ordered by `(title_norm, id)` for stable paging.
@@ -711,6 +731,8 @@ pub struct FakeCatalogSearchRepo {
     /// Records applied metadata edits (score id, editor, per-field diff) so tests can
     /// assert the audit trail (change: add-catalog-metadata-editing).
     edits: Mutex<Vec<(String, String, Vec<crate::catalog_edit::FieldChange>)>>,
+    /// The audit log, oldest first.
+    log: Mutex<Vec<FakeLogEntry>>,
 }
 
 impl FakeCatalogSearchRepo {
@@ -720,7 +742,22 @@ impl FakeCatalogSearchRepo {
             rows: Mutex::new(rows),
             ratings: Mutex::new(None),
             edits: Mutex::new(Vec::new()),
+            log: Mutex::new(Vec::new()),
         }
+    }
+
+    /// The audit log so far, oldest first.
+    pub fn log(&self) -> Vec<FakeLogEntry> {
+        self.log.lock().expect("catalog search fake lock").clone()
+    }
+
+    fn record(&self, score_id: &str, actor: &str, action: &str, reason: Option<&str>) {
+        self.log.lock().expect("catalog search fake lock").push((
+            score_id.into(),
+            actor.into(),
+            action.into(),
+            reason.map(Into::into),
+        ));
     }
 
     /// The metadata edits applied so far (score id, editor, changed fields).
@@ -952,6 +989,7 @@ impl CatalogSearchRepo for FakeCatalogSearchRepo {
                 } else {
                     None
                 };
+                self.record(score_id, reviewer_id, status, reason);
                 Ok(true)
             }
             None => Ok(false),
@@ -1031,6 +1069,28 @@ impl CatalogSearchRepo for FakeCatalogSearchRepo {
                     editor.to_string(),
                     plan.changes.clone(),
                 ));
+                Ok(true)
+            }
+            None => Ok(false),
+        }
+    }
+
+    async fn set_included(
+        &self,
+        score_id: &str,
+        admin_id: &str,
+        included: bool,
+        reason: Option<&str>,
+    ) -> Result<bool> {
+        let mut rows = self.rows.lock().expect("catalog search fake lock");
+        match rows
+            .iter_mut()
+            .find(|r| r.id == score_id && r.included != included)
+        {
+            Some(row) => {
+                row.included = included;
+                let action = if included { "included" } else { "released" };
+                self.record(score_id, admin_id, action, reason);
                 Ok(true)
             }
             None => Ok(false),

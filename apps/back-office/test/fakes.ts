@@ -32,6 +32,7 @@ export interface FakeState {
   searchCalls: SearchCall[];
   evaluateCalls: { scoreId: string; status: string; reason?: string }[];
   editCalls: EditCall[];
+  includeCalls: { scoreId: string; included: boolean; reason?: string }[];
   getCatalogScoreCalls: number;
   grantCalls: { userId: string; scope: string; role: string }[];
   revokeCalls: { userId: string; scope: string; role: string }[];
@@ -112,6 +113,7 @@ export function makeFakeClients(state: Partial<FakeState> = {}): { clients: Clie
     searchCalls: [],
     evaluateCalls: [],
     editCalls: [],
+    includeCalls: [],
     getCatalogScoreCalls: 0,
     grantCalls: [],
     revokeCalls: [],
@@ -183,6 +185,10 @@ export function makeFakeClients(state: Partial<FakeState> = {}): { clients: Clie
       },
       updateCatalogScore: async (req: EditCall) => {
         s.editCalls.push(req);
+        return {};
+      },
+      setCatalogScoreIncluded: async (req: { scoreId: string; included: boolean; reason?: string }) => {
+        s.includeCalls.push(req);
         return {};
       },
       getCatalogScore: async (req: { catalogId: string }) => {

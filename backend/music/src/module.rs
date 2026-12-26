@@ -1114,6 +1114,21 @@ impl ScoreModule {
         let reason = reason
             .map(str::trim)
             .filter(|r| !r.is_empty() && status == "rejected");
+        // A score shipped in the app stays visible (change: include-catalogue-scores-in-
+        // music). The table refuses it too, for whatever slips between the two.
+        if status != "accepted"
+            && self
+                .catalog
+                .hit_by_id(score_id, true)
+                .await?
+                .is_some_and(|h| h.included)
+        {
+            return Err(AppError::FailedPrecondition(
+                "included_in_app: this score is shipped in the app; an admin must lift the \
+                 mark before it can be rejected or re-queued"
+                    .into(),
+            ));
+        }
         let updated = self
             .catalog
             .set_moderation_status(score_id, status, reviewer_id, reason)
@@ -1140,6 +1155,47 @@ impl ScoreModule {
                 _ => {}
             }
         }
+        Ok(())
+    }
+
+    /// Mark a catalogue score as shipped in the app, or lift the mark (change:
+    /// include-catalogue-scores-in-music). Restricted to a music admin at the gRPC
+    /// layer. Marking needs an accepted score with a recorded source and a licence the
+    /// app may ship; lifting needs a reason. Asking for the state the score is already
+    /// in succeeds and logs nothing.
+    pub async fn set_included(
+        &self,
+        admin_id: &str,
+        score_id: &str,
+        included: bool,
+        reason: Option<&str>,
+    ) -> Result<()> {
+        let reason = reason.map(str::trim).filter(|r| !r.is_empty());
+        if !included && reason.is_none() {
+            return Err(AppError::InvalidArgument(
+                "a reason is required to lift the mark".into(),
+            ));
+        }
+        let hit = self
+            .catalog
+            .hit_by_id(score_id, true)
+            .await?
+            .ok_or_else(|| AppError::NotFound("catalog score not found".into()))?;
+        if included && hit.moderation_status.as_deref() != Some("accepted") {
+            return Err(AppError::FailedPrecondition(
+                "not_accepted: only an accepted score can be shipped in the app".into(),
+            ));
+        }
+        if included && (hit.source.trim().is_empty() || !may_ship_in_app(&hit.license)) {
+            return Err(AppError::FailedPrecondition(
+                "licence_not_shippable: only a public domain, CC0 or CC-BY score with a \
+                 recorded source can be shipped in the app"
+                    .into(),
+            ));
+        }
+        self.catalog
+            .set_included(score_id, admin_id, included, reason)
+            .await?;
         Ok(())
     }
 
@@ -1942,6 +1998,23 @@ pub async fn is_rateable_catalog_score(catalog: &dyn CatalogSearchRepo, id: &str
     }))
 }
 
+/// Whether the app may ship a score under `license` (change: include-catalogue-scores-
+/// in-music): public domain, CC0 or CC-BY in any version, never a variant with more
+/// conditions. Codes come from the crawler (`CC-BY-4.0`) and from the propose form
+/// (`CC-BY 4.0`).
+fn may_ship_in_app(license: &str) -> bool {
+    let code = license.trim().to_lowercase().replace([' ', '_'], "-");
+    let version = |rest: &str| {
+        rest.is_empty()
+            || rest
+                .strip_prefix('-')
+                .is_some_and(|v| v.starts_with(|c: char| c.is_ascii_digit()))
+    };
+    matches!(code.as_str(), "publicdomain" | "public-domain" | "pd")
+        || code.strip_prefix("cc0").is_some_and(version)
+        || code.strip_prefix("cc-by").is_some_and(version)
+}
+
 /// The canonical MusicXML bytes: the decoded payload for a `.mxl`, else the input.
 fn decode_canonical(data: &[u8]) -> Result<Vec<u8>> {
     if mxl::is_mxl(data) {
@@ -2095,6 +2168,159 @@ mod tests {
                 .iter()
                 .any(|c| c.field == "level" && c.new.as_deref() == Some("advanced"))
         );
+    }
+
+    // --- scores shipped in the app (change: include-catalogue-scores-in-music) ---
+
+    const ADMIN: &str = "admin-1";
+
+    #[tokio::test]
+    async fn an_included_score_can_be_neither_rejected_nor_requeued() {
+        let (m, catalog, _lib) = catalog_module();
+        m.set_included(ADMIN, EDIT_ID, true, None).await.unwrap();
+        for status in ["rejected", "pending"] {
+            match m
+                .set_moderation_status("mod-1", EDIT_ID, status, Some("trim"))
+                .await
+            {
+                Err(AppError::FailedPrecondition(why)) => {
+                    assert!(why.starts_with("included_in_app:"), "{why}")
+                }
+                other => panic!("{status}: expected a refusal, got {other:?}"),
+            }
+        }
+        let hit = m.get_catalog_hit(EDIT_ID, false, true).await.unwrap();
+        assert!(hit.included);
+        // Accepting it again is harmless, and the other scores are not concerned.
+        m.set_moderation_status("mod-1", EDIT_ID, "accepted", None)
+            .await
+            .unwrap();
+        m.set_moderation_status(
+            "mod-1",
+            "22222222-2222-7222-8222-222222222222",
+            "rejected",
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(
+            !catalog
+                .log()
+                .iter()
+                .any(|l| l.0 == EDIT_ID && l.2 == "rejected")
+        );
+    }
+
+    #[tokio::test]
+    async fn an_included_score_keeps_its_names_and_level_editable() {
+        let (m, catalog, _lib) = catalog_module();
+        m.set_included(ADMIN, EDIT_ID, true, None).await.unwrap();
+        m.update_catalog_score(
+            "mod-1",
+            EDIT_ID,
+            crate::catalog_edit::MetadataChanges {
+                title: Some("Clair de lune".into()),
+                composer: Some("Debussy".into()),
+                level: Some("advanced".into()),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(catalog.edit_calls()[0].2.len(), 3);
+    }
+
+    #[tokio::test]
+    async fn lifting_the_mark_needs_a_reason_then_the_score_can_leave() {
+        let (m, catalog, _lib) = catalog_module();
+        m.set_included(ADMIN, EDIT_ID, true, None).await.unwrap();
+        for blank in [None, Some("   ")] {
+            assert!(matches!(
+                m.set_included(ADMIN, EDIT_ID, false, blank).await,
+                Err(AppError::InvalidArgument(_))
+            ));
+        }
+        m.set_included(ADMIN, EDIT_ID, false, Some(" rights claim "))
+            .await
+            .unwrap();
+        m.set_moderation_status("mod-1", EDIT_ID, "rejected", Some("claim"))
+            .await
+            .unwrap();
+        let log: Vec<_> = catalog
+            .log()
+            .into_iter()
+            .map(|(_, who, what, why)| (who, what, why))
+            .collect();
+        let entry = |who: &str, what: &str, why: Option<&str>| {
+            (who.to_string(), what.to_string(), why.map(str::to_string))
+        };
+        assert_eq!(
+            log,
+            [
+                entry(ADMIN, "included", None),
+                entry(ADMIN, "released", Some("rights claim")),
+                entry("mod-1", "rejected", Some("claim")),
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn marking_twice_succeeds_and_logs_once() {
+        let (m, catalog, _lib) = catalog_module();
+        m.set_included(ADMIN, EDIT_ID, true, None).await.unwrap();
+        m.set_included(ADMIN, EDIT_ID, true, None).await.unwrap();
+        assert_eq!(catalog.log().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn only_an_accepted_score_with_a_verified_licence_can_be_marked() {
+        let (m, catalog, _lib) = catalog_module();
+        assert!(matches!(
+            m.set_included(ADMIN, "missing", true, None).await,
+            Err(AppError::NotFound(_))
+        ));
+        let row = || FakeCatalogRow::new(EDIT_ID, "T", "C", None);
+        let share_alike = FakeCatalogRow {
+            license: "CC-BY-SA-4.0".into(),
+            ..row()
+        };
+        for (bad, why) in [
+            (row().with_moderation_status("pending"), "not_accepted:"),
+            (share_alike, "licence_not_shippable:"),
+            (row().with_source(" "), "licence_not_shippable:"),
+        ] {
+            catalog.set_rows(vec![bad]);
+            match m.set_included(ADMIN, EDIT_ID, true, None).await {
+                Err(AppError::FailedPrecondition(msg)) => assert!(msg.starts_with(why), "{msg}"),
+                other => panic!("expected {why}, got {other:?}"),
+            }
+        }
+        assert!(catalog.log().is_empty());
+    }
+
+    #[test]
+    fn licences_the_app_may_ship() {
+        for ok in [
+            "CC0-1.0",
+            "CC0 1.0",
+            "PublicDomain",
+            "Public Domain",
+            "CC-BY",
+            "CC-BY-4.0",
+            "CC-BY 3.0",
+        ] {
+            assert!(may_ship_in_app(ok), "{ok}");
+        }
+        for no in [
+            "",
+            "CC-BY-SA-4.0",
+            "CC-BY-NC 4.0",
+            "CC-BY-ND",
+            "GPL",
+            "all rights reserved",
+        ] {
+            assert!(!may_ship_in_app(no), "{no}");
+        }
     }
 
     #[tokio::test]

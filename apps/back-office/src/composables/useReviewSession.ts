@@ -7,6 +7,7 @@
 
 import { computed, ref } from "vue";
 import { type Async, failure, idle, loading, success } from "@/lib/async";
+import { isIncludedRefusal } from "@/lib/errors";
 import { useCatalogStore, type ModerationStatus } from "@/stores/catalog";
 import type { CatalogHit } from "@/gen/score_pb";
 
@@ -85,9 +86,9 @@ export function useReviewSession() {
       await store.evaluate(cur.id, status, reason);
       reviewedCount.value += 1;
       deciding.value = success(undefined);
-    } catch {
+    } catch (e) {
       handled.delete(cur.id); // allow a retry
-      deciding.value = failure("review_decide_failed");
+      deciding.value = failure(isIncludedRefusal(e) ? "included_in_app" : "review_decide_failed");
       return; // don't advance on a failed decision
     }
     await advance();
