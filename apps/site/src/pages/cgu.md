@@ -7,7 +7,7 @@ alternates:
   en: /en/terms
   es: /es/terminos
   it: /it/termini
-updated: 26/12/2026
+updated: 30/08/2026
 ---
 
 En créant un compte ou en utilisant les **services Cymbra** (édités par
@@ -113,13 +113,3 @@ générale sur ces contenus, mais nous agissons sur signalement.
   responsabilités décrites en A.2.
 
 Les coordonnées de l'éditeur figurent à l'article 8.
-
-### A.4 Gratuité
-
-- Cymbra Music est **gratuit** : l'application ne propose à la vente ni abonnement, ni
-  contenu.
-- Si une offre payante était proposée un jour, elle serait facultative et présentée avec
-  son prix. Rien ne vous serait facturé sans un achat de votre part.
-- Un abonnement souscrit auparavant reste valable jusqu'à la fin de la période payée. Sa
-  gestion, sa résiliation et son remboursement relèvent de la boutique qui l'a encaissé
-  (App Store, Google Play ou Paddle).

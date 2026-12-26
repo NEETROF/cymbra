@@ -1333,7 +1333,7 @@
       }
     }
   },
-  "batchImportQuotaWarning": "You can import {remaining} more files for now: {over} of these files cannot be imported yet.",
+  "batchImportQuotaWarning": "Your plan allows {remaining} more imports: {over} of these files cannot be imported now.",
   "@batchImportQuotaWarning": {
     "description": "Warns before the batch that the selection exceeds the remaining quota.",
     "placeholders": {
@@ -3231,6 +3231,10 @@
       }
     }
   },
+  "catalogUnlockUpsell": "Unlimited access with Premium",
+  "@catalogUnlockUpsell": {
+    "description": "Unlock sheet: the subscription upsell line."
+  },
   "catalogUnlockDismiss": "Not now",
   "@catalogUnlockDismiss": {
     "description": "Unlock sheet dismiss action. Nothing is spent."
@@ -3286,15 +3290,6 @@
   "planTrialUntil": "Trial until {date} — subscribe to keep Premium.",
   "@planTrialUntil": {
     "description": "Plan status line for a running trial. {date} formatted.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "planTrialEndsOn": "Trial until {date}.",
-  "@planTrialEndsOn": {
-    "description": "Plan status line for a running trial while Premium is not offered. {date} formatted.",
     "placeholders": {
       "date": {
         "type": "String"
@@ -3512,13 +3507,13 @@
   "@soundfontIncludedInPremium": {
     "description": "Piano picker: a font available with the premium plan (not redeemable with points)."
   },
+  "soundfontUpsell": "Premium unlocks every piano",
+  "@soundfontUpsell": {
+    "description": "Piano picker upsell button leading to the plan screen."
+  },
   "libraryQuotaUpsell": "Your library is full. Premium raises the limit.",
   "@libraryQuotaUpsell": {
     "description": "Refusal when a private library / upload quota is reached and a higher plan raises it."
-  },
-  "libraryQuotaFull": "Your library is full. Remove a sound to make room.",
-  "@libraryQuotaFull": {
-    "description": "Refusal when the private sound library is full and no plan is offered to raise the limit."
   },
   "invertedKitTitle": "Kit layout",
   "@invertedKitTitle": {

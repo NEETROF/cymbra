@@ -68,7 +68,6 @@ Future<({MockPlanService service, _SpyStore store})> _pumpGuest(
         canUseOnlineServicesProvider.overrideWithValue(false),
         currentUserIdProvider.overrideWithValue(null),
         plansEnabledProvider.overrideWithValue(true),
-        premiumOfferEnabledProvider.overrideWithValue(true),
         nowFnProvider.overrideWithValue(() => DateTime.utc(2026, 3, 1)),
       ],
       child: localizedApp(const PlanScreen()),

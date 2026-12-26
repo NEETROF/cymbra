@@ -14,7 +14,6 @@
 
 import 'dart:async';
 
-import 'package:cymbra_flags/cymbra_flags.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
@@ -63,7 +62,6 @@ ProviderContainer _container({
   AppPlatform platform = AppPlatform.ios,
   bool online = true,
   bool plansEnabled = true,
-  bool premiumOffer = true,
   DateTime? now,
   LegalLinkLauncher? launcher,
   String? userId = 'u1',
@@ -76,7 +74,6 @@ ProviderContainer _container({
       canUseOnlineServicesProvider.overrideWithValue(online),
       currentUserIdProvider.overrideWithValue(userId),
       plansEnabledProvider.overrideWithValue(plansEnabled),
-      premiumOfferEnabledProvider.overrideWithValue(premiumOffer),
       nowFnProvider.overrideWithValue(() => now ?? DateTime.utc(2026, 3, 1)),
       legalLinkLauncherProvider.overrideWithValue(
         launcher ?? _RecordingLauncher(),
@@ -145,66 +142,6 @@ void main() {
         expect(stale.read(catalogOfflineCacheAllowedProvider), isFalse);
       },
     );
-
-    test('offer off ⇒ the offline library needs no plan', () async {
-      final svc = MockPlanService();
-      when(svc.getMyPlan(any)).thenAnswer((_) async => PlanSnapshotView.free);
-      final off = _container(service: svc, premiumOffer: false);
-      await off.read(planProvider.future);
-      expect(off.read(catalogOfflineCacheAllowedProvider), isTrue);
-      final on = _container(service: svc);
-      await on.read(planProvider.future);
-      expect(on.read(catalogOfflineCacheAllowedProvider), isFalse);
-    });
-
-    test('offer off ⇒ the plan entry is kept for a plan holder only', () async {
-      final svc = MockPlanService();
-      when(svc.getMyPlan(any)).thenAnswer((_) async => PlanSnapshotView.free);
-      final free = _container(service: svc, premiumOffer: false);
-      await free.read(planProvider.future);
-      expect(free.read(planEntryVisibleProvider), isFalse);
-
-      // A beta membership is not a plan: nothing about Premium for them either.
-      when(svc.getMyPlan(any)).thenAnswer(
-        (_) async => PlanSnapshotView(
-          plan: 'free',
-          betas: [
-            BetaMembershipView(
-              campaignKey: 'some-beta',
-              campaignName: 'Some beta',
-              kind: 'feature',
-              joinedAt: DateTime.utc(2026, 1, 1),
-            ),
-          ],
-        ),
-      );
-      final beta = _container(service: svc, premiumOffer: false);
-      expect((await beta.read(planProvider.future)).betas, hasLength(1));
-      expect(beta.read(planEntryVisibleProvider), isFalse);
-
-      when(svc.getMyPlan(any)).thenAnswer((_) async => _premium());
-      final holder = _container(service: svc, premiumOffer: false);
-      await holder.read(planProvider.future);
-      expect(holder.read(planEntryVisibleProvider), isTrue);
-    });
-
-    test('the offer is off unless the server says on', () {
-      expect(premiumOfferEnabledIn(FlagSnapshot.empty('music', null)), isFalse);
-      expect(
-        premiumOfferEnabledIn(
-          const FlagSnapshot(
-            app: 'music',
-            identity: 'u1',
-            version: 'v1',
-            entries: {kPremiumOfferFlag: FlagEntry(FlagKind.bool_, true)},
-          ),
-        ),
-        isTrue,
-      );
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      expect(c.read(premiumOfferEnabledProvider), isFalse);
-    });
 
     test('plans disabled ⇒ catalog offline caching stays as before', () async {
       final svc = MockPlanService();

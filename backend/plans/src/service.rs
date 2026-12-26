@@ -89,12 +89,6 @@ impl PlanService {
         self.cfg().enabled
     }
 
-    /// Whether Premium is offered for sale, as read now (change: make-music-free).
-    pub fn premium_offered(&self) -> bool {
-        let cfg = self.cfg();
-        cfg.enabled && cfg.premium_offer
-    }
-
     /// Grace period past a row's end during which it still counts as active.
     pub fn grace(&self) -> Duration {
         Duration::days(i64::from(self.cfg().grace_days))
@@ -714,11 +708,6 @@ impl PlanService {
         now: DateTime<Utc>,
         grace: Duration,
     ) -> Result<bool> {
-        // While Premium is not offered nothing is taken back (change: make-music-free).
-        // The rows stay unstamped, so a lapse is handled if the offer returns.
-        if !self.premium_offered() {
-            return Ok(false);
-        }
         let pending = core::withdrawal_pending(rows, now, grace);
         if pending.is_empty() {
             return Ok(false);
@@ -739,7 +728,7 @@ impl PlanService {
 
     /// The daily sweep: every candidate re-checked through the core.
     pub async fn sweep_withdrawals(&self) -> Result<u64> {
-        if !self.premium_offered() {
+        if !self.cfg().enabled {
             return Ok(0);
         }
         let now = self.now();
@@ -877,15 +866,10 @@ mod tests {
     }
 
     fn mocks(enabled: bool, now: DateTime<Utc>) -> Mocks {
-        mocks_with_offer(enabled, true, now)
-    }
-
-    fn mocks_with_offer(enabled: bool, premium_offer: bool, now: DateTime<Utc>) -> Mocks {
         let mut config = MockPlanConfigSource::new();
         config.expect_plan_config().returning(move || PlanConfig {
             enabled,
             grace_days: 3,
-            premium_offer,
         });
         let mut clock = MockClock::new();
         clock.expect_now().returning(move || now);
@@ -1298,45 +1282,6 @@ mod tests {
             .unwrap();
         assert_eq!(snap.plan, crate::model::Plan::Free);
         assert!(!s.withdraw_if_lapsed("u1").await.unwrap());
-    }
-
-    #[tokio::test]
-    async fn a_lapse_withdraws_nothing_while_the_offer_is_off() {
-        // change: make-music-free — the plan ends, the downloads stay readable.
-        let mut m = mocks_with_offer(true, false, t(15));
-        m.entitlements
-            .expect_list_for_user()
-            .returning(|_| Ok(vec![row(Source::Code, Some(t(10)))]));
-        m.memberships
-            .expect_list_for_user()
-            .returning(|_| Ok(vec![]));
-        m.entitlements.expect_mark_withdrawn().times(0);
-        m.rotator.expect_rotate().times(0);
-        let s = service(m);
-        let snap = s
-            .snapshot("u1", cymbra_platform::MUSIC_SCOPE)
-            .await
-            .unwrap();
-        assert_eq!(snap.plan, crate::model::Plan::Free);
-        assert!(!s.withdraw_if_lapsed("u1").await.unwrap());
-        assert_eq!(s.sweep_withdrawals().await.unwrap(), 0);
-    }
-
-    #[tokio::test]
-    async fn a_running_plan_still_counts_while_the_offer_is_off() {
-        let mut m = mocks_with_offer(true, false, t(5));
-        m.entitlements
-            .expect_list_for_user()
-            .returning(|_| Ok(vec![row(Source::Apple, Some(t(20)))]));
-        m.memberships
-            .expect_list_for_user()
-            .returning(|_| Ok(vec![]));
-        let s = service(m);
-        let snap = s
-            .snapshot("u1", cymbra_platform::MUSIC_SCOPE)
-            .await
-            .unwrap();
-        assert_eq!(snap.plan, crate::model::Plan::Premium);
     }
 
     #[tokio::test]

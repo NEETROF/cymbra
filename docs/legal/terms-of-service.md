@@ -37,20 +37,36 @@ its content remain the property of their respective holders. The **"Cymbra"** na
 logo are **trademarks of NEETROF** and are not licensed to you (see `TRADEMARKS.md`).
 You keep ownership of your own content.
 
-## 5. Free of charge, existing subscriptions, trials and betas
+## 5. Premium subscription, trials and betas
 
-- **A free app.** Cymbra Music is **free**: the app sells neither subscriptions nor
-  content. If a paid offer were introduced one day, it would be optional and shown with its
-  price. Nothing would be charged without a purchase on your part.
-- **Subscriptions bought earlier.** They stay valid until the end of the paid period.
-  Managing, cancelling and refunding them follow the terms of the store that charged them
-  (Apple, Google or Paddle). **NEETROF never collects, stores or processes your card
-  numbers, billing addresses or invoices.**
-- **Trials and betas.** We may offer temporary access to features under test ("beta") or a
-  trial through an access code. Such access is **free, time-limited or revocable at our
-  discretion**, is not a sale and gives no right to a refund. An access code is personal,
-  single-use and redeemable on the website only. A beta feature may change or be withdrawn
-  without notice.
+- **Two plans.** The app can be used for free (the "Free" plan). The **"Premium"** plan
+  unlocks additional content and limits (unlimited catalog access, the whole sound
+  library, offline play of catalog pieces, larger quotas), as described in the app. What
+  the plan includes may evolve; the prices shown are those of the purchase channel.
+- **Where and how you subscribe.** On iOS and macOS the subscription is sold, billed,
+  renewed, cancelled and refunded **by Apple (App Store)**; on Android **by Google
+  (Google Play)**; on Linux, Windows and the website **by our online reseller (Paddle)**,
+  acting as **merchant of record**: it issues the invoice, collects VAT and handles your
+  payment methods. **NEETROF never collects, stores or processes your card numbers,
+  billing addresses or invoices.** The subscription renews automatically each period
+  unless cancelled before the renewal date, from the management area of the channel
+  (Apple settings, Google Play, the Paddle portal) — the app offers a "Manage" shortcut.
+- **One channel at a time.** A subscription bought on one channel is active on every
+  device signed in with the same Cymbra account; the app offers no purchase while a
+  subscription is active elsewhere.
+- **Cancellation, refunds, disputes.** These follow the terms of the purchase channel
+  (Apple, Google, Paddle). At the end of the paid period, or when the subscription is
+  not renewed, your account returns to the Free plan: **content obtained through the
+  subscription** (catalog pieces cached for offline play, downloaded Premium pianos) **is
+  removed from your devices at the next connection**, after the grace period; your own
+  scores, imports, points, badges and progress are kept. The rights-end date is shown in
+  advance in the app.
+- **Trials and betas.** We may offer temporary Premium access (trial, access code,
+  goodwill gesture) or early access to features under test ("beta"). Such access is
+  **free, time-limited or revocable at our discretion**, is not a sale and gives no right
+  to a refund. An access code is personal, single-use, redeemable on the website only,
+  and can never act as a discount. A beta feature may change or be withdrawn without
+  notice.
 
 ## 6. Liability
 

@@ -12,15 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/curator_rewards_service.dart';
-import '../services/soundfont_storage.dart';
 import 'curator_profile_notifier.dart';
 import 'plan_notifier.dart';
 
@@ -59,33 +55,8 @@ class RewardShop extends _$RewardShop {
     // (the derived sync value, so a loading→data transition of the same plan
     // does not churn the shop).
     ref.watch(effectivePlanProvider.select((p) => p.plan));
-    ref.watch(premiumOfferEnabledProvider);
-    return RewardShopState(items: await _list());
-  }
-
-  /// The shop as the server lists it. While Premium is not offered, a costed sound
-  /// already on this device stays usable after a plan ends (change: make-music-free,
-  /// "Nothing purged while the offer is off"): it counts as owned here. Only the
-  /// caller's own past download puts that file there — a locked sound is auditioned
-  /// through its preview clip and never fetched.
-  Future<List<RewardShopItemView>> _list() async {
-    final offered = ref.read(premiumOfferEnabledProvider);
     final items = await ref.read(curatorRewardsServiceProvider).listShop();
-    if (offered) return items;
-    if (!items.any((i) => i.pointCost > 0 && !i.owned)) return items;
-    try {
-      final dir = await ref.read(soundFontStorageDirProvider.future);
-      return [
-        for (final i in items)
-          if (!i.owned && File('${dir.path}/${i.key}.sf2').existsSync())
-            i.copyWith(owned: true)
-          else
-            i,
-      ];
-    } catch (e) {
-      debugPrint('downloaded sounds could not be listed: $e');
-      return items;
-    }
+    return RewardShopState(items: items);
   }
 
   /// Redeem the reward keyed by [rewardKey]. Fire-and-observe: the UI reacts to
@@ -104,7 +75,7 @@ class RewardShop extends _$RewardShop {
       } catch (_) {
         // Reload so the shop reflects the (unchanged) server truth, and surface
         // the failure through the state (never a raw exception to the UI).
-        final items = await _list();
+        final items = await ref.read(curatorRewardsServiceProvider).listShop();
         return RewardShopState(
           items: items,
           redeemError: true,
@@ -113,7 +84,7 @@ class RewardShop extends _$RewardShop {
       }
       // Persisted: signal the profile (balance) to refresh reactively.
       ref.read(rewardRevisionProvider.notifier).bump();
-      final items = await _list();
+      final items = await ref.read(curatorRewardsServiceProvider).listShop();
       return RewardShopState(
         items: items,
         lastRedeemedLabel: label,
@@ -130,17 +101,4 @@ class RewardShop extends _$RewardShop {
 Map<String, RewardShopItemView> rewardShopItemsByKey(Ref ref) {
   final items = ref.watch(rewardShopProvider).valueOrNull?.items ?? const [];
   return {for (final i in items) i.key: i};
-}
-
-/// The sounds nobody can obtain while Premium is not offered (change:
-/// make-music-free): costed, not owned, and not redeemable with points. The sound
-/// lists leave them out rather than show a price that leads nowhere. Empty while
-/// the offer is on, where they are shown as part of Premium.
-@riverpod
-Set<String> unobtainableSoundIds(Ref ref) {
-  if (ref.watch(premiumOfferEnabledProvider)) return const {};
-  return {
-    for (final i in ref.watch(rewardShopItemsByKeyProvider).values)
-      if (i.pointCost > 0 && !i.owned && !i.redeemable) i.key,
-  };
 }

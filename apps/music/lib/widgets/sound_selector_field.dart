@@ -81,10 +81,7 @@ class _SoundSelectorFieldState extends ConsumerState<SoundSelectorField> {
     // Family scoping (change: add-drum-audio-channel): only the loaded score's
     // family is offered — the picker never proposes a font whose bank the
     // score's channel could not resolve.
-    final unobtainable = ref.watch(unobtainableSoundIdsProvider);
-    final sounds = catalog
-        .where((p) => p.family == widget.family && !unobtainable.contains(p.id))
-        .toList();
+    final sounds = catalog.where((p) => p.family == widget.family).toList();
 
     // The dropdown value must match an item; fall back to the first offered
     // font when the current selection isn't in the (filtered) catalog. `null`
