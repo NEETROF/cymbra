@@ -439,8 +439,9 @@ class _SoundFontsScreenState extends ConsumerState<SoundFontsScreen>
     final l10n = AppLocalizations.of(context);
     final catalog = ref.watch(pianoCatalogProvider).where(_matchesQuery);
     final mine = catalog.where((p) => p.kind == PianoKind.user).toList();
+    final unobtainable = ref.watch(unobtainableSoundIdsProvider);
     final cat = catalog
-        .where((p) => p.kind != PianoKind.user)
+        .where((p) => p.kind != PianoKind.user && !unobtainable.contains(p.id))
         .toList(growable: false);
     // Cross-reference catalog fonts with reward-shop items (piano id == item key)
     // so a costed, unowned reward font shows a lock + cost + redeem affordance.

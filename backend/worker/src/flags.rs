@@ -128,6 +128,11 @@ impl cymbra_plans::PlanConfigSource for WorkerPlanConfig {
                     &ctx,
                 )
                 .clamp(0, 365) as u32,
+            premium_offer: self.flags.bool(
+                registry::MUSIC_PREMIUM_OFFER_ENABLED,
+                defaults.premium_offer,
+                &ctx,
+            ),
         }
     }
 }

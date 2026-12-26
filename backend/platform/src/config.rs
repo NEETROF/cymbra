@@ -338,7 +338,7 @@ pub mod config_core {
                 .filter(|v| !v.is_empty())
                 .cloned(),
             score_local_root: opt(m, "CYMBRA_SCORE_LOCAL_ROOT", "/srv/cymbra/scores"),
-            upload_quota_max: num(m, "CYMBRA_SCORE_UPLOAD_QUOTA_MAX", 5)?,
+            upload_quota_max: num(m, "CYMBRA_SCORE_UPLOAD_QUOTA_MAX", 50)?,
             upload_quota_window_days: num(m, "CYMBRA_SCORE_UPLOAD_QUOTA_WINDOW_DAYS", 7)?,
             upload_max_bytes: num(m, "CYMBRA_SCORE_UPLOAD_MAX_BYTES", 8 * 1024 * 1024)?,
             // Optional; absent = no cross-origin browser access (gRPC-web stays closed).
@@ -759,7 +759,7 @@ mod tests {
         let c = config_core::parse(&base()).unwrap();
         assert!(c.score_storage.is_none());
         assert_eq!(c.score_local_root, "/srv/cymbra/scores");
-        assert_eq!(c.upload_quota_max, 5);
+        assert_eq!(c.upload_quota_max, 50);
         assert_eq!(c.upload_quota_window_days, 7);
         assert_eq!(c.upload_max_bytes, 8 * 1024 * 1024);
     }

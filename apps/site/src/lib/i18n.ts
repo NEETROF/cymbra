@@ -101,8 +101,8 @@ const fr = {
   // checkout
   checkoutTitle: "Paiement",
   checkoutLoading: "Ouverture du paiement sécurisé…",
-  checkoutMissing: "Aucune transaction à régler. Le paiement démarre depuis l'application ou depuis votre compte.",
-  checkoutUnavailable: "Le paiement web n'est pas encore disponible.",
+  checkoutMissing: "Rien à payer ici : Cymbra Music est gratuit, aucun abonnement n'est en vente.",
+  checkoutUnavailable: "Le paiement web n'est pas disponible.",
   checkoutDoneTitle: "Merci !",
   checkoutDoneBody:
     "Votre paiement est enregistré. Retournez dans l'application Cymbra et rafraîchissez : votre formule Premium s'active dans quelques instants.",
@@ -239,8 +239,8 @@ const en: typeof fr = {
   deleteContact: "Cannot access your account? Write to privacy@cymbra.app.",
   checkoutTitle: "Checkout",
   checkoutLoading: "Opening the secure checkout…",
-  checkoutMissing: "Nothing to pay here. A purchase starts from the app or from your account page.",
-  checkoutUnavailable: "Web checkout is not available yet.",
+  checkoutMissing: "Nothing to pay here: Cymbra Music is free, no subscription is for sale.",
+  checkoutUnavailable: "Web checkout is not available.",
   checkoutDoneTitle: "Thank you!",
   checkoutDoneBody:
     "Your payment is recorded. Go back to the Cymbra app and refresh: your Premium plan activates in a moment.",
@@ -376,8 +376,8 @@ const es: typeof fr = {
   deleteContact: "¿No puedes acceder a tu cuenta? Escribe a privacy@cymbra.app.",
   checkoutTitle: "Pago",
   checkoutLoading: "Abriendo el pago seguro…",
-  checkoutMissing: "No hay ninguna transacción que pagar. El pago se inicia desde la aplicación o desde tu cuenta.",
-  checkoutUnavailable: "El pago web todavía no está disponible.",
+  checkoutMissing: "Aquí no hay nada que pagar: Cymbra Music es gratis y no hay ninguna suscripción a la venta.",
+  checkoutUnavailable: "El pago web no está disponible.",
   checkoutDoneTitle: "¡Gracias!",
   checkoutDoneBody:
     "Tu pago ha quedado registrado. Vuelve a la aplicación Cymbra y actualízala: tu plan Premium se activará en unos instantes.",
@@ -516,8 +516,8 @@ const it: typeof fr = {
   deleteContact: "Non riesci ad accedere al tuo account? Scrivi a privacy@cymbra.app.",
   checkoutTitle: "Pagamento",
   checkoutLoading: "Apertura del pagamento sicuro…",
-  checkoutMissing: "Nessuna transazione da pagare. Il pagamento parte dall'app o dal tuo account.",
-  checkoutUnavailable: "Il pagamento sul web non è ancora disponibile.",
+  checkoutMissing: "Qui non c'è nulla da pagare: Cymbra Music è gratuita e nessun abbonamento è in vendita.",
+  checkoutUnavailable: "Il pagamento sul web non è disponibile.",
   checkoutDoneTitle: "Grazie!",
   checkoutDoneBody:
     "Il tuo pagamento è stato registrato. Torna nell'app Cymbra e aggiorna: il tuo piano Premium si attiverà tra pochi istanti.",

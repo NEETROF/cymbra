@@ -82,6 +82,7 @@ ProviderContainer _container({
       prefs ?? FakePreferencesService(),
     ),
     curatorRewardsServiceProvider.overrideWithValue(_ShopFake(shop)),
+    noDownloadedSounds,
     soundFontSourceProvider.overrideWithValue(FakeSoundFontSource()),
     soundFontImporterProvider.overrideWithValue(
       importer ?? FakeSoundFontImporter(),

@@ -21,6 +21,7 @@ import '../l10n/gen/app_localizations.dart';
 import '../screens/plan_screen.dart';
 import '../services/catalog_access_state.dart';
 import '../state/catalog_daily_access_notifier.dart';
+import '../state/plan_notifier.dart';
 import '../state/score_catalog.dart';
 import '../state/score_preview_playback.dart';
 import '../theme/cymbra_theme.dart';
@@ -159,7 +160,8 @@ class _CatalogUnlockSheetState extends ConsumerState<_CatalogUnlockSheet> {
               icon: const Icon(Icons.lock_open),
               label: Text(l10n.catalogUnlockConfirm(cost)),
             ),
-            if (access?.upsell ?? false) ...[
+            if ((access?.upsell ?? false) &&
+                ref.watch(premiumOfferEnabledProvider)) ...[
               const SizedBox(height: 12),
               // The subscription upsell (change: add-premium-subscription): a
               // real call to action to the plan screen, whose purchase entry is

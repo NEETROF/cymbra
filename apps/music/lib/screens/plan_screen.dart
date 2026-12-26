@@ -70,6 +70,9 @@ class PlanScreen extends ConsumerWidget {
     // `free`), so the guest state is decided by the session (change:
     // open-app-without-sign-in-wall, design D4).
     final guest = !ref.watch(canUseOnlineServicesProvider);
+    // Nothing is for sale (change: make-music-free): only the plan someone still
+    // holds, its management and their betas remain.
+    final offered = ref.watch(premiumOfferEnabledProvider);
     return PlanListener(
       child: Scaffold(
         backgroundColor: CymbraColors.background,
@@ -115,15 +118,14 @@ class PlanScreen extends ConsumerWidget {
                     _BetasCard(betas: snap.betas),
                     const SizedBox(height: 16),
                   ],
-                  _BenefitsCard(),
-                  const SizedBox(height: 16),
+                  if (offered) ...[_BenefitsCard(), const SizedBox(height: 16)],
                   // A guest gets the reason an account is needed and a way to
                   // sign in — never a purchase, a price or a restore, none of
                   // which can work without an account.
-                  if (guest)
-                    const _GuestSubscribeCard()
-                  else ...[
-                    if (snap.canPurchaseHere)
+                  if (guest) ...[
+                    if (offered) const _GuestSubscribeCard(),
+                  ] else ...[
+                    if (offered && snap.canPurchaseHere)
                       _PurchaseCard(
                         snapshot: snap,
                         platform: platform,
@@ -178,6 +180,7 @@ class _StatusCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final s = snapshot;
+    final offered = ref.watch(premiumOfferEnabledProvider);
     final title = !s.isPremium
         ? l10n.planFree
         : s.isTrial
@@ -186,7 +189,10 @@ class _StatusCard extends ConsumerWidget {
     final lines = <String>[];
     if (s.isPremium) {
       if (s.isTrial && s.trialEndsAt != null) {
-        lines.add(l10n.planTrialUntil(_fmtDate(context, s.trialEndsAt!)));
+        final until = _fmtDate(context, s.trialEndsAt!);
+        lines.add(
+          offered ? l10n.planTrialUntil(until) : l10n.planTrialEndsOn(until),
+        );
       } else if (s.source != null) {
         lines.add(l10n.planSource(_sourceLabel(l10n, s.source!)));
       }
@@ -197,9 +203,12 @@ class _StatusCard extends ConsumerWidget {
               ? l10n.planRightsEndOn(_fmtDate(context, ends))
               : l10n.planRenewsOn(_fmtDate(context, ends)),
         );
-        if (s.endsWithoutRenewal) lines.add(l10n.planWithdrawalWarning);
+        // Nothing is removed at the end while Premium is not offered.
+        if (s.endsWithoutRenewal && offered) {
+          lines.add(l10n.planWithdrawalWarning);
+        }
       }
-    } else {
+    } else if (offered) {
       lines.add(l10n.planFreeBody);
     }
     return Card(

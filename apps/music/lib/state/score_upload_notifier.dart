@@ -24,6 +24,7 @@ import '../services/notation_engine.dart';
 import '../services/score_upload_service.dart';
 import '../src/rust/api/musicxml.dart' show InstrumentKind, ScoreSummary;
 import 'drums_access.dart';
+import 'plan_notifier.dart';
 import 'score_catalog.dart' show PracticeLevel;
 import 'usage_tracking_notifier.dart';
 
@@ -32,7 +33,7 @@ part 'score_upload_notifier.g.dart';
 
 /// Maps an upload failure to a short, user-facing French message (the raw
 /// exception is never shown).
-String uploadErrorMessage(Object error) {
+String uploadErrorMessage(Object error, {bool premiumOffered = false}) {
   if (error is AuthException) {
     return switch (error.error) {
       // A fact, not a failure (change: add-client-transport-deadlines):
@@ -42,9 +43,11 @@ String uploadErrorMessage(Object error) {
       AuthError.alreadyExists =>
         'Cette partition est déjà dans votre bibliothèque.',
       // The refusal names whether a higher plan raises the limit (change:
-      // add-premium-subscription) — the surface can then upsell.
+      // add-premium-subscription) — the surface can then upsell, while Premium is
+      // offered at all (change: make-music-free).
       AuthError.rateLimited =>
-        (error.message ?? '').contains('upgrade_raises_limit=true')
+        premiumOffered &&
+                (error.message ?? '').contains('upgrade_raises_limit=true')
             ? 'Vous avez atteint votre quota d\'envois. Premium relève la limite.'
             : 'Vous avez atteint votre quota d\'envois. Réessayez plus tard.',
       AuthError.invalidArgument =>
@@ -295,7 +298,10 @@ class ScoreUploadNotifier extends _$ScoreUploadNotifier {
       }
       state = state.copyWith(
         submitting: false,
-        submitError: uploadErrorMessage(e),
+        submitError: uploadErrorMessage(
+          e,
+          premiumOffered: ref.read(premiumOfferEnabledProvider),
+        ),
       );
     }
   }

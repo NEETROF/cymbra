@@ -9,7 +9,7 @@ alternates:
   it: /it/assistenza
 ---
 
-A question about Cymbra Music, or a problem with your account or subscription?
+A question about Cymbra Music, or a problem with your account?
 Write to us: every message gets an answer.
 
 ## Contact us
@@ -26,7 +26,8 @@ To help us help you quickly, please include if you can:
 
 ### My subscription
 
-A subscription is managed from the store that charged it:
+Cymbra Music is free: no subscription is for sale. If you still have one running, it is
+managed from the store that charged it:
 
 - **App Store**: Settings → your name → *Subscriptions*;
 - **Google Play**: Play Store → your profile → *Payments & subscriptions*;

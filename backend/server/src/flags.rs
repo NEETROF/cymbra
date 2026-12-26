@@ -383,6 +383,11 @@ impl cymbra_plans::PlanConfigSource for FlagPlanConfig {
                     &ctx,
                 )
                 .clamp(0, 365) as u32,
+            premium_offer: self.flags.bool(
+                registry::MUSIC_PREMIUM_OFFER_ENABLED,
+                defaults.premium_offer,
+                &ctx,
+            ),
         }
     }
 }
@@ -441,7 +446,7 @@ impl cymbra_music::ScoreQuotaSource for FlagScoreQuotas {
                 registry::PLANS_SCORES_UPLOAD_QUOTA_FREE,
                 registry::PLANS_SCORES_LIBRARY_MAX_FREE,
                 self.base.upload_max,
-                20,
+                500,
             )
         };
         let quota = self.flags.json(
