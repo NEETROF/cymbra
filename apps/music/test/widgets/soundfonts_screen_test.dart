@@ -29,6 +29,7 @@ import 'package:music/services/soundfont_preview_service.dart';
 import 'package:music/services/soundfont_source.dart';
 import 'package:music/state/imported_soundfonts.dart';
 import 'package:music/state/piano_catalog.dart';
+import 'package:music/state/plan_notifier.dart';
 import 'package:music/state/player_data.dart' show TimedNote;
 import 'package:music/state/sound_preview_sample.dart';
 
@@ -94,6 +95,7 @@ ProviderContainer _container({
   FakeSoundFontSource? source,
   FakeSoundFontPreviewService? preview,
   List<RewardShopItemView> shop = const [],
+  bool premiumOffer = false,
 }) {
   final c = ProviderContainer(
     overrides: [
@@ -113,6 +115,8 @@ ProviderContainer _container({
         preview ?? FakeSoundFontPreviewService(),
       ),
       curatorRewardsServiceProvider.overrideWithValue(_ShopFake(shop)),
+      noDownloadedSounds,
+      premiumOfferEnabledProvider.overrideWithValue(premiumOffer),
       soundFontCatalogServiceProvider.overrideWithValue(
         FakeSoundFontCatalogService(downloadable: serverFonts ?? const []),
       ),
@@ -598,6 +602,7 @@ void main() {
         fakeDownloadPiano(id: 'grand', label: 'Grand Piano', hasPreview: true),
       ],
       shop: [_reward('grand', owned: false, redeemable: false)],
+      premiumOffer: true,
       source: source,
       preview: preview,
     );
@@ -605,6 +610,10 @@ void main() {
 
     // Costed → the price shows, but there is no unlock action yet.
     expect(find.byKey(const Key('soundfont-unlock')), findsNothing);
+    expect(
+      find.byKey(const Key('soundfont-included-in-premium')),
+      findsOneWidget,
+    );
 
     // And it is auditioned via the clip — the raw font is never downloaded.
     await tester.tap(find.text('Grand Piano'));
@@ -639,4 +648,29 @@ void main() {
     await tester.tap(find.byIcon(Icons.stop_circle));
     await tester.pump();
   });
+
+  testWidgets(
+    'offer off: a Premium-only sound is left out, one unlockable with '
+    'points stays',
+    (tester) async {
+      final c = _container(
+        serverFonts: [
+          fakeDownloadPiano(id: 'vip', label: 'Premium Only'),
+          fakeDownloadPiano(id: 'points', label: 'With Points'),
+        ],
+        shop: [
+          _reward('vip', owned: false, redeemable: false),
+          _reward('points', owned: false),
+        ],
+      );
+      await _pump(tester, c);
+      expect(find.text('Premium Only'), findsNothing);
+      expect(
+        find.byKey(const Key('soundfont-included-in-premium')),
+        findsNothing,
+      );
+      expect(find.text('With Points'), findsOneWidget);
+      expect(find.byKey(const Key('soundfont-unlock')), findsOneWidget);
+    },
+  );
 }

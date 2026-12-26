@@ -32,6 +32,9 @@ pub struct EntitlementWrite {
 pub struct PlanConfig {
     pub enabled: bool,
     pub grace_days: u32,
+    /// Whether Premium is offered (change: make-music-free). Off = nothing can be
+    /// bought and a lapse withdraws nothing; plans already held and betas still count.
+    pub premium_offer: bool,
 }
 
 impl Default for PlanConfig {
@@ -39,6 +42,7 @@ impl Default for PlanConfig {
         Self {
             enabled: false,
             grace_days: 3,
+            premium_offer: false,
         }
     }
 }

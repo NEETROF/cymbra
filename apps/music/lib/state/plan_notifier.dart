@@ -14,6 +14,7 @@
 
 import 'dart:async';
 
+import 'package:cymbra_flags/cymbra_flags.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -35,6 +36,22 @@ part 'plan_notifier.g.dart';
 /// flag. While off, every plan-aware seam behaves as before the plan system.
 @Riverpod(keepAlive: true)
 bool plansEnabled(Ref ref) => false;
+
+/// The server switch of the Premium offer (change: make-music-free). Distinct from
+/// `plans.enabled`, which also carries every beta programme.
+const String kPremiumOfferFlag = 'music.premium_offer.enabled';
+
+/// Whether the fetched flags offer Premium. A snapshot that does not carry the key
+/// (never fetched, offline, older server) counts as **off**: nothing is for sale.
+bool premiumOfferEnabledIn(FlagSnapshot flags) =>
+    flags.getBool(kPremiumOfferFlag, or: false);
+
+/// Whether Premium is offered. Plain `false` by default so tests never build the
+/// flag client; `main.dart` overrides it with [premiumOfferEnabledIn] over the
+/// remote flags. While off, every entry to the paywall is hidden, no download is
+/// purged when a plan ends, and the offline library needs no plan.
+@Riverpod(keepAlive: true)
+bool premiumOfferEnabled(Ref ref) => false;
 
 /// Days a lapsed plan is still honoured locally while offline (mirrors the
 /// server's default `plans.grace_days`) — the local belt of design D13.
@@ -110,11 +127,23 @@ PlanSnapshotView effectivePlan(Ref ref) {
 /// Whether catalog scores may be cached for offline play (spec
 /// `offline-score-cache`, "Offline caching of catalog scores is a premium
 /// unlock"): everyone while the plan system is off (pre-plan behaviour), else
-/// only a plan granting `offline.cache`. Own uploads are never gated by this.
+/// only a plan granting `offline.cache`. While Premium is not offered nobody needs
+/// a plan (change: make-music-free). Own uploads are never gated by this.
 @riverpod
 bool catalogOfflineCacheAllowed(Ref ref) {
   if (!ref.watch(plansEnabledProvider)) return true;
+  if (!ref.watch(premiumOfferEnabledProvider)) return true;
   return ref.watch(effectivePlanProvider).grants('offline.cache');
+}
+
+/// Whether the account menu leads to the plan screen (change: make-music-free):
+/// always while Premium is offered; otherwise only for someone who still holds a
+/// plan, so a running subscription can be seen and managed until it ends.
+@riverpod
+bool planEntryVisible(Ref ref) {
+  if (ref.watch(premiumOfferEnabledProvider)) return true;
+  if (!ref.watch(plansEnabledProvider)) return false;
+  return ref.watch(planProvider).valueOrNull?.isPremium ?? false;
 }
 
 /// Outcome of the last purchase-flow attempt (a state, never an exception to

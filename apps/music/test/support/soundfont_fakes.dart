@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:music/services/private_soundfont_service.dart';
@@ -20,7 +21,14 @@ import 'package:music/services/soundfont_catalog_service.dart';
 import 'package:music/services/soundfont_importer.dart';
 import 'package:music/services/soundfont_preview_service.dart';
 import 'package:music/services/soundfont_source.dart';
+import 'package:music/services/soundfont_storage.dart';
 import 'package:music/state/piano_catalog.dart';
+
+/// No sound was ever downloaded on this device. Without it the storage folder is
+/// looked up through a platform channel that never answers in a widget test.
+final noDownloadedSounds = soundFontStorageDirProvider.overrideWith(
+  (ref) async => Directory('/nonexistent-cymbra-sounds'),
+);
 
 /// In-memory [SoundFontSource]: resolves each entry to a deterministic fake path
 /// and records the entries it was asked for. Ids in [failIds] throw

@@ -26,9 +26,9 @@ use std::sync::Mutex;
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 
-/// Today's private-library cap for a plain user (the pre-plan constant, kept as the
-/// `free` default; change: add-premium-subscription).
-pub const DEFAULT_LIBRARY_MAX_FONTS: i64 = 5;
+/// The private-library cap for a plain user (the `free` default; the former Premium
+/// value since change: make-music-free).
+pub const DEFAULT_LIBRARY_MAX_FONTS: i64 = 50;
 
 /// Per-plan private-library quota, resolved **per request** (runtime config):
 /// `extended` is whether the caller's effective plan grants the

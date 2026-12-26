@@ -71,6 +71,7 @@ Future<void> _pump(
   LegalLinkLauncher? launcher,
   EdgeInsets viewPadding = EdgeInsets.zero,
   MockPlanService? service,
+  bool premiumOffer = true,
 }) async {
   final svc = service ?? MockPlanService();
   when(svc.getMyPlan(any)).thenAnswer((_) async => snapshot);
@@ -83,6 +84,7 @@ Future<void> _pump(
         canUseOnlineServicesProvider.overrideWithValue(true),
         currentUserIdProvider.overrideWithValue('u1'),
         plansEnabledProvider.overrideWithValue(true),
+        premiumOfferEnabledProvider.overrideWithValue(premiumOffer),
         nowFnProvider.overrideWithValue(() => DateTime.utc(2026, 3, 1)),
         legalLinkLauncherProvider.overrideWithValue(
           launcher ?? _RecordingLauncher(),
@@ -415,5 +417,62 @@ void main() {
       tester.getTopLeft(find.byKey(const Key('plan-screen'))).dx,
       greaterThanOrEqualTo(59),
     );
+  });
+
+  group('while Premium is not offered', () {
+    testWidgets('nothing can be bought, even if the server still says so', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        snapshot: _freeBuyable(PlanChannel.apple),
+        platform: AppPlatform.ios,
+        premiumOffer: false,
+      );
+      expect(find.byKey(const Key('plan-purchase')), findsNothing);
+      expect(find.byKey(const Key('plan-benefits')), findsNothing);
+      expect(find.textContaining('Premium'), findsNothing);
+    });
+
+    testWidgets('a running subscription can still be managed', (tester) async {
+      await _pump(
+        tester,
+        snapshot: const PlanSnapshotView(
+          plan: 'premium',
+          source: 'apple',
+          managedOn: PlanChannel.apple,
+        ),
+        platform: AppPlatform.ios,
+        premiumOffer: false,
+      );
+      expect(find.byKey(const Key('plan-manage')), findsOneWidget);
+      expect(find.byKey(const Key('plan-restore')), findsOneWidget);
+      expect(find.byKey(const Key('plan-benefits')), findsNothing);
+    });
+
+    testWidgets('a trial says when it ends, without inviting to subscribe', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        snapshot: PlanSnapshotView(
+          plan: 'premium',
+          source: 'code',
+          trialCampaignKey: 'beta',
+          trialCampaignName: 'Beta',
+          trialEndsAt: DateTime.utc(2026, 5, 30),
+          endsAt: DateTime.utc(2026, 5, 30),
+          endsWithoutRenewal: true,
+          canPurchaseHere: true,
+          products: const ['premium_monthly'],
+        ),
+        platform: AppPlatform.ios,
+        premiumOffer: false,
+      );
+      expect(find.textContaining('Trial until'), findsOneWidget);
+      expect(find.textContaining('subscribe'), findsNothing);
+      expect(find.textContaining('removed from this device'), findsNothing);
+      expect(find.byKey(const Key('plan-purchase')), findsNothing);
+    });
   });
 }
