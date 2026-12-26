@@ -11,8 +11,10 @@ light theme as well as a dark one.
 - **Two themes, dark and light**, following the device by default, with a manual choice.
 - **A new visual language**: warm neutrals, one violet accent, sheet music on paper, two
   bundled font families, one set of sizes, radii and spacings.
-- **One navigation rail**: Play, Path, Catalogue, Leaderboards, Sounds, then the piano / drums
+- **One navigation rail**: Play, Path, Catalogue, Community, Sounds, then the piano / drums
   switch and the profile. It replaces the icons in the library bar.
+- **Community** holds the Discord invitation first, then the season rankings. The home and the help also
+  lead to Discord (`add-discord-notifications`, capability `music-community-invite`).
 - **One settings page** replaces the account menu: appearance, account, privacy, about. A guest
   reaches it too.
 - **Every screen takes the new look**, including those not drawn yet (see design, "Screens

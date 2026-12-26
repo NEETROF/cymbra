@@ -67,7 +67,8 @@ consent + rate discipline that make it safe.
   endpoint for slash commands, Discord role grants/revocations driven by Cymbra account
   state, the `/beta` claim command (one free, campaign-bounded access per member, delivered
   ephemerally), with least-privilege bot permissions.
-- `music-community-invite`: the flag-gated in-app entry point to the community, resolved
+- `music-community-invite`: the flag-gated in-app entry point to the community (Community area, home
+  and help of the redesigned app, see `restyle-music-app`), resolved
   through a stable redirect rather than a hardcoded invite link.
 
 ### Modified Capabilities

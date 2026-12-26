@@ -73,7 +73,7 @@ Delivered in tranches (design, "Delivery in tranches"): **1** announcements — 
 
 - [ ] 7.1 Add the Discord-visibility toggle to the account settings via a Riverpod notifier calling the account service (UI never calls the service directly), default off
 - [ ] 7.2 Write the toggle copy stating **before** opting in that already-published Discord messages stay published, and add ARB strings for `en`/`fr`/`es`/`it`
-- [ ] 7.3 Add the flag-gated community entry point opening the stable `cymbra.app/discord` redirect through the existing launcher seam, with no invite code anywhere in the app
+- [ ] 7.3 Add the flag-gated community entry point in the Community area, on the home and in the help, as drawn in `design/music` (built with `restyle-music-app`), opening the stable `cymbra.app/discord` redirect through the existing launcher seam, with no invite code anywhere in the app
 - [ ] 7.4 Widget-test the toggle (optimistic state, failure path shows a localized message, never a raw error) and the entry point (hidden when the flag is off, target asserted through the injected launcher)
 - [ ] 7.5 Add the `/discord` redirect to `apps/site/public/_redirects` (Cloudflare Pages) as a `302`, so rotating the invite is a one-line site change and no browser caches the old target
 

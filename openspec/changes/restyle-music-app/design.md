@@ -51,12 +51,29 @@ landscape, which the drawings assume.
 | 0 | `include-catalogue-scores-in-music`, independent, as early as possible | a mark and its checks |
 | 1 | `add-music-opening-notes` | summary, completion pass; deployed before step 2 |
 | 1 | `extend-music-catalogue-filters`, `split-music-season-leaderboards`, `extend-music-list-details` | filters, suggestions, archives, three details; deployed before step 2 |
-| 2 | `restyle-music-app`, `open-music-pieces-directly`, `ask-music-instrument-at-first-launch` | none |
+| 2 | `restyle-music-app`, `open-music-pieces-directly`, `ask-music-instrument-at-first-launch`, and the app entry points of `add-discord-notifications` (tasks 7.3 to 7.5) | none; the site redirect goes online before the release |
 | 3 | `add-music-practice-places`, on the device first, then synchronised | progress record, second part only |
 | 4 | choice of the sound pictures in the back office | one field; the default pictures ship in step 2 |
 
 `make-music-free` is independent and can ship at any step. Between steps 2 and 3 the home has no
 places: that temporary home is drawn and approved (drawings 186 to 189).
+
+## Community and Discord
+
+Decided with the product owner on 2026-12-26: Discord is put forward in the redesign.
+
+- The rail entry "Classements" becomes **"Communauté"**. It holds the Discord invitation, then the
+  rankings: a band at the top on desktop and tablet, a card at the bottom left on a phone, where "Ta
+  place" loses its explanation (the help keeps it).
+- **The home** carries a reminder: a band at the bottom on desktop and tablet, a "Discord" button in the
+  header on a phone. It is not shown offline, where it could not open.
+- **The help** ends its list of questions with "Tu n'as pas trouvé ?" and "Demander sur Discord".
+- A guest sees the three of them: Discord needs no Cymbra account.
+- "Dès 13 ans", Discord's own minimum age, is written wherever the drawing has room for it.
+- Rankings of a single piece stay on the piece, in the catalogue.
+
+Same drawing numbers as before; the menu changed on every drawing that shows it. The behaviour of the
+button (stable address, flag, failure) is in `add-discord-notifications`, `music-community-invite`.
 
 ## Decisions after the impact review
 
@@ -204,7 +221,7 @@ None left on the audit's list (2026-12-26). The last ones, drawings 186 to 290, 
 |---|---|
 | With and without an account: temporary home, invitation, sign-in, guest catalogue, notification, drums offered to a pianist, name | 186 to 197, 287 to 290 |
 | Scores and points: offline, empty, one try, many tries, points detail | 198 to 201, 255 to 262 |
-| Leaderboards: drums, start of a season, past seasons | 206 to 209 |
+| Community rankings: drums, start of a season, past seasons | 206 to 209 |
 | Summary: no mistake, normal speed missing, rating given | 249 to 254 |
 | Mistake review: wrong note, short note, slow note in wait mode, missed stroke | 221 to 224 |
 | Player: guided tour, keyboard, kit and audio output choice | 230 to 239, 282 to 284 |
