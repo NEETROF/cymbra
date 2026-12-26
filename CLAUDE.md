@@ -74,6 +74,23 @@ cd apps/music && dart run build_runner build --delete-conflicting-outputs
 Notifier rule: never read or assign `state` inside `build()` before it returns —
 compute the initial value and return it.
 
+### Cymbra Music screens — drawn and approved first
+
+- **A visible change starts from an approved drawing.** The drawings are in
+  [design/music](design/music/README.md), in three formats and both themes. When one is
+  missing, or two disagree, stop and have it drawn: never invent. The pull request names the
+  drawing and shows it next to the built screen, in both themes.
+- **Theme first, component second, never a local style.** Reach the drawing by styling the
+  Flutter widget in `lib/theme`; if the theme cannot, use or add a component in
+  `lib/components`. Look first in the catalogue:
+  `flutter run -t test/demo/component_catalogue_main.dart -d macos`.
+- Colours, text styles and sizes are read from the context (`context.tokens`,
+  `context.type`, `context.metrics`); painters receive their colours as parameters.
+- `dart run custom_lint` and `dart run cymbra_lints:component_check` (from `apps/music`)
+  enforce it. The older findings are in `component_baseline.json`, which only shrinks: after
+  removing some, run the check with `--update`. An element that must stay apart carries
+  `// ignore: direct_styling, <why>` or `// ignore: repeated_structure, <why>`.
+
 ### Web front-ends (Vue 3 + TS)
 
 For Vue web apps (e.g. `apps/back-office`), follow the **`vue-frontend-architecture`**
@@ -328,7 +345,8 @@ provenance), so building it **costs tokens**: it is NOT part of
 
 ## Before opening a PR
 
-- `melos run analyze` and `dart format` clean
+- `melos run analyze` and `dart format` clean; in `apps/music`, `dart run custom_lint` and
+  `dart run cymbra_lints:component_check`
 - `cargo fmt --all --check` + `cargo clippy --workspace --all-targets -- -D warnings`
 - Tests pass and coverage ≥ 80% (Rust + Flutter)
 - Ran `flutter_rust_bridge_codegen generate` if the Rust **public API** changed

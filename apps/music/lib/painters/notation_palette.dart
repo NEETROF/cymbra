@@ -48,6 +48,9 @@ class NotationPalette {
   /// into the page).
   final Color emphasisTint;
 
+  /// Wash behind the measures being practised.
+  final Color practiceWash;
+
   const NotationPalette({
     required this.background,
     required this.ink,
@@ -57,6 +60,7 @@ class NotationPalette {
     required this.correct,
     required this.accent,
     required this.emphasisTint,
+    required this.practiceWash,
   });
 
   static const dark = NotationPalette(
@@ -68,6 +72,7 @@ class NotationPalette {
     correct: CymbraColors.tertiary,
     accent: CymbraColors.secondary,
     emphasisTint: Color(0xFFFFFFFF),
+    practiceWash: Color(0x244EDEA3),
   );
 
   static const paper = NotationPalette(
@@ -79,6 +84,7 @@ class NotationPalette {
     correct: Color(0xFF0E7D52), // 4.7:1
     accent: Color(0xFF0B8577), // darkened teal for cursor/wash
     emphasisTint: Color(0xFF000000),
+    practiceWash: Color(0x244EDEA3),
   );
 
   static NotationPalette of(NotationTheme theme) => switch (theme) {

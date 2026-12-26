@@ -1,0 +1,208 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/buttons.dart';
+import 'package:music/components/cards.dart';
+import 'package:music/components/chips.dart';
+import 'package:music/components/message_dialog.dart';
+import 'package:music/components/score_bar.dart';
+import 'package:music/components/segmented_tabs.dart';
+import 'package:music/components/state_panels.dart';
+import 'package:music/theme/cymbra_metrics.dart';
+import 'package:music/theme/cymbra_tokens.dart';
+import 'package:music/theme/redesign_theme.dart';
+
+import 'component_catalogue.dart';
+
+void main() {
+  Future<void> show(
+    WidgetTester tester,
+    Widget child, {
+    Size size = const Size(1440, 900),
+    double textScale = 1,
+    Brightness brightness = Brightness.dark,
+  }) {
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    return tester.pumpWidget(
+      MaterialApp(
+        theme: redesignThemeData(
+          brightness,
+          size.shortestSide < 600 ? CymbraMetrics.phone : CymbraMetrics.large,
+        ),
+        home: MediaQuery(
+          data: MediaQueryData(
+            size: size,
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: Material(child: child),
+        ),
+      ),
+    );
+  }
+
+  // The catalogue holds every component in its states: laying it out checks
+  // that none overflows, whatever the format, the theme and the text size.
+  for (final brightness in Brightness.values) {
+    for (final size in const [Size(956, 440), Size(1376, 1032)]) {
+      for (final textScale in const [1.0, 1.3]) {
+        testWidgets(
+          'nothing overflows: ${brightness.name}, $size, text $textScale',
+          (tester) async {
+            await show(
+              tester,
+              const ComponentCatalogue(),
+              size: size,
+              textScale: textScale,
+              brightness: brightness,
+            );
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
+
+  testWidgets('every control is at least 44 points high', (tester) async {
+    await show(tester, const ComponentCatalogue(), size: const Size(956, 440));
+    for (final type in [FilledButton, OutlinedButton, FilterPill, OptionChip]) {
+      for (final element in find.byType(type).evaluate()) {
+        expect(element.size!.height, greaterThanOrEqualTo(44), reason: '$type');
+      }
+    }
+  });
+
+  testWidgets('SegmentedTabs tells which one is taken', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final taken = <String>[];
+    await show(
+      tester,
+      Center(
+        child: SegmentedTabs(
+          values: const ['a', 'b'],
+          selected: 'a',
+          labelOf: (value) => 'Tab $value',
+          onSelected: taken.add,
+        ),
+      ),
+    );
+    expect(
+      tester.getSemantics(find.text('Tab a')),
+      isSemantics(isSelected: true),
+    );
+    await tester.tap(find.text('Tab b'));
+    expect(taken, ['b']);
+    semantics.dispose();
+  });
+
+  testWidgets('a pill and a chip answer, and say when they are on', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    var taps = 0;
+    await show(
+      tester,
+      Column(
+        children: [
+          FilterPill(label: 'Pill', selected: true, onPressed: () => taps++),
+          OptionChip(label: 'Chip', selected: false, onPressed: () => taps++),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Pill'));
+    await tester.tap(find.text('Chip'));
+    expect(taps, 2);
+    expect(
+      tester.getSemantics(find.text('Pill')),
+      isSemantics(isSelected: true),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('ScoreBar reads its value aloud', (tester) async {
+    final semantics = tester.ensureSemantics();
+    Widget bar(double value) => Center(
+      child: ScoreBar(value: value, semanticLabel: 'Best score 45 %'),
+    );
+    await show(tester, bar(.45));
+    expect(find.bySemanticsLabel('Best score 45 %'), findsOneWidget);
+    await show(tester, bar(.95));
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
+  testWidgets('what lies on paper takes the colours of the paper', (
+    tester,
+  ) async {
+    late CymbraTokens seen;
+    await show(
+      tester,
+      PaperSurface(
+        child: Builder(
+          builder: (context) {
+            seen = context.tokens;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    final paper = CymbraTokens.dark.onPaper;
+    expect(seen.background, paper.background);
+    expect(seen.text, paper.text);
+    expect(seen.accent, paper.accent);
+  });
+
+  testWidgets('a dialog returns the answer', (tester) async {
+    bool? answer;
+    await show(
+      tester,
+      Builder(
+        builder: (context) => FilledButton(
+          onPressed: () async => answer = await showCymbraDialog<bool>(
+            context,
+            builder: (context) => MessageDialog(
+              title: 'Delete?',
+              text: 'For good.',
+              actions: [
+                DangerButton(
+                  label: 'Delete',
+                  onPressed: () => Navigator.pop(context, true),
+                ),
+              ],
+            ),
+          ),
+          child: const Text('Open'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.text('For good.'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(answer, isTrue);
+  });
+
+  testWidgets('a notice without an action has no button', (tester) async {
+    await show(
+      tester,
+      const NoticeBanner(title: 'a', text: 'b', icon: Icons.cloud_off),
+    );
+    expect(find.byType(ButtonStyleButton), findsNothing);
+  });
+}

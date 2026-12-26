@@ -16,7 +16,7 @@ import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 
 import '../state/drum_kit.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/play_palette.dart';
 
 /// The pad strip (change: add-drum-kit-view): the percussion controller
 /// replacing the on-screen keyboard — one pad per lane **in the lane order**
@@ -41,6 +41,9 @@ import '../theme/cymbra_theme.dart';
 /// independent of the piece count — pads keep a usable touch target however
 /// few there are, and a sparse kit must not steal height from the cascade.
 class DrumPadStripPainter extends CustomPainter {
+  /// Colours of the theme in force (see [PlayPalette.of]).
+  final PlayPalette palette;
+
   /// The lanes in presentation order ([PlayerData.presentedDrumLanes]).
   final List<DrumLane> lanes;
 
@@ -77,6 +80,7 @@ class DrumPadStripPainter extends CustomPainter {
   final String? labelFontFamily;
 
   const DrumPadStripPainter({
+    required this.palette,
     required this.lanes,
     required this.labels,
     required this.kickLabel,
@@ -147,10 +151,7 @@ class DrumPadStripPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = CymbraColors.surfaceContainerLow,
-    );
+    canvas.drawRect(Offset.zero & size, Paint()..color = palette.panel);
 
     final pedalHeight = hasKick ? size.height * pedalFraction : 0.0;
     final padsHeight = size.height - pedalHeight;
@@ -169,11 +170,7 @@ class DrumPadStripPainter extends CustomPainter {
         canvas.drawRRect(
           rrect,
           Paint()
-            ..color = Color.lerp(
-              CymbraColors.surfaceContainerHigh,
-              CymbraColors.primary,
-              flash * 0.75,
-            )!,
+            ..color = Color.lerp(palette.pad, palette.accent, flash * 0.75)!,
         );
         canvas.drawRRect(
           rrect,
@@ -181,18 +178,13 @@ class DrumPadStripPainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1 + 1.5 * flash
             ..color = Color.lerp(
-              CymbraColors.outlineVariant.withValues(alpha: 0.7),
-              CymbraColors.primary,
+              palette.edge.withValues(alpha: 0.7),
+              palette.accent,
               flash,
             )!,
         );
         _expected(canvas, rrect, i);
-        _label(
-          canvas,
-          labels.length > i ? labels[i] : '',
-          rect,
-          CymbraColors.onSurface,
-        );
+        _label(canvas, labels.length > i ? labels[i] : '', rect, palette.text);
       }
     }
 
@@ -211,19 +203,17 @@ class DrumPadStripPainter extends CustomPainter {
       canvas.drawRRect(
         rrect,
         Paint()
-          ..color = CymbraColors.handLeft.withValues(
-            alpha: 0.28 + 0.52 * flash,
-          ),
+          ..color = palette.leftHand.withValues(alpha: 0.28 + 0.52 * flash),
       );
       canvas.drawRRect(
         rrect,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1 + 1.5 * flash
-          ..color = CymbraColors.handLeft.withValues(alpha: 0.7 + 0.3 * flash),
+          ..color = palette.leftHand.withValues(alpha: 0.7 + 0.3 * flash),
       );
       _expected(canvas, rrect, kPedalSurface);
-      _label(canvas, kickLabel, rect, CymbraColors.onSurface);
+      _label(canvas, kickLabel, rect, palette.text);
     }
   }
 
@@ -240,7 +230,7 @@ class DrumPadStripPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2 + 1.5 * pulse
-        ..color = CymbraColors.secondary.withValues(alpha: 0.55 + 0.45 * pulse),
+        ..color = palette.effect.withValues(alpha: 0.55 + 0.45 * pulse),
     );
   }
 
@@ -284,6 +274,7 @@ class DrumPadStripPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(DrumPadStripPainter old) =>
+      old.palette != palette ||
       old.lanes != lanes ||
       old.labels != labels ||
       old.hasKick != hasKick ||

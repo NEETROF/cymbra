@@ -16,8 +16,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/theme/play_palette.dart';
 import 'package:music/painters/drum_cascade_painter.dart';
-import 'package:music/painters/drum_kit_art.dart';
 import 'package:music/state/drum_kit.dart';
 import 'package:music/state/player_data.dart';
 
@@ -46,6 +46,7 @@ void main() {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     final painter = DrumCascadePainter(
+      palette: PlayPalette.former,
       lanes: lanes,
       notes: notes,
       multiVoice: spansMultipleVoices(notes),
@@ -103,9 +104,9 @@ void main() {
     // The note reads as its LANE's hue — not the amber bar, not background:
     // the note was painted over the bar, so its colour dominates at its
     // center.
-    final snareHue = kLaneHues[1];
+    final snareHue = PlayPalette.former.laneHue(1);
     expect(
-      dist(noteProbe, snareHue) < dist(noteProbe, kKickHue),
+      dist(noteProbe, snareHue) < dist(noteProbe, PlayPalette.former.kick),
       isTrue,
       reason:
           'the coinciding hand note must stay legible over the kick bar '
@@ -119,7 +120,7 @@ void main() {
     );
     // And it reads amber-ish (the feet's colour), not the lane's.
     expect(
-      dist(barProbe, kKickHue) < dist(barProbe, snareHue),
+      dist(barProbe, PlayPalette.former.kick) < dist(barProbe, snareHue),
       isTrue,
       reason: 'the bar carries the foot colour',
     );

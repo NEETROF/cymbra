@@ -28,7 +28,6 @@ import '../state/notation_playback.dart'
         openingTimeOf;
 import '../state/player_data.dart' show Hand, playedMeasureAt;
 import '../state/tempo_timeline.dart';
-import '../theme/cymbra_theme.dart';
 import 'beam_groups.dart';
 import 'notation_palette.dart';
 import 'partition_spacing.dart';
@@ -604,10 +603,7 @@ class PartitionPainter extends CustomPainter {
       // visible on the score itself.
       final range = practiceRange;
       if (range != null && idx >= range.start && idx <= range.end) {
-        canvas.drawRect(
-          bounds,
-          Paint()..color = CymbraColors.tertiary.withValues(alpha: 0.14),
-        );
+        canvas.drawRect(bounds, Paint()..color = palette.practiceWash);
       }
       canvas.drawLine(
         Offset(x + mWidth, systemTop),
@@ -1371,6 +1367,7 @@ class PartitionPainter extends CustomPainter {
           x - _s,
           staffBottom + _s * 1.6,
           size: _s * 1.05,
+          color: _ink,
         );
       }
     }
@@ -1901,7 +1898,7 @@ class PartitionPainter extends CustomPainter {
     double x,
     double y, {
     double size = 13,
-    Color color = CymbraColors.onSurface,
+    required Color color,
     bool italic = false,
   }) {
     if (text.isEmpty) return;

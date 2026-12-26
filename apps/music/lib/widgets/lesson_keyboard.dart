@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 
 import '../painters/piano_keyboard_painter.dart';
 import '../painters/piano_layout.dart';
+import '../theme/play_palette.dart';
 
 /// The one on-screen keyboard every course exercise embeds (change:
 /// add-notation-courses, schema v2).
@@ -139,6 +140,7 @@ class _LessonKeyboardState extends State<LessonKeyboard>
               key: widget.paintKey,
               size: Size(constraints.maxWidth, widget.height),
               painter: PianoKeyboardPainter(
+                palette: PlayPalette.of(context),
                 layout: layout,
                 // Fresh sets on every build: the painter compares by identity
                 // to decide on repainting.

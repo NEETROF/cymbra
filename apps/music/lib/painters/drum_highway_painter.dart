@@ -30,10 +30,14 @@ import 'package:flutter/material.dart';
 import '../state/drum_kit.dart';
 import 'drum_kit_art.dart';
 import '../state/player_data.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/play_palette.dart';
 
 class DrumHighwayPainter extends CustomPainter {
+  /// Colours of the theme in force (see [PlayPalette.of]).
+  final PlayPalette palette;
+
   const DrumHighwayPainter({
+    required this.palette,
     required this.lanes,
     required this.notes,
     required this.multiVoice,
@@ -174,7 +178,7 @@ class DrumHighwayPainter extends CustomPainter {
         ..shader = ui.Gradient.linear(
           Offset(size.width / 2, 0),
           Offset(size.width / 2, size.height),
-          const [Color(0xFF120E24), Color(0xFF0A0817), Color(0xFF080611)],
+          palette.stage,
           const [0.0, 0.55, 1.0],
         ),
     );
@@ -193,7 +197,10 @@ class DrumHighwayPainter extends CustomPainter {
         ..shader = ui.Gradient.linear(
           Offset(0, _depthToY(1.0, size.height)),
           Offset(0, _depthToY(0.0, size.height)),
-          const [Color(0x14FFFFFF), Color(0x05FFFFFF)],
+          [
+            palette.highlight.withValues(alpha: 0x14 / 255),
+            palette.highlight.withValues(alpha: 0x05 / 255),
+          ],
         ),
     );
   }
@@ -242,7 +249,7 @@ class DrumHighwayPainter extends CustomPainter {
         Offset(left, y),
         Offset(right, y),
         Paint()
-          ..color = Colors.white.withValues(alpha: 0.13 * fade)
+          ..color = palette.highlight.withValues(alpha: 0.13 * fade)
           ..strokeWidth = 6 * near
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, 3 * near),
       );
@@ -252,7 +259,9 @@ class DrumHighwayPainter extends CustomPainter {
       Offset(left + inset, y),
       Offset(right - inset, y),
       Paint()
-        ..color = Colors.white.withValues(alpha: (bar ? 0.62 : 0.26) * fade)
+        ..color = palette.highlight.withValues(
+          alpha: (bar ? 0.62 : 0.26) * fade,
+        )
         ..strokeWidth = (bar ? 2.6 : 1.3) * near,
     );
     // The bar's number rides the line INTO the distance with it, so a bar
@@ -284,7 +293,7 @@ class DrumHighwayPainter extends CustomPainter {
       text: TextSpan(
         text: '$number',
         style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.6 * fade),
+          color: palette.highlight.withValues(alpha: 0.6 * fade),
           fontSize: 13 * near,
           fontWeight: FontWeight.w600,
           fontFamily: labelStyle?.fontFamily,
@@ -309,7 +318,7 @@ class DrumHighwayPainter extends CustomPainter {
 
   void _paintRails(Canvas canvas, Size size) {
     for (var i = 0; i < lanes.length; i++) {
-      final hue = kLaneHues[i % kLaneHues.length];
+      final hue = palette.laneHue(i);
       final top = Offset(_laneX(i, 1.0, size), _depthToY(1.0, size.height));
       final bottom = Offset(_laneX(i, 0.0, size), _depthToY(0.0, size.height));
       // Lit when the lane was struck recently.
@@ -329,7 +338,7 @@ class DrumHighwayPainter extends CustomPainter {
       canvas,
       Offset(_laneEdge(-1, 0, size), y),
       Offset(_laneEdge(1, 0, size), y),
-      CymbraColors.primary,
+      palette.accent,
       width: 2,
       glow: 0.6,
     );
@@ -391,7 +400,7 @@ class DrumHighwayPainter extends CustomPainter {
     for (final (note, d) in visible) {
       final lane = laneIndexOf(lanes, note.pitch);
       if (lane == null) continue;
-      final hue = kLaneHues[lane % kLaneHues.length];
+      final hue = palette.laneHue(lane);
       final foot = isFootNote(note, multiVoice: multiVoice);
       // The ONLY thing that lights a puck is the player striking its piece
       // while the note is inside the tolerance window. Nothing lights on
@@ -410,7 +419,7 @@ class DrumHighwayPainter extends CustomPainter {
         _Puck(
           lane: lane,
           depth: d,
-          color: foot ? kKickHue : hue,
+          color: foot ? palette.kick : hue,
           open: isOpenHiHat(note.pitch),
           struck: struck,
           fade: leaving ? (1 + d / tail).clamp(0.0, 1.0) : 1.0,
@@ -490,14 +499,14 @@ class DrumHighwayPainter extends CustomPainter {
       face = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = math.max(1.4, w * 0.06)
-        ..color = Colors.white.withValues(alpha: 0.92 * fade);
+        ..color = palette.highlight.withValues(alpha: 0.92 * fade);
     } else {
       // A struck puck whitens; nothing else does.
       final lift = struck ? 0.85 : 0.45;
       face = Paint()
         ..color = Color.lerp(
           color,
-          Colors.white,
+          palette.highlight,
           lift,
         )!.withValues(alpha: fade);
     }
@@ -517,7 +526,7 @@ class DrumHighwayPainter extends CustomPainter {
         canvas,
         Offset(_laneEdge(-1, d, size), y),
         Offset(_laneEdge(1, d, size), y),
-        kKickHue,
+        palette.kick,
         width: 2 + 3 * (1 - d),
         glow: a,
       );
@@ -532,6 +541,7 @@ class DrumHighwayPainter extends CustomPainter {
     kitArtFor(size).paint(
       canvas,
       DrumKitPaint(
+        palette: palette,
         struck: struckMs,
         nowMs: nowMs,
         expected: expectedSurfaces,
@@ -557,6 +567,7 @@ class DrumHighwayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant DrumHighwayPainter old) =>
+      old.palette != palette ||
       old.elapsedMs != elapsedMs ||
       old.notes != notes ||
       old.lanes != lanes ||

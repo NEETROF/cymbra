@@ -16,6 +16,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/theme/play_palette.dart';
 import 'package:music/painters/drum_cascade_painter.dart';
 import 'package:music/painters/drum_highway_painter.dart';
 import 'package:music/painters/staff_painter.dart';
@@ -71,6 +72,7 @@ void main() {
     final grids =
         <String, CustomPainter Function(List<int>, List<List<double>>)>{
           'highway': (bars, beats) => DrumHighwayPainter(
+            palette: PlayPalette.former,
             lanes: const [],
             notes: const [],
             multiVoice: false,
@@ -80,6 +82,7 @@ void main() {
             beatsMs: beats,
           ),
           'cascade': (bars, beats) => DrumCascadePainter(
+            palette: PlayPalette.former,
             lanes: const [],
             notes: const [],
             multiVoice: false,

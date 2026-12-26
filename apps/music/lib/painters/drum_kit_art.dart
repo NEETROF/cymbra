@@ -31,20 +31,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../state/drum_kit.dart';
-import '../theme/cymbra_theme.dart';
-
-/// One lane's neon hue, by POSITION: the eye learns "the second piece is the
-/// snare" from the drawing, and a score with other pieces still reads the same.
-const List<Color> kLaneHues = [
-  Color(0xFF5BC8FF), // time keeper — cyan
-  Color(0xFF7B6BFF), // snare — indigo
-  Color(0xFFC061FF), // toms — violet
-  Color(0xFFFF61C3), // cymbals — magenta
-  Color(0xFF4DE0C0), // extras — teal
-];
-
-/// The feet's hue — the amber both drum surfaces already use.
-const Color kKickHue = Color(0xFFFFA742);
+import '../theme/play_palette.dart';
 
 /// Everything the kit needs to paint beyond its own geometry — the state of
 /// the moment, in one value.
@@ -54,6 +41,7 @@ const Color kKickHue = Color(0xFFFFA742);
 /// between them would be silent.
 class DrumKitPaint {
   const DrumKitPaint({
+    required this.palette,
     required this.struck,
     required this.nowMs,
     this.expected = const {},
@@ -63,6 +51,8 @@ class DrumKitPaint {
     this.kickLabel = '',
     this.labelStyle,
   });
+
+  final PlayPalette palette;
 
   /// Wall-clock stamps per surface (lane index or [kPedalSurface]).
   final Map<int, double> struck;
@@ -107,7 +97,11 @@ class DrumKitPaint {
 /// The strike path uses `artFor(size)` from this same painter, so the notation
 /// modes aim at exactly the drums they see, like the two play surfaces.
 class DrumKitPainter extends CustomPainter {
+  /// Colours of the theme in force (see [PlayPalette.of]).
+  final PlayPalette palette;
+
   const DrumKitPainter({
+    required this.palette,
     required this.lanes,
     required this.struckMs,
     required this.nowMs,
@@ -136,6 +130,7 @@ class DrumKitPainter extends CustomPainter {
 
   /// The state the kit is painted in, gathered once.
   DrumKitPaint get _paint => DrumKitPaint(
+    palette: palette,
     struck: struckMs,
     nowMs: nowMs,
     expected: expectedSurfaces,
@@ -150,15 +145,13 @@ class DrumKitPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     // Its own dark ground: the kit is a neon drawing, and the app's light
     // surface underneath would leave it floating on paper.
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = CymbraColors.background,
-    );
+    canvas.drawRect(Offset.zero & size, Paint()..color = palette.background);
     artFor(size).paint(canvas, _paint);
   }
 
   @override
   bool shouldRepaint(covariant DrumKitPainter old) =>
+      old.palette != palette ||
       old.lanes != lanes ||
       old.struckMs != struckMs ||
       old.nowMs != nowMs ||
@@ -311,8 +304,9 @@ class DrumKitArt {
       _drum(
         canvas,
         kickRect,
-        kKickHue,
+        p.palette.kick,
         p.litOf(kPedalSurface),
+        palette: p.palette,
         awaited: p.expected.contains(kPedalSurface),
         pulse: p.waitPulse,
         fade: p.alphaOf(kPedalSurface),
@@ -323,16 +317,33 @@ class DrumKitArt {
       for (var i = 0; i < lanes.length; i++) {
         final cymbal = _isCymbal(lanes[i]);
         if ((pass == 0) == cymbal) continue;
-        final draw = cymbal ? _cymbal : _drum;
-        draw(
-          canvas,
-          pieceRect(i),
-          kLaneHues[i % kLaneHues.length],
-          p.litOf(i),
-          awaited: p.expected.contains(i),
-          pulse: p.waitPulse,
-          fade: p.alphaOf(i),
-        );
+        final box = pieceRect(i);
+        final hue = p.palette.laneHue(i);
+        final lit = p.litOf(i);
+        final awaited = p.expected.contains(i);
+        final (pulse, fade) = (p.waitPulse, p.alphaOf(i));
+        if (cymbal) {
+          _cymbal(
+            canvas,
+            box,
+            hue,
+            lit,
+            awaited: awaited,
+            pulse: pulse,
+            fade: fade,
+          );
+        } else {
+          _drum(
+            canvas,
+            box,
+            hue,
+            lit,
+            palette: p.palette,
+            awaited: awaited,
+            pulse: pulse,
+            fade: fade,
+          );
+        }
       }
     }
   }
@@ -356,7 +367,7 @@ class DrumKitArt {
         p.labels[i],
         Offset(centreXOf(i), _labelYOf(i, row: stagger && i.isOdd ? 1 : 0)),
         _nameRoom(i) * (stagger ? 2 : 1),
-        kLaneHues[i % kLaneHues.length].withValues(alpha: p.alphaOf(i)),
+        p.palette.laneHue(i).withValues(alpha: p.alphaOf(i)),
         p.labelStyle,
       );
     }
@@ -366,7 +377,7 @@ class DrumKitArt {
         p.kickLabel,
         Offset(size.width / 2, kickRect.bottom + 4),
         _kickWidth * 1.6,
-        kKickHue.withValues(alpha: p.alphaOf(kPedalSurface)),
+        p.palette.kick.withValues(alpha: p.alphaOf(kPedalSurface)),
         p.labelStyle,
       );
     }
@@ -397,7 +408,10 @@ class DrumKitArt {
   double _measure(String text, TextStyle? style) {
     if (text.isEmpty) return 0;
     final tp = TextPainter(
-      text: TextSpan(text: text, style: _nameStyle(style, Colors.white)),
+      text: TextSpan(
+        text: text,
+        style: _nameStyle(style, const Color(0xFF000000)),
+      ),
       textDirection: TextDirection.ltr,
       maxLines: 1,
     )..layout();
@@ -501,6 +515,7 @@ class DrumKitArt {
     Rect box,
     Color color,
     double lit, {
+    required PlayPalette palette,
     bool awaited = false,
     double pulse = 0,
     double fade = 1,
@@ -531,7 +546,7 @@ class DrumKitArt {
       shell,
       Paint()
         ..color = Color.lerp(
-          const Color(0xFF0A0817),
+          palette.drumShell,
           color,
           (0.16 + 0.3 * lit) * fade,
         )!,
@@ -547,7 +562,7 @@ class DrumKitArt {
       head,
       Paint()
         ..color = Color.lerp(
-          const Color(0xFF0A0817),
+          palette.drumShell,
           color,
           (0.30 + 0.5 * lit) * fade,
         )!,
@@ -559,7 +574,7 @@ class DrumKitArt {
         ..strokeWidth = 1.6 + 2 * lit
         ..color = Color.lerp(
           color,
-          Colors.white,
+          palette.highlight,
           0.25 + 0.5 * lit,
         )!.withValues(alpha: fade),
     );

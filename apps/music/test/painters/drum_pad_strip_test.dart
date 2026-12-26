@@ -16,6 +16,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/theme/play_palette.dart';
 import 'package:music/painters/drum_pad_strip_painter.dart';
 import 'package:music/state/drum_kit.dart';
 import 'package:music/state/player_data.dart';
@@ -121,6 +122,7 @@ void main() {
     }) {
       final recorder = ui.PictureRecorder();
       DrumPadStripPainter(
+        palette: PlayPalette.former,
         lanes: lanes,
         labels: const ['HH', 'SN', 'CR'],
         kickLabel: 'Kick',
@@ -182,6 +184,7 @@ void main() {
 
     test('repaints while a flash is live, and stops once it has decayed', () {
       const base = DrumPadStripPainter(
+        palette: PlayPalette.former,
         lanes: [],
         labels: [],
         kickLabel: 'Kick',
@@ -192,6 +195,7 @@ void main() {
       // Same struck table, a later frame: still flashing ⇒ repaint.
       expect(
         const DrumPadStripPainter(
+          palette: PlayPalette.former,
           lanes: [],
           labels: [],
           kickLabel: 'Kick',
@@ -203,6 +207,7 @@ void main() {
       );
       // Both frames past the decay: the still strip does not repaint per frame.
       const settled = DrumPadStripPainter(
+        palette: PlayPalette.former,
         lanes: [],
         labels: [],
         kickLabel: 'Kick',
@@ -212,6 +217,7 @@ void main() {
       );
       expect(
         const DrumPadStripPainter(
+          palette: PlayPalette.former,
           lanes: [],
           labels: [],
           kickLabel: 'Kick',

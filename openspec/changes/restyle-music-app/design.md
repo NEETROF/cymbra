@@ -40,8 +40,12 @@ landscape, which the drawings assume.
    for sheet music already exists and is not overridden by the app theme.
 4. **The rail follows existing visibility rules**: drums hidden when their flag is off,
    signed-in destinations offer sign-in to a guest instead of disappearing.
-5. **Migrate by screen, behind a build-time switch** on a long branch, and remove the switch
-   at the end. Releasing screen by screen would show two looks side by side.
+5. **Migrate by screen on a long branch, `final/music-redesign`, without a switch.** The branch
+   alone keeps the unfinished redesign out of the releases, which would otherwise show two looks
+   side by side; it reaches `main` in one pull request, once everything is validated. Inside the
+   branch, `MaterialApp` keeps the former theme and each redesigned screen is wrapped in
+   `RedesignTheme`, so a screen not redesigned yet never mixes the two looks. With the last screen,
+   `MaterialApp` takes the new theme and the wrapper is removed.
 
 ## Order of the redesign
 

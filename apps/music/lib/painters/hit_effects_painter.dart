@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 
 import '../state/performance_scoring.dart';
 import '../state/performance_scoring_core.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/play_palette.dart';
 import '../theme/scoring_style.dart';
 import 'piano_layout.dart';
 
@@ -26,6 +26,9 @@ import 'piano_layout.dart';
 /// never occludes upcoming notes, and a missed/wrong hit uses the error colour —
 /// never a success colour (`gamified-feedback` learning-safe rules).
 class HitEffectsPainter extends CustomPainter {
+  /// Colours of the theme in force (see [PlayPalette.of]).
+  final PlayPalette palette;
+
   final PianoLayout layout;
   final List<HitEffect> hits;
 
@@ -34,6 +37,7 @@ class HitEffectsPainter extends CustomPainter {
   final int fadeMs;
 
   const HitEffectsPainter({
+    required this.palette,
     required this.layout,
     required this.hits,
     required this.nowMs,
@@ -52,8 +56,8 @@ class HitEffectsPainter extends CustomPainter {
       final y = size.height - 2;
       final radius = 8 + progress * 16;
       final color = hit.wrong
-          ? CymbraColors.error
-          : verdictColor(hit.verdict, fallback: CymbraColors.secondary);
+          ? palette.error
+          : verdictColor(hit.verdict, palette);
 
       canvas.drawCircle(
         Offset(x, y),
@@ -75,5 +79,5 @@ class HitEffectsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(HitEffectsPainter old) =>
-      old.nowMs != nowMs || old.hits != hits;
+      old.palette != palette || old.nowMs != nowMs || old.hits != hits;
 }

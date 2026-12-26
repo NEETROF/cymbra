@@ -162,6 +162,10 @@ dev_dependencies:
   freezed: ^3.0.0
   riverpod_lint: ^2.6.5
   custom_lint: ^0.7.0
+  # Component checks: styling written in a screen, structures written twice.
+  # See its README; the older findings are in component_baseline.json.
+  cymbra_lints:
+    path: ../../packages/cymbra_lints
   # Default test-double: mockito with generated mocks (@GenerateNiceMocks +
   # build_runner). See the `flutter-testing` skill.
   mockito: ^5.4.4

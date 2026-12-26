@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../state/performance_scoring_core.dart';
 import 'cymbra_theme.dart';
+import 'play_palette.dart';
 
 /// Presentation mapping for the gamified feedback: one accent colour per 20%
 /// feedback tier (0–4) and per timing verdict. Kept in one place so the gauge,
@@ -36,13 +37,12 @@ extension ScoringTierStyle on int {
       l10n.scoringTier(clamp(0, 4).toString());
 }
 
-/// Colour a judged onset by verdict for the hit-effect flash and the replay
-/// highlight. Non-miss, well-played onsets use the [fallback] (usually the
-/// hand's own colour) so correct notes are never recoloured as "mistakes".
-Color verdictColor(TimingVerdict verdict, {required Color fallback}) =>
+/// Colour a judged onset by verdict for the hit-effect flash, from the colours
+/// of the theme in force. A miss never takes a success colour.
+Color verdictColor(TimingVerdict verdict, PlayPalette palette) =>
     switch (verdict) {
-      TimingVerdict.perfect => CymbraColors.tertiary,
-      TimingVerdict.good => CymbraColors.secondary,
-      TimingVerdict.early || TimingVerdict.late => CymbraColors.handLeft,
-      TimingVerdict.missed => CymbraColors.error,
+      TimingVerdict.perfect => palette.correct,
+      TimingVerdict.good => palette.effect,
+      TimingVerdict.early || TimingVerdict.late => palette.leftHand,
+      TimingVerdict.missed => palette.error,
     };
