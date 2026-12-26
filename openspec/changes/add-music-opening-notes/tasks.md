@@ -2,7 +2,7 @@
 
 ## 1. Before coding
 
-- [ ] 1.1 Draw the plain card, piano and drums, both themes and three formats; have it approved
+- [x] 1.1 Draw the plain card, piano and drums, both themes and three formats; have it approved (drawings 202 to 205)
 - [ ] 1.2 Try the reduction on about fifty real scores and settle its limits
 
 ## 2. Server

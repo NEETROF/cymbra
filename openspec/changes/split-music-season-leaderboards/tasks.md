@@ -12,7 +12,7 @@
 ## 2. App
 
 - [ ] 2.1 Season screen and profile rank follow the instrument switch
-- [ ] 2.2 Empty board of an instrument, as drawn
+- [ ] 2.2 Empty board of an instrument, as drawn (drawing 207)
 
 ## 3. Verification
 

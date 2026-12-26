@@ -3,15 +3,15 @@
 ## 1. Decisions and missing drawings
 
 - [ ] 1.1 Take the learning tunnel's lessons under Path, without its two doors and its stars
-- [ ] 1.2 Draw the "Blocking" screens listed in the design, in both themes and three formats
+- [x] 1.2 Draw the missing screens listed by the audit, in three formats; the light theme is drawn where it adds something
 - [ ] 1.3 Check that the rating deck has been removed from the app (separate change, before this one); derive the "Derivable" screens
 - [x] 1.4 Synchronise the approved design into `design/music/`: sources, layout file, approved version; script to repeat it and list the differences
 - [ ] 1.5 Add the rule to `CLAUDE.md` and the pull request template: approved drawing named, screen shown next to it
 - [ ] 1.6 Check in CI that a pull request changing a screen names its approved drawing
 
-- [ ] 1.7 Draw the temporary home without places, shown until `add-music-practice-places` ships
+- [x] 1.7 Draw the temporary home without places, shown until `add-music-practice-places` ships
 
-- [ ] 1.8 Redraw the invitation after the first run and the sign-in page: no promise about what was played before; draw the guest catalogue with the number of scores an account opens
+- [x] 1.8 Redraw the invitation after the first run and the sign-in page: no promise about what was played before; draw the guest catalogue with the number of scores an account opens
 
 - [x] 1.9 Draw the settings page, with and without an account, the date of birth window and both account confirmations
 - [x] 1.10 Draw the sign-in methods, the password form and the licences and credits

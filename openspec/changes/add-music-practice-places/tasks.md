@@ -29,7 +29,7 @@
 - [ ] 4.3 My scores with its empty state
 - [ ] 4.4 Scores on cards; steps in the summary
 - [ ] 4.5 Explain why a place stays taken, in its four locations, with its actions; one test each
-- [ ] 4.5b Draw and build the mark of a piece that needs the network (My scores, home)
+- [ ] 4.5b Build the mark of a piece that needs the network, as drawn (My scores, home: drawings 198 to 201)
 - [ ] 4.6 Copy in the four app languages
 
 ## 5. Verification

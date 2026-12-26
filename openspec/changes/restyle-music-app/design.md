@@ -2,7 +2,7 @@
 
 ## Context
 
-Design source: two private design documents: "Cymbra Music, écrans et refonte" (piano and shared screens) and "Cymbra Music, refonte batterie" (drums). A document holds 512 files at most, hence the split. "Drums N" below is column N of the second one.
+Design source: three private design documents: "Cymbra Music, écrans et refonte" (piano and shared screens), "Cymbra Music, refonte batterie" (drums) and "Cymbra Music, refonte, suite des écrans" (piano and drums, screens numbered 178 to 290, one page per theme). A document holds 512 files at most, hence the split. "Drums N" below is column N of the second one.
 
 Colours are static constants in `apps/music/lib/theme/cymbra_theme.dart`, always dark, and
 about 90 Dart files use them or raw colours. No font is bundled for text. The app is locked in
@@ -56,7 +56,7 @@ landscape, which the drawings assume.
 | 4 | choice of the sound pictures in the back office | one field; the default pictures ship in step 2 |
 
 `make-music-free` is independent and can ship at any step. Between steps 2 and 3 the home has no
-places: that temporary home must be drawn and approved before step 2 is released.
+places: that temporary home is drawn and approved (drawings 186 to 189).
 
 ## Decisions after the impact review
 
@@ -66,8 +66,8 @@ one by one with the product owner.
 **Without an account** (2026-12-23):
 
 - **Nothing played before the account is kept in it**: no score, point, streak day or place. It
-  avoids mixing two people on a shared device. The drawings that say otherwise ("Garde ce premier
-  score", "Tes scores resteront sur cet appareil") must be redrawn.
+  avoids mixing two people on a shared device. The two drawings that said otherwise are replaced:
+  the invitation by drawings 190 to 192, the sign-in page by 193 and 194.
 - **The first lessons are open and shipped in the app**, so they work offline; the next ones ask for
   an account. No server change: a guest stays fully offline.
 - **The catalogue shows the included pieces**, then invites to create an account, with the number of
@@ -132,12 +132,27 @@ one by one with the product owner.
 
 ## Screens without a drawing
 
-These exist in the app and must be drawn, or explicitly derived from a drawn screen, before
-their task starts:
+None left on the audit's list (2026-12-26). The last ones, drawings 186 to 290, are approved and copied to
+`design/music`:
 
-| Priority | Screens |
+| Theme | Drawings |
 |---|---|
-| Derivable | Report sheet, software licence list |
+| With and without an account: temporary home, invitation, sign-in, guest catalogue, notification, drums offered to a pianist, name | 186 to 197, 287 to 290 |
+| Scores and points: offline, empty, one try, many tries, points detail | 198 to 201, 255 to 262 |
+| Leaderboards: drums, start of a season, past seasons | 206 to 209 |
+| Summary: no mistake, normal speed missing, rating given | 249 to 254 |
+| Mistake review: wrong note, short note, slow note in wait mode, missed stroke | 221 to 224 |
+| Player: guided tour, keyboard, kit and audio output choice | 230 to 239, 282 to 284 |
+| Microphone: delay too long, access refused, input choice, wireless headset, measure before free play | 216 to 220 |
+| Lessons, signs and help | 210 to 215, 225 to 229, 240, 241 |
+| Collections and favourites | 263 to 271 |
+| Catalogue: cards without opening notes, report, short messages, licences, proposal, withdrawn piece, too many pieces opened | 202 to 205, 242 to 248, 272 to 274, 285, 286 |
+| Sounds: add, rename, delete, propose | 275 to 281 |
+
+Many of them are drawn in the dark theme only: the light one follows the theme tokens. Some values
+are examples, not decisions: the headset delay, the share of agreeing ratings, the number of scores
+and the list of software licences. The picture of the "image" lesson is a placeholder until the
+lesson content review.
 
 The rating deck (scores rated in a row by swiping) gets no drawing: it is removed from the app before
 this redesign starts, in a change of its own. Rating a piece after playing it is a different feature
@@ -165,11 +180,11 @@ Lessons (columns 94 to 110) and leaderboards (111 to 117) are drawn. In a lesson
 on the paper and the answer below it: keyboard, choices or tap pad. The skip action keeps its
 delay. Two details are new: a wrong key is named after the second miss, and a rhythm to redo
 shows which tap was missed (the grading already knows it). The image, video, diagram and
-single-key steps have no drawing of their own yet.
+single-key steps are drawings 210 to 215.
 
 Mistake review (columns 118 to 120, drums 41) shows one mistake at a time, in words, on the two
 bars around it, with previous and next. It can play the run or the score: playing the score is
-new. Still to word: a wrong note, a note held too short, and the reaction time of wait mode.
+new. A wrong note, a note released too early and a slow note in wait mode are drawings 221 to 223.
 
 Pieces longer than a page (columns 121 to 123, drums 42) change what the page does today. Today
 the page scrolls by one line while the player reads. In the drawing no line moves: a line that
@@ -189,9 +204,9 @@ replace them.
 
 Microphone (columns 124 to 127) stays behind its feature flag, off by default, and is for piano
 only. Free play needs a measured delay of 114 ms or less (160 ms window minus 46 ms to confirm a
-note); wait mode is always open. "Cancel" during the measure is new. The desktop choice of the input
-device has no drawing yet. These outcomes reuse the layout of column 127, with words still to write:
-delay too long, microphone access refused, Bluetooth microphone refused.
+note); wait mode is always open. "Cancel" during the measure is new. The choice of the input
+device and the other outcomes (delay too long, microphone access refused, Bluetooth microphone
+refused) are drawings 216 to 220.
 
 These two sets are approved and copied to `design/music`.
 
@@ -199,11 +214,12 @@ Help and signs (columns 128 to 132, drums 47 and 48) replace the text-only help 
 is a list of questions that open in place, beside the sign list and the guided tour, which is
 still armed for the next opened score. The help answers must describe the three places and the 60 %
 threshold, not the rating deck. The sign list draws every sign on a staff, grouped by theme, and
-follows the current instrument; the last groups (clefs and marks, repeats, dynamics) have a filter
-in the drawing but their signs are not drawn. A long press on a sign keeps opening its explanation
+follows the current instrument; the signs of the last groups (clefs and marks, repeats, dynamics)
+are drawings 225 to 229. A long press on a sign keeps opening its explanation
 over the score. New: the search, hearing a sign, hearing the bar from the explanation, and playback
 pausing while the explanation is open. The drums name each piece of the kit and light it on a
-picture of the kit. The answers other than the first are still to write.
+picture of the kit. The answer about the score and the search are drawings 240 and 241; the other
+answers are still to write.
 
 These drawings are approved and copied to `design/music`.
 

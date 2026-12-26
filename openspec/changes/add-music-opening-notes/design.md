@@ -40,4 +40,4 @@ exists already).
 - A reduced melody can look odd on dense piano writing. → Look at a sample of about fifty real
   catalogue scores, piano and drums, before fixing the limits of decision 3.
 - Older installed apps ignore the new field. No effect on them.
-- The plain card has no drawing yet. → It must be drawn and approved before the app work starts.
+- A page of plain cards must still look finished. → Drawn and approved (drawings 202 to 205).
