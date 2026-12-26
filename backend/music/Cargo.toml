@@ -23,6 +23,10 @@ name = "backfill-tempos"
 path = "src/bin/backfill_tempos.rs"
 
 [[bin]]
+name = "backfill-opening-notes"
+path = "src/bin/backfill_opening_notes.rs"
+
+[[bin]]
 name = "reconcile-corpus"
 path = "src/bin/reconcile_corpus.rs"
 

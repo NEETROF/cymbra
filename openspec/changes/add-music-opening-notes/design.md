@@ -23,17 +23,25 @@ exists already).
    the data stays small.
 2. **Compact, versioned text**: clef, key, time signature, then for each event its written
    position, accidental, duration, dots and rests, with bar lines. The app ignores a version it
-   does not know and shows the plain card.
+   does not know and shows the plain card. The grammar is documented in
+   `crates/musicxml-core/src/opening.rs`.
 3. **What is kept.** Piano: the upper staff of the first bars, the top note of a chord. Drums: the
    first bar with both voices. At most three bars and 24 events, cut at a bar line; when the first
    bar alone is longer, it is cut at a beat.
-4. **Leading rests.** When the upper staff is silent for the first bars, start at the first bar
-   where it sounds. An opening whose first notes are only in the left hand uses the lower staff
+4. **No silence before the first note.** Empty bars are skipped, and so are the rests before the
+   first note of the bar where the piece starts: a card never opens on rests. That first bar may
+   then be shorter than the metre says. Both drum voices start on the first hit of either. Rests
+   after the first note are kept. An opening whose first notes are only in the left hand uses the lower staff
    with its own clef.
 5. **Sent with the lists**, not on request: a card that waits for its notes would flicker. The size
    limit keeps a page of results light; measure it before release.
 6. **Works for every piece in a list**, including one the player may not open yet: a few notes are
    no substitute for the score.
+7. **One line, as on the page.** The highest voice of the staff is kept; another voice only fills
+   its silences. Accidentals are worked out from the notes kept, since the printed one may sit on
+   a note left out. Grace notes are left out.
+8. **Nothing rather than a wrong opening.** A note value that cannot be engraved, or a third drum
+   voice, gives no summary. The summary also stops where the key or the metre changes.
 
 ## Risks / Trade-offs
 

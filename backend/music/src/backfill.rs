@@ -337,106 +337,120 @@ fn derive_instrument(bytes: &[u8]) -> Result<crate::repo::Instrument> {
 }
 
 // ---------------------------------------------------------------------------
-// Tempo facet refresh (change: follow-score-tempo-changes)
+// Facet refresh (changes: follow-score-tempo-changes, add-music-opening-notes)
 //
-// `tempo_bpm` used to hold the raw number of the first metronome mark: the wrong
-// unit for a half-note mark, nothing for a tempo written only as `<sound>`, and
-// the pace of the introduction for a piece that has one. The parser now derives
-// the main tempo; rows ingested before that are refreshed from their stored
-// bytes. No other column is touched.
+// A facet is derived once, at ingestion, so rows stored before it existed, or
+// before its derivation changed, are refreshed from their stored bytes. One pass
+// refreshes one column and touches no other.
 
-/// A row of either score table for the tempo refresh.
+/// A row of either score table for a facet refresh.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TempoRow {
+pub struct FacetRow<T> {
     pub id: String,
     pub object_key: String,
     /// The currently-stored facet; `None` when unknown.
-    pub tempo_bpm: Option<i32>,
+    pub stored: Option<T>,
 }
 
-/// Data-access seam for the tempo pass. The Postgres impl lives in
-/// [`crate::pg::PgTempoBackfillRepo`].
+/// Data-access seam for the pass over one facet. The Postgres impl is
+/// [`crate::pg::PgFacetBackfillRepo`].
 #[cfg_attr(test, mockall::automock)]
 #[async_trait]
-pub trait TempoBackfillRepo: Send + Sync {
+pub trait FacetBackfillRepo<T: Send + Sync + 'static>: Send + Sync {
     /// One page of `table` rows ordered by `id`, with `id > after` (keyset
     /// paging; `after` empty → from the start), up to `limit`.
-    async fn page(&self, table: ScoreTable, after: &str, limit: i64) -> Result<Vec<TempoRow>>;
+    async fn page(&self, table: ScoreTable, after: &str, limit: i64) -> Result<Vec<FacetRow<T>>>;
 
-    /// Persist the tempo facet for `id` in `table` (`None` → unknown).
-    async fn update_tempo(&self, table: ScoreTable, id: &str, tempo_bpm: Option<i32>)
-    -> Result<()>;
+    /// Persist the facet for `id` in `table` (`None` → unknown).
+    async fn update(&self, table: ScoreTable, id: &str, value: Option<T>) -> Result<()>;
 }
 
-/// Tallies for one tempo refresh run (per table).
+/// Tallies for one facet refresh run (per table).
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct TempoBackfillReport {
+pub struct FacetBackfillReport {
     pub scanned: usize,
-    /// Rows whose tempo was (or would be) rewritten.
+    /// Rows whose facet was (or would be) rewritten.
     pub updated: usize,
     pub unchanged: usize,
+    /// Readable scores that have no such facet, whether or not that was a change.
+    pub without: usize,
     /// Rows whose bytes could not be fetched or parsed — left untouched.
     pub unreadable: usize,
     /// Update failures (logged, never fatal).
     pub errors: usize,
 }
 
-/// Recompute the tempo facet of every row of `table` from its stored bytes.
-/// `apply == false` is a dry run. One bad row never aborts the run.
-pub async fn run_tempo_backfill(
-    repo: &dyn TempoBackfillRepo,
+/// The tempo facet, as ingestion derives it.
+pub fn tempo_facet(doc: &cymbra_musicxml_core::ScoreDocument) -> Option<i32> {
+    cymbra_musicxml_core::ScoreFacets::from_document(doc)
+        .tempo_bpm
+        .map(i32::from)
+}
+
+/// Recompute one facet of every row of `table` from its stored bytes, with the
+/// `derive` ingestion uses. `apply == false` is a dry run. One bad row never
+/// aborts the run.
+pub async fn run_facet_backfill<T>(
+    repo: &dyn FacetBackfillRepo<T>,
     storage: &dyn ObjectStorage,
     table: ScoreTable,
+    derive: fn(&cymbra_musicxml_core::ScoreDocument) -> Option<T>,
     apply: bool,
     page_size: i64,
-) -> Result<TempoBackfillReport> {
-    let mut report = TempoBackfillReport::default();
+) -> Result<FacetBackfillReport>
+where
+    T: std::fmt::Debug + PartialEq + Clone + Send + Sync + 'static,
+{
+    let mut report = FacetBackfillReport::default();
     let mut after = String::new();
     loop {
         let rows = repo
             .page(table, &after, page_size)
             .await
-            .context("paging scores for the tempo backfill")?;
+            .context("paging scores for the facet backfill")?;
         let Some(last) = rows.last() else { break };
         after = last.id.clone();
 
         for row in rows {
             report.scanned += 1;
-            let derived = match stored_tempo(storage, &row.object_key).await {
-                Ok(t) => t,
+            let derived = match stored_document(storage, &row.object_key).await {
+                Ok(doc) => derive(&doc),
                 Err(e) => {
                     tracing::warn!(id = %row.id, key = %row.object_key, error = format!("{e:#}"),
-                        "tempo backfill: score unreadable, row left as is");
+                        "facet backfill: score unreadable, row left as is");
                     report.unreadable += 1;
                     continue;
                 }
             };
-            if derived == row.tempo_bpm {
+            if derived.is_none() {
+                report.without += 1;
+            }
+            if derived == row.stored {
                 report.unchanged += 1;
                 continue;
             }
-            if apply && let Err(e) = repo.update_tempo(table, &row.id, derived).await {
+            if apply && let Err(e) = repo.update(table, &row.id, derived.clone()).await {
                 tracing::warn!(id = %row.id, error = %e,
-                    "tempo backfill: update failed, skipping");
+                    "facet backfill: update failed, skipping");
                 report.errors += 1;
                 continue;
             }
-            tracing::info!(id = %row.id, from = ?row.tempo_bpm, to = ?derived, applied = apply,
-                "tempo backfill: tempo recomputed");
+            tracing::info!(id = %row.id, from = ?row.stored, to = ?derived, applied = apply,
+                "facet backfill: facet recomputed");
             report.updated += 1;
         }
     }
     Ok(report)
 }
 
-/// The tempo facet of the score stored under `key`, as ingestion derives it.
-async fn stored_tempo(storage: &dyn ObjectStorage, key: &str) -> Result<Option<i32>> {
+/// The score stored under `key`, parsed as ingestion parses it.
+async fn stored_document(
+    storage: &dyn ObjectStorage,
+    key: &str,
+) -> Result<cymbra_musicxml_core::ScoreDocument> {
     let bytes = storage.get(key).await.context("fetch object")?;
-    let doc = cymbra_musicxml_core::decode_and_parse(&bytes)
-        .map_err(|r| anyhow::anyhow!("not a readable score: {}", r.code()))?;
-    Ok(cymbra_musicxml_core::ScoreFacets::from_document(&doc)
-        .tempo_bpm
-        .map(i32::from))
+    cymbra_musicxml_core::decode_and_parse(&bytes)
+        .map_err(|r| anyhow::anyhow!("not a readable score: {}", r.code()))
 }
 
 // ---------------------------------------------------------------------------
@@ -865,17 +879,17 @@ mod tests {
         .into_bytes()
     }
 
-    fn tempo_row(id: &str, key: &str, tempo_bpm: Option<i32>) -> TempoRow {
-        TempoRow {
+    fn tempo_row(id: &str, key: &str, tempo_bpm: Option<i32>) -> FacetRow<i32> {
+        FacetRow {
             id: id.into(),
             object_key: key.into(),
-            tempo_bpm,
+            stored: tempo_bpm,
         }
     }
 
     /// A mock serving `rows` in keyset pages.
-    fn tempo_repo(rows: Vec<TempoRow>) -> MockTempoBackfillRepo {
-        let mut repo = MockTempoBackfillRepo::new();
+    fn tempo_repo(rows: Vec<FacetRow<i32>>) -> MockFacetBackfillRepo<i32> {
+        let mut repo = MockFacetBackfillRepo::new();
         repo.expect_page().returning(move |_, after, limit| {
             Ok(rows
                 .iter()
@@ -906,20 +920,21 @@ mod tests {
             tempo_row("e", "k/missing.xml", Some(70)),
         ]);
         for (row, tempo) in [("a", Some(160)), ("c", None)] {
-            repo.expect_update_tempo()
+            repo.expect_update()
                 .withf(move |t, id, bpm| *t == ScoreTable::User && id == row && *bpm == tempo)
                 .once()
                 .returning(|_, _, _| Ok(()));
         }
-        let report = run_tempo_backfill(&repo, &store, ScoreTable::User, true, 2)
+        let report = run_facet_backfill(&repo, &store, ScoreTable::User, tempo_facet, true, 2)
             .await
             .unwrap();
         assert_eq!(
             report,
-            TempoBackfillReport {
+            FacetBackfillReport {
                 scanned: 5,
                 updated: 2,
                 unchanged: 1,
+                without: 1,
                 unreadable: 2,
                 errors: 0,
             }
@@ -929,11 +944,12 @@ mod tests {
     #[tokio::test]
     async fn tempo_backfill_dry_run_counts_and_writes_nothing() {
         let store = tempo_store().await;
-        // No `update_tempo` expectation: a write would panic.
+        // No `update` expectation: a write would panic.
         let repo = tempo_repo(vec![tempo_row("a", "k/intro.xml", None)]);
-        let report = run_tempo_backfill(&repo, &store, ScoreTable::Catalog, false, 100)
-            .await
-            .unwrap();
+        let report =
+            run_facet_backfill(&repo, &store, ScoreTable::Catalog, tempo_facet, false, 100)
+                .await
+                .unwrap();
         assert_eq!((report.updated, report.errors), (1, 0));
     }
 
@@ -944,9 +960,9 @@ mod tests {
             tempo_row("a", "k/intro.xml", None),
             tempo_row("b", "k/intro.xml", Some(160)),
         ]);
-        repo.expect_update_tempo()
+        repo.expect_update()
             .returning(|_, _, _| anyhow::bail!("down"));
-        let report = run_tempo_backfill(&repo, &store, ScoreTable::Catalog, true, 100)
+        let report = run_facet_backfill(&repo, &store, ScoreTable::Catalog, tempo_facet, true, 100)
             .await
             .unwrap();
         assert_eq!(
@@ -958,5 +974,42 @@ mod tests {
             ),
             (2, 0, 1, 1)
         );
+    }
+
+    #[tokio::test]
+    async fn opening_notes_backfill_fills_the_rows_and_a_second_run_changes_nothing() {
+        let store = tempo_store().await;
+        let opening = "1 G2 0 4/4 C4/1 | C4/1 | C4/1";
+        let row = |stored: Option<&str>| FacetRow {
+            id: "a".to_string(),
+            object_key: "k/intro.xml".to_string(),
+            stored: stored.map(String::from),
+        };
+        for (stored, updated) in [(None, 1), (Some(opening), 0)] {
+            let mut repo = MockFacetBackfillRepo::<String>::new();
+            let first = row(stored);
+            repo.expect_page().returning(move |_, after, _| {
+                Ok(if after.is_empty() {
+                    vec![first.clone()]
+                } else {
+                    vec![]
+                })
+            });
+            repo.expect_update()
+                .withf(move |_, id, notes| id == "a" && notes.as_deref() == Some(opening))
+                .times(updated)
+                .returning(|_, _, _| Ok(()));
+            let report = run_facet_backfill(
+                &repo,
+                &store,
+                ScoreTable::Catalog,
+                cymbra_musicxml_core::opening_notes,
+                true,
+                10,
+            )
+            .await
+            .unwrap();
+            assert_eq!((report.updated, report.unchanged), (updated, 1 - updated));
+        }
     }
 }

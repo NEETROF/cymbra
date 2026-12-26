@@ -2106,6 +2106,15 @@ mod tests {
         assert_eq!(rec.meta.key_fifths, 2);
         assert_eq!(rec.meta.time_sig, "3/4");
         assert_eq!(rec.meta.instrument, crate::repo::Instrument::Keyboard);
+        assert!(
+            rec.meta
+                .facets
+                .opening_notes
+                .as_deref()
+                .is_some_and(|o| o.starts_with("1 G2 2 3/4 ")),
+            "the opening notes come from the file: {:?}",
+            rec.meta.facets.opening_notes
+        );
         assert_eq!(rec.level, "intermediate");
         assert_eq!(
             rec.object_key,
