@@ -26,13 +26,22 @@ best. A score made with one hand or part of the kit SHALL be shown with that par
 - **THEN** the screen says so and leads to the catalogue
 
 ### Requirement: A piece shows how its score evolved
-Selecting a piece SHALL show its best score, what is missing for the next step, its latest
-tries in order and a way to replay it. The tries SHALL also be available as text to assistive
-technologies.
+Selecting a piece SHALL show its best score, what is missing for the next step, its last twenty
+tries on the whole piece in order, and a way to replay it. When there were more tries, the screen SHALL
+say how many. Tries with one hand or part of the kit SHALL count in the number but SHALL NOT be in the
+curve. The tries SHALL also be available as text to assistive technologies.
 
 #### Scenario: What is missing
 - **WHEN** the player selects a piece whose best is 78 %
 - **THEN** they see 78 %, that 12 % are missing to master it, and the replay action
+
+#### Scenario: Many tries
+- **WHEN** the player selects a piece played 34 times on the whole piece
+- **THEN** the curve shows the last twenty, named as the last 20 of 34
+
+#### Scenario: A single try
+- **WHEN** the player selects a piece played once
+- **THEN** one point is shown, named as the first try
 
 ### Requirement: Scores are shown where a piece is chosen
 Catalogue and home cards SHALL show the best score of a piece already played and nothing for a
@@ -43,9 +52,9 @@ piece never played. The end-of-piece summary SHALL announce the step reached by 
 - **THEN** the summary announces that a place is free, and later runs do not announce it again
 
 ### Requirement: Scores survive the pruning of old sessions
-The best score and the number of tries of a piece SHALL be kept when the detail of its old
+The best score, the number of tries and the last twenty tries of a piece SHALL be kept when the detail of its old
 sessions is pruned, and SHALL be erased with the account.
 
 #### Scenario: An old piece
 - **WHEN** the detailed sessions of a piece have been pruned
-- **THEN** its best score and number of tries are unchanged
+- **THEN** its best score, its number of tries and its curve are unchanged

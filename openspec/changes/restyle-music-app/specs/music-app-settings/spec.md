@@ -73,3 +73,16 @@ Cymbra apps are concerned too, because the account is shared.
 #### Scenario: Signing out everywhere
 - **WHEN** the player selects "sign out everywhere"
 - **THEN** the confirmation says that every device, this one included, and the other Cymbra apps will ask to sign in again
+
+### Requirement: An existing password is changed through an e-mailed code
+For an account that has a password, the password row SHALL lead to the forgotten-password pages, with
+the account's address already filled in. The app SHALL say beforehand that every device will have to
+sign in again.
+
+#### Scenario: Changing the password
+- **WHEN** a signed-in player confirms the change, enters the e-mailed code and a new password
+- **THEN** the password is changed and every device, this one included, signs in again
+
+#### Scenario: Account without a password
+- **WHEN** the account has only Google or Apple as sign-in method
+- **THEN** the row offers to add a password instead

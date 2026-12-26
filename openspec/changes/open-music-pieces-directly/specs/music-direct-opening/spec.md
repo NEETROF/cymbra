@@ -59,3 +59,21 @@ state to assistive technologies.
 #### Scenario: Nothing is lost
 - **WHEN** a player looks for the drum calibration, the input device or the reading aid
 - **THEN** each one is reachable from one of the three tabs
+
+### Requirement: The instrument row says what the app listens to
+The instrument row of the settings SHALL say which instrument is connected and SHALL open the choice of
+input. The choice SHALL offer the automatic choice first, then each connected instrument. For the piano,
+when the microphone is available to the player, the row SHALL first ask between a cable and the
+microphone. A chosen instrument that is unplugged SHALL give way to the automatic choice.
+
+#### Scenario: Two keyboards
+- **WHEN** two keyboards are connected and the player chooses the second
+- **THEN** only the second one is listened to, on this piece and the next ones
+
+#### Scenario: Microphone not available
+- **WHEN** the microphone is switched off for this player, or the piece is for drums
+- **THEN** the row opens the list of connected instruments directly
+
+#### Scenario: The chosen keyboard is unplugged
+- **WHEN** the chosen keyboard is unplugged and another one is connected
+- **THEN** the app listens to the other one, without a question

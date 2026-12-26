@@ -40,3 +40,16 @@ standard kit. A sound the player added SHALL show the home piano or the own kit 
 
 - **WHEN** the player adds a piano sound file of their own
 - **THEN** its card shows the home piano
+
+### Requirement: A sound is named by its kind and by its own name
+A catalogue sound with a model SHALL be titled with the name of that model in the app's language, with
+its own name, author and licence below. A sound without a known model, or two listed sounds of the same
+model, SHALL be titled with their own name. A sound the player added SHALL keep the name the player gave.
+
+#### Scenario: French app
+- **WHEN** the app is in French and the sound "Upright Piano KW" has the upright model
+- **THEN** its card is titled "Piano droit", with "Upright Piano KW" below
+
+#### Scenario: Two grand pianos
+- **WHEN** two listed sounds have the grand model
+- **THEN** each card is titled with its own name

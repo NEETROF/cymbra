@@ -54,3 +54,22 @@ When no pair has three notes to redo, the app SHALL propose no passage and SHALL
 #### Scenario: A piece of one measure
 - **WHEN** a one-measure piece has three notes to redo
 - **THEN** the passage proposed is that measure
+
+### Requirement: Mistakes are reviewed one at a time
+From the summary, the player SHALL be able to review the notes to redo in the order of the piece, one at
+a time, with previous and next. Each SHALL say in words what was expected and what was played, with its
+measure, beat and hand or kit piece, on the measures around it. The player SHALL be able to hear their
+own playing or the score, and to practise the passage. In Wait Mode the review SHALL list the notes
+found late, since none can be missed.
+
+#### Scenario: A wrong note
+- **WHEN** the player played E where D was written
+- **THEN** the review says "Mi à la place de ré", with the measure, the beat and the hand
+
+#### Scenario: Several mistakes on one chord
+- **WHEN** two notes of one chord were missed
+- **THEN** they are one step of the review, which names both
+
+#### Scenario: Hearing the score
+- **WHEN** the player chooses the score and starts listening
+- **THEN** the written notes are heard instead of the notes played

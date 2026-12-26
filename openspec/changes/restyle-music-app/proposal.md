@@ -35,7 +35,8 @@ light theme as well as a dark one.
 - `music-ui-components`: theme first, one shared component from the second use, and an automated
   check that asks for it.
 - `music-app-settings`: one settings page, with or without an account.
-- `music-sound-pictures`: the picture shown for each sound, and the default one.
+- `music-sound-pictures`: the picture and the title shown for each sound, and the default ones.
+- `music-home`: what the first screen shows, and the pieces suggested to a new player.
 
 ### Modified Capabilities
 
@@ -50,6 +51,9 @@ light theme as well as a dark one.
 - `app-localization`: the language is chosen in the settings page, by name instead of by flag.
 - `legal-links`: the legal links move to the settings and are open to guests.
 - `soundfont-catalog-admin`: a catalogue font records its picture model.
+- `feature-discovery`: a new guided tour, offered at the second piece, and a help made of questions.
+- `score-library`, `score-hub`: the library page gives way to the home and to a catalogue open to guests.
+- `practice-streak`: the streak opens from the week card or the flame.
 
 Other screen behaviours stay as specified.
 
@@ -62,5 +66,5 @@ Other screen behaviours stay as specified.
   admin update; a migration. Additive for installed apps.
 - **Back office**: a picture choice in the sound form.
 - **ID / Live**: no server change; the Music app words the actions on the shared account differently.
-- Needs `add-music-opening-notes` for the cards. Independent of `open-music-pieces-directly`;
+- Needs `remove-music-rating-deck` first, and `add-music-opening-notes` for the cards. Independent of `open-music-pieces-directly`;
   `add-music-practice-places` builds on it. See design, "Order of the redesign".

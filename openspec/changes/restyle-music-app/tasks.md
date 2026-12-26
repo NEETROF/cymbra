@@ -4,7 +4,7 @@
 
 - [ ] 1.1 Take the learning tunnel's lessons under Path, without its two doors and its stars
 - [x] 1.2 Draw the missing screens listed by the audit, in three formats and both themes
-- [ ] 1.3 Check that the rating deck has been removed from the app (separate change, before this one); derive the "Derivable" screens
+- [ ] 1.3 Check that `remove-music-rating-deck` is released, and that the six changes in flight listed in the design are archived
 - [x] 1.4 Synchronise the approved design into `design/music/`: sources, layout file, approved version; script to repeat it and list the differences
 - [ ] 1.5 Add the rule to `CLAUDE.md` and the pull request template: approved drawing named, screen shown next to it
 - [ ] 1.6 Check in CI that a pull request changing a screen names its approved drawing
@@ -44,6 +44,9 @@
 - [ ] 4.2 Player: cascade, staff and full score for the piano; cascade, staff and stage for the drums; painters take their colours as parameters
 - [ ] 4.3 Settings, tempo shown with the speed and following it, bar selection, end-of-piece summary, mistake replay; the score shows about two seconds before a badge or level announcement, with a test of the order
 - [ ] 4.3a Choice of the passage to practise, a pure function; tests: tie, fewer than three notes, repeats, wrong extra notes, one hand, kit parts, one-measure piece
+- [ ] 4.3b Guided tour at the second piece, once per device; the former seen state counts
+- [ ] 4.3c Mistake review one at a time, with the score as a second listening choice
+- [ ] 4.3d Help: questions, search, answers of the design in the four languages, each shown only with the feature it describes
 - [ ] 4.4 Lessons, leaderboards, first launch, account
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 
@@ -54,6 +57,7 @@
 - [ ] 5.3 Frame times of the cascade on a mid-range Android device, no worse than before
 - [ ] 5.4 Every screen compared with its approved drawing, in three formats and both themes
 - [ ] 5.5 Format, analyze, custom_lint, tests with coverage at or above 80 %
+- [ ] 5.5a Usage actions listed in the design, without a title or a name
 - [ ] 5.6 Store screenshots and the site showcase
 
 ## 6. Follow-up, once the redesign is done

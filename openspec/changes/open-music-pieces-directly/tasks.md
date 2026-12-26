@@ -17,6 +17,7 @@
 
 - [ ] 3.1 List every setting of today's modal and assign each to a tab before moving anything
 - [ ] 3.2 Three tabs as titles, for piano and drums, phone / tablet / desktop
+- [ ] 3.2a Choice of the input, as drawn (piano drawing 124, drawing 218 and the keyboard, kit and audio output windows)
 - [ ] 3.3 Copy in the four app languages
 
 ## 4. Verification

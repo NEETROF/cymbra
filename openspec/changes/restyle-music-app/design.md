@@ -47,10 +47,10 @@ landscape, which the drawings assume.
 
 | Step | Changes | Server work |
 |---|---|---|
-| 0 | remove the rating deck (separate change) | none |
+| 0 | `remove-music-rating-deck` | none |
 | 0 | `include-catalogue-scores-in-music`, independent, as early as possible | a mark and its checks |
 | 1 | `add-music-opening-notes` | summary, completion pass; deployed before step 2 |
-| 1 | `extend-music-catalogue-filters`, `split-music-season-leaderboards` | filters, suggestions, archives; deployed before step 2 |
+| 1 | `extend-music-catalogue-filters`, `split-music-season-leaderboards`, `extend-music-list-details` | filters, suggestions, archives, three details; deployed before step 2 |
 | 2 | `restyle-music-app`, `open-music-pieces-directly`, `ask-music-instrument-at-first-launch` | none |
 | 3 | `add-music-practice-places`, on the device first, then synchronised | progress record, second part only |
 | 4 | choice of the sound pictures in the back office | one field; the default pictures ship in step 2 |
@@ -96,8 +96,8 @@ one by one with the product owner.
 - The pages opened from it are approved too (drawings 168 to 175): sign-in methods, removal of one,
   adding a password, licences and credits. The last remaining method shows "your only way in" instead
   of a remove button. Adding a password reuses the account form, then the existing e-mailed code page.
-- **Open point**: someone who already has a password finds "change my password". Proposed: reuse the
-  forgotten-password flow already drawn, which signs every device out. No server change.
+- Someone who already has a password finds "change my password": the forgotten-password pages already
+  drawn, which sign every device out (decided on 2026-12-26). No server change.
 - Credits list the included pieces and sounds with their author and licence. "Blues shuffle" is a
   working title. The software licences open in the standard Flutter list, which has no drawing.
 
@@ -128,6 +128,70 @@ one by one with the product owner.
   reads like the streak of days.
 - The summary without a passage, and the one with two scores, are drawn and approved (drawings 178 to 185, third design
   document). In a run with no mistake at all, the first measures of the piece take the place of the excerpt.
+
+**Rules the drawings do not say** (2026-12-26):
+
+- **Guided tour at the second piece** (product decision). The very first piece already shows the
+  settings once; five more steps would come before the first note.
+- **Leaving a piece early asks nothing** (product decision): see `remove-music-rating-deck`.
+- **Suggested pieces**: the only suggestions are the three included pieces of an empty home. Rejected:
+  suggestions computed from the player's level, which nothing measures yet. The list "free, same level"
+  of the paid-piece drawing is built only the day a paid piece exists.
+- **Curve of the tries**: the last twenty on the whole piece, kept in the progress record so that
+  pruning does not cut it. See `add-music-practice-places`.
+- **Past seasons**: every closed season, newest first, about twelve a year. See
+  `split-music-season-leaderboards`.
+- **Name of the piece in the points history, collection on a score, length of a piece**: three server
+  additions in `extend-music-list-details`.
+- **Name of a sound**: its picture model gives the title in the player's language, its own name comes
+  below. Until step 4 gives a model to the catalogue sounds, the title is the sound's own name.
+- **Proposed sounds**: waiting, refused with the reason, accepted. The app already receives these states.
+- **Rating details**: ratings given, first ratings and agreement come from what the profile already
+  reads.
+- **Favourites** stay a mark on a piece. They keep it offline and list it under "Mes partitions"; they
+  take no place.
+
+## Help answers
+
+Reference texts in French, for the approved layout (drawings 240 and 241). An answer stays within four
+lines on tablet and desktop. The drum wording follows the same meaning.
+
+| Question | Answer |
+|---|---|
+| Pourquoi trois morceaux à la fois ? | Pour avancer vraiment sur chacun. Dès 60 % sur le morceau entier, la place se libère et tu en choisis un autre. Tu peux aussi échanger un morceau quand tu veux : ton score est gardé. |
+| Comment est calculé mon score ? | La moitié vient du rythme, 30 % des notes justes et 20 % de leur durée. Une note en trop fait baisser ton score. Avec M'attendre, le rythme est la vitesse à laquelle tu trouves chaque note. |
+| À quoi sert « M'attendre » ? | Le morceau s'arrête à chaque note et repart quand tu la joues. C'est idéal pour découvrir. Tu peux libérer une place ainsi, mais pour « Maîtrisé », joue sans M'attendre, à 100 % de la vitesse. |
+| Que faire avec mes points ? | Débloquer des sons, ou reprendre une série arrêtée la veille. Les dépenser ne fait pas baisser ton niveau. |
+| Comment marchent les classements ? | Tes meilleurs morceaux de la saison comptent, et un morceau difficile rapporte plus. Le piano et la batterie sont séparés. Chaque morceau du catalogue a aussi son classement. |
+| Qui peut voir mon profil ? | Personne, tant que tu ne le rends pas public dans les réglages. S'il est public, les autres joueurs connectés voient ton nom et ton activité, et tu peux apparaître dans les classements. |
+| Mon clavier n'est pas reconnu (Ma batterie n'est pas reconnue) | Rebranche-le, puis allume-le. S'il n'apparaît pas, ouvre les réglages du morceau, onglet Son, et choisis-le toi-même. Tu peux aussi jouer à l'écran. |
+| Où sont gardés mes scores ? | Avec un compte, ils te suivent sur tous tes appareils. Sans compte, ils restent sur cet appareil et disparaissent avec l'app. |
+
+The drum score has no duration: 62,5 % rhythm and 37,5 % right strokes, said as "plus de la moitié"
+and "le reste". The answer about the places, and "te suivent sur tous tes appareils", are shown only by
+the version that delivers them.
+
+## Changes in flight on the same screens
+
+| Change | State | What the redesign does with it |
+|---|---|---|
+| `add-practice-focus-controls` | in the app, checks with a drummer left | Kept: kit pieces and "Couper les notes attendues" are drawn as they work. Its tour text is replaced by the new tour. |
+| `add-notation-help` | in the app | Kept: long press on a sign. The list of signs and the discovery hint move to the help and the tour. |
+| `make-streak-recovery-reachable` | in the app, checks left | Kept: no window at launch, recovery always reachable. The chip becomes the week card, or the flame on a phone. |
+| `add-instrument-context` | in the app, one check left | Kept: the switch moves from the home header to the rail, and still never changes what the player opens. |
+| `open-app-without-sign-in-wall` | in the app, one check left | Kept: the app opens without an account. `make-music-free` removes its paywall part. |
+| `add-offline-score-cache` | in the app, one check left | Extended by `add-music-practice-places` to the places and the last pieces played. |
+
+All six must be archived **before** the changes of the redesign: these write over the same requirements,
+and an archive in the wrong order would bring the old text back.
+
+## Usage statistics
+
+Only what helps to judge the redesign, with the existing consent and without any title or name: place
+taken, freed and swapped; first note played without opening the settings; passage practised from the
+summary; tour finished or left, with the step; help question opened; catalogue filter used; theme
+chosen. The existing actions keep their names, so that before and after can be compared. The server
+accepts new names without a change.
 
 ## Screens without a drawing
 
@@ -217,8 +281,8 @@ follows the current instrument; the signs of the last groups (clefs and marks, r
 are drawings 225 to 229. A long press on a sign keeps opening its explanation
 over the score. New: the search, hearing a sign, hearing the bar from the explanation, and playback
 pausing while the explanation is open. The drums name each piece of the kit and light it on a
-picture of the kit. The answer about the score and the search are drawings 240 and 241; the other
-answers are still to write.
+picture of the kit. The answer about the score and the search are drawings 240 and 241; the texts
+of all the answers are in "Help answers" below.
 
 These drawings are approved and copied to `design/music`.
 

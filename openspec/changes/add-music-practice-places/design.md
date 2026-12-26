@@ -17,9 +17,11 @@ hands, is pruned after a retention period.
 ## Decisions
 
 1. **One progress record per player, piece and instrument**: best on the whole piece, best that
-   counts for mastery, best per hand or kit part, number of tries, last played, and whether it holds a place. Updated when a
+   counts for mastery, best per hand or kit part, number of tries, last played, the last twenty whole-piece
+   tries (date and percentage), and whether it holds a place. Updated when a
    session is recorded, so pruning never loses a score.
-2. **The device decides, the server reconciles.** Bests merge by maximum. If two offline
+2. **The device decides, the server reconciles.** Bests merge by maximum; tries merge by session
+   identifier, then only the last twenty are kept. If two offline
    devices fill places, the three most recently played keep them and the others are set
    aside with their scores.
 3. **The places are not enforced by the server.** Refusing to serve a piece would turn a
@@ -27,7 +29,8 @@ hands, is pruned after a retention period.
 4. **A place is taken by the first finished or abandoned run, not by opening.** Looking at a
    piece costs nothing. With three places taken, playing a new piece asks which one leaves.
 5. **Existing players start with their history.** The record is filled from past sessions;
-   the three most recent pieces under 60 % take the places, the rest is set aside.
+   the three most recent pieces under 60 % take the places, the rest is set aside. A past session whose
+   hand and speed were pruned counts as a whole-piece try and for the 60 % step, never for "Mastered".
 6. **Delivered in two parts**: first on the device alone, then with the server record. Until the
    second part, places and scores do not follow the player to another device and are lost when
    the app is removed; the app must not promise otherwise. The change is archived after the second.

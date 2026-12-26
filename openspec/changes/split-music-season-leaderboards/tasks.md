@@ -12,6 +12,7 @@
 ## 2. App
 
 - [ ] 2.1 Season screen and profile rank follow the instrument switch
+- [ ] 2.1a Season choice and closed season, as drawn (drawings 208 and 209); the first day of a season comes from its identifier, in the player's time zone
 - [ ] 2.2 Empty board of an instrument, as drawn (drawing 207)
 
 ## 3. Verification
