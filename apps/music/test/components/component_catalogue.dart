@@ -13,13 +13,23 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:music/components/activity_calendar.dart';
+import 'package:music/components/badge_seal.dart';
+import 'package:music/components/badge_tile.dart';
+import 'package:music/components/big_number.dart';
 import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/day_strip.dart';
+import 'package:music/components/floating_notices.dart';
+import 'package:music/components/level_bar.dart';
 import 'package:music/components/message_dialog.dart';
+import 'package:music/components/raised_box.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/segmented_tabs.dart';
 import 'package:music/components/state_panels.dart';
+import 'package:music/components/step_ladder.dart';
+import 'package:music/components/streak_flame.dart';
 import 'package:music/theme/app_theme.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
@@ -150,6 +160,129 @@ class ComponentCatalogue extends StatelessWidget {
             ),
             const _Sized(PaperSurface(padding: _inside, child: _Bars())),
             const _Sized(EmptySlot(label: 'Place libre')),
+          ]),
+          _Section('StreakFlame, DayStrip, BigNumber, LevelBar, RaisedBox', [
+            const StreakFlame(
+              days: 5,
+              semanticLabel: '5 jours d’affilée',
+              onPressed: _nothing,
+            ),
+            const StreakFlame(
+              days: 0,
+              semanticLabel: 'Pas de série',
+              onPressed: _nothing,
+            ),
+            BigNumber(
+              5,
+              size: context.metrics.compact
+                  ? BigNumberSize.s72
+                  : BigNumberSize.s128,
+            ),
+            const SizedBox(
+              width: 420,
+              child: DayStrip(
+                days: [
+                  StripDay(letter: 'S', semanticLabel: 'samedi'),
+                  StripDay(
+                    letter: 'D',
+                    semanticLabel: 'dimanche',
+                    state: StripDayState.played,
+                  ),
+                  StripDay(
+                    letter: 'J',
+                    semanticLabel: 'jeudi',
+                    state: StripDayState.missed,
+                    caption: 'manqué',
+                  ),
+                  StripDay(
+                    letter: 'V',
+                    semanticLabel: 'vendredi',
+                    isToday: true,
+                    caption: 'aujourd’hui',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 260, child: LevelBar(value: .2)),
+            const RaisedBox(child: Text('Tu as 140 points')),
+          ]),
+          _Section('BadgeTile, BadgeSeal, StepLadder', [
+            for (final (id, name, earned, progress) in [
+              ('regular', 'Régulier I', true, null),
+              ('virtuoso', 'Virtuose I', false, .6),
+              ('podium', 'Podium I', false, null),
+            ])
+              SizedBox(
+                width: 140,
+                child: BadgeTile(
+                  seal: BadgeSeal(
+                    badgeId: id,
+                    size: context.metrics.compact ? 54 : 84,
+                    progress: progress,
+                    locked: !earned && progress == null,
+                  ),
+                  name: name,
+                  status: earned ? 'Obtenu' : '6 sur 10',
+                  earned: earned,
+                  selected: earned,
+                  tag: id == 'virtuoso' ? 'Nouveau' : null,
+                  onPressed: _nothing,
+                ),
+              ),
+            const SizedBox(
+              width: 260,
+              child: StepLadder(
+                steps: [
+                  LadderStep(
+                    title: '10 jours',
+                    state: LadderStepState.done,
+                    detail: 'Obtenu le 28 octobre',
+                  ),
+                  LadderStep(
+                    title: '50 jours',
+                    state: LadderStepState.current,
+                    detail: 'Encore 19 jours',
+                  ),
+                  LadderStep(title: '200 jours', state: LadderStepState.later),
+                ],
+              ),
+            ),
+          ]),
+          _Section('ActivityCalendar, ReminderPill, FloatingNotice', [
+            SizedBox(
+              width: 260,
+              child: ActivityCalendar(
+                semanticLabel: 'Jours joués',
+                monthLabels: const ['nov.', null, null, null, 'déc.', null],
+                dayLabels: const ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
+                weeks: [
+                  for (var week = 0; week < 6; week++)
+                    [
+                      for (var day = 0; day < 7; day++)
+                        CalendarDay(
+                          sessions: (week * day) % 5,
+                          isToday: week == 5 && day == 3,
+                          isFuture: week == 5 && day > 3,
+                        ),
+                    ],
+                ],
+              ),
+            ),
+            const ReminderPill(
+              icon: Icons.local_fire_department,
+              text: 'Joue aujourd’hui pour garder ta série de 4 jours',
+              actionLabel: 'Jouer',
+              onAction: _nothing,
+              onClose: _nothing,
+            ),
+            const FloatingNotice(
+              icon: Icons.local_fire_department,
+              title: 'Ta série t’attend',
+              text: 'Joue un morceau pour passer à 6 jours.',
+              actionLabel: 'Jouer',
+              onTap: _nothing,
+              onClose: _nothing,
+            ),
           ]),
           const NoticeBanner(
             title: 'Le catalogue ne répond pas',

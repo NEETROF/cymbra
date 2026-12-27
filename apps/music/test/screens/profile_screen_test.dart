@@ -15,6 +15,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/screens/badges_screen.dart';
+import 'package:music/screens/points_screen.dart';
 import 'package:music/screens/profile_screen.dart';
 import 'package:music/services/account_service.dart';
 import 'package:music/services/auth_service.dart';
@@ -23,6 +25,7 @@ import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/services/global_leaderboard_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/profile_service.dart';
+import 'package:music/services/streak_service.dart';
 import 'package:music/state/play_activity.dart';
 import 'package:music/state/play_activity_notifier.dart';
 import 'package:music/state/profile_notifier.dart';
@@ -31,12 +34,16 @@ import 'package:music/services/oidc_token_source.dart';
 import 'package:music/services/token_store.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/usage_consent.dart';
+import 'package:music/widgets/global_standing_section.dart';
 import 'package:music/widgets/play_heatmap.dart';
+import 'package:music/widgets/section_retry.dart';
 
 import '../support/auth_fakes.dart';
 import '../support/global_leaderboard_fakes.dart';
 import '../support/localized.dart';
 import '../support/prefs_fakes.dart';
+import '../support/profile_fixture.dart';
+import '../support/profile_scope.dart';
 
 PlayActivity _activity() => PlayActivity(
   days: [DayActivity(day: DateTime(2024, 6, 13), count: 3, avgSyncPct: 84)],
@@ -74,6 +81,22 @@ class _FakeCuratorRewards implements CuratorRewardsService {
 class _FakeAchievements implements AchievementsService {
   @override
   Future<List<AchievementBadgeView>> getAchievements() async => const [];
+}
+
+class _FakeProfile implements ProfileService {
+  static final asked = <String>[];
+
+  @override
+  Future<PlayerProfile> getPlayerProfile(String userId) async => drawnProfile;
+
+  @override
+  Future<String> setProfileVisibility(
+    String visibility, {
+    DateTime? dateOfBirth,
+  }) async {
+    asked.add(visibility);
+    return visibility;
+  }
 }
 
 /// Wrap [child] in a root [ProviderContainer] (via [UncontrolledProviderScope]),
@@ -129,14 +152,17 @@ void main() {
     // Public fields: handle + heatmap + songs-played total.
     expect(find.text('@bob'), findsOneWidget);
     expect(find.byType(PlayHeatmap), findsOneWidget);
-    expect(find.text('5 songs played'), findsOneWidget);
+    expect(find.textContaining('5 pieces played'), findsOneWidget);
+    // Nothing of the owner: no streak, no points, no badges, no settings.
+    expect(find.byKey(const Key('profile-streak')), findsNothing);
+    expect(find.byKey(const Key('profile-points')), findsNothing);
+    expect(find.byKey(const Key('profile-badges')), findsNothing);
+    expect(find.byKey(const Key('profile-settings')), findsNothing);
     // The visibility control is owner-only — never shown for another player.
     expect(find.byKey(const Key('profile-visibility')), findsNothing);
   });
 
-  testWidgets('own profile shows the visibility control + go-public hint', (
-    tester,
-  ) async {
+  testWidgets('own profile shows the visibility control', (tester) async {
     await tester.pumpWidget(
       _harness(
         targetId: 'me',
@@ -155,58 +181,55 @@ void main() {
     // The compact visibility toggle sits in the header (right of the pseudo); a
     // private profile shows the "Private" state.
     expect(find.byKey(const Key('profile-visibility')), findsOneWidget);
-    expect(find.text('Private'), findsOneWidget);
+    expect(find.text('Private profile'), findsOneWidget);
   });
 
-  testWidgets(
-    'own profile shows the usage-analytics consent toggle, grouped with '
-    'visibility',
-    (tester) async {
-      final container = ProviderContainer(
-        overrides: [
-          currentUserIdProvider.overrideWithValue('me'),
-          playerProfileProvider('me').overrideWith(
-            (ref) async => const PlayerProfile(
-              userId: 'me',
-              handle: 'me',
-              displayName: null,
-              visibility: 'private',
-            ),
+  testWidgets('the usage-analytics consent toggle is behind the gear', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        currentUserIdProvider.overrideWithValue('me'),
+        playerProfileProvider('me').overrideWith(
+          (ref) async => const PlayerProfile(
+            userId: 'me',
+            handle: 'me',
+            displayName: null,
+            visibility: 'private',
           ),
-          playActivityProvider('me').overrideWith((ref) async => _activity()),
-          curatorRewardsServiceProvider.overrideWithValue(
-            _FakeCuratorRewards(),
-          ),
-          achievementsServiceProvider.overrideWithValue(_FakeAchievements()),
-          // Keep the own-profile's global standing (change: add-global-
-          // leaderboard) off the real gRPC channel, like the shared harness does.
-          globalLeaderboardServiceProvider.overrideWithValue(
-            FakeGlobalLeaderboardService(),
-          ),
-          preferencesServiceProvider.overrideWithValue(
-            FakePreferencesService(),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: localizedApp(const ProfileScreen()),
         ),
-      );
-      await tester.pumpAndSettle();
+        playActivityProvider('me').overrideWith((ref) async => _activity()),
+        curatorRewardsServiceProvider.overrideWithValue(_FakeCuratorRewards()),
+        achievementsServiceProvider.overrideWithValue(_FakeAchievements()),
+        // Keep the own-profile's global standing (change: add-global-
+        // leaderboard) off the real gRPC channel, like the shared harness does.
+        globalLeaderboardServiceProvider.overrideWithValue(
+          FakeGlobalLeaderboardService(),
+        ),
+        preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: localizedApp(const ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      // Collection defaults to opt-out (on).
-      expect(container.read(usageConsentProvider), isTrue);
-      expect(find.byKey(const Key('profile-usage-consent')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('profile-settings')));
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('profile-usage-consent')));
-      await tester.pumpAndSettle();
+    // Collection defaults to opt-out (on).
+    expect(container.read(usageConsentProvider), isTrue);
+    expect(find.byKey(const Key('profile-usage-consent')), findsOneWidget);
 
-      expect(container.read(usageConsentProvider), isFalse);
-    },
-  );
+    await tester.tap(find.byKey(const Key('profile-usage-consent')));
+    await tester.pumpAndSettle();
+
+    expect(container.read(usageConsentProvider), isFalse);
+  });
 
   testWidgets('an unavailable (private/ineligible) profile is refused', (
     tester,
@@ -248,6 +271,117 @@ void main() {
 
     // The neutral age gate (asks a DOB, used once) appears.
     expect(find.text('Confirm your age'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('age-gate-continue')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+  });
+
+  group('as drawn', () {
+    testWidgets('a large screen shows the streak, points and badges', (
+      tester,
+    ) async {
+      await pumpProfilePage(tester, const ProfileScreen());
+      expect(find.text('Camille'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
+      expect(find.text('Your record: 9 days'), findsOneWidget);
+      expect(find.text('63 pieces played'), findsOneWidget);
+      expect(find.text('31 days of playing'), findsOneWidget);
+      expect(find.text('14 different pieces'), findsOneWidget);
+      expect(find.text('Level 3'), findsOneWidget);
+      expect(find.text('140 points'), findsOneWidget);
+      expect(find.byType(GlobalStandingSection), findsOneWidget);
+      for (final id in ['regular', 'virtuoso', 'contender']) {
+        expect(find.byKey(Key('next-badge-$id')), findsOneWidget);
+      }
+      expect(find.text('Student I'), findsOneWidget);
+    });
+
+    testWidgets('a phone shows the rank in the totals', (tester) async {
+      await pumpProfilePage(tester, const ProfileScreen(), size: drawnPhone);
+      expect(find.text('#34 this season'), findsOneWidget);
+      expect(find.text('My 7 badges'), findsOneWidget);
+      expect(find.byKey(const Key('next-badge-regular')), findsOneWidget);
+    });
+
+    for (final size in [const Size(400, 900), const Size(820, 1100)]) {
+      testWidgets('a window ${size.width} wide stacks everything', (
+        tester,
+      ) async {
+        await pumpProfilePage(tester, const ProfileScreen(), size: size);
+        expect(tester.takeException(), isNull);
+        expect(find.text('Level 3'), findsOneWidget);
+      });
+    }
+
+    testWidgets('each block leads to its page', (tester) async {
+      await pumpProfilePage(tester, const ProfileScreen());
+      Future<void> leads(String key, Finder page) async {
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        expect(page, findsOneWidget);
+        tester.state<NavigatorState>(find.byType(Navigator)).pop();
+        await tester.pumpAndSettle();
+      }
+
+      await leads('profile-streak', find.byKey(const Key('streak-sheet')));
+      await leads('profile-points', find.byType(PointsScreen));
+      await leads('profile-badges', find.byType(BadgesScreen));
+    });
+
+    testWidgets('a block that fails leaves the others, and can be retried', (
+      tester,
+    ) async {
+      final rewards = FakeRewardsService(null);
+      final badges = FakeAchievementsService(null);
+      await pumpProfilePage(
+        tester,
+        const ProfileScreen(),
+        overrides: profileOverrides(
+          locale: const Locale('en'),
+          rewards: rewards,
+          achievements: badges,
+        ),
+      );
+      expect(find.text('5'), findsOneWidget);
+      expect(find.byType(SectionRetry), findsNWidgets(2));
+      rewards.rewards = drawnRewards();
+      badges.badges = drawnBadges();
+      for (var i = 0; i < 2; i++) {
+        final retry = find.descendant(
+          of: find.byType(SectionRetry).first,
+          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+        );
+        await tester.ensureVisible(retry);
+        await tester.tap(retry);
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(SectionRetry), findsNothing);
+      expect(find.text('Level 3'), findsOneWidget);
+    });
+
+    testWidgets('a public profile goes private at once', (tester) async {
+      await pumpProfilePage(
+        tester,
+        const ProfileScreen(),
+        overrides: [
+          ...profileOverrides(
+            locale: const Locale('en'),
+            profile: const PlayerProfile(
+              userId: 'me',
+              handle: 'camille',
+              displayName: 'Camille',
+              visibility: 'public',
+            ),
+          ),
+          profileServiceProvider.overrideWithValue(_FakeProfile()),
+        ],
+      );
+      expect(find.text('Public profile'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('profile-visibility')));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm your age'), findsNothing);
+      expect(_FakeProfile.asked, ['private']);
+    });
   });
 
   group('unresolved own identity (change: fix-session-account-retry)', () {
@@ -261,6 +395,9 @@ void main() {
             FakeTokenStore(
               tokens: const StoredTokens(accessToken: 'a', refreshToken: 'r'),
             ),
+          ),
+          streakServiceProvider.overrideWithValue(
+            FakeStreakService(StreakView.none),
           ),
           accountServiceProvider.overrideWithValue(acct),
           authServiceProvider.overrideWithValue(FakeAuthService()),

@@ -15,21 +15,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/services/preferences_service.dart';
 import 'package:music/services/push_service.dart';
 import 'package:music/state/foreground_notification.dart';
 import 'package:music/widgets/foreground_notification_banner.dart';
+
+import '../support/localized.dart';
+import '../support/prefs_fakes.dart';
 
 /// Task 5.3 (add-foreground-notifications): the banner renders the message,
 /// dismisses, and hands taps to the notifier.
 void main() {
   Future<ProviderContainer> pump(WidgetTester tester) async {
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
+      ],
+    );
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          home: Stack(
+        child: localizedApp(
+          const Stack(
             children: [
               Scaffold(body: Text('UNDER')),
               ForegroundNotificationLayer(),
@@ -117,5 +125,41 @@ void main() {
     expect(state.banner, isNull);
     expect(state.tappedRoute, isNull);
     expect(find.byKey(const Key('foreground-banner')), findsNothing);
+  });
+
+  testWidgets('the streak reminder has its own sign and a way to play', (
+    tester,
+  ) async {
+    final container = await pump(tester);
+    container
+        .read(foregroundNotificationProvider.notifier)
+        .show(
+          const PushForegroundMessage(
+            title: 'Your streak is waiting',
+            body: 'Play one piece today.',
+            data: {
+              kPushForegroundDataKey: 'true',
+              'category': 'practice_streak',
+              kPushRouteDataKey: '/practice',
+            },
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.local_fire_department), findsOneWidget);
+
+    await tester.tap(find.text('Play'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(foregroundNotificationProvider).tappedRoute,
+      '/practice',
+    );
+  });
+
+  testWidgets('another message has no action of its own', (tester) async {
+    final container = await pump(tester);
+    container.read(foregroundNotificationProvider.notifier).show(surfaced);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.notifications), findsOneWidget);
+    expect(find.text('Play'), findsNothing);
   });
 }

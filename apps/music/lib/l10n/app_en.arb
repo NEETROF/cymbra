@@ -1589,16 +1589,8 @@
   "@profileVisibility": {
     "description": "Profile / visibility UI (change: add-play-activity-profile)."
   },
-  "profileVisibilityPrivate": "Private",
-  "@profileVisibilityPrivate": {
-    "description": "Profile / visibility UI (change: add-play-activity-profile)."
-  },
   "profileVisibilityLimited": "Limited",
   "@profileVisibilityLimited": {
-    "description": "Profile / visibility UI (change: add-play-activity-profile)."
-  },
-  "profileVisibilityPublic": "Public",
-  "@profileVisibilityPublic": {
     "description": "Profile / visibility UI (change: add-play-activity-profile)."
   },
   "profileGoPublicHint": "Make your profile public so other players can see your activity.",
@@ -1707,10 +1699,6 @@
   "leaderboardOpenFull": "View leaderboard",
   "leaderboardModeFree": "Free play",
   "leaderboardModeWait": "Wait Mode",
-  "curatorProfileTitle": "Curator",
-  "@curatorProfileTitle": {
-    "description": "App-bar title of the curator profile screen."
-  },
   "curatorEntryTooltip": "Curator profile",
   "@curatorEntryTooltip": {
     "description": "Tooltip on the curator chip that opens the curator profile."
@@ -1736,130 +1724,41 @@
       }
     }
   },
-  "curatorPointsValue": "{points} pts",
-  "@curatorPointsValue": {
-    "description": "A point amount with its unit.",
-    "placeholders": {
-      "points": {
-        "type": "int"
-      }
-    }
-  },
-  "curatorLifetimeLabel": "Lifetime points",
-  "@curatorLifetimeLabel": {
-    "description": "Label under the curator's lifetime points."
-  },
-  "curatorBalanceLabel": "Spendable balance",
-  "@curatorBalanceLabel": {
-    "description": "Label under the curator's spendable points balance."
-  },
-  "curatorProgressLabel": "{current} / {target} to next level",
-  "@curatorProgressLabel": {
-    "description": "Progress toward the next curator level.",
-    "placeholders": {
-      "current": {
-        "type": "int"
-      },
-      "target": {
-        "type": "int"
-      }
-    }
-  },
   "curatorAtMaxLevel": "Top level reached",
   "@curatorAtMaxLevel": {
     "description": "Shown instead of the progress hint when the curator is at the top level."
-  },
-  "curatorShopButton": "Reward shop",
-  "@curatorShopButton": {
-    "description": "Button on the curator profile that opens the reward shop."
-  },
-  "curatorStatsTitle": "Your stats",
-  "@curatorStatsTitle": {
-    "description": "Section title for the curator's personal stats."
-  },
-  "curatorStatRatings": "Ratings",
-  "@curatorStatRatings": {
-    "description": "Stat label: total ratings recorded."
-  },
-  "curatorStatCoverage": "Coverage points",
-  "@curatorStatCoverage": {
-    "description": "Stat label: coverage points contributed."
-  },
-  "curatorStatAlignment": "Alignment",
-  "@curatorStatAlignment": {
-    "description": "Stat label: share of ratings aligned with the ground truth."
-  },
-  "curatorRecentTitle": "Recent activity",
-  "@curatorRecentTitle": {
-    "description": "Section title for the recent points-activity feed."
-  },
-  "curatorRecentEmpty": "No recent points yet.",
-  "@curatorRecentEmpty": {
-    "description": "Empty state for the recent-activity feed."
-  },
-  "curatorLoadError": "Couldn't load your curator profile.",
-  "@curatorLoadError": {
-    "description": "Error state on the curator profile."
   },
   "curatorRetry": "Retry",
   "@curatorRetry": {
     "description": "Retry button on the curator profile / reward shop error state."
   },
-  "achievementsTitle": "Achievements",
-  "@achievementsTitle": {
-    "description": "Section title for the achievements grid on the profile."
-  },
-  "achievementsLoadError": "Couldn't load your achievements.",
+  "achievementsLoadError": "Your badges could not be loaded.",
   "@achievementsLoadError": {
     "description": "Error state on the achievements section."
   },
-  "achievementFamilyPlay": "Playing",
+  "achievementFamilyPlay": "Play",
   "@achievementFamilyPlay": {
     "description": "Achievement family: badges earned by playing."
   },
-  "achievementFamilyConsistency": "Consistency",
+  "achievementFamilyConsistency": "Come often",
   "@achievementFamilyConsistency": {
     "description": "Achievement family: badges earned by playing regularly."
   },
-  "achievementFamilyRanking": "Ranking",
+  "achievementFamilyRanking": "Rank",
   "@achievementFamilyRanking": {
     "description": "Achievement family: badges earned on the leaderboards."
   },
-  "achievementFamilyContribution": "Contribution",
+  "achievementFamilyContribution": "Share",
   "@achievementFamilyContribution": {
     "description": "Achievement family: badges earned by contributing scores and sounds."
   },
-  "achievementFamilyCuration": "Curation",
+  "achievementFamilyCuration": "Give your opinion",
   "@achievementFamilyCuration": {
     "description": "Achievement family: badges earned by rating scores."
   },
-  "achievementFamilyLearning": "Learning",
+  "achievementFamilyLearning": "Learn",
   "@achievementFamilyLearning": {
     "description": "Achievement family: badges earned by completing courses."
-  },
-  "achievementFamilyCount": "{earned}/{total}",
-  "@achievementFamilyCount": {
-    "description": "How many badges of a family are earned, next to its title.",
-    "placeholders": {
-      "earned": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "achievementProgress": "{value}/{threshold}",
-  "@achievementProgress": {
-    "description": "Progress on a locked badge: current value over its threshold.",
-    "placeholders": {
-      "value": {
-        "type": "int"
-      },
-      "threshold": {
-        "type": "int"
-      }
-    }
   },
   "achievementEarned": "Earned",
   "@achievementEarned": {
@@ -1878,49 +1777,13 @@
   "@achievementNew": {
     "description": "Marker on a badge earned since the user last opened the section."
   },
-  "achievementTiersTitle": "Tiers",
-  "@achievementTiersTitle": {
-    "description": "Heading above the tier ladder in the badge detail sheet."
-  },
-  "achievementNotEarnedYet": "Not earned yet",
-  "@achievementNotEarnedYet": {
-    "description": "Standing line in the detail sheet for a badge that is still locked."
-  },
-  "curatorActivityCoverage": "Coverage reward",
-  "@curatorActivityCoverage": {
-    "description": "Activity kind: coverage points from a rating."
-  },
-  "curatorActivityHonesty": "Honesty bonus",
-  "@curatorActivityHonesty": {
-    "description": "Activity kind: a deferred honesty settlement."
-  },
-  "curatorActivityAdjustment": "Adjustment",
-  "@curatorActivityAdjustment": {
-    "description": "Activity kind: a moderator adjustment."
-  },
-  "curatorActivityRedeem": "Redeemed reward",
-  "@curatorActivityRedeem": {
-    "description": "Activity kind: points spent redeeming a reward."
-  },
   "curatorActivityPerformance": "Piece played",
   "@curatorActivityPerformance": {
     "description": "Activity kind: points earned for a scored run of a piece."
   },
-  "curatorActivityPractice": "Practice session",
-  "@curatorActivityPractice": {
-    "description": "Activity kind: the once-a-day award for a scoreless practice run."
-  },
   "curatorActivityOther": "Points earned",
   "@curatorActivityOther": {
     "description": "Fallback label for an award kind this app version does not know."
-  },
-  "curatorActivitySourceConsensus": "by community consensus",
-  "@curatorActivitySourceConsensus": {
-    "description": "Source of a deferred award: the community consensus."
-  },
-  "curatorActivitySourceModerator": "by a moderator",
-  "@curatorActivitySourceModerator": {
-    "description": "Source of a deferred award: a moderator decision."
   },
   "playPointsCue": "+{points} points",
   "@playPointsCue": {
@@ -3012,50 +2875,6 @@
   "@streakSheetTitle": {
     "description": "Title of the streak sheet, opened from the standing chip (make-streak-recovery-reachable)."
   },
-  "streakSheetCurrent": "{days, plural, =0{No streak running} =1{1 day in a row} other{{days} days in a row}}",
-  "@streakSheetCurrent": {
-    "description": "The live run.",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "streakSheetLongest": "{days, plural, =0{No best run yet} =1{Best: 1 day} other{Best: {days} days}}",
-  "@streakSheetLongest": {
-    "description": "The all-time best run — the badge metric.",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "streakSheetSecured": "Today is secured",
-  "@streakSheetSecured": {
-    "description": "Shown when a play or practice already landed on the local day."
-  },
-  "streakSheetAtRisk": "Play or practise today to keep it",
-  "@streakSheetAtRisk": {
-    "description": "Shown for a live streak with nothing played yet today."
-  },
-  "streakSheetRecoverBody": "{days, plural, =1{Your 1-day streak broke. You can still get it back — until you play again.} other{Your {days}-day streak broke. You can still get it back — until you play again.}}",
-  "@streakSheetRecoverBody": {
-    "description": "States the offer AND its real deadline: resuming restarts the run, so playing forfeits the buy-back.",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "streakSheetShort": "{missing, plural, =1{1 point short} other{{missing} points short}}",
-  "@streakSheetShort": {
-    "description": "Shown when the break is inside the grace window but the balance will not cover it. Actionable where silence is not.",
-    "placeholders": {
-      "missing": {
-        "type": "int"
-      }
-    }
-  },
   "streakSheetGuest": "Sign in to start a practice streak.",
   "@streakSheetGuest": {
     "description": "A guest has no server-owned standing — said plainly rather than rendering a zero that reads like a lost run."
@@ -3063,15 +2882,6 @@
   "streakSheetClose": "Close",
   "@streakSheetClose": {
     "description": "Dismisses the sheet."
-  },
-  "streakCueRecoverable": "{days, plural, =1{Your 1-day streak broke — tap the flame to get it back} other{Your {days}-day streak broke — tap the flame to get it back}}",
-  "@streakCueRecoverable": {
-    "description": "The unprompted launch cue. Points at the chip instead of blocking the way to the instrument; the spend still happens behind a confirmation in the sheet.",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
   },
   "streakChipDays": "{days}",
   "@streakChipDays": {
@@ -3085,15 +2895,6 @@
   "streakChipTooltip": "{days, plural, =0{No practice streak yet — play or practise today to start one} =1{1-day practice streak} other{{days}-day practice streak}}",
   "@streakChipTooltip": {
     "description": "Tooltip/semantics for the flame segment of the standing chip.",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "streakAtRiskNudge": "{days, plural, =1{Your 1-day streak ends tonight — play or practise to keep it} other{Your {days}-day streak ends tonight — play or practise to keep it}}",
-  "@streakAtRiskNudge": {
-    "description": "In-app cue at launch for a live streak with no play today (the only reminder on platforms without push).",
     "placeholders": {
       "days": {
         "type": "int"
@@ -3116,15 +2917,6 @@
       }
     }
   },
-  "streakRecoverConfirm": "Spend {cost} points",
-  "@streakRecoverConfirm": {
-    "description": "Confirm action of the streak-recovery dialog. Names the cost so no spend is ambiguous.",
-    "placeholders": {
-      "cost": {
-        "type": "int"
-      }
-    }
-  },
   "streakRecoverDismiss": "Not this time",
   "@streakRecoverDismiss": {
     "description": "Dismiss action of the streak-recovery dialog. Nothing is spent."
@@ -3141,6 +2933,499 @@
   "streakRecoverFailed": "Your streak could not be restored",
   "@streakRecoverFailed": {
     "description": "Shown when the recovery is refused (grace window passed, or not enough points). Never shows the raw server error."
+  },
+  "profilePrivateButton": "Private profile",
+  "@profilePrivateButton": {
+    "description": "Button on the own profile while it is private; opens the choice."
+  },
+  "profilePublicButton": "Public profile",
+  "@profilePublicButton": {
+    "description": "Button on the own profile while it is public."
+  },
+  "profileVisibilityChange": "Change who sees your profile",
+  "@profileVisibilityChange": {
+    "description": "Read by a screen reader after the state of the profile."
+  },
+  "profileSettings": "Settings",
+  "@profileSettings": {
+    "description": "Gear on the own profile."
+  },
+  "profileActivityLabel": "{count, plural, =1{Days played these last months: 1} other{Days played these last months: {count}}}",
+  "@profileActivityLabel": {
+    "description": "Read by a screen reader for the grid of the days played.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileStatPieces": "{count, plural, =1{piece played} other{pieces played}}",
+  "@profileStatPieces": {
+    "description": "Follows the number, drawn larger.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileStatDays": "{count, plural, =1{day of playing} other{days of playing}}",
+  "@profileStatDays": {
+    "description": "Follows the number, drawn larger.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileStatDistinct": "{count, plural, =1{different piece} other{different pieces}}",
+  "@profileStatDistinct": {
+    "description": "Follows the number, drawn larger.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileStatRank": "#{rank}",
+  "@profileStatRank": {
+    "description": "A position in a ranking, short.",
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "profileStatRankLabel": "this season",
+  "@profileStatRankLabel": {
+    "description": "Follows the position, drawn larger."
+  },
+  "streakDaysTitle": "{days, plural, =1{day in a row} other{days in a row}}",
+  "@streakDaysTitle": {
+    "description": "Follows the number of days, drawn very large.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "streakRecord": "{days, plural, =0{No record yet} =1{Your record: 1 day} other{Your record: {days} days}}",
+  "@streakRecord": {
+    "description": "The longest streak.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "streakDayToday": "today",
+  "@streakDayToday": {
+    "description": "Under the square of today."
+  },
+  "streakDayMissed": "missed",
+  "@streakDayMissed": {
+    "description": "Under the square of a missed day."
+  },
+  "streakDayPlayed": "played",
+  "@streakDayPlayed": {
+    "description": "Read by a screen reader for a day played."
+  },
+  "streakSecuredTitle": "You are done for today",
+  "@streakSecuredTitle": {
+    "description": "Today already counts."
+  },
+  "streakSecuredText": "Come back tomorrow to reach {next}. One piece played or one passage practised is enough.",
+  "@streakSecuredText": {
+    "description": "How to go on.",
+    "placeholders": {
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "streakKeepToday": "{days, plural, =1{Play today to keep your 1-day streak} other{Play today to keep your {days}-day streak}}",
+  "@streakKeepToday": {
+    "description": "Reminder: nothing played yet today.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "streakStartToday": "Play today to start a streak",
+  "@streakStartToday": {
+    "description": "No streak running."
+  },
+  "streakWhatCounts": "One piece played or one passage practised is enough.",
+  "@streakWhatCounts": {
+    "description": "What makes a day count."
+  },
+  "streakStoppedTitle": "Your streak stopped yesterday",
+  "@streakStoppedTitle": {
+    "description": "Title when one day was missed."
+  },
+  "streakResumeLead": "{days, plural, =1{Resume it to keep your 1 day.} other{Resume it to keep your {days} days in a row.}}",
+  "@streakResumeLead": {
+    "description": "Under the title, when it can be resumed.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "streakShortLead": "{days, plural, =1{It takes {cost} points to keep your 1 day.} other{It takes {cost} points to keep your {days} days.}}",
+  "@streakShortLead": {
+    "description": "Under the title, when there are not enough points.",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "streakBalance": "{points, plural, =1{You have 1 point} other{You have {points} points}}",
+  "@streakBalance": {
+    "description": "The points of the player.",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "streakBalanceAfter": "You will have {points} left",
+  "@streakBalanceAfter": {
+    "description": "What stays after paying.",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "streakBalanceMissing": "You are {points} short",
+  "@streakBalanceMissing": {
+    "description": "How many points are missing.",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "streakResumeNote": "{record, plural, =1{This is only possible today, and before you play. Otherwise your streak starts again from 1 and your 1-day record stays.} other{This is only possible today, and before you play. Otherwise your streak starts again from 1 and your {record}-day record stays.}}",
+  "@streakResumeNote": {
+    "description": "The limits of the offer.",
+    "placeholders": {
+      "record": {
+        "type": "int"
+      }
+    }
+  },
+  "streakShortNote": "{record, plural, =1{With your next piece you start again from 1. Your 1-day record stays.} other{With your next piece you start again from 1. Your {record}-day record stays.}}",
+  "@streakShortNote": {
+    "description": "What happens next, when it cannot be resumed.",
+    "placeholders": {
+      "record": {
+        "type": "int"
+      }
+    }
+  },
+  "streakResume": "Resume my streak",
+  "@streakResume": {
+    "description": "Pays the points and resumes the streak."
+  },
+  "streakNotNow": "Not now",
+  "@streakNotNow": {
+    "description": "Closes the offer, which stays available."
+  },
+  "streakUnderstood": "OK",
+  "@streakUnderstood": {
+    "description": "Closes the window."
+  },
+  "streakStoppedBanner": "{days, plural, =1{Your 1-day streak stopped yesterday} other{Your {days}-day streak stopped yesterday}}",
+  "@streakStoppedBanner": {
+    "description": "Banner that leads to the offer.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "streakBannerSee": "See",
+  "@streakBannerSee": {
+    "description": "Button of the banner: opens the streak window."
+  },
+  "streakPlay": "Play",
+  "@streakPlay": {
+    "description": "Button of a reminder: go and play."
+  },
+  "levelPointsLeft": "{points, plural, =1{1 point to go} other{{points} points to go}}",
+  "@levelPointsLeft": {
+    "description": "Points before the next level.",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "pointsAmount": "{points, plural, =1{1 point} other{{points} points}}",
+  "@pointsAmount": {
+    "description": "A number of points.",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "pointsToExchange": "to exchange",
+  "@pointsToExchange": {
+    "description": "Under the number of points on the profile."
+  },
+  "pointsHowEarned": "Earned by playing and by rating scores",
+  "@pointsHowEarned": {
+    "description": "Under the points on the profile."
+  },
+  "pointsChooseSound": "Choose a sound",
+  "@pointsChooseSound": {
+    "description": "Opens the sounds."
+  },
+  "pointsTitle": "My points",
+  "@pointsTitle": {
+    "description": "Title of the points page."
+  },
+  "pointsToSpend": "{points, plural, =1{point to spend} other{points to spend}}",
+  "@pointsToSpend": {
+    "description": "Follows the number, drawn very large.",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "pointsLevelNote": "Your level counts every point earned. Spending them does not lower it.",
+  "@pointsLevelNote": {
+    "description": "Spending never lowers the level."
+  },
+  "pointsUsesTitle": "What they are for",
+  "@pointsUsesTitle": {
+    "description": "Title: what the points are for."
+  },
+  "pointsUseSound": "Unlock a sound",
+  "@pointsUseSound": {
+    "description": "One use of the points."
+  },
+  "pointsUseSoundWhere": "In Sounds",
+  "@pointsUseSoundWhere": {
+    "description": "Where to unlock a sound."
+  },
+  "pointsUseStreak": "Resume a stopped streak",
+  "@pointsUseStreak": {
+    "description": "One use of the points."
+  },
+  "pointsUseStreakCost": "{points} points, the day after only",
+  "@pointsUseStreakCost": {
+    "description": "Cost and limit.",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "pointsEarnTitle": "How to earn some",
+  "@pointsEarnTitle": {
+    "description": "Title: how to earn points."
+  },
+  "pointsEarnPlay": "Play a piece at 60% or more",
+  "@pointsEarnPlay": {
+    "description": "A way to earn points."
+  },
+  "pointsEarnPlayText": "A hard piece earns more. Playing it again earns less each time.",
+  "@pointsEarnPlayText": {
+    "description": "The rule, in full."
+  },
+  "pointsEarnPlayShort": "A hard piece earns more.",
+  "@pointsEarnPlayShort": {
+    "description": "The rule, on a phone."
+  },
+  "pointsEarnPassage": "Practise a passage",
+  "@pointsEarnPassage": {
+    "description": "A way to earn points."
+  },
+  "pointsEarnPassageText": "Once a day, even without a score.",
+  "@pointsEarnPassageText": {
+    "description": "The rule."
+  },
+  "pointsEarnReview": "Rate a score",
+  "@pointsEarnReview": {
+    "description": "A way to earn points."
+  },
+  "pointsEarnReviewText": "After playing it. The least rated ones earn more.",
+  "@pointsEarnReviewText": {
+    "description": "The rule."
+  },
+  "pointsLimit": "There is a daily limit. It starts again from zero the next day.",
+  "@pointsLimit": {
+    "description": "The daily limit, in full."
+  },
+  "pointsLimitShort": "There is a daily limit.",
+  "@pointsLimitShort": {
+    "description": "The daily limit, on a phone."
+  },
+  "pointsMovesTitle": "Latest movements",
+  "@pointsMovesTitle": {
+    "description": "Title of the history."
+  },
+  "pointsMovesEmpty": "Nothing yet. Your first piece at 60% earns some.",
+  "@pointsMovesEmpty": {
+    "description": "Nothing in the history yet."
+  },
+  "pointsLoadError": "Your points could not be loaded.",
+  "@pointsLoadError": {
+    "description": "The points could not be read."
+  },
+  "pointsMovePlayed": "{title}, {score}%",
+  "@pointsMovePlayed": {
+    "description": "A piece played, with its score.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "pointsMovePassage": "Passage: {title}",
+  "@pointsMovePassage": {
+    "description": "A passage practised in a named piece.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsMovePassagePlain": "Passage practised",
+  "@pointsMovePassagePlain": {
+    "description": "A passage practised, piece unknown."
+  },
+  "pointsMoveReview": "Rating of {title}",
+  "@pointsMoveReview": {
+    "description": "A piece rated.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsMoveReviewPlain": "Score rated",
+  "@pointsMoveReviewPlain": {
+    "description": "A piece rated, unknown."
+  },
+  "pointsMoveUnlocked": "{name} unlocked",
+  "@pointsMoveUnlocked": {
+    "description": "A sound unlocked with points.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsMoveUnlockedPlain": "Sound unlocked",
+  "@pointsMoveUnlockedPlain": {
+    "description": "A sound unlocked, name unknown."
+  },
+  "pointsMoveStreak": "Streak resumed",
+  "@pointsMoveStreak": {
+    "description": "A streak resumed with points."
+  },
+  "dateToday": "Today",
+  "@dateToday": {
+    "description": "Date of a movement."
+  },
+  "dateYesterday": "Yesterday",
+  "@dateYesterday": {
+    "description": "Date of a movement."
+  },
+  "badgesTitle": "My badges",
+  "@badgesTitle": {
+    "description": "Title of the badges page."
+  },
+  "badgesMine": "{count, plural, =0{My badges} =1{My badge} other{My {count} badges}}",
+  "@badgesMine": {
+    "description": "Link to the badges page, on a phone.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "badgesAll": "All badges",
+  "@badgesAll": {
+    "description": "Link to the badges page."
+  },
+  "badgesSoon": "Almost yours",
+  "@badgesSoon": {
+    "description": "Title: the badges nearest to be earned."
+  },
+  "badgesEarned": "Already earned",
+  "@badgesEarned": {
+    "description": "Title: the badges earned."
+  },
+  "badgesCount": "{earned} earned out of {total}",
+  "@badgesCount": {
+    "description": "How many badges are earned.",
+    "placeholders": {
+      "earned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeProgressOf": "{value} of {total}",
+  "@badgeProgressOf": {
+    "description": "Where the player stands. The first part may carry its unit, as in \"31 days\".",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeLeft": "{amount} to go",
+  "@badgeLeft": {
+    "description": "What is left before the badge, as in \"19 days\".",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "badgeAmount": "{metric, select, session_count{{count, plural, =1{1 piece} other{{count} pieces}}} distinct_pieces{{count, plural, =1{1 piece} other{{count} pieces}}} high_accuracy_sessions{{count, plural, =1{1 piece} other{{count} pieces}}} days_played{{count, plural, =1{1 day} other{{count} days}}} longest_streak{{count, plural, =1{1 day} other{{count} days}}} ranked_boards{{count, plural, =1{1 record} other{{count} records}}} top_three_finishes{{count, plural, =1{1 podium} other{{count} podiums}}} season_podiums{{count, plural, =1{1 season} other{{count} seasons}}} accepted_proposals{{count, plural, =1{1 score} other{{count} scores}}} accepted_soundfonts{{count, plural, =1{1 sound} other{{count} sounds}}} rating_count{{count, plural, =1{1 rating} other{{count} ratings}}} aligned_count{{count, plural, =1{1 rating} other{{count} ratings}}} first_rater_count{{count, plural, =1{1 rating} other{{count} ratings}}} courses_completed{{count, plural, =1{1 lesson} other{{count} lessons}}} other{{count}}}",
+  "@badgeAmount": {
+    "description": "A quantity in the unit the server counts for a badge, short.",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeAmountLong": "{metric, select, session_count{{count, plural, =1{1 piece to play} other{{count} pieces to play}}} distinct_pieces{{count, plural, =1{1 different piece} other{{count} different pieces}}} high_accuracy_sessions{{count, plural, =1{1 piece above 90%} other{{count} pieces above 90%}}} days_played{{count, plural, =1{1 day of playing} other{{count} days of playing}}} longest_streak{{count, plural, =1{1 day in a row} other{{count} days in a row}}} ranked_boards{{count, plural, =1{1 personal record} other{{count} personal records}}} top_three_finishes{{count, plural, =1{1 podium} other{{count} podiums}}} season_podiums{{count, plural, =1{1 season on the podium} other{{count} seasons on the podium}}} accepted_proposals{{count, plural, =1{1 accepted score} other{{count} accepted scores}}} accepted_soundfonts{{count, plural, =1{1 accepted sound} other{{count} accepted sounds}}} rating_count{{count, plural, =1{1 rating} other{{count} ratings}}} aligned_count{{count, plural, =1{1 rating that agrees} other{{count} ratings that agree}}} first_rater_count{{count, plural, =1{1 first rating} other{{count} first ratings}}} courses_completed{{count, plural, =1{1 lesson} other{{count} lessons}}} other{{count}}}",
+  "@badgeAmountLong": {
+    "description": "A quantity in the unit the server counts for a badge, in full.",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "catalogAccessLockedMessage": "This piece is locked for today. Unlock it with points or come back tomorrow.",
   "@catalogAccessLockedMessage": {

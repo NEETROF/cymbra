@@ -128,6 +128,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // The switches are behind the gear, on the own profile only.
+    final gear = find.byKey(const Key('profile-settings'));
+    if (gear.evaluate().isNotEmpty) {
+      await tester.tap(gear);
+      await tester.pumpAndSettle();
+    }
     return registry;
   }
 

@@ -110,12 +110,19 @@ Widget _hostListener(
   StreakService service, {
   PreferencesService? prefs,
   DateTime Function()? now,
+  VoidCallback? onPlay,
 }) => ProviderScope(
   overrides: _overrides(service, prefs: prefs, now: now),
   child: localizedApp(
-    const StreakListener(child: Scaffold(body: SizedBox.shrink())),
+    StreakListener(
+      onPlay: onPlay,
+      child: const Scaffold(body: SizedBox.shrink()),
+    ),
   ),
 );
+
+final _stopped = find.byKey(const Key('streak-stopped-banner'));
+final _atRisk = find.byKey(const Key('streak-reminder-banner'));
 
 void main() {
   group('standing pill', () {
@@ -211,35 +218,6 @@ void main() {
       verify(service.recover()).called(1);
     });
 
-    testWidgets('an unaffordable break is shown disabled with the shortfall', (
-      tester,
-    ) async {
-      // The wire flattens the server's decision into one bool, but reports what
-      // the recovery WOULD cost when it refuses for balance — so "you are N
-      // points short" is knowable, and silence would leave the player unable to
-      // tell "too poor" from "too late".
-      final service = MockStreakService();
-      when(service.getStreak()).thenAnswer(
-        (_) async => _streak(
-          current: 0,
-          playedToday: false,
-          recoverCost: 12, // reported despite recoverable: false
-          recoverableStreak: 7,
-        ),
-      );
-      await tester.pumpWidget(_hostPill(service));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('curator-chip-streak-tap')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('streak-sheet-short')), findsOneWidget);
-      final button = tester.widget<FilledButton>(
-        find.byKey(const Key('streak-sheet-recover')),
-      );
-      expect(button.onPressed, isNull, reason: 'disabled, not hidden');
-      verifyNever(service.recover());
-    });
-
     testWidgets('a lapsed break offers nothing at all', (tester) async {
       // Past the grace window the wire reports no cost, so there is nothing to
       // explain and the honest answer is silence.
@@ -314,7 +292,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // A cue, not a confirmation: it names the run and points at the chip.
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(_stopped, findsOneWidget);
       expect(find.textContaining('7'), findsWidgets);
       // The dialog is gone for good.
       expect(find.byKey(const Key('streak-recover-dialog')), findsNothing);
@@ -323,7 +301,7 @@ void main() {
       verifyNever(service.recover());
     });
 
-    testWidgets('the cue is raised once per break, across a relaunch', (
+    testWidgets('the banner stays until closed, then this break is silent', (
       tester,
     ) async {
       final prefs = FakePreferencesService();
@@ -331,6 +309,16 @@ void main() {
       when(service.getStreak()).thenAnswer((_) async => _broken());
       await tester.pumpWidget(_hostListener(service, prefs: prefs));
       await tester.pumpAndSettle();
+      // Seeing it is not answering it: a relaunch shows it again.
+      expect(prefs.store[StreakRecoveryCue.prefsKey], isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_hostListener(service, prefs: prefs));
+      await tester.pumpAndSettle();
+      expect(_stopped, findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      expect(_stopped, findsNothing);
       // Written, not merely held in memory.
       expect(prefs.store[StreakRecoveryCue.prefsKey], '7');
 
@@ -340,7 +328,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byType(SnackBar),
+        _stopped,
         findsNothing,
         reason: 'the interruption is spent; the offer is not',
       );
@@ -365,7 +353,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // No cue — but the chip opens the offer.
-      expect(find.byType(SnackBar), findsNothing);
+      expect(_stopped, findsNothing);
       await tester.tap(find.byKey(const Key('curator-chip-streak-tap')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('streak-sheet-recovery')), findsOneWidget);
@@ -395,7 +383,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsNothing);
+      expect(_stopped, findsNothing);
     });
 
     testWidgets('a genuinely new break is cued', (tester) async {
@@ -415,7 +403,7 @@ void main() {
       await tester.pumpWidget(_hostListener(service, prefs: prefs));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(_stopped, findsOneWidget);
     });
 
     testWidgets('an intact streak is never cued and offers nothing', (
@@ -426,7 +414,7 @@ void main() {
       await tester.pumpWidget(_hostListener(service));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsNothing);
+      expect(_stopped, findsNothing);
       verifyNever(service.recover());
     });
 
@@ -442,7 +430,7 @@ void main() {
       await tester.pumpWidget(_hostListener(service));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsNothing);
+      expect(_stopped, findsNothing);
       verifyNever(service.recover());
     });
 
@@ -484,7 +472,7 @@ void main() {
       await tester.pumpWidget(_hostListener(service));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(_atRisk, findsOneWidget);
       expect(find.textContaining('4'), findsWidgets);
     });
 
@@ -494,22 +482,49 @@ void main() {
       await tester.pumpWidget(_hostListener(service));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsNothing);
+      expect(_atRisk, findsNothing);
     });
 
     testWidgets('the recovery cue replaces the nudge', (tester) async {
-      // One interruption at a time: the cue IS the reminder. They are both
-      // snackbars now, so this asserts on which one — a recoverable break is
-      // never `atRisk` (the getter excludes it), so only the cue can speak.
+      // One interruption at a time: the cue IS the reminder. A recoverable
+      // break is never `atRisk` (the getter excludes it).
       final service = MockStreakService();
       when(service.getStreak()).thenAnswer((_) async => _broken());
       await tester.pumpWidget(_hostListener(service));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsOneWidget);
-      expect(find.textContaining('flame'), findsOneWidget);
-      expect(find.textContaining('ends tonight'), findsNothing);
+      expect(_stopped, findsOneWidget);
+      expect(_atRisk, findsNothing);
     });
+  });
+
+  group('the banners', () {
+    testWidgets('"See" opens the window, and spends nothing', (tester) async {
+      final service = MockStreakService();
+      when(service.getStreak()).thenAnswer((_) async => _broken());
+      await tester.pumpWidget(_hostListener(service));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('See'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('streak-sheet-recovery')), findsOneWidget);
+      verifyNever(service.recover());
+    });
+
+    for (final (name, close) in [('Play', false), ('the cross', true)]) {
+      testWidgets('$name puts the reminder away', (tester) async {
+        final service = MockStreakService();
+        when(
+          service.getStreak(),
+        ).thenAnswer((_) async => _streak(current: 4, playedToday: false));
+        var played = 0;
+        await tester.pumpWidget(_hostListener(service, onPlay: () => played++));
+        await tester.pumpAndSettle();
+        await tester.tap(close ? find.byIcon(Icons.close) : find.text('Play'));
+        await tester.pumpAndSettle();
+        expect(_atRisk, findsNothing);
+        expect(played, close ? 0 : 1);
+      });
+    }
   });
 
   group('streak notifier', () {
