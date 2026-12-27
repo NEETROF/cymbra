@@ -18,7 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/preferences_service.dart';
-import 'catalog_names.dart';
+import 'catalog_entry_json.dart';
 import 'score_catalog.dart';
 
 part 'favorites_index_store.g.dart';
@@ -51,7 +51,7 @@ class FavoritesIndexStore {
     try {
       final list = jsonDecode(raw) as List<dynamic>;
       return list
-          .map((e) => _fromJson(e as Map<String, dynamic>))
+          .map((e) => catalogEntryFromJson(e as Map<String, dynamic>))
           .toList(growable: false);
     } catch (_) {
       return const [];
@@ -67,64 +67,10 @@ class FavoritesIndexStore {
     }
     await _prefs.setString(
       _key(userId),
-      jsonEncode(entries.map(_toJson).toList(growable: false)),
+      jsonEncode(entries.map(catalogEntryToJson).toList(growable: false)),
     );
   }
 
   /// Drop the snapshot for [userId] (sign-out / account deletion).
   Future<void> clear(String userId) => _prefs.remove(_key(userId));
-
-  Map<String, dynamic> _toJson(CatalogEntry e) => {
-    'id': e.id,
-    'title': e.title,
-    'composer': e.composer,
-    // Every language, so the list follows a language change offline too (change:
-    // localize-music-catalog-names).
-    if (e.localizedNames.isNotEmpty)
-      'names': {
-        for (final MapEntry(key: lang, value: n) in e.localizedNames.entries)
-          lang: {
-            if (n.title != null) 'title': n.title,
-            if (n.composer != null) 'composer': n.composer,
-          },
-      },
-    'level': e.level.name,
-    if (e.catalogId != null) 'catalogId': e.catalogId,
-    if (e.contributedId != null) 'contributedId': e.contributedId,
-    if (e.uploaderHandle != null) 'uploaderHandle': e.uploaderHandle,
-    // What the card draws, so it is the same offline (change:
-    // add-music-opening-notes).
-    if (e.openingNotes != null) 'openingNotes': e.openingNotes,
-    if (e.timeSig != null) 'timeSig': e.timeSig,
-    if (e.tempoBpm != null) 'tempoBpm': e.tempoBpm,
-    if (e.instrument != null) 'instrument': e.instrument!.name,
-  };
-
-  CatalogEntry _fromJson(Map<String, dynamic> j) => CatalogEntry(
-    id: j['id'] as String,
-    title: (j['title'] as String?) ?? '',
-    composer: (j['composer'] as String?) ?? '',
-    // Absent from the files written before names were translated.
-    localizedNames: {
-      if (j['names'] case final Map<String, dynamic> names)
-        for (final MapEntry(key: lang, value: n) in names.entries)
-          if (n is Map<String, dynamic>)
-            lang: LocalizedName(
-              title: n['title'] as String?,
-              composer: n['composer'] as String?,
-            ),
-    },
-    level: PracticeLevel.values.firstWhere(
-      (l) => l.name == j['level'],
-      orElse: () => PracticeLevel.beginner,
-    ),
-    catalogId: j['catalogId'] as String?,
-    contributedId: j['contributedId'] as String?,
-    uploaderHandle: j['uploaderHandle'] as String?,
-    // Absent from the files written before the cards drew notes.
-    openingNotes: j['openingNotes'] as String?,
-    timeSig: j['timeSig'] as String?,
-    tempoBpm: j['tempoBpm'] as int?,
-    instrument: scoreInstrumentFromWire(j['instrument'] as String?),
-  );
 }

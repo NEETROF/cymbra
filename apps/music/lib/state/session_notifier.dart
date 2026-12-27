@@ -24,8 +24,10 @@ import '../services/grpc_client.dart';
 import '../services/offline_score_cache.dart';
 import '../services/offline_server_secret_service.dart';
 import '../services/oidc_token_source.dart';
+import '../services/preferences_service.dart';
 import '../services/token_store.dart';
 import 'favorites_index_store.dart';
+import 'recent_pieces.dart' show recentPiecesKey;
 import 'session_state.dart';
 import 'usage_tracking_notifier.dart';
 
@@ -325,7 +327,17 @@ class SessionNotifier extends _$SessionNotifier {
   /// account-service call so the UI never touches the service directly; the caller
   /// re-authenticates first (deletion is destructive).
   Future<void> deleteAccount() async {
+    final userId = ref.read(currentUserIdProvider);
     await _account.deleteAccount();
+    if (userId != null) {
+      try {
+        await ref
+            .read(preferencesServiceProvider)
+            .remove(recentPiecesKey(userId));
+      } catch (_) {
+        // Never block the teardown on local cleanup.
+      }
+    }
     await onAccountDeleted();
   }
 

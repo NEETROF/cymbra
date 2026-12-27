@@ -25,6 +25,7 @@ import '../state/score_preview_playback.dart';
 import '../theme/cymbra_theme.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/catalog_unlock_sheet.dart';
+import '../widgets/played_piece_listener.dart';
 import 'player_screen.dart';
 import 'score_load_message.dart';
 
@@ -133,7 +134,11 @@ Future<void> openScore(
   }
   if (loaded) {
     await rootNavigator
-        .push(MaterialPageRoute<void>(builder: (_) => const PlayerScreen()))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => const PlayedPieceListener(child: PlayerScreen()),
+          ),
+        )
         .whenComplete(sub.close);
   } else {
     // Surface the specific (but localized) cause — missing, not-ready, offline…
