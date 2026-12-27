@@ -14,11 +14,15 @@
 
 import 'package:music/screens/home_view.dart';
 
+/// Not on the device in the offline drawings.
+const _absent = {'Menuet en sol', 'Pop à la noire'};
+
 /// The home of the drawings. [onAction] receives the name of what was tapped.
 HomeView sampleHome({
   required bool drums,
   void Function(String name)? onAction,
   bool community = true,
+  bool offline = false,
 }) {
   void Function() act(String name) =>
       () => onAction?.call(name);
@@ -26,7 +30,7 @@ HomeView sampleHome({
     title: title,
     composer: composer,
     score: score,
-    onPlay: act(title),
+    onPlay: offline && _absent.contains(title) ? null : act(title),
   );
   return HomeView(
     latest: drums
@@ -60,5 +64,49 @@ HomeView sampleHome({
     onProfile: act('profile'),
     onAll: act('all'),
     onDiscord: community ? act('discord') : null,
+    offline: offline,
+  );
+}
+
+/// The first day of the drawings, with an account or as a guest.
+FirstDayView sampleFirstDay({
+  required bool drums,
+  void Function(String name)? onAction,
+  bool guest = false,
+  bool offline = false,
+}) {
+  void Function() act(String name) =>
+      () => onAction?.call(name);
+  HomeSuggestion piece(String title, String level) =>
+      HomeSuggestion(title: title, level: level, onPlay: act(title));
+  return FirstDayView(
+    suggestions: drums
+        ? [
+            piece('Premiers pas', 'Débutant'),
+            piece('Rock basique', 'Débutant'),
+            piece('Groove ouvert', 'Intermédiaire'),
+          ]
+        : [
+            piece('Ode à la joie', 'Débutant'),
+            piece('Ah ! vous dirai-je', 'Débutant'),
+            piece('Menuet en sol', 'Intermédiaire'),
+          ],
+    side: drums
+        ? HomeKit(onSetUp: act('kit'), pieces: 4)
+        : HomeLesson(
+            title: 'Trouver le Do',
+            done: 0,
+            total: 6,
+            onContinue: act('lesson'),
+          ),
+    playedDays: const {},
+    streak: 0,
+    onChoose: act('choose'),
+    onStreak: act('streak'),
+    onProfile: act('profile'),
+    onSignIn: guest ? act('sign in') : null,
+    onSettings: guest ? act('settings') : null,
+    onDiscord: act('discord'),
+    offline: offline,
   );
 }

@@ -62,16 +62,18 @@ class RoundPlayButton extends StatelessWidget {
   }
 }
 
-/// On a phone: 30 wide on the paper, in a touch area of 44.
+/// On a phone: 30 wide, or 32, on the paper, in a touch area of 44.
 class SmallPlayButton extends StatelessWidget {
   const SmallPlayButton({
     super.key,
     required this.label,
     required this.onPressed,
+    this.size = 30,
   });
 
   final String label;
   final VoidCallback onPressed;
+  final double size;
 
   @override
   Widget build(BuildContext context) => IconButton(
@@ -79,7 +81,7 @@ class SmallPlayButton extends StatelessWidget {
     onPressed: onPressed,
     padding: EdgeInsets.zero,
     icon: CircleAvatar(
-      radius: 15,
+      radius: size / 2,
       backgroundColor: context.tokens.accent,
       child: Icon(Icons.play_arrow, size: 20, color: context.tokens.onAccent),
     ),

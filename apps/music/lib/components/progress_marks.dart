@@ -21,14 +21,15 @@ import '../theme/cymbra_type.dart';
 ///
 /// Drawings: `Refonte-accueil-provisoire-*`.
 class StatusDot extends StatelessWidget {
-  const StatusDot({super.key, required this.color});
+  const StatusDot({super.key, required this.color, this.size = 9});
 
   final Color color;
+  final double size;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 9,
-    height: 9,
+    width: size,
+    height: size,
     decoration: BoxDecoration(color: color, shape: BoxShape.circle),
   );
 }

@@ -898,5 +898,22 @@
   "discordTitle": "La communauté est sur Discord",
   "discordText": "Montre ce que tu joues, pose tes questions, propose tes idées. Dès 13 ans.",
   "discordJoin": "Rejoindre",
-  "discordJoinSpoken": "Rejoindre le Discord"
+  "discordJoinSpoken": "Rejoindre le Discord",
+  "homeWelcome": "Bienvenue",
+  "homeFirstPiece": "Quel sera ton premier morceau ?",
+  "homeFirstPieceText": "Commence par un des trois ci-dessous, ou choisis le tien.",
+  "homeFirstPieceShort": "Commence par un des trois, ou choisis le tien.",
+  "homeChoose": "Choisir un morceau",
+  "homeStart": "Pour commencer",
+  "homePlayPiece": "Jouer {title}",
+  "homeFirstLesson": "Première leçon",
+  "homeBegin": "Commencer",
+  "homeWeekNone": "Joue un premier jour",
+  "homeKitPieces": "{count, plural, =1{Ton kit, 1 pièce} other{Ton kit, {count} pièces}}",
+  "homeOfflineKept": "Hors connexion : tes scores partiront au retour du réseau",
+  "homeOfflineKeptShort": "Hors connexion, tes scores sont gardés",
+  "homeOfflinePlay": "Hors connexion : tu peux jouer ces morceaux",
+  "homeOfflinePlayShort": "Hors connexion, tu peux jouer",
+  "homeNeedsNetwork": "avec le réseau",
+  "homeSettings": "Réglages"
 }

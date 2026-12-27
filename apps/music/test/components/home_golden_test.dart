@@ -15,11 +15,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
-import 'package:music/screens/home_view.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/redesign_theme.dart';
 
 import '../support/sample_home.dart';
+
+final _states = <(String, Widget)>[
+  for (final drums in [false, true])
+    for (final (state, view) in [
+      ('', sampleHome(drums: drums)),
+      ('_offline', sampleHome(drums: drums, offline: true)),
+      ('_first', sampleFirstDay(drums: drums)),
+      ('_first_guest', sampleFirstDay(drums: drums, guest: true)),
+      ('_first_offline', sampleFirstDay(drums: drums, offline: true)),
+    ])
+      ('${drums ? 'drums' : 'piano'}$state', view),
+];
 
 /// The home beside the space of the rail, in the three drawn formats and both
 /// themes. Refresh on macOS with
@@ -32,10 +43,9 @@ void main() {
   };
   for (final brightness in Brightness.values) {
     for (final MapEntry(key: name, value: format) in formats.entries) {
-      for (final drums in [false, true]) {
-        final instrument = drums ? 'drums' : 'piano';
+      for (final (state, view) in _states) {
         testWidgets(
-          'home, ${brightness.name}, $name, $instrument',
+          '$state, ${brightness.name}, $name',
           tags: 'golden',
           variant: TargetPlatformVariant.only(format.$4),
           (tester) async {
@@ -55,14 +65,19 @@ void main() {
                   brightness,
                   name == 'phone' ? CymbraMetrics.phone : CymbraMetrics.large,
                 ),
-                home: Scaffold(body: sampleHome(drums: drums)),
+                home: RepaintBoundary(child: Scaffold(body: view)),
               ),
             );
             await tester.pumpAndSettle();
             await expectLater(
-              find.byType(HomeView),
+              find
+                  .ancestor(
+                    of: find.byWidget(view),
+                    matching: find.byType(Scaffold),
+                  )
+                  .first,
               matchesGoldenFile(
-                'goldens/home_${brightness.name}_${name}_$instrument.png',
+                'goldens/home_${brightness.name}_${name}_$state.png',
               ),
             );
           },

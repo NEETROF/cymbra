@@ -12,7 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
 
 /// The small kit of the home card, cut at the bottom by the card. Its colours
 /// are those of real drums and do not follow the theme.
@@ -104,4 +109,110 @@ class _KitPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_KitPainter former) => former.edge != edge;
+}
+
+/// The kit of the first day, seen closer. It fills its width and is cut at the
+/// bottom.
+///
+/// Drawings: `Refonte-batterie-accueil-provisoire-vide-*`.
+class BigDrumKitPicture extends StatelessWidget {
+  const BigDrumKitPicture({super.key});
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(
+      size: Size.infinite,
+      painter: _BigKitPainter(
+        stand: context.tokens.line,
+        compact: context.metrics.compact,
+      ),
+    ),
+  );
+}
+
+class _BigKitPainter extends CustomPainter {
+  const _BigKitPainter({required this.stand, required this.compact});
+
+  final Color stand;
+  final bool compact;
+
+  static const _shell = Color(0xFF7A2333);
+  static const _shellSide = Color(0xFF4F1521);
+  static const _rim = Color(0xFFCFC7B8);
+  static const _rimSide = Color(0xFFA79F92);
+  static const _hoop = Color(0xFFE6DECF);
+  static const _head = Color(0xFFF7F1E3);
+  static const _patch = Color(0xFFE3D8C2);
+  static const _cymbal = Color(0xFFDCCB9F);
+  static const _cymbalSide = Color(0xFF8A7647);
+  static const _groove = Color(0xFFA8925E);
+  static const _bell = Color(0xFFB79F66);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Drawn at .76 on a phone, and smaller still where there is no room.
+    final drawn = compact ? const Size(278, 108) : const Size(368, 122);
+    final fit = math.min(
+      1.0,
+      math.min(size.width / drawn.width, size.height / drawn.height),
+    );
+    final scale = (compact ? .7586 : 1.0) * fit;
+    // The cymbals and the snare hang from the top, the bass drum stands on the
+    // bottom: a taller card shows more of the stands.
+    final crash = compact ? 18.77 : 40.68;
+    final floor = size.height / scale;
+    canvas
+      ..clipRect(Offset.zero & size)
+      ..translate(size.width / 2, 0)
+      ..scale(scale);
+    Rect oval(double x, double y, double rx, double ry) =>
+        Rect.fromCenter(center: Offset(x, y), width: rx * 2, height: ry * 2);
+    void fill(Rect rect, Color color) =>
+        canvas.drawOval(rect, Paint()..color = color);
+    void cymbal(double x, double y, double rx, double ry) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(x, floor),
+        Paint()
+          ..color = stand
+          ..strokeWidth = 2.32,
+      );
+      fill(oval(x, y + 1.45, rx, ry), _cymbalSide);
+      fill(oval(x, y, rx, ry), _cymbal);
+      final groove = Paint()
+        ..color = _groove
+        ..style = PaintingStyle.stroke;
+      for (final part in const [.8, .6, .42]) {
+        canvas.drawOval(oval(x, y, rx * part, ry * part), groove);
+      }
+      fill(oval(x, y - 1.16, rx * .18, ry * .3), _bell);
+    }
+
+    fill(oval(32, floor + 12.76, 95.7, 95.7), _shell);
+    fill(oval(32, floor + 12.76, 91.64, 91.64), _shellSide);
+    fill(oval(32, floor + 12.76, 88.74, 88.74), _head);
+    fill(oval(32, floor - 13.92, 11.6, 11.6), _patch);
+    cymbal(92, crash, 64.96, 13.92);
+    cymbal(-98, crash + 3.48, 53.36, 12.18);
+
+    final snare = crash + 30.16;
+    const radius = Radius.elliptical(59.16, 15.66);
+    Path band(double from, double to) => Path()
+      ..moveTo(-105.16, from)
+      ..lineTo(-105.16, to)
+      ..arcToPoint(Offset(13.16, to), radius: radius, clockwise: false)
+      ..lineTo(13.16, from)
+      ..arcToPoint(Offset(-105.16, from), radius: radius)
+      ..close();
+    canvas
+      ..drawPath(band(snare, snare + 38.28), Paint()..color = _shell)
+      ..drawPath(band(snare + 34.22, snare + 38.28), Paint()..color = _rim);
+    fill(oval(-46, snare + 2.32, 59.16, 15.66), _rimSide);
+    fill(oval(-46, snare, 59.16, 15.66), _hoop);
+    fill(oval(-46, snare, 55.1, 13.92), _head);
+  }
+
+  @override
+  bool shouldRepaint(_BigKitPainter former) =>
+      former.stand != stand || former.compact != compact;
 }

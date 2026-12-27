@@ -898,5 +898,22 @@
   "discordTitle": "La community è su Discord",
   "discordText": "Mostra cosa suoni, fai le tue domande, proponi le tue idee. Dai 13 anni.",
   "discordJoin": "Unisciti",
-  "discordJoinSpoken": "Unisciti al Discord"
+  "discordJoinSpoken": "Unisciti al Discord",
+  "homeWelcome": "Ti diamo il benvenuto",
+  "homeFirstPiece": "Quale sarà il tuo primo brano?",
+  "homeFirstPieceText": "Comincia da uno dei tre qui sotto, o scegli il tuo.",
+  "homeFirstPieceShort": "Comincia da uno dei tre, o scegli il tuo.",
+  "homeChoose": "Scegli un brano",
+  "homeStart": "Per cominciare",
+  "homePlayPiece": "Suona {title}",
+  "homeFirstLesson": "Prima lezione",
+  "homeBegin": "Inizia",
+  "homeWeekNone": "Suona un primo giorno",
+  "homeKitPieces": "{count, plural, =1{La tua batteria, 1 pezzo} other{La tua batteria, {count} pezzi}}",
+  "homeOfflineKept": "Offline: i tuoi punteggi partiranno al ritorno della rete",
+  "homeOfflineKeptShort": "Offline, i tuoi punteggi sono salvati",
+  "homeOfflinePlay": "Offline: puoi suonare questi brani",
+  "homeOfflinePlayShort": "Offline, puoi suonare",
+  "homeNeedsNetwork": "con la rete",
+  "homeSettings": "Impostazioni"
 }

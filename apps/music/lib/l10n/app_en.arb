@@ -3965,5 +3965,36 @@
   "discordTitle": "The community is on Discord",
   "discordText": "Show what you play, ask your questions, suggest your ideas. From age 13.",
   "discordJoin": "Join",
-  "discordJoinSpoken": "Join the Discord"
+  "discordJoinSpoken": "Join the Discord",
+  "homeWelcome": "Welcome",
+  "homeFirstPiece": "What will your first piece be?",
+  "homeFirstPieceText": "Start with one of the three below, or choose your own.",
+  "homeFirstPieceShort": "Start with one of the three, or choose your own.",
+  "homeChoose": "Choose a piece",
+  "homeStart": "To get started",
+  "homePlayPiece": "Play {title}",
+  "@homePlayPiece": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeFirstLesson": "First lesson",
+  "homeBegin": "Start",
+  "homeWeekNone": "Play a first day",
+  "homeKitPieces": "{count, plural, =1{Your kit, 1 piece} other{Your kit, {count} pieces}}",
+  "@homeKitPieces": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeOfflineKept": "Offline: your scores will be sent when the network is back",
+  "homeOfflineKeptShort": "Offline, your scores are kept",
+  "homeOfflinePlay": "Offline: you can play these pieces",
+  "homeOfflinePlayShort": "Offline, you can play",
+  "homeNeedsNetwork": "with the network",
+  "homeSettings": "Settings"
 }

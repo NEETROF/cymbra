@@ -898,5 +898,22 @@
   "discordTitle": "La comunidad está en Discord",
   "discordText": "Muestra lo que tocas, haz tus preguntas, propón tus ideas. A partir de 13 años.",
   "discordJoin": "Unirse",
-  "discordJoinSpoken": "Unirse al Discord"
+  "discordJoinSpoken": "Unirse al Discord",
+  "homeWelcome": "Te damos la bienvenida",
+  "homeFirstPiece": "¿Cuál será tu primera pieza?",
+  "homeFirstPieceText": "Empieza por una de las tres de abajo, o elige la tuya.",
+  "homeFirstPieceShort": "Empieza por una de las tres, o elige la tuya.",
+  "homeChoose": "Elegir una pieza",
+  "homeStart": "Para empezar",
+  "homePlayPiece": "Tocar {title}",
+  "homeFirstLesson": "Primera lección",
+  "homeBegin": "Empezar",
+  "homeWeekNone": "Toca un primer día",
+  "homeKitPieces": "{count, plural, =1{Tu batería, 1 pieza} other{Tu batería, {count} piezas}}",
+  "homeOfflineKept": "Sin conexión: tus puntuaciones se enviarán al volver la red",
+  "homeOfflineKeptShort": "Sin conexión, tus puntuaciones se guardan",
+  "homeOfflinePlay": "Sin conexión: puedes tocar estas piezas",
+  "homeOfflinePlayShort": "Sin conexión, puedes tocar",
+  "homeNeedsNetwork": "con la red",
+  "homeSettings": "Ajustes"
 }

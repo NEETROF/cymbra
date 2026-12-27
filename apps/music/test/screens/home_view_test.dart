@@ -28,6 +28,9 @@ void main() {
     bool community = true,
     String language = 'en',
     double textScale = 1,
+    bool firstDay = false,
+    bool guest = false,
+    bool offline = false,
   }) async {
     final actions = <String>[];
     tester.view
@@ -46,11 +49,19 @@ void main() {
           size.shortestSide < 600 ? CymbraMetrics.phone : CymbraMetrics.large,
         ),
         home: Scaffold(
-          body: sampleHome(
-            drums: drums,
-            community: community,
-            onAction: actions.add,
-          ),
+          body: firstDay
+              ? sampleFirstDay(
+                  drums: drums,
+                  guest: guest,
+                  offline: offline,
+                  onAction: actions.add,
+                )
+              : sampleHome(
+                  drums: drums,
+                  community: community,
+                  offline: offline,
+                  onAction: actions.add,
+                ),
         ),
       ),
     );
@@ -119,6 +130,57 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('the first day suggests pieces and a lesson', (tester) async {
+    for (final size in [phone, desktop]) {
+      final actions = await pump(tester, size: size, firstDay: true);
+      await tester.tap(find.text('Choose a piece'));
+      await tester.tap(find.byTooltip('Play Menuet en sol'));
+      await tester.tap(find.text('Start'));
+      expect(actions, ['choose', 'Menuet en sol', 'lesson']);
+    }
+    expect(find.text('Play a first day'), findsOneWidget);
+  });
+
+  testWidgets('the first day of the drums shows the kit', (tester) async {
+    final actions = await pump(
+      tester,
+      size: phone,
+      firstDay: true,
+      drums: true,
+    );
+    expect(find.text('Your kit, 4 pieces'), findsOneWidget);
+    await tester.tap(find.text('Set up the kit'));
+    expect(actions, ['kit']);
+  });
+
+  testWidgets('a guest has sign-in and settings in the phone header', (
+    tester,
+  ) async {
+    final actions = await pump(
+      tester,
+      size: phone,
+      firstDay: true,
+      guest: true,
+    );
+    expect(find.byIcon(Icons.person), findsNothing);
+    await tester.tap(find.byIcon(Icons.login));
+    await tester.tap(find.byIcon(Icons.settings));
+    expect(actions, ['sign in', 'settings']);
+  });
+
+  testWidgets('offline, a piece that is absent cannot be played', (
+    tester,
+  ) async {
+    for (final size in [phone, desktop]) {
+      await pump(tester, size: size, offline: true);
+      expect(find.textContaining('with the network'), findsOneWidget);
+      expect(find.byTooltip('Replay Menuet en sol'), findsNothing);
+      expect(find.byTooltip('Replay Ode à la joie'), findsOneWidget);
+      expect(find.textContaining('Offline'), findsOneWidget);
+      expect(find.byIcon(Icons.discord), findsNothing);
+    }
+  });
+
   // An overflow fails the test by itself.
   testWidgets('fits small and tall screens, in every language', (tester) async {
     for (final language in ['en', 'fr', 'es', 'it']) {
@@ -131,7 +193,18 @@ void main() {
           Size(832, 1366),
           desktop,
         ]) {
-          await pump(tester, size: size, drums: drums, language: language);
+          for (final firstDay in [false, true]) {
+            for (final offline in [false, true]) {
+              await pump(
+                tester,
+                size: size,
+                drums: drums,
+                language: language,
+                firstDay: firstDay,
+                offline: offline,
+              );
+            }
+          }
         }
       }
     }
@@ -140,7 +213,15 @@ void main() {
   testWidgets('fits with texts at 130 %', (tester) async {
     for (final size in const [Size(662, 360), phone, Size(824, 768), desktop]) {
       for (final drums in [false, true]) {
-        await pump(tester, size: size, drums: drums, textScale: 1.3);
+        for (final firstDay in [false, true]) {
+          await pump(
+            tester,
+            size: size,
+            drums: drums,
+            textScale: 1.3,
+            firstDay: firstDay,
+          );
+        }
       }
     }
   });
