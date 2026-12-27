@@ -23,11 +23,6 @@ import '../state/course_completion_notifier.dart';
 import '../theme/cymbra_theme.dart';
 import 'lesson_player_screen.dart';
 
-/// Opens the full learning path (change: add-notation-courses).
-void openLearningPath(BuildContext context) => Navigator.of(
-  context,
-).push(MaterialPageRoute<void>(builder: (_) => const LearningPathScreen()));
-
 /// The units' Bravura emblems, rotating by unit position — free iconography
 /// the app already ships.
 const List<String> _unitGlyphs = [
