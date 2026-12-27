@@ -7027,10 +7027,6 @@
   "@openingUnpluggedDrums": {
     "description": "A drum piece just opened, no drum kit connected: title."
   },
-  "openingUnpluggedPianoBody": "The piece is ready. It starts on your first note.",
-  "@openingUnpluggedPianoBody": {
-    "description": "A piano piece just opened, no keyboard connected."
-  },
   "openingUnpluggedStrip": "The piece starts on your first note.",
   "openingUnpluggedStripShort": "Then play your first note.",
   "openingUnpluggedDrumsStrip": "The piece starts on your first stroke.",

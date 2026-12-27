@@ -1475,7 +1475,6 @@
   "openingDrumsTwo": "{first} e {last} insieme, oppure tocca avvio.",
   "openingUnpluggedPiano": "Collega la tua tastiera",
   "openingUnpluggedDrums": "Collega la tua batteria",
-  "openingUnpluggedPianoBody": "Il brano è pronto. Parte con la tua prima nota.",
   "openingUnpluggedStrip": "Il brano parte con la tua prima nota.",
   "openingUnpluggedStripShort": "Poi suona la prima nota.",
   "openingUnpluggedDrumsStrip": "Il brano parte con il tuo primo colpo.",

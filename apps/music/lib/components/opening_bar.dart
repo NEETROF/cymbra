@@ -18,19 +18,28 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import 'opening_strip.dart';
 
-/// An [OpeningStrip] on a card at the very bottom of the screen, where the view
-/// has no room of its own for it.
+/// An [OpeningStrip] on a card, where the view has no room of its own for it: at
+/// the very bottom of the screen, or at the top of the falling notes.
 ///
 /// Drawings: `Refonte-batterie-ouverture-portee-*-mobile`,
-/// `Refonte-ouverture-partition-*`.
+/// `Refonte-ouverture-partition-*`; at the top, `Refonte-ouverture-*` and
+/// `Refonte-ouverture-sans-clavier-*`.
 class OpeningBar extends StatelessWidget {
-  const OpeningBar({super.key, required this.child});
+  const OpeningBar({super.key, required this.child, this.atTop = false});
 
   /// Written for a card (see [OpeningStrip.onCard]).
   final OpeningStrip child;
 
-  static double _heightOf(BuildContext context) =>
-      OpeningStrip.heightOf(context) + (context.metrics.compact ? 0 : Gaps.lg);
+  /// At the top of the view, over the farthest notes.
+  final bool atTop;
+
+  static double _heightOf(BuildContext context, {bool atTop = false}) =>
+      OpeningStrip.heightOf(context) +
+      switch ((context.metrics.compact, atTop)) {
+        (true, false) => 0,
+        (true, true) => Gaps.xs,
+        (false, _) => Gaps.lg,
+      };
 
   /// From the bottom of the window to the top of the bar, on a large screen.
   static double reachOf(BuildContext context) =>
@@ -46,7 +55,7 @@ class OpeningBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
     final tokens = context.tokens;
-    final height = _heightOf(context);
+    final height = _heightOf(context, atTop: atTop);
     final two = child.actions.length > 1;
     final width = compact ? (two ? 700.0 : 690.0) : (two ? 900.0 : 860.0);
     final shape = BorderRadius.circular(compact ? 18 : 26);
@@ -54,12 +63,17 @@ class OpeningBar extends StatelessWidget {
       top: false,
       bottom: false,
       child: Align(
-        alignment: Alignment.bottomCenter,
+        alignment: atTop ? Alignment.topCenter : Alignment.bottomCenter,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(Gaps.lg, 0, Gaps.lg, _marginOf(context)),
+          padding: EdgeInsets.fromLTRB(
+            Gaps.lg,
+            atTop ? (compact ? 6 : Gaps.md) : 0,
+            Gaps.lg,
+            atTop ? 0 : _marginOf(context),
+          ),
           child: SizedBox(
             // Large text widens it, as it raises it.
-            width: width * height / (compact ? 48 : 88),
+            width: width * height / (compact ? (atTop ? 52 : 48) : 88),
             height: height,
             child: Material(
               color: tokens.surface,

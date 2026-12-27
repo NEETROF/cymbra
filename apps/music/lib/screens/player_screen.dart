@@ -607,7 +607,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (!data.armed) return 0;
     final phone = context.isPhoneLayout;
     return switch (openingPlaceOf(data, phone: phone)) {
-      OpeningPlace.over => 0,
+      OpeningPlace.over || OpeningPlace.top => 0,
       OpeningPlace.foot => OpeningStrip.heightOf(context) + (phone ? 10 : 18),
       // On a phone it is over the kit, under the music.
       OpeningPlace.bar => phone ? 0 : OpeningBar.reachOf(context),

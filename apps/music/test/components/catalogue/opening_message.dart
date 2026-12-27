@@ -24,8 +24,8 @@ final openingMessageSamples = CatalogueEntry(
   (context) => [
     CatalogueSection('OpeningMessage', [
       const OpeningMessage(
-        title: 'Joue Do#\npour commencer',
-        text: 'Ou touche le bouton lecture, en haut.',
+        title: 'Frappe pour commencer',
+        text: 'Caisse claire, ou touche lecture.',
         best: (label: 'Ton meilleur score', value: '45 %', fraction: .45),
         actions: [
           OpeningAction(
@@ -38,7 +38,6 @@ final openingMessageSamples = CatalogueEntry(
       const OpeningMessage(
         title: 'Frappe pour commencer',
         text: 'Crash et grosse caisse ensemble, ou touche lecture.',
-        onCard: true,
         actions: [
           OpeningAction(
             icon: Icons.tune,
@@ -70,6 +69,27 @@ final openingMessageSamples = CatalogueEntry(
             ],
           ),
         ),
+    ]),
+    CatalogueSection('OpeningBar, at the top of the falling notes', [
+      const SizedBox(
+        width: 960,
+        height: 112,
+        child: OpeningBar(
+          atTop: true,
+          child: OpeningStrip(
+            onCard: true,
+            title: 'Joue Do# pour commencer',
+            sentences: ['Ton meilleur score : 45 %'],
+            actions: [
+              OpeningAction(
+                icon: Icons.tune,
+                label: 'Modifier les réglages',
+                onPressed: nothing,
+              ),
+            ],
+          ),
+        ),
+      ),
     ]),
     CatalogueSection('OpeningBar, at the bottom of the screen', [
       for (final width in [960.0, 600.0])

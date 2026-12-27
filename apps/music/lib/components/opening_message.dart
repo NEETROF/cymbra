@@ -65,10 +65,10 @@ class OpeningAction {
   }
 }
 
-/// What to do now that a piece is ready, written over it, with a few actions.
+/// What to do now that a drum piece is ready, on a card over the kit, with a few
+/// actions.
 ///
-/// Drawings: `Refonte-ouverture-*`, `Refonte-ouverture-sans-clavier-*`, and
-/// `Refonte-batterie-ouverture-*` for the one on a card.
+/// Drawings: `Refonte-batterie-ouverture-*`.
 class OpeningMessage extends StatelessWidget {
   const OpeningMessage({
     super.key,
@@ -76,19 +76,14 @@ class OpeningMessage extends StatelessWidget {
     required this.text,
     this.best,
     required this.actions,
-    this.onCard = false,
   });
 
-  /// Two lines at most, already cut.
   final String title;
   final String text;
 
   /// The best score so far: its name, its value in words, and from 0 to 1.
   final ({String label, String value, double fraction})? best;
   final List<OpeningAction> actions;
-
-  /// On its own card, where what is behind would make it hard to read.
-  final bool onCard;
 
   @override
   Widget build(BuildContext context) {
@@ -154,22 +149,16 @@ class OpeningMessage extends StatelessWidget {
         ),
       ],
     );
-    final width = compact ? (onCard ? 372.0 : 338.0) : 560.0;
     return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: width),
-      child: onCard
-          ? Material(
-              color: tokens.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(compact ? 18 : 26),
-                side: BorderSide(color: tokens.line),
-              ),
-              child: Padding(
-                padding: EdgeInsets.all(compact ? 16 : 28),
-                child: body,
-              ),
-            )
-          : body,
+      constraints: BoxConstraints(maxWidth: compact ? 372 : 560),
+      child: Material(
+        color: tokens.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(compact ? 18 : 26),
+          side: BorderSide(color: tokens.line),
+        ),
+        child: Padding(padding: EdgeInsets.all(compact ? 16 : 28), child: body),
+      ),
     );
   }
 }

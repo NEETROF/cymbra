@@ -16,7 +16,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/opening_bar.dart';
+import 'package:music/components/opening_message.dart';
 import 'package:music/components/opening_strip.dart';
+import 'package:music/components/player_controls.dart';
 import 'package:music/painters/partition_painter.dart';
 import 'package:music/painters/staff_painter.dart';
 import 'package:music/src/rust/api/musicxml.dart' show ScoreDocument;
@@ -25,6 +27,7 @@ import 'package:music/widgets/drum_surface.dart';
 import 'package:music/widgets/player_opening.dart';
 
 import '../support/notation_fakes.dart';
+import '../support/opening_document.dart';
 import '../support/player_harness.dart';
 
 const _formats = {
@@ -35,8 +38,8 @@ const _formats = {
   'computer': (Size(1440, 900), TargetPlatform.macOS),
 };
 
-/// How a piece about to start is announced on the staff of the drums and on the
-/// full page: what the drawings say it may cover, and nothing else.
+/// How a piece about to start is announced on the falling notes of the piano, on
+/// the staff of the drums and on the full page: what the drawings say it may cover, and nothing else.
 void main() {
   final ready = find.byKey(const Key('opening-ready'));
   final unplugged = find.byKey(const Key('opening-unplugged'));
@@ -151,6 +154,51 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       });
 
+      testWidgets('$name: a bar at the top of the falling notes', (t) async {
+        for (final (language, text) in [
+          ('en', 1.0),
+          ('fr', 1.0),
+          ('es', 1.0),
+          ('it', 1.0),
+          ('fr', 1.3),
+          ('it', 2.0),
+        ]) {
+          final h = await open(
+            t,
+            format: format,
+            document: openingDocument(),
+            mode: RenderMode.synthesia,
+            port: plugged ? 'Piano' : null,
+            locale: Locale(language),
+            text: text,
+          );
+          if (text > 1) t.takeException();
+          expect(message, findsOneWidget);
+          final card = find.descendant(
+            of: bar,
+            matching: find.byType(Material),
+          );
+          final box = t.getRect(card.first);
+          expectInside(t, box, reason: '$language x$text');
+          // Nothing shows through it.
+          expect(t.widget<Material>(card.first).color!.a, 1);
+          final cascade = t.getRect(find.byKey(const Key('render-area')));
+          expect(box.top - cascade.top, phone ? 6 : 12);
+          expect(box.center.dx, closeTo(cascade.center.dx, .5));
+          // The notes to play stand on the line, with their names; the hands
+          // are beside them.
+          expect(box.bottom, lessThan(cascade.bottom - (phone ? 60 : 150)));
+          for (final hand in find.byType(ColorToggle).evaluate()) {
+            expect(
+              t.getRect(find.byWidget(hand.widget)).overlaps(box),
+              isFalse,
+            );
+          }
+          await h.close();
+        }
+        debugDefaultTargetPlatformOverride = null;
+      });
+
       if (phone) continue;
       testWidgets('$name: the first line of the page is whole', (t) async {
         for (final (document, text) in [
@@ -203,6 +251,39 @@ void main() {
     await h.settle(2);
     expect(bar, findsNothing);
     expect(lines(), before);
+    await h.close();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('on the falling notes too, it leaves as the piece starts', (
+    t,
+  ) async {
+    final h = await open(
+      t,
+      format: 'phone',
+      document: openingDocument(),
+      mode: RenderMode.synthesia,
+      port: 'Piano',
+    );
+    expect(bar, findsOneWidget);
+    for (final key in h.data.expectedKeys) {
+      h.player.noteOn(key);
+    }
+    await h.settle(2);
+    expect(bar, findsNothing);
+    await h.close();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('the falling strokes of the drums keep their card', (t) async {
+    final h = await open(
+      t,
+      format: 'phone',
+      document: sampleOpenGrooveDocument(),
+      mode: RenderMode.synthesia,
+    );
+    expect(find.byType(OpeningMessage), findsOneWidget);
+    expect(bar, findsNothing);
     await h.close();
     debugDefaultTargetPlatformOverride = null;
   });

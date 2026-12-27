@@ -47,6 +47,7 @@ final _views = {
   // Every state in both themes; one of each is enough for the others, which
   // say the same thing.
   'staff': (openingDocument, RenderMode.staff, 'Piano', true),
+  'cascade': (openingDocument, RenderMode.synthesia, 'Piano', false),
   'staff_drums': (sampleOpenGrooveDocument, RenderMode.staff, 'TD-17', false),
   'page': (
     () => sampleManyMeasureDocument(bars: 32),
@@ -62,7 +63,7 @@ final _views = {
   ),
 };
 
-/// The screens of `Refonte-ouverture-portee-*`, `Refonte-ouverture-partition-*`
+/// The screens of `Refonte-ouverture-*`, `Refonte-ouverture-portee-*`, `Refonte-ouverture-partition-*`
 /// and of the same views for the drums, beside their drawings.
 void main() {
   const formats = {

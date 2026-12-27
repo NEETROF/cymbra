@@ -95,8 +95,12 @@ class _PlayerOpeningListenerState extends ConsumerState<PlayerOpeningListener> {
 
 /// Where the message of a waiting piece is written.
 enum OpeningPlace {
-  /// Over the music.
+  /// On its card over the kit, and the strokes that fall on it.
   over,
+
+  /// On a bar at the top of the falling notes: over the farthest ones, far from
+  /// those to play first.
+  top,
 
   /// On the row at the foot of the sheet, where it covers no note.
   foot,
@@ -112,11 +116,12 @@ OpeningPlace openingPlaceOf(PlayerData data, {required bool phone}) =>
       RenderMode.staff => OpeningPlace.foot,
       // A phone shows the staff instead of the page, with nothing under it.
       RenderMode.partition => phone ? OpeningPlace.foot : OpeningPlace.bar,
+      RenderMode.synthesia when !data.isPercussion => OpeningPlace.top,
       RenderMode.synthesia || RenderMode.stage => OpeningPlace.over,
     };
 
-/// What starts the piece, over it while it waits: the first notes, or the
-/// instrument to plug in.
+/// What starts the piece, over the falling notes or the kit while it waits: the
+/// first notes, or the instrument to plug in.
 ///
 /// Drawings: `Refonte-ouverture-*`, `Refonte-ouverture-sans-clavier-*`,
 /// `Refonte-batterie-ouverture-*`.
@@ -128,75 +133,57 @@ class PlayerOpeningOverlay extends ConsumerWidget {
     final data = ref.watch(playerProvider);
     // Listened to on every view, so that the choice lasts as long as the screen.
     final onScreen = ref.watch(playingOnScreenProvider);
+    if (!data.armed) return const SizedBox.shrink();
+    return switch (openingPlaceOf(data, phone: context.metrics.compact)) {
+      OpeningPlace.top => OpeningBar(
+        atTop: true,
+        child: _strip(context, ref, data, onCard: true),
+      ),
+      OpeningPlace.over => _drumCard(context, ref, data, onScreen: onScreen),
+      OpeningPlace.foot || OpeningPlace.bar => const SizedBox.shrink(),
+    };
+  }
+
+  Widget _drumCard(
+    BuildContext context,
+    WidgetRef ref,
+    PlayerData data, {
+    required bool onScreen,
+  }) {
+    final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
-    if (!data.armed ||
-        openingPlaceOf(data, phone: compact) != OpeningPlace.over) {
-      return const SizedBox.shrink();
-    }
-    final alignment = data.isPercussion
-        ? Alignment.topCenter
-        : Alignment.topLeft;
+    final unplugged = _isUnplugged(ref, data, onScreen: onScreen);
+    final best = unplugged ? null : _bestScore(ref);
     return Align(
-      alignment: alignment,
+      alignment: Alignment.topCenter,
       child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 16 : 28,
-          vertical: switch ((compact, data.isPercussion)) {
-            (true, true) => 18,
-            (true, false) => 12,
-            (false, true) => 52,
-            (false, false) => 36,
-          },
-        ),
+        padding: compact
+            ? const EdgeInsets.symmetric(horizontal: 16, vertical: 18)
+            : const EdgeInsets.symmetric(horizontal: 28, vertical: 52),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: alignment,
-          child: _isUnplugged(ref, data, onScreen: onScreen)
-              ? _unplugged(context, ref, data)
-              : _ready(context, ref, data),
+          alignment: Alignment.topCenter,
+          child: OpeningMessage(
+            key: Key(unplugged ? 'opening-unplugged' : 'opening-ready'),
+            title: unplugged
+                ? l10n.openingUnpluggedDrums
+                : l10n.openingDrumsTitle,
+            text: unplugged
+                ? l10n.openingUnpluggedDrumsBody
+                : _pieces(l10n, data),
+            best: best == null
+                ? null
+                : (
+                    label: l10n.openingBestScore,
+                    value: l10n.playSpeedPercent(best.round()),
+                    fraction: best / 100,
+                  ),
+            actions: unplugged
+                ? _unpluggedActions(context, ref, l10n)
+                : _readyActions(context, ref, l10n),
+          ),
         ),
       ),
-    );
-  }
-
-  Widget _unplugged(BuildContext context, WidgetRef ref, PlayerData data) {
-    final l10n = AppLocalizations.of(context);
-    final percussion = data.isPercussion;
-    return OpeningMessage(
-      key: const Key('opening-unplugged'),
-      title: percussion
-          ? l10n.openingUnpluggedDrums
-          : l10n.openingUnpluggedPiano,
-      text: percussion
-          ? l10n.openingUnpluggedDrumsBody
-          : l10n.openingUnpluggedPianoBody,
-      onCard: percussion,
-      actions: _unpluggedActions(context, ref, l10n),
-    );
-  }
-
-  Widget _ready(BuildContext context, WidgetRef ref, PlayerData data) {
-    final l10n = AppLocalizations.of(context);
-    final percussion = data.isPercussion;
-    final best = _bestScore(ref);
-    final (first, then) = _notes(context, l10n, data);
-    return OpeningMessage(
-      key: const Key('opening-ready'),
-      title: percussion ? l10n.openingDrumsTitle : '$first\n$then',
-      text: percussion
-          ? _pieces(l10n, data)
-          : context.metrics.compact
-          ? l10n.openingOrButtonShort
-          : l10n.openingOrButton,
-      best: best == null
-          ? null
-          : (
-              label: l10n.openingBestScore,
-              value: l10n.playSpeedPercent(best.round()),
-              fraction: best / 100,
-            ),
-      onCard: percussion,
-      actions: _readyActions(context, ref, l10n),
     );
   }
 }
@@ -287,10 +274,11 @@ OpeningStrip _strip(
     );
   }
   final best = percussion ? null : _bestScore(ref);
-  final (first, then) = _notes(context, l10n, data);
   return OpeningStrip(
     key: const Key('opening-ready'),
-    title: percussion ? l10n.openingDrumsTitle : '$first $then',
+    title: percussion
+        ? l10n.openingDrumsTitle
+        : _notesToStart(context, l10n, data),
     sentences: percussion
         ? [_pieces(l10n, data), l10n.openingOrButtonShort]
         : best == null
@@ -330,9 +318,9 @@ double? _bestScore(WidgetRef ref) {
   return id == null ? null : ref.watch(bestScoreProvider(id)).valueOrNull;
 }
 
-/// "Play C" and "to start", as long as the chord can be read at a glance. The
+/// "Play C to start", as long as the chord can be read at a glance. The
 /// title font has no sharp sign of its own.
-(String, String) _notes(
+String _notesToStart(
   BuildContext context,
   AppLocalizations l10n,
   PlayerData data,
@@ -346,12 +334,10 @@ double? _bestScore(WidgetRef ref) {
   final low = (names.keys.toList()..sort())
       .map((p) => names[p]!.replaceAll('♯', '#'))
       .toSet();
-  return (
-    low.isEmpty || low.length > 3
-        ? l10n.openingPlayNotes
-        : l10n.openingPlayNote(low.join(', ')),
-    l10n.openingToStart,
-  );
+  final play = low.isEmpty || low.length > 3
+      ? l10n.openingPlayNotes
+      : l10n.openingPlayNote(low.join(', '));
+  return '$play ${l10n.openingToStart}';
 }
 
 List<OpeningAction> _unpluggedActions(

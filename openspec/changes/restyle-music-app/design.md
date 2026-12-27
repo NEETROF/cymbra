@@ -201,13 +201,16 @@ one by one with the product owner.
   time, so nothing moves at the first note; a piece that reaches far down is drawn smaller for it.
   Where the row is too narrow it gives up, in this order: the long sentence, the sentence, the words
   of the secondary button, the single line of the title, the words of the main button. Text grows up
-  to 1.3 times there. The falling notes and the stage keep the message over them.
+  to 1.3 times there.
 - **The same on the other views**: the drum staff of a tablet or a computer has the same row
   (`Refonte-batterie-ouverture-portee-*`). A phone has no room for it under the drum staff, and the full
   page has none at all: there, a bar floats at the very bottom, over the kit
   (`Refonte-batterie-ouverture-portee-*-mobile`) or over the last line of the page
   (`Refonte-ouverture-partition-*`). When the passage to play starts on the line the bar would cover,
   that line heads the page instead.
+- **The same on the piano cascade** (`Refonte-ouverture-*`, `Refonte-ouverture-sans-clavier-*`): the same
+  opaque bar, at the top of the falling notes. A long first note passes under it, never its name nor the
+  keys. The drum cascade and the stage keep their own card.
 - **Names on the falling notes** (`Refonte-lecteur-mobile`): on a phone, only the notes being played and
   the next ones are named; larger screens name them all. A note keeps the exact width of its key and its
   name fits inside with a margin, its accidental under the letter when it must. Once the note goes under
