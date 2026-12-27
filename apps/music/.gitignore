@@ -17,3 +17,6 @@ lib/l10n/gen/
 macos/Runner/Configs/Secrets.xcconfig
 ios/Flutter/Secrets.xcconfig
 
+
+# What a golden test that fails leaves behind.
+**/failures/
