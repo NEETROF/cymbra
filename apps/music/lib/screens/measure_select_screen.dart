@@ -22,7 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../components/buttons.dart';
 import '../components/chips.dart';
 import '../components/player_controls.dart';
-import '../components/score_sheet.dart';
+import '../components/notation_sheet.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
 import '../painters/partition_painter.dart';
@@ -276,7 +276,7 @@ class _MeasureSelectScreenState extends ConsumerState<MeasureSelectScreen> {
       isPhone: context.isPhoneLayout,
     ).factor;
     final palette = notationPaletteOf(context, theme);
-    final sheet = ScoreSheet(
+    final sheet = NotationSheet(
       dark: theme == NotationTheme.dark,
       // Guarded where this screen opens; the piece may still change under it.
       child: !notation.hasDocument || data.measureStartMs.isEmpty

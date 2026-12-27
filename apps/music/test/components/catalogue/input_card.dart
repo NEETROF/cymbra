@@ -21,7 +21,7 @@ import 'catalogue_entry.dart';
 final inputCardSamples = CatalogueEntry('input_card', (context) {
   final compact = context.metrics.compact;
   return [
-    CatalogueSection('InputCard, MicrophoneCard', [
+    CatalogueSection('InputCard', [
       SizedBox(
         width: compact ? 860 : 1300,
         height: compact ? 250 : 560,
@@ -50,28 +50,6 @@ final inputCardSamples = CatalogueEntry('input_card', (context) {
                 selected: true,
                 onTap: nothing,
               ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(
-        width: 640,
-        child: Column(
-          spacing: Gaps.sm,
-          children: [
-            MicrophoneCard(
-              icon: Icons.mic_rounded,
-              title: 'Micro intégré',
-              detail: 'Conseillé',
-              selected: true,
-              onTap: nothing,
-            ),
-            MicrophoneCard(
-              icon: Icons.headphones_rounded,
-              title: 'Micro sans fil',
-              detail: 'Trop lent pour être utilisé',
-              selected: false,
-              onTap: null,
             ),
           ],
         ),

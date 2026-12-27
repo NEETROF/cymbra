@@ -192,6 +192,20 @@ MidiMonitorEntry readMidiEvent({
   );
 }
 
+/// One note or stroke of the read-out, and whether its key is still down.
+typedef PlayedNote = ({MidiMonitorEntry entry, bool held});
+
+/// The notes among [entries] (newest first), without the releases: a release
+/// has no row of its own, it only ends the note it belongs to.
+List<PlayedNote> playedNotes(List<MidiMonitorEntry> entries) {
+  final later = <int>{};
+  return [
+    for (final entry in entries)
+      if (later.add(entry.pitch) case final latest when entry.isNoteOn)
+        (entry: entry, held: latest),
+  ];
+}
+
 /// How many entries the monitor keeps. Small on purpose: it is a live read-out,
 /// not a log, and a session left open must not grow without bound.
 const int kMidiMonitorCapacity = 60;

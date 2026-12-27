@@ -19,6 +19,7 @@ import '../components/choice_card.dart';
 import '../components/kit_piece_row.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../screens/drum_calibration_screen.dart';
+import '../screens/microphone_setup_screen.dart';
 import '../screens/midi_monitor_screen.dart';
 import '../services/platform_info.dart';
 import '../services/soundfont_catalog_service.dart'
@@ -125,7 +126,10 @@ class _SoundChoicesState extends ConsumerState<SoundChoices> {
 
 /// The keyboards or the drum kits plugged in, and the way out when none works.
 class InstrumentChoices extends ConsumerWidget {
-  const InstrumentChoices({super.key});
+  const InstrumentChoices({super.key, required this.onPlay});
+
+  /// The microphone was set up from the live notes, and the player plays.
+  final ValueChanged<MicrophonePlay> onPlay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -186,7 +190,7 @@ class InstrumentChoices extends ConsumerWidget {
               : PanelLink(
                   key: const Key('open-midi-monitor'),
                   label: l10n.midiMonitorOpen,
-                  onPressed: () => openMidiMonitor(context),
+                  onPressed: () => openMidiMonitor(context, onPlay: onPlay),
                 ),
         ),
         if (percussion) const _CalibrationCoverage(),

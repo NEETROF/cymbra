@@ -14,10 +14,11 @@
 
 import 'package:flutter/material.dart';
 
-import '../painters/kit_piece_picture.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'kit_piece_icon.dart';
+import 'tick_square.dart';
 
 /// A piece of the kit to work on or to leave out, and a button to keep only it.
 ///
@@ -49,7 +50,6 @@ class KitPieceRow extends StatelessWidget {
     final tokens = context.tokens;
     final compact = context.metrics.compact;
     final enabled = onToggle != null;
-    final size = compact ? 22.0 : 26.0;
     return SizedBox(
       height: compact ? 44 : 56,
       child: Row(
@@ -65,9 +65,9 @@ class KitPieceRow extends StatelessWidget {
                   children: [
                     Opacity(
                       opacity: checked ? 1 : .35,
-                      child: CustomPaint(
-                        size: Size(compact ? 37 : 44, compact ? 44 : 56),
-                        painter: KitPiecePicture(shape),
+                      child: SizedBox(
+                        width: compact ? 37 : 44,
+                        child: Center(child: KitPieceIcon(shape)),
                       ),
                     ),
                     SizedBox(width: compact ? 9 : 12),
@@ -83,28 +83,13 @@ class KitPieceRow extends StatelessWidget {
                         ),
                       ),
                     ),
-                    SizedBox.square(
-                      dimension: size,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: checked ? tokens.accent : null,
-                          border: checked
-                              ? null
-                              : Border.all(
-                                  color: enabled
-                                      ? tokens.mutedText
-                                      : tokens.line,
-                                  width: 2,
-                                ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: checked
-                            ? Icon(
-                                Icons.check,
-                                size: compact ? 16 : 20,
-                                color: tokens.onAccent,
-                              )
-                            : null,
+                    Opacity(
+                      opacity: enabled ? 1 : .4,
+                      child: TickSquare(
+                        checked: checked,
+                        size: compact ? 22 : 26,
+                        radius: 8,
+                        tickSize: compact ? 16 : 20,
                       ),
                     ),
                   ],

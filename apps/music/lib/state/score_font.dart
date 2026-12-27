@@ -66,6 +66,13 @@ class ScoreFont extends _$ScoreFont {
   /// started) must not publish its outcome over the current state.
   int _generation = 0;
 
+  /// The kit install in flight, or the last one.
+  Future<void> _installing = Future.value();
+
+  /// The font change in flight, or the last one. They run one after the other:
+  /// each is read on its own thread, so the slower one would otherwise win.
+  Future<void> _swapping = Future.value();
+
   @override
   KitFontStatus build() {
     // Re-apply when the user picks a different kit while a percussion score is
@@ -90,23 +97,54 @@ class ScoreFont extends _$ScoreFont {
         return;
       }
       if (state == KitFontStatus.inactive) return; // piano already active
-      _generation++; // cancel any in-flight kit install
+      final generation = ++_generation; // cancel any in-flight kit install
       state = KitFontStatus.inactive;
       // Restore the keyboard memory through its own resolve+load+fallback
       // path; the selection itself is untouched.
-      await ref.read(selectedPianoProvider.notifier).reapply();
+      await _swap(
+        generation,
+        () => ref.read(selectedPianoProvider.notifier).reapply(),
+      );
     } catch (_) {
       // Disposed mid-flight (leaving the app/screen); nothing to restore.
+    }
+  }
+
+  /// Makes sure the kit sounds, joining an install already in flight. False
+  /// when it cannot, or when the piano was asked back in the meantime.
+  Future<bool> ensureKit() async {
+    if (state == KitFontStatus.inactive || state == KitFontStatus.unavailable) {
+      await setScoreFamily(percussion: true);
+    }
+    while (state == KitFontStatus.loading) {
+      await _installing;
+    }
+    return state == KitFontStatus.ready;
+  }
+
+  /// Runs [load] after the font changes before it. Null when [generation] was
+  /// superseded by then.
+  Future<T?> _swap<T>(int generation, Future<T> Function() load) async {
+    final before = _swapping;
+    final done = Completer<void>();
+    _swapping = done.future;
+    try {
+      await before;
+      return generation == _generation ? await load() : null;
+    } finally {
+      done.complete();
     }
   }
 
   /// Swaps the remembered kit in through the awaited load and publishes the
   /// outcome. Percussion is ready to sound only once the completion resolves
   /// true — before that (and on failure) the player stays visual-only.
-  Future<void> _installKit() async {
+  Future<void> _installKit() => _installing = _runInstall();
+
+  Future<void> _runInstall() async {
     final generation = ++_generation;
     state = KitFontStatus.loading;
-    final ok = await _loadRememberedKit();
+    final ok = await _loadRememberedKit(generation);
     if (generation != _generation) return; // superseded — outcome is stale
     state = ok ? KitFontStatus.ready : KitFontStatus.unavailable;
   }
@@ -115,7 +153,7 @@ class ScoreFont extends _$ScoreFont {
   /// when the chosen one cannot be resolved or loaded — mirroring the piano
   /// fallback chain. False when no kit could be installed at all (e.g. the
   /// bundled kit asset has not landed yet and nothing else is available).
-  Future<bool> _loadRememberedKit() async {
+  Future<bool> _loadRememberedKit(int generation) async {
     // Wait for the async catalog sources first (the server download list and
     // the imported registry), so a kit held there is not missed when a
     // percussion score opens right at cold start — the same startup-window
@@ -140,21 +178,25 @@ class ScoreFont extends _$ScoreFont {
     }
 
     final chosen = entryOf(id);
-    if (chosen != null && await _tryLoad(chosen)) return true;
+    if (chosen != null && await _tryLoad(chosen, generation)) return true;
     // Fallback: the bundled kit (when present — the asset lands separately).
     if (id != defaultKitId) {
       final bundled = entryOf(defaultKitId);
-      if (bundled != null && await _tryLoad(bundled)) return true;
+      if (bundled != null && await _tryLoad(bundled, generation)) return true;
     }
     return false;
   }
 
   /// Resolves [entry]'s bytes and awaits the swap completion. False on any
   /// failure (unresolvable bytes, invalid font, audio unavailable).
-  Future<bool> _tryLoad(PianoEntry entry) async {
+  Future<bool> _tryLoad(PianoEntry entry, int generation) async {
     try {
       final path = await ref.read(soundFontSourceProvider).resolve(entry);
-      return await ref.read(audioServiceProvider).loadSoundFontAwaited(path);
+      final installed = await _swap(
+        generation,
+        () => ref.read(audioServiceProvider).loadSoundFontAwaited(path),
+      );
+      return installed ?? false;
     } catch (_) {
       return false;
     }

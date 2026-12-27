@@ -15,17 +15,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../components/code_field.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/auth_service.dart';
 import '../../state/auth_flow.dart';
+import '../../theme/cymbra_metrics.dart';
 import '../../widgets/app_snackbar.dart';
 import 'auth_messages.dart';
 import 'auth_scaffold.dart';
 
-/// Email-verification step (spec: "Email verification by code"). The user types
-/// the emailed OTP; on success — when the password is known (came from sign-up or
+/// Email-verification step (spec: "Email verification by code"). The user pastes
+/// the emailed code; on success — when the password is known (came from sign-up or
 /// a sign-in that hit `FAILED_PRECONDITION`) — the app signs in directly,
 /// otherwise it returns to sign-in. Offers a resend wired to `ResendVerification`.
+///
+/// Drawings: `Refonte-connexion-code-*`.
 class OtpVerifyScreen extends ConsumerStatefulWidget {
   const OtpVerifyScreen({super.key, required this.email, this.password});
 
@@ -59,7 +63,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
         await ref
             .read(authFlowProvider)
             .signInEmail(email: widget.email, password: widget.password!);
-        if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+        if (mounted) leaveAuthPages(context);
       } else {
         if (mounted) {
           showAppSnackBar(ScaffoldMessenger.of(context), l10n.otpVerifiedSnack);
@@ -92,40 +96,32 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AuthScaffold(
+    final sent = l10n.otpIntro(widget.email);
+    return AuthFormPage(
       title: l10n.otpTitle,
-      children: [
-        Text(l10n.otpIntro(widget.email), textAlign: TextAlign.center),
-        const SizedBox(height: 24),
-        TextField(
-          key: const Key('otp-code'),
+      intro: EmphasisText(
+        context.metrics.compact ? sent : '$sent ${l10n.codeCopyHint}',
+        strong: widget.email,
+      ),
+      fields: [
+        CodeField(
+          fieldKey: const Key('otp-code'),
           controller: _code,
-          // The code is a UUID (hex + hyphens), not digits: a number pad cannot
-          // type it. No autocorrect/suggestions either — an opaque token is not a
-          // word, and iOS would happily "fix" it.
-          keyboardType: TextInputType.text,
-          autocorrect: false,
-          enableSuggestions: false,
-          textCapitalization: TextCapitalization.none,
-          decoration: InputDecoration(labelText: l10n.fieldVerificationCode),
-        ),
-        const SizedBox(height: 24),
-        FilledButton(
-          key: const Key('otp-verify'),
-          onPressed: _busy ? null : _verify,
-          child: _busy
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(l10n.otpVerify),
-        ),
-        TextButton(
-          key: const Key('otp-resend'),
-          onPressed: _busy ? null : _resend,
-          child: Text(l10n.otpResend),
+          onSubmitted: (_) => _busy ? null : _verify(),
+          alone: true,
         ),
       ],
+      submit: AuthSubmit(
+        key: const Key('otp-verify'),
+        label: l10n.otpVerify,
+        icon: Icons.check,
+        busy: _busy,
+        onPressed: _verify,
+      ),
+      secondary: ResendButton(
+        key: const Key('otp-resend'),
+        onPressed: _busy ? null : _resend,
+      ),
     );
   }
 }
