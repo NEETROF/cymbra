@@ -22,6 +22,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../services/preferences_service.dart';
 import 'catalog_entry_json.dart';
 import 'instrument_context.dart';
+import 'music_data_epoch.dart';
 import 'now_provider.dart';
 import 'session_notifier.dart';
 import 'score_catalog.dart';
@@ -56,11 +57,9 @@ class RecentPieces extends _$RecentPieces {
 
   Future<void> _writes = Future<void>.value();
 
-  static String prefsKey(String? userId) =>
-      'recent_pieces:${userId ?? 'guest'}';
-
   @override
   Future<List<PlayedPiece>> build() async {
+    ref.watch(musicDataEpochProvider);
     final userId = ref.watch(currentUserIdProvider);
     final raw = await ref
         .watch(preferencesServiceProvider)
@@ -94,7 +93,11 @@ class RecentPieces extends _$RecentPieces {
   }) {
     final userId = ref.read(currentUserIdProvider);
     return _writes = _writes.then((_) async {
-      final pieces = await future;
+      await future;
+      final prefs = ref.read(preferencesServiceProvider);
+      // From the storage, not the state: an erasure empties the storage first,
+      // and what it forgot must not be written again.
+      final pieces = _decode(await prefs.getString(recentPiecesKey(userId)));
       // The account changed meanwhile: this run belongs to the former one.
       if (ref.read(currentUserIdProvider) != userId) return;
       final former = pieces.where((p) => p.entry == entry).firstOrNull;
@@ -112,12 +115,10 @@ class RecentPieces extends _$RecentPieces {
           if (p.entry != entry) p,
       ].take(limit).toList(growable: false);
       state = AsyncData(next);
-      await ref
-          .read(preferencesServiceProvider)
-          .setString(
-            recentPiecesKey(userId),
-            jsonEncode([for (final p in next) _toJson(p)]),
-          );
+      await prefs.setString(
+        recentPiecesKey(userId),
+        jsonEncode([for (final p in next) _toJson(p)]),
+      );
     });
   }
 

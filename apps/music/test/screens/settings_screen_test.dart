@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:music/components/floating_notices.dart';
 import 'package:music/l10n/gen/app_localizations_en.dart';
 import 'package:music/screens/account/connected_accounts_screen.dart';
 import 'package:music/screens/account/set_password_screen.dart';
@@ -29,6 +30,8 @@ import 'package:music/screens/settings_screen.dart';
 import 'package:music/services/app_platform.dart';
 import 'package:music/services/auth_service.dart';
 import 'package:music/services/legal_links.dart';
+import 'package:music/services/music_data_service.dart';
+import 'package:music/services/music_local_data.dart';
 import 'package:music/services/profile_service.dart';
 import 'package:music/state/app_language.dart';
 import 'package:music/state/app_locale.dart';
@@ -39,11 +42,13 @@ import 'package:music/state/session_state.dart';
 import 'package:music/state/update_notifier.dart';
 import 'package:music/state/update_state.dart';
 import 'package:music/state/usage_consent.dart';
+import 'package:music/widgets/done_pill.dart';
 
 import '../support/auth_fakes.dart';
 import '../support/auth_harness.dart';
+import '../support/music_data_fakes.dart';
 import '../support/settings_harness.dart';
-@GenerateNiceMocks([MockSpec<ProfileService>()])
+@GenerateNiceMocks([MockSpec<ProfileService>(), MockSpec<MusicLocalData>()])
 import 'settings_screen_test.mocks.dart';
 
 final _l10n = AppLocalizationsEn();
@@ -520,6 +525,57 @@ void main() {
       await tapKey(tester, 'settings-version');
       expect(update.checks, 1);
       expect(find.text(_l10n.updateUpToDateStatus), findsOneWidget);
+    });
+  });
+
+  group('erasing the Music data', () {
+    Future<FakeMusicDataService> open(
+      WidgetTester tester, {
+      Object? error,
+    }) async {
+      final server = FakeMusicDataService(error: error);
+      final device = MockMusicLocalData();
+      await pumpAccountPage(
+        tester,
+        const SettingsScreen(),
+        overrides: [
+          musicDataServiceProvider.overrideWithValue(server),
+          musicLocalDataProvider.overrideWithValue(device),
+        ],
+      );
+      await tapKey(tester, 'settings-erase-music');
+      expect(find.text(_l10n.eraseMusicDataBody), findsOneWidget);
+      return server;
+    }
+
+    testWidgets('keeping the data changes nothing', (tester) async {
+      final server = await open(tester);
+      await tapKey(tester, 'erase-keep');
+      expect(server.erasures, 0);
+      expect(find.text(_l10n.eraseMusicDataTitle), findsNothing);
+      expect(find.byType(DonePill), findsNothing);
+    });
+
+    testWidgets('confirmed: erased, said, and still signed in', (tester) async {
+      final server = await open(tester);
+      await tapKey(tester, 'erase-confirm');
+      expect(server.erasures, 1);
+      expect(find.text(_l10n.eraseMusicDataDone), findsOneWidget);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      await tester.pump(kDonePillDuration);
+      await tester.pump();
+      expect(find.byType(DonePill), findsNothing);
+    });
+
+    testWidgets('no answer: a plain message, nothing technical', (
+      tester,
+    ) async {
+      final server = await open(tester, error: Exception('UNAVAILABLE'));
+      await tapKey(tester, 'erase-confirm');
+      expect(server.erasures, 0);
+      expect(find.text(_l10n.eraseMusicDataFailed), findsOneWidget);
+      expect(find.textContaining('UNAVAILABLE'), findsNothing);
+      expect(find.byType(DonePill), findsNothing);
     });
   });
 }

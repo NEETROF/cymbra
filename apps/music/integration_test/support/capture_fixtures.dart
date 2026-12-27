@@ -258,7 +258,10 @@ class CaptureCourseProgress implements CourseProgressService {
   };
 
   @override
-  Future<void> recordCompletion(String courseId) async {}
+  Future<void> recordCompletion(
+    String courseId, {
+    int knownErasedAt = 0,
+  }) async {}
 }
 
 /// A silent [AudioService] — captures are images.

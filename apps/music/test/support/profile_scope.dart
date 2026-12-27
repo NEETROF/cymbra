@@ -16,8 +16,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/achievements_service.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/services/global_leaderboard_service.dart';
+import 'package:music/services/music_data_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/profile_service.dart';
 import 'package:music/services/streak_service.dart';
@@ -34,6 +36,7 @@ import 'package:music/state/session_notifier.dart';
 
 import 'global_leaderboard_fakes.dart';
 import 'localized.dart';
+import 'music_data_fakes.dart';
 import 'prefs_fakes.dart';
 import 'profile_fixture.dart';
 
@@ -151,6 +154,8 @@ List<Override> profileOverrides({
       },
     ),
   ),
+  connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
+  musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
   preferencesServiceProvider.overrideWithValue(
     preferences ??
         FakePreferencesService({

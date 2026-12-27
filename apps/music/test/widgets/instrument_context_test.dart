@@ -31,9 +31,9 @@ import 'package:music/state/drums_access.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/score_catalog.dart';
 
-import '../support/auth_fakes.dart';
 import '../support/fakes.dart';
 import '../support/localized.dart';
+import '../support/music_data_fakes.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
 
@@ -64,7 +64,7 @@ ProviderContainer _container({
         FakeNotationEngine(document: document),
       ),
       midiServiceProvider.overrideWithValue(FakeMidiService()),
-      connectivityServiceProvider.overrideWithValue(const OnlineConnectivity()),
+      connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
       scoreSourceProvider.overrideWithValue(FakeScoreSource()),
       audioServiceProvider.overrideWithValue(RecordingAudioService()),
     ],

@@ -20,8 +20,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/services/connectivity_service.dart';
+import 'package:music/services/music_data_service.dart';
 import 'package:music/services/play_sync_service.dart';
 import 'package:music/services/preferences_service.dart';
+import 'package:music/state/music_data_erasure.dart';
 import 'package:music/state/performance_scoring_core.dart';
 import 'package:music/state/play_activity.dart';
 import 'package:music/state/play_activity_notifier.dart';
@@ -32,6 +34,7 @@ import 'package:music/state/play_sync_notifier.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/session_summary.dart';
 
+import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
 
 @GenerateNiceMocks([MockSpec<PlaySyncService>()])
@@ -114,11 +117,15 @@ ProviderContainer _container({
   FakeConnectivityService? connectivity,
   String? userId = 'u1',
   bool online = true,
+  FakeMusicDataService? musicData,
 }) {
   final c = ProviderContainer(
     overrides: [
       preferencesServiceProvider.overrideWithValue(prefs),
       playSyncServiceProvider.overrideWithValue(service),
+      musicDataServiceProvider.overrideWithValue(
+        musicData ?? FakeMusicDataService(),
+      ),
       connectivityServiceProvider.overrideWithValue(
         connectivity ?? FakeConnectivityService(),
       ),
@@ -166,6 +173,59 @@ void main() {
       verify(service.recordSession(any)).called(1);
     },
   );
+
+  // --- erasure (change: add-music-data-erasure) ---------------------------
+
+  test(
+    'nothing from before an erasure is sent: the queue is dropped',
+    () async {
+      final service = MockPlaySyncService();
+      final prefs = FakePreferencesService();
+      await PlayOutboxStore(prefs).add(_entry('old', userId: 'u1'));
+      final c = _container(
+        service: service,
+        prefs: prefs,
+        musicData: FakeMusicDataService(mark: 5000),
+      );
+      c.listen(playSyncNotifierProvider, (_, _) {});
+      await c.read(playSyncNotifierProvider.notifier).drain();
+      await pumpEventQueue();
+      verifyNever(service.recordSession(any));
+      expect(await c.read(playOutboxStoreProvider).all(), isEmpty);
+      expect(c.read(playSyncNotifierProvider), 0);
+    },
+  );
+
+  test('a queue waits while the server cannot say if it was erased', () async {
+    final service = MockPlaySyncService();
+    final prefs = FakePreferencesService();
+    await PlayOutboxStore(prefs).add(_entry('kept', userId: 'u1'));
+    final c = _container(
+      service: service,
+      prefs: prefs,
+      musicData: FakeMusicDataService(error: Exception('offline')),
+    );
+    await c.read(playSyncNotifierProvider.notifier).drain();
+    verifyNever(service.recordSession(any));
+    expect(await c.read(playOutboxStoreProvider).all(), hasLength(1));
+  });
+
+  test('a session played after the erasure is dated after it', () async {
+    final service = MockPlaySyncService();
+    when(service.recordSession(any)).thenAnswer((_) async => 0);
+    // The clock of this device is far behind the server's.
+    const mark = 9000000000000;
+    final c = _container(
+      service: service,
+      prefs: FakePreferencesService({MusicDataErasure.markKey('u1'): '$mark'}),
+      musicData: FakeMusicDataService(mark: mark),
+    );
+    await c.read(playSyncNotifierProvider.notifier).captureSession(_result());
+    final sent =
+        verify(service.recordSession(captureAny)).captured.single
+            as PlaySessionEnvelope;
+    expect(sent.playedAtMs, greaterThan(mark));
+  });
 
   // --- reward cue (change: add-play-rewards) ------------------------------
 

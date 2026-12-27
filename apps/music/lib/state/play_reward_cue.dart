@@ -15,6 +15,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'music_data_epoch.dart';
+
 part 'play_reward_cue.freezed.dart';
 part 'play_reward_cue.g.dart';
 
@@ -57,7 +59,10 @@ class PlayRewardCue extends _$PlayRewardCue {
   String? _awaited;
 
   @override
-  PlayRewardCueState build() => const PlayRewardCueState();
+  PlayRewardCueState build() {
+    ref.watch(musicDataEpochProvider);
+    return const PlayRewardCueState();
+  }
 
   /// Arm for the run just captured, clearing any previous amount — so the
   /// summary that is about to open starts from "nothing yet" rather than the

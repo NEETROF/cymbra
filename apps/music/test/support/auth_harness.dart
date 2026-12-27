@@ -14,11 +14,14 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/account_service.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/services/grpc_client.dart';
+import 'package:music/services/music_data_service.dart';
 import 'package:music/services/notification_service.dart';
+import 'package:music/services/offline_key_provider.dart';
+import 'package:music/services/offline_score_cache.dart';
 import 'package:music/services/oidc_token_source.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/token_store.dart';
@@ -27,6 +30,7 @@ import 'package:music/services/streak_service.dart';
 import 'package:music/services/usage_tracking_service.dart';
 
 import 'auth_fakes.dart';
+import 'music_data_fakes.dart';
 import 'prefs_fakes.dart';
 
 /// A no-op curator-rewards seam: an empty standing, without touching a channel.
@@ -108,7 +112,6 @@ List<Override> authOverrides({
   authServiceProvider.overrideWithValue(auth ?? FakeAuthService()),
   accountServiceProvider.overrideWithValue(account ?? FakeAccountService()),
   oidcTokenSourceProvider.overrideWithValue(oidc ?? FakeOidcTokenSource()),
-  connectivityServiceProvider.overrideWithValue(const OnlineConnectivity()),
   // The account control renders the curator standing pill (change: add-curation-
   // rewards), so wire its seam here too.
   curatorRewardsServiceProvider.overrideWithValue(
@@ -116,6 +119,11 @@ List<Override> authOverrides({
   ),
   preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
   streakServiceProvider.overrideWithValue(_FakeStreakService()),
+  musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
+  // Emptied at sign-out: real files never answer under a fake clock.
+  offlineScoreCacheProvider.overrideWithValue(InMemoryOfflineScoreCache()),
+  secureBytesStoreProvider.overrideWithValue(InMemorySecureBytesStore()),
+  connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
   usageTrackingServiceProvider.overrideWithValue(_FakeUsageTrackingService()),
   // The settings render a switch per declared notification category
   // (change: add-push-notifications) and reads the stored preferences.

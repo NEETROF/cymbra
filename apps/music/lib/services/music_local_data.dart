@@ -1,0 +1,100 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../state/achievements_notifier.dart';
+import '../state/course_completion_notifier.dart';
+import '../state/curator_profile_notifier.dart';
+import '../state/favorites_index_store.dart';
+import '../state/imported_soundfonts.dart';
+import '../state/music_data_erasure.dart';
+import '../state/play_outbox_store.dart';
+import '../state/post_play_rating_notifier.dart';
+import '../state/practice_settings_store.dart';
+import '../state/recent_pieces.dart' show recentPiecesKey;
+import '../state/session_summary_store.dart';
+import '../state/streak_notifier.dart';
+import 'offline_score_cache.dart';
+import 'offline_server_secret_service.dart';
+import 'preferences_service.dart';
+import 'soundfont_importer.dart';
+
+part 'music_local_data.g.dart';
+
+/// The Music data this device keeps (change: add-music-data-erasure): what the
+/// player did and imported, not how the device is set up. The session, the
+/// language, the theme, the calibration, the instruments and the consent stay.
+abstract class MusicLocalData {
+  /// Forgets it all for [userId]. Never throws: a part that cannot be emptied
+  /// does not keep the others.
+  Future<void> erase(String userId);
+}
+
+class DeviceMusicLocalData implements MusicLocalData {
+  DeviceMusicLocalData(this._ref);
+
+  final Ref _ref;
+
+  /// The preferences that hold Music data of the device as a whole. Read by its test, which checks
+  /// that a new key of the app is sorted into erased or kept.
+  static const List<String> keys = [
+    CourseCompletion.prefsKey,
+    SessionSummaryStore.prefsKey,
+    PracticeSettingsStore.prefsKey,
+    StreakRecoveryCue.prefsKey,
+    PostPlayRating.prefsKey,
+    CuratorActivitySeen.prefsKey,
+    AchievementsSeen.prefsKey,
+    ImportedSoundFonts.prefsKey,
+  ];
+
+  @override
+  Future<void> erase(String userId) async {
+    final prefs = _ref.read(preferencesServiceProvider);
+    // The registry says where the files are: before its key goes.
+    await _try(() async {
+      final importer = _ref.read(soundFontImporterProvider);
+      final registry = await prefs.getString(ImportedSoundFonts.prefsKey);
+      for (final entry in ImportedSoundFonts.decode(registry) ?? const []) {
+        await importer.deleteImport(entry);
+      }
+    });
+    for (final key in keys) {
+      await _try(() => prefs.remove(key));
+    }
+    await _try(() => _ref.read(playOutboxStoreProvider).removeAllOf(userId));
+    await _try(() => prefs.remove(recentPiecesKey(userId)));
+    // Written again by the erasure of the data, not by the deletion of the account.
+    await _try(() => prefs.remove(MusicDataErasure.markKey(userId)));
+    await _try(() => _ref.read(favoritesIndexStoreProvider).clear(userId));
+    await _try(() => _ref.read(offlineScoreCacheProvider).purgeAll());
+    await _try(
+      () => _ref.read(offlineServerSecretServiceProvider).clear(userId),
+    );
+  }
+
+  Future<void> _try(Future<void> Function() step) async {
+    try {
+      await step();
+    } catch (e) {
+      debugPrint('local Music data: a part was not emptied ($e)');
+    }
+  }
+}
+
+@Riverpod(keepAlive: true)
+MusicLocalData musicLocalData(Ref ref) => DeviceMusicLocalData(ref);

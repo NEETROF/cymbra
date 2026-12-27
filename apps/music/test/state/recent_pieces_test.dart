@@ -18,6 +18,7 @@ import 'package:music/services/preferences_service.dart';
 import 'package:music/state/catalog_names.dart';
 import 'package:music/state/drums_access.dart';
 import 'package:music/state/instrument_context.dart';
+import 'package:music/state/music_data_epoch.dart';
 import 'package:music/state/now_provider.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
@@ -118,6 +119,23 @@ void main() {
     c.read(_user.notifier).state = 'u1';
     expect(await pieces(c), hasLength(1));
   });
+
+  test(
+    'an erasure empties the list, and a run in progress does not refill it',
+    () async {
+      final c = container();
+      c.listen(recentPiecesProvider, (_, _) {});
+      final notifier = c.read(recentPiecesProvider.notifier);
+      await notifier.markPlayed(_piece('a'), isPercussion: false);
+
+      // The storage goes first, the epoch last: a run ends in between.
+      await prefs.remove(recentPiecesKey('u1'));
+      await notifier.markPlayed(_piece('b'), isPercussion: false);
+      c.read(musicDataEpochProvider.notifier).bump();
+
+      expect([for (final p in await pieces(c)) p.entry.title], ['b']);
+    },
+  );
 
   test('each instrument has its own pieces', () async {
     final c = container();

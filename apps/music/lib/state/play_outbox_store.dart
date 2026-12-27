@@ -42,12 +42,12 @@ class PlayOutboxStore {
 
   final PreferencesService _prefs;
 
-  static const String _key = 'playOutbox';
+  static const String prefsKey = 'playOutbox';
 
   /// All pending entries, oldest first (delivery order). Unreadable storage
   /// yields an empty list rather than throwing (never blocks capture/drain).
   Future<List<PlaySessionEnvelope>> all() async {
-    final raw = await _prefs.getString(_key);
+    final raw = await _prefs.getString(prefsKey);
     if (raw == null || raw.isEmpty) return const [];
     try {
       final list = jsonDecode(raw) as List<dynamic>;
@@ -78,13 +78,18 @@ class PlayOutboxStore {
     await _write(entries);
   }
 
+  /// Drops what [userId] played, and nothing of the others of a shared device.
+  Future<void> removeAllOf(String userId) async => _write(
+    (await all()).where((e) => e.userId != userId).toList(growable: false),
+  );
+
   Future<void> _write(List<PlaySessionEnvelope> entries) async {
     if (entries.isEmpty) {
-      await _prefs.remove(_key);
+      await _prefs.remove(prefsKey);
       return;
     }
     await _prefs.setString(
-      _key,
+      prefsKey,
       jsonEncode(entries.map((e) => e.toJson()).toList(growable: false)),
     );
   }

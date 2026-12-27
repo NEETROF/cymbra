@@ -46,6 +46,7 @@ import 'package:music/widgets/session_summary_modal.dart';
 import 'package:music/state/session_state.dart';
 
 import '../support/auth_fakes.dart';
+import '../support/music_data_fakes.dart';
 import '../support/soundfont_fakes.dart';
 import '../support/auth_harness.dart';
 import '../support/fakes.dart';
@@ -74,7 +75,7 @@ ProviderContainer _container({
       ),
       accountServiceProvider.overrideWithValue(account ?? FakeAccountService()),
       oidcTokenSourceProvider.overrideWithValue(FakeOidcTokenSource()),
-      connectivityServiceProvider.overrideWithValue(const OnlineConnectivity()),
+      connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
       curatorRewardsServiceProvider.overrideWithValue(
         const FakeCuratorRewardsService(),
       ),

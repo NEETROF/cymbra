@@ -19,6 +19,7 @@ import '../services/global_leaderboard_service.dart';
 import 'global_leaderboard.dart';
 import 'instrument_context.dart';
 import 'leaderboard.dart';
+import 'music_data_epoch.dart';
 import 'play_sync_notifier.dart';
 
 part 'global_leaderboard_notifier.g.dart';
@@ -40,6 +41,7 @@ Future<GlobalLeaderboard> globalLeaderboard(
   String seasonId,
   AppInstrument instrument,
 ) {
+  ref.watch(musicDataEpochProvider);
   // Refresh once the play-session outbox delivers: a scored run is captured
   // locally and delivered to the server asynchronously, so the global standings
   // only reflect it after the session lands. Re-fetch when the pending count

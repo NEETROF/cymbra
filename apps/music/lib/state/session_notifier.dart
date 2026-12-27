@@ -21,13 +21,13 @@ import '../analytics/usage_actions.dart';
 import '../services/account_service.dart';
 import '../services/auth_service.dart';
 import '../services/grpc_client.dart';
+import '../services/music_local_data.dart';
 import '../services/offline_score_cache.dart';
 import '../services/offline_server_secret_service.dart';
 import '../services/oidc_token_source.dart';
-import '../services/preferences_service.dart';
 import '../services/token_store.dart';
 import 'favorites_index_store.dart';
-import 'recent_pieces.dart' show recentPiecesKey;
+import 'music_data_epoch.dart';
 import 'session_state.dart';
 import 'usage_tracking_notifier.dart';
 
@@ -304,13 +304,20 @@ class SessionNotifier extends _$SessionNotifier {
     state = const SessionState.unauthenticated();
   }
 
+  /// Not [currentUserIdProvider]: it depends on this notifier, which may then
+  /// not read it.
+  String? get _userId => switch (state) {
+    SessionAuthenticated(:final account) => account?.userId,
+    _ => null,
+  };
+
   /// Purge the offline score cache + its key material and clear this user's
   /// plaintext favorites-index snapshot and cached server secret (change:
   /// add-offline-score-cache). Read the user id *before* the session is cleared.
   /// Best-effort: a storage hiccup never blocks sign-out.
   Future<void> _purgeOfflineData() async {
     try {
-      final userId = ref.read(currentUserIdProvider);
+      final userId = _userId;
       await ref.read(offlineScoreCacheProvider).purgeAll();
       if (userId != null) {
         await ref.read(favoritesIndexStoreProvider).clear(userId);
@@ -327,27 +334,19 @@ class SessionNotifier extends _$SessionNotifier {
   /// account-service call so the UI never touches the service directly; the caller
   /// re-authenticates first (deletion is destructive).
   Future<void> deleteAccount() async {
-    // Not `currentUserIdProvider`: it depends on this notifier.
-    final userId = switch (state) {
-      SessionAuthenticated(:final account) => account?.userId,
-      _ => null,
-    };
     await _account.deleteAccount();
-    if (userId != null) {
-      try {
-        await ref
-            .read(preferencesServiceProvider)
-            .remove(recentPiecesKey(userId));
-      } catch (_) {
-        // Never block the teardown on local cleanup.
-      }
-    }
     await onAccountDeleted();
   }
 
   Future<void> onAccountDeleted() async {
     _endResolution();
-    await _purgeOfflineData();
+    // Nothing of a deleted account stays here, nor reaches the next one signed
+    // in on this device (change: add-music-data-erasure).
+    final userId = _userId;
+    if (userId != null) {
+      await ref.read(musicLocalDataProvider).erase(userId);
+      ref.read(musicDataEpochProvider.notifier).bump();
+    }
     await _tokens.clear();
     state = const SessionState.unauthenticated();
   }

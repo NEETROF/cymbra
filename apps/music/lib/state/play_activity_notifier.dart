@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/play_sync_service.dart';
+import 'music_data_epoch.dart';
 import 'play_activity.dart';
 
 part 'play_activity_notifier.g.dart';
@@ -25,5 +26,7 @@ part 'play_activity_notifier.g.dart';
 /// seam, so the heatmap is driven by state that a test can override with a fake
 /// aggregate (no native library, no live backend).
 @riverpod
-Future<PlayActivity> playActivity(Ref ref, String userId) =>
-    ref.watch(playSyncServiceProvider).getPlayActivity(userId);
+Future<PlayActivity> playActivity(Ref ref, String userId) {
+  ref.watch(musicDataEpochProvider);
+  return ref.watch(playSyncServiceProvider).getPlayActivity(userId);
+}

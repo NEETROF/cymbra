@@ -33,6 +33,7 @@ import 'package:music/services/play_sync_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/score_upload_service.dart';
 import 'package:music/services/catalog_service.dart';
+import 'package:music/services/streak_service.dart';
 import 'package:music/services/token_store.dart';
 import 'package:music/state/app_area.dart';
 import 'package:music/state/drums_access.dart';
@@ -40,12 +41,14 @@ import 'package:music/state/favorites_index_store.dart';
 import 'package:music/state/help_questions.dart';
 import 'package:music/state/home_pieces.dart';
 import 'package:music/state/instrument_context.dart';
+import 'package:music/state/music_data_erasure.dart';
 import 'package:music/state/now_provider.dart';
 import 'package:music/state/play_activity.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/session_state.dart';
+import 'package:music/state/streak_notifier.dart';
 
 import '../support/auth_fakes.dart';
 import '../support/auth_harness.dart';
@@ -85,6 +88,7 @@ const _catalogue = [
   MockSpec<OfflineScoreCache>(),
   MockSpec<PlaySyncService>(),
   MockSpec<ScoreUploadService>(),
+  MockSpec<StreakService>(),
 ])
 void main() {
   // A Wednesday.
@@ -100,6 +104,8 @@ void main() {
     Set<String> onDevice = const {},
     List<CourseListing> lessons = const [],
     Set<int> serverDays = const {},
+    Set<String> lessonsDone = const {},
+    int streak = 0,
   }) async {
     final connectivity = MockConnectivityService();
     when(connectivity.isOnline()).thenAnswer((_) async => online);
@@ -120,6 +126,12 @@ void main() {
         totalSessions: serverDays.length,
       ),
     );
+    final progress = MockCourseProgressService();
+    when(progress.completedCourseIds()).thenAnswer((_) async => lessonsDone);
+    final streaks = MockStreakService();
+    when(
+      streaks.getStreak(),
+    ).thenAnswer((_) async => StreakView.none.copyWith(current: streak));
     final catalog = MockCatalogService();
     when(catalog.listSaved()).thenAnswer((_) async => const []);
     final uploads = MockScoreUploadService();
@@ -145,9 +157,8 @@ void main() {
         connectivityServiceProvider.overrideWithValue(connectivity),
         offlineScoreCacheProvider.overrideWithValue(cache),
         courseCatalogServiceProvider.overrideWithValue(courses),
-        courseProgressServiceProvider.overrideWithValue(
-          MockCourseProgressService(),
-        ),
+        courseProgressServiceProvider.overrideWithValue(progress),
+        streakServiceProvider.overrideWithValue(streaks),
         playSyncServiceProvider.overrideWithValue(plays),
         catalogServiceProvider.overrideWithValue(catalog),
         scoreUploadServiceProvider.overrideWithValue(uploads),
@@ -424,4 +435,58 @@ void main() {
     await tester.pumpAndSettle();
     expect(await prefs.getString(key), isNull);
   });
+
+  for (final size in const [Size(1224, 900), Size(820, 440)]) {
+    testWidgets('an erasure empties the home without a restart, $size', (
+      tester,
+    ) async {
+      const lessons = [
+        CourseListing(id: 'l1', schemaVersion: 1, title: {'en': 'Find C'}),
+        CourseListing(id: 'l2', schemaVersion: 1, title: {'en': 'Next'}),
+      ];
+      final container = await open(
+        tester,
+        lessons: lessons,
+        lessonsDone: {'l1'},
+        serverDays: {14, 15},
+        streak: 4,
+      );
+      await play(container, [
+        ...included(
+          container,
+        ).where((e) => e.instrument != ScoreInstrument.percussion).take(3),
+        ..._catalogue,
+      ], score: 61.6);
+      await show(tester, container, size: size);
+      expect(find.byKey(const Key('home-latest')), findsOneWidget);
+      expect(find.text('Next'), findsOneWidget);
+      expect(find.text('62%'), findsWidgets);
+      expect(container.read(playedDaysOfWeekProvider), {1, 2, 3});
+      expect(container.read(streakProvider).value?.current, 4);
+
+      // The server holds nothing any more, and the page stays open.
+      final plays =
+          container.read(playSyncServiceProvider) as MockPlaySyncService;
+      when(
+        plays.getPlayActivity(any),
+      ).thenAnswer((_) async => const PlayActivity(days: [], totalSessions: 0));
+      when(
+        container.read(courseProgressServiceProvider).completedCourseIds(),
+      ).thenAnswer((_) async => const {});
+      when(
+        container.read(streakServiceProvider).getStreak(),
+      ).thenAnswer((_) async => StreakView.none);
+      await container.read(musicDataErasureProvider.notifier).erase();
+      await tester.pumpAndSettle();
+
+      expect(container.read(musicDataErasureProvider), MusicErasure.done);
+      expect(find.text('Welcome'), findsOneWidget);
+      expect(find.byKey(const Key('home-latest')), findsNothing);
+      expect(find.text('62%'), findsNothing);
+      expect(find.text('First lesson'), findsOneWidget);
+      expect(find.text('Find C'), findsOneWidget);
+      expect(container.read(playedDaysOfWeekProvider), isEmpty);
+      expect(container.read(streakProvider).value?.current, 0);
+    });
+  }
 }

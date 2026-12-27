@@ -18,6 +18,8 @@ import '../services/auth_service.dart';
 import '../services/score_upload_service.dart';
 import 'session_notifier.dart';
 
+import 'music_data_epoch.dart';
+
 part 'score_collections.g.dart';
 
 /// Why a collection mutation failed, in terms the UI can localize (change:
@@ -60,6 +62,7 @@ class CollectionsRevision extends _$CollectionsRevision {
 /// collection created on one device appear on another.
 @riverpod
 Future<List<ScoreCollection>> scoreCollections(Ref ref) async {
+  ref.watch(musicDataEpochProvider);
   ref.watch(collectionsRevisionProvider);
   if (!ref.watch(canUseOnlineServicesProvider)) return const [];
   return ref.watch(scoreUploadServiceProvider).listCollections();
@@ -71,6 +74,7 @@ Future<List<ContributedScore>> scoresInCollection(
   Ref ref,
   String collectionId,
 ) {
+  ref.watch(musicDataEpochProvider);
   ref.watch(collectionsRevisionProvider);
   return ref
       .watch(scoreUploadServiceProvider)

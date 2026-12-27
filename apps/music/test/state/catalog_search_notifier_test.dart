@@ -20,6 +20,7 @@ import 'package:music/services/score_upload_service.dart';
 import 'package:music/state/catalog_search_notifier.dart';
 import 'package:music/state/contributed_scores.dart';
 import 'package:music/state/instrument_context.dart';
+import 'package:music/state/music_data_epoch.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/score_collections.dart';
 
@@ -408,4 +409,38 @@ void main() {
       expect(s.entries, hasLength(3));
     }
   });
+
+  test(
+    'erased data leaves the list, even when it cannot be read again',
+    () async {
+      for (final down in [false, true]) {
+        final catalog = FakeHubCatalog(_corpus())..saved.add('c2');
+        final uploads = FakeHubUploads(
+          mine: [_upload('mine', 'Mine')],
+          collections: [
+            ScoreCollection(
+              id: 'k1',
+              name: 'Recital',
+              createdAt: DateTime.utc(2026),
+            ),
+          ],
+        );
+        final c = hubContainer(catalog: catalog, uploads: uploads);
+        addTearDown(c.listen(catalogSearchProvider, (_, _) {}).close);
+        c.read(catalogSearchProvider.notifier).setMyScoresOnly(true);
+        expect(_ids(await _settled(c)), ['mine', 'c2']);
+
+        uploads.mine.clear();
+        uploads.collections.clear();
+        catalog.saved.clear();
+        if (down) catalog.error = Exception('down');
+        c.read(musicDataEpochProvider.notifier).bump();
+
+        final s = await _settled(c);
+        expect(_ids(s), down ? isEmpty : ['c1', 'c2', 'c3']);
+        expect(s.savedIds, isEmpty);
+        expect(await c.read(scoreCollectionsProvider.future), isEmpty);
+      }
+    },
+  );
 }

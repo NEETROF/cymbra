@@ -14,7 +14,6 @@
 
 import 'package:music/services/account_service.dart';
 import 'package:music/services/auth_service.dart';
-import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/oidc_token_source.dart';
 import 'package:music/services/token_refresher.dart';
 import 'package:music/services/token_store.dart';
@@ -351,21 +350,4 @@ class FakeOidcTokenSource implements OidcTokenSource {
   Future<void> signOut() async {
     calls.add('oidcSignOut');
   }
-}
-
-/// A device that is online, without the real probe and its timer.
-class OnlineConnectivity implements ConnectivityService {
-  const OnlineConnectivity();
-
-  @override
-  Future<bool> isOnline() async => true;
-
-  @override
-  Future<bool> isDefinitelyOffline() async => false;
-
-  @override
-  Stream<bool> get onlineStatus => const Stream.empty();
-
-  @override
-  Stream<void> get onOnline => const Stream.empty();
 }

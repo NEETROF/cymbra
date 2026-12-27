@@ -25,6 +25,7 @@ import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/services/leaderboard_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/state/leaderboard.dart';
+import 'package:music/state/music_data_epoch.dart';
 import 'package:music/state/play_reward_cue.dart';
 import 'package:music/state/player_data.dart';
 import 'package:music/state/player_notifier.dart';
@@ -388,6 +389,18 @@ void main() {
       await carryOn(tester);
       expect(find.byType(Dialog), findsNothing);
       expect(find.byType(SessionSummaryPage), findsOneWidget);
+    });
+
+    testWidgets('what was erased meanwhile is not announced', (tester) async {
+      final c = await summary(tester);
+      await deliver(tester, c, toLevel: 2);
+      expect(c.read(runAnnouncementsProvider), hasLength(1));
+      level = 0;
+      c.read(musicDataEpochProvider.notifier).bump();
+      await tester.pump(kAnnouncementDelay);
+      await tester.pumpAndSettle();
+      expect(c.read(runAnnouncementsProvider), isEmpty);
+      expect(find.byType(Dialog), findsNothing);
     });
 
     testWidgets('the review is not interrupted', (tester) async {
