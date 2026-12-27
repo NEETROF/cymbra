@@ -17,7 +17,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../state/contributed_scores.dart';
+import '../state/favorite_scores.dart';
 import '../state/imported_soundfonts.dart' show libraryQuotaCueProvider;
+import '../state/player_preferences.dart';
 import '../state/saved_catalog_scores.dart';
 import 'app_snackbar.dart';
 import 'catalog_unlock_listener.dart';
@@ -38,6 +40,11 @@ class LibraryListeners extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Keeps the list of favourites for offline use up to date from launch,
+    // whatever area is on screen; the play preferences are read before the
+    // first piece opens (change: restyle-music-app).
+    ref.listen(favoriteScoresProvider, (_, _) {});
+    ref.listen(playerPreferencesProvider, (_, _) {});
     ref.listen(myUploadsProvider, (_, next) => _surfaceError(context, next));
     ref.listen(
       savedCatalogScoresProvider,

@@ -3930,7 +3930,6 @@
       }
     }
   },
-  "homeAll": "All",
   "homeScore": "{score}%",
   "@homeScore": {
     "placeholders": {
@@ -3996,5 +3995,12 @@
   "homeOfflinePlay": "Offline: you can play these pieces",
   "homeOfflinePlayShort": "Offline, you can play",
   "homeNeedsNetwork": "with the network",
-  "homeSettings": "Settings"
+  "homeSettings": "Settings",
+  "homeAlso": "Play these too",
+  "homeDiscover": "To discover",
+  "homeNoScore": "No score yet",
+  "homeKitUnplugged": "Drums not connected",
+  "homeKitUnpluggedShort": "Not connected",
+  "homeKitHow": "How to connect?",
+  "homeKitHelp": "Help"
 }

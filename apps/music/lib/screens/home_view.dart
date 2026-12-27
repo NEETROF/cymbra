@@ -27,6 +27,7 @@ import '../components/middle_c_picture.dart';
 import '../components/play_buttons.dart';
 import '../components/progress_marks.dart';
 import '../components/score_bar.dart';
+import '../components/opening_staff.dart';
 import '../components/state_panels.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../theme/app_theme.dart';
@@ -34,43 +35,60 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 
-/// A played piece as the home shows it.
-class HomePiece {
-  const HomePiece({
+/// The opening notes of a piece, as `OpeningStaff` reads them. The staff stays
+/// empty without them.
+class HomeNotes {
+  const HomeNotes({this.opening, this.drums = false, this.timeSignature});
+
+  final String? opening;
+  final bool drums;
+  final String? timeSignature;
+}
+
+/// A piece under the big card: played already, or suggested.
+sealed class HomeTile {
+  const HomeTile({
     required this.title,
-    required this.score,
     required this.onPlay,
-    this.composer = '',
-    this.notes,
+    this.notes = const HomeNotes(),
   });
 
   final String title;
-  final String composer;
-
-  /// Best score on the whole piece, 0 to 100.
-  final int score;
 
   /// Null for a piece that is not on the device while offline: it is shown
   /// without a play button.
   final VoidCallback? onPlay;
 
-  /// The opening notes, drawn on the paper. The paper stays blank without them.
-  final Widget? notes;
+  /// What its paper shows.
+  final HomeNotes notes;
 }
 
-/// An included piece suggested to a new player.
-class HomeSuggestion {
-  const HomeSuggestion({
-    required this.title,
-    required this.level,
-    required this.onPlay,
-    this.notes,
+/// A played piece as the home shows it.
+class HomePiece extends HomeTile {
+  const HomePiece({
+    required super.title,
+    required this.score,
+    required super.onPlay,
+    this.composer = '',
+    super.notes,
   });
 
-  final String title;
+  final String composer;
+
+  /// Best score on the whole piece, 0 to 100. Null before the first one.
+  final int? score;
+}
+
+/// An included piece the player has not played yet.
+class HomeSuggestion extends HomeTile {
+  const HomeSuggestion({
+    required super.title,
+    required this.level,
+    required super.onPlay,
+    super.notes,
+  });
+
   final String level;
-  final VoidCallback onPlay;
-  final Widget? notes;
 }
 
 /// The card beside the pieces to replay.
@@ -84,9 +102,13 @@ class HomeLesson extends HomeSide {
     required this.done,
     required this.total,
     required this.onContinue,
+    this.first = false,
   });
 
   final String title;
+
+  /// Whether no lesson was done yet.
+  final bool first;
 
   /// Lessons done, out of those of the block.
   final int done;
@@ -95,15 +117,18 @@ class HomeLesson extends HomeSide {
 }
 
 class HomeKit extends HomeSide {
-  const HomeKit({required this.onSetUp, this.pieces = 0});
+  const HomeKit({required this.connected, required this.onOpen, this.pieces});
 
-  /// Pads and cymbals of the kit, said on the first day.
-  final int pieces;
+  final bool connected;
 
-  final VoidCallback onSetUp;
+  /// Pads and cymbals of the kit, when known.
+  final int? pieces;
+
+  /// Opens the setup of the kit, or how to connect it when it is not.
+  final VoidCallback onOpen;
 }
 
-/// The home of a player who has played six pieces or more, without the places
+/// The home of a player who has played five pieces or more, without the places
 /// (change: restyle-music-app). It only shows what it receives.
 ///
 /// Drawings: `Refonte-accueil-provisoire-*`,
@@ -119,7 +144,6 @@ class HomeView extends StatelessWidget {
     required this.streak,
     required this.onStreak,
     required this.onProfile,
-    this.onAll,
     this.onDiscord,
     this.offline = false,
   });
@@ -129,9 +153,11 @@ class HomeView extends StatelessWidget {
   /// The two pieces after the latest.
   final List<HomePiece> others;
 
-  /// The three pieces after those.
-  final List<HomePiece> replay;
-  final HomeSide side;
+  /// The three pieces after those, an included one in an empty slot.
+  final List<HomeTile> replay;
+
+  /// Null when there is no lesson to offer: its place goes to what is beside.
+  final HomeSide? side;
 
   /// Days played this week, from 1 for Monday to 7.
   final Set<int> playedDays;
@@ -141,9 +167,6 @@ class HomeView extends StatelessWidget {
   /// the week card and the rail hold them.
   final VoidCallback onStreak;
   final VoidCallback onProfile;
-
-  /// Hidden while there is no list to open.
-  final VoidCallback? onAll;
 
   /// Hidden while the community cannot be opened.
   final VoidCallback? onDiscord;
@@ -180,32 +203,28 @@ class HomeView extends StatelessWidget {
         side: side,
         main: _PieceRow(
           title: l10n.homeReplay,
-          onAll: onAll,
           tiles: [
-            for (final piece in replay)
-              _PieceTile(
-                title: piece.title,
-                label: l10n.homeReplayPiece(piece.title),
-                onPlay: piece.onPlay,
-                notes: piece.notes,
-                paper: paper,
-                foot: _ReplayScore(piece: piece),
-              ),
+            for (final piece in replay) _PieceTile(piece: piece, paper: paper),
           ],
         ),
         aside: compact
-            ? Padding(
-                padding: const EdgeInsets.only(top: Gaps.md),
-                child: _SideCard(side: this.side),
-              )
+            ? switch (this.side) {
+                null => null,
+                final side => Padding(
+                  padding: const EdgeInsets.only(top: Gaps.md),
+                  child: _SideCard(side: side),
+                ),
+              }
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    height: sideHeight,
-                    child: _SideCard(side: this.side),
-                  ),
-                  const SizedBox(height: Gaps.lg),
+                  if (this.side case final side?) ...[
+                    SizedBox(
+                      height: sideHeight,
+                      child: _SideCard(side: side),
+                    ),
+                    const SizedBox(height: Gaps.lg),
+                  ],
                   Expanded(child: _WeekCard(playedDays: playedDays)),
                 ],
               ),
@@ -214,15 +233,18 @@ class HomeView extends StatelessWidget {
   }
 }
 
-/// The home of a player who has played nothing yet on this instrument (change:
-/// restyle-music-app): three included pieces, and the first lesson or the kit.
+/// The home of a player who has played fewer than five pieces on this instrument
+/// (change: restyle-music-app): the latest one or an invitation, the first
+/// lesson or the kit, and three pieces to play.
 ///
 /// Drawings: `Refonte-accueil-provisoire-vide-*`,
-/// `Refonte-batterie-accueil-provisoire-vide-*`.
-class FirstDayView extends StatelessWidget {
-  const FirstDayView({
+/// `Refonte-accueil-provisoire-un-morceau-*`,
+/// `Refonte-accueil-provisoire-trois-morceaux-*`, and those of the drums.
+class FirstPiecesView extends StatelessWidget {
+  const FirstPiecesView({
     super.key,
-    required this.suggestions,
+    this.latest,
+    required this.pieces,
     required this.side,
     required this.playedDays,
     required this.streak,
@@ -235,8 +257,14 @@ class FirstDayView extends StatelessWidget {
     this.offline = false,
   });
 
-  final List<HomeSuggestion> suggestions;
-  final HomeSide side;
+  /// Null while nothing is played.
+  final HomePiece? latest;
+
+  /// The other pieces played, then included ones.
+  final List<HomeTile> pieces;
+
+  /// Null when there is no lesson to offer: its place goes to what is beside.
+  final HomeSide? side;
   final Set<int> playedDays;
   final int streak;
 
@@ -257,11 +285,16 @@ class FirstDayView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
+    final latest = this.latest;
     return _HomeFrame(
-      title: l10n.homeWelcome,
-      offline: offline
-          ? (compact ? l10n.homeOfflinePlayShort : l10n.homeOfflinePlay)
-          : null,
+      title: latest == null ? l10n.homeWelcome : l10n.homeLatest,
+      offline: switch ((offline, latest != null, compact)) {
+        (false, _, _) => null,
+        (_, true, true) => l10n.homeOfflineKeptShort,
+        (_, true, false) => l10n.homeOfflineKept,
+        (_, false, true) => l10n.homeOfflinePlayShort,
+        (_, false, false) => l10n.homeOfflinePlay,
+      },
       onDiscord: onDiscord,
       phoneActions: [
         if (onSignIn case final onSignIn?) ...[
@@ -278,51 +311,49 @@ class FirstDayView extends StatelessWidget {
       ],
       top: (side) => _TwoColumns(
         side: side,
-        main: EmptyState(
-          title: l10n.homeFirstPiece,
-          text: compact ? l10n.homeFirstPieceShort : l10n.homeFirstPieceText,
-          titleSize: compact ? TitleSize.s20 : TitleSize.s36,
-          actions: [
-            FilledButton.icon(
-              onPressed: onChoose,
-              icon: const Icon(Icons.search),
-              label: Text(l10n.homeChoose),
-            ),
-          ],
-        ),
-        aside: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Gaps.xl,
-          children: [
-            Expanded(child: _FirstSideCard(side: this.side)),
-            if (!compact)
-              SizedBox(
-                height: 120 + 20 * _extraText(context),
-                child: _WeekCard(playedDays: playedDays),
+        main: latest != null
+            ? _LatestCard(piece: latest)
+            : EmptyState(
+                title: l10n.homeFirstPiece,
+                text: compact
+                    ? l10n.homeFirstPieceShort
+                    : l10n.homeFirstPieceText,
+                titleSize: compact ? TitleSize.s20 : TitleSize.s36,
+                actions: [
+                  FilledButton.icon(
+                    onPressed: onChoose,
+                    icon: const Icon(Icons.search),
+                    label: Text(l10n.homeChoose),
+                  ),
+                ],
               ),
-          ],
-        ),
+        aside: switch (this.side) {
+          null => compact ? null : _WeekCard(playedDays: playedDays),
+          final side => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Gaps.xl,
+            children: [
+              Expanded(child: _FirstSideCard(side: side)),
+              if (!compact)
+                SizedBox(
+                  height: 120 + 20 * _extraText(context),
+                  child: _WeekCard(playedDays: playedDays),
+                ),
+            ],
+          ),
+        },
       ),
       bottom: (_, paper, _) => _PieceRow(
-        title: l10n.homeStart,
+        title: latest == null ? l10n.homeStart : l10n.homeAlso,
         wide: true,
         tiles: [
-          for (final piece in suggestions)
+          for (final piece in pieces)
             _PieceTile(
-              title: piece.title,
-              label: l10n.homePlayPiece(piece.title),
-              onPlay: piece.onPlay,
-              notes: piece.notes,
+              piece: piece,
               paper: paper + (compact ? 2 : 0),
               wide: true,
-              foot: Text(
-                piece.level,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.type.muted(
-                  compact ? TextSize.s12 : TextSize.s14,
-                ),
-              ),
+              // On the first day the title of the row says it already.
+              discover: latest != null,
             ),
         ],
       ),
@@ -564,7 +595,9 @@ class _TwoColumns extends StatelessWidget {
   });
 
   final Widget main;
-  final Widget aside;
+
+  /// The main part takes the whole width without it.
+  final Widget? aside;
   final double side;
 
   @override
@@ -573,9 +606,11 @@ class _TwoColumns extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(child: main),
-        SizedBox(width: context.metrics.compact ? Gaps.md : Gaps.xl),
-        // A narrower screen than the drawn ones narrows both columns.
-        SizedBox(width: math.min(side, box.maxWidth * .4), child: aside),
+        if (aside case final aside?) ...[
+          SizedBox(width: context.metrics.compact ? Gaps.md : Gaps.xl),
+          // A narrower screen than the drawn ones narrows both columns.
+          SizedBox(width: math.min(side, box.maxWidth * .4), child: aside),
+        ],
       ],
     ),
   );
@@ -655,18 +690,23 @@ class _LatestCard extends StatelessWidget {
                 ),
               ],
             ),
-            Expanded(child: piece.notes ?? const SizedBox.shrink()),
+            Expanded(child: _Staff(piece.notes, big: true)),
             Row(
               children: [
-                SizedBox(
-                  width: compact ? 56 : 88,
-                  child: _Score(
-                    piece.score,
-                    compact ? TitleSize.s22 : TitleSize.s32,
-                    weight: FontWeight.w800,
+                if (piece.score case final score?) ...[
+                  SizedBox(
+                    width: compact ? 56 : 88,
+                    child: _Score(
+                      score,
+                      compact ? TitleSize.s22 : TitleSize.s32,
+                      weight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                Expanded(child: _Bar(piece, height: compact ? 10 : 14)),
+                  Expanded(child: _Bar(score, height: compact ? 10 : 14)),
+                ] else
+                  Expanded(
+                    child: _NoScore(compact ? TextSize.s15 : TextSize.s20),
+                  ),
                 SizedBox(width: compact ? 6 : Gaps.lg),
                 if (piece.onPlay == null)
                   const Flexible(child: _NeedsNetwork())
@@ -710,18 +750,59 @@ class _Score extends StatelessWidget {
 }
 
 class _Bar extends StatelessWidget {
-  const _Bar(this.piece, {this.height});
+  const _Bar(this.score, {this.height});
 
-  final HomePiece piece;
+  final int score;
   final double? height;
 
   @override
   Widget build(BuildContext context) => ScoreBar(
-    value: piece.score / 100,
+    value: score / 100,
     height: height,
     // Without the places, no score is called mastered.
     masteredAt: double.infinity,
-    semanticLabel: AppLocalizations.of(context).homeScoreSpoken(piece.score),
+    semanticLabel: AppLocalizations.of(context).homeScoreSpoken(score),
+  );
+}
+
+/// In place of the percentage and its bar.
+class _NoScore extends StatelessWidget {
+  const _NoScore(this.size);
+
+  final TextSize size;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    AppLocalizations.of(context).homeNoScore,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: context.type.muted(size, weight: FontWeight.w600),
+  );
+}
+
+/// The opening notes on a paper that is already there.
+class _Staff extends StatelessWidget {
+  const _Staff(this.notes, {this.big = false});
+
+  final HomeNotes notes;
+
+  /// On the big card.
+  final bool big;
+
+  @override
+  Widget build(BuildContext context) => OpeningStaff(
+    openingNotes: notes.opening,
+    drums: notes.drums,
+    timeSignature: notes.timeSignature,
+    space: switch ((context.metrics.compact, big)) {
+      (true, false) => 5,
+      (true, true) => 11,
+      (false, false) => 8.2,
+      // Drums as drawn. The drawn piano piece has two staves, the notes sent
+      // with a piece have one.
+      (false, true) => notes.drums ? 23.5 : 18,
+    },
+    radius: 0,
   );
 }
 
@@ -735,7 +816,7 @@ class _OtherCard extends StatelessWidget {
     final compact = context.metrics.compact;
     final paper = PaperSurface(
       radius: compact ? 10 : 16,
-      child: SizedBox.expand(child: piece.notes),
+      child: _Staff(piece.notes),
     );
     return Card(
       child: Padding(
@@ -770,15 +851,14 @@ class _OtherCard extends StatelessWidget {
           const SizedBox(height: Gaps.xs),
           Row(
             children: [
-              SizedBox(
-                width: 52,
-                child: _Score(
-                  piece.score,
-                  TitleSize.s18,
-                  weight: FontWeight.w700,
+              if (piece.score case final score?) ...[
+                SizedBox(
+                  width: 52,
+                  child: _Score(score, TitleSize.s18, weight: FontWeight.w700),
                 ),
-              ),
-              Expanded(child: _Bar(piece)),
+                Expanded(child: _Bar(score)),
+              ] else
+                const Expanded(child: _NoScore(TextSize.s15)),
               const SizedBox(width: Gaps.lg),
               if (piece.onPlay case final onPlay?)
                 RoundPlayButton(
@@ -809,23 +889,26 @@ class _OtherCard extends StatelessWidget {
           padding: const EdgeInsets.only(left: Gaps.xs),
           child: Row(
             children: [
-              SizedBox(
-                width: 38,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: ExcludeSemantics(
-                    child: Text(
-                      AppLocalizations.of(context).homeScore(piece.score),
-                      style: context.type.muted(
-                        TextSize.s13,
-                        weight: FontWeight.w700,
+              if (piece.score case final score?) ...[
+                SizedBox(
+                  width: 38,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: ExcludeSemantics(
+                      child: Text(
+                        AppLocalizations.of(context).homeScore(score),
+                        style: context.type.muted(
+                          TextSize.s13,
+                          weight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              Expanded(child: _Bar(piece)),
+                Expanded(child: _Bar(score)),
+              ] else
+                const Expanded(child: _NoScore(TextSize.s13)),
             ],
           ),
         ),
@@ -853,13 +936,11 @@ class _PieceRow extends StatelessWidget {
   const _PieceRow({
     required this.title,
     required this.tiles,
-    this.onAll,
     this.wide = false,
   });
 
   final String title;
   final List<Widget> tiles;
-  final VoidCallback? onAll;
 
   /// Over the whole width, without a column on the side.
   final bool wide;
@@ -881,12 +962,6 @@ class _PieceRow extends StatelessWidget {
                   weight: FontWeight.w700,
                 ),
               ),
-              if (onAll case final onAll?)
-                TrailingIconButton(
-                  label: AppLocalizations.of(context).homeAll,
-                  icon: Icons.chevron_right,
-                  onPressed: onAll,
-                ),
             ],
           ),
         ),
@@ -906,31 +981,30 @@ class _PieceRow extends StatelessWidget {
 /// A piece on its paper, with its name and a line below.
 class _PieceTile extends StatelessWidget {
   const _PieceTile({
-    required this.title,
-    required this.label,
-    required this.onPlay,
-    required this.notes,
+    required this.piece,
     required this.paper,
-    required this.foot,
     this.wide = false,
+    this.discover = true,
   });
 
-  final String title;
-
-  /// Names the play button.
-  final String label;
-  final VoidCallback? onPlay;
-  final Widget? notes;
+  final HomeTile piece;
 
   /// Height of the paper.
   final double paper;
-  final Widget foot;
   final bool wide;
+
+  /// Says that a suggested piece is to be discovered.
+  final bool discover;
 
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
-    final onPlay = this.onPlay;
+    final piece = this.piece;
+    final onPlay = piece.onPlay;
+    final l10n = AppLocalizations.of(context);
+    final label = piece is HomePiece
+        ? l10n.homeReplayPiece(piece.title)
+        : l10n.homePlayPiece(piece.title);
     final indent = wide ? 2.0 : 0.0;
     final titleSize = switch ((compact, wide)) {
       (true, false) => TitleSize.s13,
@@ -951,7 +1025,7 @@ class _PieceTile extends StatelessWidget {
                 radius: compact ? 10 : (wide ? 18 : 16),
                 child: Row(
                   children: [
-                    Expanded(child: SizedBox.expand(child: notes)),
+                    Expanded(child: _Staff(piece.notes)),
                     if (compact && onPlay != null)
                       SmallPlayButton(
                         label: label,
@@ -970,8 +1044,19 @@ class _PieceTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Heading(title, titleSize, weight: FontWeight.w700),
-                foot,
+                _Heading(piece.title, titleSize, weight: FontWeight.w700),
+                switch (piece) {
+                  HomePiece() => _ReplayScore(piece: piece, light: wide),
+                  HomeSuggestion(:final level) => Text(
+                    discover ? '${l10n.homeDiscover} · $level' : level,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.type.muted(
+                      compact ? TextSize.s12 : TextSize.s14,
+                      weight: wide ? FontWeight.w400 : FontWeight.w600,
+                    ),
+                  ),
+                },
               ],
             ),
           ),
@@ -993,19 +1078,23 @@ class _PieceTile extends StatelessWidget {
 
 /// The best score of a piece to replay, and whether it needs the network.
 class _ReplayScore extends StatelessWidget {
-  const _ReplayScore({required this.piece});
+  const _ReplayScore({required this.piece, required this.light});
 
   final HomePiece piece;
+  final bool light;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
     final absent = piece.onPlay == null;
+    final score = piece.score;
+    final shown = score == null ? l10n.homeNoScore : l10n.homeScore(score);
+    final spoken = score == null
+        ? l10n.homeNoScore
+        : l10n.homeScoreSpoken(score);
     return Semantics(
-      label: absent
-          ? '${l10n.homeScoreSpoken(piece.score)}, ${l10n.homeNeedsNetwork}'
-          : l10n.homeScoreSpoken(piece.score),
+      label: absent ? '$spoken, ${l10n.homeNeedsNetwork}' : spoken,
       excludeSemantics: true,
       child: Row(
         spacing: 5,
@@ -1018,14 +1107,12 @@ class _ReplayScore extends StatelessWidget {
             ),
           Flexible(
             child: Text(
-              absent
-                  ? '${l10n.homeScore(piece.score)} · ${l10n.homeNeedsNetwork}'
-                  : l10n.homeScore(piece.score),
+              absent ? '$shown · ${l10n.homeNeedsNetwork}' : shown,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.type.muted(
                 compact ? TextSize.s12 : TextSize.s14,
-                weight: FontWeight.w600,
+                weight: light ? FontWeight.w400 : FontWeight.w600,
               ),
             ),
           ),
@@ -1068,6 +1155,10 @@ class _FirstSideCard extends StatelessWidget {
     final compact = context.metrics.compact;
     final l10n = AppLocalizations.of(context);
     final side = this.side;
+    final action = switch (side) {
+      HomeLesson(first: false) => l10n.continueLabel,
+      _ => l10n.homeBegin,
+    };
     Widget label(String text) => Text(
       text,
       maxLines: 1,
@@ -1099,7 +1190,7 @@ class _FirstSideCard extends StatelessWidget {
                 ),
               ),
               SizedBox(height: compact ? 9 : 12),
-              label(l10n.homeFirstLesson),
+              label(side.first ? l10n.homeFirstLesson : l10n.homeNextLesson),
               _Heading(
                 side.title,
                 compact ? TitleSize.s17 : TitleSize.s22,
@@ -1109,10 +1200,10 @@ class _FirstSideCard extends StatelessWidget {
               if (compact)
                 SizedBox(
                   width: double.infinity,
-                  child: button(l10n.homeBegin, side.onContinue),
+                  child: button(action, side.onContinue),
                 )
               else
-                button(l10n.homeBegin, side.onContinue),
+                button(action, side.onContinue),
             ],
           ),
         ),
@@ -1126,10 +1217,19 @@ class _FirstSideCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  label(l10n.homeKitConnected),
+                  label(
+                    side.connected
+                        ? l10n.homeKitConnected
+                        : l10n.homeKitUnplugged,
+                  ),
                   SizedBox(height: compact ? 1 : 5),
                   _Heading(
-                    l10n.homeKitPieces(side.pieces),
+                    switch (side.pieces) {
+                      final pieces? when side.connected => l10n.homeKitPieces(
+                        pieces,
+                      ),
+                      _ => l10n.homeKit,
+                    },
                     compact ? TitleSize.s18 : TitleSize.s24,
                     weight: FontWeight.w700,
                   ),
@@ -1147,10 +1247,13 @@ class _FirstSideCard extends StatelessWidget {
                   Expanded(
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: button(l10n.homeKitSetUp, side.onSetUp),
+                      child: button(
+                        side.connected ? l10n.homeKitSetUp : l10n.homeKitHow,
+                        side.onOpen,
+                      ),
                     ),
                   ),
-                  StatusDot(color: context.tokens.success, size: 12),
+                  StatusDot(color: _kitColor(context, side), size: 12),
                 ],
               ),
             ),
@@ -1178,11 +1281,17 @@ class _SideCard extends StatelessWidget {
         l10n.continueLabel,
         side.onContinue,
       ),
-      HomeKit() => (
+      HomeKit(connected: true) => (
         compact ? l10n.homeKitConnectedShort : l10n.homeKitConnected,
         l10n.homeKit,
         compact ? l10n.homeKitSetUpShort : l10n.homeKitSetUp,
-        side.onSetUp,
+        side.onOpen,
+      ),
+      HomeKit() => (
+        compact ? l10n.homeKitUnpluggedShort : l10n.homeKitUnplugged,
+        l10n.homeKit,
+        l10n.homeKitHelp,
+        side.onOpen,
       ),
     };
     final button = ButtonScale(
@@ -1209,8 +1318,8 @@ class _SideCard extends StatelessWidget {
                   Row(
                     spacing: 7,
                     children: [
-                      if (side is HomeKit)
-                        StatusDot(color: context.tokens.success),
+                      if (side case final HomeKit side)
+                        StatusDot(color: _kitColor(context, side)),
                       Flexible(
                         child: Text(
                           label,
@@ -1244,7 +1353,12 @@ class _SideCard extends StatelessWidget {
                     ),
                     HomeKit() => Align(
                       alignment: Alignment.centerLeft,
-                      child: button,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: compact ? 108 : 140,
+                        ),
+                        child: button,
+                      ),
                     ),
                   },
                 ],
@@ -1256,6 +1370,9 @@ class _SideCard extends StatelessWidget {
     );
   }
 }
+
+Color _kitColor(BuildContext context, HomeKit kit) =>
+    kit.connected ? context.tokens.success : context.tokens.mutedText;
 
 class _WeekCard extends StatelessWidget {
   const _WeekCard({required this.playedDays});

@@ -884,7 +884,6 @@
   "homeResumePiece": "Riprendi {title}",
   "homeReplay": "Da risuonare quando vuoi",
   "homeReplayPiece": "Risuona {title}",
-  "homeAll": "Tutti",
   "homeScore": "{score}%",
   "homeScoreSpoken": "Miglior punteggio: {score}%",
   "homeNextLesson": "Prossima lezione",
@@ -915,5 +914,12 @@
   "homeOfflinePlay": "Offline: puoi suonare questi brani",
   "homeOfflinePlayShort": "Offline, puoi suonare",
   "homeNeedsNetwork": "con la rete",
-  "homeSettings": "Impostazioni"
+  "homeSettings": "Impostazioni",
+  "homeAlso": "Da suonare anche",
+  "homeDiscover": "Da scoprire",
+  "homeNoScore": "Ancora nessun punteggio",
+  "homeKitUnplugged": "Batteria non collegata",
+  "homeKitUnpluggedShort": "Non collegata",
+  "homeKitHow": "Come collegarla?",
+  "homeKitHelp": "Aiuto"
 }

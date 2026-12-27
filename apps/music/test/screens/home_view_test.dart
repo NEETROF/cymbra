@@ -28,7 +28,8 @@ void main() {
     bool community = true,
     String language = 'en',
     double textScale = 1,
-    bool firstDay = false,
+    int? first,
+    bool connected = true,
     bool guest = false,
     bool offline = false,
   }) async {
@@ -49,9 +50,11 @@ void main() {
           size.shortestSide < 600 ? CymbraMetrics.phone : CymbraMetrics.large,
         ),
         home: Scaffold(
-          body: firstDay
-              ? sampleFirstDay(
+          body: first != null
+              ? sampleFirstPieces(
                   drums: drums,
+                  played: first,
+                  connected: connected,
                   guest: guest,
                   offline: offline,
                   onAction: actions.add,
@@ -59,6 +62,7 @@ void main() {
               : sampleHome(
                   drums: drums,
                   community: community,
+                  connected: connected,
                   offline: offline,
                   onAction: actions.add,
                 ),
@@ -79,7 +83,6 @@ void main() {
     await tester.tap(find.text('Resume'));
     await tester.tap(find.text('Play').first);
     await tester.tap(find.byTooltip('Replay Ode à la joie'));
-    await tester.tap(find.text('All'));
     await tester.tap(find.text('Continue'));
     await tester.tap(find.text('Discord'));
     await tester.tap(find.byIcon(Icons.local_fire_department));
@@ -88,7 +91,6 @@ void main() {
       'Arabesque n° 1',
       'Gymnopédie n° 1',
       'Ode à la joie',
-      'all',
       'lesson',
       'discord',
       'streak',
@@ -132,7 +134,7 @@ void main() {
 
   testWidgets('the first day suggests pieces and a lesson', (tester) async {
     for (final size in [phone, desktop]) {
-      final actions = await pump(tester, size: size, firstDay: true);
+      final actions = await pump(tester, size: size, first: 0);
       await tester.tap(find.text('Choose a piece'));
       await tester.tap(find.byTooltip('Play Menuet en sol'));
       await tester.tap(find.text('Start'));
@@ -142,26 +144,58 @@ void main() {
   });
 
   testWidgets('the first day of the drums shows the kit', (tester) async {
-    final actions = await pump(
-      tester,
-      size: phone,
-      firstDay: true,
-      drums: true,
-    );
+    final actions = await pump(tester, size: phone, first: 0, drums: true);
     expect(find.text('Your kit, 4 pieces'), findsOneWidget);
     await tester.tap(find.text('Set up the kit'));
     expect(actions, ['kit']);
   });
 
+  testWidgets('one to four pieces are completed with included ones', (
+    tester,
+  ) async {
+    for (final size in [phone, desktop]) {
+      final actions = await pump(tester, size: size, first: 1);
+      expect(find.text('No score yet'), findsOneWidget);
+      expect(find.textContaining('%'), findsNothing);
+      expect(find.textContaining('To discover'), findsNWidgets(3));
+      await tester.tap(find.text('Resume'));
+      expect(actions, ['Arabesque n° 1']);
+
+      await pump(tester, size: size, first: 3);
+      expect(find.text('45%'), findsOneWidget);
+      expect(find.text('No score yet'), findsOneWidget);
+      expect(find.textContaining('To discover'), findsOneWidget);
+    }
+  });
+
+  testWidgets('drums that are not connected lead to the help', (tester) async {
+    for (final size in [phone, desktop]) {
+      var actions = await pump(
+        tester,
+        size: size,
+        drums: true,
+        connected: false,
+      );
+      expect(find.textContaining('ot connected'), findsOneWidget);
+      await tester.tap(find.text('Help'));
+      expect(actions, ['kit']);
+      actions = await pump(
+        tester,
+        size: size,
+        drums: true,
+        connected: false,
+        first: 0,
+      );
+      expect(find.text('Your kit'), findsOneWidget);
+      await tester.tap(find.text('How to connect?'));
+      expect(actions, ['kit']);
+    }
+  });
+
   testWidgets('a guest has sign-in and settings in the phone header', (
     tester,
   ) async {
-    final actions = await pump(
-      tester,
-      size: phone,
-      firstDay: true,
-      guest: true,
-    );
+    final actions = await pump(tester, size: phone, first: 0, guest: true);
     expect(find.byIcon(Icons.person), findsNothing);
     await tester.tap(find.byIcon(Icons.login));
     await tester.tap(find.byIcon(Icons.settings));
@@ -193,14 +227,14 @@ void main() {
           Size(832, 1366),
           desktop,
         ]) {
-          for (final firstDay in [false, true]) {
+          for (final first in [null, 0, 1, 3]) {
             for (final offline in [false, true]) {
               await pump(
                 tester,
                 size: size,
                 drums: drums,
                 language: language,
-                firstDay: firstDay,
+                first: first,
                 offline: offline,
               );
             }
@@ -213,13 +247,13 @@ void main() {
   testWidgets('fits with texts at 130 %', (tester) async {
     for (final size in const [Size(662, 360), phone, Size(824, 768), desktop]) {
       for (final drums in [false, true]) {
-        for (final firstDay in [false, true]) {
+        for (final first in [null, 0, 1, 3]) {
           await pump(
             tester,
             size: size,
             drums: drums,
             textScale: 1.3,
-            firstDay: firstDay,
+            first: first,
           );
         }
       }

@@ -884,7 +884,6 @@
   "homeResumePiece": "Reprendre {title}",
   "homeReplay": "À rejouer quand tu veux",
   "homeReplayPiece": "Rejouer {title}",
-  "homeAll": "Tous",
   "homeScore": "{score} %",
   "homeScoreSpoken": "Meilleur score : {score} %",
   "homeNextLesson": "Leçon suivante",
@@ -915,5 +914,12 @@
   "homeOfflinePlay": "Hors connexion : tu peux jouer ces morceaux",
   "homeOfflinePlayShort": "Hors connexion, tu peux jouer",
   "homeNeedsNetwork": "avec le réseau",
-  "homeSettings": "Réglages"
+  "homeSettings": "Réglages",
+  "homeAlso": "À jouer aussi",
+  "homeDiscover": "À découvrir",
+  "homeNoScore": "Pas encore de score",
+  "homeKitUnplugged": "Batterie non branchée",
+  "homeKitUnpluggedShort": "Non branchée",
+  "homeKitHow": "Comment brancher ?",
+  "homeKitHelp": "Aide"
 }

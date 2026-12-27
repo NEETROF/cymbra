@@ -25,9 +25,15 @@ final _states = <(String, Widget)>[
     for (final (state, view) in [
       ('', sampleHome(drums: drums)),
       ('_offline', sampleHome(drums: drums, offline: true)),
-      ('_first', sampleFirstDay(drums: drums)),
-      ('_first_guest', sampleFirstDay(drums: drums, guest: true)),
-      ('_first_offline', sampleFirstDay(drums: drums, offline: true)),
+      ('_first', sampleFirstPieces(drums: drums)),
+      ('_first_guest', sampleFirstPieces(drums: drums, guest: true)),
+      ('_first_offline', sampleFirstPieces(drums: drums, offline: true)),
+      ('_one', sampleFirstPieces(drums: drums, played: 1)),
+      ('_three', sampleFirstPieces(drums: drums, played: 3)),
+      if (drums) ...[
+        ('_unplugged', sampleHome(drums: drums, connected: false)),
+        ('_first_unplugged', sampleFirstPieces(drums: drums, connected: false)),
+      ],
     ])
       ('${drums ? 'drums' : 'piano'}$state', view),
 ];

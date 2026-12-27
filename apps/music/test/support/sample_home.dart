@@ -17,17 +17,46 @@ import 'package:music/screens/home_view.dart';
 /// Not on the device in the offline drawings.
 const _absent = {'Menuet en sol', 'Pop à la noire'};
 
+/// The first notes of the drawn pieces. The Arabesque has none: the server
+/// cannot tell its opening on one staff.
+const _openings = {
+  'Gymnopédie n° 1':
+      '1 G2 2 3/4 r/4 F5/4 A5/4 | G5/4 F5/4 C5/4 | B4/4 C5/4 D5/4',
+  'Frère Jacques': '1 G2 0 4/4 C4/4 D4/4 E4/4 C4/4 | C4/4 D4/4 E4/4 C4/4',
+  'Menuet en sol':
+      '1 G2 1 3/4 D5/4 G4/8 A4/8 B4/8 C5/8 | D5/4 G4/4 G4/4 | '
+      'E5/4 C5/8 D5/8 E5/8 F5/8',
+  'Ode à la joie':
+      '1 G2 0 4/4 E4/4 E4/4 F4/4 G4/4 | G4/4 F4/4 E4/4 D4/4 | '
+      'C4/4 C4/4 D4/4 E4/4',
+  'Ah ! vous dirai-je': '1 G2 0 2/4 C5/4 C5/4 | G5/4 G5/4 | A5/4 A5/4',
+  'Groove ouvert':
+      '1 P 0 4/4 G5x+A5x/4 C5+G5x/8 G5x/8 G5x/8 G5x/8 C5+G5x/8 G5o/8 & '
+      'F4/8 r/8 r/4 F4/8 F4/8 r/4',
+  'Disco':
+      '1 P 0 4/4 G5x/8 G5o/8 C5+G5x/8 G5o/8 G5x/8 G5o/8 C5+G5x/8 G5o/8 & '
+      'F4/4 F4/4 F4/4 F4/4',
+  'Rock basique':
+      '1 P 0 4/4 G5x/8 G5x/8 C5+G5x/8 G5x/8 G5x/8 G5x/8 C5+G5x/8 G5x/8 & '
+      'F4/4 r/4 F4/4 r/4',
+  'Premiers pas': '1 P 0 4/4 G5x/4 C5+G5x/4 G5x/4 C5+G5x/4 & F4/4 r/4 F4/4 r/4',
+};
+
 /// The home of the drawings. [onAction] receives the name of what was tapped.
 HomeView sampleHome({
   required bool drums,
   void Function(String name)? onAction,
   bool community = true,
   bool offline = false,
+  bool connected = true,
 }) {
   void Function() act(String name) =>
       () => onAction?.call(name);
+  HomeNotes notes(String title) =>
+      HomeNotes(opening: _openings[title], drums: drums, timeSignature: '4/4');
   HomePiece piece(String title, int score, [String composer = '']) => HomePiece(
     title: title,
+    notes: notes(title),
     composer: composer,
     score: score,
     onPlay: offline && _absent.contains(title) ? null : act(title),
@@ -51,7 +80,7 @@ HomeView sampleHome({
             piece('Ah ! vous dirai-je', 91),
           ],
     side: drums
-        ? HomeKit(onSetUp: act('kit'))
+        ? HomeKit(connected: connected, onOpen: act('kit'))
         : HomeLesson(
             title: 'La noire et la blanche',
             done: 1,
@@ -62,45 +91,78 @@ HomeView sampleHome({
     streak: 5,
     onStreak: act('streak'),
     onProfile: act('profile'),
-    onAll: act('all'),
     onDiscord: community ? act('discord') : null,
     offline: offline,
   );
 }
 
-/// The first day of the drawings, with an account or as a guest.
-FirstDayView sampleFirstDay({
+/// The first pieces of the drawings: [played] is 0, 1 or 3.
+FirstPiecesView sampleFirstPieces({
   required bool drums,
   void Function(String name)? onAction,
+  int played = 0,
   bool guest = false,
   bool offline = false,
+  bool connected = true,
 }) {
   void Function() act(String name) =>
       () => onAction?.call(name);
-  HomeSuggestion piece(String title, String level) =>
-      HomeSuggestion(title: title, level: level, onPlay: act(title));
-  return FirstDayView(
-    suggestions: drums
-        ? [
-            piece('Premiers pas', 'Débutant'),
-            piece('Rock basique', 'Débutant'),
-            piece('Groove ouvert', 'Intermédiaire'),
-          ]
-        : [
-            piece('Ode à la joie', 'Débutant'),
-            piece('Ah ! vous dirai-je', 'Débutant'),
-            piece('Menuet en sol', 'Intermédiaire'),
-          ],
+  HomeNotes notes(String title) =>
+      HomeNotes(opening: _openings[title], drums: drums, timeSignature: '4/4');
+  HomeSuggestion toTry(String title, [String level = 'Débutant']) =>
+      HomeSuggestion(
+        notes: notes(title),
+        title: title,
+        level: level,
+        onPlay: act(title),
+      );
+  HomePiece done(String title, int? score, [String composer = '']) => HomePiece(
+    title: title,
+    notes: notes(title),
+    composer: composer,
+    score: score,
+    onPlay: act(title),
+  );
+  final score = played > 1 ? (drums ? 48 : 45) : null;
+  return FirstPiecesView(
+    latest: switch ((played, drums)) {
+      (0, _) => null,
+      (_, true) => done('Groove ouvert', score, 'Cymbra'),
+      (_, false) => done('Arabesque n° 1', score, 'Claude Debussy'),
+    },
+    pieces: switch ((played, drums)) {
+      (3, true) => [
+        done('Disco', 55),
+        done('Autour des fûts', null),
+        toTry('Premiers pas'),
+      ],
+      (3, false) => [
+        done('Gymnopédie n° 1', 52),
+        done('Frère Jacques', null),
+        toTry('Ode à la joie'),
+      ],
+      (_, true) => [
+        toTry('Premiers pas'),
+        toTry('Rock basique'),
+        toTry(played == 0 ? 'Groove ouvert' : 'Disco', 'Intermédiaire'),
+      ],
+      (_, false) => [
+        toTry('Ode à la joie'),
+        toTry('Ah ! vous dirai-je'),
+        toTry('Menuet en sol', 'Intermédiaire'),
+      ],
+    },
     side: drums
-        ? HomeKit(onSetUp: act('kit'), pieces: 4)
+        ? HomeKit(connected: connected, onOpen: act('kit'), pieces: 4)
         : HomeLesson(
             title: 'Trouver le Do',
+            first: true,
             done: 0,
             total: 6,
             onContinue: act('lesson'),
           ),
-    playedDays: const {},
-    streak: 0,
+    playedDays: played == 0 ? const {} : const {1},
+    streak: played == 0 ? 0 : 1,
     onChoose: act('choose'),
     onStreak: act('streak'),
     onProfile: act('profile'),
