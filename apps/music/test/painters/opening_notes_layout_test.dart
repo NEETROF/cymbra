@@ -172,6 +172,19 @@ void main() {
   });
 
   group('drums', () {
+    test('two bars are told apart by a line, in both voices', () {
+      final layout = _layOut(
+        '1 P 0 2/4 G5x/4 C5+G5x/4 | G5x/4 C5+G5x/4 & F4/4 r/4 | F4/4 r/4',
+      );
+      final [hands, feet] = layout.voices;
+      expect(hands.events, hasLength(4));
+      expect(feet.events, hasLength(2));
+      final line = layout.barlines.single;
+      expect(line, greaterThan(hands.events[1].x));
+      expect(line, lessThan(hands.events[2].x));
+      expect(feet.events.last.x, hands.events[2].x);
+    });
+
     test('hands and feet share a column, stems on their own side', () {
       final layout = _layOut(
         '1 P 0 4/4 G5x/4 C5+G5x/4 G5x/4 G5o/4 & F4/4 r/4 F4/4 r/4',
