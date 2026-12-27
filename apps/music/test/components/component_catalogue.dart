@@ -19,6 +19,8 @@ import 'catalogue/auth_panels.dart';
 import 'catalogue/buttons.dart';
 import 'catalogue/catalogue_entry.dart';
 import 'catalogue/chips.dart';
+import 'catalogue/drums_offer_dialog.dart';
+import 'catalogue/first_launch_cards.dart';
 import 'catalogue/labelled_field.dart';
 import 'catalogue/language_menu.dart';
 import 'catalogue/message_dialog.dart';
@@ -46,6 +48,8 @@ final componentCatalogue = <CatalogueEntry>[
   authPanelsSamples,
   buttonsSamples,
   chipsSamples,
+  drumsOfferDialogSamples,
+  firstLaunchCardsSamples,
   labelledFieldSamples,
   languageMenuSamples,
   messageDialogSamples,
