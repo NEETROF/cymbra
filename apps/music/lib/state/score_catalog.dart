@@ -321,10 +321,18 @@ const List<CatalogEntry> _bundledEntries = [
   ),
   CatalogEntry(
     id: 'prelude-e-minor',
-    title: 'Prelude in E minor, Op. 28 No. 4',
-    composer: 'Frédéric Chopin',
+    title: 'Prelude No. 10 in E minor, BWV 855',
+    composer: 'Johann Sebastian Bach',
     assetPath: 'assets/scores/advanced/prelude_e_minor.musicxml',
     level: PracticeLevel.advanced,
+    localizedNames: {
+      'fr': LocalizedName(
+        title: 'Prélude n° 10 en mi mineur, BWV 855',
+        composer: 'Jean-Sébastien Bach',
+      ),
+      'es': LocalizedName(title: 'Preludio n.º 10 en mi menor, BWV 855'),
+      'it': LocalizedName(title: 'Preludio n. 10 in mi minore, BWV 855'),
+    },
   ),
   // Bundled drum grooves (change: add-instrument-context) — authored for the
   // project (see assets/scores/CREDITS.md), listed only while drums are

@@ -244,12 +244,14 @@ class _Lead extends ConsumerWidget {
     final documentTitle = ref.watch(playerProvider.select((d) => d.title));
     // A catalogue score keeps the name it was opened under, in the app's
     // language (change: localize-music-catalog-names); any other shows what is
-    // engraved.
+    // engraved. A file without a title of its own took that of its entry, which
+    // has a name in each language too.
     final entry = ref.watch(selectedScoreProvider);
     final title =
         entry != null &&
             ((entry.isCatalog && entry.titleIn(l10n.localeName).isNotEmpty) ||
-                (documentTitle ?? '').isEmpty)
+                (documentTitle ?? '').isEmpty ||
+                documentTitle == entry.title)
         ? entry.displayTitle(l10n)
         : documentTitle;
     final (measure, total) = ref.watch(

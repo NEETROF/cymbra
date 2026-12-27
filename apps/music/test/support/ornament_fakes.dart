@@ -83,8 +83,12 @@ ScoreDocument trillDocument([OrnamentKind? kind = OrnamentKind.trill]) {
   return _document(notes);
 }
 
-/// A quarter each, an F sharp with each of [kinds].
-ScoreDocument ornamentsDocument(List<OrnamentKind> kinds) => _document([
+/// A quarter each, an F sharp with each of [kinds]. A null [title] is that of a
+/// file without one.
+ScoreDocument ornamentsDocument(
+  List<OrnamentKind> kinds, {
+  String? title = 'Trill',
+}) => _document(title: title, [
   for (final (i, kind) in kinds.indexed)
     noteEvent(
       positionDivisions: 16 * i,
@@ -95,7 +99,7 @@ ScoreDocument ornamentsDocument(List<OrnamentKind> kinds) => _document([
     ),
 ]);
 
-ScoreDocument _document(List<NoteEvent> notes) {
+ScoreDocument _document(List<NoteEvent> notes, {String? title = 'Trill'}) {
   const time = TimeSignature(beats: 4, beatType: 4);
   return ScoreDocument(
     tempoMap: const [
@@ -104,7 +108,7 @@ ScoreDocument _document(List<NoteEvent> notes) {
     mainTempo: 60,
     instruments: const [],
     playOrder: const [],
-    meta: const ScoreMeta(title: 'Trill', composer: 'Tester'),
+    meta: ScoreMeta(title: title, composer: 'Tester'),
     staves: 2,
     attributes: const Attributes(
       divisions: 16,

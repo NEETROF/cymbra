@@ -16,7 +16,7 @@ confirmed as public-domain / CC0.
 | `beginner/twinkle.musicxml` | Twinkle, Twinkle, Little Star | Traditional | Public domain |
 | `intermediate/minuet_in_g.musicxml` | Minuet in G major, BWV Anh. 114 | Christian Petzold (1677–1733) | Public domain (composition) |
 | `intermediate/arabesque-l-66-no-1-in-e-major.musicxml` | Arabesque No. 1, L. 66 | Claude Debussy (1862–1918) | Public domain (composition) |
-| `advanced/prelude_e_minor.musicxml` | Prelude in E minor, Op. 28 No. 4 (opening) | Frédéric Chopin (1810–1849) | Public domain (composition) |
+| `advanced/prelude_e_minor.musicxml` | Prelude No. 10 in E minor, BWV 855 (The Well-Tempered Clavier, Book I) | Johann Sebastian Bach (1685–1750) | Public domain (composition) |
 | `beginner/premiers_pas_batterie.musicxml` | Premiers pas (drum groove) | Original — authored for this project | Original work (a basic groove is an idiom, not a copyrightable work) |
 | `beginner/rock_basique.musicxml` | Rock basique (drum groove) | Original — authored for this project | Original work |
 | `intermediate/groove_ouvert.musicxml` | Groove ouvert (drum groove, open/closed hi-hat) | Original — authored for this project | Original work |
