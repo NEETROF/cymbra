@@ -58,6 +58,5 @@ Future<void> openScore(
     if (context.mounted) await showCatalogUnlockSheet(context, ref, entry);
     return;
   }
-  // Over the whole window, without the rail.
-  final navigator = Navigator.of(context, rootNavigator: true);
+  showAppSnackBar(messenger, scoreLoadFailureMessage(l10n, failure));
 }
