@@ -38,6 +38,7 @@ use crate::course::CourseRepo;
 use crate::course_progress::CourseProgressStore;
 use crate::curation_rewards::{CuratorMetrics, LedgerEntry};
 use crate::curation_rewards_module::{CurationRewardsModule, CuratorRewards};
+use crate::erasure::{ErasureMarks, missed_erasure};
 use crate::module::{PieceName, PlayerCaller, PlayerOpen};
 use crate::module::{ScoreModule, UploadInput};
 use crate::proto::{
@@ -117,6 +118,8 @@ pub struct ScoreGrpc {
     /// Per-user course completion (change: add-notation-courses). `None` leaves
     /// the completion RPCs reporting the feature as unavailable.
     course_progress: Option<Arc<dyn CourseProgressStore>>,
+    /// Recognises a completion from before an erasure (change: add-music-data-erasure).
+    erasures: ErasureMarks,
 }
 
 impl ScoreGrpc {
@@ -131,12 +134,19 @@ impl ScoreGrpc {
             user: None,
             courses: None,
             course_progress: None,
+            erasures: ErasureMarks::default(),
         }
     }
 
     /// Attach the per-user course-progress store (cross-device completion).
     pub fn with_course_progress(mut self, store: Arc<dyn CourseProgressStore>) -> Self {
         self.course_progress = Some(store);
+        self
+    }
+
+    /// Attach the erasure marks (change: add-music-data-erasure).
+    pub fn with_erasures(mut self, erasures: ErasureMarks) -> Self {
+        self.erasures = erasures;
         self
     }
 
@@ -803,8 +813,18 @@ impl ScoreService for ScoreGrpc {
         req: Request<RecordCourseCompletionRequest>,
     ) -> Result<Response<RecordCourseCompletionResponse>, Status> {
         let owner_id = owner(&req)?;
-        let course_id = req.into_inner().course_id;
+        let RecordCourseCompletionRequest {
+            course_id,
+            known_erased_at,
+        } = req.into_inner();
         let store = self.course_progress()?;
+        let erased_at = self.erasures.erased_at(&owner_id).await?;
+        if missed_erasure(known_erased_at, erased_at) {
+            return Ok(Response::new(RecordCourseCompletionResponse {
+                newly_completed: false,
+                play_count: 0,
+            }));
+        }
         let outcome = store
             .record_completion(&owner_id, &course_id)
             .await
@@ -4644,6 +4664,38 @@ mod tests {
         let one = list(Some("old".into())).await;
         assert_eq!(one.len(), 1);
         assert_eq!(one[0].collection_ids, ["new", "old"]);
+    }
+
+    /// A completion carries no date: it counts only from a device that has seen the
+    /// player's latest erasure (change: add-music-data-erasure).
+    #[tokio::test]
+    async fn a_completion_from_before_an_erasure_is_acknowledged_and_ignored() {
+        let store = Arc::new(crate::course_progress::FakeCourseProgressStore::default());
+        let mut marks = crate::erasure::MockMusicDataRepo::new();
+        marks.expect_erased_at().returning(|_| Ok(1_000));
+        let g = grpc().await;
+        let g = g
+            .with_course_progress(store.clone())
+            .with_erasures(ErasureMarks::new(Arc::new(marks)));
+        let complete = |known_erased_at| {
+            let mut req = Request::new(RecordCourseCompletionRequest {
+                course_id: "c1".into(),
+                known_erased_at,
+            });
+            req.extensions_mut().insert(AuthIdentity {
+                user_id: "u1".into(),
+                ..Default::default()
+            });
+            req
+        };
+
+        let old = g.record_course_completion(complete(0)).await.unwrap();
+        assert!(!old.into_inner().newly_completed);
+        assert!(store.list("u1").await.unwrap().is_empty());
+
+        let new = g.record_course_completion(complete(1_000)).await.unwrap();
+        assert!(new.into_inner().newly_completed);
+        assert_eq!(store.list("u1").await.unwrap().len(), 1);
     }
 
     #[tokio::test]

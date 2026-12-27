@@ -25,6 +25,7 @@ import 'package:music/state/app_theme_choice.dart';
 import 'package:music/state/drums_access.dart';
 import 'package:music/state/now_provider.dart';
 import 'package:music/state/software_licences.dart';
+import 'package:music/widgets/done_pill.dart';
 
 import '../../support/auth_fakes.dart';
 import '../../support/auth_harness.dart';
@@ -32,7 +33,8 @@ import '../../support/settings_harness.dart';
 
 /// Golden images of the settings and account pages, to compare with their
 /// drawings (`design/music/project/Refonte-<name>-*`). Each is dark on a phone
-/// and light on a computer; the settings page is in every format and theme.
+/// and light on a computer; the settings page and the erasure of the Music data
+/// are in every format and theme.
 /// Refresh on macOS with
 /// `flutter test --tags golden --update-goldens test/screens/settings`.
 void main() {
@@ -50,7 +52,7 @@ void main() {
   }
 
   final pages = <_Page>[
-    const _Page('settings', SettingsScreen()),
+    const _Page('settings', SettingsScreen(), everywhere: true),
     const _Page('settings_guest', SettingsScreen(), guest: true),
     const _Page('connections', ConnectedAccountsScreen()),
     _Page(
@@ -74,6 +76,21 @@ void main() {
       const SettingsScreen(),
       identities: [linkedLocal],
       act: (tester) => account(tester, 'settings-delete'),
+    ),
+    _Page(
+      'erase_music_data',
+      const SettingsScreen(),
+      everywhere: true,
+      act: (tester) => account(tester, 'settings-erase-music'),
+    ),
+    _Page(
+      'music_data_erased',
+      const SettingsScreen(),
+      everywhere: true,
+      act: (tester) async {
+        await account(tester, 'settings-erase-music');
+        await tapKey(tester, 'erase-confirm');
+      },
     ),
     // Not drawn: the drawings have one way to sign in only.
     _Page(
@@ -105,7 +122,7 @@ void main() {
     final cases = [
       (phone, AppThemeChoice.dark),
       (desktop, AppThemeChoice.light),
-      if (page.name == 'settings') ...[
+      if (page.everywhere) ...[
         (phone, AppThemeChoice.light),
         (desktop, AppThemeChoice.dark),
         (tablet, AppThemeChoice.dark),
@@ -151,6 +168,8 @@ void main() {
             find.byType(MaterialApp),
             matchesGoldenFile('goldens/$name.png'),
           );
+          // Lets the message of a finished erasure go.
+          await tester.pump(kDonePillDuration);
         },
       );
     }
@@ -179,6 +198,7 @@ class _Page {
     this.screen, {
     this.guest = false,
     this.fullWindow = false,
+    this.everywhere = false,
     this.identities,
     this.apple = true,
     this.act,
@@ -187,6 +207,9 @@ class _Page {
   final Widget screen;
   final bool guest;
   final bool fullWindow;
+
+  /// In every format and theme, instead of one of each.
+  final bool everywhere;
   final List<LinkedIdentity>? identities;
 
   /// Whether the device can open the window of Apple.

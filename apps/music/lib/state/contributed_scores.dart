@@ -21,6 +21,7 @@ import '../analytics/usage_actions.dart';
 import '../services/auth_service.dart';
 import '../services/offline_score_cache.dart';
 import '../services/score_upload_service.dart';
+import 'music_data_epoch.dart';
 import 'score_catalog.dart';
 import 'score_collections.dart';
 import 'score_upload_notifier.dart';
@@ -75,6 +76,7 @@ class ScoreProposalFeedback extends _$ScoreProposalFeedback {
 class MyUploads extends _$MyUploads {
   @override
   Future<List<ContributedScore>> build() {
+    ref.watch(musicDataEpochProvider);
     // The dependent listens to what it depends on: a new successful upload
     // (`result` transitions non-null) refreshes the list.
     ref.listen(scoreUploadNotifierProvider.select((s) => s.result), (

@@ -12,17 +12,21 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/services/music_data_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/private_soundfont_service.dart';
 import 'package:music/services/soundfont_importer.dart';
 import 'package:music/services/soundfont_storage.dart';
 import 'package:music/state/imported_soundfonts.dart';
 import 'package:music/state/piano_catalog.dart';
+import 'package:music/state/session_notifier.dart';
 
+import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
 import '../support/soundfont_fakes.dart';
 
@@ -43,6 +47,7 @@ void main() {
     required FakeSoundFontImporter importer,
     required FakePrivateSoundFontService private,
     FakePreferencesService? prefs,
+    FakeMusicDataService? musicData,
   }) {
     final c = ProviderContainer(
       overrides: [
@@ -51,6 +56,10 @@ void main() {
         ),
         soundFontImporterProvider.overrideWithValue(importer),
         privateSoundFontServiceProvider.overrideWithValue(private),
+        musicDataServiceProvider.overrideWithValue(
+          musicData ?? FakeMusicDataService(),
+        ),
+        currentUserIdProvider.overrideWithValue('u1'),
         soundFontStorageDirProvider.overrideWith((ref) async => tmp),
       ],
     );
@@ -94,6 +103,41 @@ void main() {
       );
     },
   );
+
+  test('sounds from before an erasure are forgotten, not sent', () async {
+    final entry = await realImport('old', 'My Grand');
+    final importer = FakeSoundFontImporter();
+    final private = FakePrivateSoundFontService();
+    final c = container(
+      importer: importer,
+      private: private,
+      prefs: FakePreferencesService({
+        ImportedSoundFonts.prefsKey: jsonEncode([entry.toJson()]),
+      }),
+      musicData: FakeMusicDataService(mark: 5000),
+    );
+    c.listen(importedSoundFontsProvider, (_, _) {});
+    await pumpEventQueue(times: 50);
+    expect(private.imported, isEmpty);
+    expect(importer.deleted.map((e) => e.id), contains('old'));
+    expect(c.read(importedSoundFontsProvider).requireValue, isEmpty);
+  });
+
+  test('without an answer about an erasure, a sound stays here', () async {
+    final entry = await realImport('mine', 'My Grand');
+    final private = FakePrivateSoundFontService();
+    final c = container(
+      importer: FakeSoundFontImporter(),
+      private: private,
+      prefs: FakePreferencesService({
+        ImportedSoundFonts.prefsKey: jsonEncode([entry.toJson()]),
+      }),
+      musicData: FakeMusicDataService(error: Exception('offline')),
+    );
+    final kept = await c.read(importedSoundFontsProvider.future);
+    expect(kept.map((e) => e.id), ['mine']);
+    expect(private.imported, isEmpty);
+  });
 
   test('proposeToPublicCatalog forwards licence + attestation', () async {
     final entry = await realImport('u1', 'My Grand');

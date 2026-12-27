@@ -16,10 +16,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
+import '../../components/buttons.dart';
 import '../../components/form_dialog.dart';
 import '../../components/labelled_field.dart';
 import '../../components/message_dialog.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../state/music_data_erasure.dart';
 import '../../state/now_provider.dart';
 import '../../state/session_notifier.dart';
 import '../../state/sign_out_everywhere.dart';
@@ -51,6 +53,38 @@ Future<bool> confirmAction(
       ),
     ) ??
     false;
+
+/// Erases the player's Music data once confirmed. The outcome comes back as
+/// state: see `AccountActionsListener`.
+///
+/// Drawings: `Refonte-effacer-donnees-*`.
+Future<void> showEraseMusicDataDialog(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final confirmed = await showCymbraDialog<bool>(
+    context,
+    builder: (context) => MessageDialog(
+      title: l10n.eraseMusicDataTitle,
+      text: l10n.eraseMusicDataBody,
+      actions: [
+        OutlinedButton(
+          key: const Key('erase-keep'),
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.eraseMusicDataKeep),
+        ),
+        DangerButton(
+          key: const Key('erase-confirm'),
+          label: l10n.eraseMusicDataConfirm,
+          onPressed: () => Navigator.pop(context, true),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  await ref.read(musicDataErasureProvider.notifier).erase();
+}
 
 /// Drawings: `Refonte-deconnexion-partout-*`.
 Future<void> showSignOutEverywhereDialog(

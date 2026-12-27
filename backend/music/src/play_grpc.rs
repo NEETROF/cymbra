@@ -29,6 +29,7 @@ use tonic::{Request, Response, Status};
 
 use crate::catalog_search::CatalogSearchRepo;
 use crate::curation_rewards::CurationRewardsSink;
+use crate::erasure::{ErasureMarks, predates_erasure};
 use crate::module::is_rateable_catalog_score;
 use crate::play_core::local_day;
 use crate::play_module::{PlayModule, RecordInput, RecordPracticeInput};
@@ -52,6 +53,8 @@ pub struct PlayGrpc {
     /// — ingest is then unchanged and the streak RPCs report a flat zero, so a
     /// deployment without it stays fully functional (design Rollback).
     streak: Option<Arc<StreakModule>>,
+    /// Recognises a session played before the player erased their Music data.
+    erasures: ErasureMarks,
 }
 
 impl PlayGrpc {
@@ -61,6 +64,7 @@ impl PlayGrpc {
             rewards: None,
             catalog: None,
             streak: None,
+            erasures: ErasureMarks::default(),
         }
     }
 
@@ -95,6 +99,20 @@ impl PlayGrpc {
         self.rewards = Some(rewards);
         self.catalog = Some(catalog);
         self
+    }
+
+    /// Wire the erasure marks (change: add-music-data-erasure), so a session played
+    /// before an erasure is acknowledged and has no effect.
+    pub fn with_erasures(mut self, erasures: ErasureMarks) -> Self {
+        self.erasures = erasures;
+        self
+    }
+
+    /// Whether the session was played before its player erased their Music data. An
+    /// unreadable mark fails the call: the client keeps the session and retries.
+    async fn erased_since(&self, user_id: &str, played_at_ms: i64) -> Result<bool, Status> {
+        let erased_at = self.erasures.erased_at(user_id).await?;
+        Ok(predates_erasure(played_at_ms, erased_at))
     }
 
     /// Mountable tonic server.
@@ -292,6 +310,12 @@ impl PlayService for PlayGrpc {
     ) -> Result<Response<RecordPlaySessionResponse>, Status> {
         let owner = caller(&req)?;
         let r = req.into_inner();
+        // Checked before any effect: acknowledged so an old queue empties, never stored.
+        if self.erased_since(&owner, r.played_at_ms).await? {
+            return Ok(Response::new(RecordPlaySessionResponse {
+                points_awarded: 0,
+            }));
+        }
         // A percussion session engages every artifact exactly like a keyboard one
         // (change: add-drum-scoring): instrument-aware scoring now exists, so the
         // interim's three fail-closed branches here (engagement, award, streak)
@@ -351,6 +375,9 @@ impl PlayService for PlayGrpc {
     ) -> Result<Response<RecordPracticeResponse>, Status> {
         let owner = caller(&req)?;
         let r = req.into_inner();
+        if self.erased_since(&owner, r.practiced_at_ms).await? {
+            return Ok(Response::new(RecordPracticeResponse { points_awarded: 0 }));
+        }
         let score_id = r.score_id.clone();
         let practiced_at_ms = r.practiced_at_ms;
         let tz_offset_minutes = r.tz_offset_minutes;
@@ -514,6 +541,81 @@ mod tests {
             .into_inner();
         assert_eq!(resp.total_sessions, 1);
         assert_eq!(resp.days.len(), 1);
+    }
+
+    // --- Sessions from before an erasure (change: add-music-data-erasure) ---
+
+    /// A [`PlayGrpc`] whose player erased their data at `erased_at`, and its store.
+    fn grpc_erased_at(erased_at: Result<i64, AppError>) -> (PlayGrpc, Arc<FakePlayRepo>) {
+        let repo = Arc::new(FakePlayRepo::default());
+        let module = PlayModule::new(repo.clone(), Arc::new(MockUserPort::new()));
+        let mut marks = crate::erasure::MockMusicDataRepo::new();
+        marks.expect_erased_at().return_once(|_| erased_at);
+        // No expectation: any award or engagement fails the test.
+        let rewards = Arc::new(MockCurationRewardsSink::new());
+        let catalog = Arc::new(FakeCatalogSearchRepo::with(vec![]));
+        let grpc = PlayGrpc::new(Arc::new(module))
+            .with_rewards(rewards, catalog)
+            .with_erasures(ErasureMarks::new(Arc::new(marks)));
+        (grpc, repo)
+    }
+
+    const PLAYED_AT: i64 = 1_718_494_200_000;
+
+    fn played(score_id: Option<&str>) -> Request<RecordPlaySessionRequest> {
+        authed(
+            RecordPlaySessionRequest {
+                session_id: uuid::Uuid::now_v7().to_string(),
+                score_id: score_id.map(Into::into),
+                played_at_ms: PLAYED_AT,
+                tz_offset_minutes: 0,
+                overall_sync_pct: 80.0,
+                session_result_json: "{}".into(),
+            },
+            "u1",
+        )
+    }
+
+    fn practised() -> Request<RecordPracticeRequest> {
+        authed(
+            RecordPracticeRequest {
+                session_id: uuid::Uuid::now_v7().to_string(),
+                score_id: Some(CATALOG_ID.into()),
+                practiced_at_ms: PLAYED_AT,
+                tz_offset_minutes: 0,
+            },
+            "u1",
+        )
+    }
+
+    #[tokio::test]
+    async fn a_session_from_before_the_erasure_is_acknowledged_and_has_no_effect() {
+        let (grpc, repo) = grpc_erased_at(Ok(PLAYED_AT));
+        let ack = grpc.record_play_session(played(Some(CATALOG_ID))).await;
+        assert_eq!(ack.unwrap().into_inner().points_awarded, 0);
+        assert!(repo.session_points("u1").await.unwrap().is_empty());
+
+        let (grpc, repo) = grpc_erased_at(Ok(PLAYED_AT));
+        let ack = grpc.record_practice(practised()).await;
+        assert_eq!(ack.unwrap().into_inner().points_awarded, 0);
+        assert!(repo.practice_points("u1").await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_session_played_after_the_erasure_is_stored() {
+        let (grpc, repo) = grpc_erased_at(Ok(PLAYED_AT - 1));
+        grpc.record_play_session(played(None)).await.unwrap();
+        assert_eq!(repo.session_points("u1").await.unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn an_unreadable_mark_leaves_the_session_with_the_client() {
+        let down = || Err(AppError::Internal(anyhow::anyhow!("db down")));
+        let (grpc, repo) = grpc_erased_at(down());
+        assert!(grpc.record_play_session(played(None)).await.is_err());
+        assert!(repo.session_points("u1").await.unwrap().is_empty());
+        let (grpc, _) = grpc_erased_at(down());
+        assert!(grpc.record_practice(practised()).await.is_err());
     }
 
     /// A catalog holding one accepted score. A `score_id` absent from it models a

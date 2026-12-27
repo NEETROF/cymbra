@@ -17,6 +17,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/preferences_service.dart';
 import '../services/rating_service.dart';
+import 'music_data_epoch.dart';
 import 'post_play_rating_core.dart';
 import 'score_catalog.dart';
 import 'session_notifier.dart';
@@ -93,6 +94,7 @@ class PostPlayRating extends _$PostPlayRating {
 
   @override
   Future<PostPlayRatingData> build() async {
+    ref.watch(musicDataEpochProvider);
     final catalogId = ref.watch(selectedScoreProvider)?.catalogId;
     final online = ref.watch(canUseOnlineServicesProvider);
     final declined = await _readDeclined();

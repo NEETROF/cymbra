@@ -37,16 +37,16 @@ class SessionSummaryStore {
 
   final PreferencesService _prefs;
 
-  static const String _key = 'lastSessionResult';
+  static const String prefsKey = 'lastSessionResult';
 
   /// Persists [result] as the last session summary (device-local only).
   Future<void> save(SessionResult result) =>
-      _prefs.setString(_key, jsonEncode(result.toJson()));
+      _prefs.setString(prefsKey, jsonEncode(result.toJson()));
 
   /// Reads the last persisted summary, or null if none was ever stored (or the
   /// stored value is unreadable).
   Future<SessionResult?> load() async {
-    final raw = await _prefs.getString(_key);
+    final raw = await _prefs.getString(prefsKey);
     if (raw == null) return null;
     try {
       return SessionResult.fromJson(jsonDecode(raw) as Map<String, dynamic>);

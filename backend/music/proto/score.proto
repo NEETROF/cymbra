@@ -555,6 +555,10 @@ message CourseProgress {
 
 message RecordCourseCompletionRequest {
   string course_id = 1;
+  // The latest erasure mark this device has seen (`MusicDataService.GetDataState`),
+  // 0 = none (change: add-music-data-erasure). A completion carries no date, so this is
+  // how the server recognises one made before an erasure: it acknowledges and ignores it.
+  int64 known_erased_at = 2;
 }
 
 message RecordCourseCompletionResponse {

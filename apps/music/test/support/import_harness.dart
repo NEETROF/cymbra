@@ -22,7 +22,9 @@ import 'package:mockito/mockito.dart';
 import 'package:music/screens/score_upload_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/catalog_service.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/file_picker_service.dart';
+import 'package:music/services/music_data_service.dart';
 import 'package:music/services/notation_engine.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/private_soundfont_service.dart';
@@ -38,6 +40,7 @@ import 'package:music/state/score_catalog.dart';
 import 'fakes.dart';
 import 'import_harness.mocks.dart';
 import 'localized.dart';
+import 'music_data_fakes.dart';
 import 'notation_fakes.dart';
 import 'prefs_fakes.dart';
 import 'soundfont_fakes.dart';
@@ -107,6 +110,8 @@ class ImportHarness {
         drumsEnabledProvider.overrideWithValue(drumsEnabled),
         // The preview installs the score's family font through the same
         // controller the player uses, so its seams must be doubled here.
+        connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
+        musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
         preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
         soundFontSourceProvider.overrideWithValue(FakeSoundFontSource()),
         soundFontImporterProvider.overrideWithValue(FakeSoundFontImporter()),

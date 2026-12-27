@@ -160,7 +160,7 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
             listenable: _password,
             builder: (_, _) => DangerButton(
               key: const Key('delete-confirm'),
-              label: l10n.settingsDeleteAccount,
+              label: l10n.deleteAccountConfirm,
               onPressed:
                   running ||
                       identity == null ||

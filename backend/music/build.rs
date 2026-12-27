@@ -8,7 +8,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // All `.proto` files share the package, so they compile into one generated
     // module in a single call (ScoreService — user uploads; PlayService — play-
     // activity stats; LeaderboardService — per-piece rankings;
-    // GlobalLeaderboardService — the seasonal global rankings). A separate call
+    // GlobalLeaderboardService — the seasonal global rankings; MusicDataService —
+    // the player's own data). A separate call
     // per file would overwrite the shared output.
     tonic_build::configure()
         .build_client(false)
@@ -18,6 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "proto/play.proto",
                 "proto/leaderboard.proto",
                 "proto/global_leaderboard.proto",
+                "proto/music_data.proto",
             ],
             &["proto"],
         )?;
