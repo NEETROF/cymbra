@@ -17,7 +17,7 @@ import 'package:music/components/choice_card.dart';
 import 'package:music/components/edge_panel.dart';
 import 'package:music/components/kit_piece_row.dart';
 import 'package:music/components/setting_controls.dart';
-import 'package:music/painters/kit_piece_picture.dart';
+import 'package:music/components/kit_piece_icon.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 
 import 'catalogue_entry.dart';
@@ -148,7 +148,7 @@ class _Choices extends StatelessWidget {
       ),
       for (final (shape, label, checked) in const [
         (KitPieceShape.hiHat, 'Charley', true),
-        (KitPieceShape.drum, 'Caisse claire', false),
+        (KitPieceShape.snare, 'Caisse claire', false),
       ])
         KitPieceRow(
           shape: shape,

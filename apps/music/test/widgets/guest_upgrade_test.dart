@@ -78,7 +78,7 @@ void main() {
       // Backing out used to be impossible: the button dropped the guest choice
       // and sent them to the entry screen before they had signed in.
       expect(c.read(sessionNotifierProvider), isA<SessionGuest>());
-      expect(find.byKey(const Key('account-guest-menu')), findsOneWidget);
+      expect(find.byKey(const Key('account-settings')), findsOneWidget);
     },
   );
 
@@ -98,7 +98,7 @@ void main() {
     expect(c.read(canUseOnlineServicesProvider), isTrue);
     expect(find.byType(SignInInvitationScreen), findsNothing);
     // The same host screen, now carrying the signed-in account control.
-    expect(find.byKey(const Key('account-guest-menu')), findsNothing);
+    expect(find.byKey(const Key('account-settings')), findsNothing);
     expect(find.byKey(const Key('account-menu')), findsOneWidget);
   });
 }

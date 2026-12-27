@@ -226,4 +226,93 @@ void main() {
     expect(state.status, CalibrationStatus.idle);
     expect(state.measuredMs, 60.0);
   });
+
+  test(
+    'a cancelled measure is dropped, and the next one waits for it',
+    () async {
+      final container = harness();
+      final first = Completer<CalibrationMeasurement?>();
+      final second = Completer<CalibrationMeasurement?>();
+      final runs = [first, second].iterator;
+      when(service.runCalibration()).thenAnswer((_) {
+        runs.moveNext();
+        return runs.current.future;
+      });
+      container.read(inputCalibrationProvider);
+      await settle();
+      final notifier = container.read(inputCalibrationProvider.notifier);
+
+      unawaited(notifier.begin());
+      await settle();
+      verify(service.runCalibration()).called(1);
+      notifier.cancel();
+      expect(
+        container.read(inputCalibrationProvider).status,
+        CalibrationStatus.idle,
+      );
+
+      unawaited(notifier.runCalibration());
+      await settle();
+      verifyNever(service.runCalibration());
+
+      first.complete(const CalibrationMeasurement(latencyMs: 10));
+      await settle();
+      expect(container.read(inputCalibrationProvider).measuredMs, isNull);
+      verify(service.runCalibration()).called(1);
+
+      second.complete(const CalibrationMeasurement(latencyMs: 90));
+      await settle();
+      final state = container.read(inputCalibrationProvider);
+      expect(state.status, CalibrationStatus.done);
+      expect(state.measuredMs, 90);
+    },
+  );
+
+  test('opening again keeps a delay already measured', () async {
+    final container = harness(
+      seeded: {
+        InputCalibration.prefsKey: jsonEncode({'Built-in Microphone': 72.5}),
+      },
+    );
+    await container.read(inputCalibrationProvider.notifier).begin();
+    verifyNever(service.runCalibration());
+    expect(container.read(inputCalibrationProvider).measuredMs, 72.5);
+  });
+
+  test('coming back once allowed measures at once', () async {
+    final container = harness();
+    when(
+      service.permissionStatus(),
+    ).thenAnswer((_) async => InputPermissionStatus.denied);
+    when(
+      service.runCalibration(),
+    ).thenAnswer((_) async => const CalibrationMeasurement(latencyMs: 50));
+    final notifier = container.read(inputCalibrationProvider.notifier);
+    await notifier.begin();
+    await notifier.resume();
+    expect(
+      container.read(inputCalibrationProvider).status,
+      CalibrationStatus.permissionDenied,
+    );
+    notifier.openSystemSettings();
+    verify(service.openSystemSettings()).called(1);
+
+    when(
+      service.permissionStatus(),
+    ).thenAnswer((_) async => InputPermissionStatus.granted);
+    await notifier.resume();
+    expect(container.read(inputCalibrationProvider).measuredMs, 50);
+  });
+
+  test('a microphone named only while it records is remembered', () async {
+    final container = harness();
+    when(service.activeRoute()).thenAnswer((_) async => null);
+    when(service.runCalibration()).thenAnswer((_) async {
+      routes.add(builtin);
+      await Future<void>.delayed(Duration.zero);
+      return const CalibrationMeasurement(latencyMs: 60);
+    });
+    await container.read(inputCalibrationProvider.notifier).begin();
+    expect(container.read(inputCalibrationProvider).measuredMs, 60);
+  });
 }

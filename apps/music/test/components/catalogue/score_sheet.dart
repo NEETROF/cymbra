@@ -21,23 +21,51 @@ import 'catalogue_entry.dart';
 final scoreSheetSamples = CatalogueEntry(
   'score_sheet',
   (context) => [
-    CatalogueSection('ScoreSheet', [
+    CatalogueSection('ScoreSheet, SheetTitle, SheetField, ListenButton', [
       SizedBox(
-        width: 860,
-        child: Column(
-          spacing: Gaps.lg,
-          children: [
-            for (final dark in [false, true])
-              SizedBox(
-                height: 72,
-                child: ScoreSheet(
-                  dark: dark,
-                  child: const Center(child: Text('La partition')),
-                ),
-              ),
-          ],
+        width: context.metrics.compact ? 430 : 660,
+        height: context.metrics.compact ? 330 : 560,
+        child: const ScoreSheet(
+          title: SheetTitle('Valse du dimanche'),
+          subtitle: SheetField(
+            label: 'Compositeur (facultatif)',
+            quiet: true,
+            onChanged: _type,
+          ),
+          action: ListenButton(
+            playing: false,
+            tooltip: 'Écouter',
+            onPressed: nothing,
+          ),
+          music: SizedBox(),
+          facts: [('Mesures', '32'), ('Armure', '1 dièse')],
+        ),
+      ),
+      SizedBox(
+        width: context.metrics.compact ? 430 : 660,
+        height: context.metrics.compact ? 330 : 560,
+        child: const ScoreSheet(
+          title: SheetField(
+            label: 'Titre',
+            error: 'Le titre est obligatoire.',
+            onChanged: _type,
+          ),
+          subtitle: SheetField(
+            label: 'Compositeur (facultatif)',
+            quiet: true,
+            onChanged: _type,
+          ),
+          action: ListenButton(
+            playing: false,
+            tooltip: 'Écouter',
+            onPressed: nothing,
+          ),
+          music: SizedBox(),
+          facts: [('Mesures', '32'), ('Armure', '1 dièse')],
         ),
       ),
     ]),
   ],
 );
+
+void _type(String _) {}

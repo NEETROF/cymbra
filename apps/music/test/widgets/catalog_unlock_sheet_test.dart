@@ -31,6 +31,12 @@ import 'package:music/widgets/catalog_unlock_sheet.dart';
 import '../support/localized.dart';
 
 class _FakeCatalog extends Fake implements CatalogService {
+  @override
+  Future<List<ComposerSuggestion>> suggestComposers(
+    String text, {
+    ScoreInstrument? instrument,
+  }) async => const [];
+
   _FakeCatalog(this.state, {this.unlockError});
   final CatalogAccessState? state;
   final Object? unlockError;

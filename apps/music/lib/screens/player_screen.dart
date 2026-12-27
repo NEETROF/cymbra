@@ -20,7 +20,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../components/score_sheet.dart';
+import '../components/notation_sheet.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
 import '../painters/drum_kit_art.dart';
@@ -29,6 +29,7 @@ import '../painters/piano_layout.dart';
 import '../painters/staff_painter.dart';
 import '../painters/synthesia_painter.dart';
 import '../state/drum_kit.dart';
+import '../state/run_review.dart';
 import '../state/performance_scoring.dart';
 import '../state/play_sync_notifier.dart';
 import '../state/player_data.dart';
@@ -41,7 +42,6 @@ import '../state/coaching_notifier.dart';
 import '../widgets/keep_screen_awake.dart';
 import '../widgets/countdown_overlay.dart';
 import '../widgets/mic_free_run_listener.dart';
-import '../widgets/mistake_replay.dart';
 import '../widgets/notation_help_area.dart';
 import '../widgets/play_reward_listeners.dart';
 import '../widgets/player_bar.dart';
@@ -536,9 +536,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   /// Persists the finished run and presents the summary modal, then clears the
-  /// result and applies the player's chosen action. Choosing "replay" opens the
-  /// mistake replay on the real score and returns to the summary afterwards, so
-  /// the player can still retry or close.
+  /// result and applies the player's chosen action.
   Future<void> _onScoredRunFinished(SessionResult result) async {
     await ref.read(sessionSummaryStoreProvider).save(result);
     final sync = ref.read(playSyncNotifierProvider.notifier);
@@ -561,23 +559,32 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
     // Capture the score context now — the piece is unchanged after the run.
     final score = ReplayScore.fromPlayer(ref.read(playerProvider));
-    while (true) {
-      if (!mounted) return;
-      final action = await showSessionSummary(context, result);
-      if (!mounted) return;
-      if (action == SummaryAction.replay) {
-        await showMistakeReplay(context, score, result);
-        continue; // back to the summary after the replay
-      }
-      ref.read(performanceScorerProvider.notifier).clearLastResult();
-      if (action == SummaryAction.retry) {
+    if (!mounted) return;
+    final outcome = await showSessionSummary(
+      context,
+      result,
+      score: score,
+      wholePiece: !ref.read(playerProvider).isFocusRestrictedRun,
+    );
+    if (!mounted) return;
+    ref.read(performanceScorerProvider.notifier).clearLastResult();
+    final player = ref.read(playerProvider.notifier);
+    switch (outcome) {
+      case (action: SummaryAction.practise, passage: final passage?):
+        // Written measures, with the hands and kit pieces of the run.
+        player
+          ..setPracticeRange(passage.first, passage.last)
+          ..arm();
+      case (action: SummaryAction.retryAtFullSpeed, passage: _):
+        player
+          ..setSpeed(1)
+          ..restartFromTop();
+      case (action: SummaryAction.retry, passage: _):
         // Back to the top, waiting for the first note.
-        ref.read(playerProvider.notifier).restartFromTop();
-      } else {
+        player.restartFromTop();
+      default:
         // Quit: leave play mode and return to the previous screen (library).
-        Navigator.of(context).maybePop();
-      }
-      return;
+        unawaited(Navigator.of(context).maybePop());
     }
   }
 
@@ -683,7 +690,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             padding: isPhone
                 ? const EdgeInsets.fromLTRB(0, 2, 0, 10)
                 : const EdgeInsets.fromLTRB(16, 6, 16, 18),
-            child: ScoreSheet(
+            child: NotationSheet(
               dark: theme == NotationTheme.dark,
               child: Stack(
                 children: [

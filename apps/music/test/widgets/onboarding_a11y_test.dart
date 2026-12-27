@@ -18,10 +18,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/tour_step.dart';
-import 'package:music/screens/onboarding/language_step_screen.dart';
+import 'package:music/screens/onboarding/first_launch_screen.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/state/app_locale.dart';
 import 'package:music/state/coaching_notifier.dart';
+import 'package:music/state/drums_access.dart';
 import 'package:music/theme/redesign_theme.dart';
 import 'package:music/widgets/coach_mark.dart';
 
@@ -31,44 +32,49 @@ import '../support/prefs_fakes.dart';
 /// Accessibility of the onboarding surfaces (task 6.2): everything is
 /// announceable and reachable without relying on one specific gesture.
 void main() {
-  testWidgets('language choices are announced by name and selection state', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    final container = ProviderContainer(
-      overrides: [
-        preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
-        deviceLocaleProvider.overrideWithValue(const Locale('fr')),
-      ],
-    );
-    addTearDown(container.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: localizedApp(
-          const LanguageStepScreen(),
-          locale: const Locale('en'),
+  testWidgets(
+    'the first launch is announced: languages, instruments and pieces',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      final container = ProviderContainer(
+        overrides: [
+          preferencesServiceProvider.overrideWithValue(
+            FakePreferencesService(),
+          ),
+          deviceLocaleProvider.overrideWithValue(const Locale('fr')),
+          drumsEnabledProvider.overrideWithValue(true),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: localizedApp(
+            const FirstLaunchScreen(),
+            locale: const Locale('en'),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    // The flag alone would be meaningless to a screen reader: each tile carries
-    // the language name and whether it is the current choice.
-    final french = tester.getSemantics(
-      find.byKey(const Key('onboarding-language-fr')),
-    );
-    expect(french.label, contains('French'));
-    expect(french.flagsCollection.isSelected, Tristate.isTrue);
-    expect(french.flagsCollection.isButton, isTrue);
+      final french = tester.getSemantics(find.text('Français'));
+      expect(french.flagsCollection.isSelected, Tristate.isTrue);
+      expect(french.flagsCollection.isButton, isTrue);
 
-    final english = tester.getSemantics(
-      find.byKey(const Key('onboarding-language-en')),
-    );
-    expect(english.label, contains('English'));
-    expect(english.flagsCollection.isSelected, Tristate.isFalse);
-    handle.dispose();
-  });
+      final english = tester.getSemantics(find.text('English'));
+      expect(english.flagsCollection.isSelected, Tristate.isFalse);
+
+      // Each card is one button that says everything written on it.
+      final drums = tester.getSemantics(find.text('Drums'));
+      expect(drums.flagsCollection.isButton, isTrue);
+      await tester.tap(find.byKey(const Key('first-launch-drums')));
+      await tester.pumpAndSettle();
+      final piece = tester.getSemantics(find.text('First Steps'));
+      expect(piece.flagsCollection.isButton, isTrue);
+      expect(piece.label, allOf(contains('Beginner'), contains('8 bars')));
+      handle.dispose();
+    },
+  );
 
   testWidgets('a coaching hint is announced and dismissed by a real button', (
     tester,

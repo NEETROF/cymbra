@@ -13,15 +13,47 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/activity_calendar.dart';
+import 'package:music/services/preferences_service.dart';
 import 'package:music/state/play_activity.dart';
+import 'package:music/theme/redesign_theme.dart';
 import 'package:music/widgets/play_heatmap.dart';
 
-Widget _host(PlayActivity activity, DateTime end) => MaterialApp(
-  home: Scaffold(
-    body: PlayHeatmap(activity: activity, endDate: end, weeks: 4),
-  ),
-);
+import '../support/localized.dart';
+import '../support/prefs_fakes.dart';
+
+Widget _host(PlayActivity activity, DateTime end) {
+  final container = ProviderContainer(
+    overrides: [
+      preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
+    ],
+  );
+  addTearDown(container.dispose);
+  return UncontrolledProviderScope(
+    container: container,
+    child: localizedApp(
+      RedesignTheme(
+        child: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 160,
+              child: PlayHeatmap(activity: activity, endDate: end, weeks: 4),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The days drawn, without the ones to come.
+List<CalendarDay> _days(WidgetTester tester) => [
+  for (final week
+      in tester.widget<ActivityCalendar>(find.byType(ActivityCalendar)).weeks)
+    ...week.where((day) => !day.isFuture),
+];
 
 void main() {
   group('heatmapColumns', () {
@@ -41,24 +73,21 @@ void main() {
     });
   });
 
-  group('heatColor', () {
-    test('hue tracks sync %; opacity tracks count', () {
-      Color c(double sync, int count) => heatColor(
-        syncPct: sync,
-        count: count,
-        low: Colors.red,
-        high: Colors.green,
-      );
-      // Greener toward high sync.
-      expect(c(10, 1).g, lessThan(c(90, 1).g));
-      // Fuller (more opaque) with more plays.
-      expect(c(50, 6).a, greaterThan(c(50, 1).a));
+  group('heatmapMonths', () {
+    test('a column with a first of the month names that month', () {
+      final months = heatmapMonths(heatmapColumns(DateTime(2024, 6, 15), 8));
+      expect(months.map((m) => m?.month), [
+        null, 5, null, null, null, 6, null, null, //
+      ]);
+    });
+
+    test('the first column names its month when there is room', () {
+      final months = heatmapMonths(heatmapColumns(DateTime(2024, 6, 30), 4));
+      expect(months.map((m) => m?.month), [6, null, null, null]);
     });
   });
 
-  testWidgets('a played day is colored with a count+avg tooltip', (
-    tester,
-  ) async {
+  testWidgets('a played day has a count+avg tooltip', (tester) async {
     final activity = PlayActivity(
       days: [DayActivity(day: DateTime(2024, 6, 13), count: 3, avgSyncPct: 84)],
       totalSessions: 3,
@@ -91,35 +120,11 @@ void main() {
     // Only the practice count — the day has no synchronization percentage.
     expect(tester.widget<Tooltip>(find.byType(Tooltip)).message, '⟳×2');
 
-    // It must NOT be painted on the success scale (0 % would read as failed).
-    final scheme = ThemeData().colorScheme;
-    final cell = tester.widget<Container>(
-      find.descendant(
-        of: find.byType(Tooltip),
-        matching: find.byType(Container),
-      ),
-    );
-    final painted = (cell.decoration! as BoxDecoration).color!;
-    expect(
-      painted,
-      isNot(
-        heatColor(
-          syncPct: 0,
-          count: 2,
-          low: scheme.tertiary,
-          high: scheme.primary,
-        ),
-      ),
-    );
-    expect(
-      painted,
-      practiceColor(practiceCount: 2, neutral: scheme.onSurfaceVariant),
-    );
+    // It is a played day like another one, not a failure.
+    expect(_days(tester).where((d) => d.sessions > 0).single.sessions, 2);
   });
 
-  testWidgets('a mixed day keeps the scored colour and shows both counts', (
-    tester,
-  ) async {
+  testWidgets('a mixed day adds both and says both', (tester) async {
     final activity = PlayActivity(
       days: [
         DayActivity(
@@ -138,24 +143,7 @@ void main() {
       tester.widget<Tooltip>(find.byType(Tooltip)).message,
       '90% · ×2 · ⟳×1',
     );
-    // The hue comes from the scored average alone (practice has no sync %).
-    final scheme = ThemeData().colorScheme;
-    final cell = tester.widget<Container>(
-      find.descendant(
-        of: find.byType(Tooltip),
-        matching: find.byType(Container),
-      ),
-    );
-    final painted = (cell.decoration! as BoxDecoration).color!;
-    expect(
-      painted,
-      heatColor(
-        syncPct: 90,
-        count: 3, // busy-ness counts practice; the hue does not
-        low: scheme.tertiary,
-        high: scheme.primary,
-      ),
-    );
+    expect(_days(tester).where((d) => d.sessions > 0).single.sessions, 3);
   });
 
   testWidgets('an empty activity still renders the full (blank) grid', (
@@ -166,6 +154,9 @@ void main() {
     expect(find.byType(Tooltip), findsNothing);
     // ...but the calendar grid is still drawn: weeks × 7 visible cells, so the
     // heatmap reads as a grid rather than an empty gap (change: visible grid).
-    expect(find.byType(Container), findsNWidgets(4 * 7));
+    final days = _days(tester);
+    expect(days, hasLength(4 * 7 - 1), reason: 'Sunday is still to come');
+    expect(days.every((d) => d.sessions == 0), isTrue);
+    expect(days.last.isToday, isTrue);
   });
 }

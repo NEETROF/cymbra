@@ -297,7 +297,7 @@ void main() {
 
       expect(c.read(scoreFontProvider), KitFontStatus.inactive);
       expect(
-        audio.loadedSoundFonts,
+        audio.awaitedLoads,
         contains('/fake/soundfonts/$defaultPianoId.sf2'),
       );
       c.dispose();

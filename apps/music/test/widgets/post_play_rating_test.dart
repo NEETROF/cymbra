@@ -31,6 +31,7 @@ import 'package:music/widgets/session_summary_modal.dart';
 import '../support/localized.dart';
 import '../support/prefs_fakes.dart';
 import '../support/rating_fakes.dart';
+import '../support/run_fixtures.dart';
 
 /// The summary's standing block needs a leaderboard seam; an empty board keeps
 /// these tests on the rating affordance.
@@ -73,15 +74,11 @@ Future<void> _letToastExpire(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// The summary's own close cross. Scoped to the dialog because a toast carries a
-/// close icon too, and an unscoped `byIcon` finds both.
-final _summaryClose = find.descendant(
-  of: find.byType(Dialog),
-  matching: find.byIcon(Icons.close),
-);
+final _summaryClose = find.byTooltip('Close the summary');
+final _window = find.byKey(const Key('post-play-rating-window'));
 
 /// The localized strings the toasts carry (the test app runs in English).
-const _thanksText = 'Thanks — your rating helps other players.';
+const _thanksText = 'Thanks for your rating';
 const _failureText = 'Your rating could not be saved. Tap a star to try again.';
 
 late FakeRatingService rating;
@@ -135,8 +132,13 @@ SessionResult _result() => SessionResult.fromJudgments(
 /// Opens the summary modal inside [c] and returns the chosen action holder.
 Future<List<SummaryAction>> _openSummary(
   WidgetTester tester,
-  ProviderContainer c,
-) async {
+  ProviderContainer c, {
+  Size size = const Size(1440, 900),
+}) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   final actions = <SummaryAction>[];
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -146,8 +148,13 @@ Future<List<SummaryAction>> _openSummary(
           child: Scaffold(
             body: Builder(
               builder: (context) => ElevatedButton(
-                onPressed: () async =>
-                    actions.add(await showSessionSummary(context, _result())),
+                onPressed: () async => actions.add(
+                  (await showSessionSummary(
+                    context,
+                    _result(),
+                    score: pianoRun(PianoRun.few).score,
+                  )).action,
+                ),
                 child: const Text('go'),
               ),
             ),
@@ -173,23 +180,23 @@ void main() {
       final c = _container();
       addTearDown(c.dispose);
       await _openSummary(tester, c);
-      expect(find.byKey(const Key('post-play-star-5')), findsOneWidget);
+      expect(find.byKey(const Key('star-5')), findsOneWidget);
     });
 
     testWidgets('shows nothing for a bundled score', (tester) async {
       final c = _container(selected: _bundledEntry);
       addTearDown(c.dispose);
       await _openSummary(tester, c);
-      expect(find.byKey(const Key('post-play-star-5')), findsNothing);
+      expect(find.byKey(const Key('star-5')), findsNothing);
       // The modal is otherwise exactly its old self.
-      expect(find.text('Retry'), findsOneWidget);
+      expect(find.byKey(const Key('summary-retry')), findsOneWidget);
     });
 
     testWidgets('shows nothing for a signed-out player', (tester) async {
       final c = _container(online: false);
       addTearDown(c.dispose);
       await _openSummary(tester, c);
-      expect(find.byKey(const Key('post-play-star-5')), findsNothing);
+      expect(find.byKey(const Key('star-5')), findsNothing);
     });
 
     testWidgets('shows nothing for an already-rated score', (tester) async {
@@ -202,7 +209,7 @@ void main() {
         stars: 4,
       );
       await _openSummary(tester, c);
-      expect(find.byKey(const Key('post-play-star-5')), findsNothing);
+      expect(find.byKey(const Key('star-5')), findsNothing);
     });
 
     testWidgets('rating submits and does NOT dismiss the modal', (
@@ -211,7 +218,7 @@ void main() {
       final c = _container();
       addTearDown(c.dispose);
       final actions = await _openSummary(tester, c);
-      await tester.tap(find.byKey(const Key('post-play-star-4')));
+      await tester.tap(find.byKey(const Key('star-4')));
       await tester.pumpAndSettle();
       // Submitted with the deck's derived verdict…
       expect(rating.submissions, [
@@ -219,11 +226,20 @@ void main() {
       ]);
       // …the modal is still up, still awaiting an explicit choice…
       expect(actions, isEmpty);
-      expect(find.text('Retry'), findsOneWidget);
-      // …and the row has retired, its outcome confirmed by a toast instead.
-      expect(find.byType(PostPlayRatingRow), findsNothing);
-      expect(find.widgetWithText(AppToast, _thanksText), findsOneWidget);
-      await _letToastExpire(tester);
+      expect(find.byKey(const Key('summary-retry')), findsOneWidget);
+      // …and the row says thank you where it was, without a toast.
+      expect(
+        find.descendant(
+          of: find.byType(PostPlayRatingRow),
+          matching: find.text(_thanksText),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(AppToast), findsNothing);
+      // Given once and for all.
+      await tester.tap(find.byKey(const Key('star-1')));
+      await tester.pumpAndSettle();
+      expect(rating.submissions, hasLength(1));
       // Quitting still works afterwards.
       await tester.tap(_summaryClose);
       await tester.pumpAndSettle();
@@ -247,28 +263,7 @@ void main() {
       // Re-opening the summary offers it again.
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('post-play-star-5')), findsOneWidget);
-    });
-
-    testWidgets('refusing explicitly hides the row and retires the score', (
-      tester,
-    ) async {
-      final c = _container();
-      addTearDown(c.dispose);
-      final actions = await _openSummary(tester, c);
-      await tester.tap(find.byKey(const Key('post-play-rating-skip')));
-      await tester.pumpAndSettle();
-      // The row is gone but the modal stays, still awaiting an explicit choice.
-      expect(find.byKey(const Key('post-play-star-5')), findsNothing);
-      expect(actions, isEmpty);
-      expect(find.text('Retry'), findsOneWidget);
-      expect(prefs.store[PostPlayRating.prefsKey], 'c1');
-      // And a later summary for the same score never offers it again.
-      await tester.tap(_summaryClose);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('post-play-star-5')), findsNothing);
+      expect(find.byKey(const Key('star-5')), findsOneWidget);
     });
 
     testWidgets('a failed submission is reported by a localized toast', (
@@ -277,7 +272,7 @@ void main() {
       final c = _container(failSubmit: true);
       addTearDown(c.dispose);
       final actions = await _openSummary(tester, c);
-      await tester.tap(find.byKey(const Key('post-play-star-2')));
+      await tester.tap(find.byKey(const Key('star-2')));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AppToast, _failureText), findsOneWidget);
       expect(find.textContaining('Exception'), findsNothing);
@@ -290,56 +285,78 @@ void main() {
       expect(actions, [SummaryAction.close]);
     });
 
-    testWidgets('fits the smallest real phone-landscape window', (
-      tester,
-    ) async {
-      // The app is landscape-locked (main.dart), so the tightest window that can
-      // actually happen is a small phone on its side — 568×320, barely taller than
-      // the modal's own chrome. The refusal label is long in several languages,
-      // hence the Wrap rather than a Row.
-      tester.view.physicalSize = const Size(568, 320);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      final c = _container();
+    testWidgets('a failed rating can be given again', (tester) async {
+      final c = _container(failSubmit: true);
       addTearDown(c.dispose);
       await _openSummary(tester, c);
-      expect(find.byKey(const Key('post-play-star-5')), findsOneWidget);
-      expect(find.byKey(const Key('post-play-rating-skip')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('star-2')));
+      await tester.pumpAndSettle();
+      expect(find.text('Do you like this score?'), findsOneWidget);
       expect(
-        tester.getSize(find.byType(PostPlayRatingRow)).height,
-        lessThanOrEqualTo(64),
+        tester.widget<IconButton>(find.byKey(const Key('star-2'))).onPressed,
+        isNotNull,
       );
+      await _letToastExpire(tester);
+    });
+  });
+
+  // Its end-of-piece screen has no room for the stars.
+  group('on a phone, the question comes on the way out', () {
+    for (final size in const [Size(956, 440), Size(568, 320)]) {
+      testWidgets('answered with stars, at $size', (tester) async {
+        final c = _container();
+        addTearDown(c.dispose);
+        final actions = await _openSummary(tester, c, size: size);
+        expect(find.byKey(const Key('star-5')), findsNothing);
+        await tester.tap(_summaryClose);
+        await tester.pumpAndSettle();
+        expect(_window, findsOneWidget);
+        // Nothing to send yet.
+        final send = find.widgetWithText(FilledButton, 'Send');
+        expect(tester.widget<FilledButton>(send).onPressed, isNull);
+        await tester.tap(find.byKey(const Key('star-4')));
+        await tester.pumpAndSettle();
+        expect(rating.submissions, isEmpty);
+        await tester.tap(send);
+        await tester.pumpAndSettle();
+        expect(rating.submissions.single.stars, 4);
+        expect(actions, [SummaryAction.close]);
+        expect(find.widgetWithText(AppToast, _thanksText), findsOneWidget);
+        await _letToastExpire(tester);
+      });
+    }
+
+    testWidgets('refused, it is never asked again', (tester) async {
+      final c = _container();
+      addTearDown(c.dispose);
+      final actions = await _openSummary(tester, c, size: const Size(956, 440));
+      await tester.tap(_summaryClose);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('post-play-rating-skip')));
+      await tester.pumpAndSettle();
+      expect(actions, [SummaryAction.close]);
+      expect(prefs.store[PostPlayRating.prefsKey], 'c1');
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      await tester.tap(_summaryClose);
+      await tester.pumpAndSettle();
+      expect(_window, findsNothing);
+      expect(actions, [SummaryAction.close, SummaryAction.close]);
     });
 
-    testWidgets('does not crowd out the statistics on a short viewport', (
+    testWidgets('closed with its cross, it says nothing about the piece', (
       tester,
     ) async {
-      // REGRESSION: the first version stacked label / stars / refuse vertically,
-      // which on phone landscape ate ~120px and clipped the overall percentage —
-      // the modal's headline number — off the top of the scroll area. Asserting
-      // the buttons exist was not enough; the row's own height is the thing that
-      // has to stay small.
-      tester.view.physicalSize = const Size(1200, 480); // phone landscape
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
       final c = _container();
       addTearDown(c.dispose);
-      await _openSummary(tester, c);
-
-      final rowHeight = tester.getSize(find.byType(PostPlayRatingRow)).height;
-      expect(
-        rowHeight,
-        lessThanOrEqualTo(64),
-        reason: 'the rating row must stay a single compact line in the summary',
-      );
-      // The headline statistic — the modal's whole point — is still rendered.
-      expect(find.text('100%'), findsWidgets);
-      // …and everything stays reachable.
-      expect(find.byKey(const Key('post-play-star-5')), findsOneWidget);
-      expect(find.byKey(const Key('post-play-rating-skip')), findsOneWidget);
-      expect(find.text('Replay mistakes'), findsOneWidget);
-      expect(find.text('Retry'), findsOneWidget);
-      expect(_summaryClose, findsOneWidget);
+      final actions = await _openSummary(tester, c, size: const Size(956, 440));
+      await tester.tap(_summaryClose);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(actions, [SummaryAction.close]);
+      expect(rating.submissions, isEmpty);
+      expect(prefs.store[PostPlayRating.prefsKey], isNull);
     });
   });
 }

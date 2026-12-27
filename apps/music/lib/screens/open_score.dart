@@ -23,6 +23,7 @@ import '../state/score_catalog.dart';
 import '../state/score_preview_playback.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/catalog_unlock_sheet.dart';
+import '../widgets/score_refusal_window.dart';
 import 'piece_screen.dart';
 import 'score_load_message.dart';
 
@@ -30,14 +31,18 @@ import 'score_load_message.dart';
 /// ([PieceScreen]). A piece that cannot be opened brings the user back with a
 /// localized message; one that only needs the network says so in place.
 ///
+/// A piece that is gone, or refused because too many were opened, is said in a
+/// window; [onBrowse] is what its main button does, to find another piece.
+///
 /// The returned future completes when the player is **left**, so a caller that
 /// has something to do afterwards (the no-account try offering sign-in) can
 /// simply await it; callers that just open a score keep ignoring it.
 Future<void> openScore(
   BuildContext context,
   WidgetRef ref,
-  CatalogEntry entry,
-) async {
+  CatalogEntry entry, {
+  void Function({required bool mine})? onBrowse,
+}) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   // Over the whole window, without the rail.
@@ -56,6 +61,10 @@ Future<void> openScore(
     // Refused by the daily quota (change: add-score-daily-access-rewards): not
     // an error — offer the teaser / the points unlock.
     if (context.mounted) await showCatalogUnlockSheet(context, ref, entry);
+    return;
+  }
+  if (context.mounted && ScoreRefusal.of(failure) != null) {
+    await showScoreRefusal(context, failure, onBrowse: onBrowse);
     return;
   }
   showAppSnackBar(messenger, scoreLoadFailureMessage(l10n, failure));

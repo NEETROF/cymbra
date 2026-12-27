@@ -1,0 +1,297 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music/services/audio_service.dart';
+import 'package:music/services/curator_rewards_service.dart';
+import 'package:music/services/preferences_service.dart';
+import 'package:music/services/private_soundfont_service.dart';
+import 'package:music/services/soundfont_catalog_service.dart';
+import 'package:music/services/soundfont_importer.dart';
+import 'package:music/services/soundfont_preview_service.dart';
+import 'package:music/services/soundfont_source.dart';
+import 'package:music/state/drums_access.dart';
+import 'package:music/state/imported_soundfonts.dart';
+import 'package:music/state/instrument_context.dart';
+import 'package:music/state/piano_catalog.dart';
+import 'package:music/state/player_data.dart' show TimedNote;
+import 'package:music/state/sound_preview_sample.dart';
+import 'package:music/state/sound_shelf.dart';
+
+import 'fakes.dart';
+import 'prefs_fakes.dart';
+import 'soundfont_fakes.dart';
+
+/// The shop and the points of the player, in memory: [redeem] takes the points
+/// and gives the sound, as the server does.
+class FakeSoundShop implements CuratorRewardsService {
+  FakeSoundShop({this.items = const [], this.points = 0});
+
+  List<RewardShopItemView> items;
+
+  /// Null when the server does not answer.
+  int? points;
+  bool failRedeem = false;
+  final redeemed = <String>[];
+
+  @override
+  Future<List<RewardShopItemView>> listShop() async => items;
+
+  @override
+  Future<CuratorRewardsView> getRewards() async => CuratorRewardsView(
+    lifetimePoints: 0,
+    spendableBalance: points ?? (throw StateError('offline')),
+    level: 0,
+    levelFloor: 0,
+    nextLevelAt: 50,
+    totalRatings: 0,
+    coverageContribution: 0,
+    alignmentRate: 0,
+    badges: const [],
+    recent: const [],
+  );
+
+  @override
+  Future<RedeemResultView> redeem(String rewardKey) async {
+    if (failRedeem) throw StateError('refused');
+    redeemed.add(rewardKey);
+    final item = items.firstWhere((i) => i.key == rewardKey);
+    points = (points ?? 0) - item.pointCost;
+    items = [
+      for (final i in items) i.key == rewardKey ? i.copyWith(owned: true) : i,
+    ];
+    return RedeemResultView(owned: true, newBalance: points!);
+  }
+}
+
+RewardShopItemView shopItem(
+  String key,
+  int cost, {
+  String? label,
+  bool owned = false,
+  bool redeemable = true,
+}) => RewardShopItemView(
+  key: key,
+  label: label ?? key,
+  instrument: 'piano',
+  license: 'CC0-1.0',
+  attribution: '',
+  pointCost: cost,
+  redeemable: redeemable,
+  owned: owned,
+);
+
+PianoEntry addedSound(
+  String id,
+  String label, {
+  SoundFamily family = SoundFamily.keyboard,
+}) => PianoEntry(
+  id: id,
+  label: label,
+  kind: PianoKind.user,
+  source: '/copied/$id.sf2',
+  family: family,
+  remoteId: 'remote-$id',
+);
+
+/// An example nobody hears: the real one needs the native library.
+CardPreviewScore soundSample({
+  List<TimedNote> notes = const [],
+  double endMs = 0,
+  bool percussion = false,
+}) => CardPreviewScore(
+  notes: notes,
+  rests: const [],
+  songEndMs: endMs,
+  bpm: 120,
+  keyFifths: 0,
+  beats: 4,
+  beatType: 4,
+  measureStartMs: const [],
+  startMs: 0,
+  isPercussion: percussion,
+);
+
+/// Everything the Sounds screen depends on, in memory.
+class SoundsScene {
+  SoundsScene({
+    this.instrument = AppInstrument.keyboard,
+    this.drums = true,
+    this.catalogue = const [],
+    this.added = const [],
+    this.library = const [],
+    this.models = const {},
+    this.withClip = const {},
+    this.brokenFonts = const {},
+    List<RewardShopItemView> shop = const [],
+    int? points = 0,
+    CardPreviewScore? sample,
+    CardPreviewScore? kitSample,
+  }) : shop = FakeSoundShop(items: shop, points: points),
+       sample = sample ?? soundSample(),
+       kitSample = kitSample ?? soundSample(percussion: true),
+       private = FakePrivateSoundFontService(
+         library: [
+           for (final sound in added)
+             if (!library.any((r) => r.id == sound.remoteId))
+               RemoteSoundFont(
+                 id: sound.remoteId!,
+                 label: sound.label,
+                 sizeBytes: 1,
+               ),
+           ...library,
+         ],
+       );
+
+  /// The sounds of `Refonte-sons-*`.
+  factory SoundsScene.drawnPianos({List<RemoteSoundFont> library = const []}) =>
+      SoundsScene(
+        points: 140,
+        added: [
+          addedSound('home', 'Piano de la maison'),
+          for (final remote in library)
+            addedSound(remote.id.replaceFirst('remote-', ''), remote.label),
+        ],
+        library: library,
+        withClip: {'harpsichord', 'grand', 'electric', 'organ'},
+        catalogue: [
+          fakeDownloadPiano(id: 'felt', label: 'Felt', license: 'CC0-1.0'),
+          fakeDownloadPiano(
+            id: 'harpsichord',
+            label: 'Harpsichord',
+            license: 'CC0-1.0',
+            contributorCredit: 'leo',
+            hasPreview: true,
+          ),
+          fakeDownloadPiano(
+            id: 'grand',
+            label: 'Salamander',
+            attribution: 'Alexander Holm',
+            hasPreview: true,
+          ),
+          fakeDownloadPiano(
+            id: 'electric',
+            label: 'Piano électrique',
+            license: 'CC0-1.0',
+            hasPreview: true,
+          ),
+          fakeDownloadPiano(
+            id: 'organ',
+            label: 'Orgue de chapelle',
+            license: 'CC0-1.0',
+            hasPreview: true,
+          ),
+        ],
+        shop: [
+          shopItem('felt', 50, owned: true),
+          shopItem('organ', 250),
+          shopItem('harpsichord', 80, label: 'Clavecin'),
+          shopItem('grand', 120),
+          shopItem('electric', 200),
+        ],
+        models: {
+          defaultPianoId: 'upright',
+          'felt': 'felt',
+          'harpsichord': 'harpsichord',
+          'grand': 'grand',
+          'electric': 'electric',
+          'organ': 'organ',
+        },
+      );
+
+  /// The sounds of `Refonte-batterie-sons-*`.
+  factory SoundsScene.drawnKits() {
+    PianoEntry kit(String id, String label, {String? by}) => fakeDownloadPiano(
+      id: id,
+      label: label,
+      family: SoundFamily.percussion,
+      license: 'CC0-1.0',
+      contributorCredit: by,
+      hasPreview: true,
+    );
+    return SoundsScene(
+      instrument: AppInstrument.drums,
+      points: 140,
+      added: [addedSound('own', 'Ma batterie', family: SoundFamily.percussion)],
+      withClip: {'rock', 'box', 'electronic', 'studio'},
+      catalogue: [
+        kit('jazz', 'Kit jazz'),
+        kit('rock', 'Kit rock'),
+        kit('box', 'Box', by: 'leo'),
+        kit('electronic', 'Kit électronique'),
+        kit('studio', 'Kit de studio'),
+      ],
+      shop: [
+        shopItem('rock', 80),
+        shopItem('box', 120),
+        shopItem('electronic', 200),
+        shopItem('studio', 250),
+      ],
+      models: {
+        defaultKitId: 'standard',
+        'jazz': 'jazz',
+        'rock': 'rock',
+        'box': 'drum_machine',
+        'electronic': 'electronic',
+        'studio': 'studio',
+      },
+    );
+  }
+
+  final AppInstrument instrument;
+
+  /// Whether the drums are switched on.
+  final bool drums;
+  final List<PianoEntry> catalogue;
+  final List<PianoEntry> added;
+  final List<RemoteSoundFont> library;
+  final Map<String, String> models;
+  final Set<String> withClip;
+  final Set<String> brokenFonts;
+  final FakeSoundShop shop;
+  final CardPreviewScore sample;
+  final CardPreviewScore kitSample;
+  final FakePrivateSoundFontService private;
+
+  final audio = RecordingAudioService();
+  final importer = FakeSoundFontImporter();
+  late final clips = FakeSoundFontPreviewService(available: withClip);
+  late final fonts = FakeSoundFontSource(failIds: brokenFonts);
+  late final prefs = FakePreferencesService({
+    ImportedSoundFonts.prefsKey: jsonEncode([
+      for (final s in added) s.toJson(),
+    ]),
+  });
+
+  List<Override> get overrides => [
+    preferencesServiceProvider.overrideWithValue(prefs),
+    drumsEnabledProvider.overrideWithValue(drums),
+    effectiveInstrumentContextProvider.overrideWithValue(instrument),
+    soundFontImporterProvider.overrideWithValue(importer),
+    privateSoundFontServiceProvider.overrideWithValue(private),
+    soundFontSourceProvider.overrideWithValue(fonts),
+    soundFontPreviewServiceProvider.overrideWithValue(clips),
+    curatorRewardsServiceProvider.overrideWithValue(shop),
+    noDownloadedSounds,
+    soundFontCatalogServiceProvider.overrideWithValue(
+      FakeSoundFontCatalogService(downloadable: catalogue),
+    ),
+    audioServiceProvider.overrideWithValue(audio),
+    soundPreviewSampleProvider.overrideWith((ref) async => sample),
+    kitPreviewSampleProvider.overrideWith((ref) async => kitSample),
+    if (models.isNotEmpty) soundModelKeysProvider.overrideWithValue(models),
+  ];
+}

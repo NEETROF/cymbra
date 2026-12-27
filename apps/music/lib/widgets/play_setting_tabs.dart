@@ -19,8 +19,8 @@ import '../components/edge_panel.dart';
 import '../components/kit_piece_row.dart';
 import '../components/setting_controls.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../painters/kit_piece_picture.dart';
 import '../screens/input_choice_screen.dart';
+import '../screens/microphone_setup_screen.dart';
 import '../screens/play_settings_panel.dart';
 import '../state/acoustic_input_access.dart';
 import '../state/audio_routing.dart';
@@ -35,6 +35,7 @@ import '../state/player_notifier.dart';
 import '../state/player_preferences.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
+import 'kit_parts.dart';
 import 'kit_piece_labels.dart';
 import 'setting_option_row.dart';
 
@@ -86,7 +87,13 @@ class _UnderTabs extends StatelessWidget {
 
 /// The few settings worth a look before the first piece of an instrument.
 class FirstTimeSettings extends ConsumerWidget {
-  const FirstTimeSettings({super.key, required this.open});
+  const FirstTimeSettings({
+    super.key,
+    required this.open,
+    required this.onPlay,
+  });
+
+  final ValueChanged<MicrophonePlay> onPlay;
 
   final OpenSettingsPage open;
 
@@ -107,7 +114,7 @@ class FirstTimeSettings extends ConsumerWidget {
           l10n.playSettingsFirstNote,
           style: context.type.muted(TextSize.s15),
         ),
-      row(_InstrumentRow(open: open, short: true)),
+      row(_InstrumentRow(open: open, onPlay: onPlay, short: true)),
       if (percussion) ...[
         row(_SoundRow(open: open)),
         const _InvertedKit(),
@@ -198,7 +205,9 @@ class DisplayTab extends ConsumerWidget {
 
 /// What is heard, and what the app listens to.
 class SoundTab extends ConsumerWidget {
-  const SoundTab({super.key, required this.open});
+  const SoundTab({super.key, required this.open, required this.onPlay});
+
+  final ValueChanged<MicrophonePlay> onPlay;
 
   final OpenSettingsPage open;
 
@@ -222,7 +231,7 @@ class SoundTab extends ConsumerWidget {
           spacing: context.metrics.compact ? 8 : 10,
           children: [
             _SoundRow(open: open),
-            _InstrumentRow(open: open),
+            _InstrumentRow(open: open, onPlay: onPlay),
             SettingRow(
               key: const Key('sound-output'),
               icon: Icons.volume_up,
@@ -459,7 +468,14 @@ class _SoundRow extends ConsumerWidget {
 
 /// Says what the app listens to, and opens the choice.
 class _InstrumentRow extends ConsumerWidget {
-  const _InstrumentRow({required this.open, this.short = false});
+  const _InstrumentRow({
+    required this.open,
+    required this.onPlay,
+    this.short = false,
+  });
+
+  /// The microphone was set up, and the player plays with it.
+  final ValueChanged<MicrophonePlay> onPlay;
 
   final OpenSettingsPage open;
 
@@ -514,8 +530,15 @@ class _InstrumentRow extends ConsumerWidget {
           : l10n.inputPianoAuto,
       onTap: () async {
         if (!microphoneOffered) return open(PlaySettingsPage.instrument);
-        final cable = await openInputChoice(context);
-        if (cable) open(PlaySettingsPage.instrument);
+        switch (await openInputChoice(context)) {
+          case InputChoice.cable:
+            open(PlaySettingsPage.instrument);
+          case InputChoice.playFree:
+            onPlay(MicrophonePlay.free);
+          case InputChoice.playWaiting:
+            onPlay(MicrophonePlay.waiting);
+          case null:
+        }
       },
     );
   }
@@ -532,17 +555,8 @@ class _DrumPieces extends ConsumerWidget {
     // Same pieces and same order as the kit on screen.
     final pieces = [
       for (final lane in data.presentedDrumLanes)
-        (
-          id: drumPieceIdOfLane(lane),
-          label: kitPieceLabel(l10n, lane),
-          shape: switch (lane.role) {
-            KitPieceRole.hiHat => KitPieceShape.hiHat,
-            KitPieceRole.ride || KitPieceRole.crash => KitPieceShape.cymbal,
-            _ => KitPieceShape.drum,
-          },
-        ),
-      if (data.hasKickPedal)
-        (id: kKickPieceId, label: l10n.kitPieceKick, shape: KitPieceShape.kick),
+        (id: drumPieceIdOfLane(lane), label: kitPieceLabel(l10n, lane)),
+      if (data.hasKickPedal) (id: kKickPieceId, label: l10n.kitPieceKick),
     ];
     final compact = context.metrics.compact;
     final muted = context.type.muted(compact ? TextSize.s12 : TextSize.s14);
@@ -556,7 +570,7 @@ class _DrumPieces extends ConsumerWidget {
             if (index > 0) const Divider(height: 0),
             KitPieceRow(
               key: Key('drum-focus-${piece.id}'),
-              shape: piece.shape,
+              shape: kitPieceShapeOf(piece.id),
               label: piece.label,
               checked:
                   !data.mutedDrumPieces.contains(piece.id) &&

@@ -149,8 +149,13 @@ class StaffPainter extends CustomPainter {
     this.measureHits,
     this.showPlayhead = true,
     this.timeOriginFraction = 0.25,
+    this.headColor,
     this.drums,
   });
+
+  /// Colour of the clef, the key and the time signature at the head of the
+  /// system. Null keeps them as quiet as the staff lines.
+  final Color? headColor;
 
   /// The names and the count of a drum part, on the sheet of the player. The
   /// staff is then laid out as drawn for the drums.
@@ -536,7 +541,8 @@ class StaffPainter extends CustomPainter {
         : palette.crafted
         ? margin + lineGap * 0.33
         : 6.0;
-    final headInk = palette.crafted ? palette.ink : palette.staffLine;
+    final headColor =
+        this.headColor ?? (palette.crafted ? palette.ink : palette.staffLine);
     final trebleClef = _clefAtPlayhead(topStaff);
     Smufl.draw(
       canvas,
@@ -544,7 +550,7 @@ class StaffPainter extends CustomPainter {
       headX,
       _clefBaselineY(trebleClef.$1, trebleClef.$2, trebleBottom, lineGap),
       lineGap,
-      headInk,
+      headColor,
     );
     record(
       Rect.fromLTWH(
@@ -563,7 +569,7 @@ class StaffPainter extends CustomPainter {
         headX,
         _clefBaselineY(bassClef.$1, bassClef.$2, bassBottom, lineGap),
         lineGap,
-        headInk,
+        headColor,
       );
       record(
         Rect.fromLTWH(
@@ -579,7 +585,6 @@ class StaffPainter extends CustomPainter {
     // Key signature (armature) + time signature at the head of the system. The
     // armure reflects the key at the playhead, so a mid-piece modulation appears
     // as you scroll past it (like the clef above).
-    final headColor = headInk;
     // No armature on a percussion staff — and no modulation redraw either
     // (change: add-drum-notation-render): an unpitched part has no tonality,
     // so a declared `fifths` value is an exporter leftover, never engraved.
@@ -1018,7 +1023,7 @@ class StaffPainter extends CustomPainter {
           left,
           _clefBaselineY(sign, change.note.clefLine, base, lineGap),
           clefGap,
-          headInk,
+          headColor,
         );
         record(
           Rect.fromLTRB(
@@ -1261,7 +1266,7 @@ class StaffPainter extends CustomPainter {
     final multiVoiceSlots = isPercussion
         ? _multiVoiceSlots(drawNotes)
         : const <int>{};
-    final restColor = headInk;
+    final restColor = palette.crafted ? palette.ink : palette.staffLine;
     final placedRests = <Rect>[];
     final shownRests = [
       for (final r in rests)
@@ -2306,6 +2311,7 @@ class StaffPainter extends CustomPainter {
   @override
   bool shouldRepaint(StaffPainter old) =>
       old.elapsedMs != elapsedMs ||
+      old.headColor != headColor ||
       old.activeNotes != activeNotes ||
       old.notes != notes ||
       old.rests != rests ||

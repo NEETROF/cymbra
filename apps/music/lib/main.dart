@@ -30,6 +30,7 @@ import 'state/app_locale.dart';
 import 'state/app_theme_choice.dart';
 import 'state/audio_routing.dart';
 import 'state/catalog_daily_access_notifier.dart';
+import 'state/community_invite.dart';
 import 'widgets/post_play_rating.dart';
 import 'state/foreground_notification_listener.dart';
 import 'state/language_sync_listener.dart';
@@ -82,6 +83,11 @@ Future<void> main() async {
       // `drums.enabled` flag in the app — shown until the server says off.
       drumsEnabledProvider.overrideWith(
         (ref) => drumsEnabledIn(ref.watch(flagsProvider)),
+      ),
+      // Invitation to the community server (change: add-discord-notifications):
+      // plain `false` in tests, shown in the app until the flag withdraws it.
+      communityInviteEnabledProvider.overrideWith(
+        (ref) => communityInviteEnabledIn(ref.watch(flagsProvider)),
       ),
       // Microphone input visibility (change: add-acoustic-piano-input): plain
       // `false` in tests, the remote `acoustic_input.enabled` flag in the app.
