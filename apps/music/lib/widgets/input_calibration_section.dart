@@ -16,17 +16,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import '../screens/microphone_setup_screen.dart';
 import '../services/audio_capture_service.dart';
 import '../src/rust/api/audio_input.dart' show InputRouteKind;
 import '../state/input_calibration_notifier.dart';
 import '../state/selected_audio_input.dart';
 
-/// "Microphone calibration" (change: add-acoustic-piano-input): the active
-/// capture route, the stored measurement for it, and the run button. Every
-/// failure state maps to its own localized guidance — never a raw technical
-/// string.
+/// The microphone in the settings (change: add-acoustic-piano-input): which one
+/// is used, its measured delay, and the way to the setup that measures it.
 class InputCalibrationSection extends ConsumerWidget {
-  const InputCalibrationSection({super.key, this.title});
+  const InputCalibrationSection({super.key, this.title, this.onPlay});
+
+  /// Called when the player chooses to play at the end of the setup.
+  final ValueChanged<MicrophonePlay>? onPlay;
 
   /// Section heading builder used by the host so the section matches the ones
   /// around it. Falls back to a plain label.
@@ -36,7 +38,6 @@ class InputCalibrationSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final calibration = ref.watch(inputCalibrationProvider);
-    final running = calibration.status == CalibrationStatus.running;
     final measured = calibration.measuredMs;
 
     return Column(
@@ -102,25 +103,15 @@ class InputCalibrationSection extends ConsumerWidget {
               ),
             ),
             FilledButton(
-              onPressed: running
-                  ? null
-                  : () => ref
-                        .read(inputCalibrationProvider.notifier)
-                        .runCalibration(),
-              child: Text(l10n.inputCalibrationRun),
+              key: const Key('open-microphone-setup'),
+              onPressed: () async {
+                final play = await openMicrophoneSetup(context);
+                if (play != null) onPlay?.call(play);
+              },
+              child: Text(l10n.micSetUp),
             ),
           ],
         ),
-        if (_statusMessage(l10n, calibration.status) case final message?)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: running ? null : Theme.of(context).colorScheme.error,
-              ),
-            ),
-          ),
       ],
     );
   }
@@ -141,15 +132,4 @@ class InputCalibrationSection extends ConsumerWidget {
     }
     return '$kindLabel — $name';
   }
-
-  String? _statusMessage(
-    AppLocalizations l10n,
-    CalibrationStatus status,
-  ) => switch (status) {
-    CalibrationStatus.idle || CalibrationStatus.done => null,
-    CalibrationStatus.running => l10n.inputCalibrationRunning,
-    CalibrationStatus.notDetected => l10n.inputCalibrationNotDetected,
-    CalibrationStatus.permissionDenied => l10n.inputCalibrationPermissionDenied,
-    CalibrationStatus.refusedBluetooth => l10n.inputCalibrationBluetoothRefused,
-  };
 }

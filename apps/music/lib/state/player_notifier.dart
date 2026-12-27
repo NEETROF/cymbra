@@ -17,6 +17,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show mapEquals, setEquals;
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show ProviderSubscription;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/audio_capture_service.dart';
@@ -109,17 +111,13 @@ class Player extends _$Player {
     final capture = ref.read(audioCaptureServiceProvider);
     // Backgrounding closes the capture session app-wide (main.dart's
     // lifecycle observer); on resume the player re-opens it if it still wants
-    // it — the flag reset makes the next sync re-assert instead of no-op.
-    final lifecycle = AppLifecycleListener(
-      onResume: () {
-        if (_captureSessionActive) {
-          _captureSessionActive = false;
-          _syncCaptureSession();
-        }
-      },
-    );
+    // it, also when it could not open before: the player may come back from
+    // allowing the microphone in the system settings.
+    final lifecycle = AppLifecycleListener(onResume: _reopenCaptureSession);
     ref.onDispose(() {
       lifecycle.dispose();
+      _measures = null;
+      _captureTurn++;
       _statusTimer?.cancel();
       _sub?.cancel();
       // The player screen is gone: the engine must stop sounding live notes on
@@ -983,6 +981,12 @@ class Player extends _$Player {
     setPlaying(true);
   }
 
+  /// Plays as the microphone setup proposed: freely, or waiting for each note.
+  void playWithMicrophone({required bool waitMode}) {
+    if (state.waitMode != waitMode) toggleWaitMode();
+    startPlayback();
+  }
+
   // Every mode is scored and the scored note set is mode-independent, so
   // switching the render mode keeps the in-flight run (and its gauge/effects)
   // rather than discarding it.
@@ -1557,6 +1561,10 @@ class Player extends _$Player {
 
   /// Whether this notifier currently holds the capture session open.
   bool _captureSessionActive = false;
+  ProviderSubscription<bool>? _measures;
+
+  /// The last opening or closing of the capture: an earlier answer is stale.
+  int _captureTurn = 0;
 
   /// The last expected-pitch window pushed to the engine.
   Set<int> _lastExpected = const {};
@@ -1598,6 +1606,25 @@ class Player extends _$Player {
     _syncCaptureSession();
   }
 
+  /// Opens the capture again once a measure ends. The first one asks for the
+  /// microphone: what the player opened before had no permission. Only for a
+  /// player that uses the microphone, so that others never look for one.
+  void _followMeasures() => _measures ??= ref.listen(
+    inputCalibrationProvider.select(
+      (s) => s.status == CalibrationStatus.running,
+    ),
+    (_, running) {
+      if (!running) _reopenCaptureSession();
+    },
+  );
+
+  /// Opens the capture session again if it is wanted, whatever is believed of
+  /// it: the engine reports a stream running before the device answered.
+  void _reopenCaptureSession() {
+    _captureSessionActive = false;
+    _syncCaptureSession();
+  }
+
   /// Opens or closes the capture session to match the state: microphone
   /// source, a loaded **non-percussion** score (detecting drums with a
   /// microphone is out of scope), and the player alive. Idempotent.
@@ -1608,10 +1635,13 @@ class Player extends _$Player {
         state.notes.isNotEmpty;
     if (wants == _captureSessionActive) return;
     _captureSessionActive = wants;
+    final turn = ++_captureTurn;
     final capture = ref.read(audioCaptureServiceProvider);
     if (wants) {
+      _followMeasures();
       unawaited(
         capture.beginCapture().then((ok) {
+          if (turn != _captureTurn) return;
           if (!ok) {
             _captureSessionActive = false;
             return;

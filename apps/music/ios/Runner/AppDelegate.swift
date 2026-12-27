@@ -192,6 +192,11 @@ import UIKit
         AVAudioSession.sharedInstance().requestRecordPermission { granted in
           DispatchQueue.main.async { result(granted) }
         }
+      case "openSystemSettings":
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+          UIApplication.shared.open(url)
+        }
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }

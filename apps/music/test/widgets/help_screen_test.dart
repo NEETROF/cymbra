@@ -15,12 +15,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/discord_invitation.dart';
 import 'package:music/components/question_tile.dart';
 import 'package:music/screens/help_screen.dart';
 import 'package:music/screens/library_screen.dart';
 import 'package:music/screens/notation_glossary_screen.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/state/coaching_notifier.dart';
+import 'package:music/state/community_invite.dart';
 import 'package:music/state/help_questions.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/score_catalog.dart';
@@ -44,6 +46,8 @@ Future<ProviderContainer> _pumpHelp(
   AppInstrument instrument = AppInstrument.keyboard,
   Locale locale = const Locale('fr'),
   double textScale = 1,
+  bool invited = true,
+  List<Override> overrides = const [],
 }) async {
   tester.view
     ..physicalSize = size
@@ -55,6 +59,8 @@ Future<ProviderContainer> _pumpHelp(
     overrides: [
       preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
       effectiveInstrumentContextProvider.overrideWithValue(instrument),
+      communityInviteEnabledProvider.overrideWithValue(invited),
+      ...overrides,
     ],
   );
   addTearDown(container.dispose);
@@ -167,6 +173,37 @@ void main() {
         await tester.pumpAndSettle();
       }
     }
+  });
+
+  testWidgets('the questions end with the way to ask on Discord', (
+    tester,
+  ) async {
+    var opened = 0;
+    await _pumpHelp(
+      tester,
+      overrides: [openCommunityProvider.overrideWithValue(() => opened++)],
+    );
+    final invitation = find.byType(DiscordInvitation);
+    final panel = find.ancestor(of: invitation, matching: find.byType(Card));
+    expect(tester.getRect(invitation).bottom, tester.getRect(panel).bottom);
+    await tester.tap(find.text('Demander sur Discord'));
+    expect(opened, 1);
+
+    // It stays whatever the search finds.
+    await tester.enterText(find.byType(TextField), 'score');
+    await tester.pumpAndSettle();
+    expect(find.text('Demander sur Discord'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.text('Demander sur Discord'), findsOneWidget);
+  });
+
+  testWidgets('without the invitation, the questions fill their panel', (
+    tester,
+  ) async {
+    await _pumpHelp(tester, invited: false);
+    expect(find.text('Demander sur Discord'), findsNothing);
+    expect(find.byType(QuestionTile), findsNWidgets(7));
   });
 
   testWidgets('the guided player sequence can be replayed from help', (

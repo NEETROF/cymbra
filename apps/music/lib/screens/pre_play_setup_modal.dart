@@ -42,6 +42,7 @@ import '../widgets/kit_piece_labels.dart';
 import '../widgets/leaderboard_view.dart';
 import '../widgets/otg_guidance.dart';
 import 'drum_calibration_screen.dart';
+import 'microphone_setup_screen.dart';
 import 'midi_monitor_screen.dart';
 import '../widgets/setting_option_row.dart';
 import '../widgets/input_calibration_section.dart';
@@ -253,6 +254,15 @@ class _PrePlaySetupDialogState extends ConsumerState<_PrePlaySetupDialog> {
           .setNotationTheme(_notationTheme);
     }
     Navigator.of(context).pop();
+  }
+
+  /// The microphone setup ended on "play": nothing is left to choose here.
+  void _applyAndPlay(MicrophonePlay play) {
+    if (!mounted) return;
+    _apply();
+    ref
+        .read(playerProvider.notifier)
+        .playWithMicrophone(waitMode: play == MicrophonePlay.waiting);
   }
 
   @override
@@ -1057,7 +1067,7 @@ class _PrePlaySetupDialogState extends ConsumerState<_PrePlaySetupDialog> {
           ),
         ),
         if (source == PlayerInputSource.microphone)
-          InputCalibrationSection(title: _sectionTitle)
+          InputCalibrationSection(title: _sectionTitle, onPlay: _applyAndPlay)
         else
           _midiSection(l10n, data),
       ],
@@ -1156,7 +1166,7 @@ class _PrePlaySetupDialogState extends ConsumerState<_PrePlaySetupDialog> {
                 Icons.chevron_right,
                 color: CymbraColors.onSurfaceVariant,
               ),
-              onTap: () => openMidiMonitor(context),
+              onTap: () => openMidiMonitor(context, onPlay: _applyAndPlay),
             ),
           ),
       ],

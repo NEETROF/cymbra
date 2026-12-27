@@ -39,7 +39,9 @@ import 'catalogue/language_menu.dart';
 import 'catalogue/list_card.dart';
 import 'catalogue/list_detail.dart';
 import 'catalogue/message_dialog.dart';
+import 'catalogue/note_views.dart';
 import 'catalogue/page_frame.dart';
+import 'catalogue/page_parts.dart';
 import 'catalogue/paper_prompt.dart';
 import 'catalogue/picture_window.dart';
 import 'catalogue/piece_card.dart';
@@ -55,6 +57,8 @@ import 'catalogue/score_file_row.dart';
 import 'catalogue/score_sheet.dart';
 import 'catalogue/search_field.dart';
 import 'catalogue/segmented_tabs.dart';
+import 'catalogue/setup_bars.dart';
+import 'catalogue/setup_pages.dart';
 import 'catalogue/short_message.dart';
 import 'catalogue/side_panel.dart';
 import 'catalogue/sign_card.dart';
@@ -105,7 +109,9 @@ final componentCatalogue = <CatalogueEntry>[
   listCardSamples,
   listDetailSamples,
   messageDialogSamples,
+  noteViewsSamples,
   pageFrameSamples,
+  pagePartsSamples,
   paperPromptSamples,
   pictureWindowSamples,
   pieceCardSamples,
@@ -121,6 +127,8 @@ final componentCatalogue = <CatalogueEntry>[
   scoreSheetSamples,
   searchFieldSamples,
   segmentedTabsSamples,
+  setupBarsSamples,
+  setupPagesSamples,
   shortMessageSamples,
   sidePanelSamples,
   signCardSamples,

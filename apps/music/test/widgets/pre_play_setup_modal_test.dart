@@ -16,15 +16,22 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/mockito.dart';
 import 'package:music/screens/player_screen.dart';
 import 'package:music/screens/pre_play_setup_modal.dart';
+import 'package:music/services/audio_capture_service.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
+import 'package:music/services/preferences_service.dart';
 import 'package:music/services/notation_engine.dart';
 import 'package:music/services/score_asset_source.dart';
+import 'package:music/src/rust/api/audio_input.dart' show InputRouteKind;
 import 'package:music/src/rust/api/musicxml.dart';
+import 'package:music/state/acoustic_input_access.dart';
 import 'package:music/state/catalog_names.dart';
+import 'package:music/state/input_calibration_notifier.dart';
 import 'package:music/state/player_data.dart';
+import 'package:music/state/player_input_source.dart';
 import 'package:music/state/player_notifier.dart';
 import 'package:music/state/drum_input_mapping.dart';
 import 'package:music/state/drum_input_mapping_notifier.dart';
@@ -32,9 +39,11 @@ import 'package:music/state/drum_kit.dart';
 import 'package:music/state/player_preferences.dart';
 import 'package:music/state/score_catalog.dart';
 
+import '../state/input_calibration_notifier_test.mocks.dart';
 import '../support/fakes.dart';
 import '../support/localized.dart';
 import '../support/notation_fakes.dart';
+import '../support/prefs_fakes.dart';
 import '../support/tempo_fixtures.dart';
 
 const _entry = CatalogEntry(
@@ -45,24 +54,28 @@ const _entry = CatalogEntry(
   level: PracticeLevel.beginner,
 );
 
-ProviderContainer _container({ScoreDocument? document, String? midiPort}) =>
-    ProviderContainer(
-      overrides: [
-        scoreCatalogProvider.overrideWithValue(const [_entry]),
-        scoreAssetSourceProvider.overrideWithValue(FakeScoreAssetSource()),
-        notationEngineProvider.overrideWithValue(
-          FakeNotationEngine(document: document),
-        ),
-        midiServiceProvider.overrideWithValue(
-          FakeMidiService(
-            ports: midiPort == null ? const [] : [midiPort],
-            connected: midiPort,
-          ),
-        ),
-        scoreSourceProvider.overrideWithValue(FakeScoreSource()),
-        audioServiceProvider.overrideWithValue(RecordingAudioService()),
-      ],
-    );
+ProviderContainer _container({
+  ScoreDocument? document,
+  String? midiPort,
+  List<Override> overrides = const [],
+}) => ProviderContainer(
+  overrides: [
+    ...overrides,
+    scoreCatalogProvider.overrideWithValue(const [_entry]),
+    scoreAssetSourceProvider.overrideWithValue(FakeScoreAssetSource()),
+    notationEngineProvider.overrideWithValue(
+      FakeNotationEngine(document: document),
+    ),
+    midiServiceProvider.overrideWithValue(
+      FakeMidiService(
+        ports: midiPort == null ? const [] : [midiPort],
+        connected: midiPort,
+      ),
+    ),
+    scoreSourceProvider.overrideWithValue(FakeScoreSource()),
+    audioServiceProvider.overrideWithValue(RecordingAudioService()),
+  ],
+);
 
 /// Pumps the whole player for [_entry] and leaves the setup modal open — used to
 /// exercise the modal's behaviour (the notation loads so hands are derived).
@@ -70,10 +83,15 @@ Future<ProviderContainer> _pumpWithModal(
   WidgetTester tester, {
   ScoreDocument? document,
   String? midiPort,
+  List<Override> overrides = const [],
   Size size = const Size(1400, 900),
 }) async {
   await tester.binding.setSurfaceSize(size);
-  final container = _container(document: document, midiPort: midiPort);
+  final container = _container(
+    document: document,
+    midiPort: midiPort,
+    overrides: overrides,
+  );
   container.read(selectedScoreProvider.notifier).select(_entry);
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -153,7 +171,80 @@ const _translated = CatalogEntry(
   },
 );
 
+/// A microphone already measured, offered or in use.
+List<Override> _microphone({required bool inUse, required double ms}) {
+  final capture = MockAudioCaptureService();
+  when(
+    capture.routeChanges(),
+  ).thenAnswer((_) => const Stream<CaptureRoute?>.empty());
+  when(capture.activeRoute()).thenAnswer(
+    (_) async => const CaptureRoute(
+      name: 'Mic',
+      kind: InputRouteKind.builtin,
+      refusedBluetooth: false,
+    ),
+  );
+  when(capture.beginCapture()).thenAnswer((_) async => true);
+  when(capture.endCapture()).thenAnswer((_) async {});
+  return [
+    acousticInputEnabledProvider.overrideWithValue(true),
+    audioCaptureServiceProvider.overrideWithValue(capture),
+    preferencesServiceProvider.overrideWithValue(
+      FakePreferencesService({
+        InputCalibration.prefsKey: '{"Mic": $ms}',
+        if (inUse) StoredInputSource.prefsKey: 'microphone',
+      }),
+    ),
+  ];
+}
+
 void main() {
+  group('the end of the microphone setup starts the piece', () {
+    Future<void> tap(WidgetTester tester, String key) async {
+      final target = find.byKey(Key(key));
+      await tester.ensureVisible(target);
+      await tester.pump();
+      await tester.tap(target);
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    for (final (ms, waits) in const [(60.0, false), (160.0, true)]) {
+      testWidgets('from the settings, ${ms.round()} ms', (tester) async {
+        final container = await _pumpWithModal(
+          tester,
+          overrides: _microphone(inUse: true, ms: ms),
+        );
+        await tap(tester, 'open-microphone-setup');
+        await tap(tester, 'outcome-main');
+        expect(find.byType(Dialog), findsNothing);
+        final player = container.read(playerProvider);
+        expect(player.isPlaying, isTrue);
+        expect(player.waitMode, waits);
+        container.read(playerProvider.notifier).setPlaying(false);
+        await _teardown(tester, container);
+      });
+    }
+
+    testWidgets('from the live notes', (tester) async {
+      final container = await _pumpWithModal(
+        tester,
+        overrides: _microphone(inUse: false, ms: 60),
+      );
+      await tap(tester, 'open-midi-monitor');
+      await tap(tester, 'outcome-other');
+      await tap(tester, 'outcome-main');
+      expect(find.byType(Dialog), findsNothing);
+      final player = container.read(playerProvider);
+      expect(player.isPlaying, isTrue);
+      expect(player.waitMode, isFalse);
+      expect(player.usesMicrophoneInput, isTrue);
+      container.read(playerProvider.notifier).setPlaying(false);
+      await _teardown(tester, container);
+    });
+  });
+
   // The bytes of a catalogue score come from the backend, absent here: the header
   // and the setup panel only need the opened entry to name it.
   for (final (where, screen, shown) in const [
