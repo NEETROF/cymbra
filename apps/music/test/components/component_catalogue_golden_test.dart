@@ -14,7 +14,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/redesign_theme.dart';
 
@@ -25,8 +24,8 @@ import 'component_catalogue.dart';
 /// `flutter test --tags golden --update-goldens test/components`.
 void main() {
   const formats = {
-    'phone': (Size(956, 4000), CymbraMetrics.phone, TargetPlatform.iOS),
-    'large': (Size(1440, 5900), CymbraMetrics.large, TargetPlatform.macOS),
+    'phone': (Size(956, 1790), CymbraMetrics.phone, TargetPlatform.iOS),
+    'large': (Size(1440, 2160), CymbraMetrics.large, TargetPlatform.macOS),
   };
   for (final brightness in Brightness.values) {
     for (final MapEntry(key: name, value: format) in formats.entries) {
@@ -43,8 +42,6 @@ void main() {
           await tester.pumpWidget(
             MaterialApp(
               debugShowCheckedModeBanner: false,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
               theme: redesignThemeData(brightness, metrics),
               home: MediaQuery(
                 // The catalogue is taller than a phone: tell it the format.

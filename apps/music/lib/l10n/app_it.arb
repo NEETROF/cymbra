@@ -76,7 +76,6 @@
   "scoreTagAccepted": "Accettato",
   "scoreTagRejected": "Rifiutato",
   "soundfontsTitle": "Hub dei suoni di strumenti",
-  "soundfontsEntryTooltip": "Hub dei suoni di strumenti",
   "soundfontsSectionMine": "I miei suoni di strumenti",
   "soundfontsSectionCatalog": "Catalogo",
   "soundfontsSearchHint": "Cerca un suono…",
@@ -250,7 +249,6 @@
   "passwordHide": "Nascondi la password",
   "scoreUntitled": "Senza titolo",
   "scoreHubTitle": "Catalogo partiture",
-  "scoreHubEntryTooltip": "Catalogo partiture",
   "scoreHubContributeTooltip": "Contribuisci una partitura",
   "scoreHubSearchHint": "Titolo o compositore",
   "scoreHubComposerFilter": "Compositore",
@@ -552,7 +550,6 @@
   "helpReplayPlayerTour": "Rivedi la guida",
   "helpReplayArmed": "La guida partirà alla prossima partitura aperta.",
   "communityTitle": "Comunità",
-  "communityEntryTooltip": "Classifiche globali",
   "communitySeasonLabel": "Stagione",
   "communitySeasonCurrent": "Stagione corrente",
   "communitySeasonPast": "Stagione del {date}",
@@ -897,5 +894,10 @@
   "drumsOfferTitle": "La batteria è arrivata",
   "drumsOfferBody": "Ha i suoi brani e i suoi punteggi. Il tuo piano non cambia.",
   "drumsOfferLater": "Non ora",
-  "drumsOfferTry": "Prova la batteria"
+  "drumsOfferTry": "Prova la batteria",
+  "navPlay": "Suona",
+  "navPath": "Percorso",
+  "navCatalogue": "Catalogo",
+  "navSounds": "Suoni",
+  "navInstrument": "Strumento: {name}"
 }

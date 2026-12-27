@@ -76,7 +76,6 @@
   "scoreTagAccepted": "Aceptada",
   "scoreTagRejected": "Rechazada",
   "soundfontsTitle": "Centro de sonidos de instrumentos",
-  "soundfontsEntryTooltip": "Centro de sonidos de instrumentos",
   "soundfontsSectionMine": "Mis sonidos de instrumentos",
   "soundfontsSectionCatalog": "Catálogo",
   "soundfontsSearchHint": "Buscar un sonido…",
@@ -250,7 +249,6 @@
   "passwordHide": "Ocultar la contraseña",
   "scoreUntitled": "Sin título",
   "scoreHubTitle": "Catálogo de partituras",
-  "scoreHubEntryTooltip": "Catálogo de partituras",
   "scoreHubContributeTooltip": "Aportar una partitura",
   "scoreHubSearchHint": "Título o compositor",
   "scoreHubComposerFilter": "Compositor",
@@ -552,7 +550,6 @@
   "helpReplayPlayerTour": "Volver a ver la guía",
   "helpReplayArmed": "La guía se lanzará con la próxima partitura que abras.",
   "communityTitle": "Comunidad",
-  "communityEntryTooltip": "Clasificaciones globales",
   "communitySeasonLabel": "Temporada",
   "communitySeasonCurrent": "Temporada actual",
   "communitySeasonPast": "Temporada del {date}",
@@ -897,5 +894,10 @@
   "drumsOfferTitle": "La batería ya está aquí",
   "drumsOfferBody": "Tiene sus piezas y sus puntuaciones. Tu piano no cambia.",
   "drumsOfferLater": "Ahora no",
-  "drumsOfferTry": "Probar la batería"
+  "drumsOfferTry": "Probar la batería",
+  "navPlay": "Tocar",
+  "navPath": "Recorrido",
+  "navCatalogue": "Catálogo",
+  "navSounds": "Sonidos",
+  "navInstrument": "Instrumento: {name}"
 }
