@@ -85,12 +85,13 @@ Future<void> changePassword(
     confirm: l10n.actionContinue,
   );
   if (!confirmed || !context.mounted) return;
+  // Any answer means it was changed: the page may answer with the e-mail.
   final changed = await Navigator.of(context).push(
-    MaterialPageRoute<bool>(
+    MaterialPageRoute<Object>(
       builder: (_) => ForgotPasswordScreen(initialEmail: email),
     ),
   );
-  if (changed != true || !context.mounted) return;
+  if (changed == null || !context.mounted) return;
   await ref.read(sessionNotifierProvider.notifier).signOut();
 }
 
