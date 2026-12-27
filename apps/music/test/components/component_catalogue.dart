@@ -222,7 +222,11 @@ class ComponentCatalogue extends StatelessWidget {
                     locked: !earned && progress == null,
                   ),
                   name: name,
-                  status: earned ? 'Obtenu' : '6 sur 10',
+                  status: earned
+                      ? 'Obtenu'
+                      : progress == null
+                      ? '0 sur 1'
+                      : '6 sur 10',
                   earned: earned,
                   selected: earned,
                   tag: id == 'virtuoso' ? 'Nouveau' : null,
