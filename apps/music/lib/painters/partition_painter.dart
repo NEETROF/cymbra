@@ -100,15 +100,22 @@ typedef PageLine = ({int system, double top, double height, bool coming});
 /// The systems on a page of [rows] lines while [current] is played. Lines never
 /// move: a played one gives its place to the one that comes [rows] lines later.
 /// At the end of the piece there is nothing to come, and it stays.
+///
+/// [origin] is the line that heads the page: the first one, or the one to play
+/// when it would otherwise be under what starts the piece.
 List<({int system, bool coming})> pageOf({
   required int current,
   required int rows,
   required int count,
+  int origin = 0,
 }) {
   if (count <= rows) {
-    return [for (var i = 0; i < count; i++) (system: i, coming: false)];
+    return [
+      for (var i = 0; i < count; i++)
+        (system: (origin + i) % count, coming: false),
+    ];
   }
-  final first = current - current % rows;
+  final first = current - (current - origin) % rows;
   return [
     for (var i = first; i < first + rows; i++)
       if (i < current && i + rows < count)

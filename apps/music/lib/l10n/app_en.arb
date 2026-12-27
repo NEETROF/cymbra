@@ -7033,6 +7033,8 @@
   },
   "openingUnpluggedStrip": "The piece starts on your first note.",
   "openingUnpluggedStripShort": "Then play your first note.",
+  "openingUnpluggedDrumsStrip": "The piece starts on your first stroke.",
+  "openingUnpluggedDrumsStripShort": "Then strike to start.",
   "openingBestScoreLine": "Your best score: {score}",
   "@openingBestScoreLine": {
     "placeholders": {

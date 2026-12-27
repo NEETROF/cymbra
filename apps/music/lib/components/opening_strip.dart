@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'buttons.dart';
 import 'opening_message.dart';
@@ -36,6 +37,7 @@ class OpeningStrip extends StatelessWidget {
     required this.title,
     required this.sentences,
     required this.actions,
+    this.onCard = false,
   });
 
   final String title;
@@ -43,6 +45,9 @@ class OpeningStrip extends StatelessWidget {
   /// The same thing said shorter and shorter: the first that fits is shown.
   final List<String> sentences;
   final List<OpeningAction> actions;
+
+  /// On a card over the music, where the secondary action is opaque.
+  final bool onCard;
 
   /// Largest text the row takes; past it, it would eat the music.
   static const double _largestText = 1.3;
@@ -58,7 +63,19 @@ class OpeningStrip extends StatelessWidget {
     child: ButtonScale(
       size: ButtonSize.strip,
       child: LayoutBuilder(
-        builder: (context, constraints) => _row(context, constraints),
+        builder: (context, constraints) {
+          final row = _row(context, constraints);
+          if (!onCard) return row;
+          final color = WidgetStatePropertyAll(context.tokens.raised);
+          return ElevatedButtonTheme(
+            data: ElevatedButtonThemeData(
+              style: Theme.of(
+                context,
+              ).elevatedButtonTheme.style!.copyWith(backgroundColor: color),
+            ),
+            child: row,
+          );
+        },
       ),
     ),
   );

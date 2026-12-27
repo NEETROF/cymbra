@@ -201,7 +201,13 @@ one by one with the product owner.
   time, so nothing moves at the first note; a piece that reaches far down is drawn smaller for it.
   Where the row is too narrow it gives up, in this order: the long sentence, the sentence, the words
   of the secondary button, the single line of the title, the words of the main button. Text grows up
-  to 1.3 times there. The falling notes, the drum staff and the full score keep the message over them.
+  to 1.3 times there. The falling notes and the stage keep the message over them.
+- **The same on the other views**: the drum staff of a tablet or a computer has the same row
+  (`Refonte-batterie-ouverture-portee-*`). A phone has no room for it under the drum staff, and the full
+  page has none at all: there, a bar floats at the very bottom, over the kit
+  (`Refonte-batterie-ouverture-portee-*-mobile`) or over the last line of the page
+  (`Refonte-ouverture-partition-*`). When the passage to play starts on the line the bar would cover,
+  that line heads the page instead.
 - **Piece not on the device, offline**: the page says that a favourite can be played anywhere, since
   favourites are what is kept offline. It then offers up to four
   pieces that open without a network ("Jouables tout de suite", three on a phone): favourites whose

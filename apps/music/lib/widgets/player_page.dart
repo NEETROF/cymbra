@@ -20,6 +20,7 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/notation_sheet.dart';
+import '../components/opening_bar.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
 import '../painters/notation_palette.dart';
@@ -48,6 +49,9 @@ NotationPalette notationPaletteOf(BuildContext context, NotationTheme theme) {
     words: words,
   );
 }
+
+/// Under the sheet.
+const double _bottomMargin = 18;
 
 /// Lines wanted on the page: three for two staves, four for a lone one.
 const int _grandLines = 3;
@@ -118,6 +122,9 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
 
   /// The system last played, where the page stays when nothing plays.
   int _current = 0;
+
+  /// The line that heads the page (see [pageOf]).
+  int _origin = 0;
 
   @override
   void dispose() {
@@ -248,8 +255,16 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
           }
           final current = math.min(_current, math.max(0, count - 1));
           final rowHeight = linesHeight / rows;
+          if (data.armed) {
+            // The line to play is never under the bar that says how to start,
+            // and it stays where it is once the piece plays.
+            final row = count <= rows ? current : current % rows;
+            final free = height - OpeningBar.reachOf(context) + _bottomMargin;
+            _origin = (row + 1) * rowHeight > free ? current : 0;
+          }
           _keepScrollAt(
-            measurer.systemTopY(current) - current % rows * rowHeight,
+            measurer.systemTopY(current) -
+                (current - _origin) % rows * rowHeight,
           );
 
           final pending = _pendingStart;
@@ -277,13 +292,14 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                       _scroll.hasClients && _scroll.position.hasPixels
                       ? _scroll.position.pixels
                       : 0.0;
-                  final page = _reading || count <= rows
+                  final page = _reading || (count <= rows && _origin == 0)
                       ? null
                       : [
                           for (final (i, line) in pageOf(
                             current: current,
                             rows: rows,
                             count: count,
+                            origin: _origin,
                           ).indexed)
                             (
                               system: line.system,
@@ -324,7 +340,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 18),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, _bottomMargin),
       child: NotationSheet(
         dark: theme == NotationTheme.dark,
         child: Stack(
@@ -334,7 +350,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
             if (_pendingStart != null)
               Positioned(
                 left: Gaps.xl,
-                bottom: Gaps.lg,
+                bottom: data.armed ? OpeningBar.reachOf(context) : Gaps.lg,
                 child: Text(
                   l10n.practiceToBar,
                   key: const Key('partition-tap-hint'),

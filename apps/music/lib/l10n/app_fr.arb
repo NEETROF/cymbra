@@ -1478,6 +1478,8 @@
   "openingUnpluggedPianoBody": "Le morceau est prêt. Il démarre à ta première note.",
   "openingUnpluggedStrip": "Le morceau démarre à ta première note.",
   "openingUnpluggedStripShort": "Puis joue ta première note.",
+  "openingUnpluggedDrumsStrip": "Le morceau démarre à ta première frappe.",
+  "openingUnpluggedDrumsStripShort": "Puis donne ta première frappe.",
   "openingBestScoreLine": "Ton meilleur score : {score}",
   "openingUnpluggedDrumsBody": "Le morceau est prêt. Il démarre à ta première frappe.",
   "openingOnScreen": "Jouer sur l’écran",

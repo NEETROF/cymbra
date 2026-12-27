@@ -385,7 +385,11 @@ class StaffPainter extends CustomPainter {
     final reach = _reachPastSystem(twoStaff: twoStaff);
     final drums = isPercussion ? this.drums : null;
     final lineGap = drums != null
-        ? _drumSpace(size.height, compact: drums.compact)
+        ? _drumSpace(
+            size.height,
+            compact: drums.compact,
+            room: size.height - foot,
+          )
         : staffLineGap(
             height: size.height,
             twoStaff: twoStaff,
@@ -467,7 +471,11 @@ class StaffPainter extends CustomPainter {
       trebleBottom = layout.trebleBottom;
       bassBottom = layout.bassBottom;
     } else if (drums != null) {
-      trebleBottom = size.height / 2 + 2.3 * lineGap;
+      // As drawn, unless the count would go under what is at the foot.
+      trebleBottom = math.min(
+        size.height / 2 + 2.3 * lineGap,
+        size.height - foot - _drumsBelow * lineGap,
+      );
       bassBottom = null;
     } else {
       // Centre the lone staff, but guarantee the stem clearance above its top
@@ -1515,10 +1523,17 @@ class StaffPainter extends CustomPainter {
 
   /// Staff space of the drum staff, as drawn: the names, the notes and the
   /// count fill the sheet.
-  double _drumSpace(double height, {required bool compact}) => math.min(
+  double _drumSpace(
+    double height, {
+    required bool compact,
+    required double room,
+  }) => math.min(
     math.min(height / (compact ? 17.8 : 19.4), 31) * noteScale,
-    height / 14.8,
+    room / 14.8,
   );
+
+  /// What a drum staff needs under its last line, count included.
+  static const double _drumsBelow = 5.1;
 
   /// Whether another piece struck with [n], by the same limb, is written one
   /// step under it.

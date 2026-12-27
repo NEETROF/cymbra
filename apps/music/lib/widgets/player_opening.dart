@@ -15,6 +15,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/opening_bar.dart';
 import '../components/opening_message.dart';
 import '../components/opening_strip.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -26,12 +27,10 @@ import '../state/notation_notifier.dart';
 import '../state/player_data.dart';
 import '../state/player_input_source.dart';
 import '../state/player_notifier.dart';
-import '../state/player_preferences.dart';
 import '../state/player_setup.dart';
 import '../state/playing_on_screen.dart';
 import '../state/score_catalog.dart';
 import '../theme/cymbra_metrics.dart';
-import '../theme/redesign_theme.dart';
 import 'kit_piece_labels.dart';
 import 'reading_aid.dart';
 
@@ -101,12 +100,20 @@ enum OpeningPlace {
 
   /// On the row at the foot of the sheet, where it covers no note.
   foot,
+
+  /// On a bar at the very bottom of the screen: over the kit of a phone, over
+  /// the last lines of a page.
+  bar,
 }
 
-OpeningPlace openingPlaceOf(PlayerData data) =>
-    data.mode == RenderMode.staff && !data.isPercussion
-    ? OpeningPlace.foot
-    : OpeningPlace.over;
+OpeningPlace openingPlaceOf(PlayerData data, {required bool phone}) =>
+    switch (data.mode) {
+      RenderMode.staff when data.isPercussion && phone => OpeningPlace.bar,
+      RenderMode.staff => OpeningPlace.foot,
+      // A phone shows the staff instead of the page, with nothing under it.
+      RenderMode.partition => phone ? OpeningPlace.foot : OpeningPlace.bar,
+      RenderMode.synthesia || RenderMode.stage => OpeningPlace.over,
+    };
 
 /// What starts the piece, over it while it waits: the first notes, or the
 /// instrument to plug in.
@@ -121,46 +128,32 @@ class PlayerOpeningOverlay extends ConsumerWidget {
     final data = ref.watch(playerProvider);
     // Listened to on every view, so that the choice lasts as long as the screen.
     final onScreen = ref.watch(playingOnScreenProvider);
-    if (!data.armed || openingPlaceOf(data) != OpeningPlace.over) {
+    final compact = context.metrics.compact;
+    if (!data.armed ||
+        openingPlaceOf(data, phone: compact) != OpeningPlace.over) {
       return const SizedBox.shrink();
     }
-    final compact = context.metrics.compact;
     final alignment = data.isPercussion
         ? Alignment.topCenter
         : Alignment.topLeft;
-    // The message lies on the notes, so it takes their background: a score has
-    // its own, which does not follow the app.
-    final brightness = switch (data.mode) {
-      RenderMode.synthesia || RenderMode.stage => Theme.of(context).brightness,
-      _ =>
-        ref.watch(playerPreferencesProvider.select((p) => p.notationTheme)) ==
-                NotationTheme.paper
-            ? Brightness.light
-            : Brightness.dark,
-    };
-    return Theme(
-      data: redesignThemeData(brightness, context.metrics),
-      child: Builder(
-        builder: (context) => Align(
+    return Align(
+      alignment: alignment,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 16 : 28,
+          vertical: switch ((compact, data.isPercussion)) {
+            (true, true) => 18,
+            (true, false) => 12,
+            (false, true) => 52,
+            (false, false) => 36,
+          },
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
           alignment: alignment,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? 16 : 28,
-              vertical: switch ((compact, data.isPercussion)) {
-                (true, true) => 18,
-                (true, false) => 12,
-                (false, true) => 52,
-                (false, false) => 36,
-              },
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: alignment,
-              child: _isUnplugged(ref, data, onScreen: onScreen)
-                  ? _unplugged(context, ref, data)
-                  : _ready(context, ref, data),
-            ),
-          ),
+          child: _isUnplugged(ref, data, onScreen: onScreen)
+              ? _unplugged(context, ref, data)
+              : _ready(context, ref, data),
         ),
       ),
     );
@@ -206,30 +199,13 @@ class PlayerOpeningOverlay extends ConsumerWidget {
       actions: _readyActions(context, ref, l10n),
     );
   }
-
-  String _pieces(AppLocalizations l10n, PlayerData data) {
-    final pieces = {
-      for (final surface in data.expectedDrumSurfaces)
-        surface == kPedalSurface
-            ? l10n.kitPieceKick
-            : kitPieceLabel(l10n, data.drumLanes[surface]),
-    }.toList();
-    return switch (pieces) {
-      [] => l10n.openingOrButton,
-      [final only] => l10n.openingDrumsOne(only),
-      [...final others, final last] => l10n.openingDrumsTwo(
-        others.join(', '),
-        last.toLowerCase(),
-      ),
-    };
-  }
 }
 
 /// The row at the foot of the sheet of a staff: the [hands], and what starts the
 /// piece while it waits. The staff keeps `OpeningStrip.heightOf` free for it, on
 /// every bar: the music does not move when the piece starts.
 ///
-/// Drawings: `Refonte-ouverture-portee-*`.
+/// Drawings: `Refonte-ouverture-portee-*`, `Refonte-batterie-ouverture-portee-*`.
 class PlayerSheetFoot extends ConsumerWidget {
   const PlayerSheetFoot({super.key, this.hands});
 
@@ -244,7 +220,7 @@ class PlayerSheetFoot extends ConsumerWidget {
       child: Padding(
         padding: compact
             ? const EdgeInsets.only(left: 12, right: 10)
-            : const EdgeInsets.only(left: 24, right: 20),
+            : EdgeInsets.only(left: hands == null ? 28 : 24, right: 20),
         child: LayoutBuilder(
           builder: (context, constraints) => Row(
             children: [
@@ -258,38 +234,89 @@ class PlayerSheetFoot extends ConsumerWidget {
                 ),
                 SizedBox(width: compact ? Gaps.xl : 36),
               ],
-              if (data.armed) Expanded(child: _message(context, ref, data)),
+              if (data.armed) Expanded(child: _strip(context, ref, data)),
             ],
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _message(BuildContext context, WidgetRef ref, PlayerData data) {
-    final l10n = AppLocalizations.of(context);
-    if (_isUnplugged(ref, data, onScreen: ref.watch(playingOnScreenProvider))) {
-      return OpeningStrip(
-        key: const Key('opening-unplugged'),
-        title: l10n.openingUnpluggedPiano,
-        sentences: [
-          l10n.openingUnpluggedStrip,
-          l10n.openingUnpluggedStripShort,
-        ],
-        actions: _unpluggedActions(context, ref, l10n),
-      );
+/// The bar at the very bottom of the screen, while the piece waits.
+///
+/// Drawings: `Refonte-batterie-ouverture-portee-*-mobile`,
+/// `Refonte-ouverture-partition-*`, `Refonte-batterie-ouverture-partition-*`.
+class PlayerOpeningBar extends ConsumerWidget {
+  const PlayerOpeningBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(playerProvider);
+    final phone = context.metrics.compact;
+    if (!data.armed || openingPlaceOf(data, phone: phone) != OpeningPlace.bar) {
+      return const SizedBox.shrink();
     }
-    final best = _bestScore(ref);
-    final (first, then) = _notes(context, l10n, data);
+    return OpeningBar(child: _strip(context, ref, data, onCard: true));
+  }
+}
+
+/// The message on one row.
+OpeningStrip _strip(
+  BuildContext context,
+  WidgetRef ref,
+  PlayerData data, {
+  bool onCard = false,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final percussion = data.isPercussion;
+  if (_isUnplugged(ref, data, onScreen: ref.watch(playingOnScreenProvider))) {
     return OpeningStrip(
-      key: const Key('opening-ready'),
-      title: '$first $then',
-      sentences: best == null
-          ? [l10n.openingOrButton, l10n.openingOrButtonShort]
-          : [l10n.openingBestScoreLine(l10n.playSpeedPercent(best.round()))],
-      actions: _readyActions(context, ref, l10n),
+      key: const Key('opening-unplugged'),
+      title: percussion
+          ? l10n.openingUnpluggedDrums
+          : l10n.openingUnpluggedPiano,
+      sentences: percussion
+          ? [
+              l10n.openingUnpluggedDrumsStrip,
+              l10n.openingUnpluggedDrumsStripShort,
+            ]
+          : [l10n.openingUnpluggedStrip, l10n.openingUnpluggedStripShort],
+      actions: _unpluggedActions(context, ref, l10n),
+      onCard: onCard,
     );
   }
+  final best = percussion ? null : _bestScore(ref);
+  final (first, then) = _notes(context, l10n, data);
+  return OpeningStrip(
+    key: const Key('opening-ready'),
+    title: percussion ? l10n.openingDrumsTitle : '$first $then',
+    sentences: percussion
+        ? [_pieces(l10n, data), l10n.openingOrButtonShort]
+        : best == null
+        ? [l10n.openingOrButton, l10n.openingOrButtonShort]
+        : [l10n.openingBestScoreLine(l10n.playSpeedPercent(best.round()))],
+    actions: _readyActions(context, ref, l10n),
+    onCard: onCard,
+  );
+}
+
+/// The pieces of the kit to strike first.
+String _pieces(AppLocalizations l10n, PlayerData data) {
+  final pieces = {
+    for (final surface in data.expectedDrumSurfaces)
+      surface == kPedalSurface
+          ? l10n.kitPieceKick
+          : kitPieceLabel(l10n, data.drumLanes[surface]),
+  }.toList();
+  return switch (pieces) {
+    [] => l10n.openingOrButton,
+    [final only] => l10n.openingDrumsOne(only),
+    [...final others, final last] => l10n.openingDrumsTwo(
+      others.join(', '),
+      last.toLowerCase(),
+    ),
+  };
 }
 
 bool _isUnplugged(WidgetRef ref, PlayerData data, {required bool onScreen}) =>

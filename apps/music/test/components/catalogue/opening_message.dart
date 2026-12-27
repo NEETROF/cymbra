@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:music/components/opening_bar.dart';
 import 'package:music/components/opening_message.dart';
 import 'package:music/components/opening_strip.dart';
 
@@ -67,6 +68,30 @@ final openingMessageSamples = CatalogueEntry(
               ),
               OpeningAction(icon: Icons.usb, label: 'Aide', onPressed: nothing),
             ],
+          ),
+        ),
+    ]),
+    CatalogueSection('OpeningBar, at the bottom of the screen', [
+      for (final width in [960.0, 600.0])
+        SizedBox(
+          width: width,
+          height: OpeningBar.reachOf(context),
+          child: const OpeningBar(
+            child: OpeningStrip(
+              onCard: true,
+              title: 'Frappe pour commencer',
+              sentences: [
+                'Caisse claire et charley ensemble, ou touche lecture.',
+                'Ou touche le bouton lecture.',
+              ],
+              actions: [
+                OpeningAction(
+                  icon: Icons.tune,
+                  label: 'Modifier les réglages',
+                  onPressed: nothing,
+                ),
+              ],
+            ),
           ),
         ),
     ]),
