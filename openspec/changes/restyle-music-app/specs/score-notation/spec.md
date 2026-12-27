@@ -105,15 +105,58 @@ screen.
 - **WHEN** the notation theme changes
 - **THEN** the top bar and the keyboard keep the theme of the app
 
+### Requirement: Drum notation of the player
+
+The Staff and the Partition of a drum score SHALL name the pieces of the kit beside
+the first staff, at the height of their notes and in the colour of the limb that
+strikes them, and SHALL count the beats under the staff ("1 & 2 &"), the current one
+in the accent colour: along the whole scrolling staff, and under the measure being
+played on the Partition. The Partition SHALL show two measures a line, unless one of
+them needs a whole line.
+
+#### Scenario: Names beside the staff
+
+- **WHEN** a groove with a crash, a hi-hat, a snare and a kick is shown on the staff
+- **THEN** the four names stand at the left of the staff, at the height of their
+  notes, the kick in the foot colour
+
+#### Scenario: Beats counted under the notes
+
+- **WHEN** the second beat of a measure in 4/4 is being played
+- **THEN** the "2" under it is in the accent colour
+
+### Requirement: Engraving of the drum part
+
+When the file writes no beam, short notes SHALL be joined by half measure (eighths in
+4/4) or by beat, each limb on its own, and what one limb strikes together SHALL share
+a stem. The rests of the foot SHALL be left out while the hands play. An open hi-hat
+SHALL be marked by a circle above its stem. A stroke to play now SHALL NOT be ringed:
+the band of the playhead shows it.
+
+#### Scenario: Eighths joined
+
+- **WHEN** a drum file with eighth notes and no beam is opened
+- **THEN** the eighths of each half measure are drawn under one beam
+
+#### Scenario: Written beams are kept
+
+- **WHEN** a drum file writes its own beams
+- **THEN** they are drawn as written
+
 ### Requirement: Measure numbers and tuplet numbers
 
 Both notation views SHALL number the measures, at each barline on the scrolling
-staff and at the head of each line on the page, and SHALL write the number of a
-tuplet beside its beam.
+staff and at the head of each line on the page. The scrolling staff of a drum score
+SHALL leave them to the bar of measures above it, which is numbered. Both views SHALL
+write the number of a tuplet beside its beam, over as many notes and rests as fill it.
 
 #### Scenario: Triplets on the scrolling staff
 - **WHEN** a group of three notes is played in the time of two
 - **THEN** a 3 is written beside its beam, clear of it
+
+#### Scenario: A rest in a triplet
+- **WHEN** a triplet starts with a rest, or holds a quarter and an eighth
+- **THEN** its number is over its own notes, and the next tuplet starts after it
 
 ## REMOVED Requirements
 

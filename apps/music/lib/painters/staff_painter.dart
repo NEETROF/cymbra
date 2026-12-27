@@ -21,6 +21,7 @@ import '../state/drum_kit.dart' show isFootNote, spansMultipleVoices;
 import '../state/note_density_core.dart';
 import '../state/player_data.dart';
 import 'beam_groups.dart';
+import 'drum_staff.dart';
 import 'label_cache.dart';
 import 'notation_palette.dart';
 import 'partition_spacing.dart';
@@ -149,11 +150,16 @@ class StaffPainter extends CustomPainter {
     this.showPlayhead = true,
     this.timeOriginFraction = 0.25,
     this.headColor,
+    this.drums,
   });
 
   /// Colour of the clef, the key and the time signature at the head of the
   /// system. Null keeps them as quiet as the staff lines.
   final Color? headColor;
+
+  /// The names and the count of a drum part, on the sheet of the player. The
+  /// staff is then laid out as drawn for the drums.
+  final DrumStaff? drums;
 
   /// Where `elapsedMs` lands across the width, as a fraction. The player keeps
   /// the playhead at a quarter so past notes stay visible to its left; a static
@@ -369,20 +375,40 @@ class StaffPainter extends CustomPainter {
     final percMultiVoice = isPercussion && spansMultipleVoices(notes);
     // The staff line gap sizes ALL notation (notes, stems, glyphs, armature).
     final reach = _reachPastSystem(twoStaff: twoStaff);
-    final lineGap = staffLineGap(
-      height: size.height,
-      twoStaff: twoStaff,
-      noteScale: noteScale,
-      spacesAbove: reach.above,
-      spacesBelow: reach.below,
-      filling: palette.crafted,
-    );
+    final drums = isPercussion ? this.drums : null;
+    final lineGap = drums != null
+        ? _drumSpace(size.height, compact: drums.compact)
+        : staffLineGap(
+            height: size.height,
+            twoStaff: twoStaff,
+            noteScale: noteScale,
+            spacesAbove: reach.above,
+            spacesBelow: reach.below,
+            filling: palette.crafted,
+          );
     final stepGap = lineGap / 2;
 
     // Time origin: the player pins the playhead at the left quarter and time
     // advances toward the left; a static ribbon pushes it hard left so the whole
     // piece gets the width.
-    final playLineX = size.width * timeOriginFraction;
+    final staffLeft = drums == null
+        ? margin
+        : (drums.compact ? 14.0 : 26.0) +
+              drums.widthOf(palette, drums.nameSize) +
+              (drums.compact ? 14 : 28);
+    double playLineX;
+    // Room for the head of the staff, before the first beat in view.
+    final start = staffLeft + 5.8 * lineGap;
+    if (drums == null) {
+      playLineX = size.width * timeOriginFraction;
+    } else {
+      // One beat already played, then the beats to come.
+      playLineX =
+          start +
+          (size.width - margin - start) *
+              drums.beatMs /
+              (drums.beatMs + lookAheadMs);
+    }
     final trackPx = size.width - playLineX - margin;
     // The window the notes are spread over: the caller's, narrowed by the
     // score's own density and by its measure length, so a fast 3/8 does not
@@ -397,6 +423,9 @@ class StaffPainter extends CustomPainter {
       measureMs: measureMs,
     );
     final pxPerMs = trackPx / window;
+    // A narrowed window spreads the beats: the one already played still starts
+    // after the head.
+    if (drums != null) playLineX = start + drums.beatMs * pxPerMs;
     double xForTime(double tMs) => playLineX + (tMs - elapsedMs) * pxPerMs;
 
     // Vertical placement of the staff/staves. Stems follow the notation, so a
@@ -426,6 +455,9 @@ class StaffPainter extends CustomPainter {
       );
       trebleBottom = layout.trebleBottom;
       bassBottom = layout.bassBottom;
+    } else if (drums != null) {
+      trebleBottom = size.height / 2 + 2.3 * lineGap;
+      bassBottom = null;
     } else {
       // Centre the lone staff, but guarantee the stem clearance above its top
       // line and below its bottom line so extreme notes stay visible on short
@@ -457,11 +489,11 @@ class StaffPainter extends CustomPainter {
     if (palette.crafted && showPlayhead) {
       canvas.drawRRect(
         RRect.fromLTRBR(
-          playLineX - 1.25 * lineGap,
-          trebleBottom - 7.83 * lineGap,
-          playLineX + 1.25 * lineGap,
-          (bassBottom ?? trebleBottom) + 2.8 * lineGap,
-          Radius.circular(0.75 * lineGap),
+          playLineX - (drums == null ? 1.25 : 0.95) * lineGap,
+          trebleBottom - (drums == null ? 7.83 : 9.6) * lineGap,
+          playLineX + (drums == null ? 1.25 : 0.95) * lineGap,
+          (bassBottom ?? trebleBottom) + (drums == null ? 2.8 : 5) * lineGap,
+          Radius.circular((drums == null ? 0.75 : 0.5) * lineGap),
         ),
         Paint()..color = palette.accent.withValues(alpha: 0.15),
       );
@@ -475,6 +507,16 @@ class StaffPainter extends CustomPainter {
       size.width,
       lineGap,
       linePaint,
+      left: staffLeft,
+    );
+    drums?.paintNames(
+      canvas,
+      palette,
+      yOf: (diatonic) =>
+          trebleBottom -
+          (diatonic - _clefBottomDiatonic('percussion', 2)) * stepGap,
+      left: drums.compact ? 14 : 26,
+      size: drums.nameSize,
     );
     if (bassBottom != null) {
       _drawStaffLines(
@@ -494,7 +536,11 @@ class StaffPainter extends CustomPainter {
     // the playhead, so a mid-piece clef change is reflected as you scroll. On a
     // collapsed single staff the lone staff carries the kept hand's clef.
     final topStaff = twoStaff ? 1 : soloStaff;
-    final headX = palette.crafted ? margin + lineGap * 0.33 : 6.0;
+    final headX = drums != null
+        ? staffLeft + 4
+        : palette.crafted
+        ? margin + lineGap * 0.33
+        : 6.0;
     final headColor =
         this.headColor ?? (palette.crafted ? palette.ink : palette.staffLine);
     final trebleClef = _clefAtPlayhead(topStaff);
@@ -543,7 +589,14 @@ class StaffPainter extends CustomPainter {
     // (change: add-drum-notation-render): an unpitched part has no tonality,
     // so a declared `fifths` value is an exporter leftover, never engraved.
     final headKey = isPercussion ? 0 : _keyFifthsAtPlayhead();
-    var hx = headX + lineGap * (palette.crafted ? 3.2 : 2.8);
+    var hx =
+        headX +
+        lineGap *
+            (drums != null
+                ? 2
+                : palette.crafted
+                ? 3.2
+                : 2.8);
     final keyW = Smufl.drawKeySignature(
       canvas,
       hx,
@@ -859,7 +912,7 @@ class StaffPainter extends CustomPainter {
         final x = xForTime(measureStartMs[i].toDouble());
         if (x < headEnd || x > size.width + 5 * lineGap) continue;
         drawBar(measureStartMs[i].toDouble(), gap: barGapOf(i));
-        if (palette.crafted) {
+        if (palette.crafted && drums == null) {
           final number = cachedLabel(
             '${(i < writtenMeasureOf.length ? writtenMeasureOf[i] : i) + 1}',
             palette.words,
@@ -984,6 +1037,30 @@ class StaffPainter extends CustomPainter {
       }
     }
 
+    if (drums != null) {
+      for (var i = 0; i < measureStartMs.length; i++) {
+        final start = measureStartMs[i].toDouble();
+        final end = i + 1 < measureStartMs.length
+            ? measureStartMs[i + 1].toDouble()
+            : songEndMs;
+        if (end <= start) continue;
+        if (xForTime(end) < headEnd || xForTime(start) > size.width) continue;
+        final time = i < measureTimes.length ? measureTimes[i] : null;
+        drums.paintCount(
+          canvas,
+          palette,
+          beats: time?.beats ?? beats,
+          beatType: time?.beatType ?? beatType,
+          baseline: trebleBottom + 4.5 * lineGap,
+          xAt: (share) => xForTime(start + share * (end - start)),
+          page: false,
+          now: elapsedMs >= start && elapsedMs < end
+              ? (elapsedMs - start) / (end - start)
+              : null,
+        );
+      }
+    }
+
     // 4) Scrolling notes, routed to their staff. One body for both channels:
     // playable notes (which can carry a replay mistake ring) and the render-only
     // tie continuations (which cannot — the mistake overlay indexes [notes]).
@@ -991,12 +1068,17 @@ class StaffPainter extends CustomPainter {
     final reached = _firstFrom(notes, elapsedMs + 0.001);
     final lastOnset = reached == 0 ? 0 : notes[reached - 1].startMs;
     void drawNoteGlyphs(TimedNote n, {Color? mistake, bool struck = true}) {
-      final x = xForTime(n.startMs.toDouble());
+      var x = xForTime(n.startMs.toDouble());
       if (!visible(x)) return;
       final y = noteY(n);
       final atPlayhead =
           n.startMs <= elapsedMs && elapsedMs < n.startMs + n.durationMs;
       final color = colorFor(n);
+      // Two heads one step apart do not stand on each other: the upper one goes
+      // to the other side of the stem.
+      if (drums != null && _touchesHeadBelow(drawNotes, n)) {
+        x += Smufl.noteheadWidth * lineGap;
+      }
 
       // Replay: ring the note in its mistake colour, in place on the staff.
       if (mistake != null) {
@@ -1021,8 +1103,10 @@ class StaffPainter extends CustomPainter {
         color,
         head,
       );
-      // The note to play now is ringed until it is held.
+      // The note to play now is ringed until it is held. A stroke is not held:
+      // the band alone shows it.
       if (palette.crafted &&
+          !isPercussion &&
           struck &&
           atPlayhead &&
           showPlayhead &&
@@ -1043,7 +1127,7 @@ class StaffPainter extends CustomPainter {
       // The conventional open mark on an open hi-hat stroke (GM 46, the
       // bridged xOpen class): a small circle above the x head, keeping the
       // open/closed distinction readable as it is in the cascade.
-      if (n.headClass == HeadClass.xOpen) {
+      if (n.headClass == HeadClass.xOpen && drums == null) {
         canvas.drawCircle(
           Offset(x, y - lineGap * 1.6),
           lineGap * 0.32,
@@ -1095,13 +1179,34 @@ class StaffPainter extends CustomPainter {
           head != Smufl.noteheadWhole &&
           head != Smufl.noteheadXWhole &&
           !n.isChord) {
+        final up = stemUpOf(n);
+        final stemX = xForTime(n.startMs.toDouble());
+        var tipHead = y;
+        if (drums != null) {
+          // The stem runs through every piece struck together.
+          final ys = [
+            for (final o in notesBetween(n.startMs, n.startMs + 1))
+              if (o.voice == n.voice) noteY(o),
+          ];
+          tipHead = ys.reduce(up ? math.min : math.max);
+          final tail = ys.reduce(up ? math.max : math.min);
+          if (tail != tipHead) {
+            canvas.drawLine(
+              _stemAnchor(Offset(stemX, tail), glyphGap, up),
+              _stemAnchor(Offset(stemX, tipHead), glyphGap, up),
+              Paint()
+                ..color = palette.stem
+                ..strokeWidth = Smufl.stemThickness * glyphGap,
+            );
+          }
+        }
         _drawStemFlag(
           canvas,
-          Offset(x, y),
+          Offset(stemX, tipHead),
           glyphGap,
           palette.crafted ? palette.stem : color,
           _flagsOf(n),
-          stemUpOf(n),
+          up,
         );
       }
       if (n.dots > 0) {
@@ -1178,6 +1283,12 @@ class StaffPainter extends CustomPainter {
       final base = isBass ? bassBottom : trebleBottom;
       var y = base - 2 * lineGap;
       if (isPercussion) {
+        // As drawn, the foot keeps silent without a sign while the hands play.
+        if (drums != null &&
+            r.voice >= 2 &&
+            multiVoiceSlots.contains(_slotOf(r.startMs))) {
+          continue;
+        }
         if (multiVoiceSlots.contains(_slotOf(r.startMs))) {
           y += r.voice >= 2 ? lineGap : -lineGap;
         }
@@ -1334,6 +1445,35 @@ class StaffPainter extends CustomPainter {
       );
     }
 
+    // The open hi-hat is marked above its stem.
+    if (drums != null) {
+      for (final n in drawNotes) {
+        if (n.headClass != HeadClass.xOpen) continue;
+        final x = xForTime(n.startMs.toDouble());
+        if (!visible(x)) continue;
+        final group = beamGroups
+            .where((g) => g.length > 1 && g.contains(n))
+            .firstOrNull;
+        // Above everything struck with it, stem included.
+        final up = stemUpOf(n);
+        final highest = [
+          for (final o in notesBetween(n.startMs, n.startMs + 1))
+            if (o.voice == n.voice) noteY(o),
+        ].reduce(math.min);
+        final tip = group != null && up
+            ? beamYOf(group)
+            : highest - (up ? _stemLen : 0.6) * lineGap;
+        canvas.drawCircle(
+          Offset(x, tip - 0.95 * lineGap),
+          0.36 * lineGap,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1.3, 0.11 * lineGap)
+            ..color = palette.ink,
+        );
+      }
+    }
+
     // 5b) Tie arcs: each continuation is joined to the engraved note it
     // prolongs, on the head side (away from the stem), like the Partition view.
     final headHalf = Smufl.noteheadWidth * lineGap / 2;
@@ -1360,6 +1500,26 @@ class StaffPainter extends CustomPainter {
     }
 
     canvas.restore(); // end the scrolling-glyph clip
+  }
+
+  /// Staff space of the drum staff, as drawn: the names, the notes and the
+  /// count fill the sheet.
+  double _drumSpace(double height, {required bool compact}) => math.min(
+    math.min(height / (compact ? 17.8 : 19.4), 31) * noteScale,
+    height / 14.8,
+  );
+
+  /// Whether another piece struck with [n], by the same limb, is written one
+  /// step under it.
+  static bool _touchesHeadBelow(List<TimedNote> sorted, TimedNote n) {
+    final step = n.diatonic;
+    if (step == null) return false;
+    for (var i = _firstFrom(sorted, n.startMs); i < sorted.length; i++) {
+      final o = sorted[i];
+      if (o.startMs > n.startMs) return false;
+      if (o.voice == n.voice && o.diatonic == step - 1) return true;
+    }
+    return false;
   }
 
   /// Playable notes and tie continuations interleaved by onset — a stable merge
@@ -1670,11 +1830,16 @@ class StaffPainter extends CustomPainter {
     double margin,
     double width,
     double lineGap,
-    Paint linePaint,
-  ) {
+    Paint linePaint, {
+    double? left,
+  }) {
     for (var i = 0; i < 5; i++) {
       final y = bottomLineY - i * lineGap;
-      canvas.drawLine(Offset(margin, y), Offset(width - margin, y), linePaint);
+      canvas.drawLine(
+        Offset(left ?? margin, y),
+        Offset(width - margin, y),
+        linePaint,
+      );
     }
   }
 
@@ -2164,5 +2329,6 @@ class StaffPainter extends CustomPainter {
       old.palette != palette ||
       old.practiceRange != practiceRange ||
       old.showPlayhead != showPlayhead ||
+      old.drums != drums ||
       old.timeOriginFraction != timeOriginFraction;
 }

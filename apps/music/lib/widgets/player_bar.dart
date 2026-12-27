@@ -52,12 +52,15 @@ class PlayerBar extends ConsumerWidget {
     final (playing, waitMode) = ref.watch(
       playerProvider.select((d) => (d.isPlaying, d.waitMode)),
     );
-    // The cascade and the stage carry the score themselves on a large screen.
+    // The cascade, the stage and the kit under the drum staff carry the score
+    // themselves on a large screen.
     final scoreHere =
         compact ||
         ref.watch(
           playerProvider.select(
-            (d) => d.mode == RenderMode.partition || d.mode == RenderMode.staff,
+            (d) =>
+                d.mode == RenderMode.partition ||
+                (d.mode == RenderMode.staff && !d.isPercussion),
           ),
         );
     final player = ref.read(playerProvider.notifier);

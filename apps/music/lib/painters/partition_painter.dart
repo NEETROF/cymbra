@@ -31,6 +31,7 @@ import '../state/player_data.dart' show Hand, playedMeasureAt;
 import '../state/tempo_timeline.dart';
 import '../state/tuplet_groups.dart';
 import 'beam_groups.dart';
+import 'drum_staff.dart';
 import 'label_cache.dart';
 import 'notation_palette.dart';
 import 'partition_spacing.dart';
@@ -206,7 +207,18 @@ class PartitionPainter extends CustomPainter {
     this.page,
     this.nextLabel = '',
     this.handles = false,
+    this.drums,
   });
+
+  /// The names and the count of a drum part, on the page of the player. The
+  /// page is then laid out as drawn for the drums.
+  final DrumStaff? drums;
+
+  /// Whether the page is laid out as drawn for the drums.
+  bool get _drumPage => drums != null && _isPercussion;
+
+  /// How far the line being drawn is pushed right by the names of the pieces.
+  double _lead = 0;
 
   /// Draws a handle at each end of [practiceRange], to be dragged.
   final bool handles;
@@ -227,7 +239,7 @@ class PartitionPainter extends CustomPainter {
   /// Records an engraved [descriptor] at [region] into the hit index, if one is
   /// attached. A no-op otherwise, so drawing is unaffected.
   void _record(Rect region, SymbolDescriptor descriptor) =>
-      hitIndex?.add(region, descriptor);
+      hitIndex?.add(region.translate(_lead, 0), descriptor);
 
   static const Map<String, int> _semitoneOfStep = {
     'C': 0,
@@ -265,14 +277,17 @@ class PartitionPainter extends CustomPainter {
   double get _s => staffSpace;
   double get _staffHeight => 4 * _s;
   double get _interStaff => 8 * _s; // treble bottom → bass top
-  double get _topPad => 5 * _s; // words/dynamics above
+  double get _topPad => (_drumPage ? 4.6 : 5) * _s; // words/dynamics above
   /// Room under the bass staff: the full lyrics lane when the piece carries
   /// lyrics, otherwise just ledger-line clearance — an instrumental piece
   /// paying for an empty lyrics lane on every system is what pushed the next
   /// line's bass staff off short viewports.
-  double get _bottomPad => (_hasLyrics ? 4.5 : 3.0) * _s;
+  double get _bottomPad => (_drumPage ? 3.8 : (_hasLyrics ? 4.5 : 3.0)) * _s;
   double get _systemGap => 2.5 * _s;
   static const double _stemLen = 3.5; // staff spaces
+
+  /// The stems of the foot leave the room of the count under them.
+  static const double _footStemLen = 3;
 
   /// From a head's left edge to the left edge of its accidental, in staff
   /// spaces.
@@ -522,6 +537,11 @@ class PartitionPainter extends CustomPainter {
     }
   }
 
+  /// How far the tint of the measure being played reaches past the staves, in
+  /// staff spaces: around the count on a drum page.
+  double get _washAbove => _drumPage ? 5.5 : 3.8;
+  double get _washBelow => _drumPage ? 5 : 2.5;
+
   /// How far the tint of a passage reaches past the staves, in staff spaces.
   static const double _passageReach = 4.3;
 
@@ -565,10 +585,44 @@ class PartitionPainter extends CustomPainter {
     word.paint(canvas, Offset(width - 2 - word.width, line.top + 10));
   }
 
+  /// One line, moved right to leave the names of the pieces before the first
+  /// one of a drum page.
+  void _paintLine(
+    Canvas canvas,
+    int index,
+    double width,
+    double top,
+    List<Map<int, Clef>> clefAt,
+    ({int index, double fraction})? cursor,
+  ) {
+    final names = drums;
+    if (index > 0 || !_drumPage || names == null) {
+      _paintMusic(canvas, index, width, top, clefAt, cursor);
+      return;
+    }
+    const size = 15.0;
+    _lead = names.widthOf(palette, size) + 14;
+    names.paintNames(
+      canvas,
+      palette,
+      yOf: (diatonic) =>
+          top + _topPad + _staffHeight - (diatonic - (4 * 7 + 2)) * _s / 2,
+      left: 0,
+      right: _lead - 14,
+      size: size,
+    );
+    canvas
+      ..save()
+      ..translate(_lead, 0);
+    _paintMusic(canvas, index, width - _lead, top, clefAt, cursor);
+    canvas.restore();
+    _lead = 0;
+  }
+
   /// One system, with the drawn band under the music being played. The band is
   /// behind the notes but its place is known only once they are laid out, hence
   /// the recording.
-  void _paintLine(
+  void _paintMusic(
     Canvas canvas,
     int index,
     double width,
@@ -597,10 +651,10 @@ class PartitionPainter extends CustomPainter {
     if (x != null) {
       canvas.drawRRect(
         RRect.fromLTRBR(
-          x - 1.2 * _s,
-          top + _topPad - 3.8 * _s,
-          x + 1.2 * _s,
-          top + _systemHeight - _bottomPad + 2.5 * _s,
+          x - (_drumPage ? 1.1 : 1.2) * _s,
+          top + _topPad - _washAbove * _s,
+          x + (_drumPage ? 1.1 : 1.2) * _s,
+          top + _systemHeight - _bottomPad + _washBelow * _s,
           const Radius.circular(8),
         ),
         Paint()..color = palette.accent.withValues(alpha: 0.2),
@@ -796,7 +850,7 @@ class PartitionPainter extends CustomPainter {
       final measure = document.measures[idx];
       final mWidth = widths[k];
       final bounds = Rect.fromLTRB(x, systemTop, x + mWidth, systemBottom);
-      hitRects?.add((measure: idx, rect: bounds));
+      hitRects?.add((measure: idx, rect: bounds.translate(_lead, 0)));
       // Tint the measures of the active practice range, so the selection is
       // visible on the score itself.
       final range = practiceRange;
@@ -821,11 +875,28 @@ class PartitionPainter extends CustomPainter {
           }
         }
       }
-      canvas.drawLine(
-        Offset(x + mWidth, systemTop),
-        Offset(x + mWidth, systemBottom),
-        barPaint,
-      );
+      if (_drumPage && idx == document.measures.length - 1) {
+        // The end of the piece: a thin line and a thick one.
+        canvas
+          ..drawLine(
+            Offset(x + mWidth - 7, systemTop),
+            Offset(x + mWidth - 7, systemBottom),
+            barPaint,
+          )
+          ..drawLine(
+            Offset(x + mWidth - 2, systemTop),
+            Offset(x + mWidth - 2, systemBottom),
+            Paint()
+              ..color = _ink
+              ..strokeWidth = 4,
+          );
+      } else {
+        canvas.drawLine(
+          Offset(x + mWidth, systemTop),
+          Offset(x + mWidth, systemBottom),
+          barPaint,
+        );
+      }
       _record(
         Rect.fromLTRB(
           x + mWidth - _s * 0.4,
@@ -853,9 +924,9 @@ class PartitionPainter extends CustomPainter {
           canvas.drawRRect(
             RRect.fromLTRBR(
               x,
-              systemTop - 3.8 * _s,
+              systemTop - _washAbove * _s,
               x + mWidth,
-              systemBottom + 2.5 * _s,
+              systemBottom + _washBelow * _s,
               const Radius.circular(10),
             ),
             Paint()..color = palette.accent.withValues(alpha: 0.09),
@@ -1239,7 +1310,7 @@ class PartitionPainter extends CustomPainter {
         );
       }
     }
-    final lead = clefLead + keyLead;
+    final lead = clefLead + keyLead + (_drumPage ? 1.4 * _s : 0);
 
     final columns = BarColumns(
       columns: measure.columns,
@@ -1330,7 +1401,7 @@ class PartitionPainter extends CustomPainter {
     // never picks up the notes of the next one.
     final beamGroups = [
       for (final notes in beamGroupsOf(
-        measure.notes.where((n) => !n.isChord),
+        measure.notes.where((n) => _drumPage || !n.isChord),
         member: (n) => (
           beams: n.beams,
           staff: n.staff,
@@ -1407,6 +1478,8 @@ class PartitionPainter extends CustomPainter {
         continue;
       }
       if (note.isRest) {
+        // As drawn, the foot keeps silent without a sign while the hands play.
+        if (_drumPage && percTwoVoice && note.voice >= 2) continue;
         // In a two-voice percussion measure a rest is displaced by voice —
         // voice 1 above the middle line, voice 2 below — clear of the other
         // voice's material; single-voice measures keep the midline.
@@ -1440,6 +1513,12 @@ class PartitionPainter extends CustomPainter {
       if (_isPercussion &&
           !drawnHeads.add((note.positionDivisions, diatonic))) {
         x += Smufl.noteheadWidth * _s * 1.1;
+      }
+      // Two heads one step apart do not stand on each other: the upper one
+      // goes to the other side of the stem they share.
+      final columnX = x;
+      if (_drumPage && _touchesHeadBelow(measure, note, diatonic)) {
+        x += Smufl.noteheadWidth * _s;
       }
       _drawLedgerLines(canvas, x, y, staffBottom);
       // Ledger lines are drawn when the head sits off the staff; record the gap
@@ -1493,6 +1572,7 @@ class PartitionPainter extends CustomPainter {
         headColor,
       );
       if (palette.crafted &&
+          !_isPercussion &&
           isAtPlayhead &&
           note.positionDivisions >= lastOnset &&
           // Held from the note before it, not struck again.
@@ -1513,7 +1593,7 @@ class PartitionPainter extends CustomPainter {
       // The conventional open mark on an open hi-hat stroke (GM 46, the
       // bridged xOpen class): a small circle above the x head, keeping the
       // open/closed distinction readable as it is in the cascade.
-      if (unpitched?.headClass == HeadClass.xOpen) {
+      if (unpitched?.headClass == HeadClass.xOpen && !_drumPage) {
         canvas.drawCircle(
           Offset(x, y - _s * 1.6),
           _s * 0.32,
@@ -1606,10 +1686,10 @@ class PartitionPainter extends CustomPainter {
       final headGlyph = _headGlyph(note);
       if (headGlyph != Smufl.noteheadWhole &&
           headGlyph != Smufl.noteheadXWhole &&
-          !note.isChord) {
+          (!note.isChord || (_drumPage && beamGroupOf[note] != null))) {
         final midY = staffBottom - 2 * _s;
         final up = _stemUp(note, y, midY);
-        final n = _Note(x, y, up, note, glyphScale);
+        final n = _Note(columnX, y, up, note, glyphScale);
         final group = beamGroupOf[note];
         group?.shown.add(n);
         // Under a cross-staff beam the tuplet number is drawn with the beam.
@@ -1622,7 +1702,13 @@ class PartitionPainter extends CustomPainter {
             group.tuplets.add(tuplet..withBeam = true);
           }
         }
-        if (group == null) stems.add(_Stems([n], up));
+        if (group == null) {
+          stems.add(
+            _Stems([
+              _drumPage ? _throughColumn(canvas, measure, n, staffBottom) : n,
+            ], up),
+          );
+        }
       }
 
       final lyric = note.lyric;
@@ -1644,6 +1730,27 @@ class PartitionPainter extends CustomPainter {
     for (final s in stems) {
       _drawStems(canvas, s);
       occupied.addAll(_inkOf(s));
+    }
+    if (_drumPage) {
+      _markOpenStrokes(
+        canvas,
+        measure,
+        stems,
+        staffBottom: trebleBottom,
+        xAt: xForPosition,
+      );
+    }
+    if (drums case final count? when _drumPage && cursorDiv != null) {
+      count.paintCount(
+        canvas,
+        palette,
+        beats: measure.time.beats,
+        beatType: measure.time.beatType,
+        baseline: trebleBottom + 4.4 * _s,
+        xAt: (share) => xForPosition(share * divPerMeasure),
+        page: true,
+        now: cursorDiv / divPerMeasure,
+      );
     }
     for (final (group: _, :drawn) in tuplets) {
       if (!drawn.withBeam) _drawTuplet(canvas, drawn);
@@ -1875,6 +1982,97 @@ class PartitionPainter extends CustomPainter {
     return refOnLine - (clef.line - 1) * 2;
   }
 
+  /// Written height of an unpitched note, in steps.
+  static int _stepOf(NoteEvent n) =>
+      n.unpitched!.displayOctave * 7 +
+      (_stepOrder[n.unpitched!.displayStep] ?? 0);
+
+  /// The pieces struck together by one limb with [note].
+  static Iterable<NoteEvent> _column(NotationMeasure measure, NoteEvent note) =>
+      measure.notes.where(
+        (n) =>
+            n.unpitched != null &&
+            !n.isGrace &&
+            n.voice == note.voice &&
+            n.positionDivisions == note.positionDivisions,
+      );
+
+  static bool _touchesHeadBelow(
+    NotationMeasure measure,
+    NoteEvent note,
+    int step,
+  ) =>
+      !note.isGrace &&
+      _column(measure, note).any((n) => _stepOf(n) == step - 1);
+
+  /// Runs the stem of [n] through every piece struck with it, and gives the
+  /// head its tip starts from.
+  _Note _throughColumn(
+    Canvas canvas,
+    NotationMeasure measure,
+    _Note n,
+    double staffBottom,
+  ) {
+    if (n.note.isGrace) return n;
+    final ys = [
+      for (final o in _column(measure, n.note))
+        staffBottom - (_stepOf(o) - (4 * 7 + 2)) * _s / 2,
+    ];
+    final tip = ys.reduce(n.up ? math.min : math.max);
+    final tail = ys.reduce(n.up ? math.max : math.min);
+    final reaching = _Note(n.x, tip, n.up, n.note, n.scale);
+    if (tail != tip) {
+      canvas.drawLine(
+        _stemAnchor(_Note(n.x, tail, n.up, n.note, n.scale)),
+        _stemAnchor(reaching),
+        _stemPaint,
+      );
+    }
+    return reaching;
+  }
+
+  /// The open hi-hat is marked above everything struck with it, stem included.
+  void _markOpenStrokes(
+    Canvas canvas,
+    NotationMeasure measure,
+    List<_Stems> stems, {
+    required double staffBottom,
+    required double Function(num) xAt,
+  }) {
+    final marked = <(int, int)>{};
+    for (final note in measure.notes) {
+      if (note.unpitched?.headClass != HeadClass.xOpen ||
+          note.isGrace ||
+          !_showsPercussionEvent(note) ||
+          !marked.add((note.voice, note.positionDivisions))) {
+        continue;
+      }
+      final stem = stems
+          .where(
+            (s) =>
+                s.up &&
+                s.notes.any(
+                  (n) =>
+                      n.note.voice == note.voice &&
+                      n.note.positionDivisions == note.positionDivisions,
+                ),
+          )
+          .firstOrNull;
+      final highest = _column(measure, note).map(_stepOf).reduce(math.max);
+      final top = stem != null
+          ? _tipOf(stem)
+          : staffBottom - ((highest - (4 * 7 + 2)) / 2 + 0.6) * _s;
+      canvas.drawCircle(
+        Offset(xAt(note.positionDivisions), top - 0.95 * _s),
+        0.36 * _s,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1.3, 0.11 * _s)
+          ..color = _ink,
+      );
+    }
+  }
+
   /// Stems, flags and beams.
   Color get _stemInk => palette.crafted ? palette.stem : _ink;
 
@@ -1926,7 +2124,8 @@ class PartitionPainter extends CustomPainter {
   double _tipOf(_Stems stems) {
     if (stems.kneeY case final kneeY? when stems.notes.length > 1) return kneeY;
     final length =
-        (_stemLen - stems.shortening) *
+        ((_drumPage && !stems.up ? _footStemLen : _stemLen) -
+            stems.shortening) *
         _s *
         (stems.notes.length == 1 ? stems.notes.single.scale : 1.0);
     final anchors = stems.notes.map((n) => _stemAnchor(n).dy);
@@ -2223,7 +2422,8 @@ class PartitionPainter extends CustomPainter {
       old.practiceRange != practiceRange ||
       !listEquals(old.page, page) ||
       old.nextLabel != nextLabel ||
-      old.handles != handles;
+      old.handles != handles ||
+      old.drums != drums;
 }
 
 /// A note's drawn geometry (head centre + stem direction), used for beaming.

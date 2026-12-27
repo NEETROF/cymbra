@@ -23,7 +23,7 @@ final playerControlsSamples = CatalogueEntry('player_controls', (context) {
   final compact = context.metrics.compact;
   return [
     CatalogueSection(
-      'PlayPauseButton, SpeedStepper, BarToggle, ViewSwitch, ColorToggle',
+      'PlayPauseButton, SpeedStepper, BarToggle, ViewSwitch, ColorToggle, ColorLegend',
       [
         for (final playing in const [false, true])
           PlayPauseButton(playing: playing, label: 'Lecture', onTap: nothing),
@@ -67,6 +67,12 @@ final playerControlsSamples = CatalogueEntry('player_controls', (context) {
             onTap: nothing,
           ),
         StatusDot(color: context.tokens.success),
+        ColorLegend(
+          entries: [
+            (context.tokens.rightHand, 'Mains'),
+            (context.tokens.leftHand, 'Pied'),
+          ],
+        ),
       ],
     ),
   ];

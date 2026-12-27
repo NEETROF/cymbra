@@ -382,6 +382,70 @@ class ViewSwitch<T> extends StatelessWidget {
   }
 }
 
+/// The square of colour in front of what it stands for.
+class _Swatch extends StatelessWidget {
+  const _Swatch(this.color);
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 11,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(3),
+      ),
+    ),
+  );
+}
+
+/// What the colours of the notes stand for, where they cannot be turned off.
+///
+/// Drawings: `Refonte-batterie-cascade-*` (in a row),
+/// `Refonte-batterie-grand-kit-*` (in a column).
+class ColorLegend extends StatelessWidget {
+  const ColorLegend({
+    super.key,
+    required this.entries,
+    this.direction = Axis.horizontal,
+  });
+
+  final List<(Color, String)> entries;
+  final Axis direction;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    return Flex(
+      direction: direction,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: direction == Axis.vertical
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      spacing: direction == Axis.vertical ? 8 : (compact ? 12 : 16),
+      children: [
+        for (final (color, label) in entries)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 7,
+            children: [
+              _Swatch(color),
+              Text(
+                label,
+                maxLines: 1,
+                style: context.type.text(
+                  compact ? TextSize.s12 : TextSize.s14,
+                  weight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
 /// A kind of note, in its colour, that is shown or hidden.
 ///
 /// Drawings: `Refonte-lecteur-*` ("Main gauche", "Main droite").
@@ -429,15 +493,7 @@ class ColorToggle extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 7,
                 children: [
-                  SizedBox.square(
-                    dimension: 11,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: value ? color : tokens.line,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                  ),
+                  _Swatch(value ? color : tokens.line),
                   Text(
                     label,
                     maxLines: 1,

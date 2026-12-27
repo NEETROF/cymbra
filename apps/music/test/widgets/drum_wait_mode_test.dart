@@ -133,7 +133,7 @@ Offset _kitPoint(WidgetTester tester, List<DrumLane> lanes, int surface) {
   final art = DrumKitArt(
     lanes: lanes,
     size: rect.size,
-    top: rect.height * 0.66,
+    top: rect.height - DrumKitArt.bandFor(rect.height),
   );
   return rect.topLeft +
       (surface == kPedalSurface
@@ -456,9 +456,9 @@ void main() {
       // Exactly the awaited surfaces are outlined — the pads of the pieces the
       // onset requires, plus the pedal because a kick is required.
       final blocked = _strip(tester);
-      expect(blocked.expectedSurfaces, {hatPad, crashPad, kPedalSurface});
+      expect(blocked.data.kit.expected, {hatPad, crashPad, kPedalSurface});
       // …and the outline is breathing.
-      expect(blocked.waitPulse, greaterThan(0));
+      expect(blocked.data.kit.waitPulse, greaterThan(0));
 
       // No overlay and no banner over the play surface: the strip IS the
       // indicator (and the pitch-naming reading aid has nothing to say about a
@@ -473,7 +473,7 @@ void main() {
         ..noteOn(36);
       await _frames(tester, count: 2);
       expect(c.read(playerProvider).blocked, isFalse);
-      expect(_strip(tester).waitPulse, 0);
+      expect(_strip(tester).data.kit.waitPulse, 0);
       await _teardown(tester, c);
     });
 
@@ -484,7 +484,7 @@ void main() {
       await _frames(tester);
       player.startPlayback();
       await _frames(tester, count: 4);
-      expect(_strip(tester).expectedSurfaces, isNot(contains(kPedalSurface)));
+      expect(_strip(tester).data.kit.expected, isNot(contains(kPedalSurface)));
       await _teardown(tester, c);
     });
 
