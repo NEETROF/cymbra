@@ -75,6 +75,10 @@ class CatalogHit {
   /// when the server recorded it as `unknown` (nothing is then shown).
   final ScoreInstrument? instrument;
 
+  /// The first notes as text (change: add-music-opening-notes), read by
+  /// `OpeningNotes.tryParse`; `null` when the server knows none.
+  final String? openingNotes;
+
   const CatalogHit({
     required this.id,
     required this.license,
@@ -94,6 +98,7 @@ class CatalogHit {
     this.contributorCredit,
     this.hasPreview = false,
     this.instrument,
+    this.openingNotes,
   });
 }
 
@@ -256,6 +261,7 @@ class GrpcCatalogService implements CatalogService {
     instrument: scoreInstrumentFromWire(
       h.hasInstrument() ? h.instrument : null,
     ),
+    openingNotes: h.hasOpeningNotes() ? h.openingNotes : null,
   );
 
   @override
