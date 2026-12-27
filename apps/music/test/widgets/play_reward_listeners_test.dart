@@ -17,14 +17,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:music/services/achievements_service.dart';
+import 'package:music/services/audio_service.dart';
 import 'package:music/services/curator_rewards_service.dart';
+import 'package:music/services/leaderboard_service.dart';
+import 'package:music/services/preferences_service.dart';
+import 'package:music/state/leaderboard.dart';
 import 'package:music/state/play_reward_cue.dart';
+import 'package:music/state/play_sync_notifier.dart';
+import 'package:music/state/post_play_rating_notifier.dart';
+import 'package:music/state/run_announcements.dart';
+import 'package:music/widgets/mistake_replay.dart';
 import 'package:music/widgets/play_reward_listeners.dart';
+import 'package:music/widgets/session_summary_modal.dart';
 
 import '../support/localized.dart';
+import '../support/prefs_fakes.dart';
+import '../support/run_fixtures.dart';
 import 'play_reward_listeners_test.mocks.dart';
 
-@GenerateNiceMocks([MockSpec<CuratorRewardsService>()])
+final _badge = find.byKey(const Key('badge-announcement'));
+final _level = find.byKey(const Key('level-announcement'));
+
 CuratorRewardsView _standing(int level) => CuratorRewardsView(
   lifetimePoints: level * 100,
   spendableBalance: level * 100,
@@ -38,72 +52,254 @@ CuratorRewardsView _standing(int level) => CuratorRewardsView(
   recent: const [],
 );
 
-/// Mounts the listener over a root container (the repo convention for keepAlive
-/// overrides) whose standing seam returns [levels] in order, one per read.
-Future<ProviderContainer> _mount(
-  WidgetTester tester,
-  List<int> levels, {
-  bool failFirst = false,
-}) async {
-  final service = MockCuratorRewardsService();
-  var call = 0;
-  when(service.getRewards()).thenAnswer((_) async {
-    if (failFirst && call++ == 0) throw StateError('offline');
-    final i = call.clamp(0, levels.length - 1);
-    if (!failFirst) call++;
-    return _standing(levels[i]);
-  });
-  final c = ProviderContainer(
-    overrides: [curatorRewardsServiceProvider.overrideWithValue(service)],
-  );
-  addTearDown(c.dispose);
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: c,
-      child: localizedApp(
-        const Scaffold(body: PlayRewardListeners(child: Text('player'))),
-      ),
+/// The three steps of one series, [earned] of them obtained.
+List<AchievementBadgeView> _ladder(int earned) => [
+  for (final (i, threshold) in const [10, 100, 500].indexed)
+    AchievementBadgeView(
+      key: 'virtuoso_${i + 1}',
+      family: 'play',
+      metric: 'runs_90',
+      threshold: threshold,
+      track: 'virtuoso',
+      tier: i + 1,
+      earned: i < earned,
+      label: {'en': 'Virtuoso ${'I' * (i + 1)}'},
+      description: {'en': 'You played $threshold times above 90%.'},
     ),
-  );
-  await tester.pumpAndSettle();
-  return c;
+];
+
+/// A notifier to override: only its count of runs still to send matters.
+class _Outbox extends PlaySyncNotifier {
+  @override
+  int build() => 1;
+
+  void deliver() => state = 0;
 }
 
+@GenerateNiceMocks([
+  MockSpec<CuratorRewardsService>(),
+  MockSpec<AchievementsService>(),
+  MockSpec<LeaderboardService>(),
+  MockSpec<AudioService>(),
+])
 void main() {
-  group('play reward listeners', () {
-    testWidgets('a level crossed by playing is celebrated', (tester) async {
-      // Level 1 loaded while playing; the award pushes the standing to 2.
-      final c = await _mount(tester, [1, 2]);
-      expect(find.byKey(const Key('reward-celebration')), findsNothing);
+  late int level;
+  late int badges;
+  late bool offline;
 
-      c.read(playRewardCueProvider.notifier)
-        ..arm('s1')
-        ..report('s1', 12); // the standing refreshes itself off this
+  setUp(() {
+    level = 1;
+    badges = 0;
+    offline = false;
+  });
+
+  Future<ProviderContainer> mount(WidgetTester tester, Widget home) async {
+    tester.view
+      ..physicalSize = const Size(1440, 900)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final rewards = MockCuratorRewardsService();
+    when(rewards.getRewards()).thenAnswer((_) async {
+      if (offline) throw StateError('offline');
+      return _standing(level);
+    });
+    final achievements = MockAchievementsService();
+    when(
+      achievements.getAchievements(),
+    ).thenAnswer((_) async => _ladder(badges));
+    final boards = MockLeaderboardService();
+    when(
+      boards.getLeaderboard(
+        scoreId: anyNamed('scoreId'),
+        mode: anyNamed('mode'),
+      ),
+    ).thenAnswer((_) async => Leaderboard.empty);
+    final container = ProviderContainer(
+      overrides: [
+        curatorRewardsServiceProvider.overrideWithValue(rewards),
+        achievementsServiceProvider.overrideWithValue(achievements),
+        leaderboardServiceProvider.overrideWithValue(boards),
+        audioServiceProvider.overrideWithValue(MockAudioService()),
+        preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
+        playSyncNotifierProvider.overrideWith(_Outbox.new),
+        postPlayRatingEligibleProvider.overrideWithValue(false),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: localizedApp(home),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  Future<ProviderContainer> player(WidgetTester tester) => mount(
+    tester,
+    const Scaffold(body: PlayRewardListeners(child: Text('p'))),
+  );
+
+  Future<ProviderContainer> summary(WidgetTester tester) async {
+    final run = pianoRun(PianoRun.passage);
+    final container = await mount(
+      tester,
+      Scaffold(
+        body: PlayRewardListeners(
+          child: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  showSessionSummary(context, run.result, score: run.score),
+              child: const Text('go'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    // The page is up; its two seconds have hardly begun.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    return container;
+  }
+
+  /// What the server says once the run has reached it.
+  Future<void> deliver(
+    WidgetTester tester,
+    ProviderContainer container, {
+    int? toLevel,
+    int? toBadges,
+  }) async {
+    level = toLevel ?? level;
+    badges = toBadges ?? badges;
+    (container.read(playSyncNotifierProvider.notifier) as _Outbox).deliver();
+    container.read(playRewardCueProvider.notifier)
+      ..arm('s1')
+      ..report('s1', 12);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+
+  Future<void> carryOn(WidgetTester tester) async {
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+  }
+
+  group('over the player', () {
+    testWidgets('a level reached by playing is announced', (tester) async {
+      final c = await player(tester);
+      await deliver(tester, c, toLevel: 2);
       await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('reward-celebration')), findsOneWidget);
-      expect(find.text('Level up!'), findsOneWidget);
-      expect(find.textContaining('level 2'), findsOneWidget);
+      expect(_level, findsOneWidget);
+      expect(find.text('Level 2'), findsOneWidget);
+      expect(find.textContaining('200 points earned'), findsOneWidget);
+      await carryOn(tester);
+      expect(_level, findsNothing);
+      expect(c.read(runAnnouncementsProvider), isEmpty);
     });
 
-    testWidgets('an award that crosses no level celebrates nothing', (
+    testWidgets('a badge says what it is for, and the next step', (
       tester,
     ) async {
-      final c = await _mount(tester, [1, 1]);
-      c.read(playRewardCueProvider.notifier)
-        ..arm('s1')
-        ..report('s1', 3);
+      final c = await player(tester);
+      await deliver(tester, c, toBadges: 1);
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('reward-celebration')), findsNothing);
+      expect(_badge, findsOneWidget);
+      expect(find.text('Virtuoso I'), findsOneWidget);
+      expect(
+        find.text('You played 10 times above 90%. Next step: 100.'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('a first load is never mistaken for a level-up', (
+    testWidgets('two steps of a series at once make one announcement', (
       tester,
     ) async {
-      // Nothing loaded before (a guest, or an offline read that failed): there is
-      // no "before" to have crossed, so arriving at level 5 celebrates nothing.
-      await _mount(tester, [5, 5], failFirst: true);
-      expect(find.byKey(const Key('reward-celebration')), findsNothing);
+      final c = await player(tester);
+      await deliver(tester, c, toBadges: 2);
+      await tester.pumpAndSettle();
+      expect(find.text('Virtuoso II'), findsOneWidget);
+      await carryOn(tester);
+      expect(_badge, findsNothing);
+    });
+
+    testWidgets('the last step has no next one', (tester) async {
+      badges = 2;
+      final c = await player(tester);
+      await deliver(tester, c, toBadges: 3);
+      await tester.pumpAndSettle();
+      expect(find.text('Virtuoso III'), findsOneWidget);
+      expect(find.textContaining('Next step'), findsNothing);
+    });
+
+    testWidgets('nothing new announces nothing', (tester) async {
+      final c = await player(tester);
+      await deliver(tester, c);
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+    });
+
+    testWidgets('a first load is never mistaken for a level', (tester) async {
+      offline = true;
+      final c = await player(tester);
+      offline = false;
+      await deliver(tester, c, toLevel: 5);
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+    });
+  });
+
+  group('after a scored run', () {
+    testWidgets('the score is seen for two seconds first', (tester) async {
+      final c = await summary(tester);
+      await deliver(tester, c, toLevel: 2);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('91%'), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(_level, findsOneWidget);
+    });
+
+    testWidgets('one announcement at a time, in the order they came', (
+      tester,
+    ) async {
+      final c = await summary(tester);
+      await deliver(tester, c, toBadges: 1);
+      await deliver(tester, c, toLevel: 2);
+      c.read(playRewardCueProvider.notifier)
+        ..arm('s2')
+        ..report('s2', 1);
+      await tester.pump(const Duration(milliseconds: 50));
+      final order = [
+        for (final a in c.read(runAnnouncementsProvider)) a.runtimeType,
+      ];
+      expect(order, [BadgeAnnouncement, LevelAnnouncement]);
+      await tester.pump(kAnnouncementDelay);
+      await tester.pumpAndSettle();
+      expect(_badge, findsOneWidget);
+      expect(_level, findsNothing);
+      await carryOn(tester);
+      expect(_badge, findsNothing);
+      expect(_level, findsOneWidget);
+      await carryOn(tester);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(SessionSummaryPage), findsOneWidget);
+    });
+
+    testWidgets('the review is not interrupted', (tester) async {
+      final c = await summary(tester);
+      await tester.tap(find.text('Hear my playing'));
+      await tester.pumpAndSettle();
+      await deliver(tester, c, toLevel: 2);
+      await tester.pump(kAnnouncementDelay);
+      await tester.pumpAndSettle();
+      expect(find.byType(MistakeReviewPage), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      await tester.tap(find.byTooltip('Back to the summary'));
+      await tester.pumpAndSettle();
+      expect(_level, findsOneWidget);
     });
   });
 }

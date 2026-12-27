@@ -12,582 +12,623 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../l10n/gen/app_localizations.dart';
-import '../painters/staff_painter.dart';
+import '../components/buttons.dart';
+import '../components/cards.dart';
+import '../components/measure_overview.dart';
+import '../components/mistake_pictures.dart';
+import '../components/panel.dart';
+import '../components/segmented_tabs.dart';
+import '../painters/excerpt_painter.dart';
 import '../services/audio_service.dart';
-import '../src/rust/api/musicxml.dart' show TimeSignature;
-import '../state/note_density_core.dart';
+import '../state/drum_kit.dart';
 import '../state/performance_scoring_core.dart';
 import '../state/player_data.dart';
+import '../state/run_review.dart';
 import '../state/session_summary.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/app_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/cymbra_type.dart';
+import '../theme/redesign_theme.dart';
+import 'run_texts.dart';
 
-/// How a judged note is classified for the replay highlight.
-enum ReplayMark { correct, mistimed, shortSustain, missed, wrong }
-
-/// Classifies a [NoteJudgment]: correct notes are left un-marked, everything
-/// else is highlighted by the kind of mistake.
-///
-/// [ReplayMark.shortSustain] is a **keyboard-only** category: a percussion
-/// stroke carries no sustain ratio at all (change: add-drum-scoring), so no
-/// stroke is ever flagged for it — the absence decides, not a threshold on a
-/// zero.
-ReplayMark markFor(NoteJudgment j) {
-  if (j.wrong) return ReplayMark.wrong;
-  if (j.verdict == TimingVerdict.missed) return ReplayMark.missed;
-  if (j.verdict == TimingVerdict.early || j.verdict == TimingVerdict.late) {
-    return ReplayMark.mistimed;
-  }
-  final sustain = j.sustainRatio;
-  if (sustain != null && sustain < 0.5) return ReplayMark.shortSustain;
-  return ReplayMark.correct;
-}
-
-/// Geometry of a mistake chip in the bottom bar. The list is a fixed-extent
-/// row, so the replay can compute where a chip sits without measuring it.
-const double _kChipWidth = 150;
-const double _kChipGap = 8;
-const double _kChipPadding = 12;
-const double _kChipStride = _kChipWidth + _kChipGap;
-
-/// The mistake colours, matching the summary/replay legend.
-Color colorForMark(ReplayMark m) => switch (m) {
-  ReplayMark.correct => CymbraColors.tertiary,
-  ReplayMark.mistimed => CymbraColors.handLeft,
-  ReplayMark.shortSustain => CymbraColors.primary,
-  ReplayMark.missed => CymbraColors.error,
-  ReplayMark.wrong => CymbraColors.error,
-};
-
-/// The score context the replay needs to render the real horizontal staff,
-/// captured from the player when the run finished.
-class ReplayScore {
-  final List<TimedNote> notes;
-
-  /// Render-only tie continuations of the piece (`PlayerData.tieContinuations`
-  /// hand-filtered), so the replay staff engraves tied notation the same way
-  /// the live one does.
-  final List<TimedNote> tieContinuations;
-  final int bpm;
-  final double songEndMs;
-  final int keyFifths;
-  final List<int> measureKeyFifths;
-  final List<TimeSignature> measureTimes;
-  final int beats;
-  final int beatType;
-  final List<int> measureStartMs;
-
-  /// Whether the replayed piece is percussion (change: add-drum-scoring). The
-  /// staff engraves itself from the notes' own percussion clef, so this decides
-  /// only what the transport **sounds**: a run's own strokes must come out of
-  /// the drum channel, never the piano preset.
-  final bool isPercussion;
-
-  const ReplayScore({
-    required this.notes,
-    this.tieContinuations = const [],
-    required this.bpm,
-    required this.songEndMs,
-    required this.keyFifths,
-    this.measureKeyFifths = const [],
-    this.measureTimes = const [],
-    required this.beats,
-    required this.beatType,
-    required this.measureStartMs,
-    this.isPercussion = false,
-  });
-
-  /// Builds the replay context from the current player state (same piece).
-  factory ReplayScore.fromPlayer(PlayerData d) => ReplayScore(
-    notes: d.visibleNotes,
-    tieContinuations: d.visibleTieContinuations,
-    bpm: d.bpm,
-    songEndMs: d.songEndMs,
-    keyFifths: d.keyFifths,
-    measureKeyFifths: d.measureKeyFifths,
-    measureTimes: d.measureTimes,
-    beats: d.beats,
-    beatType: d.beatType,
-    measureStartMs: d.measureStartMs,
-    isPercussion: d.isPercussion,
-  );
-
-  /// 1-based measure number containing [startMs].
-  int measureOf(int startMs) {
-    var m = 1;
-    for (var i = 0; i < measureStartMs.length; i++) {
-      if (startMs >= measureStartMs[i]) m = i + 1;
-    }
-    return m;
-  }
-}
-
-/// Opens the mistake replay for [result] over the real horizontal score
-/// ([score]). The player watches their run scrub across the actual staff with
-/// mistakes ringed in place, can play/pause/seek with synced audio, and tap a
-/// mistake in the list to jump straight to it.
-Future<void> showMistakeReplay(
+/// Opens the review of a run, on the mistakes of [passage] first. Returns the
+/// measures the player wants to practise, or null to go back to the summary.
+Future<PracticePassage?> showMistakeReplay(
   BuildContext context,
-  ReplayScore score,
-  SessionResult result,
-) => showDialog<void>(
-  context: context,
-  builder: (context) => _ReplayDialog(score: score, result: result),
+  RunReview review, {
+  PracticePassage? passage,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<PracticePassage>(
+    builder: (_) => RedesignTheme(
+      child: MistakeReviewPage(review: review, passage: passage),
+    ),
+  ),
 );
 
-class _ReplayDialog extends ConsumerStatefulWidget {
-  const _ReplayDialog({required this.score, required this.result});
+/// What the review plays.
+enum _Source { mine, score }
 
-  final ReplayScore score;
-  final SessionResult result;
+/// One mistake at a time: where it is, what happened, and how it sounded.
+///
+/// Drawings: `Refonte-revoir-*`, `Refonte-batterie-revoir-*`.
+class MistakeReviewPage extends ConsumerStatefulWidget {
+  const MistakeReviewPage({super.key, required this.review, this.passage});
+
+  final RunReview review;
+  final PracticePassage? passage;
 
   @override
-  ConsumerState<_ReplayDialog> createState() => _ReplayDialogState();
+  ConsumerState<MistakeReviewPage> createState() => _MistakeReviewPageState();
 }
 
-class _ReplayDialogState extends ConsumerState<_ReplayDialog>
+class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   Duration _lastTick = Duration.zero;
   final Set<int> _sounding = {};
 
-  /// Scrolls the bottom mistake bar so it tracks the staff.
-  final ScrollController _mistakeScroll = ScrollController();
-
-  double _elapsed = 0;
-  bool _playing = false;
-
-  ReplayScore get _score => widget.score;
-
-  /// Note-index → mistake colour for the notes shown on the staff.
-  late final Map<int, Color> _mistakeColors = {
-    for (final j in widget.result.notes)
-      if (j.noteIndex >= 0 && markFor(j) != ReplayMark.correct)
-        j.noteIndex: colorForMark(markFor(j)),
-  };
-
-  /// The judged mistakes, in time order, for the tappable list.
-  late final List<NoteJudgment> _mistakes =
-      widget.result.notes
-          .where((j) => markFor(j) != ReplayMark.correct)
-          .toList()
-        ..sort((a, b) => a.startMs.compareTo(b.startMs));
-
-  /// The notes the player actually played, reconstructed from the judgments —
-  /// this is what the replay *sounds* (so the player hears their own
-  /// performance, not the score). Each hit is placed at the time it was played
-  /// (`startMs + timing offset` in free run, the onset in Wait Mode) for its
-  /// held duration; wrong notes sound at their press time; missed notes are
-  /// silent. The score is still what's *shown* on the staff.
-  late final List<TimedNote> _playedNotes = _buildPlayedNotes();
-
-  List<TimedNote> _buildPlayedNotes() {
-    final notes = <TimedNote>[];
-    for (final j in widget.result.notes) {
-      if (j.wrong) {
-        notes.add(
-          TimedNote(pitch: j.pitch, startMs: j.startMs, durationMs: 200),
-        );
-        continue;
-      }
-      if (j.verdict == TimingVerdict.missed) continue; // not played → silent
-      final start = j.waitMode
-          ? j.startMs
-          : (j.startMs + (j.timingOffsetMs ?? 0).round());
-      final intended = (j.noteIndex >= 0 && j.noteIndex < _score.notes.length)
-          ? _score.notes[j.noteIndex].durationMs
-          : 300;
-      // A percussion stroke carries no sustain ratio: it is a one-shot, so it
-      // is replayed for the note's own written length and left to its natural
-      // end by the drum channel.
-      final held = (intended * (j.sustainRatio ?? 1)).round().clamp(
-        80,
-        intended,
-      );
-      notes.add(
-        TimedNote(
-          pitch: j.pitch,
-          startMs: start < 0 ? 0 : start,
-          durationMs: held,
-        ),
-      );
-    }
-    notes.sort((a, b) => a.startMs.compareTo(b.startMs));
-    return notes;
-  }
-
+  /// Captured, so that [dispose] never touches `ref`.
   late final AudioService _audio;
+
+  RunReview get _review => widget.review;
+  ReplayScore get _score => _review.score;
+  List<RunMistake> get _mistakes => _review.mistakes;
+
+  /// What the player played, rebuilt from the judgments: a missed note is
+  /// silent, a wrong one is heard.
+  late final List<TimedNote> _played = playedNotesOf(_score, _review.result);
+
+  _Source _source = _Source.mine;
+  bool _playing = false;
+  int _index = 0;
+  double _elapsed = 0;
+
+  /// On a mistake rather than somewhere in the piece: listening starts with its
+  /// measure.
+  bool _onStep = false;
+
+  /// The played measures on the paper.
+  late List<int> _slots;
 
   @override
   void initState() {
     super.initState();
     _ticker = createTicker(_onTick);
-    // Capture the audio service so [dispose] never touches `ref` after the
-    // provider scope has been torn down.
     _audio = ref.read(audioServiceProvider);
+    _slots = _review.slotsFor(widget.passage);
+    if (_mistakes.isEmpty) return;
+    final first = _mistakes.indexWhere((m) => _slots.contains(m.slot));
+    _goTo(math.max(0, first));
   }
 
   @override
   void dispose() {
     _ticker.dispose();
-    _mistakeScroll.dispose();
     _audio.allNotesOff();
     super.dispose();
   }
+
+  // --- Moving ---------------------------------------------------------------
+
+  void _goTo(int index) {
+    _index = index;
+    _elapsed = _mistakes[index].startMs.toDouble();
+    _onStep = true;
+    _show(_mistakes[index].slot);
+  }
+
+  /// Turns the page only when [slot] is not on it.
+  void _show(int slot) {
+    if (_slots.contains(slot)) return;
+    final passage = _review.slotsFor(widget.passage);
+    if (passage.contains(slot)) {
+      _slots = passage;
+      return;
+    }
+    _slots = [
+      if (slot + 1 >= _score.slotCount && slot > 0) slot - 1,
+      slot,
+      if (slot + 1 < _score.slotCount) slot + 1,
+    ];
+  }
+
+  void _step(int by) {
+    _pause();
+    setState(() => _goTo(_index + by));
+  }
+
+  void _toMeasure(int measure) {
+    _pause();
+    final index = _mistakes.indexWhere((m) => m.measure == measure);
+    setState(() {
+      if (index >= 0) return _goTo(index);
+      for (var slot = 0; slot < _score.slotCount; slot++) {
+        if (_score.measureOfSlot(slot) != measure) continue;
+        _elapsed = _score.slotStart(slot);
+        _onStep = false;
+        return _show(slot);
+      }
+    });
+  }
+
+  // --- Listening ------------------------------------------------------------
 
   void _onTick(Duration elapsed) {
     final dt = (elapsed - _lastTick).inMicroseconds / 1000.0;
     _lastTick = elapsed;
     if (!_playing || dt <= 0 || dt > 100) return;
     final next = _elapsed + dt;
-    _applyAudio(_elapsed, next);
+    _sound(_elapsed, next);
     if (next >= _score.songEndMs) {
-      _stopAudio();
-      _setElapsed(_score.songEndMs, playing: false);
-      _ticker.stop();
-    } else {
-      _setElapsed(next);
-    }
-  }
-
-  /// Moves the playhead and keeps the bottom mistake bar aligned with it.
-  /// [animate] is for a discrete jump (tapping a mistake chip); the ticker and
-  /// the slider follow continuously instead, so the bar glides rather than
-  /// snapping from one chip to the next.
-  void _setElapsed(double ms, {bool? playing, bool animate = false}) {
-    setState(() {
-      _elapsed = ms;
-      if (playing != null) _playing = playing;
-    });
-    _followMistakes(animate: animate);
-  }
-
-  /// Index of the mistake sitting closest to the playhead — the one the staff
-  /// is showing right now. Ties (and the stretch before the first mistake)
-  /// resolve to the earlier mistake, so the bar never jumps ahead of the staff.
-  int _nearestMistake() {
-    var best = 0;
-    var bestGap = double.infinity;
-    for (var i = 0; i < _mistakes.length; i++) {
-      final gap = (_mistakes[i].startMs - _elapsed).abs();
-      if (gap < bestGap) {
-        bestGap = gap;
-        best = i;
-      }
-    }
-    return best;
-  }
-
-  /// Centre of the chip for mistake [i] in scroll coordinates.
-  double _chipCenter(int i) =>
-      _kChipPadding + i * _kChipStride + _kChipWidth / 2;
-
-  /// Where the bar should sit for the current playhead, in scroll coordinates:
-  /// the chip centres interpolated *between* consecutive mistakes, so the bar
-  /// creeps forward with the run at the same pace the staff scrolls instead of
-  /// jumping a whole chip at a time. Before the first mistake and after the
-  /// last one it simply rests on that chip.
-  double _followCenter() {
-    if (_elapsed <= _mistakes.first.startMs) return _chipCenter(0);
-    final last = _mistakes.length - 1;
-    if (_elapsed >= _mistakes[last].startMs) return _chipCenter(last);
-    for (var i = 0; i < last; i++) {
-      final from = _mistakes[i].startMs.toDouble();
-      final to = _mistakes[i + 1].startMs.toDouble();
-      if (_elapsed < to) {
-        final span = to - from;
-        final t = span <= 0 ? 0.0 : (_elapsed - from) / span;
-        return _chipCenter(i) + (_chipCenter(i + 1) - _chipCenter(i)) * t;
-      }
-    }
-    return _chipCenter(last);
-  }
-
-  /// Scrolls the mistake bar so the run's position is centred, mirroring the
-  /// staff scrolling underneath it. Driven every tick, which is what makes the
-  /// motion continuous; only an explicit jump (tapping a chip) animates.
-  void _followMistakes({bool animate = false}) {
-    if (_mistakes.isEmpty || !_mistakeScroll.hasClients) return;
-    final position = _mistakeScroll.position;
-    final target = (_followCenter() - position.viewportDimension / 2).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
-    if ((target - position.pixels).abs() < 0.5) return;
-    if (animate) {
-      _mistakeScroll.animateTo(
-        target,
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
-      );
+      _pause();
+      setState(() => _elapsed = _score.songEndMs);
       return;
     }
-    // A drag of the bar itself owns the scroll while it lasts — don't fight it.
-    if (position.isScrollingNotifier.value) return;
-    _mistakeScroll.jumpTo(target);
+    setState(() {
+      _elapsed = next;
+      _show(_score.slotOf(next));
+      while (_index + 1 < _mistakes.length &&
+          _mistakes[_index + 1].startMs <= next) {
+        _index++;
+      }
+    });
   }
 
-  void _applyAudio(double from, double to) {
-    // Sound the *player's* notes, not the score, so they hear their performance.
-    // A percussion run goes through the drum entry points (change:
-    // add-drum-audio-channel), never the melodic pair: a snare number sent to
-    // the piano preset comes out as a piano note.
+  /// A kit goes through the drum channel, never the melodic one: a snare number
+  /// sent to the piano comes out as a piano note.
+  void _sound(double from, double to) {
     final edges = scoreNoteEdges(
-      visible: _playedNotes,
+      visible: _source == _Source.mine ? _played : _score.notes,
       from: from,
       to: to,
       sounding: _sounding,
     );
-    for (final p in edges.stops) {
-      if (_score.isPercussion) {
-        _audio.drumOff(p);
-      } else {
-        _audio.noteOff(p);
-      }
-      _sounding.remove(p);
+    for (final pitch in edges.stops) {
+      _score.isPercussion ? _audio.drumOff(pitch) : _audio.noteOff(pitch);
+      _sounding.remove(pitch);
     }
-    for (final p in edges.starts) {
-      if (_score.isPercussion) {
-        _audio.drumOn(p);
-      } else {
-        _audio.noteOn(p);
-      }
-      _sounding.add(p);
+    for (final pitch in edges.starts) {
+      _score.isPercussion ? _audio.drumOn(pitch) : _audio.noteOn(pitch);
+      _sounding.add(pitch);
     }
   }
 
-  void _stopAudio() {
+  void _pause() {
     _audio.allNotesOff();
     _sounding.clear();
+    if (!_playing) return;
+    _ticker.stop();
+    setState(() => _playing = false);
   }
 
   void _togglePlay() {
-    if (_playing) {
-      _stopAudio();
-      setState(() => _playing = false);
-      _ticker.stop();
-      return;
+    if (_playing) return _pause();
+    if (_onStep) {
+      _elapsed = _score.slotStart(_score.slotOf(_elapsed));
+    } else if (_elapsed >= _score.songEndMs) {
+      _elapsed = 0;
+      _index = 0;
     }
-    if (_elapsed >= _score.songEndMs) _elapsed = 0;
     _lastTick = Duration.zero;
-    setState(() => _playing = true);
+    setState(() {
+      _playing = true;
+      _onStep = false;
+      _show(_score.slotOf(_elapsed));
+    });
     _ticker.start();
   }
 
-  void _seek(double ms, {bool animate = false}) {
-    _stopAudio();
-    _setElapsed(ms.clamp(0, _score.songEndMs), animate: animate);
+  void _listenTo(_Source source) {
+    _audio.allNotesOff();
+    _sounding.clear();
+    setState(() => _source = source);
   }
+
+  // --- Drawing --------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Dialog.fullscreen(
-      backgroundColor: CymbraColors.background,
-      child: Column(
-        children: [
-          _header(context, l10n),
-          Expanded(
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: StaffPainter(
-                notes: _score.notes,
-                tieContinuations: _score.tieContinuations,
-                elapsedMs: _elapsed,
-                activeNotes: _sounding,
-                bpm: _score.bpm,
-                songEndMs: _score.songEndMs,
-                keyFifths: _score.keyFifths,
-                measureKeyFifths: _score.measureKeyFifths,
-                measureTimes: _score.measureTimes,
-                beats: _score.beats,
-                beatType: _score.beatType,
-                measureStartMs: _score.measureStartMs,
-                // Same readability cap as the live Portée: the replay scrolls
-                // the same score at the same window, so a dense piece would be
-                // just as cramped here.
-                onsetGapMs: cachedOnsetGapMs(_score.notes),
-                measureMs: medianMeasureMs(
-                  _score.measureStartMs,
-                  songEndMs: _score.songEndMs,
-                ),
-                mistakeColors: _mistakeColors,
+    final compact = context.metrics.compact;
+    final gap = SizedBox(height: compact ? 8 : 16);
+    return Material(
+      color: context.tokens.background,
+      child: SafeArea(
+        bottom: false,
+        minimum: EdgeInsets.symmetric(horizontal: compact ? 16 : 0),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final side = compact ? 8.0 : (box.maxWidth >= 1400 ? 40.0 : 36.0);
+            final roomy = box.maxHeight > 940;
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                side,
+                0,
+                side,
+                compact ? 8 : (roomy ? 32 : 16),
               ),
-            ),
-          ),
-          _transport(),
-          _mistakeList(l10n),
-        ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: compact ? 54 : (roomy ? 80 : 76),
+                    child: _header(context, box.maxWidth),
+                  ),
+                  if (!compact) const SizedBox(height: 16),
+                  Expanded(child: _paper()),
+                  gap,
+                  SizedBox(
+                    height: compact ? 84 : (roomy ? 160 : 150),
+                    child: _panel(context),
+                  ),
+                  gap,
+                  _measures(context, roomy),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget _header(BuildContext context, AppLocalizations l10n) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-    child: Row(
+  Widget _header(BuildContext context, double width) {
+    final texts = RunTexts(context);
+    final l10n = texts.l10n;
+    final compact = context.metrics.compact;
+    return Row(
       children: [
-        Text(
-          l10n.replayTitle,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-            color: CymbraColors.onSurface,
+        Expanded(
+          child: Row(
+            children: [
+              Transform.translate(
+                offset: Offset(compact ? -12 : -6, 0),
+                child: IconButton(
+                  tooltip: l10n.reviewBack,
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.arrow_back),
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        _review.result.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.type.title(
+                          compact ? TitleSize.s16 : TitleSize.s20,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      compact
+                          ? l10n.reviewTitle
+                          : '${l10n.reviewTitle} · '
+                                '${texts.percent(_review.result.overallSyncPct)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.type.muted(
+                        compact ? TextSize.s12 : TextSize.s14,
+                        weight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        const Spacer(),
-        IconButton(
-          icon: const Icon(Icons.close, color: CymbraColors.onSurface),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ],
-    ),
-  );
-
-  Widget _transport() => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    child: Row(
-      children: [
-        IconButton(
-          iconSize: 32,
-          color: CymbraColors.secondary,
-          icon: Icon(_playing ? Icons.pause_circle : Icons.play_circle),
+        RoundButton(
+          key: const Key('review-play'),
+          filled: true,
+          icon: _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+          tooltip: _playing ? l10n.reviewPause : l10n.reviewPlay,
           onPressed: _togglePlay,
         ),
+        // The drawn button stands a little left of the middle on a phone.
+        SizedBox(width: compact && width > 760 ? 40 : Gaps.sm),
         Expanded(
-          child: Slider(
-            value: _elapsed.clamp(0, _score.songEndMs),
-            max: _score.songEndMs <= 0 ? 1 : _score.songEndMs,
-            onChangeStart: (_) {
-              if (_playing) {
-                setState(() => _playing = false);
-                _ticker.stop();
-              }
-            },
-            onChanged: _seek,
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: SizedBox(
+              width: compact ? 234 : 290,
+              child: SegmentedTabs(
+                values: _Source.values,
+                selected: _source,
+                expand: true,
+                labelOf: (source) => switch (source) {
+                  _Source.mine => l10n.reviewMine,
+                  _Source.score => l10n.reviewScore,
+                },
+                onSelected: _listenTo,
+              ),
+            ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _paper() => PaperSurface(
+    child: Builder(
+      builder: (context) {
+        final compact = context.metrics.compact;
+        final texts = RunTexts(context);
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 14),
+          child: Semantics(
+            image: true,
+            label: texts.measures(
+              PracticePassage(
+                _score.measureOfSlot(_slots.first),
+                _score.measureOfSlot(_slots.last),
+              ),
+            ),
+            child: CustomPaint(
+              size: Size.infinite,
+              painter: ExcerptPainter(
+                score: _score,
+                slots: _slots,
+                tokens: context.tokens,
+                marks: _review.marks,
+                ringed: _mistakes.isEmpty
+                    ? const {}
+                    : {for (final j in _mistakes[_index].expected) j.noteIndex},
+                columnMs: _mistakes.isEmpty && !_playing ? null : _elapsed,
+                ringWidth: compact ? 2.4 : 3.4,
+              ),
+            ),
+          ),
+        );
+      },
     ),
   );
 
-  Widget _mistakeList(AppLocalizations l10n) {
+  Widget _panel(BuildContext context) {
+    final texts = RunTexts(context);
+    final l10n = texts.l10n;
+    final compact = context.metrics.compact;
+    final type = context.type;
     if (_mistakes.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          l10n.replayNoMistakes,
-          style: const TextStyle(color: CymbraColors.tertiary),
+      return Panel(
+        padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.summaryNoMistake,
+              style: type.title(
+                compact ? TitleSize.s19 : TitleSize.s32,
+                color: context.tokens.success,
+              ),
+            ),
+            Text(
+              l10n.summaryAllRight(_review.noteCount),
+              style: type.text(compact ? TextSize.s13 : TextSize.s17),
+            ),
+          ],
         ),
       );
     }
-    final current = _nearestMistake();
-    return SizedBox(
-      height: 96,
-      child: ListView.separated(
-        key: const ValueKey('replay-mistake-list'),
-        controller: _mistakeScroll,
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(
-          horizontal: _kChipPadding,
-          vertical: 8,
-        ),
-        itemCount: _mistakes.length,
-        separatorBuilder: (_, _) => const SizedBox(width: _kChipGap),
-        itemBuilder: (context, i) {
-          final j = _mistakes[i];
-          final mark = markFor(j);
-          final color = colorForMark(mark);
-          // The chip under the playhead is ringed thick, tinted in its own
-          // mistake colour and haloed, so the bar reads at a glance as "here is
-          // where you are" while the staff scrolls. The others stay muted.
-          final active = i == current;
-          return InkWell(
-            onTap: () => _seek(j.startMs.toDouble(), animate: true),
-            borderRadius: BorderRadius.circular(10),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              width: _kChipWidth,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: active
-                    ? Color.alphaBlend(
-                        color.withValues(alpha: 0.22),
-                        CymbraColors.surfaceContainerHigh,
-                      )
-                    : CymbraColors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: active ? color : color.withValues(alpha: 0.45),
-                  width: active ? 3 : 1,
-                ),
-                boxShadow: active
-                    ? [
-                        BoxShadow(
-                          color: color.withValues(alpha: 0.45),
-                          blurRadius: 12,
-                          spreadRadius: 1,
+    final mistake = _mistakes[_index];
+    final chosen = widget.passage ?? _review.passage;
+    final passage = chosen != null && chosen.contains(mistake.measure)
+        ? chosen
+        : PracticePassage(mistake.measure, mistake.measure);
+    return Panel(
+      padding: EdgeInsets.only(
+        left: compact ? 8 : 20,
+        right: compact ? 10 : 24,
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            RoundButton(
+              icon: Icons.arrow_back,
+              tooltip: l10n.reviewPrevious,
+              onPressed: _index == 0 ? null : () => _step(-1),
+            ),
+            SizedBox(width: compact ? 6 : 10),
+            RoundButton(
+              icon: Icons.arrow_forward,
+              tooltip: l10n.reviewNext,
+              onPressed: _index + 1 == _mistakes.length ? null : () => _step(1),
+            ),
+            SizedBox(width: compact ? 10 : 26),
+            Expanded(
+              flex: 12,
+              child: Semantics(
+                liveRegion: !_playing,
+                container: true,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.reviewCount(
+                        mistake.isSlow ? 'slow' : 'mistake',
+                        _index + 1,
+                        _mistakes.length,
+                      ),
+                      maxLines: 1,
+                      style: type.muted(
+                        compact ? TextSize.s12 : TextSize.s15,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                    // A chord is long to name: it shrinks rather than hides.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        texts.mistake(_score, mistake),
+                        style: type.title(
+                          compact ? TitleSize.s19 : TitleSize.s32,
+                          color: context.tokens.error,
                         ),
-                      ]
-                    : null,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.replayMeasure(_score.measureOf(j.startMs)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: CymbraColors.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _markLabel(l10n, j, mark),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: color,
+                    Text(
+                      texts.place(_score, mistake),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: type.text(
+                        compact ? TextSize.s13 : TextSize.s17,
+                        weight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          );
-        },
+            if (box.maxWidth > 620) ...[
+              const SizedBox(width: Gaps.md),
+              Expanded(flex: 14, child: _picture(texts, mistake)),
+              SizedBox(width: compact ? 20 : 40),
+            ] else
+              const SizedBox(width: Gaps.sm),
+            ButtonScale(
+              size: compact ? ButtonSize.small : ButtonSize.large,
+              child: compact
+                  ? WideButton(
+                      width: 158,
+                      child: FilledButton(
+                        onPressed: () => Navigator.of(context).pop(passage),
+                        child: Text(texts.practise(passage)),
+                      ),
+                    )
+                  : WideButton(
+                      width: 230,
+                      child: FilledButton.icon(
+                        onPressed: () => Navigator.of(context).pop(passage),
+                        icon: const Icon(Icons.repeat_rounded),
+                        label: Text(texts.practise(passage)),
+                      ),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  /// Label for a mistake chip. A mistimed note spells out the direction and
-  /// offset ("Late 85 ms" / "Early 40 ms", or the reaction time in Wait Mode)
-  /// so the player sees whether they rushed or dragged, and by how much.
-  String _markLabel(AppLocalizations l10n, NoteJudgment j, ReplayMark m) =>
-      switch (m) {
-        ReplayMark.missed => l10n.replayMissed,
-        ReplayMark.mistimed => _timingDetail(l10n, j) ?? l10n.replayMistimed,
-        ReplayMark.shortSustain => l10n.replayShortSustain,
-        ReplayMark.wrong => l10n.replayWrong,
-        ReplayMark.correct => '',
-      };
+  Widget _picture(RunTexts texts, RunMistake m) {
+    final l10n = texts.l10n;
+    if (m.isSlow) {
+      // The microphone answers later than a keyboard: its own window.
+      final acoustic = _review.result.inputSource == 'microphone';
+      final quick = acoustic
+          ? ScoringWindows.waitGoodAcousticMs
+          : ScoringWindows.waitGoodMs;
+      final range = quick * 10 / 3;
+      return DistanceGauge.since(
+        needle: math.min(m.reactionMs / range, .96),
+        good: quick / range,
+        value: '${m.reactionMs.round()} ms',
+        goodLabel: l10n.reviewQuick,
+      );
+    }
+    switch (m.kind) {
+      case MistakeKind.early || MistakeKind.late:
+        const range = ScoringWindows.freeBindMs * 2;
+        return DistanceGauge.around(
+          needle: .5 + m.offsetMs / range,
+          good: ScoringWindows.freePerfectMs / range,
+          value: '${m.offsetMs.abs().round()} ms',
+          goodLabel: l10n.timingOnBeat,
+          otherSide: m.kind == MistakeKind.late
+              ? l10n.markEarly
+              : l10n.markLate,
+        );
+      case MistakeKind.shortHold:
+        final note = _score.notes[m.expected.first.noteIndex];
+        final beatMs =
+            (_score.slotEnd(m.slot) - _score.slotStart(m.slot)) /
+            math.max(1, _score.beatsAt(m.slot));
+        return HeldLengths(
+          written: l10n.reviewWritten,
+          played: l10n.reviewPlayed,
+          ratio: m.heldRatio,
+          length: beatMs <= 0
+              ? ''
+              : texts.beats(note.durationMs * m.heldRatio / beatMs),
+        );
+      case MistakeKind.missed || MistakeKind.wrong:
+        if (_score.isPercussion) {
+          final pitch =
+              (m.expected.isEmpty ? m.played! : m.expected.first).pitch;
+          return KitPiecePicture(
+            pieceId: drumPieceIdOf(pitch),
+            missed: m.kind == MistakeKind.missed,
+          );
+        }
+        ({int pitch, String name}) key(NoteJudgment j) =>
+            (pitch: j.pitch, name: texts.keyName(_score, j));
+        return KeysPicture(
+          expected: m.expected.map(key).toList(),
+          played: m.played == null ? null : key(m.played!),
+        );
+    }
+  }
 
-  /// The signed timing detail for a note: reaction time in Wait Mode, else the
-  /// early/late offset. Null when no timing was recorded.
-  String? _timingDetail(AppLocalizations l10n, NoteJudgment j) {
-    if (j.reactionMs != null) return l10n.replayReaction(j.reactionMs!.round());
-    final off = j.timingOffsetMs;
-    if (off == null) return null;
-    final ms = off.abs().round();
-    return off < 0 ? l10n.replayEarly(ms) : l10n.replayLate(ms);
+  Widget _measures(BuildContext context, bool roomy) {
+    final texts = RunTexts(context);
+    final l10n = texts.l10n;
+    final compact = context.metrics.compact;
+    final cells =
+        _score.isPercussion && _score.measureCount <= MeasureOverview.maxCells;
+    final heading = l10n.summaryAllMeasuresRedo(
+      l10n.summaryAllMeasures(_score.measureCount),
+      _score.isPercussion ? 'strokes' : (_review.allSlow ? 'slow' : 'notes'),
+    );
+    final slot = _score.slotOf(_elapsed);
+    final measure = _score.measureOfSlot(slot);
+    final length = _score.slotEnd(slot) - _score.slotStart(slot);
+    final within = length <= 0
+        ? 0.0
+        : ((_elapsed - _score.slotStart(slot)) / length).clamp(0.0, 1.0);
+    return Panel(
+      padding: EdgeInsets.fromLTRB(
+        compact ? 12 : 24,
+        compact ? 14 : 18,
+        compact ? 12 : 24,
+        compact ? 0 : 4,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!compact) ...[
+            Text(
+              heading,
+              style: context.type.text(TextSize.s16, weight: FontWeight.w600),
+            ),
+            const SizedBox(height: 32),
+          ],
+          MeasureOverview(
+            notes: _review.notesByMeasure,
+            redo: _review.redoByMeasure,
+            semanticLabel: heading,
+            anyMeasure: true,
+            onPaper: false,
+            cells: cells,
+            selected: (measure, measure),
+            cursor: measure + within,
+            height: compact ? 28 : (roomy ? 70 : 62),
+            onSelected: _toMeasure,
+          ),
+        ],
+      ),
+    );
   }
 }

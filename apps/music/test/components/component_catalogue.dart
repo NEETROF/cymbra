@@ -25,6 +25,8 @@ import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
 import 'package:music/theme/cymbra_type.dart';
 
+import 'run_components.dart';
+
 /// Every shared component of the redesign, in its states.
 ///
 /// Look here before drawing an element for a new screen. A new component joins
@@ -151,6 +153,7 @@ class ComponentCatalogue extends StatelessWidget {
             const _Sized(PaperSurface(padding: _inside, child: _Bars())),
             const _Sized(EmptySlot(label: 'Place libre')),
           ]),
+          const _Section('End of a piece, mistake review', [RunComponents()]),
           const NoticeBanner(
             title: 'Le catalogue ne répond pas',
             text: 'Le souci vient de chez nous, pas de ta connexion.',

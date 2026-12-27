@@ -15,310 +15,356 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/annotations.dart';
+import 'package:mockito/mockito.dart';
+import 'package:music/painters/excerpt_painter.dart';
+import 'package:music/services/audio_service.dart';
 import 'package:music/services/leaderboard_service.dart';
 import 'package:music/state/leaderboard.dart';
 import 'package:music/state/performance_scoring_core.dart';
 import 'package:music/state/play_reward_cue.dart';
+import 'package:music/state/post_play_rating_notifier.dart';
+import 'package:music/state/run_review.dart';
 import 'package:music/state/session_summary.dart';
 import 'package:music/widgets/mistake_replay.dart';
 import 'package:music/widgets/session_summary_modal.dart';
 
 import '../support/localized.dart';
+import '../support/run_fixtures.dart';
+import 'session_summary_ui_test.mocks.dart';
 
-/// The summary now surfaces a post-session leaderboard standing (change: add-
-/// play-leaderboards), so it reads the leaderboard seam through Riverpod. An
-/// empty board keeps these UI tests focused on the summary itself (no standing
-/// rows) while satisfying the required ProviderScope.
-class _EmptyLeaderboardService implements LeaderboardService {
-  @override
-  Future<Leaderboard> getLeaderboard({
-    required String scoreId,
-    required LeaderboardMode mode,
-    int offset = 0,
-    int limit = 50,
-  }) async => Leaderboard.empty;
+const _phone = Size(956, 440);
+const _desktop = Size(1440, 900);
 
-  @override
-  Future<Map<String, LeaderboardStanding>> getMyStandings(
-    List<String> scoreIds,
-  ) async => const {};
-}
-
-/// Wraps [home] in the app localizations + a ROOT ProviderContainer with the
-/// empty leaderboard seam, so the summary modal's standing section can build.
-/// A root container (not a nested ProviderScope) keeps the keepAlive override
-/// off `scoped_providers_should_specify_dependencies` — the repo convention.
-Widget _scoped(Widget home) => UncontrolledProviderScope(
-  container: ProviderContainer(
-    overrides: [
-      leaderboardServiceProvider.overrideWithValue(_EmptyLeaderboardService()),
-    ],
-  ),
-  child: localizedApp(home),
-);
-
-NoteJudgment _onset(
-  int i, {
-  required bool wait,
-  required TimingVerdict v,
-  double sustain = 1,
-}) => NoteJudgment(
-  noteIndex: i,
-  pitch: 60 + i,
-  startMs: i * 500,
-  waitMode: wait,
-  verdict: v,
-  timingOffsetMs: wait ? null : 0,
-  reactionMs: wait ? 50 : null,
-  sustainRatio: v == TimingVerdict.missed ? 0 : sustain,
-);
-
-SessionResult _mixed() => SessionResult.fromJudgments(
-  pieceId: 'p',
-  title: 'Sonata',
-  hands: 'both',
-  judgments: [
-    _onset(0, wait: false, v: TimingVerdict.perfect),
-    _onset(1, wait: true, v: TimingVerdict.good),
-  ],
-  bestCombo: 2,
-  playedAtMs: 0,
-  speed: 1,
-);
-
-SessionResult _pureFree() => SessionResult.fromJudgments(
-  pieceId: 'p',
-  title: 'Etude',
-  hands: 'right',
-  judgments: [_onset(0, wait: false, v: TimingVerdict.perfect)],
-  bestCombo: 1,
-  playedAtMs: 0,
-  speed: 1,
-);
-
-Future<void> _open(WidgetTester tester, SessionResult r) async {
-  await tester.pumpWidget(
-    _scoped(
-      Scaffold(
-        body: Builder(
-          builder: (context) => ElevatedButton(
-            onPressed: () => showSessionSummary(context, r),
-            child: const Text('go'),
-          ),
+/// A run on the first notes of the fixture piece, in the hands and at the
+/// speed asked for.
+RunReview _short({String hands = 'both', double speed = 1, bool wait = false}) {
+  final score = pianoRun(PianoRun.passage).score;
+  return RunReview.of(
+    score,
+    SessionResult.fromJudgments(
+      pieceId: 'p',
+      title: 'Etude',
+      hands: hands,
+      judgments: [
+        NoteJudgment(
+          noteIndex: 0,
+          pitch: score.notes.first.pitch,
+          startMs: 0,
+          waitMode: wait,
+          verdict: TimingVerdict.perfect,
+          timingOffsetMs: wait ? null : 0,
+          reactionMs: wait ? 50 : null,
+          sustainRatio: 1,
         ),
-      ),
+      ],
+      bestCombo: 1,
+      playedAtMs: 0,
+      speed: speed,
     ),
   );
-  await tester.tap(find.text('go'));
-  await tester.pumpAndSettle();
 }
 
-/// Same as [_open] but over a caller-owned container, so a test can drive the
-/// play-reward cue the summary reads (change: add-play-rewards).
-Future<void> _openWith(
-  WidgetTester tester,
-  SessionResult r,
-  ProviderContainer container,
-) async {
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: container,
-      child: localizedApp(
-        Scaffold(
-          body: Builder(
-            builder: (context) => ElevatedButton(
-              onPressed: () => showSessionSummary(context, r),
-              child: const Text('go'),
+@GenerateNiceMocks([MockSpec<LeaderboardService>(), MockSpec<AudioService>()])
+void main() {
+  late List<SummaryOutcome> outcomes;
+
+  Future<ProviderContainer> open(
+    WidgetTester tester,
+    RunReview run, {
+    Size size = _desktop,
+    bool wholePiece = true,
+    int? rank,
+    void Function(ProviderContainer container)? before,
+  }) async {
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final boards = MockLeaderboardService();
+    when(
+      boards.getLeaderboard(
+        scoreId: anyNamed('scoreId'),
+        mode: anyNamed('mode'),
+      ),
+    ).thenAnswer(
+      (_) async => rank == null
+          ? Leaderboard.empty
+          : Leaderboard(
+              entries: const [],
+              total: 48,
+              own: LeaderboardEntry(
+                rank: rank,
+                userId: 'me',
+                handle: null,
+                displayName: null,
+                subscore: 91,
+                tiebreakMetric: 0,
+                achievedAtMs: 0,
+              ),
+            ),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        leaderboardServiceProvider.overrideWithValue(boards),
+        audioServiceProvider.overrideWithValue(MockAudioService()),
+        postPlayRatingEligibleProvider.overrideWithValue(false),
+      ],
+    );
+    addTearDown(container.dispose);
+    before?.call(container);
+    outcomes = [];
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: localizedApp(
+          Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async => outcomes.add(
+                  await showSessionSummary(
+                    context,
+                    run.result,
+                    score: run.score,
+                    wholePiece: wholePiece,
+                  ),
+                ),
+                child: const Text('go'),
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
-  await tester.tap(find.text('go'));
-  await tester.pumpAndSettle();
-}
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    return container;
+  }
 
-ProviderContainer _cueContainer() {
-  final c = ProviderContainer(
-    overrides: [
-      leaderboardServiceProvider.overrideWithValue(_EmptyLeaderboardService()),
-    ],
-  );
-  addTearDown(c.dispose);
-  return c;
-}
+  ExcerptPainter excerpt(WidgetTester tester) => tester
+      .widgetList<CustomPaint>(find.byType(CustomPaint))
+      .map((paint) => paint.painter)
+      .whereType<ExcerptPainter>()
+      .single;
 
-void main() {
-  group('summary modal', () {
-    testWidgets('a mixed run shows both tempo and reaction sub-scores', (
+  group('the score', () {
+    testWidgets('is there with what it is made of, without the best combo', (
       tester,
     ) async {
-      await _open(tester, _mixed());
-      expect(find.text('Tempo'), findsOneWidget);
-      expect(find.text('Reaction'), findsOneWidget);
-      expect(find.text('Replay mistakes'), findsOneWidget);
-      // Explicit choices: replay, retry, or the close cross (quit). No silent
-      // dismiss.
-      expect(find.text('Retry'), findsOneWidget);
-      expect(find.byIcon(Icons.close), findsOneWidget);
-      // Each sub-score shows an average-timing tendency line.
-      expect(find.textContaining('avg'), findsWidgets);
+      await open(tester, pianoRun(PianoRun.passage), rank: 12);
+      expect(find.text('91%'), findsOneWidget);
+      expect(find.text('Mastered'), findsOneWidget);
+      for (final text in ['Timing', 'Correct notes', 'Sustain']) {
+        expect(find.text(text), findsOneWidget);
+      }
+      expect(find.textContaining('late on average'), findsOneWidget);
+      expect(find.text('#12 of 48'), findsOneWidget);
+      expect(find.textContaining('combo'), findsNothing);
+      expect(find.textContaining('×'), findsNothing);
     });
 
-    testWidgets('a pure free run shows only the tempo sub-score', (
+    testWidgets('of a run with both modes is given for each', (tester) async {
+      await open(tester, pianoRun(PianoRun.twoScores));
+      expect(find.text('Without Wait for me'), findsOneWidget);
+      expect(find.text('With Wait for me'), findsOneWidget);
+      expect(find.text('m. 1 to 16'), findsOneWidget);
+      expect(find.text('m. 17 to 32'), findsOneWidget);
+      expect(find.text('Mastered'), findsNothing);
+    });
+
+    for (final (name, hands, speed, wait, text) in [
+      ('one hand', 'right', 1.0, false, 'To master it: 90% with both hands'),
+      ('slowed down', 'both', .8, false, 'To master it: 90% at normal speed'),
+      ('waiting', 'both', 1.0, true, 'To master it: 90% without Wait for me'),
+      // One reason at a time, the speed first.
+      ('slow, one hand', 'left', .8, true, 'To master it: 90% at normal speed'),
+    ]) {
+      testWidgets('a high score says why it is not mastery: $name', (
+        tester,
+      ) async {
+        await open(tester, _short(hands: hands, speed: speed, wait: wait));
+        expect(find.text('Mastered'), findsNothing);
+        expect(find.text(text), findsOneWidget);
+      });
+    }
+
+    testWidgets('with part of the kit muted, a run masters nothing', (
       tester,
     ) async {
-      await _open(tester, _pureFree());
-      expect(find.text('Tempo'), findsOneWidget);
-      expect(find.text('Reaction'), findsNothing);
+      await open(tester, drumRun(DrumRun.perfect), wholePiece: false);
+      expect(find.text('Mastered'), findsNothing);
+      expect(find.textContaining('To master it'), findsNothing);
     });
+  });
 
-    // --- points cue (change: add-play-rewards) ---------------------------
-
-    testWidgets('a run that earned points shows its "+N" cue', (tester) async {
-      final c = _cueContainer();
-      c.read(playRewardCueProvider.notifier)
-        ..arm('s1')
-        ..report('s1', 12);
-      await _openWith(tester, _pureFree(), c);
+  group('the points cue', () {
+    testWidgets('shows what the run earned', (tester) async {
+      await open(
+        tester,
+        _short(),
+        before: (c) {
+          c.read(playRewardCueProvider.notifier)
+            ..arm('s1')
+            ..report('s1', 12);
+        },
+      );
       expect(find.byKey(const Key('summary-points-cue')), findsOneWidget);
       expect(find.text('+12 points'), findsOneWidget);
     });
 
-    testWidgets('a run that earned nothing shows no cue at all', (
+    testWidgets('stays away without points, and comes with a late answer', (
       tester,
     ) async {
-      final c = _cueContainer();
-      // Armed but never acked with an award — a run below the quality floor, a
-      // piece already paid out, the daily cap reached, or simply offline.
-      c.read(playRewardCueProvider.notifier).arm('s1');
-      await _openWith(tester, _pureFree(), c);
+      final container = await open(
+        tester,
+        _short(),
+        before: (c) => c.read(playRewardCueProvider.notifier).arm('s1'),
+      );
       expect(find.byKey(const Key('summary-points-cue')), findsNothing);
-      expect(find.textContaining('points'), findsNothing);
-      // ...and the summary is otherwise its old self.
-      expect(find.text('Tempo'), findsOneWidget);
-      expect(find.text('Retry'), findsOneWidget);
-    });
-
-    testWidgets('the cue appears when the ack lands after the modal opened', (
-      tester,
-    ) async {
-      // The common case: the outbox is still in flight when the summary opens.
-      final c = _cueContainer();
-      c.read(playRewardCueProvider.notifier).arm('s1');
-      await _openWith(tester, _pureFree(), c);
-      expect(find.byKey(const Key('summary-points-cue')), findsNothing);
-
-      c.read(playRewardCueProvider.notifier).report('s1', 5);
+      container.read(playRewardCueProvider.notifier).report('s1', 5);
       await tester.pumpAndSettle();
       expect(find.text('+5 points'), findsOneWidget);
     });
+  });
 
-    testWidgets(
-      'on a short viewport the actions stay reachable and the X quits',
-      (tester) async {
-        tester.view.physicalSize = const Size(1200, 480); // phone landscape
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
-
-        SummaryAction? action;
-        await tester.pumpWidget(
-          _scoped(
-            Scaffold(
-              body: Builder(
-                builder: (context) => ElevatedButton(
-                  onPressed: () async =>
-                      action = await showSessionSummary(context, _mixed()),
-                  child: const Text('go'),
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.tap(find.text('go'));
-        await tester.pumpAndSettle();
-
-        // The stats scroll; the buttons and the close cross stay pinned/visible.
-        expect(find.text('Replay mistakes'), findsOneWidget);
-        expect(find.text('Retry'), findsOneWidget);
-        expect(find.byIcon(Icons.close), findsOneWidget);
-
-        await tester.tap(find.byIcon(Icons.close));
-        await tester.pumpAndSettle();
-        expect(action, SummaryAction.close);
-      },
-    );
-
-    // Drilling a passage is picked in the play screen (long-press the rewind),
-    // never from the summary.
-    testWidgets('the summary offers no practice-a-section action', (
+  group('the passage', () {
+    testWidgets('is proposed, drawn, and can be practised at once', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        _scoped(
-          Scaffold(
-            body: Builder(
-              builder: (context) => ElevatedButton(
-                onPressed: () async => showSessionSummary(context, _pureFree()),
-                child: const Text('go'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('go'));
+      await open(tester, pianoRun(PianoRun.passage));
+      expect(find.text('To practise: measures 12 and 13'), findsOneWidget);
+      expect(excerpt(tester).slots, [11, 12]);
+      await tester.tap(find.byKey(const Key('summary-practise')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('summary-practice')), findsNothing);
+      expect(outcomes, [
+        (
+          action: SummaryAction.practise,
+          passage: const PracticePassage(11, 12),
+        ),
+      ]);
     });
 
-    testWidgets('the close cross returns close and dismisses the modal', (
+    testWidgets('gives way to another measure, then comes back', (
       tester,
     ) async {
-      SummaryAction? action;
-      await tester.pumpWidget(
-        _scoped(
-          Scaffold(
-            body: Builder(
-              builder: (context) => ElevatedButton(
-                onPressed: () async =>
-                    action = await showSessionSummary(context, _pureFree()),
-                child: const Text('go'),
-              ),
-            ),
-          ),
-        ),
+      await open(tester, pianoRun(PianoRun.passage));
+      await tester.tap(find.textContaining('Measure 21'));
+      await tester.pumpAndSettle();
+      expect(find.text('To practise: measure 21'), findsOneWidget);
+      expect(excerpt(tester).slots, contains(20));
+      await tester.tap(find.textContaining('Measures 12 and 13'));
+      await tester.pumpAndSettle();
+      expect(find.text('To practise: measures 12 and 13'), findsOneWidget);
+      await tester.tap(find.textContaining('Measure 28'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('summary-practise')));
+      await tester.pumpAndSettle();
+      expect(outcomes.single.passage, const PracticePassage(27, 27));
+    });
+
+    testWidgets('is not proposed for one or two notes', (tester) async {
+      await open(tester, pianoRun(PianoRun.few));
+      expect(find.text('Nothing to practise'), findsOneWidget);
+      expect(
+        find.text('2 small mistakes over 204 notes: one missed and one late.'),
+        findsOneWidget,
       );
-      await tester.tap(find.text('go'));
+      expect(find.byKey(const Key('summary-practise')), findsNothing);
+      await tester.tap(find.byKey(const Key('summary-retry')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.close));
+      expect(outcomes, [(action: SummaryAction.retry, passage: null)]);
+    });
+
+    testWidgets('leaves nothing to say after a faultless run', (tester) async {
+      await open(tester, pianoRun(PianoRun.perfect));
+      expect(find.text('No mistakes'), findsOneWidget);
+      expect(find.byKey(const Key('summary-practise')), findsNothing);
+    });
+
+    testWidgets('a slow run is played again at full speed', (tester) async {
+      await open(tester, pianoRun(PianoRun.slow));
+      await tester.tap(find.text('Play again at 100%'));
       await tester.pumpAndSettle();
-      expect(action, SummaryAction.close);
-      expect(find.byIcon(Icons.close), findsNothing);
+      expect(outcomes.single.action, SummaryAction.retryAtFullSpeed);
+    });
+
+    testWidgets('chosen in the review goes straight to practice', (
+      tester,
+    ) async {
+      await open(tester, pianoRun(PianoRun.passage));
+      await tester.tap(find.text('Hear my playing'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MistakeReviewPage), findsOneWidget);
+      await tester.tap(find.text('Practise 12 and 13'));
+      await tester.pumpAndSettle();
+      expect(outcomes.single, (
+        action: SummaryAction.practise,
+        passage: const PracticePassage(11, 12),
+      ));
+    });
+
+    testWidgets('leaving the review comes back to the score', (tester) async {
+      await open(tester, pianoRun(PianoRun.passage));
+      await tester.tap(find.text('Hear my playing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back to the summary'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SessionSummaryPage), findsOneWidget);
+      expect(outcomes, isEmpty);
     });
   });
 
-  group('replay mistake classification', () {
-    test('correct notes are not flagged; mistakes are', () {
-      NoteJudgment j(TimingVerdict v, {bool wrong = false, double s = 1}) =>
-          NoteJudgment(
-            noteIndex: 0,
-            pitch: 60,
-            startMs: 0,
-            waitMode: false,
-            verdict: v,
-            sustainRatio: s,
-            wrong: wrong,
-          );
-      expect(markFor(j(TimingVerdict.perfect)), ReplayMark.correct);
-      expect(markFor(j(TimingVerdict.good)), ReplayMark.correct);
-      expect(markFor(j(TimingVerdict.missed)), ReplayMark.missed);
-      expect(markFor(j(TimingVerdict.late)), ReplayMark.mistimed);
-      expect(
-        markFor(j(TimingVerdict.perfect, s: 0.2)),
-        ReplayMark.shortSustain,
-      );
-      expect(markFor(j(TimingVerdict.missed, wrong: true)), ReplayMark.wrong);
+  group('leaving', () {
+    testWidgets('only the cross does it, not the back gesture', (tester) async {
+      await open(tester, _short());
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(outcomes, isEmpty);
+      await tester.tap(find.byTooltip('Close the summary'));
+      await tester.pumpAndSettle();
+      expect(outcomes, [(action: SummaryAction.close, passage: null)]);
+      expect(find.byType(SessionSummaryPage), findsNothing);
     });
+
+    for (final size in const [
+      _phone,
+      Size(568, 320),
+      Size(844, 390),
+      Size(700, 900),
+      Size(1024, 768),
+    ]) {
+      testWidgets('every action is in reach at $size', (tester) async {
+        await open(tester, pianoRun(PianoRun.twoScores), size: size);
+        for (final target in [
+          find.byTooltip('Close the summary'),
+          find.byKey(const Key('summary-retry')),
+          find.byKey(const Key('summary-practise')),
+        ]) {
+          expect(target.hitTestable(), findsOneWidget);
+        }
+      });
+    }
+
+    for (final size in const [_phone, Size(1376, 1032), _desktop]) {
+      testWidgets('large text does not overflow at $size', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        for (final run in [
+          pianoRun(PianoRun.passage),
+          pianoRun(PianoRun.twoScores),
+          drumRun(DrumRun.passage),
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          await open(tester, run, size: size);
+          expect(tester.takeException(), isNull);
+          final listen = size == _phone
+              ? find.byTooltip('Hear my playing')
+              : find.text('Hear my playing');
+          await tester.tap(listen);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
   });
 }

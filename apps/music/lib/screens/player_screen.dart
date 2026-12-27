@@ -51,7 +51,6 @@ import '../widgets/kit_piece_labels.dart';
 import '../widgets/coach_mark.dart';
 import '../widgets/countdown_overlay.dart';
 import '../widgets/mic_free_run_listener.dart';
-import '../widgets/mistake_replay.dart';
 import '../widgets/notation_help_area.dart';
 import '../widgets/play_reward_listeners.dart';
 import '../widgets/playback_progress_bar.dart';
@@ -60,6 +59,7 @@ import '../widgets/reading_aid.dart';
 import '../widgets/score_chip.dart';
 import '../widgets/scoring_overlay.dart';
 import '../widgets/session_summary_modal.dart';
+import '../state/run_review.dart';
 import 'measure_select_screen.dart';
 import 'pre_play_setup_modal.dart';
 import 'score_load_message.dart';
@@ -684,9 +684,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   /// Persists the finished run and presents the summary modal, then clears the
-  /// result and applies the player's chosen action. Choosing "replay" opens the
-  /// mistake replay on the real score and returns to the summary afterwards, so
-  /// the player can still retry or close.
+  /// result and applies the player's chosen action.
   Future<void> _onScoredRunFinished(SessionResult result) async {
     await ref.read(sessionSummaryStoreProvider).save(result);
     final sync = ref.read(playSyncNotifierProvider.notifier);
@@ -709,23 +707,32 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
     // Capture the score context now — the piece is unchanged after the run.
     final score = ReplayScore.fromPlayer(ref.read(playerProvider));
-    while (true) {
-      if (!mounted) return;
-      final action = await showSessionSummary(context, result);
-      if (!mounted) return;
-      if (action == SummaryAction.replay) {
-        await showMistakeReplay(context, score, result);
-        continue; // back to the summary after the replay
-      }
-      ref.read(performanceScorerProvider.notifier).clearLastResult();
-      if (action == SummaryAction.retry) {
+    if (!mounted) return;
+    final outcome = await showSessionSummary(
+      context,
+      result,
+      score: score,
+      wholePiece: !ref.read(playerProvider).isFocusRestrictedRun,
+    );
+    if (!mounted) return;
+    ref.read(performanceScorerProvider.notifier).clearLastResult();
+    final player = ref.read(playerProvider.notifier);
+    switch (outcome) {
+      case (action: SummaryAction.practise, passage: final passage?):
+        // Written measures, with the hands and kit pieces of the run.
+        player
+          ..setPracticeRange(passage.first, passage.last)
+          ..startPlayback();
+      case (action: SummaryAction.retryAtFullSpeed, passage: _):
+        player
+          ..setSpeed(1)
+          ..restartFromTop();
+      case (action: SummaryAction.retry, passage: _):
         // Fresh start from the top → replays the get-ready countdown.
-        ref.read(playerProvider.notifier).restartFromTop();
-      } else {
+        player.restartFromTop();
+      default:
         // Quit: leave play mode and return to the previous screen (library).
-        Navigator.of(context).maybePop();
-      }
-      return;
+        unawaited(Navigator.of(context).maybePop());
     }
   }
 

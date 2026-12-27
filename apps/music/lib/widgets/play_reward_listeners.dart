@@ -12,50 +12,166 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/announcement_dialog.dart';
+import '../components/hero_figure.dart';
+import '../components/panel.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../state/curator_profile_notifier.dart';
-import 'reward_celebration.dart';
+import '../screens/profile_screen.dart';
+import '../state/performance_scoring.dart';
+import '../state/run_announcements.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/redesign_theme.dart';
 
-/// Dedicated listener widget for the player subtree (architecture rule 4:
-/// `ref.listen` side effects live in one place, not scattered through build
-/// methods). It renders [child] and only wires listeners.
+/// Announces over the player what playing just brought: a badge, or a level
+/// (change: add-play-rewards).
 ///
-/// One job: celebrate a level crossed **by playing** (change: add-play-rewards),
-/// through the same [showRewardCelebration] path a redeem already uses — a level
-/// is a level, whichever activity earned the points.
-///
-/// It `watch`es the curator standing rather than only listening, so a baseline
-/// level exists *before* the award lands; without one, the first level-up of the
-/// session would have nothing to compare against and pass unnoticed. The standing
-/// refreshes itself when the play-reward cue fires (see [CuratorProfile]), so this
-/// widget never pokes a sibling provider.
+/// After a scored run the end-of-piece screen does it instead, once the score
+/// has been seen. A session on a few measures has no such screen.
 class PlayRewardListeners extends ConsumerWidget {
   const PlayRewardListeners({required this.child, super.key});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => AnnouncementPresenter(
+    ready: ref.watch(
+      performanceScorerProvider.select((s) => s.lastResult == null),
+    ),
+    child: child,
+  );
+}
+
+/// Shows the pending announcements one at a time over [child], while [ready]
+/// and while no other page covers it.
+class AnnouncementPresenter extends ConsumerStatefulWidget {
+  const AnnouncementPresenter({
+    super.key,
+    required this.ready,
+    required this.child,
+  });
+
+  final bool ready;
+  final Widget child;
+
+  @override
+  ConsumerState<AnnouncementPresenter> createState() =>
+      _AnnouncementPresenterState();
+}
+
+class _AnnouncementPresenterState extends ConsumerState<AnnouncementPresenter> {
+  bool _showing = false;
+
+  @override
+  void didUpdateWidget(AnnouncementPresenter oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _next();
+  }
+
+  void _next() {
+    if (_showing || !widget.ready) return;
+    // After the frame: the page may be closing at this very moment.
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_show()));
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  Future<void> _show() async {
+    if (!mounted || _showing || !widget.ready) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final pending = ref.read(runAnnouncementsProvider);
+    if (pending.isEmpty) return;
+    _showing = true;
+    final announcement = pending.first;
+    await showAnnouncement(context, announcement);
+    _showing = false;
+    if (!mounted) return;
+    ref.read(runAnnouncementsProvider.notifier).done(announcement);
+    _next();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(runAnnouncementsProvider, (_, _) => _next());
+    return widget.child;
+  }
+}
+
+/// The window of one [announcement].
+Future<void> showAnnouncement(
+  BuildContext context,
+  RunAnnouncement announcement,
+) => showDialog<void>(
+  context: context,
+  builder: (_) =>
+      RedesignTheme(child: _AnnouncementWindow(announcement: announcement)),
+);
+
+class _AnnouncementWindow extends StatelessWidget {
+  const _AnnouncementWindow({required this.announcement});
+
+  final RunAnnouncement announcement;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    ref.listen(curatorProfileProvider, (previous, next) {
-      final before = previous?.valueOrNull?.level;
-      final after = next.valueOrNull?.level;
-      // Only a genuine RISE between two loaded snapshots celebrates: a first
-      // load, a reload after an error, and a guest's failed read all have no
-      // "before" to have crossed.
-      if (before == null || after == null || after <= before) return;
-      showRewardCelebration(
-        context,
-        title: l10n.rewardCelebrationLevelUpTitle,
-        message: l10n.rewardCelebrationLevelUpMessage(after),
-      );
-    });
-    // Keeps the standing loaded while the player is on screen, so the listener
-    // above has something to compare the post-award value against.
-    ref.watch(curatorProfileProvider);
-    return child;
+    final language = Localizations.localeOf(context).languageCode;
+    final compact = context.metrics.compact;
+    final tokens = context.tokens;
+    final (key, picture, lead, title, text, see) = switch (announcement) {
+      BadgeAnnouncement(:final badge, :final next) => (
+        'badge-announcement',
+        Icon(
+          Icons.workspace_premium_rounded,
+          size: compact ? 150 : 196,
+          color: tokens.accent,
+        ),
+        l10n.announceBadge,
+        badge.labelIn(language),
+        [
+          badge.descriptionIn(language),
+          if (next != null) l10n.announceNextTier(next.threshold),
+        ].join(' '),
+        l10n.announceSeeBadges,
+      ),
+      LevelAnnouncement(:final level, :final points) => (
+        'level-announcement',
+        HeroFigure(
+          text: '$level',
+          size: compact ? 170 : 230,
+          color: tokens.accent,
+        ),
+        l10n.announceLevel,
+        l10n.announceLevelName(level),
+        l10n.announceLevelText(points),
+        l10n.announceSeePoints,
+      ),
+    };
+    return AnnouncementDialog(
+      key: Key(key),
+      picture: ExcludeSemantics(child: picture),
+      lead: lead,
+      title: title,
+      text: text,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+          ),
+          child: Text(see),
+        ),
+        WideButton(
+          width: context.metrics.compact ? 136 : 210,
+          child: FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.announceContinue),
+          ),
+        ),
+      ],
+    );
   }
 }

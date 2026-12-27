@@ -688,82 +688,6 @@
     },
     "description": "Accessibility label for the sync gauge."
   },
-  "summaryOverall": "Overall sync",
-  "@summaryOverall": {
-    "description": "Summary: overall synchronization caption."
-  },
-  "summaryTempo": "Tempo",
-  "@summaryTempo": {
-    "description": "Summary: tempo (free-run) sub-score label."
-  },
-  "summaryTempoSub": "free run",
-  "@summaryTempoSub": {
-    "description": "Summary: tempo sub-score sublabel."
-  },
-  "summaryReaction": "Reaction",
-  "@summaryReaction": {
-    "description": "Summary: reaction (wait-mode) sub-score label."
-  },
-  "summaryReactionSub": "wait mode",
-  "@summaryReactionSub": {
-    "description": "Summary: reaction sub-score sublabel."
-  },
-  "summaryTiming": "Timing",
-  "@summaryTiming": {
-    "description": "Summary: timing dimension label."
-  },
-  "summaryCorrect": "Correct notes",
-  "@summaryCorrect": {
-    "description": "Summary: correct-notes dimension label."
-  },
-  "summarySustain": "Sustain",
-  "@summarySustain": {
-    "description": "Summary: sustain dimension label."
-  },
-  "summaryPerfect": "{count} perfect",
-  "@summaryPerfect": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    },
-    "description": "Summary: perfect-onset count."
-  },
-  "summaryOff": "{count} off",
-  "@summaryOff": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    },
-    "description": "Summary: off-timing onset count."
-  },
-  "summaryMissed": "{count} missed",
-  "@summaryMissed": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    },
-    "description": "Summary: missed-onset count."
-  },
-  "summaryBestCombo": "Best ×{count}",
-  "@summaryBestCombo": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    },
-    "description": "Summary: best combo streak."
-  },
-  "summaryReplay": "Replay mistakes",
-  "@summaryReplay": {
-    "description": "Summary: replay-mistakes button."
-  },
-  "summaryRetry": "Retry",
-  "@summaryRetry": {
-    "description": "Summary: retry button."
-  },
   "summaryHands": "{hands, select, left{Left hand} right{Right hand} both{Both hands} other{Both hands}}",
   "@summaryHands": {
     "placeholders": {
@@ -773,92 +697,775 @@
     },
     "description": "Summary: which hand(s) were played. The hands/feet/handsAndFeet cases are a percussion run's reading of the same selection (add-drum-scoring)."
   },
-  "replayTitle": "Replay",
-  "@replayTitle": {
-    "description": "Replay screen title."
-  },
-  "replayMissed": "Missed",
-  "@replayMissed": {
-    "description": "Replay legend: missed note."
-  },
-  "replayMistimed": "Mistimed",
-  "@replayMistimed": {
-    "description": "Replay legend: mistimed note."
-  },
-  "replayShortSustain": "Short sustain",
-  "@replayShortSustain": {
-    "description": "Replay legend: short-sustain note."
-  },
-  "replayWrong": "Wrong note",
-  "@replayWrong": {
-    "description": "Replay legend: wrong extra note."
-  },
-  "replayMeasure": "Measure {n}",
-  "@replayMeasure": {
+  "summaryPercent": "{value}%",
+  "@summaryPercent": {
     "placeholders": {
-      "n": {
+      "value": {
         "type": "int"
       }
     },
-    "description": "Replay list: measure number of a mistake."
+    "description": "A percentage, as each language writes it."
   },
-  "replayNoMistakes": "No mistakes — nicely done",
-  "@replayNoMistakes": {
-    "description": "Replay list: shown when the run had no mistakes."
+  "summaryClose": "Close the summary",
+  "@summaryClose": {
+    "description": "Summary: close button."
   },
-  "replayEarly": "Early {ms} ms",
-  "@replayEarly": {
+  "summaryDrums": "Drums",
+  "@summaryDrums": {
+    "description": "Summary: what was played, for a drum part."
+  },
+  "summaryRunInfo": "{who} · speed {speed}",
+  "@summaryRunInfo": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: what was played and at which speed."
+  },
+  "summaryMastered": "Mastered",
+  "@summaryMastered": {
+    "description": "Summary: 90% or more on the whole piece at normal speed, without Wait Mode."
+  },
+  "summaryToMaster": "To master it: {score} {missing, select, speed{at normal speed} hands{with both hands} other{without Wait for me}}",
+  "@summaryToMaster": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      },
+      "missing": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: what is missing to master a piece already at 90%."
+  },
+  "summaryPerfect": "{form, select, kit{{count, plural, one{perfect} other{perfect}}} other{{count, plural, one{perfect} other{perfect}}}}",
+  "@summaryPerfect": {
+    "placeholders": {
+      "form": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: words after the number of notes, or of strokes on a kit (form = kit)."
+  },
+  "summaryGood": "{form, select, kit{{count, plural, one{good} other{good}}} other{{count, plural, one{good} other{good}}}}",
+  "@summaryGood": {
+    "placeholders": {
+      "form": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: words after the number of notes, or of strokes on a kit (form = kit)."
+  },
+  "summaryOff": "{form, select, kit{{count, plural, one{off the beat} other{off the beat}}} other{{count, plural, one{off the beat} other{off the beat}}}}",
+  "@summaryOff": {
+    "placeholders": {
+      "form": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: words after the number of notes, or of strokes on a kit (form = kit)."
+  },
+  "summaryLate": "late",
+  "@summaryLate": {
+    "description": "Summary: words after the number of notes, all late."
+  },
+  "summaryEarly": "early",
+  "@summaryEarly": {
+    "description": "Summary: words after the number of notes, all early."
+  },
+  "summaryMissed": "{form, select, kit{{count, plural, one{missed} other{missed}}} other{{count, plural, one{missed} other{missed}}}}",
+  "@summaryMissed": {
+    "placeholders": {
+      "form": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: words after the number of notes, or of strokes on a kit (form = kit)."
+  },
+  "summaryTiming": "Timing",
+  "@summaryTiming": {
+    "description": "Summary: timing dimension label."
+  },
+  "summaryCorrect": "Correct notes",
+  "@summaryCorrect": {
+    "description": "Summary: correct-notes dimension label."
+  },
+  "summaryCorrectStrokes": "Correct strokes",
+  "@summaryCorrectStrokes": {
+    "description": "Summary: correct strokes, on a kit."
+  },
+  "summarySustain": "Sustain",
+  "@summarySustain": {
+    "description": "Summary: sustain dimension label."
+  },
+  "summaryAverage": "{ms} ms {side, select, early{early} other{late}} on average",
+  "@summaryAverage": {
     "placeholders": {
       "ms": {
         "type": "int"
+      },
+      "side": {
+        "type": "String"
       }
     },
-    "description": "Replay chip: note hit early by N ms."
+    "description": "Summary: average distance to the beat."
   },
-  "replayLate": "Late {ms} ms",
-  "@replayLate": {
+  "summaryTendency": "{ms} ms {side, select, early{early} other{late}}",
+  "@summaryTendency": {
     "placeholders": {
       "ms": {
         "type": "int"
+      },
+      "side": {
+        "type": "String"
       }
     },
-    "description": "Replay chip: note hit late by N ms."
+    "description": "Summary: average distance to the beat, short."
   },
-  "replayReaction": "Reaction {ms} ms",
-  "@replayReaction": {
-    "placeholders": {
-      "ms": {
-        "type": "int"
-      }
-    },
-    "description": "Replay chip: Wait-Mode reaction time."
-  },
-  "summaryAvgEarly": "{ms} ms early avg",
-  "@summaryAvgEarly": {
-    "placeholders": {
-      "ms": {
-        "type": "int"
-      }
-    },
-    "description": "Summary: average early (rush) tendency."
-  },
-  "summaryAvgLate": "{ms} ms late avg",
-  "@summaryAvgLate": {
-    "placeholders": {
-      "ms": {
-        "type": "int"
-      }
-    },
-    "description": "Summary: average late (drag) tendency."
-  },
-  "summaryAvgReaction": "{ms} ms avg",
+  "summaryAvgReaction": "{ms} ms to react",
   "@summaryAvgReaction": {
     "placeholders": {
       "ms": {
         "type": "int"
       }
     },
-    "description": "Summary: average Wait-Mode reaction time."
+    "description": "Summary: average reaction time in Wait Mode."
+  },
+  "summaryExtraStrokes": "{count, plural, one{1 extra stroke} other{{count} extra strokes}}",
+  "@summaryExtraStrokes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: strokes the score does not have."
+  },
+  "summaryWithoutWait": "Without Wait for me",
+  "@summaryWithoutWait": {
+    "description": "Summary: score of the notes played without Wait Mode."
+  },
+  "summaryWithWait": "With Wait for me",
+  "@summaryWithWait": {
+    "description": "Summary: score of the notes played with Wait Mode."
+  },
+  "summaryMeasuresShort": "m. {from} to {to}",
+  "@summaryMeasuresShort": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: first and last measure, abbreviated."
+  },
+  "summaryRank": "#{rank} of {total}",
+  "@summaryRank": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: rank on the board of the piece."
+  },
+  "summaryPractisePair": "To practise: measures {from} and {to}",
+  "@summaryPractisePair": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: title, the two measures to practise."
+  },
+  "summaryPractiseOne": "To practise: measure {measure}",
+  "@summaryPractiseOne": {
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: title, the measure to practise."
+  },
+  "summaryNothingToPractise": "Nothing to practise",
+  "@summaryNothingToPractise": {
+    "description": "Summary: title when no passage is worth practising."
+  },
+  "summaryNoMistake": "No mistakes",
+  "@summaryNoMistake": {
+    "description": "Summary: title of a run without any mistake."
+  },
+  "summaryPieceOffBeat": "Your {piece} is {side, select, early{early} other{late}}",
+  "@summaryPieceOffBeat": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "side": {
+        "type": "String"
+      },
+      "form": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: title when one kit piece is early or late on average; form is the grammatical one of its name."
+  },
+  "kitPieceForm": "{piece, select, other{m}}",
+  "@kitPieceForm": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    },
+    "description": "Grammatical form of the name of a kit piece: f or m."
+  },
+  "summaryAllRight": "{count, plural, one{Your note is right and on time.} other{Your {count} notes are right and on time.}}",
+  "@summaryAllRight": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: under the title of a run without any mistake."
+  },
+  "summaryRedoOf": "{count, plural, one{1 note to redo} other{{count} notes to redo}} out of {total}: {details}.",
+  "@summaryRedoOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "details": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: notes to redo among those of the passage, then their kinds."
+  },
+  "summaryRedo": "{count, plural, one{1 note to redo} other{{count} notes to redo}}: {details}.",
+  "@summaryRedo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "details": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: notes to redo when some were played in excess, then their kinds."
+  },
+  "summaryFewMistakes": "{count, plural, one{1 small mistake} other{{count} small mistakes}} over {total} notes: {details}.",
+  "@summaryFewMistakes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "details": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: the few mistakes of the whole piece, then their kinds."
+  },
+  "summaryDetailMissed": "{count, plural, =1{one missed} other{{count} missed}}",
+  "@summaryDetailMissed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: one kind of mistake in a list."
+  },
+  "summaryDetailEarly": "{count, plural, =1{one early} other{{count} early}}",
+  "@summaryDetailEarly": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: one kind of mistake in a list."
+  },
+  "summaryDetailLate": "{count, plural, =1{one late} other{{count} late}}",
+  "@summaryDetailLate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: one kind of mistake in a list."
+  },
+  "summaryDetailWrong": "{count, plural, =1{one wrong} other{{count} wrong}}",
+  "@summaryDetailWrong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: one kind of mistake in a list."
+  },
+  "summaryDetailExtra": "{count, plural, =1{one extra} other{{count} extra}}",
+  "@summaryDetailExtra": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: one kind of mistake in a list: notes the score does not have."
+  },
+  "listAnd": "{first} and {last}",
+  "@listAnd": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    },
+    "description": "The last two items of a list."
+  },
+  "summaryPlayedWithoutWait": "Measures {from} to {to}, played without Wait for me",
+  "@summaryPlayedWithoutWait": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: measures the timing of each stroke is known for."
+  },
+  "measuresFromTo": "Measures {from} to {to}",
+  "@measuresFromTo": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    },
+    "description": "First and last measure."
+  },
+  "measuresPair": "Measures {from} and {to}",
+  "@measuresPair": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    },
+    "description": "Two measures in a row."
+  },
+  "measureNumber": "Measure {measure}",
+  "@measureNumber": {
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      }
+    },
+    "description": "One measure."
+  },
+  "summaryListenAgain": "Hear my playing",
+  "@summaryListenAgain": {
+    "description": "Summary: opens the review."
+  },
+  "summaryAllMeasures": "{count, plural, one{The only measure} other{All {count} measures}}",
+  "@summaryAllMeasures": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: heading over the whole piece."
+  },
+  "summaryAllMeasuresRedo": "{measures}, {what, select, slow{slow notes} strokes{strokes to redo} other{notes to redo}}",
+  "@summaryAllMeasuresRedo": {
+    "placeholders": {
+      "measures": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    },
+    "description": "Heading over the whole piece, and what is counted in each measure."
+  },
+  "summaryRedoInMeasure": "measure {measure}, {count}",
+  "@summaryRedoInMeasure": {
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Screen reader: what is to redo in one measure."
+  },
+  "summaryPractise": "Practise this passage",
+  "@summaryPractise": {
+    "description": "Summary: main button."
+  },
+  "practisePair": "Practise {from} and {to}",
+  "@practisePair": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    },
+    "description": "Button: practise two measures."
+  },
+  "practiseOne": "Practise measure {measure}",
+  "@practiseOne": {
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      }
+    },
+    "description": "Button: practise one measure."
+  },
+  "summaryReplayAll": "Play it all again",
+  "@summaryReplayAll": {
+    "description": "Summary: plays the piece again."
+  },
+  "summaryReplayShort": "Play again",
+  "@summaryReplayShort": {
+    "description": "Summary: plays the piece again, short."
+  },
+  "summaryReplayFullSpeed": "Play again at {speed}",
+  "@summaryReplayFullSpeed": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: plays the piece again at normal speed."
+  },
+  "markMissed": "Missed",
+  "@markMissed": {
+    "placeholders": {
+      "form": {
+        "type": "String"
+      }
+    },
+    "description": "Legend of a sign over a note, or over a stroke (form = kit)."
+  },
+  "markLate": "Late",
+  "@markLate": {
+    "description": "Legend of a sign over a note."
+  },
+  "markEarly": "Early",
+  "@markEarly": {
+    "description": "Legend of a sign over a note."
+  },
+  "summaryStrokesByMeasure": "Strokes to redo per measure",
+  "@summaryStrokesByMeasure": {
+    "description": "Summary: what the cells hold, on a phone."
+  },
+  "timingOnBeat": "On the beat",
+  "@timingOnBeat": {
+    "description": "Middle of the timing scale."
+  },
+  "timingWellPlaced": "Well placed",
+  "@timingWellPlaced": {
+    "description": "A kit piece on the beat on average."
+  },
+  "strokesMissedOf": "{count} missed out of {total}",
+  "@strokesMissedOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    },
+    "description": "Strokes missed on one kit piece."
+  },
+  "strokesPlayedOf": "{count} out of {total}",
+  "@strokesPlayedOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    },
+    "description": "Every stroke of one kit piece was played."
+  },
+  "reviewTitle": "Review my playing",
+  "@reviewTitle": {
+    "description": "Mistake review: title."
+  },
+  "reviewBack": "Back to the summary",
+  "@reviewBack": {
+    "description": "Mistake review: back button."
+  },
+  "reviewPlay": "Play",
+  "@reviewPlay": {
+    "description": "Mistake review: starts listening."
+  },
+  "reviewPause": "Pause",
+  "@reviewPause": {
+    "description": "Mistake review: stops listening."
+  },
+  "reviewMine": "My playing",
+  "@reviewMine": {
+    "description": "Mistake review: listen to what was played."
+  },
+  "reviewScore": "The score",
+  "@reviewScore": {
+    "description": "Mistake review: listen to the score."
+  },
+  "reviewPrevious": "Previous mistake",
+  "@reviewPrevious": {
+    "description": "Mistake review: previous mistake."
+  },
+  "reviewNext": "Next mistake",
+  "@reviewNext": {
+    "description": "Mistake review: next mistake."
+  },
+  "reviewCount": "{kind, select, slow{Slow note} other{Mistake}} {index} of {total}",
+  "@reviewCount": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    },
+    "description": "Mistake review: rank of the mistake, or of the slow note."
+  },
+  "reviewMissed": "{name} missed",
+  "@reviewMissed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "form": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: a missed note, chord (form = many) or kit piece."
+  },
+  "reviewLate": "{name} late",
+  "@reviewLate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: a late note."
+  },
+  "reviewEarly": "{name} early",
+  "@reviewEarly": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: an early note."
+  },
+  "reviewShort": "{name} too short",
+  "@reviewShort": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "form": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: a note let go too soon."
+  },
+  "reviewFound": "{name} found in {seconds} s",
+  "@reviewFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "form": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: a note found late while the score waited."
+  },
+  "reviewInstead": "{played} instead of {expected}",
+  "@reviewInstead": {
+    "placeholders": {
+      "played": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: another note than the written one."
+  },
+  "reviewExtra": "Extra {name}",
+  "@reviewExtra": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "form": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: a note the score does not have."
+  },
+  "noteAltered": "{note} {alter, select, sharp{sharp} flat{flat} doubleSharp{double sharp} other{double flat}}",
+  "@noteAltered": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      },
+      "alter": {
+        "type": "String"
+      }
+    },
+    "description": "A note name with its alteration."
+  },
+  "reviewBeat": "Measure {measure}, beat {beat}",
+  "@reviewBeat": {
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      },
+      "beat": {
+        "type": "int"
+      }
+    },
+    "description": "Mistake review: where the mistake is."
+  },
+  "reviewBeatHalf": "Measure {measure}, beat {beat} and a half",
+  "@reviewBeatHalf": {
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      },
+      "beat": {
+        "type": "int"
+      }
+    },
+    "description": "Mistake review: where the mistake is, between two beats."
+  },
+  "reviewHand": "{hand, select, left{left hand} other{right hand}}",
+  "@reviewHand": {
+    "placeholders": {
+      "hand": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: which hand, after the place."
+  },
+  "reviewWritten": "Written",
+  "@reviewWritten": {
+    "description": "Mistake review: length the score asks for."
+  },
+  "reviewPlayed": "Played",
+  "@reviewPlayed": {
+    "description": "Mistake review: length that was held."
+  },
+  "reviewQuick": "Quickly found",
+  "@reviewQuick": {
+    "description": "Mistake review: found in good time while the score waited."
+  },
+  "reviewBeats": "{length, select, quarter{a quarter of a beat} half{half a beat} one{one beat} other{{length} beats}}",
+  "@reviewBeats": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: a length in beats."
+  },
+  "announceBadge": "New badge",
+  "@announceBadge": {
+    "description": "Announcement: over the name of a badge just earned."
+  },
+  "announceNextTier": "Next step: {threshold}.",
+  "@announceNextTier": {
+    "placeholders": {
+      "threshold": {
+        "type": "int"
+      }
+    },
+    "description": "Announcement: threshold of the next badge of the series."
+  },
+  "announceSeeBadges": "See my badges",
+  "@announceSeeBadges": {
+    "description": "Announcement: opens the badges."
+  },
+  "announceLevel": "You reach",
+  "@announceLevel": {
+    "description": "Announcement: over the level just reached."
+  },
+  "announceLevelName": "Level {level}",
+  "@announceLevelName": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    },
+    "description": "Announcement: the level just reached."
+  },
+  "announceLevelText": "{points} points earned since you started. Your level never goes down, even when you spend your points.",
+  "@announceLevelText": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    },
+    "description": "Announcement: what a level is."
+  },
+  "announceSeePoints": "See my points",
+  "@announceSeePoints": {
+    "description": "Announcement: opens the points."
+  },
+  "announceContinue": "Continue",
+  "@announceContinue": {
+    "description": "Announcement: closes it."
   },
   "legalTerms": "Terms of Service",
   "@legalTerms": {
@@ -1542,21 +2149,38 @@
   "@uploadFieldMeasureCount": {
     "description": "Metadata card row label: number of measures."
   },
-  "postPlayRatingPrompt": "How was this score?",
+  "postPlayRatingPrompt": "Do you like this score?",
   "@postPlayRatingPrompt": {
     "description": "Invitation to rate the piece just played, shown in the end-of-run summary and in the leaving-the-player sheet."
   },
-  "postPlayRatingThanks": "Thanks — your rating helps other players.",
+  "postPlayRatingThanks": "Thanks for your rating",
   "@postPlayRatingThanks": {
     "description": "Confirmation shown in place of the stars once the post-play rating has been submitted."
+  },
+  "postPlayRatingThanksPoints": "Thanks for your rating, +{points} points",
+  "@postPlayRatingThanksPoints": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    },
+    "description": "Shown after a rating that earned points."
+  },
+  "postPlayRatingHelp": "Your rating helps others choose.",
+  "@postPlayRatingHelp": {
+    "description": "Phone rating window: why rate."
+  },
+  "postPlayRatingLater": "Not now",
+  "@postPlayRatingLater": {
+    "description": "Phone rating window: closes it without rating."
+  },
+  "postPlayRatingSend": "Send",
+  "@postPlayRatingSend": {
+    "description": "Phone rating window: sends the rating."
   },
   "postPlayRatingFailed": "Your rating could not be saved. Tap a star to try again.",
   "@postPlayRatingFailed": {
     "description": "Shown when a post-play rating could not be sent; the stars stay tappable for a retry."
-  },
-  "postPlayRatingSkip": "Don't ask again",
-  "@postPlayRatingSkip": {
-    "description": "Refuses to rate this score for good; it is never offered again on this device. Closing the surface instead simply leaves the offer standing."
   },
   "postPlayRatingStarTooltip": "{count, plural, =1{1 star} other{{count} stars}}",
   "@postPlayRatingStarTooltip": {
@@ -1993,23 +2617,6 @@
   "rewardCelebrationRedeemedTitle": "Reward unlocked!",
   "@rewardCelebrationRedeemedTitle": {
     "description": "Title of the celebration shown after redeeming a reward."
-  },
-  "rewardCelebrationLevelUpTitle": "Level up!",
-  "@rewardCelebrationLevelUpTitle": {
-    "description": "Title of the celebration shown on a curator level-up."
-  },
-  "rewardCelebrationLevelUpMessage": "You have reached level {level}.",
-  "@rewardCelebrationLevelUpMessage": {
-    "description": "Body of the celebration shown when the user crosses a level, whichever activity earned the points.",
-    "placeholders": {
-      "level": {
-        "type": "int"
-      }
-    }
-  },
-  "rewardCelebrationBadgeTitle": "Badge earned!",
-  "@rewardCelebrationBadgeTitle": {
-    "description": "Title of the celebration shown when a badge is earned."
   },
   "soundfontsLocked": "Locked",
   "@soundfontsLocked": {
