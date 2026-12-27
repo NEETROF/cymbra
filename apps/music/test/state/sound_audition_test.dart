@@ -214,4 +214,102 @@ void main() {
     expect(rig.state.playingId, isNull);
     expect(rig.loads.last, _path('x'));
   });
+
+  testWidgets('after an example that fails, the keys play the chosen sound', (
+    tester,
+  ) async {
+    final rig = await _open(
+      tester,
+      SoundsScene(
+        added: [addedSound('a', 'A'), addedSound('x', 'X')],
+        brokenFonts: {'x'},
+      ),
+    );
+    await rig.notifier.toggle(rig.sound('a'));
+    expect(rig.loads.last, _path('a'));
+    await rig.notifier.toggle(rig.sound('x'));
+    await tester.pump();
+    expect(rig.state.cue, SoundAuditionCue.failed);
+    expect(rig.loads.last, _path(defaultPianoId));
+
+    // Also when the player moved on before the failure was known.
+    await rig.notifier.toggle(rig.sound('a'));
+    final failing = rig.notifier.toggle(rig.sound('x'));
+    rig.notifier.stop();
+    await failing;
+    await rig.notifier.press(60);
+    expect(rig.loads.last, _path(defaultPianoId));
+    rig.notifier.release(60);
+  });
+
+  testWidgets('touching the keys while an example loads is not a failure', (
+    tester,
+  ) async {
+    final rig = await _open(tester, SoundsScene(added: [addedSound('x', 'X')]));
+    // Something else than the piano was heard before.
+    await rig.notifier.toggle(rig.sound('x'));
+    await rig.notifier.toggle(rig.sound('x'));
+    final loading = rig.notifier.toggle(rig.sound('x'));
+    await rig.notifier.press(60);
+    await loading;
+    expect(rig.state.cue, isNull);
+    expect(rig.state.playingId, isNull);
+    expect(rig.loads.last, _path(defaultPianoId));
+    rig.notifier.release(60);
+  });
+
+  testWidgets('a clip still on its way is called off by the next one, and by '
+      'the keys', (tester) async {
+    final rig = await _open(tester, SoundsScene.drawnPianos());
+    final first = rig.notifier.toggle(rig.sound('grand'));
+    final second = rig.notifier.toggle(rig.sound('organ'));
+    expect(rig.scene.clips.stopCalls, 1);
+    await first;
+    await second;
+    expect(rig.state.playingId, 'organ');
+    expect(rig.scene.clips.stopCalls, 1);
+
+    final third = rig.notifier.toggle(rig.sound('grand'));
+    await rig.notifier.press(60);
+    await third;
+    expect(rig.scene.clips.stopCalls, 3);
+    expect(rig.state.playingId, isNull);
+    rig.notifier.release(60);
+  });
+
+  testWidgets('choosing a sound that cannot be loaded is told, for a piano and '
+      'for a kit', (tester) async {
+    var rig = await _open(
+      tester,
+      SoundsScene(
+        added: [addedSound('x', 'X'), addedSound('y', 'Y')],
+        brokenFonts: {'x'},
+      ),
+    );
+    await rig.notifier.choose(rig.sound('y'));
+    expect(rig.state.cue, isNull);
+    await rig.notifier.choose(rig.sound('x'));
+    expect(rig.state.cue, SoundAuditionCue.failed);
+    expect(rig.c.read(selectedPianoProvider), defaultPianoId);
+
+    await tester.pumpWidget(const SizedBox());
+    rig = await _open(
+      tester,
+      SoundsScene(
+        instrument: AppInstrument.drums,
+        added: [
+          addedSound('x', 'X', family: SoundFamily.percussion),
+          addedSound('y', 'Y', family: SoundFamily.percussion),
+        ],
+        brokenFonts: {'x'},
+      ),
+    );
+    await rig.notifier.choose(rig.sound('y'));
+    expect(rig.state.cue, isNull);
+    await rig.notifier.choose(rig.sound('x'));
+    expect(rig.state.cueSeq, 1);
+    expect(rig.state.cue, SoundAuditionCue.failed);
+    // Asked for once: the message does not wait for a second try.
+    expect(rig.scene.fonts.resolved.where((e) => e.id == 'x').length, 1);
+  });
 }

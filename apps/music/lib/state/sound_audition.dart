@@ -69,12 +69,21 @@ class SoundAudition extends _$SoundAudition {
   /// The sound in the synthesizer, or null when another part of the app set it.
   String? _loadedId;
   Future<bool>? _loading;
+
+  /// Whether the synthesizer may hold something else than the chosen piano,
+  /// which the app puts there itself.
+  bool _replaced = false;
   String? _pianoPath;
 
   /// Goes up at every start and stop: what was awaited before is then dropped.
   int _run = 0;
+
+  /// Whether a clip was asked for: it plays, or is on its way.
   bool _clip = false;
   bool _closed = false;
+
+  /// Goes up at every sound chosen: only the last one is told about.
+  int _choice = 0;
 
   /// Keys the player holds down.
   final _held = <int>{};
@@ -92,7 +101,11 @@ class SoundAudition extends _$SoundAudition {
     _ticker = Ticker(_onTick);
     ref
       ..onDispose(_close)
-      ..listen(selectedPianoProvider, (_, _) => _selectionChanged())
+      ..listen(selectedPianoProvider, (_, _) {
+        // Choosing a piano loads it from there.
+        _replaced = false;
+        _selectionChanged();
+      })
       ..listen(selectedKitProvider, (_, _) => _selectionChanged())
       ..listen(
         shelfFamilyProvider,
@@ -149,7 +162,6 @@ class SoundAudition extends _$SoundAudition {
 
   void _selectionChanged({bool otherInstrument = false}) {
     if (_closed) return;
-    // Choosing a piano loads it from there; the rest is up to this screen.
     _loadedId = null;
     unawaited(_rememberPiano());
     stop();
@@ -169,12 +181,36 @@ class SoundAudition extends _$SoundAudition {
     try {
       final path = await ref.read(soundFontSourceProvider).resolve(entry);
       if (_closed || _loadedId != entry.id) return false;
+      _replaced = true;
       loaded = await _audio.loadSoundFontAwaited(path);
     } catch (_) {
       // Told to the player by whoever asked for the sound.
     }
     if (!loaded && _loadedId == entry.id) _loadedId = null;
     return loaded;
+  }
+
+  /// Makes [sound] the one the player plays with, and tells when it cannot be.
+  Future<void> choose(ShelfSound sound) async {
+    final choice = ++_choice;
+    switch (sound.entry.family) {
+      case SoundFamily.keyboard:
+        await ref.read(selectedPianoProvider.notifier).select(sound.id);
+        if (_closed || choice != _choice) return;
+        // The default piano takes the place of one that cannot be loaded.
+        if (ref.read(selectedPianoProvider) == sound.id) return;
+      case SoundFamily.percussion:
+        final selected = ref
+            .read(selectedKitProvider.notifier)
+            .select(sound.id);
+        // Its selection brings the kit in: this is the same loading.
+        final heard = await _ensure(sound.entry);
+        await selected;
+        if (_closed || choice != _choice) return;
+        // Not told when another sound took its place meanwhile.
+        if (heard || _loadedId != null) return;
+    }
+    _tell(SoundAuditionCue.failed);
   }
 
   /// Plays the example of [sound], or stops it when it is the one playing.
@@ -189,7 +225,14 @@ class SoundAudition extends _$SoundAudition {
   Future<void> _playSample(ShelfSound sound, int run) async {
     final heard = await _ensure(sound.entry);
     if (run != _run) return;
-    if (!heard) return _tell(SoundAuditionCue.failed);
+    if (!heard) {
+      // The player touched the instrument meanwhile: its sound came instead.
+      if (_loadedId != null) return;
+      _tell(SoundAuditionCue.failed);
+      // The synthesizer still holds the example heard before.
+      if (_replaced && sound.id != _current.id) unawaited(_ensure(_current));
+      return;
+    }
     _clip = false;
     _seeded = false;
     _lastTick = Duration.zero;
@@ -199,24 +242,22 @@ class SoundAudition extends _$SoundAudition {
 
   Future<void> _playClip(ShelfSound sound, int run) async {
     final bool played;
+    _clip = true;
     try {
       played = await _clips.audition(sound.id);
     } catch (_) {
-      if (run == _run) _tell(SoundAuditionCue.failed);
-      return;
+      if (run != _run) return;
+      _clip = false;
+      return _tell(SoundAuditionCue.failed);
     }
-    if (run != _run) {
-      // Stopped while it was on its way.
-      if (played && !_clip) unawaited(_clips.stop());
-      return;
-    }
+    if (run != _run) return;
     if (!played) {
+      _clip = false;
       state = state.copyWith(
         withoutExample: {...state.withoutExample, sound.id},
       );
       return _tell(SoundAuditionCue.noExample);
     }
-    _clip = true;
     state = state.copyWith(playingId: sound.id);
   }
 
@@ -226,16 +267,16 @@ class SoundAudition extends _$SoundAudition {
   /// Stops the example, and puts the chosen sound back.
   void stop() {
     _run++;
-    if (state.playingId == null) return;
     if (_clip) {
       unawaited(_clips.stop());
       _clip = false;
-    } else {
+    } else if (state.playingId != null) {
       _ticker.stop();
       _audio.allNotesOff();
       _playing.clear();
       if (_loadedId != null) unawaited(_ensure(_current));
     }
+    if (state.playingId == null) return;
     state = state.copyWith(playingId: null, sounding: {..._held});
   }
 
@@ -243,10 +284,10 @@ class SoundAudition extends _$SoundAudition {
   Future<void> press(int key) async {
     if (!_held.add(key)) return;
     // The example of another sound gives way to the player.
-    if (state.playingId case final id? when id != _current.id) stop();
+    final playing = state.playingId;
+    if (_clip || (playing != null && playing != _current.id)) stop();
     _showSounding();
-    // Nothing was loaded over the piano yet: it is the one in the synthesizer.
-    if ((_percussion || _loadedId != null) && !await _ensure(_current)) return;
+    if ((_percussion || _replaced) && !await _ensure(_current)) return;
     if (_closed) return;
     // A stroke rings by itself; a key let go meanwhile stays silent.
     if (_percussion) {

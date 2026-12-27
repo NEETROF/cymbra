@@ -123,4 +123,29 @@ void main() {
       expect(c.read(spendablePointsProvider), isNull);
     },
   );
+
+  test('with the drums switched off, an added kit is still there to be '
+      'managed, and only that', () async {
+    final kit = addedSound('kit', 'Kit', family: SoundFamily.percussion);
+    final (_, off) = await _shelf(
+      SoundsScene(
+        added: [kit],
+        drums: false,
+        catalogue: [
+          fakeDownloadPiano(
+            id: 'jazz',
+            label: 'Jazz',
+            family: SoundFamily.percussion,
+          ),
+        ],
+      ),
+    );
+    expect(off.mine.map((s) => s.id), [defaultPianoId, 'kit']);
+    expect(off.mine.map((s) => s.usable), [true, false]);
+    expect(off.mine.last.model, SoundModel.addedOf(SoundFamily.percussion));
+    expect(off.current.id, defaultPianoId);
+
+    final (_, on) = await _shelf(SoundsScene(added: [kit]));
+    expect(on.mine.map((s) => s.id), [defaultPianoId]);
+  });
 }

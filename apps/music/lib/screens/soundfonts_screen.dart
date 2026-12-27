@@ -32,8 +32,6 @@ import '../services/soundfont_catalog_service.dart'
 import '../state/imported_soundfonts.dart';
 import '../state/piano_catalog.dart';
 import '../state/reward_shop_notifier.dart';
-import '../state/selected_kit.dart';
-import '../state/selected_piano.dart';
 import '../state/session_notifier.dart';
 import '../state/session_state.dart';
 import '../state/sound_audition.dart';
@@ -81,13 +79,39 @@ class _SoundFontsScreenState extends ConsumerState<SoundFontsScreen> {
 }
 
 /// Says what happened, and opens the window of a file once it is picked.
-class _SoundsListener extends ConsumerWidget {
+class _SoundsListener extends ConsumerStatefulWidget {
   const _SoundsListener({required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_SoundsListener> createState() => _SoundsListenerState();
+}
+
+class _SoundsListenerState extends ConsumerState<_SoundsListener> {
+  @override
+  void initState() {
+    super.initState();
+    // A large file may have been read after the player left the screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ref.read(soundLibraryProvider).pick == null) return;
+      // Not under a window that is already open.
+      if (ModalRoute.of(context)?.isCurrent ?? true) _openPicked();
+    });
+  }
+
+  void _openPicked() {
+    final library = ref.read(soundLibraryProvider.notifier);
+    unawaited(
+      showSoundWindow(
+        context,
+        const AddSoundWindow(),
+      ).whenComplete(library.dropFile),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     void say(String message) =>
         showAppSnackBar(ScaffoldMessenger.of(context), message);
@@ -121,24 +145,18 @@ class _SoundsListener extends ConsumerWidget {
         });
       })
       ..listen(soundLibraryProvider, (previous, next) {
-        if (previous?.pick == null && next.pick != null) {
-          final library = ref.read(soundLibraryProvider.notifier);
-          unawaited(
-            showSoundWindow(
-              context,
-              const AddSoundWindow(),
-            ).whenComplete(library.dropFile),
-          );
-        }
+        if (previous?.pick == null && next.pick != null) _openPicked();
         if (next.cueSeq == previous?.cueSeq) return;
         say(switch (next.cue) {
           SoundLibraryCue.addFailed => l10n.soundsAddFailed,
+          SoundLibraryCue.addedToDrums => l10n.soundsAddedToDrums,
+          SoundLibraryCue.addedToPiano => l10n.soundsAddedToPiano,
           SoundLibraryCue.proposed => l10n.proposeDone,
           SoundLibraryCue.alreadyProposed => l10n.proposeAlreadyDone,
           _ => l10n.proposeError,
         });
       });
-    return child;
+    return widget.child;
   }
 }
 
@@ -527,7 +545,11 @@ class _Card extends ConsumerWidget {
                 _ => l10n.soundsChoose,
               },
               semanticLabel: l10n.soundsChooseNamed(name),
-              onChoose: () => _choose(ref),
+              onChoose: sound.usable
+                  ? () => unawaited(
+                      ref.read(soundAuditionProvider.notifier).choose(sound),
+                    )
+                  : null,
               menu: ActionMenuButton(
                 label: l10n.soundsMoreFor(name),
                 filled: !sound.selected,
@@ -584,13 +606,6 @@ class _Card extends ConsumerWidget {
       },
     );
   }
-
-  void _choose(WidgetRef ref) => unawaited(switch (sound.entry.family) {
-    SoundFamily.keyboard =>
-      ref.read(selectedPianoProvider.notifier).select(sound.id),
-    SoundFamily.percussion =>
-      ref.read(selectedKitProvider.notifier).select(sound.id),
-  });
 
   List<MenuAction> _actions(
     BuildContext context,

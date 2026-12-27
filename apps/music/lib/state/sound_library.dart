@@ -19,6 +19,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../services/private_soundfont_service.dart';
 import '../services/soundfont_importer.dart';
 import 'imported_soundfonts.dart';
+import 'piano_catalog.dart';
+import 'sound_shelf.dart';
 
 part 'sound_library.freezed.dart';
 part 'sound_library.g.dart';
@@ -33,7 +35,16 @@ sealed class SoundPick with _$SoundPick {
 }
 
 /// What the player must be told about a sound they added or proposed.
-enum SoundLibraryCue { addFailed, proposed, alreadyProposed, proposalFailed }
+enum SoundLibraryCue {
+  addFailed,
+
+  /// Added, among the sounds of the instrument that is not shown.
+  addedToDrums,
+  addedToPiano,
+  proposed,
+  alreadyProposed,
+  proposalFailed,
+}
 
 @freezed
 abstract class SoundLibraryState with _$SoundLibraryState {
@@ -78,11 +89,21 @@ class SoundLibrary extends _$SoundLibrary {
     try {
       await ref
           .read(importedSoundFontsProvider.notifier)
-          .addImport(pick.file.bytes, name);
+          .addImport(pick.file.bytes, name, onAdded: _tellWhere);
     } catch (e) {
       debugPrint('the sound could not be added: $e');
       _tell(SoundLibraryCue.addFailed);
     }
+  }
+
+  /// The file itself says which instrument it is for: a sound of the other one
+  /// is not on the screen the player added it from.
+  void _tellWhere(PianoEntry entry) {
+    if (ref.read(soundShelfProvider).mine.any((s) => s.id == entry.id)) return;
+    _tell(switch (entry.family) {
+      SoundFamily.percussion => SoundLibraryCue.addedToDrums,
+      SoundFamily.keyboard => SoundLibraryCue.addedToPiano,
+    });
   }
 
   /// Proposes the added sound [id] to everyone. The player has said that they

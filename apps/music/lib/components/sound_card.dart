@@ -212,7 +212,9 @@ class SoundChoice extends StatelessWidget {
   /// "Choose", or what says that the sound is in use.
   final String label;
   final String semanticLabel;
-  final VoidCallback onChoose;
+
+  /// Null when the sound cannot be used.
+  final VoidCallback? onChoose;
   final Widget? menu;
 
   @override
@@ -293,7 +295,7 @@ class _CardButton extends StatelessWidget {
   builder;
   final String label;
   final String semanticLabel;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) => ButtonScale(

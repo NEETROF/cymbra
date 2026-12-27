@@ -51,6 +51,7 @@ String? soundDetail(
   bool short = false,
 }) {
   final entry = sound.entry;
+  if (!sound.usable) return l10n.instrumentDrums;
   if (sound.added) return l10n.soundsAddedByYou;
   final contributor = entry.contributorCredit;
   final author = entry.attribution;
@@ -146,8 +147,10 @@ class UnlockSoundWindow extends ConsumerWidget {
 /// Whether [sound] has something to be heard: a locked one needs a clip on the
 /// server.
 bool canListenTo(ShelfSound sound, SoundAuditionState audition) =>
-    !sound.locked ||
-    (sound.entry.hasPreview && !audition.withoutExample.contains(sound.id));
+    sound.usable &&
+    (!sound.locked ||
+        (sound.entry.hasPreview &&
+            !audition.withoutExample.contains(sound.id)));
 
 /// Names the file just picked, or says that it cannot be used.
 class AddSoundWindow extends ConsumerStatefulWidget {

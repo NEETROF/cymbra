@@ -101,6 +101,8 @@
   "soundsChangeFile": "Changer de fichier",
   "soundsFileSize": "{size} Mo",
   "soundsAddFailed": "Ce son n’a pas pu être ajouté. Réessaie.",
+  "soundsAddedToDrums": "C’est un son de batterie : passe à la batterie pour le trouver.",
+  "soundsAddedToPiano": "C’est un son de piano : passe au piano pour le trouver.",
   "soundsBadFileTitle": "Ce fichier ne marche pas",
   "soundsBadFileText": "Cymbra lit les sons au format .sf2 seulement.",
   "soundsBadFileFormat": "Format non reconnu",

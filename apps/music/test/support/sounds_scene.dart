@@ -23,6 +23,7 @@ import 'package:music/services/soundfont_catalog_service.dart';
 import 'package:music/services/soundfont_importer.dart';
 import 'package:music/services/soundfont_preview_service.dart';
 import 'package:music/services/soundfont_source.dart';
+import 'package:music/state/drums_access.dart';
 import 'package:music/state/imported_soundfonts.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/piano_catalog.dart';
@@ -128,6 +129,7 @@ CardPreviewScore soundSample({
 class SoundsScene {
   SoundsScene({
     this.instrument = AppInstrument.keyboard,
+    this.drums = true,
     this.catalogue = const [],
     this.added = const [],
     this.library = const [],
@@ -250,6 +252,9 @@ class SoundsScene {
   }
 
   final AppInstrument instrument;
+
+  /// Whether the drums are switched on.
+  final bool drums;
   final List<PianoEntry> catalogue;
   final List<PianoEntry> added;
   final List<RemoteSoundFont> library;
@@ -273,6 +278,7 @@ class SoundsScene {
 
   List<Override> get overrides => [
     preferencesServiceProvider.overrideWithValue(prefs),
+    drumsEnabledProvider.overrideWithValue(drums),
     effectiveInstrumentContextProvider.overrideWithValue(instrument),
     soundFontImporterProvider.overrideWithValue(importer),
     privateSoundFontServiceProvider.overrideWithValue(private),

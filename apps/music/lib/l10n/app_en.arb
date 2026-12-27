@@ -521,6 +521,14 @@
   "@soundsAddFailed": {
     "description": "The sound file could not be kept on the device."
   },
+  "soundsAddedToDrums": "This is a drum sound: switch to the drums to find it.",
+  "@soundsAddedToDrums": {
+    "description": "Said after adding a drum sound from the piano sounds."
+  },
+  "soundsAddedToPiano": "This is a piano sound: switch to the piano to find it.",
+  "@soundsAddedToPiano": {
+    "description": "Said after adding a piano sound from the drum sounds."
+  },
   "soundsBadFileTitle": "This file does not work",
   "@soundsBadFileTitle": {
     "description": "The picked file is not a sound the app reads."

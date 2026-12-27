@@ -18,6 +18,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../painters/sound_picture_painter.dart' show SoundModel;
 import 'curator_profile_notifier.dart';
+import 'drums_access.dart';
 import 'imported_soundfonts.dart';
 import 'instrument_context.dart';
 import 'piano_catalog.dart';
@@ -48,6 +49,10 @@ abstract class ShelfSound with _$ShelfSound {
     /// Whether the player paid for it with points.
     @Default(false) bool unlocked,
     @Default(false) bool selected,
+
+    /// False for a kit the player added, while the drums are switched off: it
+    /// can only be managed.
+    @Default(true) bool usable,
   }) = _ShelfSound;
 
   String get id => entry.id;
@@ -102,10 +107,16 @@ SoundShelf soundShelf(Ref ref) {
     SoundFamily.percussion => ref.watch(selectedKitProvider),
   };
 
+  // Without the drums there is no other place to rename or delete an added kit.
+  final showKits =
+      family == SoundFamily.keyboard && !ref.watch(drumsEnabledProvider);
+
   final sounds = <ShelfSound>[];
   for (final entry in ref.watch(pianoCatalogProvider)) {
-    if (entry.family != family || hidden.contains(entry.id)) continue;
     final added = entry.kind == PianoKind.user;
+    final usable = entry.family == family;
+    if (!usable && !(showKits && added)) continue;
+    if (hidden.contains(entry.id)) continue;
     final named = added ? null : SoundModel.fromKey(keys[entry.id], family);
     final item = added ? null : shop[entry.id];
     final costs = item != null && item.pointCost > 0;
@@ -114,11 +125,14 @@ SoundShelf soundShelf(Ref ref) {
         entry: entry,
         model:
             named ??
-            (added ? SoundModel.addedOf(family) : SoundModel.defaultOf(family)),
+            (added
+                ? SoundModel.addedOf(entry.family)
+                : SoundModel.defaultOf(family)),
         namedByModel: named != null,
         price: costs && !item.owned ? item.pointCost : null,
         unlocked: costs && item.owned,
         selected: entry.id == selectedId,
+        usable: usable,
       ),
     );
   }
@@ -138,7 +152,10 @@ SoundShelf soundShelf(Ref ref) {
   final mine = named.where((s) => !s.locked).toList();
   return SoundShelf(
     family: family,
-    current: mine.firstWhere((s) => s.selected, orElse: () => mine.first),
+    current: mine.firstWhere(
+      (s) => s.selected,
+      orElse: () => mine.firstWhere((s) => s.usable),
+    ),
     mine: mine,
     toUnlock: named.where((s) => s.locked).toList()
       ..sort((a, b) => a.price!.compareTo(b.price!)),

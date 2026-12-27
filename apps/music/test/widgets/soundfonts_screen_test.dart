@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,6 +44,7 @@ Future<ProviderContainer> _open(
   String format = 'computer',
   double text = 1,
   Locale locale = const Locale('en'),
+  Widget screen = const SoundFontsScreen(),
 }) async {
   final (size, platform) = _formats[format]!;
   debugDefaultTargetPlatformOverride = platform;
@@ -55,7 +58,7 @@ Future<ProviderContainer> _open(
   await tester.pumpWidget(
     ProviderScope(
       overrides: scene.overrides,
-      child: localizedApp(const SoundFontsScreen(), locale: locale),
+      child: localizedApp(screen, locale: locale),
     ),
   );
   await tester.pumpAndSettle();
@@ -468,5 +471,108 @@ void main() {
     await tester.tap(find.text('How to earn points'));
     await tester.pumpAndSettle();
     expect(find.byType(CuratorActivityScreen), findsOneWidget);
+  });
+
+  _test('a file read after the player left waits for them to come back', (
+    tester,
+  ) async {
+    final scene = SoundsScene();
+    final reading = Completer<PickedSoundFont?>();
+    scene.importer.picking = reading.future;
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    await _open(
+      tester,
+      scene,
+      screen: ValueListenableBuilder(
+        valueListenable: shown,
+        builder: (_, on, _) => on ? const SoundFontsScreen() : const SizedBox(),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('sounds-add')));
+    shown.value = false;
+    await tester.pumpAndSettle();
+    reading.complete(
+      PickedSoundFont(bytes: Uint8List(10), suggestedLabel: 'salon'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('salon.sf2'), findsNothing);
+
+    shown.value = true;
+    await tester.pumpAndSettle();
+    expect(find.text('salon.sf2'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sound-add')));
+    await tester.pumpAndSettle();
+    expect(scene.importer.saved.single.label, 'salon');
+
+    // The next one opens as usual.
+    scene.importer.picking = null;
+    scene.importer.picked = PickedSoundFont(
+      bytes: Uint8List(10),
+      suggestedLabel: 'other',
+    );
+    await tester.tap(find.byKey(const Key('sounds-add')));
+    await tester.pumpAndSettle();
+    expect(find.text('other.sf2'), findsOneWidget);
+  });
+
+  for (final (instrument, family, message) in [
+    (AppInstrument.keyboard, SoundFamily.percussion, 'This is a drum sound'),
+    (AppInstrument.drums, SoundFamily.keyboard, 'This is a piano sound'),
+  ]) {
+    _test('from the ${instrument.name}, adding a sound of the other instrument '
+        'says where it is', (tester) async {
+      final scene = SoundsScene(instrument: instrument);
+      scene.importer
+        ..family = family
+        ..picked = PickedSoundFont(
+          bytes: Uint8List(10),
+          suggestedLabel: 'salon',
+        );
+      await _open(tester, scene);
+      await tester.tap(find.byKey(const Key('sounds-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sound-add')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(message), findsOneWidget);
+      expect(find.text('salon'), findsNothing);
+    });
+  }
+
+  for (final format in _formats.keys) {
+    _test('with the drums switched off, an added kit can be deleted but not '
+        'chosen, on a $format', (tester) async {
+      final scene = SoundsScene(
+        drums: false,
+        added: [addedSound('kit', 'Garage', family: SoundFamily.percussion)],
+      );
+      await _open(tester, scene, format: format);
+      expect(find.text('Drums'), findsOneWidget);
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, 'Choose'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await _menu(tester, 'Garage', 'Delete');
+      await tester.tap(find.byKey(const Key('sound-delete')));
+      await tester.pumpAndSettle();
+      expect(scene.importer.deleted.single.id, 'kit');
+      expect(find.text('Garage'), findsNothing);
+    });
+  }
+
+  _test('choosing a sound that cannot be loaded is told', (tester) async {
+    final scene = SoundsScene(
+      added: [addedSound('x', 'Salon')],
+      brokenFonts: {'x'},
+    );
+    await _open(tester, scene);
+    await tester.tap(find.text('Choose'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text('Choose'), findsOneWidget);
   });
 }
