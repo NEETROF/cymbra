@@ -1413,11 +1413,18 @@ const _: fn() = || {
         let _: Option<String> = NoteEvent.instrument_id;
         let _: bool = NoteEvent.is_hidden;
         let _: bool = NoteEvent.is_measure_rest;
+        let _: Option<crate::api::musicxml::Ornament> = NoteEvent.ornament;
     }
     {
         let OnsetColumn = None::<crate::api::musicxml::OnsetColumn>.unwrap();
         let _: u32 = OnsetColumn.position_divisions;
         let _: f64 = OnsetColumn.min_x;
+    }
+    {
+        let Ornament = None::<crate::api::musicxml::Ornament>.unwrap();
+        let _: crate::api::musicxml::OrnamentKind = Ornament.kind;
+        let _: Option<crate::api::musicxml::Pitch> = Ornament.above;
+        let _: Option<crate::api::musicxml::Pitch> = Ornament.below;
     }
     {
         let Pitch = None::<crate::api::musicxml::Pitch>.unwrap();
@@ -2167,6 +2174,7 @@ impl SseDecode for crate::api::musicxml::NoteEvent {
         let mut var_instrumentId = <Option<String>>::sse_decode(deserializer);
         let mut var_isHidden = <bool>::sse_decode(deserializer);
         let mut var_isMeasureRest = <bool>::sse_decode(deserializer);
+        let mut var_ornament = <Option<crate::api::musicxml::Ornament>>::sse_decode(deserializer);
         return crate::api::musicxml::NoteEvent {
             staff: var_staff,
             voice: var_voice,
@@ -2191,6 +2199,7 @@ impl SseDecode for crate::api::musicxml::NoteEvent {
             instrument_id: var_instrumentId,
             is_hidden: var_isHidden,
             is_measure_rest: var_isMeasureRest,
+            ornament: var_ornament,
         };
     }
 }
@@ -2247,6 +2256,17 @@ impl SseDecode for Option<crate::api::musicxml::Lyric> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::musicxml::Lyric>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::musicxml::Ornament> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::musicxml::Ornament>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -2331,6 +2351,34 @@ impl SseDecode for Option<crate::api::musicxml::Unpitched> {
         } else {
             return None;
         }
+    }
+}
+
+impl SseDecode for crate::api::musicxml::Ornament {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::musicxml::OrnamentKind>::sse_decode(deserializer);
+        let mut var_above = <Option<crate::api::musicxml::Pitch>>::sse_decode(deserializer);
+        let mut var_below = <Option<crate::api::musicxml::Pitch>>::sse_decode(deserializer);
+        return crate::api::musicxml::Ornament {
+            kind: var_kind,
+            above: var_above,
+            below: var_below,
+        };
+    }
+}
+
+impl SseDecode for crate::api::musicxml::OrnamentKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::musicxml::OrnamentKind::Trill,
+            1 => crate::api::musicxml::OrnamentKind::Mordent,
+            2 => crate::api::musicxml::OrnamentKind::LowerMordent,
+            3 => crate::api::musicxml::OrnamentKind::Turn,
+            _ => unreachable!("Invalid variant for OrnamentKind: {}", inner),
+        };
     }
 }
 
@@ -3254,6 +3302,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::musicxml::NoteEven
             self.0.instrument_id.into_into_dart().into_dart(),
             self.0.is_hidden.into_into_dart().into_dart(),
             self.0.is_measure_rest.into_into_dart().into_dart(),
+            self.0.ornament.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -3287,6 +3336,51 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::musicxml::OnsetCol
     for crate::api::musicxml::OnsetColumn
 {
     fn into_into_dart(self) -> FrbWrapper<crate::api::musicxml::OnsetColumn> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::musicxml::Ornament> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.kind.into_into_dart().into_dart(),
+            self.0.above.into_into_dart().into_dart(),
+            self.0.below.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::musicxml::Ornament>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::musicxml::Ornament>>
+    for crate::api::musicxml::Ornament
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::musicxml::Ornament> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::musicxml::OrnamentKind> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            crate::api::musicxml::OrnamentKind::Trill => 0.into_dart(),
+            crate::api::musicxml::OrnamentKind::Mordent => 1.into_dart(),
+            crate::api::musicxml::OrnamentKind::LowerMordent => 2.into_dart(),
+            crate::api::musicxml::OrnamentKind::Turn => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::musicxml::OrnamentKind>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::musicxml::OrnamentKind>>
+    for crate::api::musicxml::OrnamentKind
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::musicxml::OrnamentKind> {
         self.into()
     }
 }
@@ -4197,6 +4291,7 @@ impl SseEncode for crate::api::musicxml::NoteEvent {
         <Option<String>>::sse_encode(self.instrument_id, serializer);
         <bool>::sse_encode(self.is_hidden, serializer);
         <bool>::sse_encode(self.is_measure_rest, serializer);
+        <Option<crate::api::musicxml::Ornament>>::sse_encode(self.ornament, serializer);
     }
 }
 
@@ -4244,6 +4339,16 @@ impl SseEncode for Option<crate::api::musicxml::Lyric> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::musicxml::Lyric>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::musicxml::Ornament> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::musicxml::Ornament>::sse_encode(value, serializer);
         }
     }
 }
@@ -4315,6 +4420,33 @@ impl SseEncode for Option<crate::api::musicxml::Unpitched> {
         if let Some(value) = self {
             <crate::api::musicxml::Unpitched>::sse_encode(value, serializer);
         }
+    }
+}
+
+impl SseEncode for crate::api::musicxml::Ornament {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::musicxml::OrnamentKind>::sse_encode(self.kind, serializer);
+        <Option<crate::api::musicxml::Pitch>>::sse_encode(self.above, serializer);
+        <Option<crate::api::musicxml::Pitch>>::sse_encode(self.below, serializer);
+    }
+}
+
+impl SseEncode for crate::api::musicxml::OrnamentKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::musicxml::OrnamentKind::Trill => 0,
+                crate::api::musicxml::OrnamentKind::Mordent => 1,
+                crate::api::musicxml::OrnamentKind::LowerMordent => 2,
+                crate::api::musicxml::OrnamentKind::Turn => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 

@@ -155,7 +155,8 @@ pub(crate) fn onset_columns(m: &NotationMeasure, divisions: u32) -> Vec<OnsetCol
             onsets.entry(c.position_divisions).or_default();
         }
     }
-    for n in &m.notes {
+    // A note that is not printed takes no room.
+    for n in m.notes.iter().filter(|n| n.is_rest || !n.is_hidden) {
         onsets
             .entry(n.position_divisions)
             .or_default()
@@ -381,6 +382,23 @@ mod tests {
         // One that is not printed takes the room it always did.
         let hidden = " print-object=\"no\"";
         assert_eq!(gap(hidden, "<dot/>"), gap("", ""));
+    }
+
+    #[test]
+    fn notes_that_are_not_printed_take_no_room() {
+        let long = note(1, 4, "<type>quarter</type>");
+        let hidden = sixteenths(4).replace("<note>", "<note print-object=\"no\">");
+        let doc = |bar: String| score(&attributes(0), &[bar]);
+        let alone = doc(long.clone());
+        let written_out = doc(format!(
+            "{long}<backup><duration>4</duration></backup>{hidden}"
+        ));
+        assert_eq!(alone.measures[0].columns, written_out.measures[0].columns);
+        assert_eq!(
+            alone.measures[0].min_width,
+            written_out.measures[0].min_width
+        );
+        assert_eq!(written_out.measures[0].notes.len(), 5);
     }
 
     #[test]

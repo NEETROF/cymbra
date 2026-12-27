@@ -26,6 +26,7 @@ pub mod meta;
 pub mod model;
 pub mod mxl;
 pub mod opening;
+mod ornaments;
 mod pitch_alter;
 pub mod playback;
 pub mod repeats;
@@ -345,10 +346,11 @@ pub(crate) fn space(duration: u32, divisions: u32) -> f64 {
 /// Minimum engraving width of a measure: the left pad plus the summed spacing
 /// over the *union* of distinct time positions across all staves and voices
 /// (chord members and simultaneous notes share one column), clamped to [`FLOOR`].
+/// A note that is not printed takes no room.
 pub(crate) fn min_width(notes: &[NoteEvent], divisions: u32) -> f64 {
     // position → shortest duration starting at that position (drives the column).
     let mut columns: BTreeMap<u32, u32> = BTreeMap::new();
-    for n in notes {
+    for n in notes.iter().filter(|n| n.is_rest || !n.is_hidden) {
         let d = n.duration_divisions.max(1);
         columns
             .entry(n.position_divisions)
@@ -532,6 +534,12 @@ struct Parser {
     in_dynamics: bool,
     in_backup: bool,
     in_forward: bool,
+    /// The ornament sign of the open note, then those of the first part by measure
+    /// and note, resolved once every pitch is settled.
+    ornament: Option<ornaments::Sign>,
+    ornaments: BTreeMap<(u32, usize), ornaments::Sign>,
+    /// The open `<accidental-mark>` stands below its sign.
+    accidental_below: bool,
     /// Repeat notation collected for the current measure (taken per measure).
     repeat_marks: RepeatMarks,
     /// Active `<measure-repeat>` run: (group length in measures, slashes).
@@ -589,6 +597,9 @@ impl Parser {
             lyric_text: String::new(),
             in_lyric: false,
             in_dynamics: false,
+            ornament: None,
+            ornaments: BTreeMap::new(),
+            accidental_below: false,
             repeat_marks: RepeatMarks::default(),
             measure_repeat: None,
             in_measure_repeat_start: false,
@@ -611,6 +622,7 @@ impl Parser {
         match name {
             b"part" => self.current_part += 1,
             b"note" => {
+                self.ornament = None;
                 self.note = Some(NoteEvent {
                     staff: 1,
                     voice: 1,
@@ -635,6 +647,7 @@ impl Parser {
                     instrument_id: None,
                     is_hidden: attr(e, b"print-object").as_deref() == Some("no"),
                     is_measure_rest: false,
+                    ornament: None,
                 });
             }
             b"chord" => {
@@ -666,6 +679,15 @@ impl Parser {
                         _ => {}
                     }
                 }
+            }
+            // The first sign of a note is the one it is played with.
+            b"trill-mark" | b"inverted-mordent" | b"mordent" | b"turn"
+                if self.note.is_some() && self.ornament.is_none() =>
+            {
+                self.ornament = ornaments::Sign::of(name);
+            }
+            b"accidental-mark" => {
+                self.accidental_below = attr(e, b"placement").as_deref() == Some("below");
             }
             // Phrasing slur (in <notations>), distinct from a tie.
             b"slur" => {
@@ -1039,6 +1061,11 @@ impl Parser {
                     self.saw_alteration = true;
                 }
             }
+            b"accidental-mark" => {
+                if let Some(sign) = self.ornament.as_mut() {
+                    sign.alter(text, self.accidental_below);
+                }
+            }
             b"voice" => {
                 if let (Some(n), Ok(v)) = (self.note.as_mut(), text.parse()) {
                     n.voice = v;
@@ -1198,6 +1225,13 @@ impl Parser {
         // still advances the cursor so the surrounding notes keep their
         // positions.
         let degenerate = n.pitch.is_none() && n.unpitched.is_none() && !n.is_rest;
+        if let Some(sign) = self.ornament.take()
+            && self.current_part <= 1
+            && !degenerate
+        {
+            self.ornaments
+                .insert((self.measure_index, self.notes.len()), sign);
+        }
         if n.is_chord {
             n.position_divisions = self.last_onset;
             if !degenerate {
@@ -1284,6 +1318,7 @@ impl Parser {
         if !self.saw_alteration {
             infer_key_alterations(&mut self.measures);
         }
+        ornaments::resolve(&mut self.measures, &self.ornaments);
         // Resolve each unpitched note's General MIDI number against the
         // part-list instrument table — the ONE resolution site all four
         // consumers share. A note with no `<instrument>` reference in a part
@@ -2119,6 +2154,7 @@ mod tests {
             instrument_id: None,
             is_hidden: false,
             is_measure_rest: false,
+            ornament: None,
         };
         let run: Vec<NoteEvent> = (0..8).map(note).collect();
         // Eight 16th columns each get the full floor, not a compressed share.
@@ -2152,6 +2188,7 @@ mod tests {
             instrument_id: None,
             is_hidden: false,
             is_measure_rest: false,
+            ornament: None,
         };
         let one = vec![note(0)];
         let two_same = vec![note(0), note(0)];
@@ -2186,6 +2223,7 @@ mod tests {
             instrument_id: None,
             is_hidden: false,
             is_measure_rest: false,
+            ornament: None,
         }];
         assert!(min_width(&rest, 4) >= FLOOR);
     }

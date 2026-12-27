@@ -67,6 +67,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "quarter",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 4,
@@ -96,6 +97,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "quarter",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 4,
@@ -125,6 +127,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "quarter",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 4,
@@ -154,6 +157,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "quarter",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 4,
@@ -230,6 +234,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "whole",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 4,
@@ -298,6 +303,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "whole",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 4,

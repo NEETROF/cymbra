@@ -86,6 +86,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "eighth",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 4,
@@ -115,6 +116,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "eighth",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 4,
@@ -144,6 +146,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "eighth",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 4,
@@ -173,6 +176,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "eighth",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 4,
@@ -202,6 +206,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "eighth",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 4,
@@ -231,6 +236,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "quarter",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 4,
@@ -307,6 +313,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "quarter",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 4,
@@ -336,6 +343,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "eighth",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 5,
@@ -365,6 +373,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "quarter",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 5,
@@ -433,6 +442,7 @@
           "is_rest": false,
           "lyric": null,
           "note_type": "half",
+          "ornament": null,
           "pitch": {
             "alter": 0,
             "octave": 5,

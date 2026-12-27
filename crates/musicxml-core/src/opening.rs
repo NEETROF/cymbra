@@ -81,6 +81,16 @@ fn timed(notes: &[NoteEvent]) -> impl Iterator<Item = &NoteEvent> {
         .filter(|n| !n.is_grace && n.duration_divisions > 0)
 }
 
+/// The pitch a note is printed with, if it is printed.
+fn printed_pitch(note: &NoteEvent) -> Option<&Pitch> {
+    note.pitch.as_ref().filter(|_| !note.is_hidden)
+}
+
+/// Whether a drum hit is printed.
+fn is_printed_hit(note: &NoteEvent) -> bool {
+    note.unpitched.is_some() && !note.is_hidden
+}
+
 fn end_of(note: &NoteEvent) -> u32 {
     note.position_divisions
         .saturating_add(note.duration_divisions)
@@ -93,7 +103,8 @@ fn bar_length(notes: &[NoteEvent]) -> u32 {
 
 fn pitched_opening(doc: &ScoreDocument) -> Option<String> {
     let sounds_on = |m: &NotationMeasure, staff: Option<u32>| {
-        timed(notes_of(doc, m)).any(|n| n.pitch.is_some() && staff.is_none_or(|s| n.staff == s))
+        timed(notes_of(doc, m))
+            .any(|n| printed_pitch(n).is_some() && staff.is_none_or(|s| n.staff == s))
     };
     let start = doc.measures.iter().position(|m| sounds_on(m, None))?;
     let first = &doc.measures[start];
@@ -101,7 +112,7 @@ fn pitched_opening(doc: &ScoreDocument) -> Option<String> {
         1
     } else {
         timed(notes_of(doc, first))
-            .filter(|n| n.pitch.is_some())
+            .filter(|n| printed_pitch(n).is_some())
             .map(|n| n.staff)
             .min()?
     };
@@ -146,7 +157,7 @@ fn pitched_bar(doc: &ScoreDocument, measure: &NotationMeasure, staff: u32) -> Op
     let on_staff: Vec<&NoteEvent> = timed(all).filter(|n| n.staff == staff).collect();
     let sounding: Vec<(&NoteEvent, &Pitch)> = on_staff
         .iter()
-        .filter_map(|n| n.pitch.as_ref().map(|p| (*n, p)))
+        .filter_map(|n| printed_pitch(n).map(|p| (*n, p)))
         .collect();
     let main = highest_voice(&sounding);
 
@@ -213,7 +224,7 @@ fn highest_voice(sounding: &[(&NoteEvent, &Pitch)]) -> Option<u32> {
 }
 
 fn drum_opening(doc: &ScoreDocument) -> Option<String> {
-    let hit = |n: &&NoteEvent| n.unpitched.is_some();
+    let hit = |n: &&NoteEvent| is_printed_hit(n);
     let measure = doc
         .measures
         .iter()
@@ -267,7 +278,7 @@ fn drum_voice(notes: &[&NoteEvent], start: u32, length: u32, divisions: u32) -> 
         let struck: Vec<&NoteEvent> = notes
             .iter()
             .copied()
-            .filter(|n| n.unpitched.is_some() && n.position_divisions == cursor)
+            .filter(|n| is_printed_hit(n) && n.position_divisions == cursor)
             .collect();
         if let Some(shortest) = struck.iter().min_by_key(|n| n.duration_divisions) {
             let mut hits = BTreeSet::new();
@@ -294,7 +305,7 @@ fn drum_voice(notes: &[&NoteEvent], start: u32, length: u32, divisions: u32) -> 
         }
         let next = notes
             .iter()
-            .filter(|n| n.unpitched.is_some() && n.position_divisions > cursor)
+            .filter(|n| is_printed_hit(n) && n.position_divisions > cursor)
             .map(|n| n.position_divisions)
             .min()
             .unwrap_or(length);
@@ -603,6 +614,20 @@ mod tests {
             n("r", 48, ""),
         ];
         assert_eq!(opening(FOUR_FOUR, &bars).unwrap(), "1 G2 0 4/4 E5/2 | R");
+    }
+
+    #[test]
+    fn notes_the_file_does_not_print_are_left_out() {
+        let trill =
+            |step| n(step, 24, "<voice>2</voice>").replace("<note>", "<note print-object=\"no\">");
+        let bar = [
+            n("C5", 48, "<voice>1</voice>"),
+            backup(48),
+            trill("D5"),
+            trill("C5"),
+        ]
+        .concat();
+        assert_eq!(opening(FOUR_FOUR, &[bar]).unwrap(), "1 G2 0 4/4 C5/1");
     }
 
     #[test]

@@ -1284,6 +1284,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Ornament dco_decode_box_autoadd_ornament(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_ornament(raw);
+  }
+
+  @protected
   Pitch dco_decode_box_autoadd_pitch(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_pitch(raw);
@@ -1663,8 +1669,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   NoteEvent dco_decode_note_event(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 23)
-      throw Exception('unexpected arr length: expect 23 but see ${arr.length}');
+    if (arr.length != 24)
+      throw Exception('unexpected arr length: expect 24 but see ${arr.length}');
     return NoteEvent(
       staff: dco_decode_u_32(arr[0]),
       voice: dco_decode_u_32(arr[1]),
@@ -1689,6 +1695,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       instrumentId: dco_decode_opt_String(arr[20]),
       isHidden: dco_decode_bool(arr[21]),
       isMeasureRest: dco_decode_bool(arr[22]),
+      ornament: dco_decode_opt_box_autoadd_ornament(arr[23]),
     );
   }
 
@@ -1726,6 +1733,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Lyric? dco_decode_opt_box_autoadd_lyric(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_lyric(raw);
+  }
+
+  @protected
+  Ornament? dco_decode_opt_box_autoadd_ornament(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_ornament(raw);
   }
 
   @protected
@@ -1771,6 +1784,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Unpitched? dco_decode_opt_box_autoadd_unpitched(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_unpitched(raw);
+  }
+
+  @protected
+  Ornament dco_decode_ornament(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return Ornament(
+      kind: dco_decode_ornament_kind(arr[0]),
+      above: dco_decode_opt_box_autoadd_pitch(arr[1]),
+      below: dco_decode_opt_box_autoadd_pitch(arr[2]),
+    );
+  }
+
+  @protected
+  OrnamentKind dco_decode_ornament_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return OrnamentKind.values[raw as int];
   }
 
   @protected
@@ -2099,6 +2131,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Lyric sse_decode_box_autoadd_lyric(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_lyric(deserializer));
+  }
+
+  @protected
+  Ornament sse_decode_box_autoadd_ornament(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_ornament(deserializer));
   }
 
   @protected
@@ -2626,6 +2664,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_instrumentId = sse_decode_opt_String(deserializer);
     var var_isHidden = sse_decode_bool(deserializer);
     var var_isMeasureRest = sse_decode_bool(deserializer);
+    var var_ornament = sse_decode_opt_box_autoadd_ornament(deserializer);
     return NoteEvent(
       staff: var_staff,
       voice: var_voice,
@@ -2650,6 +2689,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       instrumentId: var_instrumentId,
       isHidden: var_isHidden,
       isMeasureRest: var_isMeasureRest,
+      ornament: var_ornament,
     );
   }
 
@@ -2705,6 +2745,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_lyric(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  Ornament? sse_decode_opt_box_autoadd_ornament(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_ornament(deserializer));
     } else {
       return null;
     }
@@ -2792,6 +2843,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     } else {
       return null;
     }
+  }
+
+  @protected
+  Ornament sse_decode_ornament(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_ornament_kind(deserializer);
+    var var_above = sse_decode_opt_box_autoadd_pitch(deserializer);
+    var var_below = sse_decode_opt_box_autoadd_pitch(deserializer);
+    return Ornament(kind: var_kind, above: var_above, below: var_below);
+  }
+
+  @protected
+  OrnamentKind sse_decode_ornament_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return OrnamentKind.values[inner];
   }
 
   @protected
@@ -3124,6 +3191,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_lyric(Lyric self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_lyric(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_ornament(
+    Ornament self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ornament(self, serializer);
   }
 
   @protected
@@ -3608,6 +3684,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.instrumentId, serializer);
     sse_encode_bool(self.isHidden, serializer);
     sse_encode_bool(self.isMeasureRest, serializer);
+    sse_encode_opt_box_autoadd_ornament(self.ornament, serializer);
   }
 
   @protected
@@ -3657,6 +3734,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_lyric(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_ornament(
+    Ornament? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_ornament(self, serializer);
     }
   }
 
@@ -3743,6 +3833,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     if (self != null) {
       sse_encode_box_autoadd_unpitched(self, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_ornament(Ornament self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ornament_kind(self.kind, serializer);
+    sse_encode_opt_box_autoadd_pitch(self.above, serializer);
+    sse_encode_opt_box_autoadd_pitch(self.below, serializer);
+  }
+
+  @protected
+  void sse_encode_ornament_kind(OrnamentKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected

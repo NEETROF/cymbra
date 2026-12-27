@@ -291,6 +291,36 @@ pub struct NoteEvent {
     /// The rest carries `measure="yes"`: it keeps its voice silent for the whole
     /// measure, whatever its written value.
     pub is_measure_rest: bool,
+    /// The ornament sign this note carries. Never on a hidden note.
+    pub ornament: Option<Ornament>,
+}
+
+/// An ornament sign and the neighbours it asks for, spelled as they are read
+/// where it stands: key signature, accidentals of the measure, and the accidental
+/// written with the sign.
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct Ornament {
+    pub kind: OrnamentKind,
+    /// The note above, for every sign but the lower mordent.
+    pub above: Option<Pitch>,
+    /// The note below, for the lower mordent and the turn.
+    pub below: Option<Pitch>,
+}
+
+/// The ornament signs the app reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum OrnamentKind {
+    /// Alternates with the note above for the whole note.
+    Trill,
+    /// The note, the one above, the note. MusicXML's `inverted-mordent`.
+    Mordent,
+    /// The note, the one below, the note: the sign with a stroke. MusicXML's
+    /// `mordent`.
+    LowerMordent,
+    /// The note above, the note, the one below, the note.
+    Turn,
 }
 
 /// How an unpitched note's head is engraved (change: add-drum-notation-render).
