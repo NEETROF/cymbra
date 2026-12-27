@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 
+import '../painters/label_cache.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
@@ -117,23 +118,26 @@ class _MeasureBarState extends State<MeasureBar> {
               _forget();
               if (picked != null) onRange?.call(picked.$1, picked.$2);
             },
-            child: CustomPaint(
-              painter: _MeasuresPainter(
-                notes: widget.notes,
-                numbered: widget.numbered,
-                current: widget.current,
-                fraction: widget.fraction,
-                range: _picked ?? widget.range,
-                played: context.tokens.accent,
-                playing: context.tokens.text,
-                toCome: widget.numbered
-                    ? context.tokens.raised
-                    : context.tokens.line,
-                onPlayed: context.tokens.onAccent,
-                number: context.type.muted(
-                  TextSize.s13,
-                  weight: FontWeight.w700,
-                  height: 1,
+            // Its own layer: it changes far less often than the notes.
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _MeasuresPainter(
+                  notes: widget.notes,
+                  numbered: widget.numbered,
+                  current: widget.current,
+                  fraction: widget.fraction,
+                  range: _picked ?? widget.range,
+                  played: context.tokens.accent,
+                  playing: context.tokens.text,
+                  toCome: widget.numbered
+                      ? context.tokens.raised
+                      : context.tokens.line,
+                  onPlayed: context.tokens.onAccent,
+                  number: context.type.muted(
+                    TextSize.s13,
+                    weight: FontWeight.w700,
+                    height: 1,
+                  ),
                 ),
               ),
             ),
@@ -240,18 +244,15 @@ class _MeasuresPainter extends CustomPainter {
           Paint()..color = _faded(playing, i),
         );
       }
-      if (size.height < 20) continue;
-      final text = TextPainter(
-        text: TextSpan(
-          text: '${i + 1}',
-          style: number.copyWith(
-            color: i < current || (i == current && fraction > .5)
-                ? onPlayed
-                : null,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      if (size.height < 20 || block.width < 10) continue;
+      final text = cachedLabel(
+        '${i + 1}',
+        number,
+        number.fontSize!,
+        i < current || (i == current && fraction > .5)
+            ? onPlayed
+            : number.color!,
+      );
       // Long pieces have blocks too narrow for their number.
       if (text.width + 4 <= block.width) {
         text.paint(
@@ -262,7 +263,6 @@ class _MeasuresPainter extends CustomPainter {
           ),
         );
       }
-      text.dispose();
     }
   }
 

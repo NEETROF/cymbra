@@ -163,7 +163,7 @@ void main() {
     final first = cachedLabel('Fa♯', style, 12, dark.accent);
     expect(cachedLabel('Fa♯', style, 12, dark.accent), same(first));
     expect(first.text!.toPlainText(), 'Fa#');
-    for (var i = 0; i < 500; i++) {
+    for (var i = 0; i < 1600; i++) {
       cachedLabel('$i', style, 12, dark.accent);
     }
     expect(cachedLabel('Fa♯', style, 12, dark.accent), isNot(same(first)));

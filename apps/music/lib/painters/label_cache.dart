@@ -29,9 +29,9 @@ TextPainter cachedLabel(
   final key = (text, style, size, color);
   final known = _labels[key];
   if (known != null) return known;
-  // The names of a piece are a few dozen; the limit only guards against a
-  // window being resized for a long time.
-  if (_labels.length > 400) {
+  // A piece has a few dozen names and a few hundred measures; the limit only
+  // guards against a window being resized for a long time.
+  if (_labels.length > 1500) {
     for (final label in _labels.values) {
       label.dispose();
     }
