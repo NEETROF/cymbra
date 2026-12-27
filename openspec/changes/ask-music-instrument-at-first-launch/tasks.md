@@ -15,6 +15,6 @@
 ## 3. Verification
 
 - [x] 3.1 Widget tests: both instruments, drums hidden, skip, sign-in then back, language change, existing player
-- [ ] 3.2 Integration: first launch to first note as a guest
+- [x] 3.2 Integration: first launch to first note as a guest
 - [x] 3.3 Texts in the four languages; format, analyze, custom_lint, coverage at or above 80 %
 - [ ] 3.4 On a device: fresh install online, fresh install offline
