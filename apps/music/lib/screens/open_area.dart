@@ -16,22 +16,47 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/app_area.dart';
+import '../state/session_notifier.dart';
 import 'onboarding/sign_in_invitation.dart';
 
 /// Whether [area] may open now. A guest reaching an area that needs an account
 /// is offered to sign in, and goes on to it once signed in; declining leaves
 /// them where they were.
+///
+/// Signing in replaces the whole shell, [context] included: the new one opens
+/// on the [WantedArea].
 Future<bool> mayEnterArea(
   BuildContext context,
   WidgetRef ref,
   AppArea area,
-) async =>
-    !area.needsAccount ||
-    await inviteSignIn(context, ref, switch (area) {
-      AppArea.community => SignInBenefit.leaderboards,
-      AppArea.catalogue => SignInBenefit.saveLibrary,
-      _ => SignInBenefit.keepProgress,
-    });
+) async {
+  if (!area.needsAccount || ref.read(canUseOnlineServicesProvider)) return true;
+  return _signInTowards(
+    ref,
+    area,
+    () => inviteSignIn(context, ref, SignInBenefit.keepProgress),
+  );
+}
+
+/// Opens the sign-in page from the guest version of [area], which the player
+/// comes back to.
+Future<void> signInFromArea(
+  BuildContext context,
+  WidgetRef ref,
+  AppArea area,
+  SignInBenefit benefit,
+) => _signInTowards(ref, area, () => openSignIn(context, ref, benefit));
+
+Future<bool> _signInTowards(
+  WidgetRef ref,
+  AppArea area,
+  Future<bool> Function() signIn,
+) async {
+  final wanted = ref.read(wantedAreaProvider.notifier)..want(area);
+  final signedIn = await signIn();
+  if (!signedIn) wanted.forget();
+  return signedIn;
+}
 
 /// Goes to [area] from inside another one, asking for sign-in when it needs it.
 Future<void> goToArea(BuildContext context, WidgetRef ref, AppArea area) async {

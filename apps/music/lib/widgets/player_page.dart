@@ -19,7 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../components/score_sheet.dart';
+import '../components/notation_sheet.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
 import '../painters/notation_palette.dart';
@@ -329,7 +329,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 18),
-      child: ScoreSheet(
+      child: NotationSheet(
         dark: theme == NotationTheme.dark,
         child: Stack(
           children: [

@@ -24,7 +24,16 @@ import 'play_palette.dart';
 enum ButtonSize {
   small(large: (44, TextSize.s15), phone: (44, TextSize.s14)),
   medium(large: (52, TextSize.s17), phone: (44, TextSize.s15)),
-  large(large: (56, TextSize.s18), phone: (48, TextSize.s16));
+  large(large: (56, TextSize.s18), phone: (48, TextSize.s16)),
+
+  /// Under the fields of a form (`Refonte-connexion-email-*`).
+  form(large: (58, TextSize.s18), phone: (52, TextSize.s17)),
+
+  /// At the foot of a page that takes the whole window (`Refonte-micro-*`).
+  page(large: (60, TextSize.s20), phone: (50, TextSize.s17)),
+
+  /// Beside the [page] button: the other way on.
+  pageOther(large: (60, TextSize.s18), phone: (50, TextSize.s16));
 
   const ButtonSize({
     required (double, TextSize) large,

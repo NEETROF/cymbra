@@ -136,6 +136,7 @@ dependencies:
   # Pinned to 1.x by the `win32` 5.x that file_picker/flutter_secure_storage
   # already pin, not by choice.
   wakelock_plus: ^1.3.3
+  desktop_drop: ^0.8.4
 
 dev_dependencies:
   flutter_test:
@@ -270,6 +271,7 @@ flutter:
     # apps/music/rust's dependencies. See lib/services/license_notices.dart.
     - assets/generated/rust_licenses.json
     # Licences of the text fonts below, shown on the same screen.
+    - assets/fonts/OFL.txt
     - assets/fonts/BricolageGrotesque-OFL.txt
     - assets/fonts/InstrumentSans-OFL.txt
 

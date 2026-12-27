@@ -17,7 +17,6 @@ import 'dart:ui' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/preferences_service.dart';
-import 'package:music/state/app_language.dart';
 import 'package:music/state/app_locale.dart';
 import 'package:music/state/onboarding_notifier.dart';
 
@@ -44,38 +43,19 @@ ProviderContainer _container(FakePreferencesService prefs) {
 Future<void> _flush() => Future<void>.delayed(Duration.zero);
 
 void main() {
-  test('a first launch needs the language step, then the welcome', () async {
+  test('nothing is decided until the marker is read', () async {
     final c = _container(FakePreferencesService());
-    // Nothing is decided until the flags are read.
     expect(c.read(onboardingProvider).loaded, isFalse);
-    expect(c.read(onboardingProvider).needsLanguage, isFalse);
-
-    await _flush();
-    expect(c.read(onboardingProvider).needsLanguage, isTrue);
-    // The welcome comes *after* the language step, never before it.
     expect(c.read(onboardingProvider).needsWelcome, isFalse);
-  });
 
-  test('choosing a language applies it, persists it, and advances', () async {
-    final prefs = FakePreferencesService();
-    final c = _container(prefs);
     await _flush();
-
-    await c.read(onboardingProvider.notifier).chooseLanguage(AppLanguage.fr);
-
-    // Applied immediately, so the welcome that follows is already localized.
-    expect(c.read(appLocaleProvider), const Locale('fr'));
-    expect(prefs.store[AppLocale.prefsKey], 'fr');
-    expect(prefs.store[Onboarding.languagePrefsKey], 'true');
-    expect(c.read(onboardingProvider).needsLanguage, isFalse);
     expect(c.read(onboardingProvider).needsWelcome, isTrue);
   });
 
-  test('completing the welcome ends the first-run flow for good', () async {
+  test('completing the first launch ends it for good', () async {
     final prefs = FakePreferencesService();
     final c = _container(prefs);
     await _flush();
-    await c.read(onboardingProvider.notifier).chooseLanguage(AppLanguage.en);
 
     await c.read(onboardingProvider.notifier).completeWelcome();
 
@@ -83,46 +63,30 @@ void main() {
     expect(prefs.store[Onboarding.welcomePrefsKey], 'true');
   });
 
-  test('a returning user sees neither step', () async {
+  test('a player who finished the former welcome is not asked again', () async {
     final c = _container(
-      FakePreferencesService({
-        Onboarding.languagePrefsKey: 'true',
-        Onboarding.welcomePrefsKey: 'true',
-      }),
+      FakePreferencesService({Onboarding.welcomePrefsKey: 'true'}),
     );
     await _flush();
-    expect(c.read(onboardingProvider).needsLanguage, isFalse);
     expect(c.read(onboardingProvider).needsWelcome, isFalse);
   });
-
-  test(
-    'an upgrade with a language already chosen is not asked again',
-    () async {
-      // The device went through the picker before this flow existed.
-      final c = _container(FakePreferencesService({AppLocale.prefsKey: 'it'}));
-      await _flush();
-      expect(c.read(onboardingProvider).needsLanguage, isFalse);
-      expect(c.read(onboardingProvider).needsWelcome, isTrue);
-    },
-  );
 
   test('the try-run marker is set and cleared by the welcome', () async {
     final c = _container(FakePreferencesService());
     await _flush();
-    expect(c.read(onboardingProvider).tryRunFinished, isFalse);
+    expect(c.read(onboardingProvider).tryRunScore, isNull);
 
-    c.read(onboardingProvider.notifier).markTryRunFinished();
-    expect(c.read(onboardingProvider).tryRunFinished, isTrue);
+    c.read(onboardingProvider.notifier).markTryRunFinished(72);
+    expect(c.read(onboardingProvider).tryRunScore, 72);
 
     c.read(onboardingProvider.notifier).clearTryRun();
-    expect(c.read(onboardingProvider).tryRunFinished, isFalse);
+    expect(c.read(onboardingProvider).tryRunScore, isNull);
   });
 
   test('unusable storage never traps the user in the first-run flow', () async {
     final c = _container(_BrokenPreferences());
     await _flush();
     expect(c.read(onboardingProvider).loaded, isTrue);
-    expect(c.read(onboardingProvider).needsLanguage, isFalse);
     expect(c.read(onboardingProvider).needsWelcome, isFalse);
   });
 }

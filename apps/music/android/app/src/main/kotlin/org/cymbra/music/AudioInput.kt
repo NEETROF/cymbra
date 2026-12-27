@@ -17,12 +17,15 @@ package org.cymbra.music
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.BinaryMessenger
@@ -86,6 +89,10 @@ class AudioInput(private val activity: Activity) {
             when (call.method) {
                 "permissionStatus" -> result.success(permissionStatus())
                 "requestPermission" -> requestPermission(result)
+                "openSystemSettings" -> {
+                    openSystemSettings()
+                    result.success(null)
+                }
                 "activeInputRoute" -> result.success(activeInputRoute())
                 "inputConfig" -> result.success(inputConfig())
                 // The AVAudioSession shape only exists on iOS; Android capture
@@ -137,6 +144,16 @@ class AudioInput(private val activity: Activity) {
         pendingPermission = result
         ActivityCompat.requestPermissions(
             activity, arrayOf(Manifest.permission.RECORD_AUDIO), RECORD_AUDIO_REQUEST
+        )
+    }
+
+    /** Opens this app's page in the system settings. */
+    private fun openSystemSettings() {
+        activity.startActivity(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", activity.packageName, null),
+            )
         )
     }
 

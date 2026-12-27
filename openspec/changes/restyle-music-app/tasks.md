@@ -32,24 +32,26 @@
 
 - [x] 3.1 Rail for phone, tablet and desktop, with the instrument switch and the profile
 - [x] 3.1a Path hidden for an instrument without lessons, from the last list received; back to Play when switching from Path
-- [ ] 3.1b Community area: Discord invitation and rankings, guest version, layout without the invitation
+- [x] 3.1b Community area: Discord invitation and rankings, guest version, layout without the invitation
 - [ ] 3.2 Map every former entry point to its new place; test each one
 - [ ] 3.3 Guest states of the signed-in areas; the first lessons shipped in the app
 
-- [ ] 3.4 Settings page: four groups, guest version, public profile switch with the date of birth, sign-out everywhere, deletion confirmed then re-authenticated; the account menu is removed
+- [x] 3.4 Settings page: four groups, guest version, public profile switch with the date of birth, sign-out everywhere, deletion confirmed then re-authenticated
+- [ ] 3.4a The account menu is removed, once the home, the profile and, for a guest, the rail lead to the settings
 
 ## 4. Screens
 
 - [ ] 4.1 Home, catalogue and filters, path, sounds, profile
-- [ ] 4.1a Sound pictures: the two painters with the default picture of each instrument, and the picture of sounds the player added
+- [x] 4.1a Sound pictures: the two painters with the default picture of each instrument, and the picture of sounds the player added
 - [ ] 4.1b Later, step 4 of the order: optional model on a catalogue font (migration, listing, admin update with its checks), choice in the back office; the existing catalogue fonts given a model
 - [x] 4.2 Player: cascade, staff and full score for the piano; cascade, staff and stage for the drums; painters take their colours as parameters
 - [ ] 4.3 Settings, tempo shown with the speed and following it, bar selection, end-of-piece summary, mistake replay; the score shows about two seconds before a badge or level announcement, with a test of the order
-- [ ] 4.3a Choice of the passage to practise, a pure function; tests: tie, fewer than three notes, repeats, wrong extra notes, one hand, kit parts, one-measure piece
+- [x] 4.3a Choice of the passage to practise, a pure function; tests: tie, fewer than three notes, repeats, wrong extra notes, one hand, kit parts, one-measure piece
 - [ ] 4.3b Guided tour at the second piece, once per device; the former seen state counts
-- [ ] 4.3c Mistake review one at a time, with the score as a second listening choice
-- [ ] 4.3d Help: questions, search, answers of the design in the four languages, each shown only with the feature it describes
-- [ ] 4.4 Lessons, community and rankings, first launch, account
+- [x] 4.3c Mistake review one at a time, with the score as a second listening choice
+- [x] 4.3d Help: questions, search, answers of the design in the four languages, each shown only with the feature it describes
+- [ ] 4.4 Lessons, community and rankings (done), first launch, account
+- [x] 4.4a Sign-in, account creation, emailed codes, forgotten password, invitation
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 
 ## 5. Verification

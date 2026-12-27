@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/widgets/score_propose_sheet.dart';
 
@@ -27,16 +28,18 @@ void main() {
   }) async {
     ScoreProposeResult? result;
     await tester.pumpWidget(
-      localizedApp(
-        Builder(
-          builder: (context) => Center(
-            child: ElevatedButton(
-              onPressed: () async => result = await showScoreProposeDialog(
-                context,
-                rejected: rejected,
-                rejectionReason: reason,
+      ProviderScope(
+        child: localizedApp(
+          Builder(
+            builder: (context) => Center(
+              child: ElevatedButton(
+                onPressed: () async => result = await showScoreProposeDialog(
+                  context,
+                  rejected: rejected,
+                  rejectionReason: reason,
+                ),
+                child: const Text('open'),
               ),
-              child: const Text('open'),
             ),
           ),
         ),
@@ -47,7 +50,7 @@ void main() {
     return () async => result;
   }
 
-  Finder submitBtn() => find.widgetWithText(FilledButton, 'Propose');
+  Finder submitBtn() => find.byKey(const Key('propose-submit'));
   bool enabled(WidgetTester t) =>
       t.widget<FilledButton>(submitBtn()).onPressed != null;
 
@@ -75,10 +78,12 @@ void main() {
 
       // Disabled until the right-to-distribute attestation is ticked.
       expect(enabled(tester), isFalse);
-      await tester.tap(find.byType(Checkbox));
+      await tester.ensureVisible(find.byKey(const Key('propose-attest')));
+      await tester.tap(find.byKey(const Key('propose-attest')));
       await tester.pumpAndSettle();
       expect(enabled(tester), isTrue);
 
+      await tester.ensureVisible(submitBtn());
       await tester.tap(submitBtn());
       await tester.pumpAndSettle();
       // The licence dropdown defaults to the first predefined choice; no
@@ -100,12 +105,13 @@ void main() {
         // The moderator's reason is shown.
         expect(find.textContaining('blurry scan'), findsOneWidget);
 
-        // The justification is the last text field (after attribution); enterText
-        // works even when the field is scrolled off the test viewport.
-        await tester.enterText(find.byType(TextField).last, 'fixed key sig');
+        await tester.enterText(
+          find.byKey(const Key('propose-changed')),
+          'fixed key sig',
+        );
         await tester.pumpAndSettle();
 
-        final checkbox = find.byType(Checkbox);
+        final checkbox = find.byKey(const Key('propose-attest'));
         await tester.ensureVisible(checkbox);
         // Still disabled before the attestation is ticked.
         expect(enabled(tester), isFalse);
@@ -123,9 +129,9 @@ void main() {
 
     testWidgets('cancel returns null', (tester) async {
       final result = await openDialog(tester);
-      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(submitBtn(), findsNothing);
       expect(await result(), isNull);
     });
   });

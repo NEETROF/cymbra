@@ -11,14 +11,28 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/buttons.dart';
+import '../components/chips.dart';
+import '../components/form_dialog.dart';
+import '../components/form_window.dart';
+import '../components/message_dialog.dart';
+import '../components/short_message.dart';
+import '../components/window_blocks.dart';
+import '../components/window_rows.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/score_upload_service.dart';
+import '../state/catalog_search_notifier.dart';
+import '../state/collection_changes.dart';
+import '../state/contributed_scores.dart';
+import '../state/score_catalog.dart';
 import '../state/score_collections.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/redesign_theme.dart';
 
 /// Localized wording for a collection failure — the raw error never shows.
 String collectionErrorMessage(AppLocalizations l10n, CollectionError e) =>
@@ -28,259 +42,417 @@ String collectionErrorMessage(AppLocalizations l10n, CollectionError e) =>
       CollectionError.failed => l10n.collectionsErrorFailed,
     };
 
-/// The private library's collection filter (change: add-private-score-catalog):
-/// "all my scores" plus one chip per collection, and a way in to managing them.
-/// Shown only in the private-library view.
+/// How many scores each collection holds, by id. Empty while the server does
+/// not say which collections a score is in.
+Map<String, int> _countsOf(WidgetRef ref) {
+  final uploads = ref.watch(myUploadsProvider).valueOrNull ?? const [];
+  if (uploads.every((s) => s.collectionIds.isEmpty)) return const {};
+  return {
+    for (final c in ref.watch(scoreCollectionsProvider).valueOrNull ?? const [])
+      c.id: uploads.where((s) => s.collectionIds.contains(c.id)).length,
+  };
+}
+
+/// What to show of the player's shelf: everything, the favourites, one
+/// collection; and the way to their collections.
+///
+/// Drawings: `Refonte-catalogue-mes-*`, `Refonte-favoris-*`,
+/// `Refonte-collection-*`.
 class CollectionBar extends ConsumerWidget {
   const CollectionBar({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final collections = ref.watch(scoreCollectionsProvider);
-    final selected = ref.watch(collectionFilterProvider);
-    final filter = ref.read(collectionFilterProvider.notifier);
-
-    // While the list loads (or fails) the library simply shows unfiltered — a
-    // collection list is an aid, never a gate on seeing one's own scores.
-    final items = collections.valueOrNull ?? const <ScoreCollection>[];
-
-    return SizedBox(
-      height: 40,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          FilterChip(
-            label: Text(l10n.collectionsAll),
-            selected: selected == null,
-            showCheckmark: false,
-            onSelected: (_) => filter.select(null),
+    final (favorites, current) = ref.watch(
+      catalogSearchProvider.select((s) => (s.favoritesOnly, s.collectionId)),
+    );
+    final search = ref.read(catalogSearchProvider.notifier);
+    // The list is an aid: while it loads or fails, the shelf is still there.
+    final collections =
+        ref.watch(scoreCollectionsProvider).valueOrNull ?? const [];
+    return Row(
+      spacing: Gaps.sm,
+      children: [
+        FilterPill(
+          key: const Key('hub-shelf-all'),
+          label: l10n.catalogueShelfAll,
+          selected: !favorites && current == null,
+          onPressed: search.showShelf,
+        ),
+        FilterPill(
+          key: const Key('hub-shelf-favorites'),
+          label: l10n.catalogueFavorites,
+          selected: favorites,
+          onPressed: () => search.showShelf(favorites: true),
+        ),
+        for (final c in collections)
+          FilterPill(
+            key: Key('hub-shelf-${c.id}'),
+            label: c.name,
+            selected: current == c.id,
+            onPressed: () => search.showShelf(collectionId: c.id),
           ),
-          for (final c in items) ...[
-            const SizedBox(width: 6),
-            FilterChip(
-              label: Text(c.name),
-              selected: selected == c.id,
-              showCheckmark: false,
-              onSelected: (on) => filter.select(on ? c.id : null),
-            ),
-          ],
-          const SizedBox(width: 6),
-          ActionChip(
-            avatar: const Icon(Icons.settings_outlined, size: 18),
-            label: Text(l10n.collectionsManage),
-            onPressed: () => showCollectionManager(context),
-          ),
-        ],
-      ),
+        FilterPill(
+          key: const Key('hub-collections'),
+          label: context.metrics.compact
+              ? l10n.collectionsShort
+              : l10n.collectionsManage,
+          selected: false,
+          leading: Icons.settings,
+          onPressed: () => unawaited(showCollectionManager(context)),
+        ),
+      ],
     );
   }
 }
 
-/// Manage collections: create, rename, delete. Deleting says plainly that the
-/// scores are kept — the destructive-sounding action is not destructive.
+/// Says that a score was put in a collection, and lets the player undo it.
+class CollectionMessages extends ConsumerWidget {
+  const CollectionMessages({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(collectionChangesProvider.select((s) => s.doneSeq), (_, _) {
+      final change = ref.read(collectionChangesProvider).done;
+      if (change is! CollectionFiled || change.undo) return;
+      final l10n = AppLocalizations.of(context);
+      showShortMessage(
+        context,
+        change.added.length == 1 && change.removed.isEmpty
+            ? l10n.collectionsFiled(change.added.single.name)
+            : l10n.collectionsUpdated,
+        action: l10n.commonCancel,
+        onAction: () => unawaited(
+          ref.read(collectionChangesProvider.notifier).takeBack(change),
+        ),
+      );
+    });
+    return child;
+  }
+}
+
+Future<void> _open(BuildContext context, Widget window) =>
+    showCymbraDialog(context, builder: (_) => RedesignTheme(child: window));
+
+/// Opens the list of the collections.
 Future<void> showCollectionManager(BuildContext context) =>
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const _CollectionManagerSheet(),
-    );
+    _open(context, const _Manager());
 
-class _CollectionManagerSheet extends ConsumerWidget {
-  const _CollectionManagerSheet();
+/// Lets the player choose the collections [entry] is in.
+Future<void> showAddToCollection(BuildContext context, CatalogEntry entry) =>
+    _open(context, _Filing(entry: entry));
+
+/// Closes the window it is in once a change of kind [T] went through.
+class _CloseOn<T extends CollectionChange> extends ConsumerWidget {
+  const _CloseOn({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(collectionChangesProvider.select((s) => s.doneSeq), (_, _) {
+      if (ref.read(collectionChangesProvider).done is T) {
+        Navigator.of(context).pop();
+      }
+    });
+    return child;
+  }
+}
+
+class _Manager extends ConsumerWidget {
+  const _Manager();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final collections = ref.watch(scoreCollectionsProvider).valueOrNull ?? [];
-    final notifier = ref.read(scoreCollectionsProvider.notifier);
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.collectionsManage,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            if (collections.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(l10n.collectionsEmpty),
-              ),
+    final collections =
+        ref.watch(scoreCollectionsProvider).valueOrNull ?? const [];
+    final counts = _countsOf(ref);
+    return FormWindow(
+      title: l10n.collectionsYours,
+      text: collections.isEmpty ? l10n.collectionsIntro : null,
+      width: 560,
+      phoneWidth: 520,
+      actions: const [],
+      children: [
+        if (collections.isNotEmpty)
+          _Lines([
             for (final c in collections)
-              ListTile(
-                dense: true,
-                title: Text(c.name),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined),
-                      tooltip: l10n.collectionsRename,
-                      onPressed: () async {
-                        final name = await promptCollectionName(
-                          context,
-                          initial: c.name,
-                        );
-                        if (name == null || !context.mounted) return;
-                        final err = await notifier.rename(c.id, name);
-                        if (!context.mounted) return;
-                        _report(context, l10n, err);
-                      },
+              WindowRow(
+                key: Key('collection-${c.id}'),
+                icon: Icons.folder_outlined,
+                title: c.name,
+                text: _count(l10n, counts[c.id]),
+                buttons: [
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    tooltip: l10n.collectionsRename,
+                    onPressed: () =>
+                        unawaited(_open(context, _Naming(collection: c))),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    color: Theme.of(context).colorScheme.error,
+                    tooltip: l10n.collectionsDelete,
+                    onPressed: () => unawaited(
+                      _open(
+                        context,
+                        _Deletion(collection: c, count: counts[c.id]),
+                      ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      tooltip: l10n.collectionsDelete,
-                      onPressed: () async {
-                        final ok = await _confirmDelete(context, l10n);
-                        if (!ok || !context.mounted) return;
-                        final err = await notifier.remove(c.id);
-                        if (!context.mounted) return;
-                        _report(context, l10n, err);
-                      },
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              icon: const Icon(Icons.add),
-              label: Text(l10n.collectionsNew),
-              onPressed: () async {
-                final name = await promptCollectionName(context);
-                if (name == null || !context.mounted) return;
-                final err = await notifier.create(name);
-                if (!context.mounted) return;
-                _report(context, l10n, err);
-              },
-            ),
-          ],
-        ),
-      ),
+          ]),
+        _NewCollection(first: collections.isEmpty),
+      ],
     );
   }
 }
 
-Future<bool> _confirmDelete(BuildContext context, AppLocalizations l10n) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      content: Text(l10n.collectionsDeleteConfirm),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(l10n.commonCancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(l10n.collectionsDelete),
-        ),
-      ],
-    ),
-  );
-  return ok ?? false;
-}
+String? _count(AppLocalizations l10n, int? count) =>
+    count == null ? null : l10n.scoreHubResultsCount(count);
 
-/// Ask for a collection name. Returns `null` when cancelled.
-Future<String?> promptCollectionName(
-  BuildContext context, {
-  String initial = '',
-}) {
-  final l10n = AppLocalizations.of(context);
-  final controller = TextEditingController(text: initial);
-  return showDialog<String>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        decoration: InputDecoration(labelText: l10n.collectionsNameLabel),
-        onSubmitted: (v) => Navigator.of(ctx).pop(v),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: Text(l10n.commonCancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(ctx).pop(controller.text),
-          child: Text(l10n.commonSave),
-        ),
+class _Lines extends StatelessWidget {
+  const _Lines(this.rows);
+
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final (index, row) in rows.indexed) ...[
+        if (index > 0) const Divider(),
+        row,
       ],
-    ),
+    ],
   );
 }
 
-/// Put one of the caller's scores into a collection.
-Future<void> showAddToCollection(BuildContext context, String scoreId) =>
-    showModalBottomSheet(
-      context: context,
-      builder: (_) => _AddToCollectionSheet(scoreId: scoreId),
+class _NewCollection extends StatelessWidget {
+  const _NewCollection({required this.first});
+
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ElevatedButton.icon(
+      key: const Key('collection-new'),
+      onPressed: () => unawaited(_open(context, const _Naming())),
+      icon: const Icon(Icons.add),
+      label: Text(first ? l10n.collectionsCreateFirst : l10n.collectionsNew),
     );
+  }
+}
 
-class _AddToCollectionSheet extends ConsumerWidget {
-  const _AddToCollectionSheet({required this.scoreId});
+/// Gives a name to a new collection, or another one to [collection].
+class _Naming extends ConsumerStatefulWidget {
+  const _Naming({this.collection});
 
-  final String scoreId;
+  final ScoreCollection? collection;
+
+  @override
+  ConsumerState<_Naming> createState() => _NamingState();
+}
+
+class _NamingState extends ConsumerState<_Naming> {
+  late final _name = TextEditingController(text: widget.collection?.name);
+
+  @override
+  void initState() {
+    super.initState();
+    // An error left by another window is not about this name.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(collectionChangesProvider.notifier).forgetError();
+    });
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final changes = ref.read(collectionChangesProvider.notifier);
+    unawaited(switch (widget.collection) {
+      final c? => changes.rename(c.id, _name.text),
+      null => changes.create(_name.text),
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(collectionChangesProvider);
+    final renaming = widget.collection != null;
+    final window = FormWindow(
+      title: renaming ? l10n.collectionsRenameTitle : l10n.collectionsNew,
+      width: 560,
+      phoneWidth: 520,
+      actions: [
+        const _Cancel(),
+        FilledButton(
+          key: const Key('collection-save'),
+          onPressed: state.busy ? null : _save,
+          child: Text(
+            renaming ? l10n.collectionsRename : l10n.collectionsCreate,
+          ),
+        ),
+      ],
+      children: [
+        WindowField(
+          key: const Key('collection-name'),
+          label: l10n.collectionsItsName,
+          controller: _name,
+          autofocus: true,
+          onChanged: (_) =>
+              ref.read(collectionChangesProvider.notifier).forgetError(),
+          onSubmitted: (_) => _save(),
+        ),
+        if (state.error case final error?)
+          ErrorLine(collectionErrorMessage(l10n, error)),
+      ],
+    );
+    return renaming
+        ? _CloseOn<CollectionRenamed>(child: window)
+        : _CloseOn<CollectionCreated>(child: window);
+  }
+}
+
+class _Cancel extends StatelessWidget {
+  const _Cancel();
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: () => Navigator.of(context).pop(),
+    child: Text(AppLocalizations.of(context).commonCancel),
+  );
+}
+
+class _Deletion extends ConsumerWidget {
+  const _Deletion({required this.collection, required this.count});
+
+  final ScoreCollection collection;
+  final int? count;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final collections = ref.watch(scoreCollectionsProvider).valueOrNull ?? [];
-    final notifier = ref.read(scoreCollectionsProvider.notifier);
-
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              l10n.collectionsAddTo,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
+    final state = ref.watch(collectionChangesProvider);
+    return _CloseOn<CollectionDeleted>(
+      child: MessageDialog(
+        title: l10n.catalogueDeleteTitle(collection.name),
+        text: l10n.collectionsDeleteText(count ?? 0),
+        note: switch (state.error) {
+          final error? => collectionErrorMessage(l10n, error),
+          null => null,
+        },
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.catalogueKeep),
           ),
-          if (collections.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(l10n.collectionsEmpty),
-            ),
-          for (final c in collections)
-            ListTile(
-              title: Text(c.name),
-              onTap: () async {
-                final err = await notifier.addScore(c.id, scoreId);
-                if (!context.mounted) return;
-                Navigator.of(context).maybePop();
-                if (err != null) {
-                  _report(context, l10n, err);
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(l10n.collectionsAdded(c.name))),
-                  );
-                }
-              },
-            ),
-          const SizedBox(height: 8),
+          DangerButton(
+            label: l10n.collectionsDelete,
+            onPressed: state.busy
+                ? null
+                : () => unawaited(
+                    ref
+                        .read(collectionChangesProvider.notifier)
+                        .delete(collection.id),
+                  ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// Show a localized failure, or nothing when the action worked.
-void _report(BuildContext context, AppLocalizations l10n, CollectionError? e) {
-  if (e == null) return;
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      backgroundColor: CymbraColors.error,
-      content: Text(collectionErrorMessage(l10n, e)),
-    ),
-  );
+class _Filing extends ConsumerStatefulWidget {
+  const _Filing({required this.entry});
+
+  final CatalogEntry entry;
+
+  @override
+  ConsumerState<_Filing> createState() => _FilingState();
+}
+
+class _FilingState extends ConsumerState<_Filing> {
+  late final Set<String> _before = widget.entry.collectionIds.toSet();
+  late Set<String> _ticked = {..._before};
+
+  void _save(List<ScoreCollection> collections) {
+    List<ScoreCollection> only(Set<String> ids) => [
+      for (final c in collections)
+        if (ids.contains(c.id)) c,
+    ];
+    final added = only(_ticked.difference(_before));
+    final removed = only(_before.difference(_ticked));
+    if (added.isEmpty && removed.isEmpty) {
+      Navigator.of(context).pop();
+      return;
+    }
+    unawaited(
+      ref
+          .read(collectionChangesProvider.notifier)
+          .file(widget.entry.contributedId!, added: added, removed: removed),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final collections =
+        ref.watch(scoreCollectionsProvider).valueOrNull ?? const [];
+    final counts = _countsOf(ref);
+    final state = ref.watch(collectionChangesProvider);
+    // A collection created from here is made for this score.
+    ref.listen(collectionChangesProvider.select((s) => s.done), (_, done) {
+      if (done is CollectionCreated) {
+        setState(() => _ticked = {..._ticked, done.collection.id});
+      }
+    });
+    return _CloseOn<CollectionFiled>(
+      child: FormWindow(
+        title: l10n.collectionsAddTo,
+        text: widget.entry.displayTitle(l10n),
+        width: 560,
+        phoneWidth: 520,
+        actions: [
+          const _Cancel(),
+          FilledButton(
+            key: const Key('collection-file'),
+            onPressed: state.busy ? null : () => _save(collections),
+            child: Text(l10n.commonSave),
+          ),
+        ],
+        children: [
+          if (collections.isNotEmpty)
+            _Lines([
+              for (final c in collections)
+                WindowRow(
+                  key: Key('collection-${c.id}'),
+                  icon: Icons.folder_outlined,
+                  title: c.name,
+                  text: _count(l10n, counts[c.id]),
+                  ticked: _ticked.contains(c.id),
+                  onTap: () => setState(
+                    () => _ticked = _ticked.contains(c.id)
+                        ? _ticked.difference({c.id})
+                        : {..._ticked, c.id},
+                  ),
+                ),
+            ]),
+          _NewCollection(first: collections.isEmpty),
+          if (state.error case final error?)
+            ErrorLine(collectionErrorMessage(l10n, error)),
+        ],
+      ),
+    );
+  }
 }

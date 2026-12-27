@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/screens/settings/settings_groups.dart';
 import 'package:music/services/app_platform.dart';
 import 'package:music/services/update/app_version.dart';
 import 'package:music/services/update/desktop_update_service.dart';
@@ -23,7 +24,7 @@ import 'package:music/services/update/update_manifest.dart';
 import 'package:music/state/update_listener.dart';
 import 'package:music/state/update_notifier.dart';
 import 'package:music/state/update_state.dart';
-import 'package:music/widgets/desktop_update_tile.dart';
+import 'package:music/theme/redesign_theme.dart';
 
 AppVersion v(String raw) => AppVersion.tryParse(raw)!;
 
@@ -59,6 +60,12 @@ class _ScriptedUpdate extends Update {
   // The listener's launch check must not reach a service in a widget test.
   @override
   Future<void> checkOnLaunch() async {}
+
+  // ignore: avoid_public_notifier_properties
+  int manualChecks = 0;
+
+  @override
+  Future<void> checkNow() async => manualChecks++;
 }
 
 void main() {
@@ -188,7 +195,7 @@ void main() {
     expect(find.text('app'), findsNothing);
   });
 
-  group('DesktopUpdateTile', () {
+  group('the update line of the settings', () {
     Future<void> pumpTile(
       WidgetTester tester, {
       required AppPlatform platform,
@@ -206,7 +213,9 @@ void main() {
           child: MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(body: DesktopUpdateTile()),
+            home: const RedesignTheme(
+              child: Scaffold(body: SingleChildScrollView(child: AboutGroup())),
+            ),
           ),
         ),
       );
@@ -217,7 +226,7 @@ void main() {
       tester,
     ) async {
       await pumpTile(tester, platform: AppPlatform.linux);
-      expect(find.byKey(const Key('profile-check-updates')), findsOne);
+      expect(find.text('Check for updates'), findsOne);
     });
 
     testWidgets('renders nothing on store-managed platforms', (tester) async {
@@ -229,13 +238,13 @@ void main() {
         AppPlatform.web,
       ]) {
         await pumpTile(tester, platform: p);
-        expect(find.byKey(const Key('profile-check-updates')), findsNothing);
+        expect(find.text('Check for updates'), findsNothing);
       }
     });
 
     testWidgets('renders nothing while the flag is off', (tester) async {
       await pumpTile(tester, platform: AppPlatform.linux, enabled: false);
-      expect(find.byKey(const Key('profile-check-updates')), findsNothing);
+      expect(find.text('Check for updates'), findsNothing);
     });
 
     testWidgets('reports an up-to-date result', (tester) async {
@@ -258,7 +267,8 @@ void main() {
           state: const UpdateState.checking(),
         );
         expect(find.text(l10n.updateCheckingStatus), findsOne);
-        expect(tester.widget<ListTile>(find.byType(ListTile)).onTap, isNull);
+        await tester.tap(find.text(l10n.updateCheckAction));
+        expect(updater.manualChecks, 0);
       },
     );
 

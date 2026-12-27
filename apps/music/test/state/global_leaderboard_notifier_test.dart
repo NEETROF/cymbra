@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/global_leaderboard_service.dart';
 import 'package:music/state/global_leaderboard.dart';
 import 'package:music/state/global_leaderboard_notifier.dart';
+import 'package:music/state/instrument_context.dart';
 import 'package:music/state/leaderboard.dart';
 import 'package:music/state/play_sync_notifier.dart';
 
@@ -54,7 +55,11 @@ void main() {
     final service = FakeGlobalLeaderboardService();
     final container = _container(service);
     await container.read(
-      globalLeaderboardProvider(LeaderboardMode.tempo, '').future,
+      globalLeaderboardProvider(
+        LeaderboardMode.tempo,
+        '',
+        AppInstrument.keyboard,
+      ).future,
     );
     // An empty family key maps to `null` on the wire = the current season.
     expect(service.requests, [(LeaderboardMode.tempo, '')]);
@@ -64,7 +69,11 @@ void main() {
     final service = FakeGlobalLeaderboardService();
     final container = _container(service);
     await container.read(
-      globalLeaderboardProvider(LeaderboardMode.reaction, '2026-01-01').future,
+      globalLeaderboardProvider(
+        LeaderboardMode.reaction,
+        '2026-01-01',
+        AppInstrument.keyboard,
+      ).future,
     );
     expect(service.requests, [(LeaderboardMode.reaction, '2026-01-01')]);
   });
@@ -74,11 +83,19 @@ void main() {
     final container = _container(service, pending: 1);
     // Keep the provider alive so its internal `ref.listen` stays active.
     container.listen(
-      globalLeaderboardProvider(LeaderboardMode.tempo, ''),
+      globalLeaderboardProvider(
+        LeaderboardMode.tempo,
+        '',
+        AppInstrument.keyboard,
+      ),
       (_, _) {},
     );
     await container.read(
-      globalLeaderboardProvider(LeaderboardMode.tempo, '').future,
+      globalLeaderboardProvider(
+        LeaderboardMode.tempo,
+        '',
+        AppInstrument.keyboard,
+      ).future,
     );
     expect(service.requests.length, 1);
 
@@ -87,7 +104,11 @@ void main() {
         .setCount(0);
     await pumpEventQueue();
     await container.read(
-      globalLeaderboardProvider(LeaderboardMode.tempo, '').future,
+      globalLeaderboardProvider(
+        LeaderboardMode.tempo,
+        '',
+        AppInstrument.keyboard,
+      ).future,
     );
     expect(service.requests.length, 2);
   });
@@ -98,11 +119,19 @@ void main() {
       final service = FakeGlobalLeaderboardService();
       final container = _container(service);
       container.listen(
-        globalLeaderboardProvider(LeaderboardMode.tempo, ''),
+        globalLeaderboardProvider(
+          LeaderboardMode.tempo,
+          '',
+          AppInstrument.keyboard,
+        ),
         (_, _) {},
       );
       await container.read(
-        globalLeaderboardProvider(LeaderboardMode.tempo, '').future,
+        globalLeaderboardProvider(
+          LeaderboardMode.tempo,
+          '',
+          AppInstrument.keyboard,
+        ).future,
       );
       expect(service.requests.length, 1);
 
@@ -110,7 +139,11 @@ void main() {
           .setCount(1);
       await pumpEventQueue();
       await container.read(
-        globalLeaderboardProvider(LeaderboardMode.tempo, '').future,
+        globalLeaderboardProvider(
+          LeaderboardMode.tempo,
+          '',
+          AppInstrument.keyboard,
+        ).future,
       );
       expect(service.requests.length, 1);
     },
@@ -129,5 +162,41 @@ void main() {
     expect(seasons.pastSeasonIds, ['2026-01-01']);
     // `all` is the selector's list, current first.
     expect(seasons.all, ['2026-01-31', '2026-01-01']);
+  });
+
+  test('each instrument has its own board', () async {
+    final service = FakeGlobalLeaderboardService();
+    final container = _container(service);
+    for (final instrument in AppInstrument.values) {
+      await container.read(
+        globalLeaderboardProvider(LeaderboardMode.tempo, '', instrument).future,
+      );
+    }
+    expect(service.instruments, AppInstrument.values);
+  });
+
+  group('season dates', () {
+    test('a season starts at midnight UTC, told in the local time', () {
+      final start = seasonStart('2026-11-02')!;
+      expect(start.isUtc, isFalse);
+      expect(start.toUtc(), DateTime.utc(2026, 11, 2));
+    });
+
+    test('an identifier that is not a day has no start', () {
+      expect(seasonStart(''), isNull);
+      expect(seasonStart('winter'), isNull);
+      expect(seasonDaysLeft('', DateTime.utc(2026)), isNull);
+    });
+
+    test('the days left count today, and stop with the season', () {
+      const id = '2026-12-02';
+      int? left(DateTime now) => seasonDaysLeft(id, now);
+      expect(left(DateTime.utc(2026, 12, 2)), 30);
+      expect(left(DateTime.utc(2026, 12, 23, 10)), 9);
+      expect(left(DateTime.utc(2026, 12, 31, 23)), 1);
+      expect(left(DateTime.utc(2027, 1, 1)), isNull);
+      // A clock behind the server.
+      expect(left(DateTime.utc(2026, 11, 30)), isNull);
+    });
   });
 }
