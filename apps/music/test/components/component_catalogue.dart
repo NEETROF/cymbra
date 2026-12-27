@@ -29,6 +29,7 @@ import 'catalogue/first_launch_cards.dart';
 import 'catalogue/floating_notices.dart';
 import 'catalogue/form_choices.dart';
 import 'catalogue/form_dialog.dart';
+import 'catalogue/form_window.dart';
 import 'catalogue/invitation_card.dart';
 import 'catalogue/kit_picture.dart';
 import 'catalogue/labelled_field.dart';
@@ -38,7 +39,9 @@ import 'catalogue/list_detail.dart';
 import 'catalogue/message_dialog.dart';
 import 'catalogue/page_frame.dart';
 import 'catalogue/paper_prompt.dart';
+import 'catalogue/picture_window.dart';
 import 'catalogue/piece_card.dart';
+import 'catalogue/points.dart';
 import 'catalogue/provider_button.dart';
 import 'catalogue/question_tile.dart';
 import 'catalogue/quiet_buttons.dart';
@@ -50,6 +53,9 @@ import 'catalogue/segmented_tabs.dart';
 import 'catalogue/side_panel.dart';
 import 'catalogue/sign_card.dart';
 import 'catalogue/sign_detail.dart';
+import 'catalogue/sound_card.dart';
+import 'catalogue/sound_hero.dart';
+import 'catalogue/sound_pictures.dart';
 import 'catalogue/state_panels.dart';
 import 'catalogue/streak.dart';
 import 'catalogue/success_notice.dart';
@@ -82,6 +88,7 @@ final componentCatalogue = <CatalogueEntry>[
   floatingNoticesSamples,
   formChoicesSamples,
   formDialogSamples,
+  formWindowSamples,
   invitationCardSamples,
   kitPictureSamples,
   labelledFieldSamples,
@@ -91,7 +98,9 @@ final componentCatalogue = <CatalogueEntry>[
   messageDialogSamples,
   pageFrameSamples,
   paperPromptSamples,
+  pictureWindowSamples,
   pieceCardSamples,
+  pointsSamples,
   providerButtonSamples,
   questionTileSamples,
   quietButtonsSamples,
@@ -103,6 +112,9 @@ final componentCatalogue = <CatalogueEntry>[
   sidePanelSamples,
   signCardSamples,
   signDetailSamples,
+  soundCardSamples,
+  soundHeroSamples,
+  soundPicturesSamples,
   statePanelsSamples,
   streakSamples,
   successNoticeSamples,

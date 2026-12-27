@@ -14,7 +14,6 @@
     "lib/screens/player_screen.dart": 47,
     "lib/screens/pre_play_setup_modal.dart": 60,
     "lib/screens/score_hub_screen.dart": 26,
-    "lib/screens/soundfonts_screen.dart": 35,
     "lib/screens/update_required_screen.dart": 1,
     "lib/widgets/app_snackbar.dart": 4,
     "lib/widgets/build_chord_view.dart": 3,
@@ -57,7 +56,6 @@
     "lib/widgets/sound_selector_field.dart": 8
   },
   "repeated_structure": {
-    "AlertDialog:6:bff0ac11e3": 2,
     "Container:8:c35bd1609f": 3,
     "Container:8:e761506ea0": 2,
     "DropdownButtonHideUnderline:6:798851f02b": 4,

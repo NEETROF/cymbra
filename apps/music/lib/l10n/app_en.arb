@@ -176,25 +176,9 @@
   "@pianoAddSoundFont": {
     "description": "Action in the piano picker to import a .sf2 SoundFont from the device."
   },
-  "pianoRemove": "Remove",
-  "@pianoRemove": {
-    "description": "Tooltip on the button that removes an imported piano."
-  },
   "pianoManage": "Manage sounds",
   "@pianoManage": {
     "description": "Title/label for the sheet that manages (removes) imported instrument sounds."
-  },
-  "pianoPropose": "Propose to catalog",
-  "@pianoPropose": {
-    "description": "Tooltip on the button that proposes an imported sound font to the public catalog."
-  },
-  "proposeTitle": "Propose to the public catalog",
-  "@proposeTitle": {
-    "description": "Title of the dialog for proposing an imported sound font to the shared catalog."
-  },
-  "proposeIntro": "Share this sound font with everyone. A moderator reviews it before it appears.",
-  "@proposeIntro": {
-    "description": "Explanation shown in the propose dialog."
   },
   "proposeLicense": "Licence (e.g. CC0-1.0, CC-BY-3.0)",
   "@proposeLicense": {
@@ -204,10 +188,6 @@
   "@proposeAttribution": {
     "description": "Label for the optional attribution field in the propose dialog."
   },
-  "proposeAttest": "I have the right to distribute this sound font.",
-  "@proposeAttest": {
-    "description": "Mandatory right-to-distribute attestation checkbox in the propose dialog."
-  },
   "proposeSubmit": "Propose",
   "@proposeSubmit": {
     "description": "Submit button in the propose dialog."
@@ -216,15 +196,15 @@
   "@proposeCancel": {
     "description": "Cancel button in the propose dialog."
   },
-  "proposeDone": "Proposed — pending review.",
+  "proposeDone": "Proposed. A moderator will check it.",
   "@proposeDone": {
     "description": "Snackbar shown after a sound font is successfully proposed."
   },
-  "proposeError": "Could not propose this sound font.",
+  "proposeError": "This sound could not be proposed. Try again later.",
   "@proposeError": {
     "description": "Snackbar shown when proposing a sound font fails."
   },
-  "proposeAlreadyDone": "This instrument sound has already been proposed.",
+  "proposeAlreadyDone": "This sound has already been proposed.",
   "@proposeAlreadyDone": {
     "description": "Snackbar when proposing a font that was already submitted (HTTP 409)."
   },
@@ -239,35 +219,6 @@
   "licenseDescCcbysa": "CC BY-SA — Attribution required, and derivatives must keep the same licence (ShareAlike).",
   "@licenseDescCcbysa": {
     "description": "Explanation of the CC-BY-SA licence."
-  },
-  "proposalStatusPending": "Pending review",
-  "@proposalStatusPending": {
-    "description": "Tag on a proposed sound awaiting moderation."
-  },
-  "proposalStatusAccepted": "Accepted",
-  "@proposalStatusAccepted": {
-    "description": "Tag on a proposed sound that was accepted."
-  },
-  "proposalStatusRejected": "Rejected",
-  "@proposalStatusRejected": {
-    "description": "Tag on a proposed sound that was rejected."
-  },
-  "proposeNeedsSync": "Not synced yet — try again in a moment.",
-  "@proposeNeedsSync": {
-    "description": "Message when proposing a font that hasn't uploaded to the server yet."
-  },
-  "proposeRejectedReason": "Rejected: {reason}",
-  "@proposeRejectedReason": {
-    "description": "Shows the moderator's rejection reason on a rejected sound-font proposal.",
-    "placeholders": {
-      "reason": {
-        "type": "String"
-      }
-    }
-  },
-  "proposeJustification": "Explain what changed (required to re-propose)",
-  "@proposeJustification": {
-    "description": "Label for the mandatory justification field when re-proposing a rejected sound font."
   },
   "soundfontContributorCredit": "Proposed by @{name}",
   "@soundfontContributorCredit": {
@@ -335,21 +286,362 @@
   "scoreTagPending": "Pending",
   "scoreTagAccepted": "Accepted",
   "scoreTagRejected": "Rejected",
-  "soundfontsTitle": "Instrument sound hub",
-  "@soundfontsTitle": {
-    "description": "Title of the instrument-sound hub screen."
+  "soundsTitle": "Sounds",
+  "@soundsTitle": {
+    "description": "Title of the Sounds area."
   },
-  "soundfontsSectionMine": "My instrument sounds",
-  "@soundfontsSectionMine": {
-    "description": "Section header for the user's own imported sounds."
+  "soundsPoints": "{count, plural, =1{1 point} other{{count} points}}",
+  "@soundsPoints": {
+    "description": "Points the player can spend, or the price of a sound.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-  "soundfontsSectionCatalog": "Catalog",
-  "@soundfontsSectionCatalog": {
-    "description": "Section header for the built-in + downloadable catalog sounds."
+  "soundsPlayingWith": "You play with",
+  "@soundsPlayingWith": {
+    "description": "Above the name of the sound in use."
   },
-  "soundfontsSearchHint": "Search a sound…",
-  "@soundfontsSearchHint": {
-    "description": "Placeholder in the sound hub search field."
+  "soundsTryKeyboard": "Touch the keys to try it",
+  "@soundsTryKeyboard": {
+    "description": "Above the keyboard one can touch on the Sounds screen."
+  },
+  "soundsTryKit": "Tap a piece to try it",
+  "@soundsTryKit": {
+    "description": "Above the drum kit one can hit on the Sounds screen."
+  },
+  "soundsKeyboardLabel": "Keyboard to try the sound",
+  "@soundsKeyboardLabel": {
+    "description": "Name of the keyboard one can touch, for a screen reader."
+  },
+  "soundsHitPiece": "Play {piece}",
+  "@soundsHitPiece": {
+    "description": "Hits one piece of the drum kit, for a screen reader.",
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "soundsListenTo": "Listen to {name}",
+  "@soundsListenTo": {
+    "description": "Plays an example of a sound, for a screen reader.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "soundsMine": "My sounds",
+  "@soundsMine": {
+    "description": "Heading of the sounds the player can use."
+  },
+  "soundsToUnlock": "To unlock",
+  "@soundsToUnlock": {
+    "description": "Heading of the sounds that cost points."
+  },
+  "soundsEarnPoints": "How to earn points",
+  "@soundsEarnPoints": {
+    "description": "Opens the page about points."
+  },
+  "soundsAdd": "Add a sound",
+  "@soundsAdd": {
+    "description": "Adds a sound file; also the title of that window."
+  },
+  "soundsAddDetail": "Your own .sf2 file",
+  "@soundsAddDetail": {
+    "description": "Under Add a sound, on its tile."
+  },
+  "soundsChoose": "Choose",
+  "@soundsChoose": {
+    "description": "Plays with this sound from now on."
+  },
+  "soundsChooseNamed": "Choose {name}",
+  "@soundsChooseNamed": {
+    "description": "Same as soundsChoose, for a screen reader.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "soundsYours": "This is your sound",
+  "@soundsYours": {
+    "description": "On the card of the sound in use."
+  },
+  "soundsYoursShort": "Chosen",
+  "@soundsYoursShort": {
+    "description": "On the card of the sound in use, on a phone."
+  },
+  "soundsMoreFor": "Other actions for {name}",
+  "@soundsMoreFor": {
+    "description": "Opens the menu of a sound, for a screen reader.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "soundsUnlockFor": "{count, plural, =1{Unlock, 1 point} other{Unlock, {count} points}}",
+  "@soundsUnlockFor": {
+    "description": "Button on a sound the player has enough points for.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "soundsUnlockNamed": "Unlock {name}, {count, plural, =1{1 point} other{{count} points}}",
+  "@soundsUnlockNamed": {
+    "description": "Same as soundsUnlockFor, for a screen reader.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "soundsMissing": "{cost} points, {missing} to go",
+  "@soundsMissing": {
+    "description": "Price of a sound, then the points still to earn.",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      },
+      "missing": {
+        "type": "int"
+      }
+    }
+  },
+  "soundsMissingShort": "{count, plural, =1{1 point to go} other{{count} points to go}}",
+  "@soundsMissingShort": {
+    "description": "Points still to earn for a sound, on a phone.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "soundsUnlocked": "Unlocked with your points",
+  "@soundsUnlocked": {
+    "description": "Under a sound the player paid with points."
+  },
+  "soundsUnlockedShort": "Unlocked",
+  "@soundsUnlockedShort": {
+    "description": "Same as soundsUnlocked, on a phone."
+  },
+  "soundsAddedByYou": "Added by you",
+  "@soundsAddedByYou": {
+    "description": "Under a sound the player added."
+  },
+  "soundModelName": "{model, select, upright{Upright piano} felt{Felt piano} grand{Grand piano} harpsichord{Harpsichord} electric{Electric piano} organ{Chapel organ} standard{Standard kit} jazz{Jazz kit} rock{Rock kit} studio{Studio kit} electronic{Electronic kit} drum_machine{Drum machine} other{Upright piano}}",
+  "@soundModelName": {
+    "description": "Name of a kind of sound.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "soundUnlockTitle": "{model, select, upright{Unlock the upright piano?} felt{Unlock the felt piano?} grand{Unlock the grand piano?} harpsichord{Unlock the harpsichord?} electric{Unlock the electric piano?} organ{Unlock the chapel organ?} standard{Unlock the standard kit?} jazz{Unlock the jazz kit?} rock{Unlock the rock kit?} studio{Unlock the studio kit?} electronic{Unlock the electronic kit?} drum_machine{Unlock the drum machine?} other{Unlock “{name}”?}}",
+  "@soundUnlockTitle": {
+    "description": "Asks whether to unlock a sound: by its kind, or by its own name.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "soundsBalance": "{count, plural, =1{You have 1 point} other{You have {count} points}}",
+  "@soundsBalance": {
+    "description": "Points the player has, before unlocking a sound.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "soundsLeft": "You will have {count} left",
+  "@soundsLeft": {
+    "description": "Points left once the sound is unlocked.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "soundsListenFirst": "Listen to it first",
+  "@soundsListenFirst": {
+    "description": "Plays an example before unlocking, on a phone."
+  },
+  "soundsNotNow": "Not now",
+  "@soundsNotNow": {
+    "description": "Closes the unlock window."
+  },
+  "soundsAddText": "Your own .sf2 file. It stays private as long as you do not propose it.",
+  "@soundsAddText": {
+    "description": "In the window that adds a sound."
+  },
+  "soundsName": "Its name",
+  "@soundsName": {
+    "description": "Name of the field holding the name of a sound."
+  },
+  "soundsChangeFile": "Change file",
+  "@soundsChangeFile": {
+    "description": "Picks another file."
+  },
+  "soundsFileSize": "{size} MB",
+  "@soundsFileSize": {
+    "description": "Size of the picked file, in megabytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "soundsAddFailed": "This sound could not be added. Try again.",
+  "@soundsAddFailed": {
+    "description": "The sound file could not be kept on the device."
+  },
+  "soundsAddedToDrums": "This is a drum sound: switch to the drums to find it.",
+  "@soundsAddedToDrums": {
+    "description": "Said after adding a drum sound from the piano sounds."
+  },
+  "soundsAddedToPiano": "This is a piano sound: switch to the piano to find it.",
+  "@soundsAddedToPiano": {
+    "description": "Said after adding a piano sound from the drum sounds."
+  },
+  "soundsBadFileTitle": "This file does not work",
+  "@soundsBadFileTitle": {
+    "description": "The picked file is not a sound the app reads."
+  },
+  "soundsBadFileText": "Cymbra only reads sounds in the .sf2 format.",
+  "@soundsBadFileText": {
+    "description": "Under soundsBadFileTitle."
+  },
+  "soundsBadFileFormat": "Unknown format",
+  "@soundsBadFileFormat": {
+    "description": "Under the name of the refused file."
+  },
+  "soundsOtherFile": "Choose another file",
+  "@soundsOtherFile": {
+    "description": "Picks another file after a refused one."
+  },
+  "soundsRenameTitle": "Rename this sound",
+  "@soundsRenameTitle": {
+    "description": "Title of the window that renames a sound."
+  },
+  "soundsDeleteTitle": "Delete “{name}”?",
+  "@soundsDeleteTitle": {
+    "description": "Asks whether to delete a sound the player added.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "soundsDeleteText": "It goes away from all your devices. Your pieces will play with the original sound.",
+  "@soundsDeleteText": {
+    "description": "Under soundsDeleteTitle."
+  },
+  "soundsDelete": "Delete",
+  "@soundsDelete": {
+    "description": "Deletes the sound."
+  },
+  "soundsKeep": "Keep",
+  "@soundsKeep": {
+    "description": "Keeps the sound."
+  },
+  "soundsPropose": "Propose this sound to everyone",
+  "@soundsPropose": {
+    "description": "Title of the window that offers a sound to everyone; also its entry in the menu."
+  },
+  "soundsProposeText": "A moderator checks it before it appears in Sounds.",
+  "@soundsProposeText": {
+    "description": "Under soundsPropose."
+  },
+  "soundsProposeAgain": "Propose again",
+  "@soundsProposeAgain": {
+    "description": "Proposes a refused sound again."
+  },
+  "soundsLicenceFree": "No condition",
+  "@soundsLicenceFree": {
+    "description": "A licence without any condition (CC0)."
+  },
+  "soundsLicenceCredit": "By naming the author",
+  "@soundsLicenceCredit": {
+    "description": "A licence that asks to name the author (CC BY)."
+  },
+  "soundsLicenceShareAlike": "By naming the author, share alike",
+  "@soundsLicenceShareAlike": {
+    "description": "A licence that asks to name the author and to share alike (CC BY-SA)."
+  },
+  "soundsLicence": "Licence",
+  "@soundsLicence": {
+    "description": "Name of the licence field."
+  },
+  "soundsLicenceNamed": "{label}, {short}",
+  "@soundsLicenceNamed": {
+    "description": "A licence in words, then its short name.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "short": {
+        "type": "String"
+      }
+    }
+  },
+  "soundsAuthor": "Author to name",
+  "@soundsAuthor": {
+    "description": "Name of the field holding the author of the sound."
+  },
+  "soundsRight": "I have the right to distribute this sound.",
+  "@soundsRight": {
+    "description": "What the player confirms before proposing a sound."
+  },
+  "soundsRefused": "Refused: {reason}",
+  "@soundsRefused": {
+    "description": "State of a proposed sound, with the reason of the moderator.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "soundsRefusedPlain": "Refused",
+  "@soundsRefusedPlain": {
+    "description": "State of a proposed sound refused without a reason."
+  },
+  "soundsModerator": "The moderator’s opinion",
+  "@soundsModerator": {
+    "description": "Under the reason of a refusal."
+  },
+  "soundsWhatChanged": "What changed",
+  "@soundsWhatChanged": {
+    "description": "Name of the field that explains a new proposal."
+  },
+  "soundsProposed": "Sounds I proposed",
+  "@soundsProposed": {
+    "description": "Title of the window listing the sounds the player proposed."
+  },
+  "soundsPending": "Waiting for a moderator",
+  "@soundsPending": {
+    "description": "State of a proposed sound."
+  },
+  "soundsAccepted": "Accepted, available to everyone",
+  "@soundsAccepted": {
+    "description": "State of a proposed sound."
+  },
+  "soundsClose": "Close",
+  "@soundsClose": {
+    "description": "Closes a window."
   },
   "soundfontsPlay": "Listen",
   "@soundfontsPlay": {
@@ -367,50 +659,13 @@
   "@soundfontsPreviewUnavailable": {
     "description": "Shown when a locked reward font has no server preview clip to audition."
   },
-  "soundfontsEmpty": "No imported sounds yet. Add your own .sf2 SoundFonts.",
-  "@soundfontsEmpty": {
-    "description": "Empty state for the user's own sounds section."
-  },
-  "soundfontsError": "Couldn't load your sounds.",
-  "@soundfontsError": {
-    "description": "Error state on the SoundFonts management screen."
-  },
   "soundfontsAdd": "Add",
   "@soundfontsAdd": {
     "description": "Add button/label on the SoundFonts screen and its drawer."
   },
-  "soundfontsAddTitle": "Add a sound",
-  "@soundfontsAddTitle": {
-    "description": "Title of the add-sound drawer."
-  },
-  "soundfontsEditTitle": "Rename sound",
-  "@soundfontsEditTitle": {
-    "description": "Title of the rename drawer."
-  },
   "soundfontsRename": "Rename",
   "@soundfontsRename": {
     "description": "Rename action label/tooltip."
-  },
-  "soundfontsChooseFile": "Choose a .sf2 file",
-  "@soundfontsChooseFile": {
-    "description": "Button to pick a .sf2 file in the add drawer."
-  },
-  "soundfontsName": "Name",
-  "@soundfontsName": {
-    "description": "Label for the sound name field in the drawer."
-  },
-  "soundfontsRemoveConfirm": "Remove {label}? It is deleted from your library.",
-  "@soundfontsRemoveConfirm": {
-    "description": "Confirmation before removing an imported sound.",
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
-  "pianoImportInvalid": "That file isn't a valid SoundFont.",
-  "@pianoImportInvalid": {
-    "description": "Non-fatal message shown when the picked file is not a loadable .sf2 SoundFont."
   },
   "settingsAuto": "Auto",
   "@settingsAuto": {
@@ -2068,10 +2323,6 @@
   "rewardCelebrationBadgeTitle": "Badge earned!",
   "@rewardCelebrationBadgeTitle": {
     "description": "Title of the celebration shown when a badge is earned."
-  },
-  "soundfontsLocked": "Locked",
-  "@soundfontsLocked": {
-    "description": "Accessibility label for a locked reward sound."
   },
   "soundfontsUnlock": "Unlock",
   "@soundfontsUnlock": {

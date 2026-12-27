@@ -18,6 +18,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'chips.dart';
+import 'tick_square.dart';
 
 /// One question of a form, above what answers it.
 class FormSection extends StatelessWidget {
@@ -241,7 +242,6 @@ class AgreementCheck extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
     final compact = context.metrics.compact;
     return MergeSemantics(
       child: Semantics(
@@ -258,20 +258,7 @@ class AgreementCheck extends StatelessWidget {
             child: Row(
               spacing: compact ? 10 : 14,
               children: [
-                Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: checked ? tokens.accent : null,
-                    border: checked
-                        ? null
-                        : Border.all(color: tokens.mutedText, width: 2),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: checked
-                      ? Icon(Icons.check, size: 18, color: tokens.onAccent)
-                      : null,
-                ),
+                TickSquare(checked: checked, size: 24, radius: 7, tickSize: 18),
                 Expanded(
                   child: Text(
                     text,
