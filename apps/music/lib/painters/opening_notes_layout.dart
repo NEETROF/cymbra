@@ -573,7 +573,9 @@ List<PlacedTuplet> _tuplets(List<PlacedEvent> bar, List<PlacedGroup> groups) {
 
 /// Hits of both voices share their columns, spaced by time.
 _Placed _drums(OpeningNotes opening, double from, double to, double s) {
-  final voices = [for (final v in opening.voices) v.single];
+  final voices = [
+    for (final v in opening.voices) [for (final bar in v) ...bar],
+  ];
   final lengths = [
     for (final v in voices) v.fold(0.0, (sum, e) => sum + e.quarters),
   ];
@@ -619,11 +621,22 @@ _Placed _drums(OpeningNotes opening, double from, double to, double s) {
               alone: voices.length == 1,
             ),
         ],
-        barlines: const [],
+        // Between two bars, half a column before the next hit.
+        barlines: [
+          if (opening.barQuarters > 0)
+            for (var i = 1; i < kept; i++)
+              if (_startsBar(opening, columns[i]))
+                (at[i] + math.max(at[i - 1], at[i] - s * 2.4)) / 2,
+        ],
       );
     }
   }
   return (voices: const [], barlines: const []);
+}
+
+bool _startsBar(OpeningNotes opening, double onset) {
+  final bars = onset / opening.barQuarters;
+  return (bars - bars.round()).abs() < _tick;
 }
 
 /// F4, where the bass drum is written. What stands there or lower is played by a
