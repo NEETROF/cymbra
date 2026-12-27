@@ -147,7 +147,12 @@ class StaffPainter extends CustomPainter {
     this.measureHits,
     this.showPlayhead = true,
     this.timeOriginFraction = 0.25,
+    this.headColor,
   });
+
+  /// Colour of the clef, the key and the time signature at the head of the
+  /// system. Null keeps them as quiet as the staff lines.
+  final Color? headColor;
 
   /// Where `elapsedMs` lands across the width, as a fraction. The player keeps
   /// the playhead at a quarter so past notes stay visible to its left; a static
@@ -431,6 +436,7 @@ class StaffPainter extends CustomPainter {
     // the playhead, so a mid-piece clef change is reflected as you scroll. On a
     // collapsed single staff the lone staff carries the kept hand's clef.
     final topStaff = twoStaff ? 1 : soloStaff;
+    final headColor = this.headColor ?? palette.staffLine;
     final trebleClef = _clefAtPlayhead(topStaff);
     Smufl.draw(
       canvas,
@@ -438,7 +444,7 @@ class StaffPainter extends CustomPainter {
       6,
       _clefBaselineY(trebleClef.$1, trebleClef.$2, trebleBottom, lineGap),
       lineGap,
-      palette.staffLine,
+      headColor,
     );
     record(
       Rect.fromLTWH(
@@ -457,7 +463,7 @@ class StaffPainter extends CustomPainter {
         6,
         _clefBaselineY(bassClef.$1, bassClef.$2, bassBottom, lineGap),
         lineGap,
-        palette.staffLine,
+        headColor,
       );
       record(
         Rect.fromLTWH(
@@ -473,7 +479,6 @@ class StaffPainter extends CustomPainter {
     // Key signature (armature) + time signature at the head of the system. The
     // armure reflects the key at the playhead, so a mid-piece modulation appears
     // as you scroll past it (like the clef above).
-    final headColor = palette.staffLine;
     // No armature on a percussion staff — and no modulation redraw either
     // (change: add-drum-notation-render): an unpitched part has no tonality,
     // so a declared `fifths` value is an exporter leftover, never engraved.
@@ -1988,6 +1993,7 @@ class StaffPainter extends CustomPainter {
   @override
   bool shouldRepaint(StaffPainter old) =>
       old.elapsedMs != elapsedMs ||
+      old.headColor != headColor ||
       old.activeNotes != activeNotes ||
       old.notes != notes ||
       old.rests != rests ||

@@ -19,6 +19,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/auth_service.dart';
 import '../services/file_picker_service.dart';
+import '../services/notation_engine.dart';
 import '../services/score_upload_service.dart';
 import 'score_catalog.dart' show PracticeLevel;
 
@@ -49,6 +50,9 @@ enum BatchOutcome {
 abstract class BatchFileResult with _$BatchFileResult {
   const factory BatchFileResult({
     required String name,
+
+    /// The title written in the file, or its name without the extension.
+    required String title,
     required BatchOutcome outcome,
   }) = _BatchFileResult;
 }
@@ -61,6 +65,9 @@ abstract class BatchImportState with _$BatchImportState {
 
   const factory BatchImportState({
     @Default(<PickedScoreFile>[]) List<PickedScoreFile> files,
+
+    /// The titles read in the files, as they become known.
+    @Default(<PickedScoreFile, String>{}) Map<PickedScoreFile, String> titles,
 
     /// The rights attestation, applied to every file in the batch.
     RightsBasis? rightsBasis,
@@ -98,6 +105,15 @@ abstract class BatchImportState with _$BatchImportState {
   int get overAllowanceCount =>
       exceedsAllowance ? files.length - allowance!.remaining : 0;
 
+  /// What to call [file] on screen: its own title, else its name without the
+  /// extension.
+  String titleOf(PickedScoreFile file) =>
+      titles[file] ??
+      file.name.replaceFirst(
+        RegExp(r'\.(musicxml|xml|mxl)$', caseSensitive: false),
+        '',
+      );
+
   int get importedCount =>
       results.where((r) => r.outcome == BatchOutcome.imported).length;
 }
@@ -120,6 +136,32 @@ class BatchImportNotifier extends _$BatchImportNotifier {
   /// Seed the batch with a selection (replaces any previous one).
   void setFiles(List<PickedScoreFile> files) =>
       state = BatchImportState(files: List.unmodifiable(files));
+
+  /// Take one file out of the selection, before the run.
+  void removeFile(PickedScoreFile file) {
+    if (state.running || state.done) return;
+    state = state.copyWith(
+      files: List.unmodifiable(state.files.where((f) => f != file)),
+    );
+  }
+
+  /// Read the title inside each file, so that the list names scores rather than
+  /// files. Only a label: a file that does not parse keeps its name here, and the
+  /// server still decides its outcome.
+  Future<void> loadTitles() async {
+    final engine = ref.read(notationEngineProvider);
+    for (final file in state.files) {
+      String? title;
+      try {
+        title = (await engine.validate(file.bytes)).summary?.title?.trim();
+      } catch (_) {
+        // Unreadable: the file name stays.
+      }
+      if (_disposed) return;
+      if (title == null || title.isEmpty) continue;
+      state = state.copyWith(titles: {...state.titles, file: title});
+    }
+  }
 
   void setRightsBasis(RightsBasis basis) =>
       state = state.copyWith(rightsBasis: basis);
@@ -167,7 +209,13 @@ class BatchImportNotifier extends _$BatchImportNotifier {
       } catch (e) {
         outcome = _outcomeOf(e);
       }
-      results.add(BatchFileResult(name: file.name, outcome: outcome));
+      results.add(
+        BatchFileResult(
+          name: file.name,
+          title: state.titleOf(file),
+          outcome: outcome,
+        ),
+      );
       if (_disposed) return;
       state = state.copyWith(results: List.unmodifiable(results));
     }

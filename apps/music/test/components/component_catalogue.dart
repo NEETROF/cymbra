@@ -16,8 +16,12 @@ import 'package:flutter/material.dart';
 import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/form_choices.dart';
 import 'package:music/components/message_dialog.dart';
+import 'package:music/components/paper_prompt.dart';
 import 'package:music/components/score_bar.dart';
+import 'package:music/components/score_file_row.dart';
+import 'package:music/components/score_sheet.dart';
 import 'package:music/components/segmented_tabs.dart';
 import 'package:music/components/state_panels.dart';
 import 'package:music/theme/app_theme.dart';
@@ -151,6 +155,117 @@ class ComponentCatalogue extends StatelessWidget {
             const _Sized(PaperSurface(padding: _inside, child: _Bars())),
             const _Sized(EmptySlot(label: 'Place libre')),
           ]),
+          _Section('SegmentedChoice, ChoiceTile, AgreementCheck, FormAction', [
+            _FormColumn([
+              FormSection(
+                title: 'Son niveau',
+                child: SegmentedChoice(
+                  values: const ['Débutant', 'Intermédiaire', 'Avancé'],
+                  selected: 'Débutant',
+                  labelOf: (value) => value,
+                  onSelected: (_) {},
+                ),
+              ),
+              const FormSection(
+                title: 'D’où vient-elle ?',
+                child: Column(
+                  children: [
+                    ChoiceTile(
+                      title: 'Pour mon usage personnel',
+                      text: 'Privée pour toujours, jamais partagée.',
+                      selected: true,
+                      onPressed: _nothing,
+                    ),
+                    ChoiceTile(
+                      title: 'J’en suis l’auteur',
+                      text: 'Tu pourras la proposer au catalogue.',
+                      selected: false,
+                      onPressed: _nothing,
+                    ),
+                  ],
+                ),
+              ),
+              const AgreementCheck(
+                text: 'Je certifie que c’est exact.',
+                checked: true,
+                onChanged: _ignore,
+              ),
+            ]),
+            const _FormColumn([
+              FormAction(
+                label: 'Ajouter à mes partitions',
+                icon: Icons.add,
+                onPressed: _nothing,
+              ),
+              FormAction(
+                label: 'Ajouter les 5 partitions',
+                icon: Icons.add,
+                onPressed: _nothing,
+                warning: 'Tu peux encore en ajouter 2 pour l’instant.',
+              ),
+              FormAction(
+                label: 'Ajouter à mes partitions',
+                icon: Icons.add,
+                onPressed: null,
+                error: 'La partition n’a pas été ajoutée. Réessaie.',
+              ),
+              FormAction(
+                label: '',
+                icon: Icons.add,
+                onPressed: null,
+                progress: (label: 'Ajout de 2 sur 5', value: .4),
+              ),
+            ]),
+          ]),
+          _Section('ScoreFileRow, RowOutcome', [
+            SizedBox(
+              width: 560,
+              height: context.metrics.compact ? 74 : 143,
+              child: ScoreFileRow(
+                title: 'Valse du dimanche',
+                text: 'valse-du-dimanche.mxl',
+                trailing: RowOutcome(
+                  label: 'Ajoutée',
+                  icon: Icons.check_circle,
+                  color: context.tokens.success,
+                ),
+              ),
+            ),
+          ]),
+          _Section('PaperPrompt, ScoreSheet, SheetField, ListenButton', [
+            for (final sheet in const [
+              PaperPrompt(
+                icon: Icons.error_outline,
+                refused: true,
+                title: 'Fichier illisible',
+                subject: 'valse.mxl',
+                text: 'ne s’ouvre pas.',
+                actionLabel: 'Un autre fichier',
+                onAction: _nothing,
+                tip: 'Vérifie le fichier, ou exporte-le à nouveau.',
+              ),
+              ScoreSheet(
+                title: SheetTitle('Valse du dimanche'),
+                subtitle: SheetField(
+                  label: 'Compositeur (facultatif)',
+                  quiet: true,
+                  onChanged: _type,
+                ),
+                action: ListenButton(
+                  playing: false,
+                  tooltip: 'Écouter',
+                  onPressed: _nothing,
+                ),
+                music: SizedBox(),
+                facts: [('Mesures', '32'), ('Armure', '1 dièse')],
+              ),
+            ])
+              SizedBox(
+                width: context.metrics.compact ? 430 : 660,
+                height: context.metrics.compact ? 330 : 560,
+                child: sheet,
+              ),
+          ]),
           const NoticeBanner(
             title: 'Le catalogue ne répond pas',
             text: 'Le souci vient de chez nous, pas de ta connexion.',
@@ -210,6 +325,7 @@ class ComponentCatalogue extends StatelessWidget {
 const _inside = EdgeInsets.all(Gaps.xl);
 void _nothing() {}
 void _ignore(bool _) {}
+void _type(String _) {}
 
 class _Section extends StatelessWidget {
   const _Section(this.title, this.children);
@@ -240,6 +356,21 @@ class _Sized extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       SizedBox(width: 260, height: 110, child: child);
+}
+
+class _FormColumn extends StatelessWidget {
+  const _FormColumn(this.children);
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: context.metrics.compact ? 356 : 440,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Gaps.lg,
+      children: children,
+    ),
+  );
 }
 
 class _Bars extends StatelessWidget {
