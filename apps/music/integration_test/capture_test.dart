@@ -194,8 +194,11 @@ void main() {
     await _settle(tester, frames: 6);
 
     // --- 05 measure selection ----------------------------------------------
-    // Long-press the transport's rewind control — the in-game entry point.
-    await tester.longPress(find.byKey(const Key('transport-rewind')));
+    // Slide along the measures: the in-game entry point.
+    await tester.drag(
+      find.byKey(const Key('player-measures')),
+      const Offset(120, 0),
+    );
     await _settle(tester, frames: 15);
     expect(
       find.byKey(const Key('measure-select-canvas')),

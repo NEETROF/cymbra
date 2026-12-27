@@ -76,7 +76,7 @@ void main() {
   testWidgets('hides the hit sparks when effects are off', (tester) async {
     await pumpOverlay(tester, showEffects: false);
     // No spark layer (keyboard hidden) and nothing else floats over the score
-    // — the live score lives in the top-bar ScoreChip, not in this overlay.
+    // — the live score lives in the LiveScore, not in this overlay.
     expect(_hitEffects, findsNothing);
     expect(find.textContaining('%'), findsNothing);
   });

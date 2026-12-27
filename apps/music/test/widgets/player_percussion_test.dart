@@ -28,7 +28,9 @@ import 'package:music/painters/partition_painter.dart';
 import 'package:music/painters/staff_painter.dart';
 import 'package:music/painters/drum_pad_strip_painter.dart';
 import 'package:music/painters/drum_highway_painter.dart';
+import 'package:music/screens/measure_select_screen.dart';
 import 'package:music/screens/player_screen.dart';
+import 'package:music/widgets/player_measures.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
@@ -232,7 +234,7 @@ void main() {
     // The transport's Wait toggle is present, and loading a drum score no
     // longer forces the mode off: the pads satisfy the gate and the matcher
     // judges what they satisfy (change: add-drum-scoring).
-    expect(find.text('Wait'), findsOneWidget);
+    expect(find.text('Wait for me'), findsOneWidget);
     expect(c.read(playerProvider).waitMode, isTrue);
     c.read(playerProvider.notifier).toggleWaitMode();
     await tester.pump(const Duration(milliseconds: 50));
@@ -308,7 +310,8 @@ void main() {
       tester,
       document: sampleOpenGrooveDocument(),
     );
-    await tester.longPress(find.byKey(const Key('transport-rewind')));
+    final measures = tester.element(find.byType(PlayerMeasures));
+    openMeasureSelect(measures, measures as WidgetRef);
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

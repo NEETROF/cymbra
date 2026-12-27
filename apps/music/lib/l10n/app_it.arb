@@ -1,7 +1,6 @@
 {
   "@@locale": "it",
   "midiMonitorOpen": "Vedi in diretta le note ricevute",
-  "nowPlaying": "In riproduzione: {title}",
   "backToLibrary": "Torna alla libreria",
   "settings": "Impostazioni",
   "settingsBack": "Indietro",
@@ -947,7 +946,6 @@
   "notationHelpDynamicsTitle": "Dinamiche",
   "notationHelpDynamicsBody": "Quanto forte suonare: p è piano, f è forte, m sta nel mezzo (mf = mezzo forte).",
   "notationHelpClose": "Chiudi",
-  "transportRewindTooltip": "Indietro di una battuta (pressione lunga: scegli un passaggio)",
   "measureSelectTitle": "Scegli un passaggio",
   "measureSelectPending": "Battuta {from} → …",
   "measureSelectRange": "Battute {from}–{to}",
@@ -976,8 +974,6 @@
   "instrumentSoundsItselfUnavailable": "Collega il tuo strumento per usarlo.",
   "scoreAudioMutedTitle": "Silenzia le note attese",
   "scoreAudioMutedBody": "Restano mostrate, attese e valutate.",
-  "scoreAudioMuteTooltip": "Silenzia le note attese",
-  "scoreAudioUnmuteTooltip": "Suona le note attese",
   "outputOffsetTitle": "Ritardo del suono",
   "outputOffsetHint": "Da regolare se il suono arriva in ritardo, con cuffie Bluetooth.",
   "outputOffsetValue": "{ms} ms",
@@ -1513,5 +1509,17 @@
   "inputMicUsb": "Microfono USB",
   "inputMicWireless": "Cuffie senza fili",
   "inputMicTooSlow": "Troppo lento per suonare",
-  "inputMicMeasure": "Misura questo microfono"
+  "inputMicMeasure": "Misura questo microfono",
+  "playerPlay": "Riproduci",
+  "playerPause": "Pausa",
+  "playerBackToStart": "Torna all’inizio (tieni premuto: indietro di una battuta)",
+  "playerSlower": "Rallenta",
+  "playerFaster": "Accelera",
+  "playerWaitForMe": "Aspettami",
+  "playerMeasures": "{count, plural, =1{1 battuta} other{{count} battute}}",
+  "playerMeasureOf": "battuta {measure} di {total}",
+  "liveScoreNotes": "di note giuste",
+  "liveScoreNotesStreak": "di note giuste, {count} di fila",
+  "liveScoreHits": "di colpi giusti",
+  "liveScoreHitsStreak": "{count} colpi di fila"
 }

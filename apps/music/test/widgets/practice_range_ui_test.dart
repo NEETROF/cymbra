@@ -154,9 +154,12 @@ void main() {
     expect(stop, findsOneWidget);
     // It TAKES THE TITLE'S PLACE rather than stacking above it, so the top bar
     // does not grow on a short phone-landscape viewport.
-    expect(find.text('Cymbra Music'), findsNothing);
+    expect(find.text('FourBars'), findsNothing);
     expect(
-      find.descendant(of: stop, matching: find.text('Bars 2–4')),
+      find.descendant(
+        of: find.byKey(const Key('practice-loop')),
+        matching: find.text('Bars 2–4'),
+      ),
       findsOneWidget,
     );
     expect(
@@ -168,7 +171,7 @@ void main() {
     container.read(playerProvider.notifier).clearPracticeRange();
     await _pumpFrames(tester);
     expect(stop, findsNothing);
-    expect(find.text('Cymbra Music'), findsOneWidget); // the title is back
+    expect(find.text('FourBars'), findsOneWidget); // the title is back
     await _teardown(tester, container);
   });
 

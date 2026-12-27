@@ -114,17 +114,18 @@ class _PlayerOpeningOverlayState extends ConsumerState<PlayerOpeningOverlay> {
         !_onScreen &&
         !data.midiConnected &&
         ref.watch(effectivePlayerInputSourceProvider) == PlayerInputSource.midi;
-    // The message lies on the notes, so it follows them and not the app: they
-    // are on a dark background, except for a score on paper.
-    final paper =
-        data.mode != RenderMode.synthesia &&
+    // The message lies on the notes, so it takes their background: a score has
+    // its own, which does not follow the app.
+    final brightness = switch (data.mode) {
+      RenderMode.synthesia || RenderMode.stage => Theme.of(context).brightness,
+      _ =>
         ref.watch(playerPreferencesProvider.select((p) => p.notationTheme)) ==
-            NotationTheme.paper;
+                NotationTheme.paper
+            ? Brightness.light
+            : Brightness.dark,
+    };
     return Theme(
-      data: redesignThemeData(
-        paper ? Brightness.light : Brightness.dark,
-        context.metrics,
-      ),
+      data: redesignThemeData(brightness, context.metrics),
       child: Builder(
         builder: (context) => Align(
           alignment: alignment,

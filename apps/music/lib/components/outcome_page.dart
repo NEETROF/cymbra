@@ -88,7 +88,7 @@ class OutcomePage extends StatelessWidget {
         ),
         if (main != null || other != null) ...[
           SizedBox(height: compact ? Gaps.sm : Gaps.xl),
-          ButtonScale(size: ButtonSize.large, child: _actions(compact)),
+          ButtonScale(size: ButtonSize.page, child: _actions(compact)),
         ],
       ],
     );
@@ -102,6 +102,7 @@ class OutcomePage extends StatelessWidget {
           child: PageButton(
             key: const Key('outcome-other'),
             label: other.label,
+            size: ButtonSize.pageOther,
             onPressed: other.onPressed,
           ),
         ),

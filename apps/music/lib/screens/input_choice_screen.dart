@@ -256,7 +256,7 @@ class _QuestionPage extends StatelessWidget {
       final note? => Text(note, style: context.type.muted(TextSize.s15)),
       null => const SizedBox.shrink(),
     };
-    final big = ButtonScale(size: ButtonSize.large, child: action);
+    final big = ButtonScale(size: ButtonSize.page, child: action);
     return FullPage(
       title: l10n.inputChoiceTitle,
       quietTitle: true,

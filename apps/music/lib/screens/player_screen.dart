@@ -54,15 +54,19 @@ import '../widgets/countdown_overlay.dart';
 import '../widgets/mic_free_run_listener.dart';
 import '../widgets/notation_help_area.dart';
 import '../widgets/play_reward_listeners.dart';
-import '../widgets/playback_progress_bar.dart';
+import '../widgets/player_bar.dart';
+import '../widgets/player_measures.dart';
+import '../widgets/hand_chips.dart';
+import '../widgets/live_score.dart';
+import '../state/measure_notes.dart';
+import '../state/note_label.dart';
+import '../theme/cymbra_type.dart';
+import '../theme/redesign_theme.dart';
 import '../widgets/player_opening.dart';
 import '../widgets/score_font_listener.dart';
 import '../widgets/reading_aid.dart';
-import '../widgets/score_chip.dart';
 import '../widgets/scoring_overlay.dart';
 import '../widgets/session_summary_modal.dart';
-import 'measure_select_screen.dart';
-import 'play_settings_panel.dart';
 import 'score_load_message.dart';
 
 /// Main screen of the Cymbra player: top bar, rendering area
@@ -122,10 +126,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// landscape viewport and more height goes to the render area (waterfall /
   /// notation). The floor keeps the keys tappable.
   static const double _minKeyboardHeight = 96;
-  static const double _maxKeyboardHeight = 150;
+  static const double _maxKeyboardHeight = 168;
   static const double _keyboardHeightFraction = 0.34;
   static const double _minKeyboardHeightPhone = 78;
-  static const double _maxKeyboardHeightPhone = 108;
+  static const double _maxKeyboardHeightPhone = 111;
   static const double _keyboardHeightFractionPhone = 0.28;
 
   /// Keyboard height for a render column of [availableHeight] pixels (the
@@ -391,7 +395,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           ),
           child: MicFreeRunListener(
             child: PlayRewardListeners(
-              child: PlayerOpeningListener(child: _buildPlayer(context)),
+              child: PlayerOpeningListener(
+                child: RedesignTheme(child: Builder(builder: _buildPlayer)),
+              ),
             ),
           ),
         ),
@@ -466,6 +472,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                   ClipRect(
                                     key: const Key('render-area'),
                                     child: _buildRenderArea(
+                                      context,
                                       layout,
                                       data,
                                       notation,
@@ -483,11 +490,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                 ],
                               ),
                             ),
-                            // Thin score-duration/playhead bar, directly above
-                            // the keyboard (or closing the render area when
-                            // the keyboard is hidden). Hides itself when the
-                            // loaded score has no timing.
-                            const PlaybackProgressBar(),
                             // EXPERIMENT (drum-highway): the strip of
                             // labelled rectangles is gone everywhere. The two
                             // play surfaces DRAW the kit inside themselves;
@@ -607,6 +609,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                         layout: layout,
                                         activeNotes: data.activeNotes,
                                         requiredNotes: data.expectedKeys,
+                                        crafted: true,
+                                        compact: context.isPhoneLayout,
+                                        usedRange: pitchesUsed(data.notes),
                                         leftHandNotes: data.expectedKeysForHand(
                                           rightHand: false,
                                         ),
@@ -637,21 +642,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     );
                   },
                 );
-                // The transport rails on the right on every form factor:
-                // it frees the full height for the render area + keyboard —
-                // decisive on short desktop windows — and keeps one layout
-                // across phone, tablet and desktop.
                 return Column(
                   children: [
-                    const _TopBar(),
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Expanded(child: renderArea),
-                          const _TransportBar(axis: Axis.vertical),
-                        ],
-                      ),
-                    ),
+                    const PlayerBar(),
+                    const PlayerMeasures(),
+                    SizedBox(height: context.isPhoneLayout ? 4 : 8),
+                    Expanded(child: renderArea),
                   ],
                 );
               },
@@ -717,7 +713,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
+  /// The score over the notes. A phone has no room there: it is in the bar.
+  static const Widget _surfaceScore = Positioned(
+    left: 28,
+    top: 9,
+    child: LiveScore(size: LiveScoreSize.surface),
+  );
+
   Widget _buildRenderArea(
+    BuildContext context,
     PianoLayout layout,
     PlayerData data,
     NotationData notation, {
@@ -790,6 +794,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               },
             ),
           ),
+          if (!context.isPhoneLayout && !data.armed) _surfaceScore,
           Positioned.fill(
             child: IgnorePointer(
               child: _ScoreLoadOverlay(
@@ -808,7 +813,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       // the shared Staff/Partition paths below, which engrave the percussion
       // rules. Since add-drum-scoring the cascade also carries the hit
       // sparks — on the lanes and on the kick bar — while the live score
-      // itself stays in the top-bar chip, off the play surface.
+      // itself stands over the empty corner, off the lanes.
       final l10n = AppLocalizations.of(context);
       DrumCascadePainter cascade(double nowMs) => DrumCascadePainter(
         palette: PlayPalette.of(context),
@@ -867,6 +872,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               },
             ),
           ),
+          if (!context.isPhoneLayout && !data.armed) _surfaceScore,
           Positioned.fill(
             child: IgnorePointer(
               child: _ScoreLoadOverlay(
@@ -882,6 +888,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       return const _PartitionView();
     }
     if (data.mode == RenderMode.synthesia) {
+      final naming = namingConventionOf(context);
       return Stack(
         children: [
           Positioned.fill(
@@ -892,9 +899,29 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 notes: data.visibleNotes,
                 elapsedMs: data.referenceMs,
                 activeNotes: data.activeNotes,
+                compact: context.isPhoneLayout,
+                nameStyle: context.type.text(
+                  TextSize.s13,
+                  weight: FontWeight.w700,
+                ),
+                nameOf: data.readingAid == NoteReadingAid.off
+                    ? null
+                    : (note) => noteLabel(
+                        note,
+                        solfege: naming.solfege,
+                        frenchRe: naming.frenchRe,
+                        keyFifths: data.keyFifths,
+                      ),
               ),
             ),
           ),
+          if (!context.isPhoneLayout && !data.armed) _surfaceScore,
+          if (data.hasMultipleStaves)
+            Positioned(
+              left: context.isPhoneLayout ? 10 : 28,
+              bottom: context.isPhoneLayout ? 10 : 18,
+              child: _Hands(selected: data.selectedHands),
+            ),
           // Gamified sync gauge + hit sparks (shown only during a scored run).
           // Synthesia always shows the keyboard, so effects are always anchored.
           Positioned.fill(child: ScoringOverlay(layout: layout)),
@@ -1033,661 +1060,6 @@ class _ScoreLoadOverlay extends StatelessWidget {
       );
     }
     return const SizedBox.shrink();
-  }
-}
-
-/// Top bar: title, indicators and mode toggle.
-///
-/// A `const` [ConsumerWidget] that watches **only** the title and tempo — not
-/// the playhead — so the player's per-frame rebuilds (while playing) do not
-/// rebuild the top bar. Each interactive control is its own `const` consumer
-/// watching its own slice, which keeps the open settings menu stable on touch
-/// devices (an ever-rebuilding [MenuAnchor] flickered on iPad).
-class _TopBar extends ConsumerWidget {
-  const _TopBar();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Watch only the title here; the tempo/metronome chip watches its own slices
-    // so the per-beat pulse doesn't rebuild the whole top bar.
-    final documentTitle = ref.watch(playerProvider.select((d) => d.title));
-    final l10n = AppLocalizations.of(context);
-    // A catalogue score keeps the name it was opened under, in the app's language
-    // (change: localize-music-catalog-names); any other shows what is engraved.
-    final entry = ref.watch(selectedScoreProvider);
-    final title =
-        entry != null &&
-            ((entry.isCatalog && entry.titleIn(l10n.localeName).isNotEmpty) ||
-                (documentTitle ?? '').isEmpty)
-        ? entry.displayTitle(l10n)
-        : documentTitle;
-    // On a phone the landscape viewport is short, so the top bar compacts:
-    // tighter padding, smaller type, and a narrower lead gap free vertical and
-    // horizontal space for the render area. Tablet/desktop keep their sizes.
-    // The IconButton/chips keep their own 48 px tap targets regardless.
-    final isPhone = context.isPhoneLayout;
-    final hPad = isPhone ? 10.0 : 16.0;
-    final vPad = isPhone ? 6.0 : 12.0;
-    final titleSize = isPhone ? 15.0 : 18.0;
-    final subtitleSize = isPhone ? 11.0 : 12.0;
-    final leadGap = isPhone ? 8.0 : 16.0;
-    final trailGap = isPhone ? 8.0 : 12.0;
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: hPad, vertical: vPad),
-      decoration: const BoxDecoration(
-        color: CymbraColors.surfaceContainerLowest,
-        border: Border(
-          bottom: BorderSide(color: CymbraColors.outlineVariant, width: 1),
-        ),
-      ),
-      child: Row(
-        children: [
-          // Wired only when reached from the library (a route to pop back to).
-          if (Navigator.of(context).canPop())
-            IconButton(
-              icon: const Icon(Icons.arrow_back, color: CymbraColors.onSurface),
-              tooltip: l10n.backToLibrary,
-              onPressed: () => Navigator.of(context).maybePop(),
-            )
-          else
-            const Icon(Icons.arrow_back, color: CymbraColors.onSurface),
-          SizedBox(width: leadGap),
-          // Expanded (instead of a fixed Column + Spacer) so the title absorbs
-          // the free space and shrinks gracefully on narrow windows; the texts
-          // ellipsize rather than overflowing the top bar.
-          // While a passage loops, the exit takes the title's place rather than
-          // stacking above it: the title is the least useful thing on screen
-          // then, the way out is the most useful, and replacing costs no extra
-          // height on a short phone-landscape top bar.
-          Expanded(
-            child: _TopBarLead(
-              title: title,
-              titleSize: titleSize,
-              subtitleSize: subtitleSize,
-            ),
-          ),
-          SizedBox(width: trailGap),
-          // The whole trailing cluster scales down as one block when the
-          // window is too narrow for its natural width (a shrunken desktop
-          // window overflowed by a few pixels) — hit-testing scales with it.
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Live score (sync % + combo) during a scored run — the
-                  // single HUD location, so nothing ever floats over the play
-                  // surface.
-                  ScoreChip(compact: isPhone),
-                  const SizedBox(width: 8),
-                  // MIDI connection status (read-only at a glance); the device
-                  // itself is chosen from the settings menu.
-                  const _MidiStatusIndicator(),
-                  const SizedBox(width: 8),
-                  // Tap to toggle the metronome; pulses on each beat. Mode-
-                  // independent (lives in the shared top bar), so it works in
-                  // Synthesia/Staff/Partition.
-                  const _TempoChip(),
-                  const SizedBox(width: 8),
-                  // Silences the written part (change:
-                  // add-practice-focus-controls) — beside the metronome because
-                  // they answer the same question, "what am I hearing while I
-                  // play", and a drummer reaches for both mid-pass. Here rather
-                  // than in the transport rail: that rail is already full to the
-                  // pixel on a phone and on a short desktop window, while this
-                  // cluster scales down as one block.
-                  const _ScoreMuteButton(),
-                  const SizedBox(width: 8),
-                  // Consolidated music settings (MIDI device, keyboard size,
-                  // hand). Lives in the mode-independent top bar, so it is
-                  // reachable in Synthesia, Staff and Partition alike.
-                  const _SettingsMenu(),
-                  const SizedBox(width: 8),
-                  // Rendering mode toggle.
-                  const _ModeToggle(),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Toggles the written part's audio (change: add-practice-focus-controls).
-///
-/// The counterpart of the settings switch that stops the app doubling what the
-/// *player* plays: this one silences what the app *asks for*. Everything else
-/// about the session is untouched — the score is still drawn, still waited for,
-/// still judged, and the metronome beside it still clicks.
-///
-/// Lit when engaged, like the Wait Mode control, so a silent score is never
-/// mistaken for a broken one.
-class _ScoreMuteButton extends ConsumerWidget {
-  const _ScoreMuteButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final muted = ref.watch(playerProvider.select((d) => d.scoreAudioMuted));
-    final l10n = AppLocalizations.of(context);
-    return IconButton(
-      key: const Key('score-mute-button'),
-      tooltip: muted
-          ? l10n.scoreAudioUnmuteTooltip
-          : l10n.scoreAudioMuteTooltip,
-      onPressed: () =>
-          ref.read(playerProvider.notifier).setScoreAudioMuted(muted: !muted),
-      // `music_note` is the Staff mode's segment icon a few widgets away, so
-      // this pair uses `audiotrack` for the sounding state — same idea, its own
-      // glyph, and no two controls in one bar drawn identically.
-      icon: Icon(
-        muted ? Icons.music_off : Icons.audiotrack,
-        color: muted ? CymbraColors.secondary : CymbraColors.onSurface,
-      ),
-    );
-  }
-}
-
-/// Opens the play settings, which hold the session while they are open.
-class _SettingsMenu extends ConsumerWidget {
-  const _SettingsMenu();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return IconButton(
-      icon: const Icon(Icons.tune, color: CymbraColors.onSurface),
-      tooltip: AppLocalizations.of(context).settings,
-      onPressed: () => openPlaySettings(context, ref),
-    );
-  }
-}
-
-/// Switch between the rendering modes (Synthesia / Staff / Partition).
-class _ModeToggle extends ConsumerWidget {
-  const _ModeToggle();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(playerProvider.select((d) => d.mode));
-    final percussion = ref.watch(playerProvider.select((d) => d.isPercussion));
-    final notifier = ref.read(playerProvider.notifier);
-    final l10n = AppLocalizations.of(context);
-    // On a phone the three labelled segments are too wide for the landscape top
-    // bar, so it collapses to icon-only segments (label kept as the tooltip);
-    // tablet/desktop keep the labels. Labels only (no per-segment icons) off
-    // phone to stay within narrow tablet widths now that there are three modes.
-    final isPhone = context.isPhoneLayout;
-    ButtonSegment<RenderMode> segment(
-      RenderMode value,
-      String label,
-      IconData icon,
-    ) => ButtonSegment(
-      value: value,
-      label: isPhone ? null : Text(label),
-      icon: isPhone ? Icon(icon) : null,
-      tooltip: isPhone ? label : null,
-    );
-    return SegmentedButton<RenderMode>(
-      style: ButtonStyle(
-        visualDensity: VisualDensity.compact,
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected)
-              ? CymbraColors.primaryContainer
-              : CymbraColors.surfaceContainerHigh,
-        ),
-      ),
-      // Partition (engraved two-stave) is unusable in the short phone landscape
-      // viewport, so it's dropped from the toggle on phones. If the mode was set
-      // to Partition on a larger screen, the selection falls back to Staff (what
-      // the render area also shows) so the button keeps a valid selection.
-      // A percussion score offers the same mode set a keyboard score gets on
-      // the same device — the cascade in Synthesia's slot, plus Staff and
-      // Partition drawn per music-percussion-engraving (change:
-      // add-drum-notation-render, lifting add-drum-kit-view's interim); the
-      // cascade stays the default on load (see the notifier's document-load
-      // reset). Wait Mode remains not offered for percussion — that interim
-      // belongs to add-drum-scoring, not this change.
-      segments: [
-        // EXPERIMENT (drum-highway): the perspective stage leads the row on a
-        // percussion score — it is the reading a beginner is drawn to, and the
-        // first segment is what a beginner tries. It is offered ONLY there:
-        // the mode does not exist for a keyboard score, so it is absent rather
-        // than disabled.
-        if (percussion)
-          segment(RenderMode.stage, l10n.modeStage, Icons.view_in_ar),
-        segment(
-          RenderMode.synthesia,
-          l10n.modeSynthesia,
-          Icons.waterfall_chart,
-        ),
-        segment(RenderMode.staff, l10n.modeStaff, Icons.music_note),
-        if (!isPhone)
-          segment(RenderMode.partition, l10n.modePartition, Icons.article),
-      ],
-      selected: {
-        if (isPhone && mode == RenderMode.partition)
-          RenderMode.staff
-        // A keyboard score can hold `stage` only by having been switched away
-        // from a drum score; the toggle then shows the cascade, which is what
-        // the render area draws.
-        else if (!percussion && mode == RenderMode.stage)
-          RenderMode.synthesia
-        else
-          mode,
-      },
-      onSelectionChanged: (s) => notifier.setMode(s.first),
-      showSelectedIcon: false,
-    );
-  }
-}
-
-/// The header **Tempo** chip, doubling as the metronome toggle.
-///
-/// Tapping it flips [Player.toggleMetronome]; when the metronome is enabled the
-/// chip takes an active (primary-tinted) style and **pulses once per beat**,
-/// harder on the accented downbeat. The pulse is the visual half of the beat (the
-/// audible click is the other) and, living in the mode-independent top bar, it is
-/// visible the same way in Synthesia, Staff and Partition. Watches only its own
-/// slices so the per-beat pulse never rebuilds the rest of the top bar.
-class _TempoChip extends ConsumerStatefulWidget {
-  const _TempoChip();
-
-  @override
-  ConsumerState<_TempoChip> createState() => _TempoChipState();
-}
-
-class _TempoChipState extends ConsumerState<_TempoChip>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 200),
-  );
-  bool _accent = false;
-
-  static const _label = TextStyle(
-    color: CymbraColors.onSurface,
-    fontSize: 13,
-    fontFeatures: [FontFeature.tabularFigures()],
-  );
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final (bpm, digits, enabled, beatCount, lastAccent) = ref.watch(
-      playerProvider.select(
-        (d) => (
-          d.currentBpm,
-          d.bpmDigits,
-          d.metronomeEnabled,
-          d.beatCount,
-          d.lastBeatAccent,
-        ),
-      ),
-    );
-    // Fire one pulse per beat: restart the decay animation whenever the beat
-    // counter ticks. Done as a listen (not in build's body) so it reacts to the
-    // change rather than the rebuild.
-    ref.listen(playerProvider.select((d) => d.beatCount), (_, _) {
-      _accent = lastAccent;
-      _pulse.forward(from: 0);
-    });
-
-    final l10n = AppLocalizations.of(context);
-    return Semantics(
-      button: true,
-      toggled: enabled,
-      label: l10n.metronome,
-      child: InkWell(
-        onTap: () => ref.read(playerProvider.notifier).toggleMetronome(),
-        borderRadius: BorderRadius.circular(8),
-        child: AnimatedBuilder(
-          animation: _pulse,
-          builder: (context, child) {
-            // Pulse intensity decays 1 → 0 over the animation; the accent pulses
-            // brighter. Zero when the metronome is off.
-            final intensity = enabled ? (1 - _pulse.value) : 0.0;
-            final glow = intensity * (_accent ? 0.9 : 0.45);
-            final baseColor = enabled
-                ? Color.alphaBlend(
-                    CymbraColors.primary.withValues(alpha: 0.18),
-                    CymbraColors.surfaceContainerHigh,
-                  )
-                : CymbraColors.surfaceContainerHigh;
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Color.alphaBlend(
-                  CymbraColors.primary.withValues(alpha: glow),
-                  baseColor,
-                ),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: enabled
-                      ? CymbraColors.primary
-                      : CymbraColors.surfaceContainerHigh,
-                  width: 1,
-                ),
-              ),
-              child: child,
-            );
-          },
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.speed,
-                size: 16,
-                color: enabled
-                    ? CymbraColors.primary
-                    : CymbraColors.onSurfaceVariant,
-              ),
-              const SizedBox(width: 6),
-              // The number follows the score, so its slot is as wide as the
-              // widest one of the piece: the neighbours never move.
-              Stack(
-                children: [
-                  Visibility(
-                    visible: false,
-                    maintainSize: true,
-                    maintainAnimation: true,
-                    maintainState: true,
-                    child: Text(
-                      l10n.tempo(int.parse('8' * digits)),
-                      style: _label,
-                    ),
-                  ),
-                  Text(l10n.tempo(bpm), style: _label),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// MIDI connection status (read-only): a coloured dot + icon and a short state
-/// label — green when connected, amber while a device is detected but not yet
-/// connected, gray when none. The connected device's *name* is not shown here;
-/// the device is listed and chosen from the settings menu (see [_SettingsMenu]).
-class _MidiStatusIndicator extends ConsumerWidget {
-  const _MidiStatusIndicator();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Watch only the connection state, not the playhead, so this chip is not
-    // rebuilt on every player frame.
-    final (connected, hasPorts) = ref.watch(
-      playerProvider.select((d) => (d.midiConnected, d.midiPorts.isNotEmpty)),
-    );
-    final l10n = AppLocalizations.of(context);
-
-    final Color color;
-    final String label;
-    final IconData icon;
-
-    if (connected) {
-      color = CymbraColors.tertiary;
-      icon = Icons.usb;
-      label = l10n.midiConnected;
-    } else if (hasPorts) {
-      color = CymbraColors.secondary;
-      icon = Icons.usb;
-      label = l10n.midiConnecting;
-    } else {
-      color = CymbraColors.outline;
-      icon = Icons.usb_off;
-      label = l10n.midiStatusNone;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: CymbraColors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.6)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Status dot.
-          Container(
-            width: 9,
-            height: 9,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: 6),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Icon(icon, size: 16, color: color),
-          // On a phone the landscape width is tight, so the status collapses to
-          // the dot + icon (the same info at a glance); the full label returns
-          // on tablet/desktop. The state is also spelled out in the settings
-          // menu, so nothing is lost.
-          if (!context.isPhoneLayout) ...[
-            const SizedBox(width: 6),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 200),
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: CymbraColors.onSurface,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Floating transport controls: restart, play/pause, speed, Wait Mode.
-///
-/// On a phone the app runs landscape-locked, where the bottom edge is the iOS
-/// home-indicator zone — a horizontal bar there overlaps it. So touch form
-/// factors lay these out as a vertical [Axis.vertical] side rail on the right
-/// clearing the indicator and handing the freed height
-/// back to the keyboard: slim on the phone, roomier on the tablet (bigger play
-/// button, "Wait" label, "% SPD"). Only the desktop keeps the horizontal
-/// floating pill along the bottom.
-class _TransportBar extends ConsumerWidget {
-  const _TransportBar({this.axis = Axis.horizontal});
-
-  /// Layout direction: the desktop bottom bar ([Axis.horizontal]) or the
-  /// phone/tablet side rail ([Axis.vertical]).
-  final Axis axis;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(playerProvider);
-    final notifier = ref.read(playerProvider.notifier);
-
-    // On a phone the landscape space is scarce, so the controls slim down:
-    // tighter margin/padding, a smaller play button, and denser icon buttons.
-    final isPhone = context.isPhoneLayout;
-    final vertical = axis == Axis.vertical;
-    final density = isPhone ? VisualDensity.compact : VisualDensity.standard;
-    final playRadius = isPhone ? 19.0 : 26.0;
-    final playIcon = isPhone ? 22.0 : 28.0;
-    final gapL = isPhone ? 8.0 : 16.0;
-    final gapS = isPhone ? 4.0 : 8.0;
-
-    final l10n = AppLocalizations.of(context);
-    final restart = IconButton(
-      visualDensity: density,
-      // Restart from the top, replaying the get-ready countdown.
-      onPressed: notifier.restartFromTop,
-      icon: const Icon(Icons.skip_previous, color: CymbraColors.onSurface),
-    );
-    // Measure rewind (change: add-in-game-measure-selection): tap = back one
-    // bar (stacking, clamped at the effective start), long-press = the
-    // full-screen measure-selection mode. Disabled without a measure table
-    // (the demo score), where both are meaningless. Registered as a coach
-    // target so the guided tour's last step can point at it.
-    final canRewind = data.measureStartMs.isNotEmpty;
-    final rewind = CoachTarget(
-      anchor: CoachAnchor.measureRewind,
-      child: GestureDetector(
-        // The long-press lives on a wrapper: IconButton has no such slot, and
-        // the gesture arena resolves tap vs hold apart. The tooltip must be
-        // MANUAL — its default touch trigger is itself a long-press, which
-        // would win the arena and swallow this gesture (hover still shows it
-        // on desktop).
-        onLongPress: canRewind ? () => openMeasureSelect(context, ref) : null,
-        child: Tooltip(
-          message: l10n.transportRewindTooltip,
-          triggerMode: TooltipTriggerMode.manual,
-          child: IconButton(
-            key: const Key('transport-rewind'),
-            visualDensity: density,
-            onPressed: canRewind ? notifier.rewindOneMeasure : null,
-            icon: Icon(
-              Icons.fast_rewind,
-              color: canRewind
-                  ? CymbraColors.onSurface
-                  : CymbraColors.onSurfaceVariant.withValues(alpha: 0.4),
-            ),
-          ),
-        ),
-      ),
-    );
-    // Play / pause. Play arms the get-ready countdown (from the top); pause
-    // stops immediately.
-    final playPause = GestureDetector(
-      onTap: data.isPlaying
-          ? () => notifier.setPlaying(false)
-          : notifier.startPlayback,
-      child: CircleAvatar(
-        radius: playRadius,
-        backgroundColor: CymbraColors.primaryContainer,
-        child: Icon(
-          data.isPlaying ? Icons.pause : Icons.play_arrow,
-          color: Colors.white,
-          size: playIcon,
-        ),
-      ),
-    );
-    final speedDown = IconButton(
-      visualDensity: density,
-      onPressed: () => notifier.setSpeed(data.speed - 0.25),
-      icon: const Icon(Icons.remove, color: CymbraColors.onSurfaceVariant),
-    );
-    final speedUp = IconButton(
-      visualDensity: density,
-      onPressed: () => notifier.setSpeed(data.speed + 0.25),
-      icon: const Icon(Icons.add, color: CymbraColors.onSurfaceVariant),
-    );
-    // The slim phone rail drops the "SPD" suffix; the roomier tablet rail and
-    // the desktop bottom bar keep it.
-    final speedLabel = Text(
-      isPhone
-          ? '${(data.speed * 100).round()}%'
-          : '${(data.speed * 100).round()}% SPD',
-      style: const TextStyle(
-        color: CymbraColors.onSurface,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-    // Wait Mode — an icon-only toggle on the slim phone rail, labelled
-    // everywhere else (tablet rail + desktop bottom bar).
-    final waitColor = data.waitMode
-        ? CymbraColors.secondary
-        : CymbraColors.onSurfaceVariant;
-    final waitIcon = Icon(
-      data.waitMode ? Icons.hourglass_top : Icons.hourglass_disabled,
-      color: waitColor,
-    );
-    // Offered for every score, percussion included (change: add-drum-scoring):
-    // the pads satisfy the gate (change: add-drum-input-mapping) and the
-    // matcher judges what they satisfy, which is exactly the condition
-    // add-drum-kit-view's interim named for lifting itself.
-    final Widget wait = isPhone
-        ? IconButton(
-            visualDensity: density,
-            tooltip: 'Wait',
-            onPressed: notifier.toggleWaitMode,
-            icon: waitIcon,
-          )
-        : TextButton.icon(
-            style: TextButton.styleFrom(visualDensity: density),
-            onPressed: notifier.toggleWaitMode,
-            icon: waitIcon,
-            label: Text('Wait', style: TextStyle(color: waitColor)),
-          );
-
-    return Container(
-      key: const Key('transport-bar'),
-      // Rail (phone + tablet): hug the right edge, centred vertically. Bottom
-      // bar (desktop only): the roomier all-round floating pill. The phone
-      // branch of the horizontal case is kept for robustness if reused.
-      margin: vertical
-          ? const EdgeInsets.symmetric(vertical: 8, horizontal: 4)
-          : isPhone
-          ? const EdgeInsets.only(left: 12, right: 12, top: 4, bottom: 2)
-          : const EdgeInsets.all(16),
-      padding: vertical
-          ? const EdgeInsets.symmetric(horizontal: 2, vertical: 8)
-          : isPhone
-          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 2)
-          : const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      decoration: BoxDecoration(
-        color: CymbraColors.surfaceContainerHigh.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: CymbraColors.outlineVariant),
-      ),
-      child: vertical
-          ? Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                playPause,
-                // The rewind/restart pair reads as one navigation cluster, and
-                // the tightened gaps keep the taller rail inside a short
-                // viewport.
-                SizedBox(height: gapS),
-                rewind,
-                restart,
-                SizedBox(height: gapL),
-                speedUp,
-                speedLabel,
-                speedDown,
-                SizedBox(height: gapS),
-                wait,
-              ],
-            )
-          : Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                restart,
-                SizedBox(width: gapS),
-                rewind,
-                SizedBox(width: gapS),
-                playPause,
-                SizedBox(width: gapL),
-                speedDown,
-                speedLabel,
-                speedUp,
-                SizedBox(width: gapS),
-                wait,
-              ],
-            ),
-    );
   }
 }
 
@@ -2022,124 +1394,26 @@ class _PartitionTapHint extends StatelessWidget {
   }
 }
 
-/// The top bar's left block: normally the app title + now-playing line, and —
-/// while a practice passage is looping — the button that ends it, in the title's
-/// place (change: add-measure-range-practice).
-class _TopBarLead extends ConsumerWidget {
-  const _TopBarLead({
-    required this.title,
-    required this.titleSize,
-    required this.subtitleSize,
-  });
+/// The hands, to change before playing. A touch would throw a scored run away,
+/// so during one they only name the colours; the settings still change them.
+class _Hands extends ConsumerWidget {
+  const _Hands({required this.selected});
 
-  final String? title;
-  final double titleSize;
-  final double subtitleSize;
+  final Hand selected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selective = ref.watch(playerProvider.select((d) => d.isSelectiveRun));
-    if (selective) {
-      return const Align(
-        alignment: Alignment.centerLeft,
-        child: _StopPracticeLoopButton(),
-      );
-    }
-    final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'Cymbra Music',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: CymbraColors.primary,
-            fontSize: titleSize,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        Text(
-          l10n.nowPlaying(title ?? '—'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: CymbraColors.onSurfaceVariant,
-            fontSize: subtitleSize,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The exit from an endless practice loop (change: add-measure-range-practice).
-///
-/// A practice loop has no natural end — it repeats until the player stops it —
-/// so the stop is not a discreet transport control but a large, high-contrast
-/// button pinned top-centre, visible from the very first 3…2…1. It appears for a
-/// selective run only; a full run never shows it.
-class _StopPracticeLoopButton extends ConsumerWidget {
-  const _StopPracticeLoopButton();
-
-  /// Ends the loop: the whole piece again, waiting for its first note.
-  static void _stop(WidgetRef ref) {
-    ref.read(playerProvider.notifier)
-      ..setPlaying(false)
-      ..clearPracticeRange()
-      ..arm();
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final (selective, from, to) = ref.watch(
-      playerProvider.select(
-        (d) => (d.isSelectiveRun, d.practiceStartMeasure, d.practiceEndMeasure),
-      ),
-    );
-    if (!selective || from == null || to == null) {
-      return const SizedBox.shrink();
-    }
-    final l10n = AppLocalizations.of(context);
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: FilledButton.icon(
-          key: const Key('practice-stop-loop'),
-          style: FilledButton.styleFrom(
-            backgroundColor: CymbraColors.error,
-            foregroundColor: Colors.white,
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            textStyle: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          onPressed: () => _stop(ref),
-          icon: const Icon(Icons.stop_rounded, size: 18),
-          // The button IS the passage indicator: which bars are looping and how
-          // to get out of them, in one place instead of two competing chips.
-          label: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.practiceStopLoop),
-              Text(
-                // Bars read 1-based for the musician; the state is 0-based.
-                l10n.practiceBars(from + 1, to + 1),
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final scored = ref.watch(performanceScorerProvider.select((s) => s.active));
+    final player = ref.read(playerProvider.notifier);
+    return HandChips(
+      selected: selected,
+      onSelected: scored
+          ? null
+          : (hand) {
+              player.setSelectedHands(hand);
+              // Another first note to wait for.
+              player.arm();
+            },
     );
   }
 }

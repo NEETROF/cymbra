@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/player_controls.dart';
 import 'package:music/painters/piano_keyboard_painter.dart';
 import 'package:music/painters/piano_layout.dart';
 import 'package:music/painters/staff_painter.dart';
@@ -27,7 +28,7 @@ import 'package:music/services/platform_info.dart';
 import 'package:music/state/countdown.dart';
 import 'package:music/state/player_data.dart';
 import 'package:music/state/player_notifier.dart';
-import 'package:music/theme/cymbra_theme.dart';
+import 'package:music/theme/cymbra_tokens.dart';
 import 'package:music/widgets/keep_screen_awake.dart';
 
 import '../support/fakes.dart';
@@ -94,15 +95,23 @@ void main() {
     await tester.binding.setSurfaceSize(null);
   }
 
-  testWidgets('renders title, tempo, and MIDI status (no device name)', (
-    tester,
-  ) async {
+  CymbraTokens tokens(WidgetTester tester) =>
+      tester.element(find.byKey(const Key('instrument-dot'))).tokens;
+
+  /// The colour of the dot on the settings button.
+  Color dotColor(WidgetTester tester) =>
+      tester.widget<StatusDot>(find.byKey(const Key('instrument-dot'))).color;
+
+  testWidgets('shows the piece, its tempo and the instrument', (tester) async {
     await pumpScreen(tester);
-    expect(find.text('Cymbra Music'), findsOneWidget);
-    expect(find.text('Tempo: 80'), findsOneWidget);
-    // The status chip shows the connection state, not the device name (that's
-    // listed in the settings menu instead).
-    expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('Demo — C Major Scale'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('80 beats per minute')),
+      findsOneWidget,
+    );
+    expect(dotColor(tester), tokens(tester).success);
+    // The name of the instrument is in the settings.
     expect(find.text('Piano'), findsNothing);
     await teardownScreen(tester);
   });
@@ -125,16 +134,24 @@ void main() {
     await teardownScreen(tester);
   });
 
-  testWidgets('speed and wait-mode controls update state', (tester) async {
+  testWidgets('the speed changes the tempo, and Wait Mode turns off', (
+    tester,
+  ) async {
     await pumpScreen(tester);
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byTooltip('Speed up'));
     await tester.pump();
-    expect(state().speed, greaterThan(1.0));
-    await tester.tap(find.byIcon(Icons.remove));
+    expect(state().speed, 1.25);
+    expect(find.text('125%'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('100 beats per minute')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Slow down'));
     await tester.pump();
+    expect(state().speed, 1);
 
     expect(state().waitMode, isTrue);
-    await tester.tap(find.text('Wait'));
+    await tester.tap(find.text('Wait for me'));
     await tester.pump();
     expect(state().waitMode, isFalse);
     await teardownScreen(tester);
@@ -260,17 +277,11 @@ void main() {
     await teardownScreen(tester);
   });
 
-  testWidgets('MIDI indicator shows "No MIDI device" when none detected', (
+  testWidgets('the dot on the settings says no instrument is connected', (
     tester,
   ) async {
     await pumpScreen(tester, ports: const [], connected: null);
-    expect(find.text('No MIDI device'), findsOneWidget);
-    await teardownScreen(tester);
-  });
-
-  testWidgets('MIDI indicator shows a connecting state', (tester) async {
-    await pumpScreen(tester, ports: ['Piano'], connected: null);
-    expect(find.text('Connecting…'), findsOneWidget);
+    expect(dotColor(tester), tokens(tester).leftHand);
     await teardownScreen(tester);
   });
 
@@ -279,51 +290,8 @@ void main() {
   ) async {
     await pumpScreen(tester, size: const Size(1024, 768));
     expect(tester.takeException(), isNull);
-    expect(find.text('Cymbra Music'), findsOneWidget);
+    expect(find.byTooltip('Settings').hitTestable(), findsOneWidget);
     await teardownScreen(tester);
-  });
-
-  group('written-part mute', () {
-    testWidgets('toggles from the top bar without stopping the run', (
-      tester,
-    ) async {
-      // The control a drummer reaches for mid-pass: it must take effect where
-      // the player already is, and must not pause or restart anything.
-      await pumpScreen(tester);
-      notifier().setPlaying(true);
-      await tester.pump();
-      expect(state().scoreAudioMuted, isFalse);
-      expect(state().isPlaying, isTrue);
-
-      await tester.tap(find.byKey(const Key('score-mute-button')));
-      await tester.pump();
-
-      expect(state().scoreAudioMuted, isTrue);
-      expect(
-        state().isPlaying,
-        isTrue,
-        reason: 'silencing the part is not pausing the session',
-      );
-      await teardownScreen(tester);
-    });
-
-    testWidgets('its state is visible, so silence never reads as broken', (
-      tester,
-    ) async {
-      await pumpScreen(tester);
-      Icon icon() => tester.widget<Icon>(
-        find.descendant(
-          of: find.byKey(const Key('score-mute-button')),
-          matching: find.byType(Icon),
-        ),
-      );
-      final sounding = icon().icon;
-      await tester.tap(find.byKey(const Key('score-mute-button')));
-      await tester.pump();
-      expect(icon().icon, isNot(sounding));
-      expect(icon().color, CymbraColors.secondary);
-      await teardownScreen(tester);
-    });
   });
 
   testWidgets('a narrow, short desktop window lays out without overflow', (
@@ -434,32 +402,7 @@ void main() {
     await teardownScreen(tester);
   });
 
-  /// The speed icon inside the Tempo chip (unique on the screen) — its colour
-  /// reflects the metronome's active state.
-  Icon tempoIcon(WidgetTester tester) =>
-      tester.widget<Icon>(find.byIcon(Icons.speed));
-
-  testWidgets('tapping the Tempo chip toggles the metronome and its style', (
-    tester,
-  ) async {
-    await pumpScreen(tester);
-    expect(state().metronomeEnabled, isFalse);
-    // Inactive: the icon uses the muted variant colour.
-    expect(tempoIcon(tester).color, CymbraColors.onSurfaceVariant);
-
-    await tester.tap(find.text('Tempo: 80'));
-    await tester.pump();
-    expect(state().metronomeEnabled, isTrue);
-    // Active: the icon switches to the primary colour.
-    expect(tempoIcon(tester).color, CymbraColors.primary);
-
-    await tester.tap(find.text('Tempo: 80'));
-    await tester.pump();
-    expect(state().metronomeEnabled, isFalse);
-    await teardownScreen(tester);
-  });
-
-  testWidgets('the chip pulses on each beat without error', (tester) async {
+  testWidgets('the speed lights up on each beat', (tester) async {
     await pumpScreen(tester);
     notifier().toggleWaitMode(); // free-run
     notifier().toggleMetronome(); // enable
@@ -580,45 +523,24 @@ void main() {
         tester.getSize(find.byKey(const Key('onscreen-keyboard'))).height;
 
     double titleFontSize(WidgetTester tester) =>
-        tester.widget<Text>(find.text('Cymbra Music')).style!.fontSize!;
+        tester.widget<Text>(find.text('Demo — C Major Scale')).style!.fontSize!;
 
-    testWidgets(
-      'keyboard shrinks on a phone vs a tablet, within the legible clamp',
-      (tester) async {
-        await onMobile(tester, () async {
-          await pumpAt(tester, phone);
-          final phoneKb = keyboardHeight(tester);
-          await teardownScreen(tester);
-
-          await pumpAt(tester, tablet);
-          final tabletKb = keyboardHeight(tester);
-          await teardownScreen(tester);
-
-          // Clamp bands mirror _PlayerScreenState: phones use the shorter
-          // 78..108 band, tablet/desktop the 96..150 band.
-          expect(phoneKb, inInclusiveRange(78, 108));
-          expect(tabletKb, inInclusiveRange(96, 150));
-          expect(
-            phoneKb,
-            lessThan(tabletKb),
-            reason: 'the shorter phone viewport yields a shorter keyboard',
-          );
-        });
-      },
-    );
-
-    testWidgets('the written-part mute survives the narrowest phone', (
+    testWidgets('the keyboard is shorter on a phone than on a tablet', (
       tester,
     ) async {
-      // The transport rail already fills a phone-landscape viewport to the
-      // pixel — an eighth control overflows it — which is why this one lives in
-      // the top-bar cluster, where the whole trailing block scales down. Assert
-      // it is still reachable exactly where the room is scarcest.
       await onMobile(tester, () async {
-        await pumpAt(tester, smallPhone);
-        expect(tester.takeException(), isNull);
-        expect(find.byKey(const Key('score-mute-button')), findsOneWidget);
+        await pumpAt(tester, phone);
+        final phoneKb = keyboardHeight(tester);
         await teardownScreen(tester);
+
+        await pumpAt(tester, tablet);
+        final tabletKb = keyboardHeight(tester);
+        await teardownScreen(tester);
+
+        // The drawings: 111 and 168 at most.
+        expect(phoneKb, inInclusiveRange(78, 111));
+        expect(tabletKb, inInclusiveRange(96, 168));
+        expect(phoneKb, lessThan(tabletKb));
       });
     });
 
@@ -655,8 +577,8 @@ void main() {
         final tabletTitle = titleFontSize(tester);
         await teardownScreen(tester);
 
-        expect(phoneTitle, 15, reason: 'phone uses the compact title size');
-        expect(tabletTitle, 18, reason: 'tablet keeps the full title size');
+        expect(phoneTitle, 16, reason: 'phone uses the compact title size');
+        expect(tabletTitle, 20, reason: 'tablet keeps the full title size');
       });
     });
 
@@ -699,7 +621,7 @@ void main() {
       Iterable<bool> bottomInsets(WidgetTester tester) => tester
           .widgetList<SafeArea>(
             find.ancestor(
-              of: find.byKey(const Key('transport-bar')),
+              of: find.byKey(const Key('render-area')),
               matching: find.byType(SafeArea),
             ),
           )
@@ -724,54 +646,45 @@ void main() {
       });
     });
 
-    testWidgets('transport controls rail on the right on every form factor', (
+    testWidgets('every control of the bar stays reachable at every size', (
       tester,
     ) async {
-      // A right-side vertical rail: taller than wide, sitting to the right of
-      // the keyboard rather than below it — clear of the bottom home indicator.
-      Future<void> expectRail(WidgetTester tester, Size size) async {
+      Future<void> check(Size size) async {
         await pumpAt(tester, size);
-        final bar = tester.getRect(find.byKey(const Key('transport-bar')));
-        final kb = tester.getRect(find.byKey(const Key('onscreen-keyboard')));
-        expect(
-          bar.height,
-          greaterThan(bar.width),
-          reason: 'controls form a vertical side rail at $size',
-        );
-        expect(
-          bar.left,
-          greaterThanOrEqualTo(kb.right - 1),
-          reason: 'the rail sits to the right of the keyboard at $size',
-        );
+        expect(tester.takeException(), isNull);
+        for (final control in [
+          find.byTooltip('Back to library'),
+          find.byKey(const Key('back-to-start')),
+          find.byKey(const Key('play-pause')),
+          find.byTooltip('Slow down'),
+          find.byTooltip('Speed up'),
+          find.byKey(const Key('wait-mode')),
+          find.byTooltip('Settings'),
+        ]) {
+          expect(control.hitTestable(), findsOneWidget, reason: '$size');
+        }
         await teardownScreen(tester);
       }
 
       await onMobile(tester, () async {
-        // Every form factor rails on the right: phones clear the home
-        // indicator, and short desktop windows keep the full height for the
-        // notation + keyboard.
-        await expectRail(tester, phone);
-        await expectRail(tester, tablet);
+        await check(smallPhone);
+        await check(phone);
+        await check(tablet);
       });
-      await expectRail(tester, desktop);
+      await check(desktop);
     });
 
-    testWidgets('the tablet rail keeps the full "% SPD" label and a labelled '
-        'Wait, the phone rail slims them', (tester) async {
+    testWidgets('a phone keeps the icons of the bar and drops their words', (
+      tester,
+    ) async {
       await onMobile(tester, () async {
-        // Phone (slim rail): the "SPD" suffix is dropped and Wait is icon-only
-        // (a plain "100%" label would clash with the scoring overlay's own
-        // percentage, so we assert on the suffix that's unique to the speed
-        // label instead).
         await pumpAt(tester, phone);
-        expect(find.text('100% SPD'), findsNothing);
-        expect(find.widgetWithText(TextButton, 'Wait'), findsNothing);
+        expect(find.text('Wait for me'), findsNothing);
+        expect(find.byTooltip('Wait for me'), findsOneWidget);
         await teardownScreen(tester);
 
-        // Tablet (roomier rail): the full label and the labelled Wait button.
         await pumpAt(tester, tablet);
-        expect(find.text('100% SPD'), findsOneWidget);
-        expect(find.widgetWithText(TextButton, 'Wait'), findsOneWidget);
+        expect(find.text('Wait for me'), findsOneWidget);
         await teardownScreen(tester);
       });
     });

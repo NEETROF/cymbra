@@ -4,16 +4,6 @@
   "@midiMonitorOpen": {
     "description": "Settings action that opens the MIDI monitor."
   },
-  "nowPlaying": "Now Playing: {title}",
-  "@nowPlaying": {
-    "description": "Player top-bar subtitle showing the current score title.",
-    "placeholders": {
-      "title": {
-        "type": "String",
-        "example": "Für Elise"
-      }
-    }
-  },
   "backToLibrary": "Back to library",
   "@backToLibrary": {
     "description": "Tooltip on the player back button."
@@ -4346,10 +4336,6 @@
   "@notationHelpClose": {
     "description": "Tooltip for the button that closes a notation help bubble."
   },
-  "transportRewindTooltip": "Back one bar (long-press: pick a passage)",
-  "@transportRewindTooltip": {
-    "description": "Tooltip of the transport measure-rewind button."
-  },
   "measureSelectTitle": "Pick a passage",
   "@measureSelectTitle": {
     "description": "Title of the measure-selection screen before any bar is tapped."
@@ -4492,14 +4478,6 @@
   "scoreAudioMutedBody": "They are still shown, expected and scored.",
   "@scoreAudioMutedBody": {
     "description": "Explains the written-score mute: only the score audio stops."
-  },
-  "scoreAudioMuteTooltip": "Mute the written part",
-  "@scoreAudioMuteTooltip": {
-    "description": "Transport button that silences the written score."
-  },
-  "scoreAudioUnmuteTooltip": "Play the written part",
-  "@scoreAudioUnmuteTooltip": {
-    "description": "Transport button that restores the written score audio."
   },
   "outputOffsetTitle": "Sound delay",
   "@outputOffsetTitle": {
@@ -7231,5 +7209,76 @@
   "inputMicMeasure": "Measure this microphone",
   "@inputMicMeasure": {
     "description": "Choice of the microphone: button that measures its delay."
+  },
+  "playerPlay": "Play",
+  "@playerPlay": {
+    "description": "Button that starts the piece."
+  },
+  "playerPause": "Pause",
+  "@playerPause": {
+    "description": "Button that pauses the piece."
+  },
+  "playerBackToStart": "Back to the start (hold: back one measure)",
+  "@playerBackToStart": {
+    "description": "Button back to the first note; held, it goes back one measure."
+  },
+  "playerSlower": "Slow down",
+  "@playerSlower": {
+    "description": "Button that lowers the speed."
+  },
+  "playerFaster": "Speed up",
+  "@playerFaster": {
+    "description": "Button that raises the speed."
+  },
+  "playerWaitForMe": "Wait for me",
+  "@playerWaitForMe": {
+    "description": "Wait Mode in the bar of the player: the piece waits for each note."
+  },
+  "playerMeasures": "{count, plural, =1{1 measure} other{{count} measures}}",
+  "@playerMeasures": {
+    "description": "Length of the piece, under its name, before it starts.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerMeasureOf": "measure {measure} of {total}",
+  "@playerMeasureOf": {
+    "description": "Measure being played, under the name of the piece. A phone shows it alone, with a capital added by the app.",
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "liveScoreNotes": "right notes",
+  "@liveScoreNotes": {
+    "description": "Under the percentage of right notes, while playing."
+  },
+  "liveScoreNotesStreak": "right notes, {count} in a row",
+  "@liveScoreNotesStreak": {
+    "description": "Under the percentage, with how many notes were right in a row.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveScoreHits": "right hits",
+  "@liveScoreHits": {
+    "description": "Under the percentage, while playing the drums."
+  },
+  "liveScoreHitsStreak": "{count} hits in a row",
+  "@liveScoreHitsStreak": {
+    "description": "Under the percentage: how many drum hits were right in a row.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

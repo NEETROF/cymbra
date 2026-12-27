@@ -1,7 +1,6 @@
 {
   "@@locale": "es",
   "midiMonitorOpen": "Ver en directo las notas recibidas",
-  "nowPlaying": "Reproduciendo: {title}",
   "backToLibrary": "Volver a la biblioteca",
   "settings": "Ajustes",
   "settingsBack": "Atrás",
@@ -947,7 +946,6 @@
   "notationHelpDynamicsTitle": "Matices",
   "notationHelpDynamicsBody": "El volumen al tocar: p es suave, f es fuerte y m está en medio (mf = medio fuerte).",
   "notationHelpClose": "Cerrar",
-  "transportRewindTooltip": "Retroceder un compás (mantén pulsado: elegir un pasaje)",
   "measureSelectTitle": "Elegir un pasaje",
   "measureSelectPending": "Compás {from} → …",
   "measureSelectRange": "Compases {from}–{to}",
@@ -976,8 +974,6 @@
   "instrumentSoundsItselfUnavailable": "Conecta tu instrumento para usarlo.",
   "scoreAudioMutedTitle": "Silenciar las notas esperadas",
   "scoreAudioMutedBody": "Siguen mostrándose, esperándose y puntuándose.",
-  "scoreAudioMuteTooltip": "Silenciar las notas esperadas",
-  "scoreAudioUnmuteTooltip": "Tocar las notas esperadas",
   "outputOffsetTitle": "Retraso del sonido",
   "outputOffsetHint": "Ajústalo si el sonido llega tarde, con auriculares Bluetooth.",
   "outputOffsetValue": "{ms} ms",
@@ -1513,5 +1509,17 @@
   "inputMicUsb": "Micrófono USB",
   "inputMicWireless": "Auriculares inalámbricos",
   "inputMicTooSlow": "Demasiado lento para tocar",
-  "inputMicMeasure": "Medir este micrófono"
+  "inputMicMeasure": "Medir este micrófono",
+  "playerPlay": "Reproducir",
+  "playerPause": "Pausa",
+  "playerBackToStart": "Volver al principio (mantén pulsado: un compás atrás)",
+  "playerSlower": "Más lento",
+  "playerFaster": "Más rápido",
+  "playerWaitForMe": "Espérame",
+  "playerMeasures": "{count, plural, =1{1 compás} other{{count} compases}}",
+  "playerMeasureOf": "compás {measure} de {total}",
+  "liveScoreNotes": "de notas correctas",
+  "liveScoreNotesStreak": "de notas correctas, {count} seguidas",
+  "liveScoreHits": "de golpes correctos",
+  "liveScoreHitsStreak": "{count} golpes seguidos"
 }

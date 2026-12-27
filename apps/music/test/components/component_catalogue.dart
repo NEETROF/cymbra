@@ -42,6 +42,7 @@ import 'catalogue/labelled_field.dart';
 import 'catalogue/language_menu.dart';
 import 'catalogue/list_card.dart';
 import 'catalogue/list_detail.dart';
+import 'catalogue/measure_bar.dart';
 import 'catalogue/message_dialog.dart';
 import 'catalogue/mistake_review.dart';
 import 'catalogue/note_views.dart';
@@ -53,6 +54,7 @@ import 'catalogue/picture_window.dart';
 import 'catalogue/piece_card.dart';
 import 'catalogue/piece_panel.dart';
 import 'catalogue/piece_tile.dart';
+import 'catalogue/player_controls.dart';
 import 'catalogue/points.dart';
 import 'catalogue/provider_button.dart';
 import 'catalogue/question_tile.dart';
@@ -119,6 +121,7 @@ final componentCatalogue = <CatalogueEntry>[
   languageMenuSamples,
   listCardSamples,
   listDetailSamples,
+  measureBarSamples,
   messageDialogSamples,
   mistakeReviewSamples,
   noteViewsSamples,
@@ -130,6 +133,7 @@ final componentCatalogue = <CatalogueEntry>[
   pieceCardSamples,
   piecePanelSamples,
   pieceTileSamples,
+  playerControlsSamples,
   pointsSamples,
   providerButtonSamples,
   questionTileSamples,
