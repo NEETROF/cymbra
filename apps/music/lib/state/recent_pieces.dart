@@ -15,6 +15,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart' show Ref;
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -93,32 +94,37 @@ class RecentPieces extends _$RecentPieces {
   }) {
     final userId = ref.read(currentUserIdProvider);
     return _writes = _writes.then((_) async {
-      await future;
-      final prefs = ref.read(preferencesServiceProvider);
-      // From the storage, not the state: an erasure empties the storage first,
-      // and what it forgot must not be written again.
-      final pieces = _decode(await prefs.getString(recentPiecesKey(userId)));
-      // The account changed meanwhile: this run belongs to the former one.
-      if (ref.read(currentUserIdProvider) != userId) return;
-      final former = pieces.where((p) => p.entry == entry).firstOrNull;
-      final bests = [?former?.best, ?score];
-      final next = [
-        PlayedPiece(
-          entry: entry,
-          instrument: isPercussion
-              ? AppInstrument.drums
-              : AppInstrument.keyboard,
-          playedAt: ref.read(nowFnProvider)(),
-          best: bests.isEmpty ? null : bests.reduce((a, b) => a > b ? a : b),
-        ),
-        for (final p in pieces)
-          if (p.entry != entry) p,
-      ].take(limit).toList(growable: false);
-      state = AsyncData(next);
-      await prefs.setString(
-        recentPiecesKey(userId),
-        jsonEncode([for (final p in next) _toJson(p)]),
-      );
+      try {
+        await future;
+        final prefs = ref.read(preferencesServiceProvider);
+        // From the storage, not the state: an erasure empties the storage first,
+        // and what it forgot must not be written again.
+        final pieces = _decode(await prefs.getString(recentPiecesKey(userId)));
+        // The account changed meanwhile: this run belongs to the former one.
+        if (ref.read(currentUserIdProvider) != userId) return;
+        final former = pieces.where((p) => p.entry == entry).firstOrNull;
+        final bests = [?former?.best, ?score];
+        final next = [
+          PlayedPiece(
+            entry: entry,
+            instrument: isPercussion
+                ? AppInstrument.drums
+                : AppInstrument.keyboard,
+            playedAt: ref.read(nowFnProvider)(),
+            best: bests.isEmpty ? null : bests.reduce((a, b) => a > b ? a : b),
+          ),
+          for (final p in pieces)
+            if (p.entry != entry) p,
+        ].take(limit).toList(growable: false);
+        state = AsyncData(next);
+        await prefs.setString(
+          recentPiecesKey(userId),
+          jsonEncode([for (final p in next) _toJson(p)]),
+        );
+      } catch (e) {
+        // This one is lost, the next ones are not: the chain goes on.
+        debugPrint('played piece not kept ($e)');
+      }
     });
   }
 

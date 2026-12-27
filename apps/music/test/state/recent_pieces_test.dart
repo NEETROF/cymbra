@@ -38,6 +38,16 @@ CatalogEntry _piece(String id) => CatalogEntry(
   instrument: ScoreInstrument.keyboard,
 );
 
+class _FailingPreferences extends FakePreferencesService {
+  bool broken = false;
+
+  @override
+  Future<void> setString(String key, String value) async {
+    if (broken) throw Exception('storage full');
+    await super.setString(key, value);
+  }
+}
+
 void main() {
   late FakePreferencesService prefs;
   var now = DateTime(2026, 12, 27, 10);
@@ -136,6 +146,21 @@ void main() {
       expect([for (final p in await pieces(c)) p.entry.title], ['b']);
     },
   );
+
+  test('a storage failure loses one piece, not the next ones', () async {
+    final failing = _FailingPreferences();
+    prefs = failing;
+    final c = container();
+    c.listen(recentPiecesProvider, (_, _) {});
+    final notifier = c.read(recentPiecesProvider.notifier);
+    failing.broken = true;
+    await notifier.markPlayed(_piece('a'), isPercussion: false);
+    failing.broken = false;
+    await notifier.markPlayed(_piece('b'), isPercussion: false);
+
+    expect([for (final p in await pieces(c)) p.entry.title], ['b']);
+    expect(failing.store[recentPiecesKey('u1')], contains('catalog-b'));
+  });
 
   test('each instrument has its own pieces', () async {
     final c = container();
