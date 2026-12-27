@@ -73,3 +73,39 @@ class DangerButton extends StatelessWidget {
     );
   }
 }
+
+/// A text button that ends with an icon, for what opens elsewhere.
+///
+/// Drawings: `Refonte-accueil-provisoire-*`.
+class TrailingIconButton extends StatelessWidget {
+  const TrailingIconButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.iconSize = 20,
+    this.padding = 6,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final double iconSize;
+  final double padding;
+
+  @override
+  Widget build(BuildContext context) => ButtonScale(
+    size: ButtonSize.small,
+    child: TextButton.icon(
+      onPressed: onPressed,
+      iconAlignment: IconAlignment.end,
+      icon: Icon(icon, size: iconSize),
+      style: ButtonStyle(
+        padding: WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: padding),
+        ),
+      ),
+      label: Text(label),
+    ),
+  );
+}

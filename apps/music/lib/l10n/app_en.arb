@@ -3910,5 +3910,60 @@
         "type": "String"
       }
     }
-  }
+  },
+  "homeLatest": "My latest pieces",
+  "homeResume": "Resume",
+  "homeResumePiece": "Resume {title}",
+  "@homeResumePiece": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeReplay": "Replay whenever you like",
+  "homeReplayPiece": "Replay {title}",
+  "@homeReplayPiece": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeAll": "All",
+  "homeScore": "{score}%",
+  "@homeScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "homeScoreSpoken": "Best score: {score}%",
+  "@homeScoreSpoken": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "homeNextLesson": "Next lesson",
+  "homeWeek": "This week",
+  "homeWeekDays": "{days, plural, =1{1 day out of 7} other{{days} days out of 7}}",
+  "@homeWeekDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeKit": "Your kit",
+  "homeKitConnected": "Drums connected",
+  "homeKitConnectedShort": "Connected",
+  "homeKitSetUp": "Set up the kit",
+  "homeKitSetUpShort": "Set up",
+  "discordTitle": "The community is on Discord",
+  "discordText": "Show what you play, ask your questions, suggest your ideas. From age 13.",
+  "discordJoin": "Join",
+  "discordJoinSpoken": "Join the Discord"
 }

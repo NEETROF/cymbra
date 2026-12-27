@@ -26,10 +26,18 @@ import '../theme/cymbra_type.dart';
 ///
 /// Drawings: `Refonte-places-*`, `Refonte-etat-*`.
 class PaperSurface extends StatelessWidget {
-  const PaperSurface({super.key, required this.child, this.padding});
+  const PaperSurface({
+    super.key,
+    required this.child,
+    this.padding,
+    this.radius,
+  });
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
+
+  /// Where the drawing differs from the usual radius of the paper.
+  final double? radius;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +47,7 @@ class PaperSurface extends StatelessWidget {
       data: buildAppTheme(tokens, metrics),
       child: Material(
         color: tokens.paper,
-        borderRadius: BorderRadius.circular(metrics.paper),
+        borderRadius: BorderRadius.circular(radius ?? metrics.paper),
         clipBehavior: Clip.antiAlias,
         child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
       ),
