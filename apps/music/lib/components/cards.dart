@@ -36,7 +36,7 @@ class PaperSurface extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
 
-  /// Where the drawing differs from the usual radius of the paper.
+  /// Corners of a sheet as high as the page; the usual ones when left out.
   final double? radius;
 
   @override

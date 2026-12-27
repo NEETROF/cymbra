@@ -70,6 +70,7 @@ void main() {
           FakePreferencesService({
             'coach_player_tour_seen': 'true',
             'coach_notation_help_seen': 'true',
+            'player_setup_piano': 'true',
           }),
         ),
         canUseOnlineServicesProvider.overrideWithValue(true),
@@ -110,12 +111,7 @@ void main() {
     await tester.tap(find.text('open'));
     await frames();
     expect(find.byType(PlayerScreen), findsOneWidget);
-    // Close the settings shown at the start, if any.
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    if (find.byType(Dialog).evaluate().isNotEmpty) {
-      navigator.pop();
-      await frames();
-    }
     expect(container.read(postPlayRatingEligibleProvider), isTrue);
 
     expect(await navigator.maybePop(), isTrue);

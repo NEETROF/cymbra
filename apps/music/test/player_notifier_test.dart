@@ -293,7 +293,7 @@ void main() {
         notifier().toggleWaitMode(); // countdown is a free-run feature
 
         // A quarter-speed run: the playhead crawls, but the get-ready beat is a
-        // real-world beat — 3…2…1…GO must still last kCountdownStartMs of real
+        // real-world beat — 3…2…1 must still last kCountdownStartMs of real
         // time, not 4x that (bug: the countdown consumed the speed-scaled delta).
         notifier().setSpeed(0.25);
         notifier().startPlayback();
@@ -305,8 +305,10 @@ void main() {
         expect(read().elapsedMs, 0); // frozen for the whole countdown
 
         // ...and the same at double speed: the countdown is never shortened.
-        notifier().restartFromTop();
-        notifier().setSpeed(2);
+        notifier()
+          ..restartFromTop()
+          ..startPlayback()
+          ..setSpeed(2);
         expect(read().countdownMs, kCountdownStartMs);
         notifier().advance(kCountdownStartMs - 1);
         expect(read().countdownMs, 1);
@@ -343,7 +345,7 @@ void main() {
     });
 
     test(
-      'restartFromTop resets to the top and replays the countdown',
+      'restartFromTop resets to the top and waits for the first note',
       () async {
         await build();
         notifier().toggleWaitMode(); // free run
@@ -352,8 +354,9 @@ void main() {
         expect(read().elapsedMs, 300);
         notifier().restartFromTop();
         expect(read().elapsedMs, 0);
-        expect(read().countdownMs, greaterThan(0));
-        expect(read().isPlaying, isTrue);
+        expect(read().armed, isTrue);
+        expect(read().countdownMs, 0);
+        expect(read().isPlaying, isFalse);
       },
     );
 

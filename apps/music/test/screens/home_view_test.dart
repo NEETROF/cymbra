@@ -13,8 +13,10 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/state/community_invite.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/redesign_theme.dart';
 
@@ -41,31 +43,36 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(
-      MaterialApp(
-        locale: Locale(language),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: redesignThemeData(
-          Brightness.dark,
-          size.shortestSide < 600 ? CymbraMetrics.phone : CymbraMetrics.large,
-        ),
-        home: Scaffold(
-          body: first != null
-              ? sampleFirstPieces(
-                  drums: drums,
-                  played: first,
-                  connected: connected,
-                  guest: guest,
-                  offline: offline,
-                  onAction: actions.add,
-                )
-              : sampleHome(
-                  drums: drums,
-                  community: community,
-                  connected: connected,
-                  offline: offline,
-                  onAction: actions.add,
-                ),
+      ProviderScope(
+        overrides: [
+          communityInviteEnabledProvider.overrideWithValue(community),
+          openCommunityProvider.overrideWithValue(() => actions.add('discord')),
+        ],
+        child: MaterialApp(
+          locale: Locale(language),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: redesignThemeData(
+            Brightness.dark,
+            size.shortestSide < 600 ? CymbraMetrics.phone : CymbraMetrics.large,
+          ),
+          home: Scaffold(
+            body: first != null
+                ? sampleFirstPieces(
+                    drums: drums,
+                    played: first,
+                    connected: connected,
+                    guest: guest,
+                    offline: offline,
+                    onAction: actions.add,
+                  )
+                : sampleHome(
+                    drums: drums,
+                    connected: connected,
+                    offline: offline,
+                    onAction: actions.add,
+                  ),
+          ),
         ),
       ),
     );
@@ -103,7 +110,10 @@ void main() {
     expect(find.text('4 days out of 7'), findsOneWidget);
     await tester.tap(find.byTooltip('Resume Frère Jacques'));
     await tester.tap(find.text('Join'));
-    expect(actions, ['Frère Jacques', 'discord']);
+    // The whole card of the week opens the streak, and a whole tile its piece.
+    await tester.tap(find.text('This week'));
+    await tester.tap(find.text('Menuet en sol'));
+    expect(actions, ['Frère Jacques', 'discord', 'streak', 'Menuet en sol']);
   });
 
   testWidgets('the drums show the kit instead of the lesson', (tester) async {
@@ -200,6 +210,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.login));
     await tester.tap(find.byIcon(Icons.settings));
     expect(actions, ['sign in', 'settings']);
+    // No streak without an account, so the week is not a button.
+    await pump(tester, size: desktop, first: 0, guest: true);
+    expect(find.text('This week'), findsOneWidget);
+    expect(find.byKey(const Key('home-week')), findsNothing);
   });
 
   testWidgets('offline, a piece that is absent cannot be played', (

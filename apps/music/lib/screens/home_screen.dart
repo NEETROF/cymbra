@@ -21,6 +21,8 @@ import '../courses/course_manifest.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/connectivity_service.dart';
 import '../state/app_area.dart';
+import '../state/catalog_search_notifier.dart';
+import '../state/help_questions.dart';
 import '../state/home_pieces.dart';
 import '../state/instrument_context.dart';
 import '../state/midi_status_notifier.dart';
@@ -29,24 +31,63 @@ import '../state/score_catalog.dart';
 import '../state/session_notifier.dart';
 import '../state/streak_notifier.dart';
 import '../theme/redesign_theme.dart';
+import '../widgets/instrument_context_widgets.dart';
 import '../widgets/library_listeners.dart';
 import '../widgets/streak_sheet.dart';
 import 'drum_calibration_screen.dart';
 import 'help_screen.dart';
 import 'home_view.dart';
 import 'lesson_player_screen.dart';
+import 'onboarding/sign_in_invitation.dart';
 import 'open_area.dart';
 import 'open_score.dart';
+import 'settings_screen.dart';
 
 /// The Play area until the places ship (change: restyle-music-app): the pieces
 /// played on this device, completed with included ones.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const LibraryListeners(
-    child: RedesignTheme(child: Scaffold(body: _Home())),
+  Widget build(BuildContext context, WidgetRef ref) => LibraryListeners(
+    onPlay: () => _playSomething(context, ref),
+    child: const InstrumentChoiceListener(
+      child: RedesignTheme(child: Scaffold(body: _Home())),
+    ),
   );
+
+  /// The piece the home puts forward: the latest one, or the first to discover.
+  void _playSomething(BuildContext context, WidgetRef ref) {
+    final latest = ref
+        .read(recentPiecesOfInstrumentProvider)
+        .valueOrNull
+        ?.firstOrNull
+        ?.entry;
+    final entry =
+        latest ?? ref.read(piecesToDiscoverProvider).valueOrNull?.firstOrNull;
+    if (entry != null) _open(context, ref, entry);
+  }
+}
+
+void _open(BuildContext context, WidgetRef ref, CatalogEntry entry) =>
+    unawaited(
+      openScore(
+        context,
+        ref,
+        entry,
+        onBrowse: ({required mine}) => _browse(context, ref, mine: mine),
+      ),
+    );
+
+/// Leads to the catalogue, or to the player's own scores in it.
+void _browse(BuildContext context, WidgetRef ref, {required bool mine}) {
+  if (ref.read(canUseOnlineServicesProvider)) {
+    // Held until the catalogue is on screen and listens to it.
+    final search = ref.listenManual(catalogSearchProvider, (_, _) {});
+    ref.read(catalogSearchProvider.notifier).setMyScoresOnly(mine);
+    WidgetsBinding.instance.addPostFrameCallback((_) => search.close());
+  }
+  unawaited(goToArea(context, ref, AppArea.catalogue));
 }
 
 class _Home extends ConsumerWidget {
@@ -68,7 +109,6 @@ class _Home extends ConsumerWidget {
         ref.watch(unreachablePiecesProvider).valueOrNull ?? const <String>{};
     final drums =
         ref.watch(effectiveInstrumentContextProvider) == AppInstrument.drums;
-    final signedIn = ref.watch(canUseOnlineServicesProvider);
 
     HomeNotes notes(CatalogEntry entry) => HomeNotes(
       opening: entry.openingNotes,
@@ -81,13 +121,13 @@ class _Home extends ConsumerWidget {
       score: played.best?.round(),
       onPlay: unreachable.contains(played.entry.id)
           ? null
-          : () => unawaited(openScore(context, ref, played.entry)),
+          : () => _open(context, ref, played.entry),
       notes: notes(played.entry),
     );
     HomeSuggestion suggestion(CatalogEntry entry) => HomeSuggestion(
       title: entry.displayTitle(l10n),
       level: entry.level.localizedLabel(l10n),
-      onPlay: () => unawaited(openScore(context, ref, entry)),
+      onPlay: () => _open(context, ref, entry),
       notes: notes(entry),
     );
     // Three slots: the pieces played, then included ones.
@@ -99,9 +139,19 @@ class _Home extends ConsumerWidget {
     final latest = played.isEmpty ? null : piece(played.first);
     final side = drums ? _kit(context, ref) : _lesson(context, ref);
     final days = ref.watch(playedDaysOfWeekProvider);
-    final streak = ref.watch(streakProvider).valueOrNull?.current ?? 0;
-    void onStreak() => unawaited(showStreakSheet(context));
-    void onProfile() => unawaited(goToArea(context, ref, AppArea.profile));
+    final player = ref.watch(canUseOnlineServicesProvider)
+        ? HomeMember(
+            streak: ref.watch(streakProvider).valueOrNull?.current ?? 0,
+            onStreak: () => unawaited(showStreakSheet(context)),
+            onProfile: () => unawaited(goToArea(context, ref, AppArea.profile)),
+          )
+        : HomeGuest(
+            // Back on the home once signed in.
+            onSignIn: () => unawaited(
+              inviteSignIn(context, ref, SignInBenefit.keepProgress),
+            ),
+            onSettings: () => openSettings(context),
+          );
 
     if (latest != null && played.length >= _full) {
       return HomeView(
@@ -110,9 +160,7 @@ class _Home extends ConsumerWidget {
         replay: tiles(played.skip(3)),
         side: side,
         playedDays: days,
-        streak: streak,
-        onStreak: onStreak,
-        onProfile: onProfile,
+        player: player,
         offline: offline,
       );
     }
@@ -121,11 +169,8 @@ class _Home extends ConsumerWidget {
       pieces: tiles(played.skip(1)),
       side: side,
       playedDays: days,
-      streak: streak,
+      player: player,
       onChoose: () => unawaited(goToArea(context, ref, AppArea.catalogue)),
-      onStreak: onStreak,
-      onProfile: onProfile,
-      onSignIn: signedIn ? null : onProfile,
       offline: offline,
     );
   }
@@ -139,7 +184,7 @@ class _Home extends ConsumerWidget {
       pieces: ref.watch(connectedKitPiecesProvider),
       onOpen: connected
           ? () => unawaited(openDrumCalibration(context))
-          : () => openHelp(context),
+          : () => openHelp(context, question: HelpQuestion.device),
     );
   }
 

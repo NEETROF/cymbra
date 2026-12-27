@@ -16,23 +16,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
-
-/// A small round mark: a state, or a step.
-///
-/// Drawings: `Refonte-accueil-provisoire-*`.
-class StatusDot extends StatelessWidget {
-  const StatusDot({super.key, required this.color, this.size = 9});
-
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-  );
-}
+import 'player_controls.dart';
 
 /// Steps done, out of all of them.
 ///
@@ -53,6 +37,8 @@ class StepDots extends StatelessWidget {
       children: [
         for (var i = 0; i < total; i++)
           StatusDot(
+            size: 9,
+            ringed: false,
             color: i < done ? context.tokens.success : context.tokens.line,
           ),
       ],

@@ -17,642 +17,679 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/mockito.dart';
+import 'package:music/components/filter_panel.dart';
+import 'package:music/components/opening_staff.dart';
+import 'package:music/components/piece_card.dart';
+import 'package:music/components/piece_tile.dart';
+import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/screens/auth/email_sign_up_screen.dart';
+import 'package:music/screens/onboarding/sign_in_invitation.dart';
 import 'package:music/screens/player_screen.dart';
-import 'package:music/screens/score_hub_screen.dart';
-import 'package:music/src/rust/api/musicxml.dart' show ScoreDocument;
+import 'package:music/screens/score_upload_screen.dart';
 import 'package:music/services/auth_service.dart';
 import 'package:music/services/catalog_service.dart';
-import 'package:music/services/audio_service.dart';
-import 'package:music/services/midi_service.dart';
-import 'package:music/services/notation_engine.dart';
+import 'package:music/services/offline_score_cache.dart';
+import 'package:music/services/score_preview_service.dart';
 import 'package:music/services/score_upload_service.dart';
-import 'package:music/state/drums_access.dart';
+import 'package:music/services/sound_clip_player.dart';
+import 'package:music/state/catalog_search_notifier.dart';
+import 'package:music/state/instrument_context.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/state/score_preview_playback.dart';
 import 'package:music/state/session_notifier.dart';
+import 'package:music/state/usage_tracking_notifier.dart';
 
-import '../support/fakes.dart';
-import '../support/localized.dart';
+import '../support/hub_harness.dart';
 import '../support/notation_fakes.dart';
+import '../support/prefs_fakes.dart';
+import 'entry_card_test.mocks.dart';
 
-class _FakeCatalog implements CatalogService {
-  @override
-  Future<Uint8List> getOfflineCacheKey() async => Uint8List(0);
-  @override
-  Future<CatalogAccessState?> dailyAccess() async => null;
-  @override
-  Future<CatalogAccessState?> unlockForToday(String catalogId) async => null;
-  _FakeCatalog(this.rows, {this.fetchError});
-  final List<CatalogHit> rows;
+CatalogHit _hit(
+  String id,
+  String title, {
+  String composer = 'Composer',
+  ScoreInstrument? instrument,
+  bool preview = false,
+}) => CatalogHit(
+  id: id,
+  title: title,
+  composer: composer,
+  level: PracticeLevel.intermediate,
+  license: 'CC-BY-4.0',
+  source: 'pdmx',
+  instrument: instrument,
+  hasPreview: preview,
+);
 
-  /// When set, [fetchScoreBytes] throws it — exercises the hub's pre-flight guard and
-  /// the typed error → localized message mapping.
-  final Object? fetchError;
-  final Set<String> saved = {};
-  final List<String> saveCalls = [];
-  int? lastMaxNoteValue;
-  ScoreInstrument? lastInstrument;
+ContributedScore _upload({
+  RightsBasis? rights,
+  String? status,
+  String? reason,
+}) => ContributedScore(
+  id: 'u1',
+  level: PracticeLevel.beginner,
+  createdAt: DateTime.utc(2026, 5),
+  measureCount: 4,
+  timeSig: '4/4',
+  keyFifths: 0,
+  title: 'My Upload',
+  proposalStatus: status,
+  rejectionReason: reason,
+  rightsBasis: rights?.wire,
+);
 
-  @override
-  Future<CatalogSearchPage> search({
-    String query = '',
-    String? author,
-    PracticeLevel? level,
-    CatalogFilters filters = const CatalogFilters(),
-    int limit = 20,
-    int offset = 0,
-  }) async {
-    lastMaxNoteValue = filters.maxNoteValue;
-    lastInstrument = filters.instrument;
-    final page = rows.skip(offset).take(limit).toList();
-    return CatalogSearchPage(
-      hits: page,
-      nextOffset: offset + page.length,
-      total: rows.length,
-    );
-  }
+Finder _key(String key) => find.byKey(Key(key));
 
-  @override
-  Future<void> save(String catalogId) async {
-    saved.add(catalogId);
-    saveCalls.add(catalogId);
-  }
-
-  @override
-  Future<void> remove(String catalogId) async => saved.remove(catalogId);
-
-  @override
-  Future<List<CatalogHit>> listSaved() async =>
-      rows.where((h) => saved.contains(h.id)).toList();
-
-  @override
-  Future<ScoreBytesResult> fetchScoreBytes(
-    String catalogId, {
-    String? ifNoneMatch,
-  }) async {
-    final err = fetchError;
-    if (err != null) throw err;
-    return ScoreBytesResult(data: Uint8List(0), etag: '', unchanged: false);
-  }
-}
-
-class _FakeUpload implements ScoreUploadService {
-  _FakeUpload(this.mine);
-  final List<ContributedScore> mine;
-  final List<(String, bool)> favoriteCalls = [];
-  final List<({String id, String? note})> proposeCalls = [];
-
-  /// When set, `propose` throws it instead of recording the call.
-  Object? proposeError;
-
-  @override
-  Future<List<ContributedScore>> listMyScores() async => mine;
-
-  @override
-  Future<List<ContributedScore>> listMyScoresInCollection(
-    String collectionId,
-  ) async => const [];
-
-  @override
-  Future<List<ScoreCollection>> listCollections() async => const [];
-
-  @override
-  Future<ScoreCollection> createCollection(String name) async =>
-      ScoreCollection(id: 'c1', name: name, createdAt: DateTime.utc(2026));
-
-  @override
-  Future<void> renameCollection(String id, String name) async {}
-
-  @override
-  Future<void> deleteCollection(String id) async {}
-
-  @override
-  Future<void> addToCollection(String collectionId, String scoreId) async {}
-
-  @override
-  Future<void> removeFromCollection(
-    String collectionId,
-    String scoreId,
-  ) async {}
-
-  @override
-  Future<UploadAllowance> uploadAllowance() async =>
-      const UploadAllowance(remaining: 100, max: 100, windowDays: 7);
-  @override
-  Future<void> deleteScore(String id) async {}
-  @override
-  Future<void> setFavorite(String id, bool favorite) async =>
-      favoriteCalls.add((id, favorite));
-  @override
-  Future<void> propose({
-    required String scoreId,
-    required String license,
-    required bool attestation,
-    String attribution = '',
-    String? resubmissionNote,
-  }) async {
-    if (proposeError != null) throw proposeError!;
-    proposeCalls.add((id: scoreId, note: resubmissionNote));
-  }
-
-  @override
-  Future<ScoreBytesResult> fetchScoreBytes(
-    String id, {
-    String? ifNoneMatch,
-  }) async => ScoreBytesResult(data: Uint8List(0), etag: '', unchanged: false);
-  @override
-  Future<ContributedScore> upload({
-    required Uint8List data,
-    required String filename,
-    required PracticeLevel level,
-    required RightsBasis rightsBasis,
-    required bool rightsAck,
-    String? fallbackTitle,
-    String? fallbackComposer,
-  }) async => throw UnimplementedError();
-}
-
-CatalogHit _hit(String id, String title, {ScoreInstrument? instrument}) =>
-    CatalogHit(
-      id: id,
-      title: title,
-      composer: 'Composer',
-      level: PracticeLevel.beginner,
-      license: 'CC-BY-4.0',
-      source: 'pdmx',
-      instrument: instrument,
-    );
-
-ProviderContainer _container(
-  _FakeCatalog catalog, {
-  List<ContributedScore> uploads = const [],
-  _FakeUpload? uploadFake,
-  bool drumsEnabled = false,
-  ScoreDocument? document,
-}) {
-  final c = ProviderContainer(
-    overrides: [
-      catalogServiceProvider.overrideWithValue(catalog),
-      scoreUploadServiceProvider.overrideWithValue(
-        uploadFake ?? _FakeUpload(uploads),
-      ),
-      canUseOnlineServicesProvider.overrideWithValue(true),
-      drumsEnabledProvider.overrideWithValue(drumsEnabled),
-      // A scripted parse result (no native library in widget tests) — needed
-      // by any test that OPENS a score into the player, along with the
-      // player's own native-backed seams.
-      notationEngineProvider.overrideWithValue(
-        FakeNotationEngine(document: document),
-      ),
-      midiServiceProvider.overrideWithValue(FakeMidiService()),
-      audioServiceProvider.overrideWithValue(RecordingAudioService()),
-      scoreSourceProvider.overrideWithValue(FakeScoreSource()),
-    ],
-  );
-  addTearDown(c.dispose);
-  return c;
-}
-
-Future<void> _pump(WidgetTester tester, ProviderContainer c) async {
-  await tester.binding.setSurfaceSize(const Size(900, 1200));
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: c,
-      child: localizedApp(const ScoreHubScreen(), locale: const Locale('en')),
-    ),
-  );
-  for (var i = 0; i < 10; i++) {
-    await tester.pump(const Duration(milliseconds: 40));
-  }
-}
-
-Future<void> _teardown(WidgetTester tester, ProviderContainer c) async {
-  await tester.pumpWidget(const SizedBox());
-  await tester.pump();
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.tap(finder);
+  await settleHub(tester);
 }
 
 void main() {
-  testWidgets('shows catalog results with an add-to-library action', (
-    tester,
-  ) async {
-    final catalog = _FakeCatalog([_hit('c1', 'Clair de Lune')]);
-    final c = _container(catalog);
-    await _pump(tester, c);
-
-    expect(find.text('Clair de Lune'), findsOneWidget);
-    // Catalog results offer an add-to-library toggle.
-    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
-
-    await tester.tap(find.byIcon(Icons.favorite_border));
-    await tester.pump();
-    await tester.pump();
-    expect(catalog.saveCalls, ['c1']);
-    await _teardown(tester, c);
+  late AppLocalizations l10n;
+  setUpAll(() async {
+    l10n = await AppLocalizations.delegate.load(const Locale('en'));
   });
 
-  testWidgets('"mes partitions" chip switches to uploads and hides add', (
+  Future<FakeHubUploads> pumpShelf(
+    WidgetTester tester,
+    ContributedScore score,
+  ) async {
+    final uploads = FakeHubUploads(mine: [score]);
+    await pumpHub(tester, hubContainer(uploads: uploads));
+    await _tap(tester, find.text(l10n.scoreHubMyScores));
+    return uploads;
+  }
+
+  testWidgets('a card chooses a piece, the panel plays and keeps it', (
     tester,
   ) async {
-    final catalog = _FakeCatalog([_hit('c1', 'Clair de Lune')]);
-    final c = _container(
-      catalog,
-      uploads: [
-        ContributedScore(
-          id: 'u1',
-          level: PracticeLevel.beginner,
-          createdAt: DateTime.utc(2026, 5, 1),
-          measureCount: 4,
-          timeSig: '4/4',
-          keyFifths: 0,
-          title: 'My Upload',
-          composer: 'Me',
-        ),
-      ],
+    final catalog = FakeHubCatalog([
+      _hit('c1', 'Clair de Lune', preview: true),
+      _hit('c2', 'Prelude'),
+    ]);
+    await pumpHub(tester, hubContainer(catalog: catalog));
+    // On its card and in the panel.
+    expect(find.text('Clair de Lune'), findsNWidgets(2));
+    expect(_key('hub-extract'), findsOneWidget);
+
+    await _tap(tester, find.text('Prelude'));
+    expect(find.text('Prelude'), findsNWidgets(2));
+    expect(find.text('Clair de Lune'), findsOneWidget);
+    expect(_key('hub-extract'), findsNothing);
+    expect(find.byType(PlayerScreen), findsNothing);
+
+    await _tap(tester, _key('hub-heart'));
+    expect(catalog.saveCalls, ['c2']);
+  });
+
+  testWidgets('uploads come before the catalogue, alone on the shelf', (
+    tester,
+  ) async {
+    await pumpHub(
+      tester,
+      hubContainer(
+        catalog: FakeHubCatalog([_hit('c1', 'Clair de Lune')]),
+        uploads: FakeHubUploads(mine: [_upload()]),
+      ),
     );
-    await _pump(tester, c);
-    expect(find.text('Clair de Lune'), findsOneWidget);
-
-    // Activate the "My scores" quick-filter.
-    await tester.tap(find.widgetWithText(FilterChip, 'My scores'));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 40));
-    }
-
-    // Now the user's upload shows, the catalog result is gone, and uploads
-    // offer no add-to-library toggle (already owned).
-    expect(find.text('My Upload'), findsOneWidget);
-    expect(find.text('Clair de Lune'), findsNothing);
-    expect(find.byIcon(Icons.favorite_border), findsNothing);
-    await _teardown(tester, c);
+    expect(find.byType(PieceCard), findsNWidgets(2));
+    await _tap(tester, find.text(l10n.scoreHubMyScores));
+    expect(find.byType(PieceCard), findsOneWidget);
+    expect(find.text('My Upload'), findsWidgets);
   });
 
-  testWidgets('uploads are mixed into the catalog results by default', (
-    tester,
-  ) async {
-    final c = _container(
-      _FakeCatalog([_hit('c1', 'Clair de Lune')]),
-      uploads: [
-        ContributedScore(
-          id: 'u1',
-          level: PracticeLevel.beginner,
-          createdAt: DateTime.utc(2026, 5, 1),
-          measureCount: 4,
-          timeSig: '4/4',
-          keyFifths: 0,
-          title: 'My Upload',
-          composer: 'Me',
-        ),
-      ],
+  testWidgets('the count is the server total, not the page', (tester) async {
+    await pumpHub(
+      tester,
+      hubContainer(
+        catalog: FakeHubCatalog([
+          for (var i = 0; i < 25; i++) _hit('c$i', 'Score $i'),
+        ]),
+      ),
     );
-    await _pump(tester, c);
-    // "Mes partitions" unchecked → the upload and the catalog result both show.
-    expect(find.text('My Upload'), findsOneWidget);
-    expect(find.text('Clair de Lune'), findsOneWidget);
-    await _teardown(tester, c);
+    expect(find.text(l10n.scoreHubResultsCount(25)), findsOneWidget);
+    for (var i = 0; i < 2; i++) {
+      await tester.drag(find.byType(GridView), const Offset(0, -2500));
+      await settleHub(tester);
+    }
+    expect(find.text('Score 24'), findsOneWidget);
   });
 
-  testWidgets('empty catalog search shows the no-results state', (
+  testWidgets('an own score is given up as a favourite', (tester) async {
+    final uploads = await pumpShelf(tester, _upload());
+    await _tap(tester, _key('hub-heart'));
+    expect(uploads.favoriteCalls, [('u1', false)]);
+  });
+
+  testWidgets('an own score is deleted once confirmed', (tester) async {
+    final uploads = await pumpShelf(tester, _upload());
+    await _tap(tester, _key('hub-delete'));
+    await _tap(tester, find.text(l10n.catalogueKeep));
+    expect(uploads.calls, isEmpty);
+    await _tap(tester, _key('hub-delete'));
+    await _tap(tester, find.text(l10n.catalogueDelete));
+    expect(uploads.calls, ['delete score u1']);
+    expect(find.text(l10n.catalogueMineEmpty), findsOneWidget);
+  });
+
+  testWidgets('a score for personal use only is not proposed', (tester) async {
+    await pumpShelf(tester, _upload(rights: RightsBasis.privateUse));
+    expect(_key('hub-play'), findsOneWidget);
+    expect(_key('hub-propose'), findsNothing);
+  });
+
+  testWidgets('an own score is proposed, and the answer is said', (
     tester,
   ) async {
-    final c = _container(_FakeCatalog(const []));
-    await _pump(tester, c);
-    expect(find.text('No scores match your search.'), findsOneWidget);
-    await _teardown(tester, c);
-  });
-
-  testWidgets('"mes partitions" upload can be un-favorited from the hub', (
-    tester,
-  ) async {
-    final upload = _FakeUpload([
-      ContributedScore(
-        id: 'u1',
-        level: PracticeLevel.beginner,
-        createdAt: DateTime.utc(2026, 5, 1),
-        measureCount: 4,
-        timeSig: '4/4',
-        keyFifths: 0,
-        title: 'My Upload',
-        composer: 'Me',
-      ),
-    ]);
-    final c = _container(_FakeCatalog(const []), uploadFake: upload);
-    await _pump(tester, c);
-    await tester.tap(find.widgetWithText(FilterChip, 'My scores'));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 40));
-    }
-    expect(find.text('My Upload'), findsOneWidget);
-    // The upload is favorited → a filled heart; tapping it un-favorites.
-    await tester.tap(find.byIcon(Icons.favorite));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 40));
-    }
-    expect(upload.favoriteCalls, [('u1', false)]);
-    await _teardown(tester, c);
-  });
-
-  /// A personal-use import can never reach the public catalog (change:
-  /// add-private-score-catalog), so the card offers no propose affordance at all —
-  /// the other actions are untouched.
-  testWidgets('a personal-use upload offers no propose action', (tester) async {
-    final upload = _FakeUpload([
-      ContributedScore(
-        id: 'u1',
-        level: PracticeLevel.beginner,
-        createdAt: DateTime.utc(2026, 5, 1),
-        measureCount: 4,
-        timeSig: '4/4',
-        keyFifths: 0,
-        title: 'Private Upload',
-        composer: 'Me',
-        rightsBasis: privateUseWire,
-      ),
-    ]);
-    final c = _container(_FakeCatalog(const []), uploadFake: upload);
-    await _pump(tester, c);
-    await tester.tap(find.widgetWithText(FilterChip, 'My scores'));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 40));
-    }
-    expect(find.text('Private Upload'), findsOneWidget);
-    // No globe action...
-    expect(find.byIcon(Icons.public), findsNothing);
-    // ...but the card is otherwise a normal upload (favorite + delete remain).
-    expect(find.byIcon(Icons.favorite), findsOneWidget);
-    await _teardown(tester, c);
-  });
-
-  testWidgets('"mes partitions" upload can be proposed to the catalog', (
-    tester,
-  ) async {
-    final upload = _FakeUpload([
-      ContributedScore(
-        id: 'u1',
-        level: PracticeLevel.beginner,
-        createdAt: DateTime.utc(2026, 5, 1),
-        measureCount: 4,
-        timeSig: '4/4',
-        keyFifths: 0,
-        title: 'My Upload',
-        composer: 'Me',
-        // proposalStatus null → the card offers the propose (globe) action.
-      ),
-    ]);
-    final c = _container(_FakeCatalog(const []), uploadFake: upload);
-    await _pump(tester, c);
-    await tester.tap(find.widgetWithText(FilterChip, 'My scores'));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 40));
-    }
-    // Open the propose dialog from the card's globe action, attest, and submit.
-    await tester.tap(find.byIcon(Icons.public));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(Checkbox));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Propose'));
-    await tester.pumpAndSettle();
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 40));
-    }
-    expect(upload.proposeCalls.map((e) => e.id).toList(), ['u1']);
-    // The success message comes from the listener, once the server has answered.
+    final uploads = await pumpShelf(tester, _upload());
+    await _tap(tester, _key('hub-propose'));
+    await _tap(tester, _key('propose-attest'));
+    await _tap(tester, _key('propose-submit'));
+    expect(uploads.proposeCalls.single.id, 'u1');
+    expect(uploads.proposeCalls.single.license, 'CC0-1.0');
     expect(find.text('Proposed — pending review.'), findsOneWidget);
-    await _teardown(tester, c);
+    await tester.pump(const Duration(seconds: 10));
   });
 
-  testWidgets(
-    'a refused proposal says why, and keeps "mes partitions" on screen',
-    (tester) async {
-      final upload =
-          _FakeUpload([
-              ContributedScore(
-                id: 'u1',
-                level: PracticeLevel.beginner,
-                createdAt: DateTime.utc(2026, 5, 1),
-                measureCount: 4,
-                timeSig: '4/4',
-                keyFifths: 0,
-                title: 'My Upload',
-                composer: 'Me',
-              ),
-            ])
-            ..proposeError = const AuthException(
-              AuthError.alreadyExists,
-              'this score is already in the catalog (019fa309)',
-            );
-      final c = _container(_FakeCatalog(const []), uploadFake: upload);
-      await _pump(tester, c);
-      await tester.tap(find.widgetWithText(FilterChip, 'My scores'));
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 40));
-      }
+  testWidgets('a refused score is proposed again with what changed', (
+    tester,
+  ) async {
+    final uploads = await pumpShelf(
+      tester,
+      _upload(status: 'rejected', reason: 'left hand missing'),
+    );
+    await _tap(tester, _key('hub-propose'));
+    expect(find.textContaining('left hand missing'), findsWidgets);
+    await tester.enterText(_key('propose-changed'), 'added it');
+    await _tap(tester, _key('propose-attest'));
+    await _tap(tester, _key('propose-submit'));
+    expect(uploads.proposeCalls.single.note, 'added it');
+    await tester.pump(const Duration(seconds: 10));
+  });
 
-      await tester.tap(find.byIcon(Icons.public));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(Checkbox));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Propose'));
-      await tester.pumpAndSettle();
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 40));
-      }
+  testWidgets('a duplicate is named and changes nothing on screen', (
+    tester,
+  ) async {
+    final uploads = await pumpShelf(tester, _upload());
+    uploads.proposeError = const AuthException(
+      AuthError.alreadyExists,
+      'this score is already in the catalog (019fa309)',
+    );
+    await _tap(tester, _key('hub-propose'));
+    await _tap(tester, _key('propose-attest'));
+    await _tap(tester, _key('propose-submit'));
+    expect(find.text('This score is already in the catalog.'), findsOneWidget);
+    expect(find.textContaining('019fa309'), findsNothing);
+    expect(find.text('My Upload'), findsWidgets);
+    await tester.pump(const Duration(seconds: 10));
+  });
 
-      // The duplicate refusal is named, not swallowed into the generic message —
-      // and never as a raw gRPC/exception string.
+  for (final size in [hubTablet, hubPhone]) {
+    testWidgets('a filter is chosen in the panel, removed on its pill '
+        '(${size.width})', (tester) async {
+      final catalog = FakeHubCatalog([_hit('c1', 'Clair de Lune')]);
+      await pumpHub(
+        tester,
+        hubContainer(catalog: catalog, instrument: AppInstrument.keyboard),
+        size: size,
+      );
+      await _tap(tester, _key('hub-pill-rhythm'));
+      await _tap(tester, find.text(l10n.catalogueUpToEighth));
+      expect(catalog.searches.last.filters.maxNoteValue, 8);
+      await _tap(tester, _key('hub-filters-apply'));
+      expect(_key('hub-filters-apply'), findsNothing);
+      await _tap(tester, _key('hub-pill-rhythm'));
+      expect(catalog.searches.last.filters.maxNoteValue, isNull);
+    });
+  }
+
+  testWidgets('a filter set applies to the shelf, and is removed there', (
+    tester,
+  ) async {
+    final c = hubContainer(uploads: FakeHubUploads(mine: [_upload()]));
+    await pumpHub(tester, c);
+    c
+        .read(catalogSearchProvider.notifier)
+        .setCriteria(const CatalogCriteria(level: PracticeLevel.advanced));
+    await settleHub(tester);
+    await _tap(tester, find.text(l10n.scoreHubMyScores));
+    expect(find.text(l10n.catalogueNothingFilters), findsOneWidget);
+    await _tap(tester, _key('hub-pill-level'));
+    expect(find.byType(PieceCard), findsOneWidget);
+    expect(_key('hub-pill-level'), findsNothing);
+  });
+
+  testWidgets('scores for the other instrument are not said to be missing', (
+    tester,
+  ) async {
+    await pumpHub(
+      tester,
+      hubContainer(
+        uploads: FakeHubUploads(mine: [_upload()]),
+        instrument: AppInstrument.drums,
+      ),
+    );
+    await _tap(tester, find.text(l10n.scoreHubMyScores));
+    expect(find.text(l10n.catalogueNothingFor('Drums')), findsOneWidget);
+    expect(find.text(l10n.catalogueMineEmpty), findsNothing);
+  });
+
+  testWidgets('a window the first page does not fill gets the next ones', (
+    tester,
+  ) async {
+    await pumpHub(
+      tester,
+      hubContainer(
+        catalog: FakeHubCatalog([
+          for (var i = 0; i < 50; i++) _hit('c$i', 'Score $i'),
+        ]),
+      ),
+      size: const Size(2200, 1500),
+    );
+    await settleHub(tester);
+    expect(find.text('Score 24'), findsOneWidget);
+  });
+
+  testWidgets('choosing another piece stops the extract', (tester) async {
+    final previews = MockScorePreviewService();
+    final player = MockSoundClipPlayer();
+    when(previews.fetchClip('c1')).thenAnswer((_) async => Uint8List(0));
+    final c = hubContainer(
+      catalog: FakeHubCatalog([
+        _hit('c1', 'Clair de Lune', preview: true),
+        _hit('c2', 'Prelude'),
+      ]),
+      overrides: [
+        scorePreviewServiceProvider.overrideWithValue(previews),
+        soundClipPlayerProvider.overrideWithValue(player),
+        usageCollectionKillSwitchProvider.overrideWithValue(false),
+      ],
+    );
+    await pumpHub(tester, c);
+    await _tap(tester, _key('hub-extract'));
+    expect(c.read(scorePreviewPlaybackProvider).playingId, 'c1');
+    clearInteractions(player);
+    await _tap(tester, find.text('Prelude'));
+    verify(player.stop()).called(1);
+    expect(c.read(scorePreviewPlaybackProvider).playingId, isNull);
+  });
+
+  testWidgets('drums have their own filters', (tester) async {
+    final catalog = FakeHubCatalog([
+      _hit('d1', 'Groove', instrument: ScoreInstrument.percussion),
+    ]);
+    await pumpHub(
+      tester,
+      hubContainer(catalog: catalog, instrument: AppInstrument.drums),
+    );
+    expect(_key('hub-pill-span'), findsNothing);
+    await _tap(tester, _key('hub-pill-kit'));
+    await _tap(tester, find.text(l10n.catalogueKitMax(3)));
+    await _tap(tester, find.text(l10n.catalogueOpenHiHat));
+    final sent = catalog.searches.last.filters;
+    expect(sent.maxKitPieces, 3);
+    expect(sent.hasOpenHiHat, isTrue);
+    expect(sent.instrument, ScoreInstrument.percussion);
+  });
+
+  testWidgets('a composer is found by the first letters', (tester) async {
+    final catalog =
+        FakeHubCatalog([
+            _hit('c1', 'Clair de Lune'),
+            _hit('c2', 'Trout', composer: 'Schubert, F.'),
+          ])
+          ..composers = const [
+            ComposerSuggestion(name: 'Franz Schubert', author: 'Schubert, F.'),
+          ];
+    await pumpHub(tester, hubContainer(catalog: catalog));
+    await _tap(tester, _key('hub-pill-composer'));
+    await tester.enterText(_key('hub-composer-field'), 'sch');
+    await settleHub(tester);
+    await _tap(tester, find.byType(NameLine));
+    expect(catalog.searches.last.author, 'Schubert, F.');
+    expect(find.byType(PieceCard), findsOneWidget);
+    expect(find.text('Franz Schubert'), findsOneWidget);
+  });
+
+  testWidgets('nothing found offers to remove the filter in the way', (
+    tester,
+  ) async {
+    final c = hubContainer(catalog: FakeHubCatalog([_hit('c1', 'Rondo')]));
+    await pumpHub(tester, c);
+    c.read(catalogSearchProvider.notifier)
+      ..setQuery('rondo')
+      ..setCriteria(const CatalogCriteria(level: PracticeLevel.beginner));
+    await settleHub(tester);
+    expect(find.byType(PieceTile), findsOneWidget);
+    await _tap(tester, _key('hub-remove-filter'));
+    expect(find.byType(PieceCard), findsOneWidget);
+  });
+
+  testWidgets('a word without result says so', (tester) async {
+    final c = hubContainer(catalog: FakeHubCatalog(const []));
+    await pumpHub(tester, c);
+    await tester.enterText(_key('hub-search'), 'zzz');
+    await settleHub(tester);
+    expect(find.text(l10n.catalogueNothingFor('zzz')), findsOneWidget);
+  });
+
+  for (final offline in [true, false]) {
+    testWidgets('the catalogue out of reach leaves the pieces of the device '
+        '(offline: $offline)', (tester) async {
+      final catalog = FakeHubCatalog([
+        _hit('c1', 'Clair de Lune'),
+      ], error: Exception('down'));
+      await pumpHub(tester, hubContainer(catalog: catalog, offline: offline));
       expect(
-        find.text('This score is already in the catalog.'),
+        find.text(offline ? l10n.catalogueOffline : l10n.catalogueOutage),
         findsOneWidget,
       );
-      expect(find.textContaining('AuthException'), findsNothing);
-      expect(find.textContaining('019fa309'), findsNothing);
-      // No premature success, and the upload is still listed (the refusal changed
-      // nothing server-side, so it must not empty the list).
-      expect(find.text('Proposed — pending review.'), findsNothing);
-      expect(find.text('My Upload'), findsOneWidget);
-      await _teardown(tester, c);
-    },
-  );
+      expect(find.byType(PieceTile), findsWidgets);
+      expect(_key('hub-add'), findsOneWidget);
+      expect(_key('hub-pill-level'), findsNothing);
+      expect(find.textContaining('down'), findsNothing);
+      catalog.error = null;
+      await _tap(tester, _key('hub-retry'));
+      expect(find.byType(PieceCard), findsOneWidget);
+    });
+  }
 
-  testWidgets('advanced-filters drawer applies a facet filter', (tester) async {
-    final catalog = _FakeCatalog([_hit('c1', 'Clair de Lune')]);
-    final c = _container(catalog);
-    await _pump(tester, c);
+  // The only place that lists the favourites and gives them up.
+  group('favourites', () {
+    late FakeHubCatalog catalog;
+    late FakeHubUploads uploads;
+    late InMemoryOfflineScoreCache cache;
+    late ProviderContainer container;
+    late FakePreferencesService preferences;
 
-    // Open the end-drawer via the app-bar tune action.
-    await tester.tap(find.byIcon(Icons.tune));
-    await tester.pumpAndSettle();
-    expect(find.text('Advanced filters'), findsOneWidget);
-
-    // Pick a rhythmic-granularity option → the notifier re-queries with it.
-    await tester.tap(find.text('≤ Eighth'));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 40));
-    }
-    expect(catalog.lastMaxNoteValue, 8);
-    await _teardown(tester, c);
-  });
-
-  testWidgets('result count shows the server total, not the loaded page', (
-    tester,
-  ) async {
-    // 25 rows match but the first page loads only 20 (the page size): the count
-    // label must read the server total (25), not the number loaded in memory.
-    final catalog = _FakeCatalog([
-      for (var i = 0; i < 25; i++) _hit('c$i', 'Score $i'),
-    ]);
-    final c = _container(catalog);
-    await _pump(tester, c);
-
-    expect(find.text('25 scores'), findsOneWidget);
-    expect(find.text('20 scores'), findsNothing);
-    await _teardown(tester, c);
-  });
-
-  testWidgets('tapping a score that fails to load shows a snackbar, no player', (
-    tester,
-  ) async {
-    // Pre-flight guard: the score can't be fetched, so the player is never
-    // opened — the user stays on the hub and gets a localized snackbar (never a
-    // raw error).
-    final catalog = _FakeCatalog([
-      _hit('c1', 'Clair de Lune'),
-    ], fetchError: StateError('boom'));
-    final c = _container(catalog);
-    await _pump(tester, c);
-
-    await tester.tap(find.text('Clair de Lune'));
-    await tester.pump(); // show the progress dialog
-    await tester.pump(); // pre-flight load resolves (fetch throws)
-    await tester.pump(
-      const Duration(milliseconds: 700),
-    ); // dialog out, snackbar in
-
-    expect(find.text('Could not load this score.'), findsOneWidget);
-    expect(find.textContaining('boom'), findsNothing); // no raw error leaked
-    // Still on the hub — the player was not pushed.
-    expect(find.text('Clair de Lune'), findsOneWidget);
-
-    await tester.pump(
-      const Duration(seconds: 5),
-    ); // let the snackbar auto-dismiss
-    await _teardown(tester, c);
-  });
-
-  testWidgets('a not-found score shows a specific localized snackbar', (
-    tester,
-  ) async {
-    // A backend NOT_FOUND surfaces as a specific — but localized — message,
-    // never the raw gRPC/exception text.
-    final catalog = _FakeCatalog([
-      _hit('c1', 'Clair de Lune'),
-    ], fetchError: const AuthException(AuthError.notFound));
-    final c = _container(catalog);
-    await _pump(tester, c);
-
-    await tester.tap(find.text('Clair de Lune'));
-    await tester.pump();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 700));
-
-    expect(find.text('This score no longer exists.'), findsOneWidget);
-    expect(find.text('Could not load this score.'), findsNothing);
-
-    await tester.pump(const Duration(seconds: 5));
-    await _teardown(tester, c);
-  });
-
-  testWidgets(
-    'the filter drawer offers no instrument section when drums are invisible',
-    (tester) async {
-      final c = _container(_FakeCatalog([_hit('c1', 'Clair de Lune')]));
-      await _pump(tester, c);
-
-      await tester.tap(find.byIcon(Icons.tune));
-      await tester.pumpAndSettle();
-      // Exactly today's drawer: no instrument section, no drum option.
-      // (Section headers render uppercased.)
-      expect(find.text('INSTRUMENT'), findsNothing);
-      expect(find.text('Drums'), findsNothing);
-      expect(find.text('Piano'), findsNothing);
-      await _teardown(tester, c);
-    },
-  );
-
-  testWidgets(
-    'the drum audience gets the instrument filter, and it maps through',
-    (tester) async {
-      final catalog = _FakeCatalog([_hit('c1', 'Clair de Lune')]);
-      final c = _container(catalog, drumsEnabled: true);
-      await _pump(tester, c);
-
-      await tester.tap(find.byIcon(Icons.tune));
-      await tester.pumpAndSettle();
-      // Section headers render uppercased; the option chips do not.
-      expect(find.text('INSTRUMENT'), findsOneWidget);
-      expect(find.text('Piano'), findsOneWidget);
-      expect(find.text('Drums'), findsOneWidget);
-
-      // Picking the drum option re-queries with the percussion filter.
-      await tester.tap(find.text('Drums'));
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 40));
-      }
-      expect(catalog.lastInstrument, ScoreInstrument.percussion);
-      await _teardown(tester, c);
-    },
-  );
-
-  testWidgets('opening a percussion score routes into the player (kit view)', (
-    tester,
-  ) async {
-    // The interim add-drums-access guard is gone: add-drum-kit-view gives a
-    // percussion score a real presentation, so opening one enters the
-    // player like any other score.
-    // A locally-managed container (no addTearDown): mounting the player
-    // starts its MIDI poll timer, which must be cancelled by disposing the
-    // container BEFORE the end-of-test timer invariant runs.
-    final c = ProviderContainer(
-      overrides: [
-        catalogServiceProvider.overrideWithValue(
-          _FakeCatalog([
-            _hit('d1', 'Basic Groove', instrument: ScoreInstrument.percussion),
-          ]),
-        ),
-        scoreUploadServiceProvider.overrideWithValue(_FakeUpload(const [])),
-        canUseOnlineServicesProvider.overrideWithValue(true),
-        drumsEnabledProvider.overrideWithValue(true),
-        notationEngineProvider.overrideWithValue(
-          FakeNotationEngine(document: sampleDrumDocument()),
-        ),
-        midiServiceProvider.overrideWithValue(FakeMidiService()),
-        audioServiceProvider.overrideWithValue(RecordingAudioService()),
-        scoreSourceProvider.overrideWithValue(FakeScoreSource()),
-      ],
+    /// The app as it starts, with what the device kept.
+    ProviderContainer start({bool offline = false}) => hubContainer(
+      catalog: catalog,
+      uploads: uploads,
+      cache: cache,
+      preferences: preferences,
+      offline: offline,
+      document: sampleFourMeasureDocument(),
+      overrides: [currentUserIdProvider.overrideWithValue('me')],
     );
-    await _pump(tester, c);
 
-    await tester.tap(find.text('Basic Groove'));
-    // Fixed pumps, not pumpAndSettle: the player's ticker never settles.
-    for (var i = 0; i < 14; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
+    setUp(() async {
+      catalog = FakeHubCatalog([
+        _hit('c1', 'Clair de Lune'),
+        _hit('c2', 'Prelude'),
+        _hit('c3', 'Not kept'),
+      ])..saved.addAll(['c1', 'c2']);
+      uploads = FakeHubUploads(mine: [_upload()]);
+      cache = InMemoryOfflineScoreCache();
+      await cache.write('catalog:c1', Uint8List(1), etag: 'a');
+      preferences = FakePreferencesService();
+      container = start();
+    });
+
+    Future<void> openFavorites(WidgetTester tester) async {
+      await pumpHub(tester, container);
+      await _tap(tester, find.text(l10n.scoreHubMyScores));
+      await _tap(tester, _key('hub-shelf-favorites'));
     }
+
+    testWidgets('all are listed, from the catalogue and from the player', (
+      tester,
+    ) async {
+      await openFavorites(tester);
+      expect(find.byType(PieceCard), findsNWidgets(3));
+      for (final title in ['My Upload', 'Clair de Lune', 'Prelude']) {
+        expect(find.text(title), findsWidgets);
+      }
+    });
+
+    testWidgets('one is opened', (tester) async {
+      await openFavorites(tester);
+      await _tap(tester, find.text('Prelude'));
+      await _tap(tester, _key('hub-play'));
+      await settleHub(tester);
+      expect(container.read(selectedScoreProvider)?.catalogId, 'c2');
+      expect(find.byType(PlayerScreen), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      // The timers of the player end with the container.
+      container.dispose();
+    });
+
+    testWidgets('one given up leaves the list, with its offline copy', (
+      tester,
+    ) async {
+      await openFavorites(tester);
+      await _tap(tester, find.text('Clair de Lune'));
+      await _tap(tester, _key('hub-heart'));
+      expect(catalog.saved, {'c2'});
+      expect(find.text('Clair de Lune'), findsNothing);
+      expect(await cache.has('catalog:c1'), isFalse);
+    });
+
+    Future<ProviderContainer> startOffline(WidgetTester tester) async {
+      await pumpHub(tester, container);
+      await tester.pumpWidget(const SizedBox());
+      catalog.error = Exception('down');
+      final offline = start(offline: true);
+      await pumpHub(tester, offline);
+      return offline;
+    }
+
+    testWidgets('without a network, those kept on the device are listed and '
+        'open', (tester) async {
+      final offline = await startOffline(tester);
+      expect(find.widgetWithText(PieceTile, 'Clair de Lune'), findsOneWidget);
+      expect(find.text('Prelude'), findsNothing);
+      await _tap(
+        tester,
+        find.byTooltip(l10n.cataloguePlayTitle('Clair de Lune')),
+      );
+      await settleHub(tester);
+      expect(offline.read(selectedScoreProvider)?.catalogId, 'c1');
+      expect(find.byType(PlayerScreen), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      offline.dispose();
+    });
+
+    testWidgets('without a network and with none on the device, nothing says '
+        'there are no favourites', (tester) async {
+      await cache.purgeAll();
+      await startOffline(tester);
+      Future<void> check() async {
+        expect(find.text(l10n.catalogueOffline), findsOneWidget);
+        // The pieces included in the app are still there.
+        expect(find.byType(PieceTile), findsWidgets);
+        expect(find.text(l10n.catalogueMineEmpty), findsNothing);
+      }
+
+      await check();
+      await _tap(tester, find.text(l10n.scoreHubMyScores));
+      await check();
+    });
+
+    testWidgets('back online after such a start, all are there again', (
+      tester,
+    ) async {
+      await startOffline(tester);
+      // Hidden, not given up.
+      expect(find.text('Prelude'), findsNothing);
+      expect(catalog.saved, {'c1', 'c2'});
+      catalog.error = null;
+      await _tap(tester, _key('hub-retry'));
+      expect(find.byType(PieceTile), findsNothing);
+      await _tap(tester, find.text(l10n.scoreHubMyScores));
+      await _tap(tester, _key('hub-shelf-favorites'));
+      expect(find.byType(PieceCard), findsNWidgets(3));
+    });
+  });
+
+  testWidgets('an empty shelf leads to the catalogue or to the import', (
+    tester,
+  ) async {
+    await pumpHub(
+      tester,
+      hubContainer(catalog: FakeHubCatalog([_hit('c1', 'Clair de Lune')])),
+    );
+    await _tap(tester, find.text(l10n.scoreHubMyScores));
+    await _tap(tester, find.text(l10n.catalogueSee));
+    expect(find.byType(PieceCard), findsOneWidget);
+    await _tap(tester, _key('hub-add'));
+    expect(find.byType(ScoreUploadScreen), findsOneWidget);
+  });
+
+  testWidgets('on a phone, the ranking shows the beginning of the piece', (
+    tester,
+  ) async {
+    await pumpHub(
+      tester,
+      hubContainer(catalog: FakeHubCatalog([_hit('c1', 'Menuet')])),
+      size: hubPhone,
+    );
+    final before = tester.widgetList(find.byType(OpeningStaff)).length;
+    await _tap(tester, _key('hub-ranking'));
+    expect(find.byType(OpeningStaff), findsNWidgets(before + 1));
+  });
+
+  testWidgets('without an account, the included pieces and the way in', (
+    tester,
+  ) async {
+    await pumpHub(tester, hubContainer(signedIn: false));
+    expect(find.byType(PieceTile), findsWidgets);
+    expect(_key('hub-search'), findsNothing);
+    await _tap(tester, _key('hub-create-account'));
+    expect(find.byType(EmailSignUpScreen), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await settleHub(tester);
+    await _tap(tester, _key('hub-sign-in'));
+    expect(find.byType(SignInInvitationScreen), findsOneWidget);
+  });
+
+  testWidgets('without an account, an included piece opens', (tester) async {
+    final c = hubContainer(
+      signedIn: false,
+      document: sampleFourMeasureDocument(),
+    );
+    await pumpHub(tester, c);
+    final tile = tester.widget<PieceTile>(find.byType(PieceTile).first);
+    await _tap(tester, find.byTooltip(tile.playLabel));
+    await settleHub(tester);
     expect(find.byType(PlayerScreen), findsOneWidget);
-    await _teardown(tester, c);
+    await tester.pumpWidget(const SizedBox());
     c.dispose();
   });
 
-  testWidgets('a percussion catalog card names its instrument', (tester) async {
-    final c = _container(
-      _FakeCatalog([
-        _hit('d1', 'Basic Groove', instrument: ScoreInstrument.percussion),
-        _hit('c1', 'Clair de Lune'), // unknown instrument → nothing shown
-      ]),
-      drumsEnabled: true,
+  testWidgets('a piece that does not load says so, without the error', (
+    tester,
+  ) async {
+    await pumpHub(
+      tester,
+      hubContainer(
+        catalog: FakeHubCatalog([
+          _hit('c1', 'Clair de Lune'),
+        ], fetchError: StateError('boom')),
+      ),
     );
-    await _pump(tester, c);
+    await _tap(tester, _key('hub-play'));
+    await settleHub(tester);
+    expect(find.text('Could not load this score.'), findsOneWidget);
+    expect(find.textContaining('boom'), findsNothing);
+    expect(find.byType(PlayerScreen), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+  });
 
-    // The drum card names its instrument; the unknown one shows no label.
-    expect(find.text('Drums'), findsOneWidget);
-    expect(find.text('Unknown'), findsNothing);
-    await _teardown(tester, c);
+  for (final (error, title, button, mine) in [
+    (
+      AuthError.notFound,
+      (AppLocalizations l) => l.scoreGoneTitle,
+      (AppLocalizations l) => l.scoreGoneChoose,
+      false,
+    ),
+    (
+      AuthError.rateLimited,
+      (AppLocalizations l) => l.scorePauseTitle,
+      (AppLocalizations l) => l.scorePauseMine,
+      true,
+    ),
+  ]) {
+    testWidgets('a piece refused ($error) leads to others', (tester) async {
+      final c = hubContainer(
+        catalog: FakeHubCatalog([
+          _hit('c1', 'Clair de Lune'),
+        ], fetchError: AuthException(error)),
+      );
+      await pumpHub(tester, c);
+      await _tap(tester, _key('hub-play'));
+      await settleHub(tester);
+      expect(find.text(title(l10n)), findsOneWidget);
+      await _tap(tester, find.text(button(l10n)));
+      expect(c.read(catalogSearchProvider).myScoresOnly, mine);
+    });
+  }
+
+  // A screen that overflows throws: each view, in every language, with large
+  // text, on both sizes.
+  for (final locale in AppLocalizations.supportedLocales) {
+    for (final size in [hubTablet, hubPhone]) {
+      testWidgets('nothing overflows: $locale, ${size.width}', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        final c = hubContainer(
+          catalog: FakeHubCatalog([
+            for (var i = 0; i < 9; i++)
+              _hit('c$i', 'A piece with quite a long name $i', preview: true),
+          ]),
+          uploads: FakeHubUploads(
+            mine: [_upload(status: 'rejected', reason: 'left hand missing')],
+          ),
+          instrument: AppInstrument.keyboard,
+        );
+        await pumpHub(tester, c, size: size, locale: locale);
+        final search = c.read(catalogSearchProvider.notifier);
+        await _tap(tester, _key('hub-pill-level'));
+        await _tap(tester, _key('hub-filters-apply'));
+        search.setMyScoresOnly(true);
+        await settleHub(tester);
+        await _tap(tester, _key('hub-propose'));
+        tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+        await settleHub(tester);
+        search
+          ..setMyScoresOnly(false)
+          ..setQuery('quite')
+          ..setCriteria(const CatalogCriteria(level: PracticeLevel.beginner));
+        await settleHub(tester);
+        expect(_key('hub-remove-filter'), findsOneWidget);
+      });
+      testWidgets('nothing overflows without account: $locale, ${size.width}', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        await pumpHub(
+          tester,
+          hubContainer(signedIn: false),
+          size: size,
+          locale: locale,
+        );
+        expect(_key('hub-create-account'), findsOneWidget);
+      });
+    }
+  }
+
+  testWidgets('a drum score opens the player', (tester) async {
+    final c = hubContainer(
+      catalog: FakeHubCatalog([
+        _hit('d1', 'Groove', instrument: ScoreInstrument.percussion),
+      ]),
+      instrument: AppInstrument.drums,
+      document: sampleDrumDocument(),
+    );
+    await pumpHub(tester, c);
+    await _tap(tester, _key('hub-play'));
+    await settleHub(tester);
+    expect(find.byType(PlayerScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    // The timers of the player end with the container.
+    c.dispose();
   });
 }

@@ -20,15 +20,17 @@ import 'package:intl/intl.dart';
 import '../components/buttons.dart';
 import '../components/cards.dart';
 import '../components/chips.dart';
-import '../components/discord_band.dart';
+import '../components/discord_invitation.dart';
 import '../components/drum_kit_picture.dart';
-import '../components/header_pill.dart';
+import '../components/header_icon.dart';
 import '../components/middle_c_picture.dart';
-import '../components/play_buttons.dart';
+import '../components/piece_card.dart';
+import '../components/player_controls.dart';
 import '../components/progress_marks.dart';
 import '../components/score_bar.dart';
 import '../components/opening_staff.dart';
 import '../components/state_panels.dart';
+import '../components/streak_flame.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
@@ -91,6 +93,32 @@ class HomeSuggestion extends HomeTile {
   final String level;
 }
 
+/// Who plays. A guest has no streak and no profile.
+sealed class HomePlayer {
+  const HomePlayer();
+}
+
+class HomeGuest extends HomePlayer {
+  const HomeGuest({required this.onSignIn, required this.onSettings});
+
+  final VoidCallback onSignIn;
+  final VoidCallback onSettings;
+}
+
+class HomeMember extends HomePlayer {
+  const HomeMember({
+    required this.streak,
+    required this.onStreak,
+    required this.onProfile,
+  });
+
+  final int streak;
+
+  /// Opens the streak, from the flame of a phone or the week card elsewhere.
+  final VoidCallback onStreak;
+  final VoidCallback onProfile;
+}
+
 /// The card beside the pieces to replay.
 sealed class HomeSide {
   const HomeSide();
@@ -141,10 +169,7 @@ class HomeView extends StatelessWidget {
     required this.replay,
     required this.side,
     required this.playedDays,
-    required this.streak,
-    required this.onStreak,
-    required this.onProfile,
-    this.onDiscord,
+    required this.player,
     this.offline = false,
   });
 
@@ -161,15 +186,7 @@ class HomeView extends StatelessWidget {
 
   /// Days played this week, from 1 for Monday to 7.
   final Set<int> playedDays;
-  final int streak;
-
-  /// The streak and the profile are in the header of a phone only: elsewhere
-  /// the week card and the rail hold them.
-  final VoidCallback onStreak;
-  final VoidCallback onProfile;
-
-  /// Hidden while the community cannot be opened.
-  final VoidCallback? onDiscord;
+  final HomePlayer player;
 
   /// Says so in the header, in place of the community.
   final bool offline;
@@ -187,13 +204,7 @@ class HomeView extends StatelessWidget {
       offline: offline
           ? (compact ? l10n.homeOfflineKeptShort : l10n.homeOfflineKept)
           : null,
-      onDiscord: onDiscord,
-      phoneActions: _accountPills(
-        context,
-        streak: streak,
-        onStreak: onStreak,
-        onProfile: onProfile,
-      ),
+      player: player,
       top: (side) => _TwoColumns(
         side: side,
         main: _LatestCard(piece: latest),
@@ -225,7 +236,9 @@ class HomeView extends StatelessWidget {
                     ),
                     const SizedBox(height: Gaps.lg),
                   ],
-                  Expanded(child: _WeekCard(playedDays: playedDays)),
+                  Expanded(
+                    child: _WeekCard(playedDays: playedDays, player: player),
+                  ),
                 ],
               ),
       ),
@@ -247,13 +260,8 @@ class FirstPiecesView extends StatelessWidget {
     required this.pieces,
     required this.side,
     required this.playedDays,
-    required this.streak,
+    required this.player,
     required this.onChoose,
-    required this.onStreak,
-    required this.onProfile,
-    this.onSignIn,
-    this.onSettings,
-    this.onDiscord,
     this.offline = false,
   });
 
@@ -266,19 +274,10 @@ class FirstPiecesView extends StatelessWidget {
   /// Null when there is no lesson to offer: its place goes to what is beside.
   final HomeSide? side;
   final Set<int> playedDays;
-  final int streak;
+  final HomePlayer player;
 
   /// Opens the catalogue.
   final VoidCallback onChoose;
-  final VoidCallback onStreak;
-  final VoidCallback onProfile;
-
-  /// Set for a guest, whose phone header has no streak and no profile.
-  final VoidCallback? onSignIn;
-
-  /// Hidden while the settings page does not exist.
-  final VoidCallback? onSettings;
-  final VoidCallback? onDiscord;
   final bool offline;
 
   @override
@@ -295,20 +294,7 @@ class FirstPiecesView extends StatelessWidget {
         (_, false, true) => l10n.homeOfflinePlayShort,
         (_, false, false) => l10n.homeOfflinePlay,
       },
-      onDiscord: onDiscord,
-      phoneActions: [
-        if (onSignIn case final onSignIn?) ...[
-          _iconPill(context, Icons.login, l10n.signIn, onSignIn),
-          if (onSettings case final onSettings?)
-            _iconPill(context, Icons.settings, l10n.homeSettings, onSettings),
-        ] else
-          ..._accountPills(
-            context,
-            streak: streak,
-            onStreak: onStreak,
-            onProfile: onProfile,
-          ),
-      ],
+      player: player,
       top: (side) => _TwoColumns(
         side: side,
         main: latest != null
@@ -318,7 +304,7 @@ class FirstPiecesView extends StatelessWidget {
                 text: compact
                     ? l10n.homeFirstPieceShort
                     : l10n.homeFirstPieceText,
-                titleSize: compact ? TitleSize.s20 : TitleSize.s36,
+                small: true,
                 actions: [
                   FilledButton.icon(
                     onPressed: onChoose,
@@ -328,7 +314,8 @@ class FirstPiecesView extends StatelessWidget {
                 ],
               ),
         aside: switch (this.side) {
-          null => compact ? null : _WeekCard(playedDays: playedDays),
+          null =>
+            compact ? null : _WeekCard(playedDays: playedDays, player: player),
           final side => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Gaps.xl,
@@ -337,7 +324,7 @@ class FirstPiecesView extends StatelessWidget {
               if (!compact)
                 SizedBox(
                   height: 120 + 20 * _extraText(context),
-                  child: _WeekCard(playedDays: playedDays),
+                  child: _WeekCard(playedDays: playedDays, player: player),
                 ),
             ],
           ),
@@ -361,48 +348,43 @@ class FirstPiecesView extends StatelessWidget {
   }
 }
 
-List<Widget> _accountPills(
-  BuildContext context, {
-  required int streak,
-  required VoidCallback onStreak,
-  required VoidCallback onProfile,
-}) {
+/// The end of the header of a phone. Elsewhere the week card and the rail hold
+/// what it leads to.
+List<Widget> _playerActions(BuildContext context, HomePlayer player) {
   final l10n = AppLocalizations.of(context);
-  final tokens = context.tokens;
-  // A streak that has not started is quiet, as drawn.
-  final color = streak > 0 ? tokens.accent : tokens.mutedText;
-  return [
-    HeaderPill(
-      label: l10n.streakChipTooltip(streak),
-      color: streak > 0 ? tokens.accentSoft : tokens.raised,
-      onTap: onStreak,
-      children: [
-        Icon(Icons.local_fire_department, size: 19, color: color),
-        Text(
-          '$streak',
-          style: context.type.text(
-            TextSize.s15,
-            weight: FontWeight.w700,
-            color: color,
-          ),
-        ),
-      ],
-    ),
-    _iconPill(context, Icons.person, l10n.accountProfile, onProfile),
-  ];
+  return switch (player) {
+    HomeGuest(:final onSignIn, :final onSettings) => [
+      // The invitation keeps its place, a flame there or not.
+      const SizedBox(width: 30),
+      HeaderIcon(
+        key: const Key('home-sign-in'),
+        icon: Icons.login,
+        label: l10n.signIn,
+        onTap: onSignIn,
+      ),
+      HeaderIcon(
+        key: const Key('home-settings'),
+        icon: Icons.settings,
+        label: l10n.settingsTitle,
+        onTap: onSettings,
+      ),
+    ],
+    HomeMember(:final streak, :final onStreak, :final onProfile) => [
+      StreakFlame(
+        key: const Key('home-streak'),
+        days: streak,
+        semanticLabel: l10n.streakChipTooltip(streak),
+        onPressed: onStreak,
+      ),
+      HeaderIcon(
+        key: const Key('home-profile'),
+        icon: Icons.person,
+        label: l10n.accountProfile,
+        onTap: onProfile,
+      ),
+    ],
+  };
 }
-
-Widget _iconPill(
-  BuildContext context,
-  IconData icon,
-  String label,
-  VoidCallback onTap,
-) => HeaderPill(
-  label: label,
-  color: context.tokens.raised,
-  onTap: onTap,
-  children: [Icon(icon, size: 20, color: context.tokens.text)],
-);
 
 /// How much taller than usual the player's text size is, 0 when it is not.
 double _extraText(BuildContext context) =>
@@ -437,8 +419,7 @@ class _HomeFrame extends StatelessWidget {
   const _HomeFrame({
     required this.title,
     required this.offline,
-    required this.onDiscord,
-    required this.phoneActions,
+    required this.player,
     required this.top,
     required this.bottom,
   });
@@ -447,8 +428,7 @@ class _HomeFrame extends StatelessWidget {
 
   /// What to say while offline, null when online.
   final String? offline;
-  final VoidCallback? onDiscord;
-  final List<Widget> phoneActions;
+  final HomePlayer player;
 
   /// Receives the width of the column on the side.
   final Widget Function(double side) top;
@@ -466,8 +446,6 @@ class _HomeFrame extends StatelessWidget {
     final tall = MediaQuery.sizeOf(context).height >= 1000;
     final side = tall ? 368.0 : 380.0;
     final extra = _extraText(context);
-    // Discord cannot open offline.
-    final onDiscord = offline == null ? this.onDiscord : null;
     return _FillOrScroll(
       minHeight: 780 + inset.top + 200 * extra,
       padding: EdgeInsets.fromLTRB(
@@ -513,9 +491,8 @@ class _HomeFrame extends StatelessWidget {
           // Its place stays when it is absent, as drawn.
           SizedBox(
             height: tall ? 56 : 50,
-            child: onDiscord == null
-                ? null
-                : DiscordBand(height: tall ? 56 : 50, onJoin: onDiscord),
+            // Discord cannot open offline.
+            child: offline == null ? const DiscordInvitation.home() : null,
           ),
         ],
       ),
@@ -523,7 +500,6 @@ class _HomeFrame extends StatelessWidget {
   }
 
   Widget _phone(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     return _FillOrScroll(
       minHeight: 426 + 200 * _extraText(context),
       padding: EdgeInsets.fromLTRB(
@@ -550,29 +526,8 @@ class _HomeFrame extends StatelessWidget {
                   ),
                 ] else
                   Expanded(child: _Heading(title, TitleSize.s20)),
-                if (offline == null)
-                  if (onDiscord case final onDiscord?)
-                    HeaderPill(
-                      label: l10n.discordJoinSpoken,
-                      color: DiscordColors.background,
-                      onTap: onDiscord,
-                      children: [
-                        const Icon(
-                          Icons.discord,
-                          size: 19,
-                          color: DiscordColors.foreground,
-                        ),
-                        Text(
-                          'Discord',
-                          style: context.type.text(
-                            TextSize.s14,
-                            weight: FontWeight.w700,
-                            color: DiscordColors.foreground,
-                          ),
-                        ),
-                      ],
-                    ),
-                ...phoneActions,
+                if (offline == null) const DiscordInvitation.homeHeader(),
+                ..._playerActions(context, player),
               ],
             ),
           ),
@@ -714,6 +669,7 @@ class _LatestCard extends StatelessWidget {
                   ButtonScale(
                     size: ButtonSize.medium,
                     child: FilledButton.icon(
+                      key: const Key('home-latest'),
                       onPressed: piece.onPlay,
                       icon: const Icon(Icons.play_arrow),
                       label: Text(AppLocalizations.of(context).homeResume),
@@ -861,11 +817,14 @@ class _OtherCard extends StatelessWidget {
                 const Expanded(child: _NoScore(TextSize.s15)),
               const SizedBox(width: Gaps.lg),
               if (piece.onPlay case final onPlay?)
-                RoundPlayButton(
+                DiscButton(
+                  icon: Icons.play_arrow,
                   label: AppLocalizations.of(
                     context,
                   ).homeResumePiece(piece.title),
                   onPressed: onPlay,
+                  size: 48,
+                  behind: context.tokens.surface,
                 )
               else
                 const Flexible(child: _NeedsNetwork()),
@@ -1013,64 +972,74 @@ class _PieceTile extends StatelessWidget {
       (false, true) => TitleSize.s18,
     };
     // The button overflows the paper by 22 on the larger screens.
-    return SizedBox(
-      height: paper + (compact ? 42 : 58) + 40 * _extraText(context),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            bottom: null,
-            child: SizedBox(
-              height: paper,
-              child: PaperSurface(
-                radius: compact ? 10 : (wide ? 18 : 16),
-                child: Row(
-                  children: [
-                    Expanded(child: _Staff(piece.notes)),
-                    if (compact && onPlay != null)
-                      SmallPlayButton(
-                        label: label,
-                        onPressed: onPlay,
-                        size: wide ? 32 : 30,
-                      ),
-                  ],
+    return GestureDetector(
+      onTap: onPlay,
+      excludeFromSemantics: true,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        height: paper + (compact ? 42 : 58) + 40 * _extraText(context),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              bottom: null,
+              child: SizedBox(
+                height: paper,
+                child: PaperSurface(
+                  radius: compact ? 10 : (wide ? 18 : 16),
+                  child: Row(
+                    children: [
+                      Expanded(child: _Staff(piece.notes)),
+                      if (compact && onPlay != null)
+                        Builder(
+                          builder: (context) => DiscButton(
+                            icon: Icons.play_arrow,
+                            label: label,
+                            onPressed: onPlay,
+                            size: wide ? 32 : 30,
+                            behind: context.tokens.paper,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            left: indent,
-            right: compact || onPlay == null ? 0 : 62,
-            top: paper + (compact ? 3 : (wide ? 11 : 8)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Heading(piece.title, titleSize, weight: FontWeight.w700),
-                switch (piece) {
-                  HomePiece() => _ReplayScore(piece: piece, light: wide),
-                  HomeSuggestion(:final level) => Text(
-                    discover ? '${l10n.homeDiscover} · $level' : level,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.type.muted(
-                      compact ? TextSize.s12 : TextSize.s14,
-                      weight: wide ? FontWeight.w400 : FontWeight.w600,
-                    ),
-                  ),
-                },
-              ],
-            ),
-          ),
-          if (!compact && onPlay != null)
             Positioned(
-              right: wide ? 8 : 6,
-              top: paper - (wide ? 28 : 26),
-              child: RoundPlayButton(
-                label: label,
-                onPressed: onPlay,
-                ring: context.tokens.background,
+              left: indent,
+              right: compact || onPlay == null ? 0 : 62,
+              top: paper + (compact ? 3 : (wide ? 11 : 8)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _Heading(piece.title, titleSize, weight: FontWeight.w700),
+                  switch (piece) {
+                    HomePiece() => _ReplayScore(piece: piece, light: wide),
+                    HomeSuggestion(:final level) => Text(
+                      discover ? '${l10n.homeDiscover} · $level' : level,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.type.muted(
+                        compact ? TextSize.s12 : TextSize.s14,
+                        weight: wide ? FontWeight.w400 : FontWeight.w600,
+                      ),
+                    ),
+                  },
+                ],
               ),
             ),
-        ],
+            if (!compact && onPlay != null)
+              Positioned(
+                right: wide ? 4 : 2,
+                top: paper - (wide ? 32 : 30),
+                child: DiscButton(
+                  icon: Icons.play_arrow,
+                  label: label,
+                  onPressed: onPlay,
+                  size: 48,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1253,7 +1222,11 @@ class _FirstSideCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  StatusDot(color: _kitColor(context, side), size: 12),
+                  StatusDot(
+                    color: _kitColor(context, side),
+                    size: 12,
+                    ringed: false,
+                  ),
                 ],
               ),
             ),
@@ -1319,7 +1292,11 @@ class _SideCard extends StatelessWidget {
                     spacing: 7,
                     children: [
                       if (side case final HomeKit side)
-                        StatusDot(color: _kitColor(context, side)),
+                        StatusDot(
+                          color: _kitColor(context, side),
+                          size: 9,
+                          ringed: false,
+                        ),
                       Flexible(
                         child: Text(
                           label,
@@ -1375,9 +1352,10 @@ Color _kitColor(BuildContext context, HomeKit kit) =>
     kit.connected ? context.tokens.success : context.tokens.mutedText;
 
 class _WeekCard extends StatelessWidget {
-  const _WeekCard({required this.playedDays});
+  const _WeekCard({required this.playedDays, required this.player});
 
   final Set<int> playedDays;
+  final HomePlayer player;
 
   @override
   Widget build(BuildContext context) {
@@ -1385,57 +1363,85 @@ class _WeekCard extends StatelessWidget {
     final names = DateFormat('', l10n.localeName).dateSymbols;
     String initial(int day) => names.STANDALONENARROWWEEKDAYS[day % 7];
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.homeWeek,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.type.muted(
-                      TextSize.s14,
-                      weight: FontWeight.w600,
+      clipBehavior: Clip.antiAlias,
+      child: _OpensStreak(
+        player: player,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.homeWeek,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.type.muted(
+                        TextSize.s14,
+                        weight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  playedDays.isEmpty
-                      ? l10n.homeWeekNone
-                      : l10n.homeWeekDays(playedDays.length),
-                  style: context.type.text(
-                    TextSize.s14,
-                    weight: FontWeight.w700,
+                  Text(
+                    playedDays.isEmpty
+                        ? l10n.homeWeekNone
+                        : l10n.homeWeekDays(playedDays.length),
+                    style: context.type.text(
+                      TextSize.s14,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              // The sentence above already says it.
+              Expanded(
+                child: ExcludeSemantics(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 6,
+                    children: [
+                      for (var day = 1; day <= 7; day++)
+                        Expanded(
+                          child: DayCell(
+                            label: initial(day),
+                            played: playedDays.contains(day),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            // The sentence above already says it.
-            Expanded(
-              child: ExcludeSemantics(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 6,
-                  children: [
-                    for (var day = 1; day <= 7; day++)
-                      Expanded(
-                        child: DayCell(
-                          label: initial(day),
-                          played: playedDays.contains(day),
-                        ),
-                      ),
-                  ],
-                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// The whole week card is the button of the streak. A guest has none.
+class _OpensStreak extends StatelessWidget {
+  const _OpensStreak({required this.player, required this.child});
+
+  final HomePlayer player;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => switch (player) {
+    HomeGuest() => child,
+    HomeMember(:final streak, :final onStreak) => MergeSemantics(
+      child: Semantics(
+        button: true,
+        label: AppLocalizations.of(context).streakChipTooltip(streak),
+        child: InkWell(
+          key: const Key('home-week'),
+          onTap: onStreak,
+          child: child,
+        ),
+      ),
+    ),
+  };
 }

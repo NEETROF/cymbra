@@ -43,8 +43,8 @@ landscape, which the drawings assume.
    The areas have their own navigator beside the rail: a page opened from one of them (help,
    profile, licences) keeps the rail, as drawn. What is drawn without it covers the window: the
    player, lessons, adding a score, sign-in and adding a password. The system's back button returns
-   to Play. Until the settings page exists (task 3.4), the home keeps the account menu, which holds
-   what that page will take over, and the guest's settings button drawn in the rail is left out.
+   to Play. The settings open from the profile and, for a guest, beside the sign-in: in the rail, or
+   in the header of the home on a phone, whose rail has neither.
 5. **Migrate by screen on a long branch, `final/music-redesign`, without a switch.** The branch
    alone keeps the unfinished redesign out of the releases, which would otherwise show two looks
    side by side; it reaches `main` in one pull request, once everything is validated. Inside the
@@ -185,8 +185,15 @@ one by one with the product owner.
 - **Proposed sounds**: waiting, refused with the reason, accepted. The app already receives these states.
 - **Level**: the app shows the server's level plus one everywhere, so a new player is at level 1
   (product decision, 2026-12-27).
-- **Collections** hold the player's own scores only, as today (product decision, 2026-12-27). Drawings 263
-  to 271 also show catalogue pieces: they are to be corrected.
+- **Collections** hold the player's own scores only, as today (product decision, 2026-12-27). The
+  drawings show only such scores.
+- **Certification of a proposal**: the player certifies the right to distribute the score or the sound, as
+  today (product decision, 2026-12-27).
+- **Paper background**: at the update, every player gets it once, whatever they had chosen; they can then
+  change it (product decision, 2026-12-27).
+- **Kit settings on a phone** also lead to the page that shows the strokes live.
+- **Piece not on the device, offline**: the page says that a favourite can be played anywhere, since
+  favourites are what is kept offline.
 - **Rating details**: ratings given, first ratings and agreement come from what the profile already
   reads.
 - **Favourites** stay a mark on a piece. They keep it offline and list it under "Mes partitions"; they

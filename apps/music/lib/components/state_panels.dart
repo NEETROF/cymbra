@@ -33,15 +33,15 @@ class EmptyState extends StatelessWidget {
     required this.title,
     required this.text,
     this.actions = const [],
-    this.titleSize,
+    this.small = false,
   });
 
   final String title;
   final String text;
   final List<Widget> actions;
 
-  /// Where the drawing differs from the usual size of the title.
-  final TitleSize? titleSize;
+  /// For a panel that shares the screen with something else.
+  final bool small;
 
   @override
   Widget build(BuildContext context) => PaperSurface(
@@ -81,7 +81,11 @@ class EmptyState extends StatelessWidget {
                       title,
                       textAlign: TextAlign.center,
                       style: context.type.title(
-                        titleSize ?? (compact ? TitleSize.s20 : TitleSize.s46),
+                        compact
+                            ? TitleSize.s20
+                            : small
+                            ? TitleSize.s36
+                            : TitleSize.s46,
                       ),
                     ),
                     Text(

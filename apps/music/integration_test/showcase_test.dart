@@ -40,7 +40,6 @@ import 'package:music/src/rust/frb_generated.dart';
 import 'package:music/state/performance_scoring.dart';
 import 'package:music/state/player_data.dart';
 import 'package:music/state/player_notifier.dart';
-import 'package:music/widgets/score_card.dart';
 
 import '../tool/store_manifest.dart';
 import 'support/capture_fixtures.dart';
@@ -124,27 +123,11 @@ void main() {
     );
 
     // --- Open the piece -----------------------------------------------------
-    final card = find.byWidgetPredicate(
-      (w) => w is ScoreCard && w.entry.id == _scoreId,
-    );
-    if (card.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(
-        card,
-        200,
-        scrollable: find
-            .descendant(
-              of: find.byType(CustomScrollView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-    }
-    await tester.ensureVisible(card);
+    await seedPlayedPieces(container, latest: {_scoreId});
     await _settle(tester, frames: 6);
-    expect(card, findsOneWidget, reason: 'the showcase score left the catalog');
-    await tester.tap(card);
+    await tester.tap(find.byKey(const Key('home-latest')));
     await _settle(tester, frames: 30);
-    await tester.tap(find.byKey(const Key('pre-play-primary')));
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _settle(tester, frames: 10);
 
     final player = container.read(playerProvider.notifier);

@@ -46,6 +46,7 @@ import 'package:music/state/favorite_scores.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/onboarding_notifier.dart';
 import 'package:music/state/saved_catalog_scores.dart';
+import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 
@@ -58,6 +59,27 @@ const String kCaptureMidiDevice = 'Yamaha P-145';
 /// How many lessons the captured account has finished — enough for the learning
 /// path to show progress rather than an untouched curriculum.
 const int kCaptureCompletedLessons = 7;
+
+/// Records the bundled pieces as played, each entry of [latest] after the
+/// others of its instrument: the home puts it forward.
+Future<void> seedPlayedPieces(
+  ProviderContainer container, {
+  required Set<String> latest,
+}) async {
+  final entries = container.read(scoreCatalogProvider);
+  final pieces = container.read(recentPiecesProvider.notifier);
+  for (final last in [false, true]) {
+    for (final (i, entry) in entries.indexed) {
+      if (latest.contains(entry.id) != last) continue;
+      await pieces.recordScore(
+        entry,
+        isPercussion: entry.instrument == ScoreInstrument.percussion,
+        score: 94 - 7.0 * i,
+        wholePiece: true,
+      );
+    }
+  }
+}
 
 /// Everything the capture run overrides, in one list.
 ///
@@ -126,7 +148,6 @@ List<Override> captureOverrides({
 class CapturePrefs implements PreferencesService {
   CapturePrefs()
     : _store = {
-        Onboarding.languagePrefsKey: 'true',
         Onboarding.welcomePrefsKey: 'true',
         for (final hint in CoachHint.values) hint.prefsKey: 'true',
         // The instrument choice is already answered (keyboard), so the home

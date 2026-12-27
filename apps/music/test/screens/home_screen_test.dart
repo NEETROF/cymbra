@@ -21,8 +21,10 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/components/opening_staff.dart';
 import 'package:music/courses/course_manifest.dart';
+import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/help_screen.dart';
 import 'package:music/screens/home_screen.dart';
+import 'package:music/screens/settings_screen.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/midi_service.dart';
@@ -35,6 +37,7 @@ import 'package:music/services/token_store.dart';
 import 'package:music/state/app_area.dart';
 import 'package:music/state/drums_access.dart';
 import 'package:music/state/favorites_index_store.dart';
+import 'package:music/state/help_questions.dart';
 import 'package:music/state/home_pieces.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/now_provider.dart';
@@ -215,8 +218,10 @@ void main() {
       ))
         staff.message,
     ];
+    final l10n = lookupAppLocalizations(const Locale('en'));
     expect(names, [
-      for (final entry in included(container).take(3)) 'Play ${entry.title}',
+      for (final entry in included(container).take(3))
+        l10n.homePlayPiece(entry.displayTitle(l10n)),
     ]);
     expect(find.byType(OpeningStaff), findsNWidgets(3));
   });
@@ -270,7 +275,10 @@ void main() {
     expect(find.text('Drums not connected'), findsOneWidget);
     await tester.tap(find.text('How to connect?'));
     await tester.pumpAndSettle();
-    expect(find.byType(HelpScreen), findsOneWidget);
+    expect(
+      tester.widget<HelpScreen>(find.byType(HelpScreen)).question,
+      HelpQuestion.device,
+    );
   });
 
   testWidgets('connected drums that were not set up have no count', (
@@ -329,14 +337,38 @@ void main() {
     });
   }
 
-  testWidgets('a guest signs in from the phone header', (tester) async {
+  testWidgets('a guest has the sign-in and the settings in the phone header', (
+    tester,
+  ) async {
     await show(
       tester,
       await open(tester, guest: true),
       size: const Size(820, 440),
     );
-    expect(find.byIcon(Icons.login), findsOneWidget);
     expect(find.byIcon(Icons.person), findsNothing);
+    await tester.tap(find.byKey(const Key('home-settings')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home-sign-in')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sign-in-invitation')), findsOneWidget);
+  });
+
+  testWidgets('the streak opens from the week and from the flame', (
+    tester,
+  ) async {
+    for (final (size, entry) in const [
+      (Size(1224, 900), Key('home-week')),
+      (Size(820, 440), Key('home-streak')),
+    ]) {
+      await show(tester, await open(tester), size: size);
+      await tester.tap(find.byKey(entry));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('streak-sheet')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('the home leads to the profile and to the catalogue', (

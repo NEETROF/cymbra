@@ -157,6 +157,14 @@ class TimedNote {
   /// pitched notes and MIDI-only sources.
   final HeadClass? headClass;
 
+  /// How many notes share the time of the group this one is in, when the score
+  /// says so: 3 in a triplet. Null outside such a group.
+  final int? tuplet;
+
+  /// Where that group starts, on a note or on a rest: the same for all its
+  /// notes.
+  final int? tupletFromMs;
+
   const TimedNote({
     required this.pitch,
     required this.startMs,
@@ -177,6 +185,8 @@ class TimedNote {
     this.isChord = false,
     this.sustainFromMs,
     this.headClass,
+    this.tuplet,
+    this.tupletFromMs,
   });
 }
 
@@ -466,9 +476,14 @@ abstract class PlayerData with _$PlayerData {
     @Default(true) bool waitMode,
     @Default(false) bool isPlaying,
 
+    /// Whether the piece stands ready at its first expected note and starts on
+    /// it (change: open-music-pieces-directly). The transport is stopped, the
+    /// playhead rests on [openingMs], and any other key only sounds.
+    @Default(false) bool armed,
+
     /// Remaining pre-start countdown in ms (0 = none). While > 0, playback is
     /// "armed" ([isPlaying] is true) but the playhead is frozen so the player has
-    /// time to get ready; the screen shows a 3…2…1…GO countdown. Counts down on
+    /// time to get ready; the screen shows a 3…2…1 countdown. Counts down on
     /// **real** frame time — never scaled by [speed], so a slow-tempo practice
     /// run does not stretch the wait — then playback proceeds normally.
     @Default(0.0) double countdownMs,
@@ -884,6 +899,10 @@ abstract class PlayerData with _$PlayerData {
       .where((n) => _showsNote(n) && _withinRun(n.startMs.toDouble()))
       .toList();
 
+  /// The notes of the hands or pieces chosen, over the whole piece: what a
+  /// passage would hold, whichever one is being practised now.
+  List<TimedNote> get selectedNotes => notes.where(_showsNote).toList();
+
   /// The notes this run actually **asks the player for**: [visibleNotes] minus
   /// the pieces the connected kit does not have (design D13).
   ///
@@ -996,6 +1015,29 @@ abstract class PlayerData with _$PlayerData {
   double get startMs => isSelectiveRun
       ? measureStartMs[practiceStartMeasure!].toDouble()
       : effectiveStartMs(visibleNotes);
+
+  /// The onset an [armed] piece waits for: the first note the run asks the
+  /// player for, or null when it asks for none.
+  double? get openingOnsetMs {
+    double? first;
+    for (final n in awaitedNotes) {
+      if (first == null || n.startMs < first) first = n.startMs.toDouble();
+    }
+    return first;
+  }
+
+  /// Where the playhead rests while [armed], so the first note stands on the
+  /// line. In free run the player follows what they hear, so the emission
+  /// clock is ahead by the output delay (see [judgmentClockAt]).
+  double get openingMs {
+    final onset = openingOnsetMs;
+    if (onset == null) return startMs;
+    return waitMode ? onset : onset + outputOffsetMs;
+  }
+
+  /// Whether the player's next note is awaited with the playhead still: at a
+  /// Wait Mode gate, or before an [armed] piece starts.
+  bool get awaitsNote => armed || blocked;
 
   /// Effective end of the current selection — where a fresh run finishes (scored),
   /// loops, or stops. For a selective run, the end of the range's last measure;
@@ -1145,6 +1187,7 @@ abstract class PlayerData with _$PlayerData {
   /// and [expectedNotes] all resolve it here, so the keyboard highlight, the
   /// gate and the reading aid can never disagree about which notes are expected.
   double? get expectedTimeMs {
+    if (armed) return openingOnsetMs;
     if (!waitMode) return elapsedMs;
     if (onsetPitchesAt(elapsedMs).isNotEmpty) return elapsedMs;
     return nextOnsetAfter(elapsedMs);
@@ -1153,7 +1196,7 @@ abstract class PlayerData with _$PlayerData {
   /// Whether [n] belongs to the expected set at instant [t]: its *attack* lands
   /// there in Wait Mode (the gate validates by onset), else it is sounding under
   /// the playhead.
-  bool _isExpectedAt(TimedNote n, double t) => waitMode
+  bool _isExpectedAt(TimedNote n, double t) => waitMode || armed
       ? (n.startMs - t).abs() <= 1.0
       : (n.startMs <= t + 1 && t < n.startMs + n.durationMs);
 
@@ -1161,7 +1204,7 @@ abstract class PlayerData with _$PlayerData {
   Set<int> get expectedKeys {
     final t = expectedTimeMs;
     if (t == null) return const {};
-    return waitMode ? onsetPitchesAt(t) : requiredNotesAt(t);
+    return waitMode || armed ? onsetPitchesAt(t) : requiredNotesAt(t);
   }
 
   /// The expected notes themselves, rather than just their pitches — the reading
@@ -1197,6 +1240,9 @@ abstract class PlayerData with _$PlayerData {
     final here = tempo.bpmAt(referenceMs);
     return here == null ? bpm : _wholeBpm(here);
   }
+
+  /// The tempo the piece is really played at: [currentBpm] at the chosen speed.
+  int get playedBpm => _wholeBpm(currentBpm * speed);
 
   /// The most digits [currentBpm] takes over the piece, so its readout can keep
   /// one width while the number changes.

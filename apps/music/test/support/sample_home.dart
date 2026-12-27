@@ -46,7 +46,6 @@ const _openings = {
 HomeView sampleHome({
   required bool drums,
   void Function(String name)? onAction,
-  bool community = true,
   bool offline = false,
   bool connected = true,
 }) {
@@ -88,10 +87,11 @@ HomeView sampleHome({
             onContinue: act('lesson'),
           ),
     playedDays: const {1, 2, 3, 4},
-    streak: 5,
-    onStreak: act('streak'),
-    onProfile: act('profile'),
-    onDiscord: community ? act('discord') : null,
+    player: HomeMember(
+      streak: 5,
+      onStreak: act('streak'),
+      onProfile: act('profile'),
+    ),
     offline: offline,
   );
 }
@@ -162,13 +162,14 @@ FirstPiecesView sampleFirstPieces({
             onContinue: act('lesson'),
           ),
     playedDays: played == 0 ? const {} : const {1},
-    streak: played == 0 ? 0 : 1,
+    player: guest
+        ? HomeGuest(onSignIn: act('sign in'), onSettings: act('settings'))
+        : HomeMember(
+            streak: played == 0 ? 0 : 1,
+            onStreak: act('streak'),
+            onProfile: act('profile'),
+          ),
     onChoose: act('choose'),
-    onStreak: act('streak'),
-    onProfile: act('profile'),
-    onSignIn: guest ? act('sign in') : null,
-    onSettings: guest ? act('settings') : null,
-    onDiscord: act('discord'),
     offline: offline,
   );
 }

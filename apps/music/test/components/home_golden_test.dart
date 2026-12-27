@@ -13,8 +13,10 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/state/community_invite.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/redesign_theme.dart';
 
@@ -62,16 +64,22 @@ void main() {
               ..padding = FakeViewPadding(right: right, top: top);
             addTearDown(tester.view.reset);
             await tester.pumpWidget(
-              MaterialApp(
-                debugShowCheckedModeBanner: false,
-                locale: const Locale('fr'),
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                theme: redesignThemeData(
-                  brightness,
-                  name == 'phone' ? CymbraMetrics.phone : CymbraMetrics.large,
+              ProviderScope(
+                overrides: [
+                  communityInviteEnabledProvider.overrideWithValue(true),
+                ],
+                child: MaterialApp(
+                  debugShowCheckedModeBanner: false,
+                  locale: const Locale('fr'),
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  theme: redesignThemeData(
+                    brightness,
+                    name == 'phone' ? CymbraMetrics.phone : CymbraMetrics.large,
+                  ),
+                  home: RepaintBoundary(child: Scaffold(body: view)),
                 ),
-                home: RepaintBoundary(child: Scaffold(body: view)),
               ),
             );
             await tester.pumpAndSettle();
