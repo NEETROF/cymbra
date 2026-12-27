@@ -12,11 +12,32 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/src/grpc/score.pb.dart' as score;
 
 void main() {
+  test('the first level is 1, one above the number the server sends', () {
+    final fresh = curatorRewardsFromProto(
+      score.CuratorRewards(nextLevelAt: Int64(50)),
+    );
+    expect(fresh.level, 1);
+    expect(fresh.levelProgress, 0);
+
+    final later = curatorRewardsFromProto(
+      score.CuratorRewards(
+        level: Int64(3),
+        lifetimePoints: Int64(500),
+        levelFloor: Int64(400),
+        nextLevelAt: Int64(600),
+      ),
+    );
+    expect(later.level, 4);
+    // The way to the next level still follows the server's points.
+    expect(later.levelProgress, 0.5);
+  });
+
   test('a movement keeps the title, its languages and the score', () {
     final view = rewardActivityFromProto(
       score.RewardActivity(

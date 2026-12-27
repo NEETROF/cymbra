@@ -77,6 +77,10 @@ abstract class CuratorRewardsView with _$CuratorRewardsView {
   const factory CuratorRewardsView({
     required int lifetimePoints,
     required int spendableBalance,
+
+    /// The level as the player reads it: the first one is 1. The server counts
+    /// from 0; [curatorRewardsFromProto] is the only place that converts, so
+    /// every screen and announcement shows this number as it is.
     required int level,
     required int levelFloor,
     required int nextLevelAt,
@@ -155,18 +159,22 @@ RewardActivityView rewardActivityFromProto(score.RewardActivity a) =>
       scorePct: a.hasScorePct() ? a.scorePct : null,
     );
 
-CuratorRewardsView _toRewards(score.CuratorRewards r) => CuratorRewardsView(
-  lifetimePoints: r.lifetimePoints.toInt(),
-  spendableBalance: r.spendableBalance.toInt(),
-  level: r.level.toInt(),
-  levelFloor: r.levelFloor.toInt(),
-  nextLevelAt: r.nextLevelAt.toInt(),
-  totalRatings: r.totalRatings.toInt(),
-  coverageContribution: r.coverageContribution.toInt(),
-  alignmentRate: r.alignmentRate,
-  badges: [for (final b in r.badges) _toBadge(b)],
-  recent: [for (final a in r.recent) rewardActivityFromProto(a)],
-);
+/// The standing as the server sends it. Public for its test: the server's first
+/// level is 0, the player's is 1.
+@visibleForTesting
+CuratorRewardsView curatorRewardsFromProto(score.CuratorRewards r) =>
+    CuratorRewardsView(
+      lifetimePoints: r.lifetimePoints.toInt(),
+      spendableBalance: r.spendableBalance.toInt(),
+      level: r.level.toInt() + 1,
+      levelFloor: r.levelFloor.toInt(),
+      nextLevelAt: r.nextLevelAt.toInt(),
+      totalRatings: r.totalRatings.toInt(),
+      coverageContribution: r.coverageContribution.toInt(),
+      alignmentRate: r.alignmentRate,
+      badges: [for (final b in r.badges) _toBadge(b)],
+      recent: [for (final a in r.recent) rewardActivityFromProto(a)],
+    );
 
 RewardShopItemView _toShopItem(score.RewardShopItem i) => RewardShopItemView(
   key: i.key,
@@ -215,7 +223,7 @@ class GrpcCuratorRewardsService implements CuratorRewardsService {
 
   @override
   Future<CuratorRewardsView> getRewards() => _authed(
-    (bearer) async => _toRewards(
+    (bearer) async => curatorRewardsFromProto(
       await _client.getCuratorRewards(
         score.GetCuratorRewardsRequest(),
         options: bearerOptions(bearer),

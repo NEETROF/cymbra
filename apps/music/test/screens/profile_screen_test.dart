@@ -57,7 +57,7 @@ class _FakeCuratorRewards implements CuratorRewardsService {
   Future<CuratorRewardsView> getRewards() async => const CuratorRewardsView(
     lifetimePoints: 0,
     spendableBalance: 0,
-    level: 0,
+    level: 1,
     levelFloor: 0,
     nextLevelAt: 50,
     totalRatings: 0,
