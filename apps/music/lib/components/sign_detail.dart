@@ -42,6 +42,7 @@ class SignDetail extends StatelessWidget {
     required this.words,
     required this.percussion,
     required this.onListen,
+    this.loading = false,
   });
 
   final MusicSign sign;
@@ -49,6 +50,9 @@ class SignDetail extends StatelessWidget {
   final SignDetailWords words;
   final bool percussion;
   final VoidCallback onListen;
+
+  /// Whether the sound asked for is still loading.
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +107,17 @@ class SignDetail extends StatelessWidget {
             child: FilledButton.icon(
               key: const Key('sign-listen'),
               onPressed: onListen,
-              icon: Icon(Icons.volume_up, size: compact ? 20 : 24),
+              icon: loading
+                  ? SizedBox.square(
+                      dimension: compact ? 20 : 24,
+                      child: Builder(
+                        builder: (context) => CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: IconTheme.of(context).color,
+                        ),
+                      ),
+                    )
+                  : Icon(Icons.volume_up, size: compact ? 20 : 24),
               label: Text(copy.listen),
             ),
           ),

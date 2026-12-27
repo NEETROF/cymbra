@@ -32,6 +32,7 @@ import '../state/sign_player.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
 import '../theme/redesign_theme.dart';
+import '../widgets/app_snackbar.dart';
 
 /// Opens the sign list: from the help, and from an explanation bubble.
 void openNotationGlossary(BuildContext context) => Navigator.of(
@@ -46,7 +47,26 @@ class NotationGlossaryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const RedesignTheme(child: _SignListPage());
+      const RedesignTheme(child: _MissingSoundListener(child: _SignListPage()));
+}
+
+/// Says so when the sound of a sign cannot be loaded.
+class _MissingSoundListener extends ConsumerWidget {
+  const _MissingSoundListener({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(signPlayerProvider, (_, playback) {
+      if (playback != SignPlayback.unavailable) return;
+      showAppSnackBar(
+        ScaffoldMessenger.of(context),
+        AppLocalizations.of(context).soundfontsPreviewUnavailable,
+      );
+    });
+    return child;
+  }
 }
 
 class _SignListPage extends ConsumerWidget {
@@ -311,8 +331,8 @@ class _Detail extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    // Watched so that the sound lasts as long as the page, and no longer.
-    ref.watch(signPlayerProvider);
+    // Watched also so that the sound lasts as long as the page, and no longer.
+    final playback = ref.watch(signPlayerProvider);
     final (:solfege, frenchRe: _) = notationNameStyle(
       Localizations.localeOf(context),
     );
@@ -328,6 +348,7 @@ class _Detail extends ConsumerWidget {
         hiHatOpen: l10n.signHiHatOpen,
       ),
       percussion: percussion,
+      loading: playback == SignPlayback.loading,
       onListen: () => ref
           .read(signPlayerProvider.notifier)
           .play(sign, percussion: percussion),

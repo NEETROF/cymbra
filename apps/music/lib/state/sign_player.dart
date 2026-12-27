@@ -23,8 +23,11 @@ import 'score_font.dart';
 
 part 'sign_player.g.dart';
 
-/// Plays the example of a sign from the sign list. The state is the sign being
-/// heard, or null. Leaving the list stops it.
+/// Where the example of a sign is: its sound can take a moment to load, or be
+/// missing.
+enum SignPlayback { rest, loading, playing, unavailable }
+
+/// Plays the example of a sign from the sign list. Leaving the list stops it.
 @riverpod
 class SignPlayer extends _$SignPlayer {
   late AudioService _audio;
@@ -32,30 +35,38 @@ class SignPlayer extends _$SignPlayer {
   final _held = <({int pitch, bool drum})>{};
 
   /// Set once the drum sounds were loaded for the examples, not for a piece: the
-  /// piano comes back when the list is left.
+  /// piano comes back for a piano sign, and when the list is left.
   ScoreFont? _borrowed;
+
+  /// Set while the piano is being given back.
+  Future<void>? _pianoBack;
   int _run = 0;
 
   @override
-  MusicSign? build() {
+  SignPlayback build() {
     _audio = ref.watch(audioServiceProvider);
     ref.onDispose(() {
       _silence();
       unawaited(_borrowed?.setScoreFamily(percussion: false));
     });
-    return null;
+    return SignPlayback.rest;
   }
 
-  /// Plays [sign] from its start, on the piano or on the drums.
+  /// Plays [sign] from its start, on the piano or on the drums. Asked again
+  /// while the sound loads, the last sign asked is the one heard.
   Future<void> play(MusicSign sign, {required bool percussion}) async {
     _silence();
     final run = _run;
-    state = sign;
-    if (percussion && !await _kitReady()) {
-      if (run == _run) state = null;
-      return;
+    if (percussion ? !_kitInPlace : _borrowed != null || _pianoBack != null) {
+      state = SignPlayback.loading;
+      final ready = percussion ? await _borrowKit() : await _giveBack();
+      if (run != _run) return;
+      if (!ready) {
+        state = SignPlayback.unavailable;
+        return;
+      }
     }
-    if (run != _run) return;
+    state = SignPlayback.playing;
     var end = 0;
     for (final sound in signSounds(sign, percussion: percussion)) {
       _after(sound.atMs, () => _start(sound, drum: percussion));
@@ -65,17 +76,27 @@ class SignPlayer extends _$SignPlayer {
       _after(release, () => _release((pitch: pitch, drum: percussion)));
       if (release > end) end = release;
     }
-    _after(end, () => state = null);
+    _after(end, () => state = SignPlayback.rest);
   }
 
-  Future<bool> _kitReady() async {
-    KitFontStatus status() => ref.read(scoreFontProvider);
-    if (status() == KitFontStatus.inactive) {
-      final font = ref.read(scoreFontProvider.notifier);
-      _borrowed = font;
-      await font.setScoreFamily(percussion: true);
+  bool get _kitInPlace => ref.read(scoreFontProvider) == KitFontStatus.ready;
+
+  Future<bool> _borrowKit() {
+    final font = ref.read(scoreFontProvider.notifier);
+    if (ref.read(scoreFontProvider) == KitFontStatus.inactive) _borrowed = font;
+    return font.ensureKit();
+  }
+
+  /// Gives the borrowed kit back, and waits for the piano to be in place.
+  Future<bool> _giveBack() async {
+    if (_borrowed case final font?) {
+      _borrowed = null;
+      _pianoBack = font.setScoreFamily(percussion: false);
     }
-    return status() == KitFontStatus.ready;
+    final back = _pianoBack;
+    await back;
+    if (_pianoBack == back) _pianoBack = null;
+    return true;
   }
 
   void _start(SignSound sound, {required bool drum}) {

@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +23,10 @@ import 'package:music/notation/music_signs.dart';
 import 'package:music/screens/notation_glossary_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/preferences_service.dart';
+import 'package:music/services/private_soundfont_service.dart';
+import 'package:music/services/soundfont_catalog_service.dart';
+import 'package:music/services/soundfont_importer.dart';
+import 'package:music/services/soundfont_source.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/sign_list.dart';
 import 'package:music/theme/cymbra_tokens.dart';
@@ -28,6 +34,7 @@ import 'package:music/theme/cymbra_tokens.dart';
 import '../support/fakes.dart';
 import '../support/localized.dart';
 import '../support/prefs_fakes.dart';
+import '../support/soundfont_fakes.dart';
 
 const _tablet = Size(1176, 1032);
 const _phone = Size(758, 440);
@@ -56,6 +63,14 @@ void main() {
       overrides: [
         audioServiceProvider.overrideWithValue(audio),
         preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
+        soundFontSourceProvider.overrideWithValue(FakeSoundFontSource()),
+        soundFontImporterProvider.overrideWithValue(FakeSoundFontImporter()),
+        privateSoundFontServiceProvider.overrideWithValue(
+          FakePrivateSoundFontService(),
+        ),
+        soundFontCatalogServiceProvider.overrideWithValue(
+          FakeSoundFontCatalogService(),
+        ),
         effectiveInstrumentContextProvider.overrideWithValue(instrument),
       ],
     );
@@ -106,6 +121,25 @@ void main() {
     await tester.tap(find.text('Écouter fa, puis fa dièse'));
     await tester.pump(const Duration(seconds: 3));
     expect(audio.noteOns.map((note) => note.pitch), [65, 66]);
+  });
+
+  testWidgets('the button waits for the kit, and its absence is said', (
+    tester,
+  ) async {
+    await open(tester, instrument: AppInstrument.drums);
+    audio.pendingAwaitedLoad = Completer();
+    await tester.tap(find.byKey(const Key('sign-listen')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    audio.pendingAwaitedLoad!.complete(false);
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(
+      find.text('Aucun aperçu disponible pour ce son pour l’instant.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a theme lists its signs and explains the first', (tester) async {

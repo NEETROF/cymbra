@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/notation/music_signs.dart';
@@ -21,6 +23,7 @@ import 'package:music/services/private_soundfont_service.dart';
 import 'package:music/services/soundfont_catalog_service.dart';
 import 'package:music/services/soundfont_importer.dart';
 import 'package:music/services/soundfont_source.dart';
+import 'package:music/state/piano_catalog.dart';
 import 'package:music/state/score_font.dart';
 import 'package:music/state/sign_player.dart';
 
@@ -31,7 +34,7 @@ import '../support/soundfont_fakes.dart';
 void main() {
   late RecordingAudioService audio;
   late ProviderContainer container;
-  late ProviderSubscription<MusicSign?> page;
+  late ProviderSubscription<SignPlayback> page;
 
   // Made inside each test, so that its timers follow the tester's clock.
   void open() {
@@ -60,12 +63,12 @@ void main() {
   testWidgets('plays the example, then rests', (tester) async {
     open();
     await player().play(MusicSign.sharp, percussion: false);
-    expect(page.read(), MusicSign.sharp);
+    expect(page.read(), SignPlayback.playing);
 
     await tester.pump(const Duration(seconds: 3));
     expect(audio.noteOns.map((note) => note.pitch), [65, 66]);
     expect(audio.noteOffs, [65, 66]);
-    expect(page.read(), isNull);
+    expect(page.read(), SignPlayback.rest);
   });
 
   testWidgets('another sign silences the one being heard', (tester) async {
@@ -128,6 +131,56 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     expect(audio.drumOns, isEmpty);
     expect(audio.noteOns, isEmpty);
-    expect(page.read(), isNull);
+    expect(page.read(), SignPlayback.unavailable);
+
+    // Asked again, the kit is tried again.
+    audio.awaitedLoadResult = true;
+    await player().play(MusicSign.kick, percussion: true);
+    await tester.pump(const Duration(seconds: 3));
+    expect(audio.drumOns, isNotEmpty);
+  });
+
+  testWidgets('a piano sign after a drum sign waits for the piano', (
+    tester,
+  ) async {
+    open();
+    await player().play(MusicSign.kick, percussion: true);
+    await tester.pump(const Duration(seconds: 3));
+
+    final piano = audio.pendingAwaitedLoad = Completer();
+    unawaited(player().play(MusicSign.sharp, percussion: false));
+    await tester.pump(const Duration(seconds: 3));
+    expect(container.read(scoreFontProvider), KitFontStatus.inactive);
+    expect(audio.awaitedLoads.last, contains(defaultPianoId));
+    expect(page.read(), SignPlayback.loading);
+    expect(audio.noteOns, isEmpty);
+
+    // Asked again meanwhile, it still waits.
+    unawaited(player().play(MusicSign.sharp, percussion: false));
+    await tester.pump(const Duration(seconds: 3));
+    expect(audio.noteOns, isEmpty);
+
+    piano.complete(true);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    expect(audio.noteOns.map((note) => note.pitch), [65, 66]);
+  });
+
+  testWidgets('asked twice while the kit loads, the last sign is heard', (
+    tester,
+  ) async {
+    open();
+    audio.pendingAwaitedLoad = Completer();
+    unawaited(player().play(MusicSign.kick, percussion: true));
+    await tester.pump();
+    unawaited(player().play(MusicSign.hiHatOpen, percussion: true));
+    await tester.pump();
+    expect(page.read(), SignPlayback.loading);
+
+    audio.pendingAwaitedLoad!.complete(true);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    expect(audio.awaitedLoads, hasLength(1));
+    expect(audio.drumOns.map((stroke) => stroke.key), [42, 46]);
   });
 }
