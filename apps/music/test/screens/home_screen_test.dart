@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ import 'package:music/courses/course_manifest.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/help_screen.dart';
 import 'package:music/screens/home_screen.dart';
+import 'package:music/screens/home_view.dart';
 import 'package:music/screens/settings_screen.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/course_catalog_service.dart';
@@ -35,6 +37,7 @@ import 'package:music/services/score_upload_service.dart';
 import 'package:music/services/catalog_service.dart';
 import 'package:music/services/streak_service.dart';
 import 'package:music/services/token_store.dart';
+import 'package:music/state/account_pieces.dart';
 import 'package:music/state/app_area.dart';
 import 'package:music/state/drums_access.dart';
 import 'package:music/state/favorites_index_store.dart';
@@ -106,9 +109,11 @@ void main() {
     Set<int> serverDays = const {},
     Set<String> lessonsDone = const {},
     int streak = 0,
+    Future<List<AccountPiece>>? onServer,
   }) async {
     final connectivity = MockConnectivityService();
     when(connectivity.isOnline()).thenAnswer((_) async => online);
+    when(connectivity.isDefinitelyOffline()).thenAnswer((_) async => !online);
     when(connectivity.onlineStatus).thenAnswer((_) => const Stream.empty());
     final cache = MockOfflineScoreCache();
     when(cache.has(any)).thenAnswer(
@@ -126,6 +131,7 @@ void main() {
         totalSessions: serverDays.length,
       ),
     );
+    when(plays.playedPieces()).thenAnswer((_) => onServer ?? Future.value([]));
     final progress = MockCourseProgressService();
     when(progress.completedCourseIds()).thenAnswer((_) async => lessonsDone);
     final streaks = MockStreakService();
@@ -214,6 +220,35 @@ void main() {
 
   List<CatalogEntry> included(ProviderContainer container) =>
       container.read(scoreCatalogProvider);
+
+  testWidgets('a known player is never welcomed as a new one', (tester) async {
+    final answer = Completer<List<AccountPiece>>();
+    final container = await open(tester, onServer: answer.future);
+    await show(tester, container);
+    expect(find.byType(HomeView), findsNothing);
+    expect(find.byType(FirstPiecesView), findsNothing);
+    answer.complete([
+      AccountPiece(entry: _catalogue.first, playedAt: now, best: 72),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome'), findsNothing);
+    expect(find.text('Gymnopédie n° 1'), findsOneWidget);
+    expect(find.textContaining('72'), findsWidgets);
+  });
+
+  testWidgets('without an answer in time, the home of a new player', (
+    tester,
+  ) async {
+    final container = await open(
+      tester,
+      onServer: Completer<List<AccountPiece>>().future,
+    );
+    await show(tester, container);
+    expect(find.text('Welcome'), findsNothing);
+    await tester.pump(RecentPieces.firstAnswer);
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome'), findsOneWidget);
+  });
 
   testWidgets('nothing played: three included pieces, easiest first', (
     tester,

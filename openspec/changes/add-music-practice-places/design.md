@@ -34,6 +34,9 @@ hands, is pruned after a retention period.
 6. **Delivered in two parts**: first on the device alone, then with the server record. Until the
    second part, places and scores do not follow the player to another device and are lost when
    the app is removed; the app must not promise otherwise. The change is archived after the second.
+   The pieces played, with their whole-piece best and last date, already follow the player:
+   `add-music-played-pieces` reads them from the past sessions. The second part extends that call,
+   `PlayService.ListPlayedPieces`, with the progress record; it does not declare another one.
 
 7. **Keep what was played, up to 200 pieces** (2026-12-24). Today only favourites are kept, while the
    approved offline drawings say "your pieces stay playable". A published piano score weighs 15 kB on
@@ -60,7 +63,8 @@ libérer la place." Two actions: "Jouer à deux mains" and "Échanger".
 - The learning tunnel branch adds stars at 60 / 80 / 95 %. → Decided: one scale, 60 / 90. The
   stars are dropped before that branch is merged.
 - A piece removed from the catalogue still has a score. → It stays listed with its title and
-  cannot be replayed.
+  cannot be replayed, on the devices that already have it. The server does not send it to
+  another device: it never names a piece the player cannot open (`add-music-played-pieces`).
 - 60 % may be too easy or too hard; nobody has measured it. → Read the distribution of existing
   sessions before release, and keep both steps in configuration.
 - Same piece in two versions counts as two pieces. Accepted.

@@ -10,7 +10,7 @@
 
 - [ ] 2.1 Migration: progress per player, piece and instrument; filled from existing sessions
 - [ ] 2.2 Update it when a session is recorded, idempotently, with the last twenty tries
-- [ ] 2.3 Additive RPC: read progress, set places; `buf breaking` clean
+- [ ] 2.3 Read progress by extending `ListPlayedPieces` (`add-music-played-pieces`); additive RPC to set places; `buf breaking` clean
 - [ ] 2.4 Erase it with the account; keep it when sessions are pruned
 - [ ] 2.5 Deploy before the app release that synchronises
 

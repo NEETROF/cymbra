@@ -58,6 +58,7 @@ class HomeScreen extends ConsumerWidget {
 
   /// The piece the home puts forward: the latest one, or the first to discover.
   void _playSomething(BuildContext context, WidgetRef ref) {
+    if (ref.read(recentPiecesProvider).isLoading) return;
     final latest = ref
         .read(recentPiecesOfInstrumentProvider)
         .valueOrNull
@@ -101,8 +102,14 @@ class _Home extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final played = ref.watch(recentPiecesOfInstrumentProvider).valueOrNull;
     final toDiscover = ref.watch(piecesToDiscoverProvider).valueOrNull;
-    // Both are read from the device, in a few milliseconds.
-    if (played == null || toDiscover == null) return const SizedBox.shrink();
+    // Read from the device in a few milliseconds, or from the server in two
+    // seconds at most when the device knows no piece of the account. Until then,
+    // nothing: neither a welcome nor the pieces of a former account.
+    if (played == null ||
+        toDiscover == null ||
+        ref.watch(recentPiecesProvider).isLoading) {
+      return const SizedBox.shrink();
+    }
 
     final offline = !(ref.watch(isOnlineNowProvider).valueOrNull ?? true);
     final unreachable =
