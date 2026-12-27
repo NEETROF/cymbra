@@ -1227,6 +1227,9 @@ abstract class PlayerData with _$PlayerData {
     return here == null ? bpm : _wholeBpm(here);
   }
 
+  /// The tempo the piece is really played at: [currentBpm] at the chosen speed.
+  int get playedBpm => _wholeBpm(currentBpm * speed);
+
   /// The most digits [currentBpm] takes over the piece, so its readout can keep
   /// one width while the number changes.
   int get bpmDigits => [

@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/painters/partition_painter.dart';
+import 'package:music/screens/measure_select_screen.dart';
 import 'package:music/screens/player_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
@@ -27,6 +28,8 @@ import 'package:music/state/notation_notifier.dart';
 import 'package:music/state/player_notifier.dart';
 import 'package:music/state/practice_settings_store.dart';
 import 'package:music/state/score_catalog.dart';
+
+import 'package:music/widgets/player_measures.dart';
 
 import '../support/fakes.dart';
 import '../support/localized.dart';
@@ -128,9 +131,10 @@ void _seekPaused(ProviderContainer container, double elapsedMs) {
   notifier.setPlaying(false);
 }
 
-/// Opens the measure-selection screen via the transport button's long-press.
+/// Opens the measure-selection screen as the settings do.
 Future<void> _openSelect(WidgetTester tester) async {
-  await tester.longPress(find.byKey(const Key('transport-rewind')));
+  final player = tester.element(find.byType(PlayerMeasures));
+  openMeasureSelect(player, player as WidgetRef);
   await _frames(tester);
 }
 
@@ -151,21 +155,25 @@ String _title(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('measure-select-title'))).data!;
 
 void main() {
-  group('transport rewind button', () {
-    testWidgets('a tap rewinds one bar; restart is untouched', (tester) async {
+  group('back to the start, held down', () {
+    testWidgets('goes back one bar; a tap goes back to the start', (
+      tester,
+    ) async {
       final container = await _pump(tester);
       _seekPaused(container, 6000); // mid bar 2
       expect(container.read(playerProvider).elapsedMs, 6000);
 
-      await tester.tap(find.byKey(const Key('transport-rewind')));
+      await tester.longPress(find.byKey(const Key('back-to-start')));
       await tester.pump();
       expect(container.read(playerProvider).elapsedMs, 4000);
-      await tester.tap(find.byKey(const Key('transport-rewind')));
+      await tester.longPress(find.byKey(const Key('back-to-start')));
       await tester.pump();
       expect(container.read(playerProvider).elapsedMs, 0);
 
-      // The restart-from-top button is still there, unchanged.
-      expect(find.byIcon(Icons.skip_previous), findsOneWidget);
+      _seekPaused(container, 6000);
+      await tester.tap(find.byKey(const Key('back-to-start')));
+      await tester.pump();
+      expect(container.read(playerProvider).armed, isTrue);
       await _teardown(tester, container);
     });
 
@@ -174,21 +182,16 @@ void main() {
     ) async {
       final container = await _pumpDemo(tester);
       final button = tester.widget<IconButton>(
-        find.byKey(const Key('transport-rewind')),
+        find.byKey(const Key('back-to-start')),
       );
-      expect(button.onPressed, isNull);
+      expect(button.onLongPress, isNull);
 
-      // The long-press entry is equally inert: no selection screen opens.
-      await _openSelect(tester);
-      expect(find.byKey(const Key('measure-select-title')), findsNothing);
       await _teardown(tester, container);
     });
   });
 
   group('measure-selection screen', () {
-    testWidgets('long-press pauses playback and opens the screen', (
-      tester,
-    ) async {
+    testWidgets('pauses playback', (tester) async {
       final container = await _pump(tester);
       container.read(playerProvider.notifier).setPlaying(true);
       await tester.pump();

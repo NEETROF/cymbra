@@ -35,7 +35,7 @@ import 'package:music/state/player_notifier.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_summary.dart';
 import 'package:music/widgets/mistake_replay.dart';
-import 'package:music/widgets/score_chip.dart';
+import 'package:music/widgets/live_score.dart';
 import 'package:music/widgets/session_summary_modal.dart';
 
 import '../support/fakes.dart';
@@ -269,34 +269,32 @@ Future<void> _openSummary(WidgetTester tester, SessionResult r) async {
 }
 
 void main() {
-  group('the score chip is the only live gauge', () {
+  group('one score, and nothing else over the notes', () {
     testWidgets('hidden before a run, shown in the cascade during one', (
       tester,
     ) async {
       final c = await _pumpPlayer(tester);
-      // The chip is mounted but takes no space at all while no run is active.
-      expect(find.byType(ScoreChip), findsOneWidget);
-      expect(tester.getSize(find.byType(ScoreChip)), Size.zero);
+      expect(find.byType(LiveScore), findsNothing);
 
       c.read(playerProvider.notifier)
         ..toggleWaitMode()
         ..setPlaying(true);
       await _frames(tester, count: 3);
       expect(c.read(performanceScorerProvider).active, isTrue);
-      // The cascade is on screen and the chip now occupies the top bar —
-      // never the lanes.
       expect(
         find.byWidgetPredicate(
           (w) => w is CustomPaint && w.painter is DrumCascadePainter,
         ),
         findsOneWidget,
       );
-      expect(tester.getSize(find.byType(ScoreChip)).height, greaterThan(0));
+      expect(tester.getSize(find.byType(LiveScore)).height, greaterThan(0));
       expect(
-        tester.getRect(find.byType(ScoreChip)).bottom,
-        lessThan(tester.getRect(find.byKey(const Key('render-area'))).top),
+        find.descendant(
+          of: find.byType(LiveScore),
+          matching: find.text('100%'),
+        ),
+        findsOneWidget,
       );
-      expect(find.text('100%'), findsOneWidget);
       await _teardown(tester, c);
     });
 
@@ -314,7 +312,7 @@ void main() {
         ),
         findsWidgets,
       );
-      expect(tester.getSize(find.byType(ScoreChip)).height, greaterThan(0));
+      expect(tester.getSize(find.byType(LiveScore)).height, greaterThan(0));
       await _teardown(tester, c);
     });
 

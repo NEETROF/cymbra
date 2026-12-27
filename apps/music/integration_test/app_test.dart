@@ -260,7 +260,6 @@ void main() {
     }
 
     // Player chrome for the loaded score (parsed over the bridge).
-    expect(find.text('Cymbra Music'), findsWidgets);
     expect(find.textContaining('Ode to Joy'), findsWidgets);
     await watch(tester);
 

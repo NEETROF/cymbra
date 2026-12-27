@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 
 import 'cymbra_theme.dart';
 import 'cymbra_tokens.dart';
+import 'picture_colors.dart';
 
 /// Colours of the play surfaces: keyboard, cascade, drums, hit effects.
 ///
@@ -44,6 +45,11 @@ class PlayPalette extends ThemeExtension<PlayPalette> {
     required this.blackKey,
     required this.octaveLabel,
     required this.labelOnLitKey,
+    required this.keyBed,
+    required this.felt,
+    required this.farKey,
+    required this.blackLane,
+    required this.playingOutline,
     required this.laneHues,
     required this.kick,
     required this.drumShell,
@@ -87,6 +93,20 @@ class PlayPalette extends ThemeExtension<PlayPalette> {
   /// Note name on a key lit in a hand colour.
   final Color labelOnLitKey;
 
+  /// Between the keys, and the strip of felt above them.
+  final Color keyBed;
+  final Color felt;
+
+  /// A white key the piece does not use.
+  final Color farKey;
+
+  /// Behind the falling notes, above a black key.
+  final Color blackLane;
+
+  /// Around the note to play now where a brighter tint would not show; null
+  /// where it does.
+  final Color? playingOutline;
+
   /// One hue per drum lane, by position.
   final List<Color> laneHues;
 
@@ -120,6 +140,11 @@ class PlayPalette extends ThemeExtension<PlayPalette> {
     blackKey: CymbraColors.pianoBlack,
     octaveLabel: Color(0xFF64748B),
     labelOnLitKey: CymbraColors.surfaceContainerLowest,
+    keyBed: CymbraColors.background,
+    felt: CymbraColors.background,
+    farKey: CymbraColors.pianoWhite,
+    blackLane: Color(0x33000000),
+    playingOutline: null,
     laneHues: [
       Color(0xFF5BC8FF), // time keeper — cyan
       Color(0xFF7B6BFF), // snare — indigo
@@ -154,11 +179,16 @@ class PlayPalette extends ThemeExtension<PlayPalette> {
       correct: tokens.success,
       error: tokens.error,
       highlight: light ? tokens.text : const Color(0xFFFFFFFF),
-      whiteKey: const Color(0xFFFBF7EC),
+      whiteKey: const Color(0xFFF1EADB),
       whiteKeyEdge: const Color(0xFFD8D1C4),
-      blackKey: const Color(0xFF1B1621),
+      blackKey: tokens.onPaper.text,
       octaveLabel: tokens.onPaper.mutedText,
       labelOnLitKey: light ? const Color(0xFFFFFFFF) : tokens.onAccent,
+      keyBed: light ? const Color(0xFF8F8599) : tokens.background,
+      felt: PictureColors.lacquer,
+      farKey: const Color(0xFFCFC7B8),
+      blackLane: light ? const Color(0xFFF1EDF6) : const Color(0x33000000),
+      playingOutline: light ? tokens.onPaper.text : null,
       laneHues: [tokens.rightHand],
       kick: tokens.leftHand,
       drumShell: tokens.surface,

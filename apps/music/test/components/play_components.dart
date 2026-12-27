@@ -18,10 +18,13 @@ import 'package:music/components/countdown_figure.dart';
 import 'package:music/components/edge_panel.dart';
 import 'package:music/components/input_card.dart';
 import 'package:music/components/kit_piece_row.dart';
+import 'package:music/components/measure_bar.dart';
 import 'package:music/components/opening_message.dart';
+import 'package:music/components/player_controls.dart';
 import 'package:music/components/setting_controls.dart';
 import 'package:music/painters/kit_piece_picture.dart';
 import 'package:music/theme/cymbra_metrics.dart';
+import 'package:music/theme/cymbra_tokens.dart';
 
 /// The components of the play screen and of its settings, for the catalogue.
 class PlayComponents extends StatelessWidget {
@@ -136,6 +139,7 @@ class PlayComponents extends StatelessWidget {
             ],
           ),
         ),
+        const _PlayerBarParts(),
         const SizedBox(
           width: 640,
           child: Column(
@@ -251,7 +255,93 @@ class _Choices extends StatelessWidget {
   );
 }
 
+class _PlayerBarParts extends StatelessWidget {
+  const _PlayerBarParts();
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    return SizedBox(
+      width: 860,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Gaps.lg,
+        children: [
+          Wrap(
+            spacing: Gaps.md,
+            runSpacing: Gaps.md,
+            children: [
+              for (final playing in const [false, true])
+                PlayPauseButton(
+                  playing: playing,
+                  label: 'Lecture',
+                  onTap: _nothing,
+                ),
+              const SpeedStepper(
+                speedText: '100 %',
+                bpm: 72,
+                bpmLabel: '72 battements par minute',
+                slowerLabel: 'Ralentir',
+                fasterLabel: 'Accélérer',
+                onSlower: _nothing,
+                onFaster: _nothing,
+              ),
+              for (final on in const [true, false])
+                BarToggle(
+                  icon: Icons.hourglass_top,
+                  label: 'M’attendre',
+                  showLabel: !compact,
+                  value: on,
+                  onTap: _nothing,
+                ),
+              ViewSwitch(
+                values: const ['Cascade', 'Portée', 'Partition'],
+                selected: 'Cascade',
+                labelOf: (view) => view,
+                iconOf: (view) => switch (view) {
+                  'Cascade' => Icons.waterfall_chart,
+                  'Portée' => Icons.music_note,
+                  _ => Icons.article,
+                },
+                iconsOnly: compact,
+                onSelected: _choose,
+              ),
+              for (final (label, on) in const [
+                ('Main gauche', true),
+                ('Main droite', false),
+              ])
+                ColorToggle(
+                  color: context.tokens.leftHand,
+                  label: label,
+                  value: on,
+                  onTap: _nothing,
+                ),
+              StatusDot(color: context.tokens.success),
+            ],
+          ),
+          MeasureBar(
+            notes: [for (var i = 0; i < 40; i++) 4 + i * 7 % 17],
+            current: 6,
+            fraction: .5,
+            range: const (4, 20),
+            onRange: _pass,
+            label: 'Mesures',
+          ),
+          const MeasureBar(
+            notes: [1, 1, 1, 1, 1, 1, 1, 1],
+            numbered: true,
+            current: 2,
+            fraction: .5,
+            label: 'Mesures',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 void _nothing() {}
+void _pass(int _, int _) {}
 void _ignore(bool _) {}
 void _choose(String _) {}
 void _slide(double _) {}

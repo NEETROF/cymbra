@@ -15,6 +15,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/player_controls.dart';
 import 'package:music/painters/partition_painter.dart';
 import 'package:music/painters/staff_painter.dart';
 import 'package:music/painters/synthesia_painter.dart';
@@ -102,7 +103,7 @@ void main() {
     expect(data.title, 'Sample'); // sample document title
     expect(data.notes, isNotEmpty); // derived from the MusicXML, not the demo
     expect(data.score, isNull); // demo score not used
-    expect(find.text('Now Playing: Sample'), findsOneWidget);
+    expect(find.text('Sample'), findsOneWidget);
     await _teardown(tester, container);
   });
 
@@ -122,8 +123,7 @@ void main() {
     expect(painter.document.staves, 2);
     expect(painter.systems, isNotEmpty);
 
-    // The keyboard is still present in Partition mode.
-    expect(find.byType(SegmentedButton<RenderMode>), findsOneWidget);
+    expect(find.byType(ViewSwitch<RenderMode>), findsOneWidget);
     await _teardown(tester, container);
   });
 
@@ -185,7 +185,7 @@ void main() {
     });
   });
 
-  testWidgets('the tempo chip follows the score without moving anything', (
+  testWidgets('the tempo follows the score without moving anything', (
     tester,
   ) async {
     // 120 for two quarters, then 60: three digits, then two.
@@ -194,9 +194,7 @@ void main() {
       document: tempoFixtureDocument('change-inside-bar'),
     );
     final notifier = container.read(playerProvider.notifier);
-    final chip = find
-        .ancestor(of: find.byIcon(Icons.speed), matching: find.byType(Row))
-        .first;
+    final chip = find.byKey(const Key('speed'));
 
     Future<void> playUntil(double ms) async {
       for (
@@ -211,12 +209,18 @@ void main() {
     if (container.read(playerProvider).waitMode) notifier.toggleWaitMode();
     notifier.startPlayback();
     await playUntil(500);
-    expect(find.text('Tempo: 120'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('120 beats per minute')),
+      findsOneWidget,
+    );
     final before = tester.getRect(chip);
 
     await playUntil(1200);
-    expect(find.text('Tempo: 60'), findsOneWidget);
-    expect(find.text('Tempo: 120'), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp(r'\b60 beats per minute')),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(RegExp('120 beats per minute')), findsNothing);
     expect(tester.getRect(chip), before);
     await _teardown(tester, container);
   });

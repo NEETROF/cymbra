@@ -159,7 +159,12 @@ void main() {
       await h.openSettings();
       expect(find.byKey(const Key('drum-focus-all')), findsNothing);
 
-      await h.tap(find.text('Left hand'));
+      await h.tap(
+        find.descendant(
+          of: find.byType(PlaySettingsPanel),
+          matching: find.text('Left hand'),
+        ),
+      );
       expect(h.data.selectedHands, Hand.left);
 
       await h.tap('metronome');

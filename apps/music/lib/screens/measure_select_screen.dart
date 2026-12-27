@@ -33,7 +33,13 @@ import '../theme/cymbra_theme.dart';
 /// mutation before a choice is confirmed — then pushes the full-screen route.
 /// A no-op when the piece has no engraved notation or no measure table (the
 /// demo score), where there is nothing to pick on.
-void openMeasureSelect(BuildContext context, WidgetRef ref) {
+///
+/// [draft] is the passage to start from, instead of the one last practised.
+void openMeasureSelect(
+  BuildContext context,
+  WidgetRef ref, {
+  (int, int)? draft,
+}) {
   if (!ref.read(notationProvider).hasDocument) return;
   if (ref.read(playerProvider).measureStartMs.isEmpty) return;
   // Paused first: leaving this screen never starts the piece by itself.
@@ -43,7 +49,9 @@ void openMeasureSelect(BuildContext context, WidgetRef ref) {
   unawaited(
     Navigator.of(context)
         .push(
-          MaterialPageRoute<void>(builder: (_) => const MeasureSelectScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => MeasureSelectScreen(draft: draft),
+          ),
         )
         .then((_) => player.leaveSettings(resume: false)),
   );
@@ -58,7 +66,10 @@ void openMeasureSelect(BuildContext context, WidgetRef ref) {
 /// entry. Pushed over the player screen, which stays mounted underneath (so
 /// the auto-dispose player state, MIDI and audio session all stay alive).
 class MeasureSelectScreen extends ConsumerStatefulWidget {
-  const MeasureSelectScreen({super.key});
+  const MeasureSelectScreen({super.key, this.draft});
+
+  /// The passage drafted on arrival.
+  final (int, int)? draft;
 
   @override
   ConsumerState<MeasureSelectScreen> createState() =>
@@ -89,7 +100,10 @@ class _MeasureSelectScreenState extends ConsumerState<MeasureSelectScreen> {
     // Draft pre-fill (D5): the active range when the run is already selective,
     // else this score's saved practice settings, else empty.
     final data = ref.read(playerProvider);
-    if (data.isSelectiveRun) {
+    if (widget.draft case (final first, final last)) {
+      _start = first;
+      _end = last;
+    } else if (data.isSelectiveRun) {
       _start = data.practiceStartMeasure;
       _end = data.practiceEndMeasure;
     } else {
