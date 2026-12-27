@@ -15,13 +15,18 @@
 import 'package:flutter/material.dart';
 import 'package:music/theme/cymbra_tokens.dart';
 
+import 'catalogue/auth_panels.dart';
 import 'catalogue/buttons.dart';
 import 'catalogue/catalogue_entry.dart';
 import 'catalogue/chips.dart';
+import 'catalogue/labelled_field.dart';
+import 'catalogue/language_menu.dart';
 import 'catalogue/message_dialog.dart';
 import 'catalogue/piece_card.dart';
+import 'catalogue/provider_button.dart';
 import 'catalogue/segmented_tabs.dart';
 import 'catalogue/state_panels.dart';
+import 'catalogue/success_notice.dart';
 import 'catalogue/surfaces.dart';
 import 'catalogue/switches.dart';
 
@@ -38,12 +43,17 @@ import 'catalogue/switches.dart';
 /// It lives with the tests, so the app never ships it. The texts are samples
 /// taken from the drawings.
 final componentCatalogue = <CatalogueEntry>[
+  authPanelsSamples,
   buttonsSamples,
   chipsSamples,
+  labelledFieldSamples,
+  languageMenuSamples,
   messageDialogSamples,
   pieceCardSamples,
+  providerButtonSamples,
   segmentedTabsSamples,
   statePanelsSamples,
+  successNoticeSamples,
   surfacesSamples,
   switchesSamples,
 ];
