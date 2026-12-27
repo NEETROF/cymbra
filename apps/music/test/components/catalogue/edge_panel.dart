@@ -14,26 +14,20 @@
 
 import 'package:flutter/material.dart';
 import 'package:music/components/choice_card.dart';
-import 'package:music/components/countdown_figure.dart';
 import 'package:music/components/edge_panel.dart';
-import 'package:music/components/input_card.dart';
 import 'package:music/components/kit_piece_row.dart';
-import 'package:music/components/opening_message.dart';
 import 'package:music/components/setting_controls.dart';
 import 'package:music/painters/kit_piece_picture.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 
-/// The components of the play screen and of its settings, for the catalogue.
-class PlayComponents extends StatelessWidget {
-  const PlayComponents({super.key});
+import 'catalogue_entry.dart';
 
-  @override
-  Widget build(BuildContext context) {
-    final compact = context.metrics.compact;
-    return Wrap(
-      spacing: Gaps.xl,
-      runSpacing: Gaps.xl,
-      children: [
+final edgePanelSamples = CatalogueEntry('edge_panel', (context) {
+  final compact = context.metrics.compact;
+  return [
+    CatalogueSection(
+      'EdgePanel, SettingBlock, SettingRow, ChoiceCard, KitPieceRow',
+      [
         SizedBox(
           width: compact ? 320 : 432,
           height: compact ? 440 : 660,
@@ -47,12 +41,12 @@ class PlayComponents extends StatelessWidget {
                   labels: const ['Jouer', 'Affichage', 'Son'],
                   close: const IconButton(
                     tooltip: 'Fermer',
-                    onPressed: _nothing,
+                    onPressed: nothing,
                     icon: Icon(Icons.close),
                   ),
                 ),
                 footer: FilledButton.icon(
-                  onPressed: _nothing,
+                  onPressed: nothing,
                   icon: const Icon(Icons.play_arrow),
                   label: const Text('Reprendre'),
                 ),
@@ -70,98 +64,17 @@ class PlayComponents extends StatelessWidget {
               title: 'Sortie audio',
               back: IconButton(
                 tooltip: 'Retour',
-                onPressed: _nothing,
+                onPressed: nothing,
                 icon: Icon(Icons.arrow_back),
               ),
             ),
             child: _Choices(),
           ),
         ),
-        const OpeningMessage(
-          title: 'Joue Do#\npour commencer',
-          text: 'Ou touche le bouton lecture, en haut.',
-          best: (label: 'Ton meilleur score', value: '45 %', fraction: .45),
-          actions: [
-            ElevatedButton(
-              onPressed: _nothing,
-              child: Text('Modifier les réglages'),
-            ),
-          ],
-        ),
-        const OpeningMessage(
-          title: 'Frappe pour commencer',
-          text: 'Crash et grosse caisse ensemble, ou touche lecture.',
-          onCard: true,
-          actions: [
-            ElevatedButton(
-              onPressed: _nothing,
-              child: Text('Modifier les réglages'),
-            ),
-          ],
-        ),
-        const SizedBox(
-          width: 280,
-          height: 280,
-          child: Center(child: CountdownFigure(label: '3')),
-        ),
-        SizedBox(
-          width: compact ? 860 : 1300,
-          height: compact ? 250 : 560,
-          child: const Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Gaps.xl,
-            children: [
-              Expanded(
-                child: InputCard(
-                  microphone: false,
-                  title: 'Par un câble',
-                  kind: 'Piano numérique ou clavier',
-                  text: 'Relié en USB à cet appareil.',
-                  status: 'Aucun clavier relié',
-                  selected: false,
-                  onTap: _nothing,
-                ),
-              ),
-              Expanded(
-                child: InputCard(
-                  microphone: true,
-                  title: 'Par le micro',
-                  kind: 'Piano acoustique',
-                  text: 'Pose l’appareil près du piano.',
-                  status: 'Délai à mesurer, une seule fois',
-                  selected: true,
-                  onTap: _nothing,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(
-          width: 640,
-          child: Column(
-            spacing: Gaps.sm,
-            children: [
-              MicrophoneCard(
-                icon: Icons.mic_rounded,
-                title: 'Micro intégré',
-                detail: 'Conseillé',
-                selected: true,
-                onTap: _nothing,
-              ),
-              MicrophoneCard(
-                icon: Icons.headphones_rounded,
-                title: 'Micro sans fil',
-                detail: 'Trop lent pour être utilisé',
-                selected: false,
-                onTap: null,
-              ),
-            ],
-          ),
-        ),
       ],
-    );
-  }
-}
+    ),
+  ];
+});
 
 class _Settings extends StatelessWidget {
   const _Settings();
@@ -190,7 +103,7 @@ class _Settings extends StatelessWidget {
       endLabel: '200 %',
       mark: 1,
     ),
-    const SettingSwitch(title: 'Métronome', value: true, onChanged: _ignore),
+    const SettingSwitch(title: 'Métronome', value: true, onChanged: ignore),
     const SettingSwitch(
       title: 'Mon piano a son propre son',
       value: false,
@@ -201,7 +114,7 @@ class _Settings extends StatelessWidget {
       label: 'Clavier',
       value: 'Connecté',
       connected: true,
-      onTap: _nothing,
+      onTap: nothing,
     ),
   ]);
 }
@@ -219,19 +132,19 @@ class _Choices extends StatelessWidget {
         title: 'Haut-parleurs',
         detail: 'Sans retard',
         selected: false,
-        onTap: _nothing,
+        onTap: nothing,
       ),
       const ChoiceCard(
         icon: Icons.headphones,
         title: 'Casque sans fil',
         detail: 'Le son arrive en retard',
         selected: true,
-        onTap: _nothing,
+        onTap: nothing,
       ),
       const AdviceCard(
         text: 'Un casque sans fil décale le son.',
         action: 'Régler le retard à 200 ms',
-        onAction: _nothing,
+        onAction: nothing,
       ),
       for (final (shape, label, checked) in const [
         (KitPieceShape.hiHat, 'Charley', true),
@@ -241,17 +154,15 @@ class _Choices extends StatelessWidget {
           shape: shape,
           label: label,
           checked: checked,
-          onToggle: _nothing,
+          onToggle: nothing,
           onlyLabel: 'Seule',
           onlySemanticLabel: '$label seule',
-          onOnly: _nothing,
+          onOnly: nothing,
         ),
-      const PanelLink(label: 'Tout le kit', onPressed: _nothing),
+      const PanelLink(label: 'Tout le kit', onPressed: nothing),
     ],
   );
 }
 
-void _nothing() {}
-void _ignore(bool _) {}
 void _choose(String _) {}
 void _slide(double _) {}

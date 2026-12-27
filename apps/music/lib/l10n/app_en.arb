@@ -959,6 +959,33 @@
     "description": "Tempo band: moderate (76–120 BPM)."
   },
   "scoreHubTempoFast": "Fast",
+  "listenToExtractOf": "Listen to an excerpt of {title}",
+  "@listenToExtractOf": {
+    "description": "Read aloud for the button on a piece that plays a short excerpt",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openingNotesOf": "Opening notes: {title}",
+  "@openingNotesOf": {
+    "description": "Read aloud for the staff that shows the first notes of a piece",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openingNotesUnknown": "Empty staff: {title}",
+  "@openingNotesUnknown": {
+    "description": "Read aloud for a staff without notes, when the first notes of a piece are not known",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "@scoreHubTempoFast": {
     "description": "Tempo band: fast (> 120 BPM)."
   },
