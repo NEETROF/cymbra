@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/legal_links.dart';
+import '../../state/app_area.dart';
 import '../../state/app_language.dart';
 import '../../state/app_locale.dart';
 import '../../state/session_notifier.dart';
@@ -28,7 +29,6 @@ import '../../widgets/language_selector.dart' show showLanguageDialog;
 import '../account/connected_accounts_screen.dart';
 import '../help_screen.dart';
 import '../licenses_screen.dart';
-import '../profile_screen.dart';
 import 'delete_account_screen.dart';
 import '../onboarding/sign_in_invitation.dart';
 
@@ -63,9 +63,7 @@ class AccountMenu extends ConsumerWidget {
         case 'signin':
           unawaited(inviteSignIn(context, ref, SignInBenefit.keepProgress));
         case 'profile':
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
-          );
+          ref.read(currentAreaProvider.notifier).select(AppArea.profile);
         case 'connected':
           Navigator.of(context).push(
             MaterialPageRoute<void>(
