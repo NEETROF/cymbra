@@ -102,3 +102,26 @@ class GlobalSeasons {
   /// Every selectable season, current first.
   List<String> get all => [currentSeasonId, ...pastSeasonIds];
 }
+
+/// How long a season lasts on the server (`GlobalConfig::season_length_days`).
+/// No answer carries it, and it only feeds the "days left" hint.
+const Duration kSeasonLength = Duration(days: 30);
+
+/// When the season [id] started, in the player's time zone, or null when [id]
+/// is not a season identifier. The identifier is the UTC day it opened.
+DateTime? seasonStart(String id) {
+  final day = RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(id)
+      ? DateTime.tryParse('${id}T00:00:00Z')
+      : null;
+  return day?.toLocal();
+}
+
+/// Days left in the season [id] at [now], today included, or null when it is
+/// unknown or over.
+int? seasonDaysLeft(String id, DateTime now) {
+  final start = seasonStart(id);
+  if (start == null) return null;
+  final left = start.add(kSeasonLength).difference(now);
+  if (left <= Duration.zero || left > kSeasonLength) return null;
+  return (left.inSeconds / Duration.secondsPerDay).ceil();
+}
