@@ -18,11 +18,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import '../../state/app_area.dart';
 import '../../state/session_notifier.dart';
 import '../../state/session_state.dart';
 import '../../widgets/curator_chip.dart';
 import '../onboarding/sign_in_invitation.dart';
-import '../profile_screen.dart';
 import '../settings_screen.dart';
 
 /// App-bar account control: signing in for a guest, the profile for a
@@ -69,9 +69,8 @@ class AccountMenu extends ConsumerWidget {
             PopupMenuItem(enabled: false, child: Text('@$handle')),
           PopupMenuItem(
             key: const Key('account-profile'),
-            value: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
-            ),
+            value: () =>
+                ref.read(currentAreaProvider.notifier).select(AppArea.profile),
             child: Text(l10n.accountProfile),
           ),
           PopupMenuItem(

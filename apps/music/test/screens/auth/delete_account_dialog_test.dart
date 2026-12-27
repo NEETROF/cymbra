@@ -160,6 +160,45 @@ void main() {
     expect(account.calls, contains('deleteAccount'));
   });
 
+  testWidgets('a forgotten password: Google does the check instead', (
+    tester,
+  ) async {
+    final account = _account([linkedLocal, linkedGoogle]);
+    final auth = FakeAuthService()
+      ..signInError = const AuthException(AuthError.unauthenticated);
+    final token = fakeIdToken(linkedGoogle.subject);
+    final oidc = FakeOidcTokenSource(googleToken: token);
+    final c = await _open(tester, account: account, auth: auth, oidc: oidc);
+    await tester.enterText(find.byKey(const Key('delete-password')), 'wrong');
+    await tester.pump();
+    await tapKey(tester, 'delete-confirm');
+    expect(find.text(_l10n.deleteAccountFailed), findsOneWidget);
+    // Choosing another way only changes the question.
+    await tapKey(tester, 'delete-use-google');
+    expect(find.text(_l10n.deleteAccountFailed), findsNothing);
+    expect(find.byKey(const Key('delete-password')), findsNothing);
+    expect(find.text(_l10n.deleteAccountReauth('Google')), findsOneWidget);
+    expect(find.byKey(const Key('delete-use-local')), findsOneWidget);
+    expect(oidc.calls, isEmpty);
+    _expectKept(account, c);
+    auth.signInError = null;
+    await tapKey(tester, 'delete-confirm');
+    expect(oidc.calls, ['google:forceChooser']);
+    expect(account.calls, contains('deleteAccount'));
+  });
+
+  testWidgets('no linked way works on this device: said, not tried', (
+    tester,
+  ) async {
+    final account = _account([linkedApple]);
+    final oidc = FakeOidcTokenSource(appleAvailable: false);
+    final c = await _open(tester, account: account, oidc: oidc);
+    expect(find.text(_l10n.deleteAccountElsewhere('Apple')), findsOneWidget);
+    await tapKey(tester, 'delete-confirm');
+    expect(oidc.calls, isEmpty);
+    _expectKept(account, c);
+  });
+
   testWidgets('a wrong password deletes nothing', (tester) async {
     final account = _account([linkedLocal]);
     final auth = FakeAuthService()

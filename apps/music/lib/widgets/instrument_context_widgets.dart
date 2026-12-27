@@ -20,60 +20,6 @@ import '../state/drums_access.dart';
 import '../state/instrument_context.dart';
 import '../theme/cymbra_theme.dart';
 
-/// The permanent context switcher in the home header (change:
-/// add-instrument-context): present ONLY while drums are visible — everyone
-/// else sees today's home, with no new control and no question. A sticky
-/// context is only safe because correcting it is always one tap away, in
-/// view, never behind a settings screen.
-class InstrumentSwitcher extends ConsumerWidget {
-  const InstrumentSwitcher({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final drumsVisible = ref.watch(drumsEnabledProvider);
-    if (!drumsVisible) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context);
-    final current = ref.watch(effectiveInstrumentContextProvider);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-      child: SegmentedButton<AppInstrument>(
-        key: const Key('instrument-switcher'),
-        style: ButtonStyle(
-          visualDensity: VisualDensity.compact,
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected)
-                ? CymbraColors.primaryContainer
-                : CymbraColors.surfaceContainerHigh,
-          ),
-          // Explicit: the surrounding MaterialApp theme is light, so the
-          // default label colour disappears on these dark surfaces.
-          foregroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected)
-                ? CymbraColors.onSurface
-                : CymbraColors.onSurfaceVariant,
-          ),
-        ),
-        segments: [
-          ButtonSegment(
-            value: AppInstrument.keyboard,
-            label: Text(l10n.instrumentKeyboard),
-            icon: const Icon(Icons.piano, size: 18),
-          ),
-          ButtonSegment(
-            value: AppInstrument.drums,
-            label: Text(l10n.instrumentDrums),
-            icon: const Icon(Icons.album_outlined, size: 18),
-          ),
-        ],
-        selected: {current},
-        onSelectionChanged: (s) =>
-            ref.read(instrumentContextProvider.notifier).select(s.first),
-        showSelectedIcon: false,
-      ),
-    );
-  }
-}
-
 /// Offers the one-time instrument choice, on the home only (change:
 /// add-instrument-context): the next time the user is on — or arrives at —
 /// the home while drums are visible. One rule for both phases: after sign-in
@@ -112,7 +58,7 @@ class _InstrumentChoiceListenerState
     // Nothing rebuilds this widget when that route pops, so re-arm a
     // post-frame check — it requests no frame itself (free while idle) and
     // the return transition guarantees frames to fire on.
-    if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
+    if (!_homeOnTop()) {
       _rearm();
       return;
     }
@@ -164,6 +110,14 @@ class _InstrumentChoiceListenerState
         ],
       ),
     ).whenComplete(() => _showing = false);
+  }
+
+  /// The home is a page of the areas' navigator, itself inside a route that the
+  /// player covers: both have to be on top.
+  bool _homeOnTop() {
+    final areas = Navigator.maybeOf(context)?.context;
+    return (ModalRoute.of(context)?.isCurrent ?? true) &&
+        (areas == null || (ModalRoute.of(areas)?.isCurrent ?? true));
   }
 
   void _rearm() {

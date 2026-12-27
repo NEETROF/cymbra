@@ -75,6 +75,20 @@ void main() {
       identities: [linkedLocal],
       act: (tester) => account(tester, 'settings-delete'),
     ),
+    // Not drawn: the drawings have one way to sign in only.
+    _Page(
+      'delete_account_choice',
+      const SettingsScreen(),
+      identities: [linkedLocal, linkedGoogle, linkedApple],
+      act: (tester) => account(tester, 'settings-delete'),
+    ),
+    _Page(
+      'delete_account_elsewhere',
+      const SettingsScreen(),
+      identities: [linkedApple],
+      apple: false,
+      act: (tester) => account(tester, 'settings-delete'),
+    ),
     _Page(
       'birth_date',
       const SettingsScreen(),
@@ -123,6 +137,7 @@ void main() {
               account: fakeAccount(handle: 'camille'),
               identities: page.identities ?? [linkedGoogle],
             ),
+            oidc: FakeOidcTokenSource(appleAvailable: page.apple),
             overrides: [
               appThemeChoiceNotifierProvider.overrideWith(() => _Theme(theme)),
               drumsEnabledProvider.overrideWithValue(true),
@@ -165,6 +180,7 @@ class _Page {
     this.guest = false,
     this.fullWindow = false,
     this.identities,
+    this.apple = true,
     this.act,
   });
   final String name;
@@ -172,6 +188,9 @@ class _Page {
   final bool guest;
   final bool fullWindow;
   final List<LinkedIdentity>? identities;
+
+  /// Whether the device can open the window of Apple.
+  final bool apple;
   final Future<void> Function(WidgetTester tester)? act;
 }
 

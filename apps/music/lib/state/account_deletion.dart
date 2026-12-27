@@ -26,20 +26,20 @@ import 'session_notifier.dart';
 
 part 'account_deletion.g.dart';
 
-/// The sign-in method the player proves their identity with before the account
-/// is deleted: the password when the account has one, since it needs nothing
-/// else; otherwise a linked provider this platform can open. Null when none can
-/// be used here.
-LinkedIdentity? deletionIdentity(
+/// The linked sign-in methods this device can open, any of which proves who the
+/// player is before the account is deleted. The password comes first, since it
+/// needs nothing else. Empty when none can be used here.
+List<LinkedIdentity> deletionIdentities(
   ConnectedAccountsState accounts,
   OidcTokenSource oidc,
-) {
-  LinkedIdentity? find(String provider) =>
-      accounts.items.where((i) => i.provider == provider).firstOrNull;
-  return find(LinkedIdentity.providerLocal) ??
-      (oidc.googleAvailable ? find(LinkedIdentity.providerGoogle) : null) ??
-      (oidc.appleAvailable ? find(LinkedIdentity.providerApple) : null);
-}
+) => [
+  for (final provider in [
+    LinkedIdentity.providerLocal,
+    if (oidc.googleAvailable) LinkedIdentity.providerGoogle,
+    if (oidc.appleAvailable) LinkedIdentity.providerApple,
+  ])
+    ...accounts.items.where((i) => i.provider == provider).take(1),
+];
 
 /// The account a provider's `id_token` stands for (its `sub`), or null when the
 /// token cannot be read. The signature is the server's business.
@@ -71,14 +71,20 @@ class AccountDeletion extends _$AccountDeletion {
   @override
   AccountDeletionState build() => const AccountDeletionState.idle();
 
-  /// [identity] is what [deletionIdentity] gave; [password] goes with a local
+  /// Forgets a failure, for another try.
+  void reset() {
+    if (state is AccountDeletionFailed) {
+      state = const AccountDeletionState.idle();
+    }
+  }
+
+  /// [identity] is one of [deletionIdentities]; [password] goes with a local
   /// one.
-  Future<void> delete(LinkedIdentity? identity, {String password = ''}) async {
+  Future<void> delete(LinkedIdentity identity, {String password = ''}) async {
     if (state is AccountDeletionRunning) return;
     state = const AccountDeletionState.running();
     AuthTokens? proof;
     try {
-      if (identity == null) throw _refused;
       proof = await _prove(identity, password);
       if (proof == null) {
         state = const AccountDeletionState.idle();

@@ -103,6 +103,7 @@ class _SideEntry extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
+          // ignore: repeated_structure, a choice whose label may wrap, not a one-line place of the rail
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 50),
             child: Padding(

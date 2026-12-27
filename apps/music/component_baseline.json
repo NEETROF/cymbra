@@ -42,7 +42,7 @@
     "lib/widgets/ear_choice_view.dart": 6,
     "lib/widgets/foreground_notification_banner.dart": 6,
     "lib/widgets/global_standing_section.dart": 4,
-    "lib/widgets/instrument_context_widgets.dart": 7,
+    "lib/widgets/instrument_context_widgets.dart": 6,
     "lib/widgets/language_selector.dart": 4,
     "lib/widgets/leaderboard_view.dart": 17,
     "lib/widgets/legal_link.dart": 2,

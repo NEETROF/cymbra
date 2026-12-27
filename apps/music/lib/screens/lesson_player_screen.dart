@@ -38,14 +38,11 @@ import '../widgets/play_key_view.dart';
 import '../widgets/read_play_view.dart';
 import '../widgets/rhythm_tap_view.dart';
 import '../widgets/score_block_view.dart';
+import 'open_area.dart';
 
 /// Opens the lesson player on [courseId] (change: add-notation-courses).
 void openLessonPlayer(BuildContext context, String courseId) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => LessonPlayerScreen(courseId: courseId),
-      ),
-    );
+    unawaited(pushFullScreen(context, LessonPlayerScreen(courseId: courseId)));
 
 /// Runs a course's blocks at the user's pace: read, watch, answer. Skippable and
 /// leaveable at any time; reaching the end marks the course completed (via

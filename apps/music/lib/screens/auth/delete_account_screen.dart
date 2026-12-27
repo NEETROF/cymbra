@@ -61,6 +61,9 @@ class DeleteAccountDialog extends ConsumerStatefulWidget {
 class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
   final _password = TextEditingController();
 
+  /// The way to sign in the player chose. Null: the first one.
+  String? _chosen;
+
   @override
   void dispose() {
     _password.dispose();
@@ -72,15 +75,20 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
     final l10n = AppLocalizations.of(context);
     final accounts = ref.watch(connectedAccountsNotifierProvider);
     final deletion = ref.watch(accountDeletionProvider);
-    final identity = deletionIdentity(
+    final usable = deletionIdentities(
       accounts,
       ref.watch(oidcTokenSourceProvider),
     );
+    final identity =
+        usable.where((i) => i.provider == _chosen).firstOrNull ??
+        usable.firstOrNull;
     final running = deletion is AccountDeletionRunning;
     final withPassword = identity?.provider == LinkedIdentity.providerLocal;
-    void delete() => ref
-        .read(accountDeletionProvider.notifier)
-        .delete(identity, password: _password.text);
+    final notifier = ref.read(accountDeletionProvider.notifier);
+    void choose(LinkedIdentity other) {
+      notifier.reset();
+      setState(() => _chosen = other.provider);
+    }
 
     return PopScope(
       // A deletion under way cannot be called back by closing the window.
@@ -88,26 +96,51 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
       child: FormDialog(
         title: l10n.deleteAccountTitle,
         text: l10n.deleteAccountBody,
-        content: switch (identity) {
-          null => const SizedBox.shrink(),
-          _ when withPassword => Padding(
-            padding: context.metrics.compact
-                ? const EdgeInsets.only(top: 6, bottom: 10)
-                : const EdgeInsets.only(top: 12, bottom: 16),
-            child: LabelledField(
-              fieldKey: const Key('delete-password'),
-              label: l10n.deleteAccountPassword,
-              controller: _password,
-              obscure: true,
-              enabled: !running,
-              autofillHints: const [AutofillHints.password],
-              textInputAction: TextInputAction.done,
-            ),
-          ),
-          _ => _Note(
-            l10n.deleteAccountReauth(providerName(l10n, identity.provider)),
-          ),
-        },
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            switch (identity) {
+              // None of the linked ways works here: say what does.
+              null when accounts.items.isNotEmpty => _Note(
+                l10n.deleteAccountElsewhere(
+                  providerName(l10n, accounts.items.first.provider),
+                ),
+              ),
+              null => const SizedBox.shrink(),
+              _ when withPassword => Padding(
+                padding: context.metrics.compact
+                    ? const EdgeInsets.only(top: 6, bottom: 10)
+                    : const EdgeInsets.only(top: 12, bottom: 16),
+                child: LabelledField(
+                  fieldKey: const Key('delete-password'),
+                  label: l10n.deleteAccountPassword,
+                  controller: _password,
+                  obscure: true,
+                  enabled: !running,
+                  autofillHints: const [AutofillHints.password],
+                  textInputAction: TextInputAction.done,
+                ),
+              ),
+              _ => _Note(
+                l10n.deleteAccountReauth(providerName(l10n, identity.provider)),
+              ),
+            },
+            // A forgotten password does not keep the account from being deleted.
+            for (final other in usable)
+              if (other != identity)
+                TextButton(
+                  key: Key('delete-use-${other.provider}'),
+                  onPressed: running ? null : () => choose(other),
+                  child: Text(
+                    other.provider == LinkedIdentity.providerLocal
+                        ? l10n.deleteAccountUsePassword
+                        : l10n.deleteAccountUse(
+                            providerName(l10n, other.provider),
+                          ),
+                  ),
+                ),
+          ],
+        ),
         error: switch (deletion) {
           AccountDeletionFailed(:final cause) => authErrorMessage(
             l10n,
@@ -130,10 +163,10 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
               label: l10n.settingsDeleteAccount,
               onPressed:
                   running ||
-                      !accounts.identities.hasValue ||
+                      identity == null ||
                       (withPassword && _password.text.isEmpty)
                   ? null
-                  : delete,
+                  : () => notifier.delete(identity, password: _password.text),
             ),
           ),
         ],

@@ -16,7 +16,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/gen/app_localizations.dart';
-import '../screens/community_screen.dart';
+import '../screens/community_screen.dart' show formatGlobalScore;
+import '../state/app_area.dart';
 import '../state/global_leaderboard.dart';
 import '../state/global_leaderboard_notifier.dart';
 import '../state/leaderboard.dart';
@@ -51,9 +52,8 @@ class GlobalStandingSection extends ConsumerWidget {
           key: const Key('global-standing-open'),
           icon: const Icon(Icons.leaderboard_outlined, size: 18),
           label: Text(l10n.globalStandingOpen),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const CommunityScreen()),
-          ),
+          onPressed: () =>
+              ref.read(currentAreaProvider.notifier).select(AppArea.community),
         ),
       ],
     );

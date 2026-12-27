@@ -86,7 +86,8 @@ Future<void> changePassword(
   );
   if (!confirmed || !context.mounted) return;
   // Any answer means it was changed: the page may answer with the e-mail.
-  final changed = await Navigator.of(context).push(
+  // Without the rail, as drawn.
+  final changed = await Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<Object>(
       builder: (_) => ForgotPasswordScreen(initialEmail: email),
     ),

@@ -25,14 +25,13 @@ import '../../theme/redesign_theme.dart';
 import '../../widgets/app_snackbar.dart';
 import '../auth/auth_messages.dart';
 import '../auth/otp_verify_screen.dart';
+import '../open_area.dart';
 
 /// Opens the page that adds a password, then reads the list of the ways to
 /// sign in again: the password counts only once the code is confirmed (change:
 /// verify-before-local-credential-link).
 Future<void> openSetPassword(BuildContext context, WidgetRef ref) async {
-  await Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const SetPasswordScreen()));
+  await pushFullScreen(context, const SetPasswordScreen());
   if (!context.mounted) return;
   await ref.read(connectedAccountsNotifierProvider.notifier).load();
 }

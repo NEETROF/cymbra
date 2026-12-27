@@ -354,7 +354,7 @@ class GuestInvitation extends ConsumerWidget {
       text: l10n.settingsGuestBody,
       action: FilledButton(
         key: const Key('settings-signin'),
-        // The guest comes back to this page once signed in.
+        // Signing in starts the menu again: the guest lands on an area, not here.
         onPressed: () =>
             unawaited(inviteSignIn(context, ref, SignInBenefit.keepProgress)),
         child: Text(l10n.signIn),
