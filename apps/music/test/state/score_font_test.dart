@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/audio_service.dart';
@@ -171,10 +173,7 @@ void main() {
     expect(c.read(scoreFontProvider), KitFontStatus.inactive);
     // The piano came back through the existing resolve+load path (the
     // bundled default here).
-    expect(
-      audio.loadedSoundFonts,
-      contains('/fake/soundfonts/$defaultPianoId.sf2'),
-    );
+    expect(audio.awaitedLoads.last, '/fake/soundfonts/$defaultPianoId.sf2');
   });
 
   test(
@@ -217,4 +216,38 @@ void main() {
       ]);
     },
   );
+
+  test('the piano asked back during a kit load comes last', () async {
+    final audio = RecordingAudioService()..pendingAwaitedLoad = Completer();
+    final c = _container(audio: audio);
+    await pumpEventQueue();
+    final notifier = c.read(scoreFontProvider.notifier);
+    final kit = notifier.ensureKit();
+    await pumpEventQueue();
+    expect(audio.awaitedLoads, ['/fake/soundfonts/$defaultKitId.sf2']);
+
+    final piano = notifier.setScoreFamily(percussion: false);
+    await pumpEventQueue();
+    // The piano waits for the kit: loaded together, either could end up last.
+    expect(audio.awaitedLoads, hasLength(1));
+
+    audio.pendingAwaitedLoad!.complete(true);
+    await piano;
+    expect(await kit, isFalse);
+    expect(audio.awaitedLoads.last, '/fake/soundfonts/$defaultPianoId.sf2');
+    expect(c.read(scoreFontProvider), KitFontStatus.inactive);
+  });
+
+  test('two calls for the kit share one load', () async {
+    final audio = RecordingAudioService()..pendingAwaitedLoad = Completer();
+    final c = _container(audio: audio);
+    await pumpEventQueue();
+    final notifier = c.read(scoreFontProvider.notifier);
+    final first = notifier.ensureKit();
+    await pumpEventQueue();
+    final second = notifier.ensureKit();
+    audio.pendingAwaitedLoad!.complete(true);
+    expect(await Future.wait([first, second]), [true, true]);
+    expect(audio.awaitedLoads, hasLength(1));
+  });
 }

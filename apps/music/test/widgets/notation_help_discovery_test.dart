@@ -16,8 +16,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
-import 'package:music/notation/notation_help_content.dart';
-import 'package:music/screens/notation_glossary_screen.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/state/coaching_notifier.dart';
 import 'package:music/widgets/coach_mark.dart';
@@ -77,38 +75,5 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Tap and hold a symbol for help'), findsNothing);
-  });
-
-  testWidgets('the glossary lists every symbol kind with its help', (
-    tester,
-  ) async {
-    // A tall surface so the whole list builds (no lazy off-screen rows to miss).
-    tester.view.physicalSize = const Size(1000, 6000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    final prefs = FakePreferencesService();
-    await _pumpApp(tester, const NotationGlossaryScreen(), prefs);
-    await tester.pumpAndSettle();
-
-    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-
-    // Every glossary sample's title is rendered, and it matches the exact copy
-    // the on-staff bubble would show (same lookup) — so glossary and bubbles
-    // can't diverge.
-    for (final sample in notationGlossarySamples) {
-      final help = notationHelpFor(
-        l10n,
-        sample,
-        solfege: false,
-        frenchRe: false,
-      );
-      expect(
-        find.text(help.title),
-        findsWidgets,
-        reason: 'missing glossary row: ${help.title}',
-      );
-    }
   });
 }

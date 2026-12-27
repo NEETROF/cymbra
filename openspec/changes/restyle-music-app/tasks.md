@@ -48,7 +48,7 @@
 - [ ] 4.3a Choice of the passage to practise, a pure function; tests: tie, fewer than three notes, repeats, wrong extra notes, one hand, kit parts, one-measure piece
 - [ ] 4.3b Guided tour at the second piece, once per device; the former seen state counts
 - [ ] 4.3c Mistake review one at a time, with the score as a second listening choice
-- [ ] 4.3d Help: questions, search, answers of the design in the four languages, each shown only with the feature it describes
+- [x] 4.3d Help: questions, search, answers of the design in the four languages, each shown only with the feature it describes
 - [ ] 4.4 Lessons, community and rankings (done), first launch, account
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 
