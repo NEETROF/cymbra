@@ -13,7 +13,7 @@
 // limitations under the License.
 import 'package:flutter/material.dart';
 
-import '../components/side_panel.dart';
+import '../components/piece_panel.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/score_upload_service.dart';
 import '../state/score_catalog.dart';

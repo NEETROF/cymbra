@@ -19,7 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../components/buttons.dart';
 import '../components/message_dialog.dart';
 import '../components/short_message.dart';
-import '../components/side_panel.dart';
+import '../components/piece_panel.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/content_report_service.dart';
 import '../state/catalog_search_notifier.dart';

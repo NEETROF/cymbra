@@ -22,7 +22,7 @@ import '../components/piece_tile.dart';
 import '../components/round_button.dart';
 import '../components/search_field.dart';
 import '../components/segmented_tabs.dart';
-import '../components/side_panel.dart';
+import '../components/piece_panel.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
 import '../state/catalog_search_notifier.dart';

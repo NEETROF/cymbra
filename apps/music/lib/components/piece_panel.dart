@@ -24,8 +24,8 @@ import 'opening_staff.dart';
 /// The panel at the right of a list: a part that scrolls, and actions that stay.
 ///
 /// Drawings: `Refonte-catalogue-*`.
-class SidePanel extends StatelessWidget {
-  const SidePanel({super.key, required this.body, this.footer});
+class ColumnPanel extends StatelessWidget {
+  const ColumnPanel({super.key, required this.body, this.footer});
 
   final Widget body;
   final Widget? footer;
@@ -96,7 +96,7 @@ class PiecePanel extends StatelessWidget {
     final compact = context.metrics.compact;
     final margin = compact ? 14.0 : 24.0;
     final paper = compact ? 88.0 : (isDesktopOrWebPlatform ? 150.0 : 178.0);
-    return SidePanel(
+    return ColumnPanel(
       body: Padding(
         padding: compact
             ? const EdgeInsets.fromLTRB(8, 8, 8, 0)

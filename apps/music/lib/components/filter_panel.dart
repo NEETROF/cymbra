@@ -18,7 +18,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'buttons.dart';
-import 'side_panel.dart';
+import 'piece_panel.dart';
 
 /// A question of a [FilterPanel] and its possible answers.
 typedef FilterGroup = ({String label, List<Widget> answers});
@@ -47,7 +47,7 @@ class FilterPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
     const margin = 20.0;
-    return SidePanel(
+    return ColumnPanel(
       body: Padding(
         padding: EdgeInsets.fromLTRB(margin, compact ? 8 : 12, margin, 12),
         child: Column(
@@ -180,7 +180,7 @@ class NamePanel extends StatelessWidget {
       tooltip: MaterialLocalizations.of(context).backButtonTooltip,
       onPressed: onBack,
     );
-    return SidePanel(
+    return ColumnPanel(
       body: Padding(
         padding: compact
             ? const EdgeInsets.fromLTRB(8, 8, 20, 8)

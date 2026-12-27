@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/chips.dart';
-import '../components/side_panel.dart';
+import '../components/piece_panel.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../state/catalog_daily_access_notifier.dart';
 import '../theme/cymbra_metrics.dart';

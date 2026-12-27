@@ -28,7 +28,7 @@ import 'package:music/components/score_bar.dart';
 import 'package:music/components/search_field.dart';
 import 'package:music/components/segmented_tabs.dart';
 import 'package:music/components/short_message.dart';
-import 'package:music/components/side_panel.dart';
+import 'package:music/components/piece_panel.dart';
 import 'package:music/components/state_panels.dart';
 import 'package:music/components/window_rows.dart';
 import 'package:music/theme/app_theme.dart';
