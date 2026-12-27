@@ -188,6 +188,38 @@ keys are held, and leave once all are held. It SHALL NOT cross the accidentals o
 - **WHEN** the player holds the highest key of the chord
 - **THEN** the outline surrounds the notes left to play
 
+### Requirement: Every beam, flag and rest shows its written value
+
+Every view that writes notes SHALL draw as many beams or flags as the value of a note asks for, from the
+eighth to the 128th, with a short beam for a value alone in its group. A rest SHALL carry the sign of its
+own value, with its dots.
+
+#### Scenario: Thirty-second notes
+- **WHEN** a group of thirty-second notes is drawn
+- **THEN** it carries three beams
+
+#### Scenario: A dotted short rest
+- **WHEN** a dotted thirty-second rest is drawn on the staff, the full page or an excerpt
+- **THEN** it has the sign of a thirty-second rest followed by its dot
+
+### Requirement: A silent measure shows a centred whole rest
+
+A rest that fills its measure SHALL be a whole rest hanging from the fourth line, in any time signature,
+and SHALL stand in the middle of its measure.
+
+#### Scenario: Three beats of silence
+- **WHEN** one hand is silent for a whole measure in 3/4
+- **THEN** its staff shows a whole rest in the middle of the measure
+
+### Requirement: Rests the score hides are not drawn
+
+A rest marked as not printed in the MusicXML file SHALL NOT be drawn, pressed or avoided by other signs,
+in any view. It SHALL still take its time in the measure.
+
+#### Scenario: Hidden rest of a second voice
+- **WHEN** the file hides the rest of a second voice
+- **THEN** no rest is drawn for that voice, and the notes keep their times
+
 ## REMOVED Requirements
 
 ### Requirement: Notation Paper Theme
