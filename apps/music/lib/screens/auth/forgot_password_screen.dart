@@ -33,7 +33,11 @@ import 'auth_scaffold.dart';
 ///
 /// Drawings: `Refonte-connexion-oubli-*`, `Refonte-connexion-oubli-code-*`.
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
-  const ForgotPasswordScreen({super.key});
+  const ForgotPasswordScreen({super.key, this.initialEmail});
+
+  /// The address of the account, when the player is signed in and changes the
+  /// password from the settings.
+  final String? initialEmail;
 
   @override
   ConsumerState<ForgotPasswordScreen> createState() =>
@@ -41,7 +45,7 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.initialEmail);
   final _code = TextEditingController();
   final _newPassword = TextEditingController();
   bool _passwordTooShort = false;

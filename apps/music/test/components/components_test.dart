@@ -17,11 +17,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/choice_menu.dart';
+import 'package:music/components/labelled_field.dart';
 import 'package:music/components/message_dialog.dart';
+import 'package:music/components/ranking.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/segmented_tabs.dart';
 import 'package:music/components/state_panels.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/painters/podium_painter.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
 import 'package:music/theme/redesign_theme.dart';
@@ -48,6 +52,7 @@ void main() {
           brightness,
           size.shortestSide < 600 ? CymbraMetrics.phone : CymbraMetrics.large,
         ),
+        locale: const Locale('fr'),
         home: MediaQuery(
           data: MediaQueryData(
             size: size,
@@ -88,6 +93,31 @@ void main() {
         expect(element.size!.height, greaterThanOrEqualTo(44), reason: '$type');
       }
     }
+  });
+
+  testWidgets('a field keeps its height in the dense theme of a computer', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await show(
+      tester,
+      Builder(
+        builder: (context) => Theme(
+          data: Theme.of(
+            context,
+          ).copyWith(visualDensity: VisualDensity.compact),
+          child: Center(
+            child: LabelledField(label: 'E-mail', controller: controller),
+          ),
+        ),
+      ),
+    );
+    final text = tester.getRect(find.byType(EditableText));
+    final field = tester.getRect(find.byType(TextField));
+    expect(field.height, 58);
+    // The frame fills it: the text is in the middle, not above it.
+    expect(text.center.dy, moreOrLessEquals(field.center.dy, epsilon: .5));
   });
 
   testWidgets('SegmentedTabs tells which one is taken', (tester) async {
@@ -207,5 +237,76 @@ void main() {
       const NoticeBanner(title: 'a', text: 'b', icon: Icons.cloud_off),
     );
     expect(find.byType(ButtonStyleButton), findsNothing);
+  });
+
+  testWidgets('ChoiceMenu opens under its pill, and tells the choice', (
+    tester,
+  ) async {
+    final taken = <int>[];
+    await show(
+      tester,
+      Align(
+        alignment: Alignment.topRight,
+        child: ChoiceMenu(
+          semanticLabel: 'Pick',
+          selected: 0,
+          onSelected: taken.add,
+          choices: const [
+            (value: 0, label: 'Now', detail: '9 days left'),
+            (value: 1, label: 'Before', detail: null),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(find.text('Now'));
+    await tester.pumpAndSettle();
+    expect(find.text('9 days left'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Before')).dx,
+      greaterThanOrEqualTo(1440 - 300),
+    );
+    await tester.tap(find.text('Before'));
+    await tester.pumpAndSettle();
+    expect(taken, [1]);
+    expect(find.text('Before'), findsNothing);
+  });
+
+  testWidgets('the podium leaves a place nobody holds without a note', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      const Center(
+        child: SizedBox(
+          width: 460,
+          height: 380,
+          child: Podium(
+            semanticLabel: 'Top three',
+            places: [
+              (
+                rank: '1st',
+                name: 'Ada',
+                value: '9 pts',
+                onTap: null,
+                tapHint: null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final painter = tester
+        .widgetList<CustomPaint>(
+          find.descendant(
+            of: find.byType(Podium),
+            matching: find.byType(CustomPaint),
+          ),
+        )
+        .map((paint) => paint.painter)
+        .whereType<PodiumPainter>()
+        .single;
+    expect(painter.count, 1);
+    expect(painter.shouldRepaint(painter), isFalse);
+    expect(tester.takeException(), isNull);
   });
 }

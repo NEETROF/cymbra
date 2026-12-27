@@ -15,140 +15,72 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music/services/global_leaderboard_service.dart';
 import 'package:music/state/app_area.dart';
-import 'package:music/state/global_leaderboard.dart';
+import 'package:music/state/instrument_context.dart';
 import 'package:music/state/leaderboard.dart';
 import 'package:music/widgets/global_standing_section.dart';
 
+import '../support/community_samples.dart';
 import '../support/global_leaderboard_fakes.dart';
-import '../support/localized.dart';
 
-Widget _scope(FakeGlobalLeaderboardService service, Widget child) {
-  final container = ProviderContainer(
-    overrides: [globalLeaderboardServiceProvider.overrideWithValue(service)],
+Future<void> _show(
+  WidgetTester tester,
+  FakeGlobalLeaderboardService service, {
+  AppInstrument instrument = AppInstrument.keyboard,
+}) async {
+  DrawnFormat.tablet.applyTo(tester);
+  await tester.pumpWidget(
+    inContainer(
+      communityContainer(service, instrument: instrument),
+      const Center(
+        child: SizedBox(
+          width: 372,
+          height: 154,
+          child: GlobalStandingSection(),
+        ),
+      ),
+    ),
   );
-  addTearDown(container.dispose);
-  return UncontrolledProviderScope(container: container, child: child);
+  await tester.pumpAndSettle();
 }
 
-GlobalLeaderboard _boardWithOwn(GlobalLeaderboardEntry own, {int total = 12}) =>
-    GlobalLeaderboard(
-      seasonId: '2026-01-01',
-      entries: const [],
-      total: total,
-      own: own,
-    );
-
 void main() {
-  testWidgets('shows the player\'s current-season rank and score per mode', (
-    tester,
-  ) async {
-    final service = FakeGlobalLeaderboardService(
-      boards: {
-        FakeGlobalLeaderboardService.key(LeaderboardMode.tempo, ''):
-            _boardWithOwn(globalEntry(rank: 3, userId: 'me', score: 14.2)),
-        FakeGlobalLeaderboardService.key(
-          LeaderboardMode.reaction,
-          '',
-        ): _boardWithOwn(
-          globalEntry(rank: 7, userId: 'me', score: 8.0),
-          total: 20,
-        ),
-      },
-    );
-    await tester.pumpWidget(
-      _scope(service, localizedApp(const GlobalStandingSection())),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Global standing'), findsOneWidget);
-    // Both modes are shown, each with its own rank + score.
-    expect(find.text('Free play'), findsOneWidget);
-    expect(find.text('Rank #3 of 12'), findsOneWidget);
-    expect(find.text('14.2 pts'), findsOneWidget);
-    expect(find.text('Wait Mode'), findsOneWidget);
-    expect(find.text('Rank #7 of 20'), findsOneWidget);
-    expect(find.text('8.0 pts'), findsOneWidget);
-    // Both current-season boards were read.
-    expect(service.requests, [
-      (LeaderboardMode.tempo, ''),
-      (LeaderboardMode.reaction, ''),
-    ]);
+  // The server returns the caller their own rank among the PUBLIC entries even
+  // when they are private, so the card is the same for them: nothing listed,
+  // and a place all the same.
+  testWidgets('shows the player\'s place in the season', (tester) async {
+    final service = serviceWith(sampleBoard(const [], own: (34, 9.4)));
+    await _show(tester, service);
+    expect(find.text('34th of 212'), findsOneWidget);
+    expect(find.text('Season ranking, free play'), findsOneWidget);
+    expect(service.requests, [(LeaderboardMode.tempo, '')]);
+    expect(service.instruments, [AppInstrument.keyboard]);
   });
 
-  testWidgets('a private player still sees their own standing', (tester) async {
-    // Nothing about the standing depends on being listed: the server returns the
-    // caller their own rank among the PUBLIC entries even when they are private,
-    // so the section renders identically (an empty listing, a present `own`).
-    final service = FakeGlobalLeaderboardService(
-      boards: {
-        FakeGlobalLeaderboardService.key(
-          LeaderboardMode.tempo,
-          '',
-        ): _boardWithOwn(
-          globalEntry(rank: 2, userId: 'private-me', score: 11),
-        ),
-      },
-    );
-    await tester.pumpWidget(
-      _scope(service, localizedApp(const GlobalStandingSection())),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Rank #2 of 12'), findsOneWidget);
-    expect(find.text('11.0 pts'), findsOneWidget);
+  testWidgets('follows the instrument', (tester) async {
+    final service = serviceWith(sampleBoard(const [], own: (34, 9.4)));
+    await _show(tester, service, instrument: AppInstrument.drums);
+    expect(service.instruments, [AppInstrument.drums]);
+    expect(find.text('No place yet'), findsOneWidget);
   });
 
-  testWidgets('an unranked player is nudged to play a catalog piece', (
-    tester,
-  ) async {
-    final service = FakeGlobalLeaderboardService(); // no own standing
-    await tester.pumpWidget(
-      _scope(service, localizedApp(const GlobalStandingSection())),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text(
-        'No global ranking this season yet — play a catalog piece to enter.',
-      ),
-      findsNWidgets(2), // one per mode
-    );
-  });
-
-  testWidgets('the standing leads to the Community area', (tester) async {
-    final service = FakeGlobalLeaderboardService(
-      boards: {
-        FakeGlobalLeaderboardService.key(LeaderboardMode.tempo, ''):
-            _boardWithOwn(globalEntry(rank: 1, userId: 'me')),
-      },
-    );
-    await tester.pumpWidget(
-      _scope(service, localizedApp(const GlobalStandingSection())),
-    );
-    await tester.pumpAndSettle();
-    final container = ProviderScope.containerOf(
+  testWidgets('leads to the Community area', (tester) async {
+    await _show(tester, serviceWith(drawnSeason));
+    final area = ProviderScope.containerOf(
       tester.element(find.byType(GlobalStandingSection)),
-    );
-    final area = container.listen(currentAreaProvider, (_, _) {});
-
+    ).listen(currentAreaProvider, (_, _) {});
     await tester.tap(find.byKey(const Key('global-standing-open')));
     await tester.pumpAndSettle();
-
     expect(area.read(), AppArea.community);
+    // The area itself, not a second one over the profile.
+    expect(find.byType(GlobalStandingSection), findsOneWidget);
   });
 
-  testWidgets('a failed read leaves the profile section quiet', (tester) async {
-    final service = FakeGlobalLeaderboardService(fail: true);
-    await tester.pumpWidget(
-      _scope(service, localizedApp(const GlobalStandingSection())),
-    );
-    await tester.pumpAndSettle();
-
-    // The header + entry link stay; no rank/score row and no raw error text.
-    expect(find.text('Global standing'), findsOneWidget);
-    expect(find.textContaining('Rank #'), findsNothing);
+  testWidgets('a failed read leaves the profile quiet', (tester) async {
+    await _show(tester, FakeGlobalLeaderboardService(fail: true));
+    // The way to the rankings stays; no place and no raw error text.
+    expect(find.text('Community'), findsOneWidget);
+    expect(find.textContaining(' of '), findsNothing);
     expect(find.textContaining('Exception'), findsNothing);
   });
 }

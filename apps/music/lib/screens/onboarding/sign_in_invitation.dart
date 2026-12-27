@@ -92,17 +92,21 @@ Future<bool> inviteSignIn(
     ),
   );
   if (accepted != true || !context.mounted) return false;
-  return _openInvitation(
-    context,
-    ref,
-    (_) => SignInInvitationScreen(benefit: benefit),
-  );
+  return openSignIn(context, ref, benefit);
 }
 
-/// Opens the sign-in surface for someone who already has an account. Reports
-/// whether they signed in.
-Future<bool> openSignIn(BuildContext context, WidgetRef ref) =>
-    _openInvitation(context, ref, (_) => const SignInInvitationScreen());
+/// Opens the sign-in surface at once, for someone who asked for it: to get
+/// [benefit], or because they already have an account. Reports whether they
+/// signed in.
+Future<bool> openSignIn(
+  BuildContext context,
+  WidgetRef ref, [
+  SignInBenefit? benefit,
+]) => _openInvitation(
+  context,
+  ref,
+  (_) => SignInInvitationScreen(benefit: benefit),
+);
 
 /// Offers an account once, after the first finished run (spec
 /// `music-first-launch`): the score just made, and what an account changes for

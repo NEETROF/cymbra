@@ -35,7 +35,7 @@ final buttonsSamples = CatalogueEntry(
         const FilledButton(onPressed: null, child: Text('Indisponible')),
       ],
     ),
-    const CatalogueSection('Button sizes, DangerButton, QuietButton', [
+    const CatalogueSection('Button sizes, DangerButton', [
       ButtonScale(
         size: ButtonSize.small,
         child: FilledButton(onPressed: nothing, child: Text('Petit')),
@@ -45,7 +45,6 @@ final buttonsSamples = CatalogueEntry(
         child: FilledButton(onPressed: nothing, child: Text('Grand')),
       ),
       DangerButton(label: 'Supprimer', onPressed: nothing),
-      QuietButton(label: 'Passer et explorer l’app', onPressed: nothing),
     ]),
   ],
 );

@@ -15,6 +15,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/services/leaderboard_service.dart';
 import 'package:music/services/profile_service.dart';
 import 'package:music/state/leaderboard.dart';
@@ -25,6 +26,8 @@ import 'package:music/state/session_notifier.dart';
 import 'package:music/widgets/leaderboard_view.dart';
 import 'package:music/widgets/player_profile_panel.dart';
 
+import '../support/community_samples.dart';
+import '../support/global_leaderboard_fakes.dart';
 import '../support/localized.dart';
 
 /// Hand fake for the leaderboard read seam: returns a preset board per mode, so a
@@ -105,8 +108,8 @@ void main() {
     });
     await _pump(tester, fake);
 
-    expect(find.text('#1'), findsOneWidget);
-    expect(find.text('#2'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
     expect(find.text('@ana'), findsOneWidget);
     expect(find.text('95%'), findsOneWidget);
     expect(find.text('80%'), findsOneWidget);
@@ -130,7 +133,7 @@ void main() {
     expect(find.text('@react'), findsNothing);
 
     // Toggle to the reaction board.
-    await tester.tap(find.text('Wait Mode'));
+    await tester.tap(find.text('Wait for me'));
     await tester.pumpAndSettle();
     expect(find.text('@react'), findsOneWidget);
     expect(find.text('@tempo'), findsNothing);
@@ -153,10 +156,10 @@ void main() {
     await _pump(tester, fake);
 
     // Own standing is shown (rank + best).
-    expect(find.textContaining('#2'), findsWidgets);
+    expect(find.textContaining('2nd of 2'), findsOneWidget);
     expect(find.textContaining('88%'), findsOneWidget);
     // The private viewer is not in the public listing.
-    expect(find.text('#3'), findsNothing);
+    expect(find.text('3'), findsNothing);
   });
 
   testWidgets('own entry among the list is highlighted with (you)', (
@@ -208,16 +211,16 @@ void main() {
     await _pump(tester, fake);
 
     // The top is visible; the last row isn't built yet (lazy, off-screen).
-    expect(find.text('#1'), findsOneWidget);
-    expect(find.text('#50'), findsNothing);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('50'), findsNothing);
 
     // Scrolling the list reaches the last player — proves it is scrollable.
     await tester.scrollUntilVisible(
-      find.text('#50'),
+      find.text('50'),
       300,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('#50'), findsOneWidget);
+    expect(find.text('50'), findsOneWidget);
   });
 
   group('tapping a pseudo opens the profile panel', () {
@@ -298,9 +301,157 @@ void main() {
       expect(find.byType(PlayerProfileView), findsNothing);
 
       // Nor is the "your standing" card above the list.
-      await tester.tap(find.text('Your standing'));
+      await tester.tap(find.textContaining('Your place'));
       await tester.pumpAndSettle();
       expect(find.byType(PlayerProfileView), findsNothing);
     });
+  });
+
+  group('the window of a piece', () {
+    final board = Leaderboard(
+      entries: [
+        for (var rank = 1; rank <= 10; rank++)
+          _entry(
+            'p$rank',
+            rank: rank,
+            handle: rank == 5 ? null : 'player $rank',
+            subscore: 100.0 - rank,
+          ),
+      ],
+      total: 61,
+      own: _entry('me', rank: 29, subscore: 78),
+    );
+
+    Future<void> open(
+      WidgetTester tester, {
+      required DrawnFormat format,
+      Leaderboard? tempo,
+      bool fail = false,
+      VoidCallback? onPlay,
+      Widget? opening,
+      double textScale = 1,
+      Locale locale = const Locale('en'),
+      Brightness brightness = Brightness.dark,
+    }) async {
+      format.applyTo(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final container = communityContainer(
+        FakeGlobalLeaderboardService(),
+        brightness: brightness,
+        overrides: [
+          leaderboardServiceProvider.overrideWithValue(
+            _FakeLeaderboardService({
+              LeaderboardMode.tempo: ?tempo,
+            }, fail: fail),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        inContainer(
+          container,
+          locale: locale,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showLeaderboard(
+                context,
+                scoreId: 'piece-1',
+                title: 'Minuet in G',
+                onPlay: onPlay,
+                opening: opening,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'names the piece, the player\'s place and record',
+      (tester) async {
+        await open(tester, format: DrawnFormat.tablet, tempo: board);
+        expect(find.text('Minuet in G'), findsOneWidget);
+        expect(find.text('Your place: 29th of 61'), findsOneWidget);
+        expect(find.textContaining('78%'), findsOneWidget);
+        expect(find.text('Anonymous'), findsOneWidget);
+        // Nowhere to play from here: no such button.
+        expect(find.byIcon(Icons.play_arrow), findsNothing);
+        await tester.tap(find.byIcon(Icons.close));
+        await tester.pumpAndSettle();
+        expect(find.text('Minuet in G'), findsNothing);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+
+    testWidgets(
+      'plays the piece again once closed',
+      (tester) async {
+        var played = 0;
+        await open(
+          tester,
+          format: DrawnFormat.phone,
+          tempo: board,
+          onPlay: () => played++,
+          opening: const Placeholder(),
+        );
+        expect(find.byType(Placeholder), findsOneWidget);
+        expect(find.text('29th of 61'), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.play_arrow));
+        await tester.pumpAndSettle();
+        expect(played, 1);
+        expect(find.text('Minuet in G'), findsNothing);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+
+    testWidgets('says when there is no place yet', (tester) async {
+      await open(tester, format: DrawnFormat.tablet, tempo: Leaderboard.empty);
+      expect(find.text('No place yet'), findsOneWidget);
+      expect(find.textContaining('No entries yet'), findsOneWidget);
+    });
+
+    testWidgets(
+      'keeps its size while it changes board',
+      (tester) async {
+        await open(tester, format: DrawnFormat.tablet, tempo: board);
+        Size size() => tester.getSize(find.byKey(const Key('piece-ranking')));
+        final before = size();
+        await tester.tap(find.text('Wait for me'));
+        await tester.pumpAndSettle();
+        expect(size(), before);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+
+    for (final format in DrawnFormat.values) {
+      testWidgets(
+        'nothing overflows: ${format.name}',
+        (tester) async {
+          for (final brightness in Brightness.values) {
+            for (final locale in AppLocalizations.supportedLocales) {
+              for (final fail in [false, true]) {
+                await open(
+                  tester,
+                  format: format,
+                  tempo: board,
+                  fail: fail,
+                  onPlay: () {},
+                  opening: const Placeholder(),
+                  textScale: 1.3,
+                  locale: locale,
+                  brightness: brightness,
+                );
+                expect(tester.takeException(), isNull, reason: '$locale');
+                await tester.pumpWidget(const SizedBox());
+              }
+            }
+          }
+        },
+        variant: TargetPlatformVariant.only(format.platform),
+      );
+    }
   });
 }

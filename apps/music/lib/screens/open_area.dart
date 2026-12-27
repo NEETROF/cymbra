@@ -31,12 +31,32 @@ Future<bool> mayEnterArea(
   AppArea area,
 ) async {
   if (!area.needsAccount || ref.read(canUseOnlineServicesProvider)) return true;
+  return _signInTowards(
+    ref,
+    area,
+    () => inviteSignIn(context, ref, switch (area) {
+      AppArea.catalogue => SignInBenefit.saveLibrary,
+      _ => SignInBenefit.keepProgress,
+    }),
+  );
+}
+
+/// Opens the sign-in page from the guest version of [area], which the player
+/// comes back to.
+Future<void> signInFromArea(
+  BuildContext context,
+  WidgetRef ref,
+  AppArea area,
+  SignInBenefit benefit,
+) => _signInTowards(ref, area, () => openSignIn(context, ref, benefit));
+
+Future<bool> _signInTowards(
+  WidgetRef ref,
+  AppArea area,
+  Future<bool> Function() signIn,
+) async {
   final wanted = ref.read(wantedAreaProvider.notifier)..want(area);
-  final signedIn = await inviteSignIn(context, ref, switch (area) {
-    AppArea.community => SignInBenefit.leaderboards,
-    AppArea.catalogue => SignInBenefit.saveLibrary,
-    _ => SignInBenefit.keepProgress,
-  });
+  final signedIn = await signIn();
   if (!signedIn) wanted.forget();
   return signedIn;
 }

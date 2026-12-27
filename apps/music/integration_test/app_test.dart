@@ -271,9 +271,7 @@ void main() {
     await watch(tester);
   });
 
-  testWidgets('contribution wizard: import → verify → confirm → submit', (
-    tester,
-  ) async {
+  testWidgets('score import: pick → check, declare and add', (tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -323,41 +321,31 @@ void main() {
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(find.textContaining('is valid'), findsOneWidget);
     await watch(tester);
 
-    // Attest, then advance to the real engraved preview.
-    await tester.tap(find.text('I am the author'));
-    await tester.pump();
-    await tester.tap(find.byType(CheckboxListTile));
-    await tester.pump();
-    await tester.tap(find.text('Verify'));
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    // Server-parity metadata derived by the real parser (Ode to Joy / Beethoven).
-    expect(find.text('Detected information (read-only)'), findsOneWidget);
+    // Server-parity metadata derived by the real parser (Ode to Joy / Beethoven),
+    // above the real engraved preview.
     expect(find.textContaining('Ode to Joy'), findsWidgets);
-    await watch(tester);
+    expect(find.text('Key signature'), findsOneWidget);
 
-    // Confirm: choose a difficulty and submit.
-    await tester.tap(find.text('Continue'));
-    for (var i = 0; i < 8; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(find.text('Difficulty level'), findsOneWidget);
+    // Declare and add on the same page.
     await tester.tap(find.text('Intermediate'));
     await tester.pump();
-    await tester.tap(find.text('Submit'));
+    await tester.tap(find.text('I am the author'));
+    await tester.pump();
+    await tester.tap(find.textContaining('I certify'));
+    await tester.pump();
+    await watch(tester);
+    await tester.tap(find.text('Add to my scores'));
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
 
-    // Submitted the real bytes + chosen inputs; success screen shown.
+    // Submitted the real bytes + chosen inputs; result shown.
     expect(upload.uploads, hasLength(1));
     expect(upload.uploads.single.level, PracticeLevel.intermediate);
     expect(upload.uploads.single.basis, RightsBasis.author);
-    expect(find.text('Score added to your contributions.'), findsOneWidget);
+    expect(find.text('1 score added'), findsOneWidget);
     await watch(tester);
   });
 }

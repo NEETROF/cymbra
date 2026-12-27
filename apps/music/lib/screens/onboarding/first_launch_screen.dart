@@ -15,7 +15,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../components/buttons.dart';
+import '../../components/quiet_buttons.dart';
 import '../../components/first_launch_cards.dart';
 import '../../components/language_menu.dart';
 import '../../components/segmented_tabs.dart';

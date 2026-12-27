@@ -116,6 +116,8 @@ class _LabelledFieldState extends State<LabelledField> {
             style: context.type.text(textSize),
             decoration: InputDecoration(
               isDense: true,
+              // Otherwise a computer takes 8 off the height.
+              visualDensity: VisualDensity.standard,
               filled: true,
               fillColor: tokens.surface,
               constraints: BoxConstraints(minHeight: minHeight),

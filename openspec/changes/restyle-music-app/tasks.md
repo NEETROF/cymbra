@@ -32,11 +32,12 @@
 
 - [x] 3.1 Rail for phone, tablet and desktop, with the instrument switch and the profile
 - [x] 3.1a Path hidden for an instrument without lessons, from the last list received; back to Play when switching from Path
-- [ ] 3.1b Community area: Discord invitation and rankings, guest version, layout without the invitation
+- [x] 3.1b Community area: Discord invitation and rankings, guest version, layout without the invitation
 - [ ] 3.2 Map every former entry point to its new place; test each one
 - [ ] 3.3 Guest states of the signed-in areas; the first lessons shipped in the app
 
-- [ ] 3.4 Settings page: four groups, guest version, public profile switch with the date of birth, sign-out everywhere, deletion confirmed then re-authenticated; the account menu is removed
+- [x] 3.4 Settings page: four groups, guest version, public profile switch with the date of birth, sign-out everywhere, deletion confirmed then re-authenticated
+- [ ] 3.4a The account menu is removed, once the home, the profile and, for a guest, the rail lead to the settings
 
 ## 4. Screens
 
@@ -48,8 +49,8 @@
 - [ ] 4.3a Choice of the passage to practise, a pure function; tests: tie, fewer than three notes, repeats, wrong extra notes, one hand, kit parts, one-measure piece
 - [ ] 4.3b Guided tour at the second piece, once per device; the former seen state counts
 - [ ] 4.3c Mistake review one at a time, with the score as a second listening choice
-- [ ] 4.3d Help: questions, search, answers of the design in the four languages, each shown only with the feature it describes
-- [ ] 4.4 Lessons, community and rankings, first launch, account
+- [x] 4.3d Help: questions, search, answers of the design in the four languages, each shown only with the feature it describes
+- [ ] 4.4 Lessons, community and rankings (done), first launch, account
 - [x] 4.4a Sign-in, account creation, emailed codes, forgotten password, invitation
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 

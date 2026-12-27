@@ -33,10 +33,11 @@ enum AppArea {
   profile;
 
   /// Whether the existing screen of this area only works with an account. A
-  /// guest sees the entry and is offered to sign in.
+  /// guest sees the entry and is offered to sign in. [community] has a guest
+  /// version.
   bool get needsAccount => switch (this) {
-    play || path => false,
-    catalogue || community || sounds || profile => true,
+    play || path || community => false,
+    catalogue || sounds || profile => true,
   };
 }
 
