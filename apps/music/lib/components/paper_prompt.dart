@@ -80,6 +80,8 @@ class PaperPrompt extends StatelessWidget {
             space: compact ? 9 : 16,
           ),
           child: CustomScrollView(
+            // Leaves the drag to the page when it has nothing to scroll.
+            primary: false,
             slivers: [
               SliverFillRemaining(
                 hasScrollBody: false,

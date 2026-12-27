@@ -13,54 +13,61 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/redesign_theme.dart';
 
+import 'catalogue/catalogue_entry.dart';
 import 'component_catalogue.dart';
 
-/// Golden images of every shared component, in both themes and both size sets.
-/// Tagged `golden`: refresh on macOS with
-/// `flutter test --tags golden --update-goldens test/components`.
+/// Golden images of each shared component, in both themes and both size sets,
+/// in `catalogue/goldens/`. A new component changes nothing in this file.
 void main() {
+  // The size is that of the window: an image is as tall as its samples.
   const formats = {
-    'phone': (Size(956, 2500), CymbraMetrics.phone, TargetPlatform.iOS),
-    'large': (Size(1440, 3000), CymbraMetrics.large, TargetPlatform.macOS),
+    'phone': (Size(956, 440), CymbraMetrics.phone, TargetPlatform.iOS),
+    'large': (Size(1440, 900), CymbraMetrics.large, TargetPlatform.macOS),
   };
-  for (final brightness in Brightness.values) {
-    for (final MapEntry(key: name, value: format) in formats.entries) {
-      testWidgets(
-        'catalogue, ${brightness.name}, $name',
-        tags: 'golden',
-        variant: TargetPlatformVariant.only(format.$3),
-        (tester) async {
-          final (size, metrics, _) = format;
-          tester.view
-            ..physicalSize = size
-            ..devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
-          await tester.pumpWidget(
-            MaterialApp(
-              debugShowCheckedModeBanner: false,
-              theme: redesignThemeData(brightness, metrics),
-              home: MediaQuery(
-                // The catalogue is taller than a phone: tell it the format.
-                data: MediaQueryData(
-                  size: metrics.compact
-                      ? const Size(956, 440)
-                      : const Size(1440, 900),
+  for (final entry in componentCatalogue) {
+    for (final brightness in Brightness.values) {
+      for (final MapEntry(key: format, value: (size, metrics, platform))
+          in formats.entries) {
+        testWidgets(
+          'catalogue, ${entry.name}, ${brightness.name}, $format',
+          tags: 'golden',
+          variant: TargetPlatformVariant.only(platform),
+          (tester) async {
+            tester.view
+              ..physicalSize = size
+              ..devicePixelRatio = 1;
+            addTearDown(tester.view.reset);
+            await tester.pumpWidget(
+              ProviderScope(
+                child: MaterialApp(
+                  debugShowCheckedModeBanner: false,
+                  theme: redesignThemeData(brightness, metrics),
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  locale: const Locale('fr'),
+                  home: SingleChildScrollView(
+                    child: RepaintBoundary(child: CatalogueSheet(entry)),
+                  ),
                 ),
-                child: const ComponentCatalogue(),
               ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          await expectLater(
-            find.byType(ComponentCatalogue),
-            matchesGoldenFile('goldens/catalogue_${brightness.name}_$name.png'),
-          );
-        },
-      );
+            );
+            await tester.pumpAndSettle();
+            await expectLater(
+              find.byType(CatalogueSheet),
+              matchesGoldenFile(
+                'catalogue/goldens/${entry.name}_${brightness.name}_$format.png',
+              ),
+            );
+          },
+        );
+      }
     }
   }
 }

@@ -18,11 +18,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/piece_card.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../state/my_standings_notifier.dart';
 import '../state/score_catalog.dart';
 import '../state/score_preview_playback.dart';
 import '../theme/cymbra_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
 import 'catalog_access_widgets.dart';
 import 'difficulty_badge.dart';
 import 'leaderboard_view.dart';
@@ -58,6 +61,98 @@ String? _attributionLine(CatalogEntry entry, AppLocalizations l10n) {
   final arranger = entry.arranger;
   if (arranger != null && arranger.isNotEmpty) parts.add('arr. $arranger');
   return parts.isEmpty ? null : parts.join(' · ');
+}
+
+/// How fast a piece is, in one word: the bands of the tempo filter. `null` when
+/// its tempo is unknown.
+String? tempoWord(AppLocalizations l10n, int? bpm) => switch (bpm) {
+  null => null,
+  <= 75 => l10n.scoreHubTempoSlow,
+  <= 120 => l10n.scoreHubTempoModerate,
+  _ => l10n.scoreHubTempoFast,
+};
+
+/// [entry] as a card of the redesign: its opening notes, its words in the app's
+/// language, and the button that plays its extract when it has one.
+///
+/// Drawings: `Refonte-catalogue-*`, `Refonte-batterie-catalogue-*`.
+class EntryCard extends StatelessWidget {
+  const EntryCard({
+    super.key,
+    required this.entry,
+    required this.onPressed,
+    this.selected = false,
+    this.trailing,
+  });
+
+  final CatalogEntry entry;
+  final VoidCallback onPressed;
+  final bool selected;
+
+  /// At the end of the level line, such as a score.
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final catalogId = entry.catalogId;
+    return PieceCard(
+      openingNotes: entry.openingNotes,
+      drums: entry.instrument == ScoreInstrument.percussion,
+      timeSignature: entry.timeSig,
+      title: entry.displayTitle(l10n),
+      subtitle: entry.displayComposer(l10n),
+      level: entry.level.index + 1,
+      levelLabel: [
+        entry.level.localizedLabel(l10n),
+        // A row has no room for the tempo.
+        if (!context.metrics.compact) ?tempoWord(l10n, entry.tempoBpm),
+      ].join(' · '),
+      selected: selected,
+      onPressed: onPressed,
+      trailing: trailing,
+      corner: entry.hasPreview && catalogId != null
+          ? _PreviewDisc(
+              catalogId: catalogId,
+              title: entry.displayTitle(l10n),
+              behind: selected ? context.tokens.raised : null,
+            )
+          : null,
+    );
+  }
+}
+
+/// Plays the extract of a piece from its card, or stops it.
+class _PreviewDisc extends ConsumerWidget {
+  const _PreviewDisc({
+    required this.catalogId,
+    required this.title,
+    required this.behind,
+  });
+
+  final String catalogId;
+  final String title;
+  final Color? behind;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final playback = ref.watch(scorePreviewPlaybackProvider);
+    // Asked for, whether its sound has arrived or not: the same tap stops it.
+    final active =
+        playback.playingId == catalogId || playback.loadingId == catalogId;
+    return DiscButton(
+      key: Key('score-preview-$catalogId'),
+      icon: active ? Icons.stop : Icons.play_arrow,
+      label: active ? l10n.catalogPreviewStop : l10n.listenToExtractOf(title),
+      behind: behind,
+      onPressed: playback.missing.contains(catalogId)
+          ? null
+          : () => ref
+                .read(scorePreviewPlaybackProvider.notifier)
+                .toggle(catalogId),
+    );
+  }
 }
 
 /// A score tile used across the Score Hub and the library: a generated cover, a

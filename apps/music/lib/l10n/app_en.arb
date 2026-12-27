@@ -339,10 +339,6 @@
   "@soundfontsTitle": {
     "description": "Title of the instrument-sound hub screen."
   },
-  "soundfontsEntryTooltip": "Instrument sound hub",
-  "@soundfontsEntryTooltip": {
-    "description": "Tooltip on the home top-bar button that opens the instrument sound hub."
-  },
   "soundfontsSectionMine": "My instrument sounds",
   "@soundfontsSectionMine": {
     "description": "Section header for the user's own imported sounds."
@@ -884,10 +880,6 @@
   "@scoreHubTitle": {
     "description": "Title of the Score Hub screen (search/discover catalog scores)."
   },
-  "scoreHubEntryTooltip": "Score Hub",
-  "@scoreHubEntryTooltip": {
-    "description": "Tooltip for the library app-bar action that opens the Score Hub."
-  },
   "scoreHubContributeTooltip": "Contribute a score",
   "@scoreHubContributeTooltip": {
     "description": "Tooltip for the hub app-bar action that opens the upload/contribute screen."
@@ -997,6 +989,33 @@
     "description": "Tempo band: moderate (76–120 BPM)."
   },
   "scoreHubTempoFast": "Fast",
+  "listenToExtractOf": "Listen to an excerpt of {title}",
+  "@listenToExtractOf": {
+    "description": "Read aloud for the button on a piece that plays a short excerpt",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openingNotesOf": "Opening notes: {title}",
+  "@openingNotesOf": {
+    "description": "Read aloud for the staff that shows the first notes of a piece",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openingNotesUnknown": "Empty staff: {title}",
+  "@openingNotesUnknown": {
+    "description": "Read aloud for a staff without notes, when the first notes of a piece are not known",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "@scoreHubTempoFast": {
     "description": "Tempo band: fast (> 120 BPM)."
   },
@@ -2275,10 +2294,6 @@
   "communityTitle": "Community",
   "@communityTitle": {
     "description": "Title of the Community / global-leaderboards destination screen."
-  },
-  "communityEntryTooltip": "Global leaderboards",
-  "@communityEntryTooltip": {
-    "description": "Tooltip on the entry point to the Community screen."
   },
   "communitySeasonLabel": "Season",
   "@communitySeasonLabel": {
@@ -3915,5 +3930,30 @@
   "updateErrorStorage": "The update could not be saved to this device.",
   "@updateErrorStorage": {
     "description": "The update could not be written to disk or the installer could not be started."
+  },
+  "navPlay": "Play",
+  "@navPlay": {
+    "description": "Rail entry: the home, where one plays."
+  },
+  "navPath": "Path",
+  "@navPath": {
+    "description": "Rail entry: the lessons. Short: it stands under an icon on a phone."
+  },
+  "navCatalogue": "Catalogue",
+  "@navCatalogue": {
+    "description": "Rail entry: the public scores."
+  },
+  "navSounds": "Sounds",
+  "@navSounds": {
+    "description": "Rail entry: the instrument sounds."
+  },
+  "navInstrument": "Instrument: {name}",
+  "@navInstrument": {
+    "description": "Spoken label of the instrument switch in the rail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }
