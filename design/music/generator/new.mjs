@@ -94,22 +94,23 @@ let PGV=null,PV=0,PT=dark,PSUF='';function player(f,op){const pg=PV===2?op:0;if(
  for(let o=0;o<6;o++)[1,2,4,5,6].forEach(k=>s+=RC(g.x+(o*7+k)*ww-ww*.3,top,ww*.6,bot-top,t===light?'fill="#F1EDF6"':`fill="#000" fill-opacity=".2"`));
  for(let o=0;o<7;o++)s+=L(g.x+o*7*ww,top,g.x+o*7*ww,bot,t.ln,1);
  s+=RC(g.x,bot-(p?50:110),g.w,p?50:110,'fill="url(#fl)"');
- const seq=op?.anim?[]:op?[[22,1,0,'Do#'],[23,0,0,'Mi'],[26,0,0,'La'],[29,1,1,'Do#'],[30,0,1,'Mi'],[32,1,1,'Fa#'],[33,1,1,'Sol#'],[30,1,1,'Ré#'],[27,0,1,'Si'],[26,1,0,'Sol#'],[23,1,0,'Ré#'],[20,0,0,'Si']]:[[19,0,2,'La'],[22,1,0,'Do#'],[25,1,0,'Fa#'],[26,0,1,'La'],[29,1,1,'Do#'],[30,1,1,'Ré#'],[30,0,1,'Mi'],[27,0,1,'Si'],[26,1,1,'Sol#'],[23,0,0,'Mi'],[20,0,0,'Si'],[19,1,0,'Sol#'],[18,1,0,'Fa#']],st=(bot-top)/(p?9.6:11.6),h=st*.9;
- seq.forEach(([i,bl,k,l],j)=>{const w=bl?ww*.84:ww*.94,x=g.x+(bl?i:i+.5)*ww-w/2,yb=bot-j*st,cc=k===1?t.R:t.L;if(yb<top-2)return;const hh=Math.min(h,yb-top);
+ const seq=op?.anim?[]:op?[[22,1,0,'Do#'],[23,0,0,'Mi'],[26,0,0,'La'],[29,1,1,'Do#'],[30,0,1,'Mi'],[32,1,1,'Fa#'],[33,1,1,'Sol#'],[30,1,1,'Ré#'],[27,0,1,'Si'],[26,1,0,'Sol#'],[23,1,0,'Ré#'],[20,0,0,'Si']]:[[19,0,2,'La'],[22,1,0,'Do#'],[25,1,0,'Fa#'],[26,0,1,'La'],[29,1,1,'Do#'],[30,1,1,'Ré#'],[30,0,1,'Mi'],[27,0,1,'Si'],[26,1,1,'Sol#'],[23,0,0,'Mi'],[20,0,0,'Si'],[19,1,0,'Sol#'],[18,1,0,'Fa#']],st=(bot-top)/(p?9.6:11.6),h=st*.9;if(p&&!op)seq.splice(0,3,[18,0,2,'Sol'],[22,1,0,'Do#'],[26,1,1,'Sol#']);
+ seq.forEach(([i,bl,k,l],j)=>{const nm_=p&&j<(op?1:3),w=bl?ww*.84:ww*.94,x=g.x+(bl?i:i+.5)*ww-w/2,yb=bot-(p&&!op&&j===2?1:j)*st,cc=k===1?t.R:t.L;if(yb<top-2)return;const hh=Math.min(h,yb-top);
   if(j===0&&t===light)s+=RC(x,top,w,bot-top,`fill="${cc}" fill-opacity=".13"`);
   if(j<2)s+=RC(x-2,yb-hh,w+4,hh,`rx="8" fill="${cc}" fill-opacity="${j?.35:.95}" filter="url(#gl)"`);
   s+=RC(x,yb-hh,w,hh,`rx="${p?4:7}" fill="${j===0&&t!==light?'#FFD9A3':cc}" ${j===0&&t===light?`stroke="${t.ink}" stroke-width="3"`:bl?`stroke="${FZ(t)}" stroke-width="1.5"`:''}`);
-  if(!p||(j===0&&!op))s+=`<text x="${n(x+w/2)}" y="${n(yb-(p?5:9))}" font-size="${p?11:l.length>3?10.5:bl?11.5:13}" font-weight="700" fill="${t.on}" text-anchor="middle">${l}</text>`;});
+  if(!p)s+=`<text x="${n(x+w/2)}" y="${n(yb-9)}" font-size="${l.length>3?10.5:bl?11.5:13}" font-weight="700" fill="${t.on}" text-anchor="middle">${l}</text>`;
+  else if(nm_){const [a,z]=bl?[l.slice(0,-1),'#']:[l,''],fz=a.length>2?(bl?7.8:8.6):bl?8.8:11,tx=(y,q,v)=>s+=`<text x="${n(x+w/2)}" y="${n(y)}" font-size="${v}" font-weight="800" fill="${t.on}" text-anchor="middle">${q}</text>`;if(z){tx(yb-h+10.3,a,fz);tx(yb-4.4,z,9);}else tx(yb-7,a,fz);}});
  s+=RC(g.x,top,g.w,p?24:60,'fill="url(#fd)"')+L(g.x,bot,g.x+g.w,bot,t.ac,2.5);
  b+=SVG(g.x,top,g.w,bot-top+2,s,null,'Notes qui tombent, main gauche en ambre, main droite en bleu');
  // accuracy + hands
  if(op)b+=op.block||'';else if(!p){b+=T(28,top+48,'98 %',{z:56,w:800,f:DISP,c:t.tx,ls:-2})+T(30,top+92,'de notes justes, 12 de suite',{z:15,w:500,c:t.mu});}
  b+=R(g.x+(p?10:28),bot-(p?46:58),p?230:290,40,`${flex} gap: 8px`,[['Main gauche',t.L],['Main droite',t.R]].map(([q,cc])=>`<button aria-pressed="true" style="height: ${p?32:40}px; padding: 0 ${p?10:14}px; ${flex} gap: 7px; border-radius: 20px; background: ${t===light?t.bg:t.sf}; color: ${t.tx}; font-size: ${p?12:14}px; font-weight: 600"><span style="width: 11px; height: 11px; border-radius: 3px; background: ${cc}"></span>${q}</button>`).join(''));}
  // keyboard : ivory, lacquer, felt
- const kh=g.ke-g.kb,k=[t===light?RC(g.x,g.kb,g.w,kh,'fill="#8F8599"'):'',RC(g.x,g.kb-5,g.w,7,'fill="#7A2333"')];for(let i=0;i<43;i++)k.push(`<path d="M${n(g.x+i*ww+.7)} ${g.kb+2}h${n(ww-1.4)}v${n(kh-7)}q0 5 -5 5h${n(-(ww-11.4))}q-5 0 -5 -5z" fill="${i===19&&!op?t.L:i<13||i>32?'#CFC7B8':'#F1EADB'}"/>`);
+ const kh=g.ke-g.kb,k=[t===light?RC(g.x,g.kb,g.w,kh,'fill="#8F8599"'):'',RC(g.x,g.kb-5,g.w,7,'fill="#7A2333"')];for(let i=0;i<43;i++)k.push(`<path d="M${n(g.x+i*ww+.7)} ${g.kb+2}h${n(ww-1.4)}v${n(kh-7)}q0 5 -5 5h${n(-(ww-11.4))}q-5 0 -5 -5z" fill="${i===(p&&!PV?18:19)&&!op?t.L:i<13||i>32?'#CFC7B8':'#F1EADB'}"/>`);
  for(let o=0;o<6;o++)[1,2,4,5,6].forEach(q=>k.push(`<path d="M${n(g.x+(o*7+q)*ww-ww*.3)} ${g.kb+2}h${n(ww*.6)}v${n(kh*.6-4)}q0 4 -4 4h${n(-(ww*.6-8))}q-4 0 -4 -4z" fill="${op&&!op.anim&&o*7+q===22?t.L:'#221C2B'}"/>`));
  for(let o=0;o<7;o++)k.push(`<text x="${n(g.x+(o*7+.5)*ww)}" y="${g.ke-9}" font-size="${p?8:11}" font-weight="600" fill="#5B5262" text-anchor="middle">Do${o+1}</text>`);
- const lx=g.x+(op?22:19.5)*ww;if(!op)k.push(p?`<text x="${n(lx)}" y="${g.ke-10}" font-size="13" font-weight="800" fill="${t.on}" text-anchor="middle">La</text>`:`<text x="${n(lx)}" y="${g.ke-24}" font-size="19" font-weight="800" fill="${t.on}" text-anchor="middle">La</text>`);
+ const lx=g.x+(op?22:p&&!PV?18.5:19.5)*ww;if(!op)k.push(p?`<text x="${n(lx)}" y="${g.ke-10}" font-size="${PV?13:10.5}" font-weight="800" fill="${t.on}" text-anchor="middle">${PV?'La':'Sol'}</text>`:`<text x="${n(lx)}" y="${g.ke-24}" font-size="19" font-weight="800" fill="${t.on}" text-anchor="middle">La</text>`);
  b+=SVG(g.x,g.kb-5,g.w,kh+5,k.join(''),null,op?'Clavier : la touche Do# est attendue':'Clavier : la touche La est attendue');
  if(op?.bare)BODYS['open'+f]=b;else put(f,(op?op.name:PV?'Refonte-lecteur-portee-'+PSUF:'Refonte-lecteur-')+nm[f],op?op.col:PV?PT===dark0?76:77:1,op?op.title:PV?PT===dark0?'77. Lecteur, portée':'78. Lecteur, portée, thème clair':'2. Lecteur',t,b);}
 // ================= PATH

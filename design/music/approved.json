@@ -3,7 +3,7 @@
     "piano": {
       "id": "94332e6a-c1ba-4500-bc95-1d731d3154c5",
       "title": "Cymbra Music, écrans et refonte",
-      "version": "1798366959-3c66"
+      "version": "1798388686-0a08"
     },
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
@@ -13,12 +13,12 @@
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
       "title": "Cymbra Music, refonte, suite des écrans",
-      "version": "1798366965-a011"
+      "version": "1798388695-4fbc"
     },
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798366961-7420"
+      "version": "1798388689-160d"
     }
   },
   "approved_on": "2026-12-27",
@@ -157,7 +157,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "31425a91c0d03652aa9d7deae460bb1baaa757e0d93cf08c69faf83b59ff57b1",
+      "sha256": "ad690941131147e82a469765f472432bb6c52d96a02a160b69b8cc0d525bfa07",
       "document": "piano"
     },
     {
@@ -2100,7 +2100,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "1697f2e1c0f2f2109290668551231e8058f91b737f5371396da45857087f2f9e",
+      "sha256": "d3ad26b5eb4e07db4aaa4c427a4db71b51fdad3c68cab736fb7d7576fba89e66",
       "document": "piano"
     },
     {
@@ -2111,7 +2111,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "395db5545dcc617dcca426b21fd3aa23116f4c86d72984f22d18f71f883dc15e",
+      "sha256": "decc84cc1692caabeaa29468d18143c2873158f040e885e698ad0ea905f41094",
       "document": "piano"
     },
     {
@@ -2122,7 +2122,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "2d985269b03ccb9eeeebf3e4533118be3c4262f0d63c88c39715c6ba41a8a6a5",
+      "sha256": "4e883b0a05128012270aaa4a1239f98ee42784753b85d787f1de5646c5f0c40d",
       "document": "piano"
     },
     {
@@ -2232,7 +2232,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "7626d7b78de8940f110f9b8dcdc7404f6de02b6a57302d740dc2b41342891a4e",
+      "sha256": "14c5af0a1024a60f5e39e06501ab182c58fca447720515e1a4428093d843399e",
       "document": "piano"
     },
     {
@@ -2254,7 +2254,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "c85d54b5c63bf72e57f89877b66d387b516195b8b6136fd95c33e1e8b6dc657f",
+      "sha256": "8e760de4de3975be3b43bf171b50af17106e161389860a368dfb981b36a3a1ee",
       "document": "piano"
     },
     {
@@ -2298,7 +2298,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "51694f0f258720399e71a2876434fb3ef85aed66347ac597c6974fc6ab819da5",
+      "sha256": "4aae95efda202bc0674e50a8f4ec3c5cbdabbaef71475807b2972bb3311a2417",
       "document": "piano"
     },
     {
@@ -2364,7 +2364,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "10f9f72d6896eb81f9044c3cc8550cb7bc4813b71d0395e296b2d3c74b3aecf6",
+      "sha256": "7581ea220c1649426df0180559db05447928a4efe385ba80ea4fa5fdcb088b82",
       "document": "piano"
     },
     {
@@ -3024,7 +3024,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "4a9c43e0802293085a83cce95497239c57debde37dace5adef39894bd8aa7732",
+      "sha256": "97d923b5e2372c63aba3f28a8ede2582e628f6560cea392c42c15a5f745d18b5",
       "document": "piano"
     },
     {
@@ -8987,7 +8987,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "52e917eceee485bc981efbcc00b879f5cbb28d0e9a7519d0982ced6dd081b7d2",
+      "sha256": "259ee36fd6565e05ae6b40aafbe3a8ce34da178f667cc310404e6af133b613b8",
       "document": "more"
     },
     {
@@ -9020,7 +9020,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "969fefdb0b2de86bd86a689dc30ed09b8d8afef42158c93e1416942c65f8e209",
+      "sha256": "cddb9d3768a4d9a69c4e0fc464e940c5d57c21f3af4756f2434ab48e6df32c81",
       "document": "more"
     },
     {
@@ -9053,7 +9053,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "c7c1904efa5149bea656ee7c7ae7fd4f9d929d5012763c16bbd35701359b4a7c",
+      "sha256": "5fbba3426f2f7f3d057a3b1f6491bec57c63cf1b339176b4cb4a519b47de6f07",
       "document": "more"
     },
     {
@@ -9086,7 +9086,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "946491fddcc2ce6dc73ec8f6036400360e74630608a78305d78900dc818ebbf2",
+      "sha256": "0d40e86851069b46d7dd9dd4a36bce1872adf120e6c5d69ac7cd40dd6e10fce3",
       "document": "more"
     },
     {
@@ -9317,7 +9317,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "b65c0c2774e6b220cd71bfa8f64173ed94c125a431233dd18298c81a79182254",
+      "sha256": "ce4a9cac0efbb9e7eb23231ca3199c4a2517297bce3966cdfe7b8cb49182c830",
       "document": "more"
     },
     {
@@ -9383,7 +9383,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "c2ec22e9a5d2f4e16923f12e46341d0ab161b3dbf620aeccbdaa13ef28ad23e3",
+      "sha256": "17bee40c5220c4daee043119f98739d1b775fac05a9f56251fe37f2db70fac0e",
       "document": "more"
     },
     {
@@ -9515,7 +9515,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "3543c48c849f9e9fe04ec1b12f4c2e332ed2a751a8dd49df132811960e1bd3ee",
+      "sha256": "a45141b4db8d8021708e23c20a28c06beb27668f6626e62baa328bba627520d9",
       "document": "more"
     },
     {
@@ -12287,7 +12287,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "a2fb8e4a086fb5c08491f0e2f98ede7b618fce78e9012bd294705f87e5fa0e5e",
+      "sha256": "518a3c4ec58dfd24cb65493feee484b1ac02c39ff81536420b630747a30dbccd",
       "document": "light"
     },
     {
@@ -12320,7 +12320,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "f57f7ac713ebe59a8637301f02877594f4f313242ae0bdaf34971b704ddfda25",
+      "sha256": "457f604ce35c446d7eaa4b1c9104dfe3c1a3a1ea4e47746c50252084901051cc",
       "document": "light"
     },
     {
@@ -12716,7 +12716,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "592f622147bf30c32870d584e9ebf5f0a92a0ade1d1e99429a45a8c995cc7ea3",
+      "sha256": "320b762030eb88687075fac83d2fd44ab7a027b0b67c5061059bcd336cca7c2a",
       "document": "light"
     },
     {
@@ -13717,7 +13717,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "c3e134df2d3571b8aac2b39041405ea3ebccd26a349750360f35cc56bf86e5e3",
+      "sha256": "b669aaa014c1334048eaa50171c6f7adb1362e6dfdf77fb841caf022dc426146",
       "document": "light"
     },
     {
@@ -13904,7 +13904,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "175e67ac601868547a9a7c6e831e1709834287a325a0492dbaf039b8921075fa",
+      "sha256": "03613aaac9b0c195577a292e8f8242a990d7b4b03a48bbc76e4574f9b3e3aaf7",
       "document": "light"
     },
     {
@@ -14267,7 +14267,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "e4812cb29f8105dd2821de9ecc11a6568d85feb038ac454f5900e367f15fb85b",
+      "sha256": "e507c288125bfad45e2f07ccc71183bc31f08487d2661c0483e6e7821f731ff1",
       "document": "light"
     },
     {
@@ -14300,7 +14300,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "84eecb148a7f3e2161f1dba878fafa99212d0cc40ab711b17c162a0c7e498b6f",
+      "sha256": "7564acf8fd6969b43f5534babfd25bd8d9d4890fcb823249270b22d856987643",
       "document": "light"
     },
     {
@@ -14333,7 +14333,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "a0f2cc9bc009d3b9e9dd9f566d38b1aa2ecb65a698d8e194c2c58209d7b28036",
+      "sha256": "f22c91cf270ab1d4178d38f4b274f84ffd44ee4ad480b4538a4f49822699cff4",
       "document": "light"
     },
     {
@@ -14630,7 +14630,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "67ea2e66ed89eb1f5d8c1a2451530a455b471dd46da93889ddbc61d0224f18d8",
+      "sha256": "41c55b660cde754f67c4fded3d8f89f8dfb1147918a95d830c950cdef28861e3",
       "document": "light"
     },
     {
@@ -14663,7 +14663,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "516bdc235a34eb2bc8f5bc36d96e22ee3b3223962d1e7dd387bca7ea7c6b7a98",
+      "sha256": "7c3c89ee0ef8d504b15da8581f2cb0e4584c8c85a1e241891fc725205da08b28",
       "document": "light"
     },
     {
@@ -14696,7 +14696,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "96a6edfc587b8e535d33a5691317eea57bcdf39cd7c62a9013e2ece3483ef6ef",
+      "sha256": "9db3b3e903050ebd3c21296a583fcf8801aa9861d0bdb0a7ad81e06239f5e1fb",
       "document": "light"
     },
     {
@@ -14729,7 +14729,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "2f2e7cd6b297401d2f024d88992e9ad8cb9875028d2a7f1fb7cba5f43676f7e3",
+      "sha256": "cece0e915719b33556dcfc1093f8adb3acfa7960846f4dade30707562cb907ea",
       "document": "light"
     },
     {
@@ -15356,7 +15356,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "16a00ca6b894c6d008af9a6beca7d67cc12ff931fa1357f5d055b258b7b249b4",
+      "sha256": "50d45891c43c6057eea68905106097ffdea2739655dc1cce5a97e1d730e75a75",
       "document": "light"
     },
     {
@@ -15389,7 +15389,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "8ec0c4e02c460880232795e09a194b2ba74215c429f64fe9fba644601c1b39ee",
+      "sha256": "e60fa505b22b63fdd1b47e3bee635a918ab8cd245c60d36c881fccba266692ef",
       "document": "light"
     },
     {
@@ -15422,7 +15422,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "1ea6acab5f865d381b261d9a4c410427413429c911e8919fe998d0ad22d3e015",
+      "sha256": "2b2d58a631fb26b3f9f764adc45125319a501f2798cad104671a0c88f6cc4d2d",
       "document": "light"
     },
     {
@@ -15488,7 +15488,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "10ad1846a824d9cd30dadaa436a5a43818f044087aaf367f3bd1c5217a959d6d",
+      "sha256": "67771a0e32b4e27a220543e7fbcd3039ea49614e7d3f4df1088d27b96fd62427",
       "document": "light"
     },
     {
@@ -16699,6 +16699,446 @@
       "w": 956,
       "h": 440,
       "sha256": "7a342a8391b6898eef4431f064edca6b6063178675b7548583ea07491ae8efa1",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-portee-ordinateur.dc.html",
+      "title": "Ouverture sur la portée · Ordinateur",
+      "page": "jeu",
+      "x": 19760,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "8d7f53c221b2ac8ce0a19a65e38e30c8d260caef657d280dd3ac2b89020cedd6",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-portee-tablette.dc.html",
+      "title": "Ouverture sur la portée · Tablette",
+      "page": "jeu",
+      "x": 19760,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "4bbc01b6097febf2d2ba16d1f77e1f5bddb5e1bb6da6d6e1dbb4570d7d6880d4",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-portee-mobile.dc.html",
+      "title": "Ouverture sur la portée · Mobile",
+      "page": "jeu",
+      "x": 19760,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "12517db6bf249b36f0a4cf9e449134fd187242e6f096662ed5a1808c5d20a4f5",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-portee-clair-ordinateur.dc.html",
+      "title": "Ouverture sur la portée, thème clair · Ordinateur",
+      "page": "jeu",
+      "x": 21280,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "4ff9367268394ea012f8c7876c6c5e71c2e91d5f70df91a28d8f355ea02fcd57",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-portee-clair-tablette.dc.html",
+      "title": "Ouverture sur la portée, thème clair · Tablette",
+      "page": "jeu",
+      "x": 21280,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "3c74f06607f15886de20b2531fa2280d0ff42d1e371a0918ac46b68f9ac30da5",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-portee-clair-mobile.dc.html",
+      "title": "Ouverture sur la portée, thème clair · Mobile",
+      "page": "jeu",
+      "x": 21280,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "15a3e8dab63d9309abdec89b8d7c8a74258edda15a7409fb8a0bfe98b792d1f0",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-portee-sans-clavier-ordinateur.dc.html",
+      "title": "Ouverture sur la portée, clavier débranché · Ordinateur",
+      "page": "jeu",
+      "x": 22800,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "d904014d2d54d1ca87a461dc7f7e07d3bab60c3700209199d90620c54802dcf0",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-portee-sans-clavier-tablette.dc.html",
+      "title": "Ouverture sur la portée, clavier débranché · Tablette",
+      "page": "jeu",
+      "x": 22800,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "88f87c0c8287f9bf85d956e3132a0d1d40f6fcccef0af871659499e24b1e8beb",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-portee-sans-clavier-mobile.dc.html",
+      "title": "Ouverture sur la portée, clavier débranché · Mobile",
+      "page": "jeu",
+      "x": 22800,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "52473356ae2bbf3c259e1ea25506c787a37d5a397c6b12a01e556763dfed6658",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-portee-sans-clavier-clair-ordinateur.dc.html",
+      "title": "Ouverture sur la portée, clavier débranché, thème clair · Ordinateur",
+      "page": "jeu",
+      "x": 24320,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "117e3e4c9036d9197dc7a0ba08a73ec7525ff37f7fec38f999cbd0efec73bd3a",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-portee-sans-clavier-clair-tablette.dc.html",
+      "title": "Ouverture sur la portée, clavier débranché, thème clair · Tablette",
+      "page": "jeu",
+      "x": 24320,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "41bad00e1d4613e51fc2b0473ae64efc044864b3d733b84db61889c9bccc23e9",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-portee-sans-clavier-clair-mobile.dc.html",
+      "title": "Ouverture sur la portée, clavier débranché, thème clair · Mobile",
+      "page": "jeu",
+      "x": 24320,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "12cbaa6710370c663672c67cdcc42d90855b932262e5e124b0ed04d6ba6d5ed7",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-partition-ordinateur.dc.html",
+      "title": "Ouverture sur la page entière · Ordinateur",
+      "page": "jeu",
+      "x": 25840,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "a1fa2202987c159e9282a3d7f2e8776436b8dc0d1bfe706689fbd44f464b1896",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-partition-tablette.dc.html",
+      "title": "Ouverture sur la page entière · Tablette",
+      "page": "jeu",
+      "x": 25840,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "cb3b25f984d646dd02902fd027be1b34e48734db9e5eb9cb255d1c81922950b6",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-partition-clair-ordinateur.dc.html",
+      "title": "Ouverture sur la page entière, thème clair · Ordinateur",
+      "page": "jeu",
+      "x": 27360,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "b554fa7d4f59b26169dcc0305f59dfbf8a75cc1f0d07f4b8c25110dd740759ff",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-partition-clair-tablette.dc.html",
+      "title": "Ouverture sur la page entière, thème clair · Tablette",
+      "page": "jeu",
+      "x": 27360,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "d4c9d87edec2036ac1ac236062029c787a18bbef33650664348efff66d14c9ce",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-partition-sans-clavier-ordinateur.dc.html",
+      "title": "Ouverture sur la page entière, instrument débranché · Ordinateur",
+      "page": "jeu",
+      "x": 28880,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "da4f7d8423549740e85df614c3b72c680bf383d7c546053e3a95cc22ca490bc5",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-partition-sans-clavier-tablette.dc.html",
+      "title": "Ouverture sur la page entière, instrument débranché · Tablette",
+      "page": "jeu",
+      "x": 28880,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "bdaec0637e20b050663769739b759deb18ac4019e9aeac009f862a822945254e",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-partition-sans-clavier-clair-ordinateur.dc.html",
+      "title": "Ouverture sur la page entière, instrument débranché, thème clair · Ordinateur",
+      "page": "jeu",
+      "x": 30400,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "3138384a6c6e0bd9f9d78f6a54ed74438a98ba42e080ec89ad0880eb8a88ecc0",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ouverture-partition-sans-clavier-clair-tablette.dc.html",
+      "title": "Ouverture sur la page entière, instrument débranché, thème clair · Tablette",
+      "page": "jeu",
+      "x": 30400,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "43c437e40e1aef4a258e73066da6a34cdfd75ba27f8931070a0c24e8134be514",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-portee-ordinateur.dc.html",
+      "title": "Ouverture sur la portée, batterie · Ordinateur",
+      "page": "jeu",
+      "x": 31920,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "0e451679dfe2826f0df5c020dcc233b387e59e4c0eea35cb905587107f990e75",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-portee-tablette.dc.html",
+      "title": "Ouverture sur la portée, batterie · Tablette",
+      "page": "jeu",
+      "x": 31920,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "33f8b421bb6ff5007973261a4b05a17c5ac9e5e5d04f8693916f0d712d897e3a",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-portee-mobile.dc.html",
+      "title": "Ouverture sur la portée, batterie · Mobile",
+      "page": "jeu",
+      "x": 31920,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "1baafbfa374b14b1264bd1cc2803369a35d5b6e9f95d4c65e968e264338ae24c",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-portee-clair-ordinateur.dc.html",
+      "title": "Ouverture sur la portée, batterie, thème clair · Ordinateur",
+      "page": "jeu",
+      "x": 33440,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "d04cb15d5a44f9ef5b00991d7a92f38adc952836c55da684acbc6f601ec5acd4",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-portee-clair-tablette.dc.html",
+      "title": "Ouverture sur la portée, batterie, thème clair · Tablette",
+      "page": "jeu",
+      "x": 33440,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "bbca6af8551241f31e6bba20fa4d72c14704c1efc24e764cda5ea4cef683a3cd",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-portee-clair-mobile.dc.html",
+      "title": "Ouverture sur la portée, batterie, thème clair · Mobile",
+      "page": "jeu",
+      "x": 33440,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "de134b6e0917f223ed101b0c754e9dd7bdc49db97f68d47dd275a0117ea31081",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-portee-sans-batterie-ordinateur.dc.html",
+      "title": "Ouverture sur la portée, batterie, instrument débranché · Ordinateur",
+      "page": "jeu",
+      "x": 34960,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "10b08ee7f3b1a14a183f50df2883a7606bd3614093cce31496d665ec67390fd3",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-portee-sans-batterie-tablette.dc.html",
+      "title": "Ouverture sur la portée, batterie, instrument débranché · Tablette",
+      "page": "jeu",
+      "x": 34960,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "3b166db25247ccf06bafe1a9cfecf04c44e643066eb683a7782d69d93adca5b9",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-portee-sans-batterie-mobile.dc.html",
+      "title": "Ouverture sur la portée, batterie, instrument débranché · Mobile",
+      "page": "jeu",
+      "x": 34960,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "ab792bf1bfaac5da1829600b79e740d13600241a244cbad8d1cc2ad6d07e0484",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-portee-sans-batterie-clair-ordinateur.dc.html",
+      "title": "Ouverture sur la portée, batterie, instrument débranché, thème clair · Ordinateur",
+      "page": "jeu",
+      "x": 36480,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "fe298faa7d9465c76592208096c0d77e4065a3ab85a022e58a20593675c14ace",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-portee-sans-batterie-clair-tablette.dc.html",
+      "title": "Ouverture sur la portée, batterie, instrument débranché, thème clair · Tablette",
+      "page": "jeu",
+      "x": 36480,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "0afe53831eb99e68d1afabb6f09414165feac477717a5f9254b16d9cad28a7fd",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-portee-sans-batterie-clair-mobile.dc.html",
+      "title": "Ouverture sur la portée, batterie, instrument débranché, thème clair · Mobile",
+      "page": "jeu",
+      "x": 36480,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "4952ae36df62f2ec80b4d9fdc8e3f4dfc5832a13aa9e38ed5d5671e2228c77e9",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-partition-ordinateur.dc.html",
+      "title": "Ouverture sur la page entière, batterie · Ordinateur",
+      "page": "jeu",
+      "x": 38000,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "f3a6f165a4e13193c32341a4fa4929135e6c2fed4071107f6a96dd0183f704ab",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-partition-tablette.dc.html",
+      "title": "Ouverture sur la page entière, batterie · Tablette",
+      "page": "jeu",
+      "x": 38000,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "8e4445639c87c71d23ab46fea3b7c8a80b0a79903a25408477d2226b3583edfd",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-partition-clair-ordinateur.dc.html",
+      "title": "Ouverture sur la page entière, batterie, thème clair · Ordinateur",
+      "page": "jeu",
+      "x": 39520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "7151e8c1123a86a796cd173ef3ac062b76432cd1c00ea6c385eaaf3d1dd9969b",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-partition-clair-tablette.dc.html",
+      "title": "Ouverture sur la page entière, batterie, thème clair · Tablette",
+      "page": "jeu",
+      "x": 39520,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "183ad6a3ea7435dd21930f0ea0d64018d95420b0111b95db82486f9fb688298f",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-partition-sans-batterie-ordinateur.dc.html",
+      "title": "Ouverture sur la page entière, batterie, instrument débranché · Ordinateur",
+      "page": "jeu",
+      "x": 41040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "8dbf0aeb2c605ed89c8189369e5d61203fb60bbaef82f0b881ffc233ff629cdd",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-partition-sans-batterie-tablette.dc.html",
+      "title": "Ouverture sur la page entière, batterie, instrument débranché · Tablette",
+      "page": "jeu",
+      "x": 41040,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "9945f8ef34f9857757296aec91f989f9a6eb524388ea11f8080ce6a7cf9aa820",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-partition-sans-batterie-clair-ordinateur.dc.html",
+      "title": "Ouverture sur la page entière, batterie, instrument débranché, thème clair · Ordinateur",
+      "page": "jeu",
+      "x": 42560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "e5c13dabdc960f2a12671a67ff699ba258e663be71dc3224fd6f1bafe0ea13c3",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-ouverture-partition-sans-batterie-clair-tablette.dc.html",
+      "title": "Ouverture sur la page entière, batterie, instrument débranché, thème clair · Tablette",
+      "page": "jeu",
+      "x": 42560,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "eb528ff07ff924daa7f61dd89e2efe1044dfc6b7f40ccc559b200731c050343b",
       "document": "more"
     }
   ]
