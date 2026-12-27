@@ -153,7 +153,7 @@ class SelectedPiano extends _$SelectedPiano {
   /// Called by the font-follows-score controller when a keyboard surface
   /// returns after a percussion score swapped the kit in (change:
   /// add-drum-audio-channel); the keyboard memory itself is untouched.
-  Future<void> reapply() => _load(state);
+  Future<void> reapply() => _load(state, installed: true);
 
   /// Sets the selection to [id], optionally persisting, and loads its SoundFont.
   Future<void> _apply(String id, {required bool persist}) async {
@@ -164,12 +164,20 @@ class SelectedPiano extends _$SelectedPiano {
 
   /// Resolves the entry's SoundFont and swaps it in. On failure, falls back to
   /// the bundled default (non-fatal) so a missing download/import never breaks
-  /// playback.
-  Future<void> _load(String id) async {
+  /// playback. With [installed], completes once the piano is in place rather
+  /// than once its loading has started.
+  Future<void> _load(String id, {bool installed = false}) async {
     final entry = _entry(id);
+    Future<void> load(String path) {
+      final audio = ref.read(audioServiceProvider);
+      return installed
+          ? audio.loadSoundFontAwaited(path)
+          : audio.loadSoundFont(path);
+    }
+
     try {
       final path = await ref.read(soundFontSourceProvider).resolve(entry);
-      await ref.read(audioServiceProvider).loadSoundFont(path);
+      await load(path);
     } catch (_) {
       // Already the default; nothing more to fall back to.
       if (id == defaultPianoId) return;
@@ -179,7 +187,7 @@ class SelectedPiano extends _$SelectedPiano {
         final path = await ref
             .read(soundFontSourceProvider)
             .resolve(defaultPiano);
-        await ref.read(audioServiceProvider).loadSoundFont(path);
+        await load(path);
       } catch (_) {
         // Even the default failed (e.g. no audio); the choice still persisted
         // and will apply once audio is available.

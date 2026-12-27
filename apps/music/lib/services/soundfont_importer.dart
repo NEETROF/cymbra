@@ -57,7 +57,10 @@ SoundFamily familyFromEvidence(SoundFontFamilyEvidence? evidence) =>
 /// import flow can reject it non-fatally (a message, no crash, catalog
 /// unchanged).
 class SoundFontImportException implements Exception {
-  const SoundFontImportException();
+  const SoundFontImportException([this.fileName]);
+
+  /// Name of the refused file, when the picker gave one.
+  final String? fileName;
 }
 
 /// Whether [bytes] look like a loadable SoundFont (`.sf2`): a RIFF container
@@ -78,9 +81,16 @@ bool isValidSoundFont(Uint8List bytes) =>
 /// yet — its bytes plus a suggested label from the filename. The management
 /// drawer lets the user edit the label before committing via [SoundFontImporter.save].
 class PickedSoundFont {
-  const PickedSoundFont({required this.bytes, required this.suggestedLabel});
+  const PickedSoundFont({
+    required this.bytes,
+    required this.suggestedLabel,
+    String? fileName,
+  }) : fileName = fileName ?? '$suggestedLabel.sf2';
   final Uint8List bytes;
   final String suggestedLabel;
+
+  /// The file as the player knows it, extension included.
+  final String fileName;
 }
 
 /// Seam over the SoundFont import flow (pick → validate → copy into app
@@ -128,7 +138,7 @@ class SoundFontImporterImpl implements SoundFontImporter {
     final picked = result.files.first;
     final bytes = picked.bytes;
     if (bytes == null || !isValidSoundFont(bytes)) {
-      throw const SoundFontImportException();
+      throw SoundFontImportException(picked.name);
     }
     // Suggested label = filename without the .sf2 extension.
     final name = picked.name;
@@ -138,6 +148,7 @@ class SoundFontImporterImpl implements SoundFontImporter {
     return PickedSoundFont(
       bytes: bytes,
       suggestedLabel: label.isEmpty ? name : label,
+      fileName: name,
     );
   }
 

@@ -61,8 +61,6 @@ Future<ScoreUploadNotifier> _startSubmit(ProviderContainer c) async {
   await n.pickAndValidate();
   n.setRightsBasis(RightsBasis.publicDomain);
   n.setRightsAck(true);
-  n.goToVerify();
-  n.goToConfirm();
   n.setLevel(PracticeLevel.beginner);
   unawaited(n.submit());
   await Future<void>.delayed(Duration.zero);
@@ -126,19 +124,18 @@ void main() {
     await Future<void>.delayed(Duration.zero);
   });
 
-  test('AlreadyExists reads as a fact, not a failure', () {
-    // After an abandoned upload that landed, re-submitting is the EXPECTED
-    // path: the server dedups on (owner, sha256), so the answer is a statement
-    // about the library, not an error report.
-    final msg = uploadErrorMessage(AuthException(AuthError.alreadyExists));
-    expect(msg, contains('déjà dans votre bibliothèque'));
-  });
-
-  test('a reached upload quota names no plan', () {
-    final refusal = AuthException(
-      AuthError.rateLimited,
-      'upload quota reached (5 per 7 days); upgrade_raises_limit=true',
-    );
-    expect(uploadErrorMessage(refusal), isNot(contains('Premium')));
+  test('each refusal has its own reason', () {
+    const reasons = {
+      AuthError.alreadyExists: UploadFailure.duplicate,
+      AuthError.rateLimited: UploadFailure.limitReached,
+      AuthError.invalidArgument: UploadFailure.invalid,
+      AuthError.unauthenticated: UploadFailure.sessionExpired,
+      AuthError.unavailable: UploadFailure.offline,
+      AuthError.permissionDenied: UploadFailure.other,
+    };
+    for (final MapEntry(:key, :value) in reasons.entries) {
+      expect(UploadFailure.of(AuthException(key)), value);
+    }
+    expect(UploadFailure.of(StateError('boom')), UploadFailure.other);
   });
 }

@@ -13,29 +13,63 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../theme/cymbra_theme.dart';
+import '../components/list_detail.dart';
+import '../components/page_frame.dart';
+import '../components/state_panels.dart';
+import '../l10n/gen/app_localizations.dart';
+import '../state/software_licences.dart';
+import '../theme/redesign_theme.dart';
 
-/// The open-source licenses page, inset for the landscape sensor housing.
+/// The projects the app uses, and the full text of the licence of each.
 ///
-/// Flutter's [LicensePage] pads the **top** inset only. This app is
-/// landscape-locked, so the housing sits on a *side*: the back button and the
-/// package list ran underneath it. Same reasoning as `PlanScreen`, which pads
-/// its own bar and body for exactly this reason.
-///
-/// [LicensePage] builds its own `Scaffold`, so the horizontal inset is taken
-/// outside it — over a [ColoredBox] in the app background, otherwise the strip
-/// the inset frees would show the route below rather than the app.
-class LicensesScreen extends StatelessWidget {
+/// Drawings: `Refonte-licences-*`.
+class LicensesScreen extends ConsumerStatefulWidget {
   const LicensesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(
-    color: CymbraColors.background,
-    child: SafeArea(
-      top: false,
-      bottom: false,
-      child: LicensePage(applicationName: 'Cymbra'),
-    ),
-  );
+  ConsumerState<LicensesScreen> createState() => _LicensesScreenState();
+}
+
+class _LicensesScreenState extends ConsumerState<LicensesScreen> {
+  int _current = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return RedesignTheme(
+      child: PageFrame(
+        title: l10n.licensesTitle,
+        child: ref
+            .watch(softwareLicencesProvider)
+            .when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, _) => Align(
+                alignment: Alignment.topCenter,
+                child: NoticeBanner(
+                  icon: Icons.article_outlined,
+                  title: l10n.licensesTitle,
+                  text: l10n.licensesError,
+                ),
+              ),
+              data: (projects) => projects.isEmpty
+                  ? const SizedBox.shrink()
+                  : ListDetail(
+                      count: projects.length,
+                      selected: _current,
+                      nameOf: (index) => projects[index].name,
+                      valueOf: (index) =>
+                          l10n.licensesCount(projects[index].texts.length),
+                      onSelected: (index) => setState(() => _current = index),
+                      title: projects[_current].name,
+                      texts: [
+                        for (final text in projects[_current].texts)
+                          (heading: licenceName(text), body: text),
+                      ],
+                    ),
+            ),
+      ),
+    );
+  }
 }

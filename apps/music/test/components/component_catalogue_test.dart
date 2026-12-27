@@ -48,6 +48,8 @@ void main() {
       find.text('Switch, from the theme'),
       400,
       scrollable: find.byType(Scrollable).first,
+      // Fifty by default: the catalogue only gets longer.
+      maxScrolls: 500,
     );
   });
 }

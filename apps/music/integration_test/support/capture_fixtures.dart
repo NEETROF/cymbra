@@ -126,7 +126,6 @@ List<Override> captureOverrides({
 class CapturePrefs implements PreferencesService {
   CapturePrefs()
     : _store = {
-        Onboarding.languagePrefsKey: 'true',
         Onboarding.welcomePrefsKey: 'true',
         for (final hint in CoachHint.values) hint.prefsKey: 'true',
         // The instrument choice is already answered (keyboard), so the home

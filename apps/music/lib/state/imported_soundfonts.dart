@@ -271,11 +271,19 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
   /// upload to the server) and appends it. Used by the dedicated management
   /// screen's add drawer, where the user sets the label before committing. A
   /// failed upload is non-fatal (kept local, syncs later).
-  Future<PianoEntry> addImport(Uint8List bytes, String label) async {
+  ///
+  /// [onAdded] is called once the sound is in the library, before the upload,
+  /// which can be long.
+  Future<PianoEntry> addImport(
+    Uint8List bytes,
+    String label, {
+    void Function(PianoEntry entry)? onAdded,
+  }) async {
     final entry = await ref.read(soundFontImporterProvider).save(bytes, label);
     // Persist local first — same reasoning as [importSoundFont]: the uncapped
     // bulk upload must not be able to wedge the import.
     await _append(entry);
+    onAdded?.call(entry);
     var synced = entry;
     try {
       final remote = await ref

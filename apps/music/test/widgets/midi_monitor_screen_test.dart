@@ -15,21 +15,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/kit_picture.dart';
+import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/screens/drum_calibration_screen.dart';
+import 'package:music/screens/microphone_setup_screen.dart';
 import 'package:music/screens/midi_monitor_screen.dart';
+import 'package:music/services/audio_capture_service.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
+import 'package:music/services/preferences_service.dart';
+import 'package:music/state/acoustic_input_access.dart';
 import 'package:music/state/drum_input_mapping_notifier.dart';
 import 'package:music/state/midi_monitor.dart';
 import 'package:music/state/notation_data.dart';
 import 'package:music/state/notation_notifier.dart';
 import 'package:music/state/midi_monitor_notifier.dart';
 import 'package:music/src/rust/api/midi.dart' show MidiEvent;
+import 'package:music/state/player_input_source.dart';
 import 'package:music/state/player_notifier.dart';
 import 'package:music/widgets/keep_screen_awake.dart';
 
 import '../support/fakes.dart';
 import '../support/localized.dart';
 import '../support/notation_fakes.dart';
+import '../support/prefs_fakes.dart';
 
 /// A [Notation] fixed to a parsed document, so the monitor sees a percussion
 /// score's kit without byte sources.
@@ -44,13 +53,18 @@ void main() {
   late FakeMidiService midi;
   late RecordingAudioService audio;
   late ProviderContainer container;
+  late MidiMonitorProvider monitor;
 
   Future<void> pump(
     WidgetTester tester, {
     List<String> ports = const ['Drum kit'],
     String? connected = 'Drum kit',
     bool percussion = false,
+    bool drums = false,
+    bool mic = false,
+    Locale? locale,
   }) async {
+    monitor = midiMonitorProvider(drums: drums || percussion);
     midi = FakeMidiService(ports: ports, connected: connected);
     audio = RecordingAudioService();
     container = ProviderContainer(
@@ -58,6 +72,11 @@ void main() {
         midiServiceProvider.overrideWithValue(midi),
         scoreSourceProvider.overrideWithValue(FakeScoreSource()),
         audioServiceProvider.overrideWithValue(audio),
+        preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
+        acousticInputEnabledProvider.overrideWithValue(mic),
+        audioCaptureServiceProvider.overrideWithValue(
+          const UnavailableAudioCaptureService(),
+        ),
         // The default demo score is a KEYBOARD one, where the kit vocabulary —
         // and the input mapping with it (design D8) — does not apply.
         if (percussion)
@@ -72,7 +91,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: localizedApp(const MidiMonitorScreen()),
+        child: localizedApp(MidiMonitorScreen(drums: drums), locale: locale),
       ),
     );
     // Twice: the player loads its score on a future, and a half-loaded player
@@ -99,40 +118,120 @@ void main() {
     await midi.close();
   }
 
-  testWidgets('a stroke appears with the number that was sent', (tester) async {
+  testWidgets('a note shows its name, its strength and its raw values', (
+    tester,
+  ) async {
     await pump(tester);
-    await emit(tester, noteOnEvent(38));
-    expect(find.text('38'), findsOneWidget);
+    await emit(tester, noteOnEvent(69));
+    final last = tester.widget<Text>(
+      find.byKey(const Key('midi-monitor-last')),
+    );
+    expect(last.data, 'A');
+    expect(find.text('A 4'), findsOneWidget);
+    expect(find.textContaining('Note 69 ·'), findsOneWidget);
     await teardown(tester);
   });
 
-  testWidgets('the raw number is shown even when the app cannot place it', (
+  testWidgets('a key reads held until its release, which has no row', (
+    tester,
+  ) async {
+    await pump(tester);
+    await emit(tester, noteOnEvent(69));
+    expect(find.text('Held'), findsOneWidget);
+    await emit(tester, noteOffEvent(69));
+    expect(find.text('Held'), findsNothing);
+    expect(find.text('A 4'), findsOneWidget);
+    await teardown(tester);
+  });
+
+  testWidgets('a pad the app cannot place shows its number and the way out', (
     tester,
   ) async {
     // The whole point: a stroke the app has no name for must still be visible,
     // with the number the player can read back to us.
-    await pump(tester);
+    await pump(tester, percussion: true);
     await emit(tester, noteOnEvent(97));
+    expect(find.text('Unknown pad'), findsNWidgets(2));
+    expect(find.text('Pad 97'), findsOneWidget);
 
-    expect(find.text('97'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('midi-monitor-set-up')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DrumCalibrationScreen), findsOneWidget);
+    await teardown(tester);
+  });
+
+  testWidgets('a stroke lights its piece on the kit', (tester) async {
+    await pump(tester, drums: true);
+    KitPicture kit() => tester.widget(find.byType(KitPicture));
+    expect(find.text('Hit a pad'), findsOneWidget);
+    await emit(tester, noteOnEvent(38));
+    expect(kit().marks[KitPart.snare], KitMark.lit);
+    // Without a drum score, no piece can be missing from it.
+    await emit(tester, noteOnEvent(49));
+    expect(find.text('Not in this piece'), findsNothing);
+    await teardown(tester);
+  });
+
+  testWidgets('a piece the score never uses says so', (tester) async {
+    await pump(tester, percussion: true);
+    await emit(tester, noteOnEvent(49));
+    expect(find.text('Not in this piece'), findsOneWidget);
     await teardown(tester);
   });
 
   testWidgets('waiting and no-device are different states', (tester) async {
     await pump(tester);
     expect(find.byKey(const Key('midi-monitor-empty')), findsOneWidget);
-    final waiting = tester
-        .widget<Text>(find.byKey(const Key('midi-monitor-empty')))
-        .data;
+    await tester.tap(find.byKey(const Key('midi-monitor-check')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('midi-monitor-advice')), findsOneWidget);
     await teardown(tester);
 
-    await pump(tester, ports: const [], connected: null);
-    final noDevice = tester
-        .widget<Text>(find.byKey(const Key('midi-monitor-empty')))
-        .data;
-    expect(noDevice, isNot(waiting));
+    for (final drums in [false, true]) {
+      await pump(tester, ports: const [], connected: null, drums: drums);
+      expect(find.byKey(const Key('midi-monitor-no-device')), findsOneWidget);
+      expect(find.byKey(const Key('midi-monitor-empty')), findsNothing);
+      // Behind its flag, the microphone leaves no trace.
+      expect(find.byKey(const Key('outcome-other')), findsNothing);
+      await teardown(tester);
+    }
+  });
+
+  testWidgets('without a keyboard, the microphone is a way to play', (
+    tester,
+  ) async {
+    await pump(tester, ports: const [], connected: null, mic: true);
+    await tester.tap(find.byKey(const Key('outcome-other')));
+    await tester.pumpAndSettle();
+    expect(find.byType(MicrophoneSetupScreen), findsOneWidget);
+    expect(
+      container.read(storedInputSourceProvider),
+      PlayerInputSource.microphone,
+    );
     await teardown(tester);
   });
+
+  for (final (name, size) in const [
+    ('phone', Size(844, 390)),
+    ('tablet', Size(1376, 1032)),
+  ]) {
+    testWidgets('fits a $name in every language', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.reset);
+      for (final locale in AppLocalizations.supportedLocales) {
+        for (final drums in [false, true]) {
+          await pump(tester, drums: drums, locale: locale);
+          // The two ends of the keyboard, a black key, an unknown pad.
+          for (final pitch in [21, 108, 61, 97]) {
+            await emit(tester, noteOnEvent(pitch));
+            expect(tester.takeException(), isNull);
+          }
+          await teardown(tester);
+        }
+      }
+    });
+  }
 
   testWidgets('clearing empties the read-out for the next stroke', (
     tester,
@@ -152,11 +251,11 @@ void main() {
 
   testWidgets('the newest stroke is on top', (tester) async {
     await pump(tester);
-    await emit(tester, noteOnEvent(38));
-    await emit(tester, noteOnEvent(42));
+    await emit(tester, noteOnEvent(60));
+    await emit(tester, noteOnEvent(62));
 
-    final first = tester.getTopLeft(find.text('42'));
-    final second = tester.getTopLeft(find.text('38'));
+    final first = tester.getTopLeft(find.text('D 4'));
+    final second = tester.getTopLeft(find.text('C 4'));
     expect(
       first.dy,
       lessThan(second.dy),
@@ -174,7 +273,7 @@ void main() {
     await tester.pump();
 
     expect(
-      container.read(midiMonitorProvider),
+      container.read(monitor),
       hasLength(kMidiMonitorCapacity),
       reason: 'a live read-out, not a log left open overnight',
     );
@@ -193,7 +292,7 @@ void main() {
       greaterThan(before),
       reason: 'the player saw the same event the monitor did',
     );
-    expect(container.read(midiMonitorProvider), isNotEmpty);
+    expect(container.read(monitor), isNotEmpty);
     await teardown(tester);
   });
 
@@ -205,7 +304,7 @@ void main() {
     ) async {
       await pump(tester, percussion: true);
       await emit(tester, noteOnEvent(31));
-      expect(container.read(midiMonitorProvider).first.wasTranslated, isFalse);
+      expect(container.read(monitor).first.wasTranslated, isFalse);
       expect(find.byKey(const Key('midi-monitor-translated')), findsNothing);
       await teardown(tester);
     });
@@ -218,7 +317,7 @@ void main() {
       await tester.pump();
 
       await emit(tester, noteOnEvent(31));
-      final entry = container.read(midiMonitorProvider).first;
+      final entry = container.read(monitor).first;
       expect(entry.pitch, 31, reason: 'the raw number is never hidden');
       expect(entry.mappedPitch, 38);
       expect(entry.wasTranslated, isTrue);
@@ -232,7 +331,7 @@ void main() {
       await pump(tester, percussion: true);
       await emit(tester, noteOnEvent(31));
       expect(
-        container.read(midiMonitorProvider).first.resolution,
+        container.read(monitor).first.resolution,
         MidiResolution.outsideTheMap,
       );
 
@@ -241,7 +340,7 @@ void main() {
           .setPiece('Drum kit', 'kitPieceSnare', 31);
       await tester.pump();
       await emit(tester, noteOnEvent(31));
-      final entry = container.read(midiMonitorProvider).first;
+      final entry = container.read(monitor).first;
       expect(entry.resolution, isNot(MidiResolution.outsideTheMap));
       expect(entry.gmName, 'Acoustic Snare');
       expect(entry.isInert, isFalse);

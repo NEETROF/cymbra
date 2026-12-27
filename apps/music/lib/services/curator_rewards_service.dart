@@ -18,6 +18,7 @@ import 'package:grpc/grpc.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../src/grpc/score.pbgrpc.dart' as score;
+import '../state/catalog_names.dart';
 import 'grpc_client.dart';
 import 'rpc_deadlines.dart';
 
@@ -53,6 +54,17 @@ abstract class RewardActivityView with _$RewardActivityView {
     String? catalogId,
     String? rewardKey,
     String? source,
+
+    /// The piece of the movement, as its source names it. Null when the piece is
+    /// gone, hidden, or when the server does not send it yet.
+    String? title,
+
+    /// The same title in the languages the catalogue has.
+    @Default(<String, LocalizedName>{})
+    Map<String, LocalizedName> localizedNames,
+
+    /// The score that earned the points, from 0 to 100, for a piece played.
+    double? scorePct,
   }) = _RewardActivityView;
 }
 
@@ -65,6 +77,10 @@ abstract class CuratorRewardsView with _$CuratorRewardsView {
   const factory CuratorRewardsView({
     required int lifetimePoints,
     required int spendableBalance,
+
+    /// The level as the player reads it: the first one is 1. The server counts
+    /// from 0; [curatorRewardsFromProto] is the only place that converts, so
+    /// every screen and announcement shows this number as it is.
     required int level,
     required int levelFloor,
     required int nextLevelAt,
@@ -123,28 +139,42 @@ CuratorBadgeView _toBadge(score.CuratorBadge b) => CuratorBadgeView(
   earned: b.earned,
 );
 
-RewardActivityView _toActivity(score.RewardActivity a) => RewardActivityView(
-  kind: a.kind,
-  amount: a.amount,
-  // `created_at` is unix MILLIS (backend `extract(epoch …) * 1000`).
-  createdAt: DateTime.fromMillisecondsSinceEpoch(a.createdAt.toInt()),
-  catalogId: a.hasCatalogId() ? a.catalogId : null,
-  rewardKey: a.hasRewardKey() ? a.rewardKey : null,
-  source: a.hasSource() ? a.source : null,
-);
+/// One movement as the server sends it. Public for its test: an older server
+/// leaves the title and the score out.
+@visibleForTesting
+RewardActivityView rewardActivityFromProto(score.RewardActivity a) =>
+    RewardActivityView(
+      kind: a.kind,
+      amount: a.amount,
+      // `created_at` is unix MILLIS (backend `extract(epoch …) * 1000`).
+      createdAt: DateTime.fromMillisecondsSinceEpoch(a.createdAt.toInt()),
+      catalogId: a.hasCatalogId() ? a.catalogId : null,
+      rewardKey: a.hasRewardKey() ? a.rewardKey : null,
+      source: a.hasSource() ? a.source : null,
+      title: a.hasTitle() ? a.title : null,
+      localizedNames: {
+        for (final n in a.localizedNames)
+          n.lang: LocalizedName(title: n.hasTitle() ? n.title : null),
+      },
+      scorePct: a.hasScorePct() ? a.scorePct : null,
+    );
 
-CuratorRewardsView _toRewards(score.CuratorRewards r) => CuratorRewardsView(
-  lifetimePoints: r.lifetimePoints.toInt(),
-  spendableBalance: r.spendableBalance.toInt(),
-  level: r.level.toInt(),
-  levelFloor: r.levelFloor.toInt(),
-  nextLevelAt: r.nextLevelAt.toInt(),
-  totalRatings: r.totalRatings.toInt(),
-  coverageContribution: r.coverageContribution.toInt(),
-  alignmentRate: r.alignmentRate,
-  badges: [for (final b in r.badges) _toBadge(b)],
-  recent: [for (final a in r.recent) _toActivity(a)],
-);
+/// The standing as the server sends it. Public for its test: the server's first
+/// level is 0, the player's is 1.
+@visibleForTesting
+CuratorRewardsView curatorRewardsFromProto(score.CuratorRewards r) =>
+    CuratorRewardsView(
+      lifetimePoints: r.lifetimePoints.toInt(),
+      spendableBalance: r.spendableBalance.toInt(),
+      level: r.level.toInt() + 1,
+      levelFloor: r.levelFloor.toInt(),
+      nextLevelAt: r.nextLevelAt.toInt(),
+      totalRatings: r.totalRatings.toInt(),
+      coverageContribution: r.coverageContribution.toInt(),
+      alignmentRate: r.alignmentRate,
+      badges: [for (final b in r.badges) _toBadge(b)],
+      recent: [for (final a in r.recent) rewardActivityFromProto(a)],
+    );
 
 RewardShopItemView _toShopItem(score.RewardShopItem i) => RewardShopItemView(
   key: i.key,
@@ -193,7 +223,7 @@ class GrpcCuratorRewardsService implements CuratorRewardsService {
 
   @override
   Future<CuratorRewardsView> getRewards() => _authed(
-    (bearer) async => _toRewards(
+    (bearer) async => curatorRewardsFromProto(
       await _client.getCuratorRewards(
         score.GetCuratorRewardsRequest(),
         options: bearerOptions(bearer),

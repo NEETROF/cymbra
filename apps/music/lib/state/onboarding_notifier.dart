@@ -16,8 +16,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/preferences_service.dart';
-import 'app_language.dart';
-import 'app_locale.dart';
 
 part 'onboarding_notifier.freezed.dart';
 part 'onboarding_notifier.g.dart';
@@ -25,12 +23,12 @@ part 'onboarding_notifier.g.dart';
 /// First-run flow state (change: add-welcome-onboarding, D1/D7).
 ///
 /// [loaded] is false until the persisted flags have been read, so the gate shows
-/// a neutral splash instead of flashing the language step at a returning user.
-/// The two steps are independent one-time flags: [languageChosen] (the language
-/// step, shown first) and [welcomeSeen] (the welcome, shown next).
+/// a neutral splash instead of flashing the first launch at a returning user.
+/// [welcomeSeen] is the one-time marker that the first launch is over; it also
+/// covers the former welcome pages, so an update shows neither.
 ///
-/// [tryRunFinished] records that the no-account try produced an end-of-session
-/// summary, so the welcome offers sign-in only after a *real* run. It is
+/// [tryRunScore] is the score, from 0 to 100, of the no-account try once it
+/// produced an end-of-session summary, so the welcome offers sign-in only after a *real* run. It is
 /// session-scoped — deliberately not persisted.
 @freezed
 sealed class OnboardingState with _$OnboardingState {
@@ -38,31 +36,22 @@ sealed class OnboardingState with _$OnboardingState {
 
   const factory OnboardingState({
     @Default(false) bool loaded,
-    @Default(false) bool languageChosen,
     @Default(false) bool welcomeSeen,
-    @Default(false) bool tryRunFinished,
+    double? tryRunScore,
   }) = _OnboardingState;
 
-  /// Whether the language step is the surface to show now.
-  bool get needsLanguage => loaded && !languageChosen;
-
-  /// Whether the welcome is the surface to show now (the language step first).
-  bool get needsWelcome => loaded && languageChosen && !welcomeSeen;
+  /// Whether the first launch is the surface to show now.
+  bool get needsWelcome => loaded && !welcomeSeen;
 }
 
-/// Owns the first-run sequence: **language → welcome → (optional) sign-in →
-/// handle gate → app**. Neither step requires an account, and the welcome is
-/// always skippable — [completeWelcome] is called by *both* the skip and the
-/// continue paths.
+/// Remembers whether the first launch is over. It never requires an account and
+/// is always skippable — [completeWelcome] is called by every way out.
 ///
-/// Both flags are persisted through the injectable [preferencesServiceProvider]
-/// seam (a fake in tests, `shared_preferences` in production), so the first-run
-/// surfaces appear exactly once per device.
+/// The marker is persisted through the injectable [preferencesServiceProvider]
+/// seam (a fake in tests, `shared_preferences` in production), so the first
+/// launch appears exactly once per device.
 @Riverpod(keepAlive: true)
 class Onboarding extends _$Onboarding {
-  /// Preferences key for "the language step has been completed".
-  static const String languagePrefsKey = 'onboarding_language_chosen';
-
   /// Preferences key for "the welcome has been seen (or skipped)".
   static const String welcomePrefsKey = 'onboarding_welcome_seen';
 
@@ -74,40 +63,16 @@ class Onboarding extends _$Onboarding {
 
   Future<void> _restore() async {
     final prefs = ref.read(preferencesServiceProvider);
-    String? language;
     String? welcome;
-    String? existingLocale;
     try {
-      language = await prefs.getString(languagePrefsKey);
       welcome = await prefs.getString(welcomePrefsKey);
-      // A device that already carries a chosen UI language went through the
-      // picker before this change existed — don't ask again on upgrade.
-      existingLocale = await prefs.getString(AppLocale.prefsKey);
     } catch (_) {
-      // Storage unavailable → treat both steps as done rather than trapping the
-      // user in a first-run flow that can never be recorded as finished.
-      state = const OnboardingState(
-        loaded: true,
-        languageChosen: true,
-        welcomeSeen: true,
-      );
+      // Storage unavailable → treat it as done rather than trapping the user in
+      // a first launch that can never be recorded as finished.
+      state = const OnboardingState(loaded: true, welcomeSeen: true);
       return;
     }
-    state = OnboardingState(
-      loaded: true,
-      languageChosen: language == 'true' || existingLocale != null,
-      welcomeSeen: welcome == 'true',
-    );
-  }
-
-  /// Applies [language] immediately (so the welcome that follows is already in
-  /// the user's language) and records the language step as done. Delegates the
-  /// switch to [AppLocale] rather than duplicating persistence/sync here.
-  Future<void> chooseLanguage(AppLanguage language) async {
-    await ref.read(appLocaleProvider.notifier).select(language);
-    if (state.languageChosen) return;
-    state = state.copyWith(languageChosen: true);
-    await _persist(languagePrefsKey);
+    state = OnboardingState(loaded: true, welcomeSeen: welcome == 'true');
   }
 
   /// Records the welcome as seen — from the skip action *and* from finishing it,
@@ -120,10 +85,11 @@ class Onboarding extends _$Onboarding {
 
   /// Records that the no-account try finished a scored run (its summary was
   /// produced), so the welcome can offer sign-in when the player is left.
-  void markTryRunFinished() => state = state.copyWith(tryRunFinished: true);
+  void markTryRunFinished(double score) =>
+      state = state.copyWith(tryRunScore: score);
 
   /// Clears the try marker once the welcome has acted on it.
-  void clearTryRun() => state = state.copyWith(tryRunFinished: false);
+  void clearTryRun() => state = state.copyWith(tryRunScore: null);
 
   /// Best-effort write: the in-memory flag already advanced the flow, so a
   /// storage failure costs at most one extra showing on the next launch.
