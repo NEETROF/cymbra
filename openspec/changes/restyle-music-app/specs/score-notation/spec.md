@@ -93,9 +93,13 @@ screen.
 - **WHEN** the user selects the dark notation
 - **THEN** both notation views render light on a dark sheet
 
-#### Scenario: A choice already made is kept
-- **WHEN** the user had chosen a notation theme before this version
-- **THEN** that choice still applies
+#### Scenario: Paper for everyone at the update
+- **WHEN** the preferences stored by an earlier version hold the dark notation
+- **THEN** both notation views are on paper, and the other settings are kept
+
+#### Scenario: A choice made after the update is kept
+- **WHEN** the user selects the dark notation, then restarts the app
+- **THEN** both notation views are still dark
 
 #### Scenario: The rest of the screen is unaffected
 - **WHEN** the notation theme changes
@@ -175,4 +179,4 @@ write the number of a tuplet beside its beam, over as many notes and rests as fi
 ### Requirement: Notation Paper Theme
 
 **Reason**: the redesign shows the notation on paper by default, in both themes.
-**Migration**: replaced by "Notation Sheet Theme"; a stored choice is kept.
+**Migration**: replaced by "Notation Sheet Theme"; everyone starts again on paper once.
