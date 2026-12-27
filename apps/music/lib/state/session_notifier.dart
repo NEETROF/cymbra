@@ -327,7 +327,11 @@ class SessionNotifier extends _$SessionNotifier {
   /// account-service call so the UI never touches the service directly; the caller
   /// re-authenticates first (deletion is destructive).
   Future<void> deleteAccount() async {
-    final userId = ref.read(currentUserIdProvider);
+    // Not `currentUserIdProvider`: it depends on this notifier.
+    final userId = switch (state) {
+      SessionAuthenticated(:final account) => account?.userId,
+      _ => null,
+    };
     await _account.deleteAccount();
     if (userId != null) {
       try {

@@ -378,4 +378,18 @@ void main() {
         .read(container.read(currentUserIdProvider)!);
     expect(kept.single.title, 'Saved');
   });
+
+  testWidgets('deleting the account forgets the pieces it played', (
+    tester,
+  ) async {
+    final container = await open(tester);
+    await play(container, [_catalogue.first]);
+    await show(tester, container);
+    final prefs = container.read(preferencesServiceProvider);
+    final key = recentPiecesKey(container.read(currentUserIdProvider));
+    expect(await prefs.getString(key), isNotNull);
+    await container.read(sessionNotifierProvider.notifier).deleteAccount();
+    await tester.pumpAndSettle();
+    expect(await prefs.getString(key), isNull);
+  });
 }
