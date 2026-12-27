@@ -18,6 +18,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../services/auth_service.dart';
 import '../services/score_upload_service.dart';
 
+import 'music_data_epoch.dart';
+
 part 'score_collections.g.dart';
 
 /// Why a collection mutation failed, in terms the UI can localize (change:
@@ -51,8 +53,10 @@ CollectionError collectionErrorOf(Object error) {
 @riverpod
 class ScoreCollections extends _$ScoreCollections {
   @override
-  Future<List<ScoreCollection>> build() =>
-      ref.watch(scoreUploadServiceProvider).listCollections();
+  Future<List<ScoreCollection>> build() {
+    ref.watch(musicDataEpochProvider);
+    return ref.watch(scoreUploadServiceProvider).listCollections();
+  }
 
   /// Create a collection, then refresh. Returns the typed reason on failure so a
   /// listener can show a localized message; `null` means it worked.
@@ -92,7 +96,10 @@ class ScoreCollections extends _$ScoreCollections {
 @riverpod
 class CollectionFilter extends _$CollectionFilter {
   @override
-  String? build() => null;
+  String? build() {
+    ref.watch(musicDataEpochProvider);
+    return null;
+  }
 
   void select(String? collectionId) => state = collectionId;
 }

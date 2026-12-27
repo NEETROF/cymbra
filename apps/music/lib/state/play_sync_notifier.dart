@@ -22,6 +22,8 @@ import 'package:uuid/uuid.dart';
 
 import '../services/connectivity_service.dart';
 import '../services/play_sync_service.dart';
+import 'music_data_epoch.dart';
+import 'music_data_erasure.dart';
 import 'play_outbox_store.dart';
 import 'play_reward_cue.dart';
 import 'play_session_envelope.dart';
@@ -106,6 +108,11 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
     ref.listen(canUseOnlineServicesProvider, (_, online) {
       if (online) unawaited(drain());
     });
+    // This device was emptied: so was the outbox (change: add-music-data-erasure).
+    ref.listen(musicDataEpochProvider, (_, _) async {
+      final pending = (await _store.all()).length;
+      if (!_disposed) state = pending;
+    });
     // Resume on regained connectivity.
     final sub = ref.watch(connectivityServiceProvider).onOnline.listen((_) {
       unawaited(drain());
@@ -139,7 +146,7 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
       sessionId: _uuid.v7(),
       userId: userId,
       scoreId: result.pieceId.isEmpty ? null : result.pieceId,
-      playedAtMs: now.millisecondsSinceEpoch,
+      playedAtMs: await ref.read(musicDataErasureProvider.notifier).stamp(now),
       tzOffsetMinutes: now.timeZoneOffset.inMinutes,
       overallSyncPct: result.overallSyncPct,
       sessionResultJson: jsonEncode(result.toJson()),
@@ -172,7 +179,7 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
       sessionId: _uuid.v7(),
       userId: userId,
       scoreId: (scoreId == null || scoreId.isEmpty) ? null : scoreId,
-      playedAtMs: now.millisecondsSinceEpoch,
+      playedAtMs: await ref.read(musicDataErasureProvider.notifier).stamp(now),
       tzOffsetMinutes: now.timeZoneOffset.inMinutes,
       // No grade: practice is activity, never a score.
       overallSyncPct: 0,
@@ -201,6 +208,11 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
     // Not authenticated (or account unresolved): entries wait for sign-in.
     if (userId == null || !ref.read(canUseOnlineServicesProvider)) return;
     try {
+      if (!(await _store.all()).any((e) => e.userId == userId)) return;
+      // Nothing from before an erasure goes up (change: add-music-data-erasure).
+      final erasure = ref.read(musicDataErasureProvider.notifier);
+      if (!await erasure.ensureFresh()) return _scheduleRetry();
+      // Read after the check, which may have emptied it.
       final entries = await _store.all();
       var deliveredActivity = false;
       for (final e in entries) {

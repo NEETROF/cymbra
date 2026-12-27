@@ -30,6 +30,7 @@ import '../../state/app_locale.dart';
 import '../../state/app_theme_choice.dart';
 import '../../state/connected_accounts_notifier.dart';
 import '../../state/connected_accounts_state.dart';
+import '../../state/music_data_erasure.dart';
 import '../../state/profile_notifier.dart';
 import '../../state/session_notifier.dart';
 import '../../state/update_notifier.dart';
@@ -329,17 +330,44 @@ class _VersionRow extends ConsumerWidget {
   }
 }
 
-/// Apart from the groups: it is not a setting.
-class DeleteAccountButton extends ConsumerWidget {
-  const DeleteAccountButton({super.key});
-
+/// The two deletions, apart from the groups: they are not settings. The one
+/// that keeps the account comes first.
+///
+/// Drawings: `Refonte-reglages-app-*`, `Refonte-reglages-compte-*`.
+class DataDeletions extends ConsumerWidget {
+  const DataDeletions({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) => QuietDangerButton(
-    key: const Key('settings-delete'),
-    label: AppLocalizations.of(context).settingsDeleteAccount,
-    icon: Icons.delete_outline,
-    onPressed: () => showDeleteAccountDialog(context, ref),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final lines = [
+      QuietDangerButton(
+        key: const Key('settings-erase-music'),
+        label: l10n.settingsEraseMusicData,
+        icon: Icons.cleaning_services,
+        onPressed: ref.watch(musicDataErasureProvider) == MusicErasure.running
+            ? null
+            : () => showEraseMusicDataDialog(context, ref),
+      ),
+      QuietDangerButton(
+        key: const Key('settings-delete'),
+        label: l10n.settingsDeleteAccount,
+        icon: Icons.delete_outline,
+        onPressed: () => showDeleteAccountDialog(context, ref),
+      ),
+    ];
+    // Every 48 on a phone and a computer, 56 on a tablet.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: context.byFormat(phone: Gaps.xs, tablet: Gaps.xs, desktop: 0),
+      children: [
+        for (final line in lines)
+          SizedBox(
+            height: context.byFormat(phone: null, tablet: null, desktop: 48),
+            child: line,
+          ),
+      ],
+    );
+  }
 }
 
 /// What a guest gains with an account.

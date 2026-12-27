@@ -18,6 +18,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../services/achievements_service.dart';
 import '../services/preferences_service.dart';
 import 'app_locale.dart';
+import 'music_data_epoch.dart';
 
 part 'achievements_notifier.freezed.dart';
 part 'achievements_notifier.g.dart';
@@ -197,6 +198,7 @@ class AchievementsSeen extends _$AchievementsSeen {
 
   @override
   Future<DateTime?> build() async {
+    ref.watch(musicDataEpochProvider);
     try {
       final raw = await ref
           .read(preferencesServiceProvider)
@@ -237,6 +239,7 @@ class AchievementsSeen extends _$AchievementsSeen {
 class Achievements extends _$Achievements {
   @override
   Future<AchievementsView> build() async {
+    ref.watch(musicDataEpochProvider);
     final languageCode = ref.watch(appLocaleProvider).languageCode;
     final lastSeen = await ref.read(achievementsSeenProvider.future);
     final badges = await ref

@@ -16,6 +16,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/catalog_service.dart';
 import '../services/offline_score_cache.dart';
+import 'music_data_epoch.dart';
 import 'score_catalog.dart';
 import 'session_notifier.dart';
 
@@ -68,6 +69,7 @@ CatalogEntry catalogEntryFromHit(CatalogHit h) => CatalogEntry(
 class SavedCatalogScores extends _$SavedCatalogScores {
   @override
   Future<List<CatalogEntry>> build() {
+    ref.watch(musicDataEpochProvider);
     // Refresh when a library change happened elsewhere (e.g. the hub's save
     // toggle bumps the revision after it persists) — reactive, not invalidated.
     ref.listen(libraryRevisionProvider, (_, _) => ref.invalidateSelf());

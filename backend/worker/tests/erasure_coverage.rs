@@ -2,8 +2,10 @@
 //! harden-module-boundaries, group 2).
 //!
 //! Runs with no database: it reads the migrations for tables keyed by an account
-//! column, then checks each is either deleted by `purge_user_with`, cascaded from
-//! `user_account.users`, or listed as a documented exemption below.
+//! column, then checks each is either deleted by `purge_user_with` or cascaded from
+//! `user_account.users`. The `music` schema has its own, stricter check next to the list
+//! it verifies (`cymbra_music::erasure`, change: add-music-data-erasure); here we only
+//! check that the purge runs that list.
 //!
 //! This exists because the gap it catches was real. `music.user_soundfonts` shipped
 //! with tests and a private bucket and was never purged, and the audit that found it
@@ -14,16 +16,6 @@ use std::path::Path;
 
 /// Columns that make a table account-scoped.
 const ACCOUNT_COLS: [&str; 3] = ["user_id", "owner_id", "account_id"];
-
-/// Tables that are account-keyed but deliberately NOT erased, each with the reason.
-/// Adding an entry here is a decision about someone's personal data — say why.
-const EXEMPT: &[(&str, &str)] = &[(
-    "music.user_score_takedowns",
-    "Moderation record. Erasing it would let a removed upload return under a new \
-     account, since the sha256 in this row is what recognises the content. Keeping it \
-     retains `owner_id` after erasure, so this is a retention decision, not an \
-     oversight — see the open question in the harden-module-boundaries design.",
-)];
 
 fn repo_root() -> &'static Path {
     // backend/worker/ -> repo root
@@ -43,7 +35,6 @@ fn account_keyed_tables() -> BTreeSet<String> {
     for module in [
         "auth",
         "user",
-        "music",
         "plans",
         "analytics",
         "feature-flags",
@@ -134,9 +125,10 @@ fn cascades_from_users(table: &str) -> bool {
             let block = &sql[at..];
             let end = block.find("\n);").unwrap_or(block.len());
             let block = &block[..end];
-            if block.contains("REFERENCES user_account.users")
-                && block.contains("ON DELETE CASCADE")
-            {
+            // The user module's own migrations name the table without its schema.
+            let references_users = block.contains("REFERENCES user_account.users")
+                || (module == "user" && block.contains("REFERENCES users "));
+            if references_users && block.contains("ON DELETE CASCADE") {
                 return true;
             }
         }
@@ -144,18 +136,31 @@ fn cascades_from_users(table: &str) -> bool {
     false
 }
 
+/// The worker's code without its comments: a table that is only named in a comment is
+/// not erased. `music.score_ratings` survived every deletion behind such a mention.
+fn purge_code() -> String {
+    std::fs::read_to_string(repo_root().join("backend/worker/src/lib.rs"))
+        .expect("read worker lib.rs")
+        .lines()
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn the_purge_runs_the_music_list_and_forgets_its_mark() {
+    let purge = purge_code();
+    assert!(purge.contains("cymbra_music::erase_music_data("));
+    assert!(purge.contains("DELETE FROM music.data_erasures"));
+}
+
 #[test]
 fn every_account_keyed_table_is_reached_by_the_erasure() {
-    let purge = std::fs::read_to_string(repo_root().join("backend/worker/src/lib.rs"))
-        .expect("read worker lib.rs");
-    let exempt: BTreeSet<&str> = EXEMPT.iter().map(|(t, _)| *t).collect();
+    let purge = purge_code();
 
     let mut missing = Vec::new();
     for table in account_keyed_tables() {
         let short = table.rsplit('.').next().unwrap_or(&table);
-        if exempt.contains(table.as_str()) || exempt.contains(short) {
-            continue;
-        }
         if cascades_from_users(&table) {
             continue;
         }
@@ -170,9 +175,7 @@ fn every_account_keyed_table_is_reached_by_the_erasure() {
         missing.is_empty(),
         "these tables hold account-scoped data but nothing erases them:\n  {}\n\n\
          Add a DELETE to `purge_user_with` (and, if the rows reference stored objects, \
-         enqueue the matching purge job in the SAME transaction — mind which bucket). \
-         If a table must survive an erasure, add it to EXEMPT in this file with the \
-         reason.",
+         enqueue the matching purge job in the SAME transaction — mind which bucket).",
         missing.join("\n  ")
     );
 }

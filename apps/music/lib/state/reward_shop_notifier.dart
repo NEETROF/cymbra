@@ -23,6 +23,7 @@ import '../services/curator_rewards_service.dart';
 import '../services/plan_service.dart';
 import '../services/soundfont_storage.dart';
 import 'curator_profile_notifier.dart';
+import 'music_data_epoch.dart';
 import 'plan_notifier.dart';
 
 part 'reward_shop_notifier.freezed.dart';
@@ -55,6 +56,7 @@ abstract class RewardShopState with _$RewardShopState {
 class RewardShop extends _$RewardShop {
   @override
   Future<RewardShopState> build() async {
+    ref.watch(musicDataEpochProvider);
     // The server answers ownership per account (a plan still running owns the whole
     // shop): re-read when the plan changes. Reading the value, not the AsyncValue,
     // keeps a loading→data transition of the same plan from churning the shop.

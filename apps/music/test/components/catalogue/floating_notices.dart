@@ -20,7 +20,7 @@ import 'catalogue_entry.dart';
 final floatingNoticesSamples = CatalogueEntry(
   'floating_notices',
   (context) => [
-    CatalogueSection('ReminderPill, FloatingNotice', [
+    CatalogueSection('ReminderPill, FloatingNotice, DonePill', [
       const ReminderPill(
         icon: Icons.local_fire_department,
         text: 'Joue aujourd’hui pour garder ta série de 4 jours',
@@ -28,6 +28,7 @@ final floatingNoticesSamples = CatalogueEntry(
         onAction: nothing,
         onClose: nothing,
       ),
+      const DonePill('Tes données Music sont effacées'),
       const FloatingNotice(
         icon: Icons.local_fire_department,
         title: 'Ta série t’attend',

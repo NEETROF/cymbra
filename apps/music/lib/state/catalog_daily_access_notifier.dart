@@ -22,6 +22,7 @@ import '../analytics/usage_actions.dart';
 import '../services/auth_service.dart';
 import '../services/catalog_service.dart';
 import 'curator_profile_notifier.dart';
+import 'music_data_epoch.dart';
 import 'score_catalog.dart';
 import 'session_notifier.dart';
 import 'usage_tracking_notifier.dart';
@@ -41,6 +42,7 @@ part 'catalog_daily_access_notifier.g.dart';
 class CatalogDailyAccess extends _$CatalogDailyAccess {
   @override
   Future<CatalogAccessState?> build() async {
+    ref.watch(musicDataEpochProvider);
     // Identity-scoped: a sign-in/sign-out re-reads (or clears) the state.
     if (!ref.watch(canUseOnlineServicesProvider)) return null;
     try {

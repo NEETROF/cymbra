@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package cymbra.music.v1;
+
+// The player's control over their own Music data (change: add-music-data-erasure).
+// The caller's identity comes from the access token, never the body. Erasing Music data
+// never touches the Cymbra account: that is `DeleteAccount`, which covers every product.
+service MusicDataService {
+  // Erase everything Music keeps about the caller and record an erasure mark. What they
+  // published in the catalogue stays. Safe to repeat.
+  rpc EraseMyData(EraseMyDataRequest) returns (EraseMyDataResponse);
+  // The caller's erasure mark. A client reads it before it sends anything: a mark newer
+  // than the one it last saw means its local Music data must be emptied first.
+  rpc GetDataState(GetDataStateRequest) returns (GetDataStateResponse);
+}
+
+message EraseMyDataRequest {}
+
+message EraseMyDataResponse {
+  int64 erased_at = 1; // the recorded mark (server epoch millis)
+}
+
+message GetDataStateRequest {}
+
+message GetDataStateResponse {
+  int64 erased_at = 1; // the latest mark (server epoch millis); 0 = never erased
+}

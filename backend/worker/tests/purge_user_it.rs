@@ -338,9 +338,9 @@ async fn purge_erases_private_soundfonts_and_enqueues_their_object_cleanup() {
 
     // The object cleanup was enqueued in the same transaction, as the right kind.
     let queued: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM mq_msgs m JOIN mq_payloads p ON p.id = m.id \
-         WHERE m.name = 'purge_soundfont_object' \
-           AND convert_from(p.payload_json, 'UTF8') LIKE '%' || $1 || '%'",
+        "SELECT count(*) FROM jobs.mq_msgs m JOIN jobs.mq_payloads p ON p.id = m.id \
+         WHERE p.name = 'purge_soundfont_object' \
+           AND p.payload_json::text LIKE '%' || $1 || '%'",
     )
     .bind(&sf2_path)
     .fetch_one(&admin)
@@ -356,9 +356,9 @@ async fn purge_erases_private_soundfonts_and_enqueues_their_object_cleanup() {
 
     // …and NOT the score-object job, which targets the other bucket.
     let wrong: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM mq_msgs m JOIN mq_payloads p ON p.id = m.id \
-         WHERE m.name = 'purge_score_object' \
-           AND convert_from(p.payload_json, 'UTF8') LIKE '%' || $1 || '%'",
+        "SELECT count(*) FROM jobs.mq_msgs m JOIN jobs.mq_payloads p ON p.id = m.id \
+         WHERE p.name = 'purge_score_object' \
+           AND p.payload_json::text LIKE '%' || $1 || '%'",
     )
     .bind(&sf2_path)
     .fetch_one(&admin)
@@ -617,4 +617,78 @@ async fn purge_erases_lingua_data_and_is_idempotent() {
     cymbra_worker::purge_user(&admin, &empty.to_string())
         .await
         .expect("purge with no lingua data must succeed");
+}
+
+/// The account deletion erases the ratings, unnames the reports and forgets an earlier
+/// Music-only erasure (change: add-music-data-erasure). The first two survived it before.
+#[tokio::test]
+#[ignore = "needs docker compose (Postgres) with per-module roles"]
+async fn purge_erases_ratings_reporter_and_erasure_mark() {
+    migrate().await;
+    let music = connect("CYMBRA_MUSIC_DATABASE_URL").await;
+    cymbra_music::MIGRATOR.run(&music).await.unwrap();
+    let admin = connect("CYMBRA_ADMIN_DATABASE_URL").await;
+    let (uid, piece) = (
+        seed_user(
+            &admin,
+            "local",
+            &format!("rt-{}@x.dev", uuid::Uuid::now_v7()),
+        )
+        .await,
+        uuid::Uuid::now_v7(),
+    );
+    for sql in [
+        "INSERT INTO music.catalog_scores (id, source, source_url, source_item_id, license, \
+            confidence, sha256, origin_format, conversion_status, object_key, work_key, title, \
+            proposed_by) \
+         VALUES ($2, 'purge-it', 'https://example.test', $2::text, 'CC0-1.0', 'verified', \
+            $2::text, 'mxl', 'converted', $2::text, '::', 'T', $1)",
+        "INSERT INTO music.score_ratings (user_id, catalog_score_id, verdict) \
+         VALUES ($1, $2, 'like')",
+        "INSERT INTO music.content_reports (id, target_kind, target_id, reporter_id, reason) \
+         VALUES ($2, 'catalog_score', $2::text, $1, 'other')",
+        "INSERT INTO music.data_erasures (user_id, erased_at) \
+         SELECT $1, 1 WHERE $2::uuid IS NOT NULL",
+    ] {
+        sqlx::query(sql)
+            .bind(uid)
+            .bind(piece)
+            .execute(&admin)
+            .await
+            .unwrap();
+    }
+
+    cymbra_worker::purge_user(&admin, &uid.to_string())
+        .await
+        .expect("purge should succeed");
+
+    for (sql, bind, left) in [
+        (
+            "SELECT count(*) FROM music.score_ratings WHERE user_id = $1::uuid",
+            uid,
+            0,
+        ),
+        (
+            "SELECT count(*) FROM music.data_erasures WHERE user_id = $1::uuid",
+            uid,
+            0,
+        ),
+        (
+            "SELECT count(*) FROM music.content_reports WHERE reporter_id = $1::uuid",
+            uid,
+            0,
+        ),
+        (
+            "SELECT count(*) FROM music.content_reports WHERE id = $1::uuid",
+            piece,
+            1,
+        ),
+        (
+            "SELECT count(*) FROM music.catalog_scores WHERE id = $1::uuid",
+            piece,
+            1,
+        ),
+    ] {
+        assert_eq!(count(&admin, sql, &bind.to_string()).await, left, "{sql}");
+    }
 }

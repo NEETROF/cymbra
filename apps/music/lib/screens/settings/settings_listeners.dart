@@ -17,11 +17,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 
 import '../../l10n/gen/app_localizations.dart';
+import '../../state/music_data_erasure.dart';
 import '../../state/profile_notifier.dart';
 import '../../state/session_notifier.dart';
 import '../../state/session_state.dart';
 import '../../state/sign_out_everywhere.dart';
 import '../../widgets/app_snackbar.dart';
+import '../../widgets/done_pill.dart';
 import 'account_dialogs.dart';
 
 /// Closes the settings, and whatever is open above them, once the session has
@@ -85,6 +87,14 @@ class _AccountActionsListenerState
     ref.listen(signOutEverywhereProvider, (_, next) {
       if (next is AsyncError && _onScreen) {
         _tell((l10n) => l10n.signOutEverywhereError);
+      }
+    });
+    ref.listen(musicDataErasureProvider, (_, next) {
+      if (!_onScreen) return;
+      if (next == MusicErasure.done) {
+        showDonePill(context, AppLocalizations.of(context).eraseMusicDataDone);
+      } else if (next == MusicErasure.failed) {
+        _tell((l10n) => l10n.eraseMusicDataFailed);
       }
     });
     return widget.child;

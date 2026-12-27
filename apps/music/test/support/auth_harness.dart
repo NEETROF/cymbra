@@ -15,9 +15,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/account_service.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/services/grpc_client.dart';
+import 'package:music/services/music_data_service.dart';
 import 'package:music/services/notification_service.dart';
+import 'package:music/services/offline_key_provider.dart';
+import 'package:music/services/offline_score_cache.dart';
 import 'package:music/services/oidc_token_source.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/token_store.dart';
@@ -26,6 +30,7 @@ import 'package:music/services/streak_service.dart';
 import 'package:music/services/usage_tracking_service.dart';
 
 import 'auth_fakes.dart';
+import 'music_data_fakes.dart';
 import 'prefs_fakes.dart';
 
 /// A no-op curator-rewards seam: the account control now renders the standing
@@ -101,6 +106,20 @@ class _FakeUsageTrackingService extends Fake implements UsageTrackingService {
   Future<void> report(List<UsageEventRecord> events) async {}
 }
 
+/// A network that never changes: the plugin has no answer in a test.
+class _SteadyNetwork implements ConnectivityService {
+  const _SteadyNetwork();
+
+  @override
+  Future<bool> isOnline() async => true;
+  @override
+  Future<bool> isDefinitelyOffline() async => false;
+  @override
+  Stream<void> get onOnline => const Stream.empty();
+  @override
+  Stream<bool> get onlineStatus => const Stream.empty();
+}
+
 List<Override> authOverrides({
   FakeTokenStore? store,
   FakeAuthService? auth,
@@ -118,6 +137,11 @@ List<Override> authOverrides({
   ),
   preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
   streakServiceProvider.overrideWithValue(_FakeStreakService()),
+  musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
+  // Emptied at sign-out: real files never answer under a fake clock.
+  offlineScoreCacheProvider.overrideWithValue(InMemoryOfflineScoreCache()),
+  secureBytesStoreProvider.overrideWithValue(InMemorySecureBytesStore()),
+  connectivityServiceProvider.overrideWithValue(const _SteadyNetwork()),
   usageTrackingServiceProvider.overrideWithValue(_FakeUsageTrackingService()),
   // The account menu renders a switch per declared notification category
   // (change: add-push-notifications) and reads the stored preferences.

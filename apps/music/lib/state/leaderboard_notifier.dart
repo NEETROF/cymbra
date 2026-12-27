@@ -17,6 +17,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/leaderboard_service.dart';
 import 'leaderboard.dart';
+import 'music_data_epoch.dart';
 import 'play_sync_notifier.dart';
 
 part 'leaderboard_notifier.g.dart';
@@ -28,6 +29,7 @@ part 'leaderboard_notifier.g.dart';
 /// tempo/reaction toggle simply watches a different instance.
 @riverpod
 Future<Leaderboard> leaderboard(Ref ref, String scoreId, LeaderboardMode mode) {
+  ref.watch(musicDataEpochProvider);
   // Refresh once the play-session outbox delivers: a scored run is captured
   // locally and delivered to the server asynchronously (after this board may
   // already have been fetched — e.g. the end-of-session summary opens before the
