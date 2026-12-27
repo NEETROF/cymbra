@@ -23,6 +23,7 @@ import 'package:music/screens/onboarding/first_launch_screen.dart';
 import 'package:music/screens/onboarding/onboarding_gate.dart';
 import 'package:music/screens/onboarding/sign_in_invitation.dart';
 import 'package:music/screens/player_screen.dart';
+import 'package:music/services/account_service.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/services/grpc_client.dart';
@@ -86,6 +87,17 @@ ProviderContainer _container({
   );
   addTearDown(container.dispose);
   return container;
+}
+
+/// A server that takes a while to give the account.
+class _SlowAccountService extends FakeAccountService {
+  _SlowAccountService({super.account});
+
+  @override
+  Future<Account> getAccount() async {
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    return super.getAccount();
+  }
 }
 
 /// The real app wiring in miniature: the locale drives `MaterialApp`, whose home
@@ -330,6 +342,30 @@ void main() {
     // A signed-in session starts account-scoped calls whose transport deadlines
     // arm timers; let them run out before unmounting, or the binding reports
     // them as pending once the tree is gone.
+    await tester.pump(const Duration(minutes: 1));
+    await _leave(tester, container);
+  });
+
+  testWidgets('a player who already has an account is not asked again', (
+    tester,
+  ) async {
+    final container = _container(
+      prefs: FakePreferencesService(),
+      account: _SlowAccountService(account: fakeAccount(handle: 'ada')),
+    );
+    await _pump(tester, container);
+
+    await _tap(tester, 'first-launch-sign-in');
+    await tester.tap(find.byKey(const Key('invite-google')));
+    await tester.pump();
+    await tester.pump();
+    // The splash takes the place of the first launch until the answer.
+    expect(find.byType(FirstLaunchScreen, skipOffstage: false), findsNothing);
+    await _frames(tester, 40);
+
+    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(find.byKey(const Key('drums-offer')), findsNothing);
+    expect(container.read(instrumentContextProvider).choiceOffered, isTrue);
     await tester.pump(const Duration(minutes: 1));
     await _leave(tester, container);
   });

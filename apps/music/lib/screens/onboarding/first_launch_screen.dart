@@ -79,11 +79,13 @@ class _FirstLaunchScreenState extends ConsumerState<FirstLaunchScreen> {
     onboarding.completeWelcome();
   }
 
-  /// Leaving the sign-in surface without authenticating returns here.
+  /// Leaving the sign-in surface without authenticating returns here; signing
+  /// in takes this page out of the tree, so the notifiers are read up front.
   Future<void> _signIn() async {
     final onboarding = ref.read(onboardingProvider.notifier);
+    final instrument = ref.read(instrumentContextProvider.notifier);
     if (!await openSignIn(context, ref)) return;
-    if (mounted) _markAsked();
+    if (_asks) instrument.markChoiceOffered();
     onboarding.completeWelcome();
   }
 
