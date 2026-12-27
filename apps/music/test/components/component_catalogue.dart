@@ -53,6 +53,7 @@ import 'catalogue/page_parts.dart';
 import 'catalogue/paper_prompt.dart';
 import 'catalogue/picture_window.dart';
 import 'catalogue/piece_card.dart';
+import 'catalogue/piece_heading.dart';
 import 'catalogue/piece_panel.dart';
 import 'catalogue/piece_tile.dart';
 import 'catalogue/player_controls.dart';
@@ -135,6 +136,7 @@ final componentCatalogue = <CatalogueEntry>[
   paperPromptSamples,
   pictureWindowSamples,
   pieceCardSamples,
+  pieceHeadingSamples,
   piecePanelSamples,
   pieceTileSamples,
   playerControlsSamples,

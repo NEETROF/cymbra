@@ -23,6 +23,7 @@ import '../components/cards.dart';
 import '../components/measure_overview.dart';
 import '../components/mistake_pictures.dart';
 import '../components/panel.dart';
+import '../components/piece_heading.dart';
 import '../components/score_sheet.dart' show ListenButton;
 import '../components/segmented_tabs.dart';
 import '../components/text_height.dart';
@@ -309,34 +310,12 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
                 ),
               ),
               Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        _review.result.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.type.title(
-                          compact ? TitleSize.s16 : TitleSize.s20,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      compact
-                          ? l10n.reviewTitle
-                          : '${l10n.reviewTitle} · '
-                                '${texts.percent(_review.result.overallSyncPct)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.type.muted(
-                        compact ? TextSize.s12 : TextSize.s14,
-                        weight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
+                child: PieceHeading(
+                  title: _review.result.title,
+                  detail: compact
+                      ? l10n.reviewTitle
+                      : '${l10n.reviewTitle} · '
+                            '${texts.percent(_review.result.overallSyncPct)}',
                 ),
               ),
             ],

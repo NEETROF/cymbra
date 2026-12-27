@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/buttons.dart';
+import '../components/piece_heading.dart';
 import '../components/player_controls.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../screens/play_settings_panel.dart';
@@ -260,34 +261,11 @@ class _Lead extends ConsumerWidget {
         ? l10n.playerMeasures(total)
         : l10n.playerMeasureOf(measure + 1, total);
     final composer = entry?.displayComposer(l10n) ?? '';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            title ?? '—',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.type.title(
-              compact ? TitleSize.s16 : TitleSize.s20,
-              weight: FontWeight.w700,
-            ),
-          ),
-        ),
-        Text(
-          compact
-              ? _capital(place)
-              : [composer, place].where((s) => s.isNotEmpty).join(' · '),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.type.muted(
-            compact ? TextSize.s12 : TextSize.s14,
-            weight: FontWeight.w500,
-          ),
-        ),
-      ],
+    return PieceHeading(
+      title: title ?? '—',
+      detail: compact
+          ? _capital(place)
+          : [composer, place].where((s) => s.isNotEmpty).join(' · '),
     );
   }
 

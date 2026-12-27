@@ -17,6 +17,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/piece_heading.dart';
 import '../components/sheet_loading.dart';
 import '../components/state_panels.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -24,7 +25,6 @@ import '../state/notation_data.dart';
 import '../state/notation_notifier.dart';
 import '../state/score_catalog.dart';
 import '../theme/cymbra_metrics.dart';
-import '../theme/cymbra_type.dart';
 import '../theme/redesign_theme.dart';
 import 'player_screen.dart';
 
@@ -174,32 +174,9 @@ class _Frame extends StatelessWidget {
                     ),
                     SizedBox(width: compact ? 4 : 12),
                     Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              entry.displayTitle(l10n),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.type.title(
-                                compact ? TitleSize.s16 : TitleSize.s20,
-                                weight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            entry.displayComposer(l10n),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.type.muted(
-                              compact ? TextSize.s12 : TextSize.s14,
-                              weight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
+                      child: PieceHeading(
+                        title: entry.displayTitle(l10n),
+                        detail: entry.displayComposer(l10n),
                       ),
                     ),
                   ],

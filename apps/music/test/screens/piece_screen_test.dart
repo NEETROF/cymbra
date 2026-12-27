@@ -107,10 +107,9 @@ void main() {
 
   for (final (failure, message) in [
     (ScoreLoadFailure.generic, 'Could not load this score.'),
-    (
-      ScoreLoadFailure.rateLimited,
-      "You're opening scores too quickly. Please wait a moment and try again.",
-    ),
+    // Said in a window of its own, on the page the player came from.
+    (ScoreLoadFailure.rateLimited, 'A little break?'),
+    (ScoreLoadFailure.notFound, 'This piece is no longer available'),
   ]) {
     testWidgets('$failure goes back with its message', (t) async {
       final h = await open(t, [NotationData(failure: failure)]);
