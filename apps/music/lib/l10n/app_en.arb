@@ -1682,7 +1682,7 @@
   "leaderboardEmpty": "No entries yet — be the first!",
   "leaderboardYou": "you",
   "leaderboardAnonymous": "Anonymous",
-  "leaderboardYourStanding": "Your standing",
+  "leaderboardYourStanding": "Your place",
   "leaderboardYourRank": "Rank #{rank} of {total}",
   "@leaderboardYourRank": {
     "placeholders": {
@@ -1706,7 +1706,7 @@
   },
   "leaderboardOpenFull": "View leaderboard",
   "leaderboardModeFree": "Free play",
-  "leaderboardModeWait": "Wait Mode",
+  "leaderboardModeWait": "Wait for me",
   "curatorProfileTitle": "Curator",
   "@curatorProfileTitle": {
     "description": "App-bar title of the curator profile screen."
@@ -2235,10 +2235,6 @@
   "@communityEntryTooltip": {
     "description": "Tooltip on the entry point to the Community screen."
   },
-  "communitySeasonLabel": "Season",
-  "@communitySeasonLabel": {
-    "description": "Label of the Community screen's season selector."
-  },
   "communitySeasonCurrent": "Current season",
   "@communitySeasonCurrent": {
     "description": "Season selector: the live season."
@@ -2253,9 +2249,192 @@
       }
     }
   },
-  "globalLeaderboardEmpty": "No one has scored this season yet — be the first!",
-  "@globalLeaderboardEmpty": {
-    "description": "Empty state of a global season board."
+  "communitySeasonDaysLeft": "{days, plural, =1{1 day left} other{{days} days left}}",
+  "@communitySeasonDaysLeft": {
+    "description": "Season selector: time left in the live season.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "communitySeasonDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@communitySeasonDays": {
+    "description": "The same, where room is short.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "communitySeasonChoose": "Choose a season",
+  "@communitySeasonChoose": {
+    "description": "Screen reader name of the season selector."
+  },
+  "communityTopThree": "The top three of the season",
+  "@communityTopThree": {
+    "description": "Screen reader name of the picture of the first three players."
+  },
+  "communityFinishedAt": "You finished",
+  "@communityFinishedAt": {
+    "description": "Above the place the player finished a closed season at, e.g. \"28th of 240\"."
+  },
+  "communityNotPlayed": "You didn't play this season",
+  "@communityNotPlayed": {
+    "description": "A closed season in which the player has no result."
+  },
+  "communityRule": "Your best pieces of the season count. A hard piece earns more than an easy one.",
+  "@communityRule": {
+    "description": "How the season ranking works, under the player's place."
+  },
+  "communitySeasonOver": "This season is over. Its ranking no longer changes.",
+  "@communitySeasonOver": {
+    "description": "Under the player's place in a closed season."
+  },
+  "communityEmptyTitle": "The season begins",
+  "@communityEmptyTitle": {
+    "description": "Title of a live season nobody played yet."
+  },
+  "communityEmptyText": "Nobody has a score yet. Play a piece from the catalogue and take the lead.",
+  "@communityEmptyText": {
+    "description": "Text of a live season nobody played yet, piano."
+  },
+  "communityEmptyTextDrums": "Nobody has a score yet. Play a drum piece and take the lead.",
+  "@communityEmptyTextDrums": {
+    "description": "Text of a live season nobody played yet, drums."
+  },
+  "communityEmptyPastTitle": "Nobody played that season",
+  "@communityEmptyPastTitle": {
+    "description": "Title of a closed season without any result on the instrument."
+  },
+  "communityChoosePiece": "Choose a piece",
+  "@communityChoosePiece": {
+    "description": "Button of an empty season: opens the catalogue."
+  },
+  "communityGuestTitle": "Sign in to see the rankings",
+  "@communityGuestTitle": {
+    "description": "Community area without an account: title."
+  },
+  "communityGuestText": "You'll see the best scores of the season, and your place.",
+  "@communityGuestText": {
+    "description": "Community area without an account: text."
+  },
+  "communityErrorText": "Check your connection, or try again in a moment.",
+  "@communityErrorText": {
+    "description": "Under the message that a ranking could not be loaded."
+  },
+  "leaderboardPlace": "{place} of {total}",
+  "@leaderboardPlace": {
+    "description": "The player's place, e.g. \"34th of 212\". The place is already an ordinal.",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "leaderboardYourPlace": "Your place: {place}",
+  "@leaderboardYourPlace": {
+    "description": "The player's place on a piece, on one line, e.g. \"Your place: 29th of 61\".",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "leaderboardNoPlace": "No place yet",
+  "@leaderboardNoPlace": {
+    "description": "The player has no result on this ranking yet."
+  },
+  "leaderboardRecord": "Your best is {score}",
+  "@leaderboardRecord": {
+    "description": "The player's best on a piece; the score is a percentage.",
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "leaderboardRecordShort": "Your best: {score}",
+  "@leaderboardRecordShort": {
+    "description": "The same, where room is short.",
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "leaderboardOfPiece": "Ranking of the piece",
+  "@leaderboardOfPiece": {
+    "description": "Under the title of the piece, in its ranking."
+  },
+  "leaderboardReplay": "Play again",
+  "@leaderboardReplay": {
+    "description": "Button of a piece's ranking: plays the piece."
+  },
+  "leaderboardSeeProfile": "See the profile of {name}",
+  "@leaderboardSeeProfile": {
+    "description": "Screen reader hint of a player in a ranking.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profileTheirActivity": "Activity",
+  "@profileTheirActivity": {
+    "description": "Above the days another player played."
+  },
+  "profileActivityWeeks": "Days played in the last {weeks} weeks",
+  "@profileActivityWeeks": {
+    "description": "Screen reader name of the grid of days played.",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "discordTitle": "Join the other musicians on Discord",
+  "@discordTitle": {
+    "description": "Invitation to the community server, in the Community area."
+  },
+  "discordText": "Show what you play, ask your questions, share your ideas. Ages 13 and up.",
+  "@discordText": {
+    "description": "What the community server is for, with its minimum age."
+  },
+  "discordAge": "Ages 13 and up",
+  "@discordAge": {
+    "description": "Minimum age of the community server, where room is short."
+  },
+  "discordJoin": "Join the Discord",
+  "@discordJoin": {
+    "description": "Button that opens the community server."
+  },
+  "discordJoinShort": "Join",
+  "@discordJoinShort": {
+    "description": "The same, where room is short."
+  },
+  "discordHomeTitle": "The community is on Discord",
+  "@discordHomeTitle": {
+    "description": "Reminder of the community server on the home."
+  },
+  "discordHelpTitle": "Didn't find it?",
+  "@discordHelpTitle": {
+    "description": "End of the help questions, before the link to the community server."
+  },
+  "discordHelpText": "The community answers. Ages 13 and up.",
+  "@discordHelpText": {
+    "description": "Under the title at the end of the help questions."
+  },
+  "discordHelpTextShort": "The community answers.",
+  "@discordHelpTextShort": {
+    "description": "The same, where room is short."
+  },
+  "discordAsk": "Ask on Discord",
+  "@discordAsk": {
+    "description": "Button at the end of the help questions: opens the community server."
   },
   "globalLeaderboardScore": "{score} pts",
   "@globalLeaderboardScore": {
@@ -2267,7 +2446,7 @@
       }
     }
   },
-  "globalLeaderboardPieces": "{count} pieces",
+  "globalLeaderboardPieces": "{count, plural, =1{1 piece} other{{count} pieces}}",
   "@globalLeaderboardPieces": {
     "description": "How many pieces fed a player's global season score.",
     "placeholders": {
@@ -2277,15 +2456,11 @@
       }
     }
   },
-  "globalStandingTitle": "Global standing",
+  "globalStandingTitle": "Season ranking, free play",
   "@globalStandingTitle": {
     "description": "Profile section header for the player's global rank."
   },
-  "globalStandingNone": "No global ranking this season yet — play a catalog piece to enter.",
-  "@globalStandingNone": {
-    "description": "Profile: shown when the player has no global score this season."
-  },
-  "globalStandingOpen": "View the global boards",
+  "globalStandingOpen": "See the rankings",
   "@globalStandingOpen": {
     "description": "Profile: link from the global standing to the Community screen."
   },

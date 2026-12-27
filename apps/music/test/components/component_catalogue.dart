@@ -13,13 +13,21 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music/components/activity_grid.dart';
 import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/choice_menu.dart';
+import 'package:music/components/discord_invitation.dart';
 import 'package:music/components/message_dialog.dart';
+import 'package:music/components/ranking.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/segmented_tabs.dart';
+import 'package:music/components/side_panel.dart';
 import 'package:music/components/state_panels.dart';
+import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/state/community_invite.dart';
 import 'package:music/theme/app_theme.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
@@ -91,6 +99,17 @@ class ComponentCatalogue extends StatelessWidget {
               ),
             ),
           ]),
+          _Section('ChoiceMenu', [
+            ChoiceMenu(
+              semanticLabel: 'Choisir une saison',
+              selected: 0,
+              onSelected: (_) {},
+              choices: const [
+                (value: 0, label: 'Saison en cours', detail: 'encore 9 jours'),
+                (value: 1, label: 'Saison du 2 nov.', detail: null),
+              ],
+            ),
+          ]),
           const _Section('TabBar, from the theme', [
             SizedBox(
               width: 420,
@@ -151,6 +170,89 @@ class ComponentCatalogue extends StatelessWidget {
             const _Sized(PaperSurface(padding: _inside, child: _Bars())),
             const _Sized(EmptySlot(label: 'Place libre')),
           ]),
+          _Section('Podium, StandingCard, ActivityGrid', [
+            SizedBox(
+              width: context.metrics.compact ? 300 : 460,
+              height: context.metrics.compact ? 198 : 380,
+              child: Podium(
+                semanticLabel: 'Les trois premiers de la saison',
+                places: [
+                  for (final (rank, name, value) in const [
+                    ('1er', 'Mirabelle', '24,6 pts'),
+                    ('2e', 'Noam', '23,9 pts'),
+                    ('3e', 'Inès', '22,4 pts'),
+                  ])
+                    (
+                      rank: rank,
+                      name: name,
+                      value: value,
+                      onTap: null,
+                      tapHint: null,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(
+              width: 372,
+              child: StandingCard(
+                title: '34e sur 212',
+                subtitle: 'Classement de la saison, jeu libre',
+                hint: 'Voir les classements',
+                onTap: _nothing,
+              ),
+            ),
+            SizedBox(
+              width: 260,
+              child: ActivityGrid(
+                semanticLabel: 'Jours joués',
+                weeks: [
+                  for (var week = 0; week < 12; week++)
+                    [
+                      for (var day = 0; day < 7; day++)
+                        week == 11 && day > 3
+                            ? null
+                            : (sessions: (week * 7 + day * 5) % 4, tooltip: ''),
+                    ],
+                ],
+              ),
+            ),
+          ]),
+          const Card(
+            child: Column(
+              children: [
+                RankRow(
+                  rank: 4,
+                  name: 'Tom',
+                  initialOf: 'Tom',
+                  detail: '19 morceaux',
+                  value: '21,8 pts',
+                  minHeight: 52,
+                  onTap: _nothing,
+                ),
+                RankRow(
+                  rank: 5,
+                  name: 'Camille (toi)',
+                  initialOf: 'Camille',
+                  detail: '16 morceaux',
+                  value: '21,1 pts',
+                  minHeight: 52,
+                  isPlayer: true,
+                ),
+                RankRow(
+                  rank: 6,
+                  name: 'Anonyme',
+                  detail: '13 morceaux',
+                  value: '18,8 pts',
+                  minHeight: 52,
+                ),
+              ],
+            ),
+          ),
+          const _Invitations(),
+          const SizedBox(
+            height: 160,
+            child: SidePanel(title: 'Profil', child: Text('SidePanel')),
+          ),
           const NoticeBanner(
             title: 'Le catalogue ne répond pas',
             text: 'Le souci vient de chez nous, pas de ta connexion.',
@@ -253,5 +355,57 @@ class _Bars extends StatelessWidget {
       ScoreBar(value: .94, semanticLabel: '94 %'),
       LinearProgressIndicator(value: .3, minHeight: 6),
     ],
+  );
+}
+
+/// The invitations read the flag and the language of the app.
+class _Invitations extends StatefulWidget {
+  const _Invitations();
+
+  @override
+  State<_Invitations> createState() => _InvitationsState();
+}
+
+class _InvitationsState extends State<_Invitations> {
+  final _container = ProviderContainer(
+    overrides: [
+      communityInviteEnabledProvider.overrideWithValue(true),
+      openCommunityProvider.overrideWithValue(_nothing),
+    ],
+  );
+
+  @override
+  void dispose() {
+    _container.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => UncontrolledProviderScope(
+    container: _container,
+    child: Localizations.override(
+      context: context,
+      locale: const Locale('fr'),
+      delegates: AppLocalizations.localizationsDelegates,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Gaps.xl,
+        children: [
+          const DiscordInvitation.community(),
+          // Drawn for a phone only, as the reminder is for larger screens.
+          if (context.metrics.compact)
+            const Row(
+              spacing: Gaps.lg,
+              children: [
+                SizedBox(width: 300, child: DiscordInvitation.communityCard()),
+                DiscordInvitation.homeHeader(),
+              ],
+            )
+          else
+            const DiscordInvitation.home(),
+          const DiscordInvitation.help(),
+        ],
+      ),
+    ),
   );
 }

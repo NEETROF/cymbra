@@ -1,5 +1,9 @@
 # Addresses that no longer have a page (Cloudflare Pages reads this file). Each one is
 # still in src/lib/pinned-routes.ts; `yarn check:routes` checks the two agree.
+# The community server. The Music app only knows this address: change the invitation here.
+# 302, so that no browser keeps an old invitation. Same one as PUBLIC_DISCORD_URL.
+/discord https://discord.gg/aWTQSj9z26 302
+/discord/ https://discord.gg/aWTQSj9z26 302
 # The former web checkout (change: make-music-free).
 /checkout /account 301
 /checkout/ /account 301
