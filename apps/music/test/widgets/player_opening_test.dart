@@ -99,6 +99,31 @@ void main() {
     await h.close();
   });
 
+  // The message goes away with the panel's arrival: coming back must not
+  // depend on it.
+  for (final (instrument, document) in [
+    ('piano', null),
+    ('drums', sampleDrumDocument()),
+  ]) {
+    testWidgets('$instrument: a look at the settings leaves the piece ready', (
+      t,
+    ) async {
+      final h = PlayerHarness(t);
+      await h.open(document: document);
+      await h.tap('opening-settings');
+      expect(ready, findsNothing);
+      await h.tap('play-settings-done');
+      expect(ready, findsOneWidget);
+
+      for (final key in h.data.expectedKeys) {
+        h.player.noteOn(key);
+      }
+      await h.settle(2);
+      expect(h.data.isPlaying, isTrue);
+      await h.close();
+    });
+  }
+
   testWidgets('without an instrument: play on the screen', (t) async {
     final h = PlayerHarness(t);
     await h.open(port: null);

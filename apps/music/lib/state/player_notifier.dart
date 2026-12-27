@@ -406,6 +406,7 @@ class Player extends _$Player {
   void _silenceAll() {
     _audio.allNotesOff();
     _sounding.clear();
+    _openingSoundMs = null;
   }
 
   /// Sounds/releases score notes as the playhead travels from [from] to [to],
@@ -840,6 +841,11 @@ class Player extends _$Player {
   /// schedule on the first frame (see [advance]).
   Set<int> _openingStrokes = const {};
 
+  /// Where the first frame takes up the sound of a piece started by its first
+  /// note: that note. A delay of the output or of the microphone places the
+  /// playhead past it, and what lies between the two was not sounded yet.
+  double? _openingSoundMs;
+
   /// Starts an armed piece when [pitch] is one of the notes it waits for. The
   /// caller then feeds the same press to the gate and to the scorer, so it is
   /// judged on the clock this places it on: dead on its onset.
@@ -850,6 +856,7 @@ class Player extends _$Player {
     if (opening.isEmpty) return;
     _steerMicToWaitMode();
     _openingStrokes = opening;
+    _openingSoundMs = onset;
     final ready = state.copyWith(
       armed: false,
       isPlaying: true,
@@ -1565,6 +1572,7 @@ class Player extends _$Player {
     // it passes. The half-open span means a frozen Wait Mode onset (next ==
     // elapsedMs) does not pre-sound — it sounds only once time advances past it.
     // A loop wrap silences everything instead of sounding across the seam.
+    final soundFrom = _openingSoundMs ?? s.elapsedMs;
     if (loop) {
       _silenceAll();
     } else {
@@ -1576,12 +1584,13 @@ class Player extends _$Player {
       // the same way, and nothing in the reports asks for it.
       _applyScoreAudio(
         s,
-        s.elapsedMs,
+        soundFrom,
         next,
         justPlayed: s.waitMode && s.isPercussion ? onset : _openingStrokes,
       );
     }
     _openingStrokes = const {};
+    _openingSoundMs = null;
 
     // A selective run that has actually got through at least one onset is a real
     // practice session (see [_markPracticeProgress]) — measured over the span the
@@ -1610,7 +1619,7 @@ class Player extends _$Player {
         beatsMs: s.tempo.beatsMs,
         beats: s.beats,
         bpm: s.bpm,
-        from: s.elapsedMs,
+        from: soundFrom,
         to: next,
       );
       for (final beat in crossed) {

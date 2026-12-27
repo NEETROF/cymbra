@@ -44,7 +44,11 @@ Future<void> openPlaySettings(
   bool firstTime = false,
   PlaySettingsPage page = PlaySettingsPage.tabs,
 }) async {
+  // Read before the panel opens: the caller may be the opening message, which
+  // leaves the screen as soon as the piece stops waiting for its first note.
   final player = ref.read(playerProvider.notifier);
+  final setup = ref.read(playerSetupNotifierProvider.notifier);
+  final piece = ModalRoute.of(context);
   final percussion = ref.read(playerProvider).isPercussion;
   player.pauseForSettings();
   final resume = await showGeneralDialog<bool>(
@@ -63,12 +67,9 @@ Future<void> openPlaySettings(
     // The panel moves by itself.
     transitionBuilder: (_, _, _, child) => child,
   );
-  if (!context.mounted) return;
-  if (firstTime) {
-    ref
-        .read(playerSetupNotifierProvider.notifier)
-        .markDone(percussion: percussion);
-  }
+  if (firstTime) setup.markDone(percussion: percussion);
+  // The piece itself was left meanwhile: its player is gone with it.
+  if (piece != null && !piece.isActive) return;
   player.leaveSettings(resume: resume ?? false);
 }
 

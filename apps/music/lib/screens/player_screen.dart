@@ -647,10 +647,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             Positioned(
               left: context.isPhoneLayout ? 10 : 28,
               bottom: context.isPhoneLayout ? 10 : 18,
-              child: HandChips(
-                selected: data.selectedHands,
-                onSelected: ref.read(playerProvider.notifier).setSelectedHands,
-              ),
+              child: _Hands(selected: data.selectedHands),
             ),
           // Gamified sync gauge + hit sparks (shown only during a scored run).
           // Synthesia always shows the keyboard, so effects are always anchored.
@@ -733,12 +730,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     Positioned(
                       left: isPhone ? 12 : 24,
                       bottom: isPhone ? 8 : 16,
-                      child: HandChips(
-                        selected: data.selectedHands,
-                        onSelected: ref
-                            .read(playerProvider.notifier)
-                            .setSelectedHands,
-                      ),
+                      child: _Hands(selected: data.selectedHands),
                     ),
                 ],
               ),
@@ -757,6 +749,30 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The hands, to change before playing. A touch would throw a scored run away,
+/// so during one they only name the colours; the settings still change them.
+class _Hands extends ConsumerWidget {
+  const _Hands({required this.selected});
+
+  final Hand selected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scored = ref.watch(performanceScorerProvider.select((s) => s.active));
+    final player = ref.read(playerProvider.notifier);
+    return HandChips(
+      selected: selected,
+      onSelected: scored
+          ? null
+          : (hand) {
+              player.setSelectedHands(hand);
+              // Another first note to wait for.
+              player.arm();
+            },
     );
   }
 }

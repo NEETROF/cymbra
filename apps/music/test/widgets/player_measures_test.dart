@@ -144,6 +144,85 @@ void main() {
     await h.close();
   });
 
+  testWidgets('another hand waits for its own first note', (tester) async {
+    final h = PlayerHarness(tester);
+    await h.open();
+    // Moved on, then paused, without a scored run.
+    h.player.arm();
+    h.container.read(performanceScorerProvider.notifier).cancelRun();
+    await h.tap(find.text('Left hand'));
+    expect(h.data.selectedHands, Hand.right);
+    expect(h.data.armed, isTrue);
+    expect(h.data.isPlaying, isFalse);
+    await h.close();
+  });
+
+  for (final mode in [RenderMode.synthesia, RenderMode.staff]) {
+    testWidgets('a touch on a hand leaves a scored run alone (${mode.name})', (
+      tester,
+    ) async {
+      final h = PlayerHarness(tester);
+      await h.open();
+      h.player.setMode(mode);
+      for (final key in h.data.expectedKeys) {
+        h.player.noteOn(key);
+      }
+      await h.settle(2);
+      expect(h.container.read(performanceScorerProvider).active, isTrue);
+
+      await h.tap(find.text('Left hand'));
+      expect(h.data.selectedHands, Hand.both);
+      expect(h.container.read(performanceScorerProvider).active, isTrue);
+      expect(h.data.isPlaying, isTrue);
+      await h.close();
+    });
+  }
+
+  for (final (size, mode) in const [
+    (Size(667, 375), RenderMode.synthesia),
+    (Size(812, 375), RenderMode.staff),
+    (Size(720, 700), RenderMode.staff),
+    (Size(1024, 768), RenderMode.staff),
+  ]) {
+    for (final (instrument, document) in [
+      ('piano', null),
+      ('drums', sampleDrumDocument()),
+    ]) {
+      testWidgets('$instrument: a score covers no control ($size)', (
+        tester,
+      ) async {
+        final h = PlayerHarness(tester);
+        await h.open(document: document, size: size);
+        h.player.setMode(mode);
+        for (final key in h.data.expectedKeys) {
+          h.player.noteOn(key);
+        }
+        await h.settle(2);
+        expect(tester.takeException(), isNull);
+        // "100 %", the widest one.
+        final score = tester.getRect(find.byType(LiveScore));
+        expect(score.width, greaterThan(20));
+        for (final control in [
+          find.byTooltip('Back to library'),
+          find.byKey(const Key('back-to-start')),
+          find.byKey(const Key('play-pause')),
+          find.byTooltip('Slow down'),
+          find.byTooltip('Speed up'),
+          find.byKey(const Key('wait-mode')),
+          find.byTooltip('Settings'),
+        ]) {
+          expect(control.hitTestable(), findsOneWidget);
+          expect(
+            tester.getRect(control).overlaps(score),
+            isFalse,
+            reason: '$control',
+          );
+        }
+        await h.close();
+      });
+    }
+  }
+
   testWidgets('the score stands over the cascade, and beside the title on the '
       'staff', (tester) async {
     final h = PlayerHarness(tester);
