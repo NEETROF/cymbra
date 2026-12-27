@@ -190,6 +190,10 @@ one by one with the product owner.
   drawings show only such scores.
 - **Certification of a proposal**: the player certifies the right to distribute the score or the sound, as
   today (product decision, 2026-12-27).
+- **Two deletions**: the settings offer "Erase my Music data", which keeps the Cymbra account and the other
+  apps, and "Delete my Cymbra account", which erases everything everywhere. What was published in the
+  catalogue stays online in both cases. The first one needs a server function that does not exist yet: it
+  comes with its own change, and its line is not shown before that.
 - **Paper background**: at the update, every player gets it once, whatever they had chosen; they can then
   change it (product decision, 2026-12-27).
 - **Kit settings on a phone** also lead to the page that shows the strokes live.
