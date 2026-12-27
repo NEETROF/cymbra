@@ -12,13 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/drums_offer_dialog.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../state/drums_access.dart';
 import '../state/instrument_context.dart';
 import '../theme/cymbra_theme.dart';
+import '../theme/redesign_theme.dart';
 
 /// The permanent context switcher in the home header (change:
 /// add-instrument-context): present ONLY while drums are visible — everyone
@@ -74,12 +78,11 @@ class InstrumentSwitcher extends ConsumerWidget {
   }
 }
 
-/// Offers the one-time instrument choice, on the home only (change:
-/// add-instrument-context): the next time the user is on — or arrives at —
-/// the home while drums are visible. One rule for both phases: after sign-in
-/// while beta-scoped, at first launch once the flag is global. A visibility
-/// flip landing mid-play defers to the next arrival here — never a dialog
-/// over the player.
+/// Tells once, on the home only, that the drums are there: the next time the
+/// user is on — or arrives at — the home while drums are visible, unless the
+/// first launch already asked for the instrument (change:
+/// ask-music-instrument-at-first-launch). A visibility flip landing mid-play
+/// defers to the next arrival here — never a dialog over the player.
 ///
 /// A dedicated listener widget per the layering rules: the side effect
 /// (showing a dialog) lives here, not in a build method.
@@ -121,49 +124,17 @@ class _InstrumentChoiceListenerState
     // Offered at most once per installation, whatever is answered — the
     // switcher stays permanently in view, so a dismissed modal loses nothing.
     ref.read(instrumentContextProvider.notifier).markChoiceOffered();
-    final l10n = AppLocalizations.of(context);
-    showDialog<void>(
+    unawaited(_offer());
+  }
+
+  Future<void> _offer() async {
+    final wanted = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        key: const Key('instrument-choice-modal'),
-        backgroundColor: CymbraColors.surfaceContainerLow,
-        // Explicit colours: the app theme is light, so the dialog defaults
-        // would put near-black text on this dark surface.
-        title: Text(
-          l10n.instrumentChoiceTitle,
-          style: const TextStyle(
-            color: CymbraColors.onSurface,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        content: Text(
-          l10n.instrumentChoiceBody,
-          style: const TextStyle(color: CymbraColors.onSurfaceVariant),
-        ),
-        actions: [
-          TextButton(
-            key: const Key('instrument-choice-keyboard'),
-            onPressed: () {
-              ref
-                  .read(instrumentContextProvider.notifier)
-                  .select(AppInstrument.keyboard);
-              Navigator.of(dialogContext).pop();
-            },
-            child: Text(l10n.instrumentKeyboard),
-          ),
-          FilledButton(
-            key: const Key('instrument-choice-drums'),
-            onPressed: () {
-              ref
-                  .read(instrumentContextProvider.notifier)
-                  .select(AppInstrument.drums);
-              Navigator.of(dialogContext).pop();
-            },
-            child: Text(l10n.instrumentDrums),
-          ),
-        ],
-      ),
-    ).whenComplete(() => _showing = false);
+      builder: (_) => const RedesignTheme(child: DrumsOfferDialog()),
+    );
+    _showing = false;
+    if (!mounted || wanted != true) return;
+    ref.read(instrumentContextProvider.notifier).select(AppInstrument.drums);
   }
 
   void _rearm() {

@@ -14,19 +14,13 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import '../notation/open_groove.dart';
 import '../painters/arabesque_excerpt_painter.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'cards.dart';
 import 'opening_staff.dart';
-
-/// The first two bars of the included "Groove ouvert".
-const _groove =
-    '1 P 0 4/4 '
-    'A5x/4 C5+G5x/8 G5x/8 G5x/8 G5x/8 C5+G5x/8 G5o/8 | '
-    'G5x/8 G5x/8 C5+G5x/8 G5x/8 G5x/8 G5x/8 C5+G5x/8 G5o/8 & '
-    'F4/4 r/4 F4/8 F4/8 r/4 | F4/4 r/4 F4/8 F4/8 r/4';
 
 /// The sheet of ivory paper beside a form: the name of the app, its promise,
 /// and the first bars of a piece for each instrument.
@@ -136,7 +130,7 @@ class _TwoStaves extends StatelessWidget {
             SizedBox(
               height: drums * scale,
               child: OpeningStaff(
-                openingNotes: _groove,
+                openingNotes: openGrooveBars,
                 drums: true,
                 space: compact ? 11 : 20,
                 radius: 0,

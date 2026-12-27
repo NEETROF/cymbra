@@ -73,3 +73,27 @@ class DangerButton extends StatelessWidget {
     );
   }
 }
+
+/// A way out that stays in the background: words only, in the muted colour.
+///
+/// Drawings: `Refonte-premier-lancement-*`, `Refonte-premier-morceau-*`.
+class QuietButton extends StatelessWidget {
+  const QuietButton({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onPressed,
+    style: cymbraButtonStyle(
+      context.tokens,
+      context.metrics,
+      size: ButtonSize.medium,
+      background: Colors.transparent,
+      foreground: context.tokens.mutedText,
+      weight: FontWeight.w600,
+    ),
+    child: Text(label),
+  );
+}

@@ -2145,58 +2145,6 @@
   "@soundfontsUnlock": {
     "description": "Button to redeem/unlock a locked reward sound."
   },
-  "onboardingLanguageTitle": "Choose your language",
-  "@onboardingLanguageTitle": {
-    "description": "Title of the very first launch step, where the app language is chosen."
-  },
-  "onboardingLanguageContinue": "Continue",
-  "@onboardingLanguageContinue": {
-    "description": "Button confirming the chosen language and moving on to the welcome."
-  },
-  "welcomeSkip": "Skip",
-  "@welcomeSkip": {
-    "description": "Action that leaves the first-run welcome at any point."
-  },
-  "welcomeNext": "Next",
-  "@welcomeNext": {
-    "description": "Action moving to the next welcome page."
-  },
-  "welcomeValueTitle": "Play piano with the score in front of you",
-  "@welcomeValueTitle": {
-    "description": "Title of the first welcome page (value proposition)."
-  },
-  "welcomeValueBody": "Cymbra follows what you play on your piano or MIDI keyboard and shows exactly where you are in the score.",
-  "@welcomeValueBody": {
-    "description": "Body of the first welcome page."
-  },
-  "welcomeLoopTitle": "Play, see how in sync you are",
-  "@welcomeLoopTitle": {
-    "description": "Title of the second welcome page (the core loop)."
-  },
-  "welcomeLoopBody": "Pick a piece, play it, and watch the live sync gauge. At the end you get a summary of your run: timing, right notes, and what to work on.",
-  "@welcomeLoopBody": {
-    "description": "Body of the second welcome page."
-  },
-  "welcomeStartTitle": "Try it right now",
-  "@welcomeStartTitle": {
-    "description": "Title of the last welcome page (first action)."
-  },
-  "welcomeStartBody": "No account needed to play: choose one of the included pieces and start. You can create an account later, when you want to save your library or earn points.",
-  "@welcomeStartBody": {
-    "description": "Body of the last welcome page."
-  },
-  "welcomeTryNow": "Try it now",
-  "@welcomeTryNow": {
-    "description": "Action starting the no-account try of an included score."
-  },
-  "welcomeContinueWithoutAccount": "Continue without an account",
-  "@welcomeContinueWithoutAccount": {
-    "description": "Action leaving the welcome without signing in."
-  },
-  "welcomeTryPickTitle": "Pick a piece to try",
-  "@welcomeTryPickTitle": {
-    "description": "Title of the dialog listing the included scores for the no-account try."
-  },
   "signInInviteTitle": "Sign in to go further",
   "@signInInviteTitle": {
     "description": "Title of the contextual sign-in invitation shown at an account-gated action."
@@ -3683,14 +3631,6 @@
       }
     }
   },
-  "instrumentChoiceTitle": "What would you like to start with?",
-  "@instrumentChoiceTitle": {
-    "description": "One-time instrument choice modal title (add-instrument-context). A CHOICE, never an unlock."
-  },
-  "instrumentChoiceBody": "Your home will show that instrument first. You can change it anytime from the switcher at the top.",
-  "@instrumentChoiceBody": {
-    "description": "Modal body: states the choice seeds the home and can be changed anytime."
-  },
   "drumsEmptyTitle": "No drum scores here yet",
   "@drumsEmptyTitle": {
     "description": "Drums-context empty state title."
@@ -3996,5 +3936,85 @@
   "updateErrorStorage": "The update could not be saved to this device.",
   "@updateErrorStorage": {
     "description": "The update could not be written to disk or the installer could not be started."
+  },
+  "firstLaunchTitle": "What do you want to play?",
+  "@firstLaunchTitle": {
+    "description": "Title of the first page of a first launch."
+  },
+  "firstLaunchText": "Your score in view, at your own pace. You can change instrument at any time.",
+  "@firstLaunchText": {
+    "description": "Under the title of the first page."
+  },
+  "firstLaunchTextShort": "You can change at any time.",
+  "@firstLaunchTextShort": {
+    "description": "Short form of firstLaunchText, for phones."
+  },
+  "firstLaunchSignIn": "I already have an account",
+  "@firstLaunchSignIn": {
+    "description": "Opens sign-in from the first launch."
+  },
+  "firstLaunchSkip": "Skip and explore the app",
+  "@firstLaunchSkip": {
+    "description": "Leaves the first launch, without an account."
+  },
+  "firstPieceTitle": "Choose your first piece",
+  "@firstPieceTitle": {
+    "description": "Title of the page that offers three pieces."
+  },
+  "firstPieceText": "Plug in your instrument if you have one. If not, play on the screen.",
+  "@firstPieceText": {
+    "description": "Under the title of the page that offers three pieces."
+  },
+  "firstPieceBars": "{count, plural, =1{1 bar} other{{count} bars}}",
+  "@firstPieceBars": {
+    "description": "Length of a piece.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "firstPieceBarsQuarters": "{count} bars, quarter notes",
+  "@firstPieceBarsQuarters": {
+    "description": "Length of a drum piece made of quarter notes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "firstPieceBarsEighths": "{count} bars, eighth notes",
+  "@firstPieceBarsEighths": {
+    "description": "Length of a drum piece made of eighth notes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "firstPieceBarsOpenHiHat": "{count} bars, open hi-hat",
+  "@firstPieceBarsOpenHiHat": {
+    "description": "Length of a drum piece with an open hi-hat.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "drumsOfferTitle": "The drums are here",
+  "@drumsOfferTitle": {
+    "description": "Tells once, on the home, that the drums are available."
+  },
+  "drumsOfferBody": "They have their own pieces and scores. Your piano does not change.",
+  "@drumsOfferBody": {
+    "description": "Under drumsOfferTitle."
+  },
+  "drumsOfferLater": "Not now",
+  "@drumsOfferLater": {
+    "description": "Declines drumsOfferTitle."
+  },
+  "drumsOfferTry": "Try the drums",
+  "@drumsOfferTry": {
+    "description": "Accepts drumsOfferTitle."
   }
 }
