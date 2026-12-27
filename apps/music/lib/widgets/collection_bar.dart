@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/buttons.dart';
 import '../components/chips.dart';
+import '../components/form_dialog.dart';
 import '../components/form_window.dart';
 import '../components/message_dialog.dart';
 import '../components/short_message.dart';
@@ -314,7 +315,7 @@ class _NamingState extends ConsumerState<_Naming> {
           onSubmitted: (_) => _save(),
         ),
         if (state.error case final error?)
-          WindowFieldError(text: collectionErrorMessage(l10n, error)),
+          ErrorLine(collectionErrorMessage(l10n, error)),
       ],
     );
     return renaming
@@ -449,7 +450,7 @@ class _FilingState extends ConsumerState<_Filing> {
             ]),
           _NewCollection(first: collections.isEmpty),
           if (state.error case final error?)
-            WindowFieldError(text: collectionErrorMessage(l10n, error)),
+            ErrorLine(collectionErrorMessage(l10n, error)),
         ],
       ),
     );

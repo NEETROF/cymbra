@@ -11,39 +11,59 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+
 import 'package:flutter/material.dart';
 
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 
-/// Words to search for, in a pill.
+/// A pill to search a list, with a cross once something is typed.
 ///
-/// Drawings: `Refonte-catalogue-*`; with [onCard] and [clearable],
-/// `Refonte-catalogue-compositeur-*`; with [onTap], which opens a page instead
-/// of a keyboard, the last line of `Refonte-catalogue-filtres-*`.
+/// Drawings: `Refonte-aide-recherche-*`, `Refonte-lire-*`,
+/// `Refonte-catalogue-*`; with [onCard], `Refonte-catalogue-compositeur-*`;
+/// with [onTap], the last line of `Refonte-catalogue-filtres-*`.
 class SearchField extends StatefulWidget {
   const SearchField({
     super.key,
     required this.hint,
-    this.text = '',
-    this.onChanged,
+    required String this.clearLabel,
+    required this.query,
+    required ValueChanged<String> this.onChanged,
     this.onSubmitted,
-    this.onTap,
+    this.onClosed,
     this.onCard = false,
-    this.clearable = false,
     this.autofocus = false,
-  });
+  }) : onTap = null;
+
+  /// Shows what was chosen; a touch opens the page where to choose it.
+  const SearchField.link({
+    super.key,
+    required this.hint,
+    required this.query,
+    required VoidCallback this.onTap,
+    this.onCard = false,
+  }) : clearLabel = null,
+       onChanged = null,
+       onSubmitted = null,
+       onClosed = null,
+       autofocus = false;
 
   final String hint;
+  final String? clearLabel;
 
-  /// What it holds. A new value replaces the words typed.
-  final String text;
+  /// The search in force: emptied from elsewhere, the field empties too.
+  final String query;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final VoidCallback? onTap;
+
+  /// Smaller, and raised above the card it stands on.
   final bool onCard;
-  final bool clearable;
+
+  /// Set when the field itself can be put away: the cross is then always
+  /// there, and closes it.
+  final VoidCallback? onClosed;
   final bool autofocus;
 
   @override
@@ -51,87 +71,95 @@ class SearchField extends StatefulWidget {
 }
 
 class _SearchFieldState extends State<SearchField> {
-  late final _controller = TextEditingController(text: widget.text);
+  late final _text = TextEditingController(text: widget.query);
 
   @override
   void didUpdateWidget(SearchField old) {
     super.didUpdateWidget(old);
-    if (old.text != widget.text && widget.text != _controller.text) {
-      _controller.text = widget.text;
-    }
+    if (widget.query != _text.text) _text.text = widget.query;
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _text.dispose();
     super.dispose();
-  }
-
-  void _clear() {
-    _controller.clear();
-    widget.onChanged?.call('');
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final compact = context.metrics.compact;
-    final size = compact || widget.onCard ? TextSize.s15 : TextSize.s16;
-    OutlineInputBorder border(Color? color) => OutlineInputBorder(
-      gapPadding: 0,
-      borderRadius: BorderRadius.circular(CymbraMetrics.touch),
-      borderSide: color == null
-          ? BorderSide.none
-          : BorderSide(color: color, width: 2),
-    );
-    return ValueListenableBuilder(
-      valueListenable: _controller,
-      builder: (context, value, _) => TextField(
-        controller: _controller,
-        autofocus: widget.autofocus,
-        readOnly: widget.onTap != null,
-        onTap: widget.onTap,
-        onChanged: widget.onChanged,
-        onSubmitted: widget.onSubmitted,
-        textInputAction: TextInputAction.search,
-        textAlignVertical: TextAlignVertical.center,
-        style: context.type.text(size),
-        decoration: InputDecoration(
-          isDense: true,
-          filled: true,
-          fillColor: widget.onCard ? tokens.raised : tokens.surface,
-          hintText: widget.hint,
-          hintStyle: context.type.muted(size),
-          contentPadding: EdgeInsets.zero,
-          prefixIcon: Padding(
-            padding: EdgeInsetsDirectional.only(
-              start: compact || widget.onCard ? 16 : 20,
-              end: 8,
-            ),
-            child: Icon(
-              Icons.search,
-              size: compact || widget.onCard ? 20 : 22,
-              color: tokens.mutedText,
-            ),
-          ),
-          // The icon gives the field its height; large text can add to it.
-          prefixIconConstraints: BoxConstraints(
-            minHeight: compact || widget.onCard ? CymbraMetrics.touch : 52,
-          ),
-          suffixIcon: widget.clearable && value.text.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.close, size: 20),
-                  tooltip: MaterialLocalizations.of(
-                    context,
-                  ).deleteButtonTooltip,
-                  onPressed: _clear,
-                )
-              : null,
-          border: border(null),
-          enabledBorder: border(null),
-          focusedBorder: border(widget.onTap == null ? tokens.accent : null),
-        ),
+    final small = compact || widget.onCard;
+    final size = small ? TextSize.s15 : TextSize.s17;
+    final link = widget.onTap != null;
+    final active = !link && widget.query.isNotEmpty;
+    return SearchBar(
+      controller: _text,
+      autoFocus: widget.autofocus,
+      hintText: widget.hint,
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      onTap: widget.onTap,
+      readOnly: link,
+      textInputAction: TextInputAction.search,
+      constraints: BoxConstraints(minHeight: small ? 44 : 52),
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.only(left: small ? 14 : 18, right: 4),
       ),
+      elevation: const WidgetStatePropertyAll(0),
+      backgroundColor: WidgetStatePropertyAll(
+        widget.onCard ? tokens.raised : tokens.surface,
+      ),
+      side: WidgetStateProperty.resolveWith(
+        (states) => active || (!link && states.contains(WidgetState.focused))
+            ? BorderSide(color: tokens.accent, width: 2)
+            : BorderSide.none,
+      ),
+      textStyle: WidgetStatePropertyAll(context.type.text(size)),
+      hintStyle: WidgetStatePropertyAll(context.type.muted(size)),
+      leading: Icon(Icons.search, size: 22, color: tokens.mutedText),
+      trailing: [
+        if (active || widget.onClosed != null)
+          IconButton(
+            onPressed: widget.onClosed ?? () => widget.onChanged?.call(''),
+            tooltip: widget.clearLabel,
+            icon: Icon(Icons.close, size: 20, color: tokens.mutedText),
+          ),
+      ],
     );
   }
+}
+
+/// What takes the place of the list when a search finds nothing.
+class NothingFound extends StatelessWidget {
+  const NothingFound({
+    super.key,
+    required this.message,
+    required this.clearLabel,
+    required this.onClear,
+  });
+
+  final String message;
+  final String clearLabel;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(Gaps.lg),
+      child: Column(
+        spacing: Gaps.md,
+        children: [
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: context.type.muted(
+              context.metrics.compact ? TextSize.s14 : TextSize.s18,
+            ),
+          ),
+          OutlinedButton(onPressed: onClear, child: Text(clearLabel)),
+        ],
+      ),
+    ),
+  );
 }

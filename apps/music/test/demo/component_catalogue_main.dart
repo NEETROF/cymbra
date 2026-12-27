@@ -25,11 +25,12 @@ import '../components/component_catalogue.dart';
 void main() => runApp(
   ProviderScope(
     child: MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false,
       theme: redesignThemeData(Brightness.light, CymbraMetrics.large),
       darkTheme: redesignThemeData(Brightness.dark, CymbraMetrics.large),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('fr'),
       home: const ComponentCatalogue(),
     ),
   ),

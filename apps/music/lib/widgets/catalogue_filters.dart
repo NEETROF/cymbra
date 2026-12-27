@@ -273,10 +273,10 @@ class CatalogueFilters extends ConsumerWidget {
     final composer = (
       label: l10n.scoreHubComposerFilter,
       answers: <Widget>[
-        SearchField(
+        SearchField.link(
           key: const Key('hub-filter-composer'),
           hint: l10n.catalogueComposerHint,
-          text: criteria.authorName,
+          query: criteria.authorName,
           onCard: true,
           onTap: () => panel.show(CataloguePanelPage.composer),
         ),
@@ -332,7 +332,8 @@ class CatalogueComposers extends ConsumerWidget {
         key: const Key('hub-composer-field'),
         hint: l10n.catalogueComposerHint,
         onCard: true,
-        clearable: true,
+        clearLabel: l10n.helpSearchClear,
+        query: suggestions.text,
         autofocus: true,
         onChanged: ref.read(composerSuggestionsProvider.notifier).type,
         // Without a network there is nothing to choose from: what was typed is

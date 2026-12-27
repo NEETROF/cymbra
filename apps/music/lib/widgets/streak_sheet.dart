@@ -16,32 +16,49 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../components/buttons.dart';
+import '../components/day_strip.dart';
+import '../components/raised_box.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/streak_service.dart';
+import '../state/app_theme_choice.dart';
+import '../state/curator_profile_notifier.dart';
+import '../state/now_provider.dart';
+import '../state/play_activity.dart';
+import '../state/play_activity_notifier.dart';
 import '../state/session_notifier.dart';
 import '../state/streak_notifier.dart';
-import '../theme/cymbra_theme.dart';
+import '../state/streak_week.dart';
+import '../theme/app_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/cymbra_type.dart';
+import '../theme/redesign_theme.dart';
+import 'streak_headline.dart';
 
-/// Opens the streak sheet (change: make-streak-recovery-reachable).
-///
-/// The home the recovery offer did not have. The buy-back is use-it-or-lose-it
-/// — resuming restarts the run, so the pre-break count is gone the moment the
-/// player does the thing they opened the app to do — and until now the only way
-/// to reach it was a modal that opened itself at launch. Declining that modal
-/// therefore cost the option rather than the interruption.
-Future<void> showStreakSheet(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: CymbraColors.surfaceContainerHigh,
-      showDragHandle: true,
-      builder: (_) => const StreakSheet(),
-    );
+/// Opens the streak window (change: restyle-music-app). It may be called from a
+/// screen that still has the former look: the window brings its own theme.
+Future<void> showStreakSheet(BuildContext context) {
+  final brightness = ProviderScope.containerOf(context, listen: false)
+      .read(appThemeChoiceNotifierProvider)
+      .resolve(MediaQuery.platformBrightnessOf(context));
+  return showDialog<void>(
+    context: context,
+    barrierColor: redesignThemeData(
+      brightness,
+      context.metrics,
+    ).dialogTheme.barrierColor,
+    builder: (_) => const RedesignTheme(child: StreakSheet()),
+  );
+}
 
-/// The current standing, and the one action available on it.
+/// The streak: where it stands, and how to save it when one day was missed. The
+/// points are only spent by the button that says so.
 ///
-/// Deliberately not a history view: a heatmap already exists elsewhere, and the
-/// question this answers is "where am I, and can I do anything about it".
+/// Drawings: `Refonte-serie-en-cours-*`, `Refonte-serie-a-reprendre-*`,
+/// `Refonte-serie-courte-*`.
 class StreakSheet extends ConsumerWidget {
   const StreakSheet({super.key});
 
@@ -53,152 +70,379 @@ class StreakSheet extends ConsumerWidget {
     if (!ref.watch(canUseOnlineServicesProvider)) {
       return _Frame(
         key: const Key('streak-sheet-guest'),
-        children: [Text(l10n.streakSheetGuest, style: _bodyStyle)],
+        header: _Title(l10n.streakSheetTitle),
+        children: [_Paragraph(l10n.streakSheetGuest)],
       );
     }
-
+    final compact = context.metrics.compact;
     final streak = ref.watch(streakProvider).valueOrNull ?? StreakView.none;
+    if (streak.hasRecoveryToShow) return _Recovery(streak: streak);
     return _Frame(
       key: const Key('streak-sheet'),
+      header: Padding(
+        padding: EdgeInsets.symmetric(vertical: compact ? 6 : 9),
+        child: StreakHeadline(streak: streak, inDialog: true),
+      ),
+      children: [
+        _Week(streak: streak),
+        Padding(
+          padding: EdgeInsets.only(
+            top: compact ? 8 : 10,
+            bottom: compact ? 10 : 30,
+          ),
+          child: _TodayStatus(streak: streak),
+        ),
+      ],
+    );
+  }
+}
+
+/// Whether today counts already, and what to do next.
+class _TodayStatus extends StatelessWidget {
+  const _TodayStatus({required this.streak});
+  final StreakView streak;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = context.tokens;
+    final compact = context.metrics.compact;
+    final done = streak.playedToday;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: compact ? 4 : 8,
       children: [
         Row(
+          spacing: Gaps.sm,
           children: [
             Icon(
-              Icons.local_fire_department,
-              size: 28,
-              color: streak.hasStreak
-                  ? CymbraColors.primary
-                  : CymbraColors.onSurfaceVariant,
+              done ? Icons.check_circle : Icons.local_fire_department,
+              size: compact ? 20 : 26,
+              color: done ? tokens.success : tokens.accent,
             ),
-            const SizedBox(width: 8),
             Expanded(
               child: Text(
-                l10n.streakSheetCurrent(streak.current),
-                style: const TextStyle(
-                  color: CymbraColors.onSurface,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
+                done
+                    ? l10n.streakSecuredTitle
+                    : streak.hasStreak
+                    ? l10n.streakKeepToday(streak.current)
+                    : l10n.streakStartToday,
+                style: context.type.title(
+                  compact ? TitleSize.s16 : TitleSize.s21,
+                  weight: FontWeight.w700,
+                  color: done ? tokens.success : null,
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
-        Text(l10n.streakSheetLongest(streak.longest), style: _mutedStyle),
-        if (streak.playedToday) ...[
-          const SizedBox(height: 4),
-          Text(l10n.streakSheetSecured, style: _mutedStyle),
-        ] else if (streak.atRisk) ...[
-          const SizedBox(height: 4),
-          Text(l10n.streakSheetAtRisk, style: _mutedStyle),
-        ],
-        if (streak.hasRecoveryToShow) ...[
-          const SizedBox(height: 20),
-          _Recovery(streak: streak),
-        ],
-        const SizedBox(height: 20),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            key: const Key('streak-sheet-close'),
-            onPressed: () => Navigator.of(context).maybePop(),
-            child: Text(l10n.streakSheetClose),
-          ),
+        _Paragraph(
+          done
+              ? l10n.streakSecuredText(streak.current + 1)
+              : l10n.streakWhatCounts,
         ),
       ],
     );
   }
 }
 
-/// The buy-back, or why it cannot be taken.
-///
-/// Shown for an unaffordable break too (design D5): the wire reports what the
-/// recovery *would* cost even when it refuses it, and "you are N points short"
-/// is actionable where silence is not. An intact streak and one past the grace
-/// window report no cost at all and reach nothing here.
+/// One day was missed: the points can still save the streak, or they fall short.
+/// The offer stays when the balance does, so the player can tell "too poor" from
+/// "too late".
 class _Recovery extends ConsumerWidget {
   const _Recovery({required this.streak});
-
   final StreakView streak;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final cost = streak.recoverCost;
+    final days = streak.recoverableStreak;
     final short = streak.unaffordable;
-    return Column(
-      key: const Key('streak-sheet-recovery'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.streakSheetRecoverBody(streak.recoverableStreak),
-          style: _bodyStyle,
-        ),
-        if (short) ...[
-          const SizedBox(height: 4),
+    final balance = ref
+        .watch(curatorProfileProvider)
+        .valueOrNull
+        ?.spendableBalance;
+    void close() => Navigator.of(context).maybePop();
+    return _Frame(
+      key: const Key('streak-sheet'),
+      header: Column(
+        key: const Key('streak-sheet-recovery'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Title(l10n.streakStoppedTitle),
           Text(
-            key: const Key('streak-sheet-short'),
-            l10n.streakSheetShort(streak.recoverCost),
-            style: const TextStyle(color: CymbraColors.error, fontSize: 13),
+            short
+                ? l10n.streakShortLead(cost, days)
+                : l10n.streakResumeLead(days),
+            style: context.type.muted(compact ? TextSize.s15 : TextSize.s18),
           ),
         ],
-        const SizedBox(height: 12),
-        FilledButton(
-          key: const Key('streak-sheet-recover'),
-          // Disabled rather than hidden when the balance is short: the offer is
-          // real, the price is knowable, and hiding it would leave the player
-          // unable to tell "too poor" from "too late".
-          onPressed: short
-              ? null
-              : () {
-                  // Fire and react to state — never await the notifier's return
-                  // and branch on it (architecture rule 3). The outcome reaches
-                  // the player through the listener's snackbars, as it already
-                  // did from the dialog this replaces.
-                  unawaited(ref.read(streakProvider.notifier).recover());
-                  Navigator.of(context).maybePop();
-                },
-          child: Text(l10n.streakRecoverConfirm(streak.recoverCost)),
+      ),
+      children: [
+        _Week(streak: streak),
+        _Price(cost: cost, balance: balance, short: short),
+        _Paragraph(
+          short
+              ? l10n.streakShortNote(streak.longest)
+              : l10n.streakResumeNote(streak.longest),
+        ),
+        SizedBox(height: compact ? 6 : 0),
+        ButtonScale(
+          size: ButtonSize.large,
+          child: OverflowBar(
+            alignment: MainAxisAlignment.end,
+            overflowAlignment: OverflowBarAlignment.end,
+            spacing: Gaps.md,
+            overflowSpacing: Gaps.sm,
+            children: short
+                ? [
+                    _MainAction(
+                      width: compact ? 170 : 210,
+                      child: FilledButton(
+                        key: const Key('streak-sheet-understood'),
+                        onPressed: close,
+                        child: Text(l10n.streakUnderstood),
+                      ),
+                    ),
+                  ]
+                : [
+                    TextButton(
+                      key: const Key('streak-sheet-not-now'),
+                      style: cymbraButtonStyle(
+                        context.tokens,
+                        context.metrics,
+                        size: ButtonSize.large,
+                        background: Colors.transparent,
+                        foreground: context.tokens.text,
+                      ),
+                      onPressed: close,
+                      child: Text(l10n.streakNotNow),
+                    ),
+                    _MainAction(
+                      width: compact ? 230 : 270,
+                      child: FilledButton(
+                        key: const Key('streak-sheet-recover'),
+                        onPressed: () {
+                          // The outcome is said by the listener of the home, which
+                          // reacts to the state: nothing is awaited here.
+                          unawaited(
+                            ref.read(streakProvider.notifier).recover(),
+                          );
+                          close();
+                        },
+                        child: Text(l10n.streakResume),
+                      ),
+                    ),
+                  ],
+          ),
         ),
       ],
     );
   }
 }
 
-class _Frame extends StatelessWidget {
-  const _Frame({required this.children, super.key});
+/// Gives the main action its drawn width; a longer text takes what it needs.
+class _MainAction extends StatelessWidget {
+  const _MainAction({required this.width, required this.child});
 
-  final List<Widget> children;
+  final double width;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    // Scrollable, not merely min-sized: the tallest variant — a break with the
-    // shortfall line — overflows a short phone-landscape sheet, and the app is
-    // landscape-locked where it matters most.
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(minWidth: width),
+    child: child,
+  );
+}
+
+/// The price next to what the player has. The balance is left out until known.
+class _Price extends StatelessWidget {
+  const _Price({
+    required this.cost,
+    required this.balance,
+    required this.short,
+  });
+
+  final int cost;
+  final int? balance;
+  final bool short;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = context.tokens;
+    final compact = context.metrics.compact;
+    final size = compact ? TextSize.s15 : TextSize.s18;
+    return RaisedBox(
+      child: Row(
+        spacing: Gaps.md,
         children: [
+          Expanded(
+            child: switch (balance) {
+              null => const SizedBox.shrink(),
+              final balance => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.streakBalance(balance),
+                    style: context.type.text(size, weight: FontWeight.w700),
+                  ),
+                  if (short)
+                    Text(
+                      key: const Key('streak-sheet-short'),
+                      l10n.streakBalanceMissing(cost - balance),
+                      style: context.type.text(size, color: tokens.error),
+                    )
+                  else
+                    Text(
+                      l10n.streakBalanceAfter(balance - cost),
+                      style: context.type.muted(size),
+                    ),
+                ],
+              ),
+            },
+          ),
           Text(
-            AppLocalizations.of(context).streakSheetTitle,
-            style: const TextStyle(
-              color: CymbraColors.onSurfaceVariant,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
+            l10n.pointsAmount(cost),
+            style: context.type.title(
+              compact ? TitleSize.s20 : TitleSize.s28,
+              color: short ? tokens.mutedText : tokens.accent,
             ),
           ),
-          const SizedBox(height: 12),
-          ...children,
         ],
+      ),
+    );
+  }
+}
+
+/// The last seven days.
+class _Week extends ConsumerWidget {
+  const _Week({required this.streak});
+  final StreakView streak;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final user = ref.watch(currentUserIdProvider);
+    final activity = user == null
+        ? null
+        : ref.watch(playActivityProvider(user)).valueOrNull;
+    final initials = MaterialLocalizations.of(context).narrowWeekdays;
+    final fullDay = DateFormat.EEEE(l10n.localeName);
+    final week = streakWeek(
+      streak,
+      ref.watch(nowFnProvider)(),
+      activity: activity ?? PlayActivity.empty,
+    );
+    return DayStrip(
+      days: [
+        for (final (:day, :played, :missed, :isToday) in week)
+          StripDay(
+            letter: initials[day.weekday % 7],
+            state: played
+                ? StripDayState.played
+                : missed
+                ? StripDayState.missed
+                : StripDayState.idle,
+            isToday: isToday,
+            caption: isToday
+                ? l10n.streakDayToday
+                : missed
+                ? l10n.streakDayMissed
+                : null,
+            semanticLabel: [
+              isToday ? l10n.streakDayToday : fullDay.format(day),
+              if (played) l10n.streakDayPlayed,
+              if (missed) l10n.streakDayMissed,
+            ].join(', '),
+          ),
+      ],
+    );
+  }
+}
+
+class _Title extends StatelessWidget {
+  const _Title(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      style: context.type.title(
+        context.metrics.compact ? TitleSize.s24 : TitleSize.s36,
       ),
     ),
   );
 }
 
-const _bodyStyle = TextStyle(color: CymbraColors.onSurface, fontSize: 14);
-const _mutedStyle = TextStyle(
-  color: CymbraColors.onSurfaceVariant,
-  fontSize: 13,
-);
+class _Paragraph extends StatelessWidget {
+  const _Paragraph(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: context.type.muted(
+      context.metrics.compact ? TextSize.s14 : TextSize.s18,
+    ),
+  );
+}
+
+/// The window itself: a header with the cross at its end, then the blocks. It
+/// scrolls, since the tallest one does not fit the smallest phones.
+class _Frame extends StatelessWidget {
+  const _Frame({required this.header, required this.children, super.key});
+
+  final Widget header;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    final padding = context.metrics.dialogPadding;
+    return Dialog(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: compact ? 600 : 620),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              padding,
+              compact ? 12 : 28,
+              padding,
+              compact ? 18 : 32,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: compact ? 14 : 26,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: header),
+                    // The cross ends with the blocks, not its touch area.
+                    Transform.translate(
+                      offset: const Offset(Gaps.md, -Gaps.xs),
+                      child: IconButton(
+                        key: const Key('streak-sheet-close'),
+                        icon: const Icon(Icons.close),
+                        color: context.tokens.mutedText,
+                        tooltip: AppLocalizations.of(context).streakSheetClose,
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
+                    ),
+                  ],
+                ),
+                ...children,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

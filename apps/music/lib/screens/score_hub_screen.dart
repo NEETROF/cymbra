@@ -44,6 +44,7 @@ import '../widgets/collection_bar.dart';
 import '../widgets/library_listeners.dart';
 import '../widgets/piece_facts.dart';
 import '../widgets/score_card.dart';
+import 'open_area.dart';
 import 'open_score.dart';
 import 'score_upload_screen.dart';
 
@@ -132,11 +133,8 @@ class _BackButton extends StatelessWidget {
   );
 }
 
-void _addScore(BuildContext context) => unawaited(
-  Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const ScoreUploadScreen())),
-);
+void _addScore(BuildContext context) =>
+    unawaited(pushFullScreen(context, const ScoreUploadScreen()));
 
 class _Catalogue extends ConsumerWidget {
   const _Catalogue({required this.onOpen});
@@ -298,7 +296,8 @@ class _Search extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => SearchField(
     key: const Key('hub-search'),
     hint: hint,
-    text: ref.watch(catalogSearchProvider.select((s) => s.query)),
+    clearLabel: AppLocalizations.of(context).helpSearchClear,
+    query: ref.watch(catalogSearchProvider.select((s) => s.query)),
     onChanged: ref.read(catalogSearchProvider.notifier).setQuery,
   );
 }

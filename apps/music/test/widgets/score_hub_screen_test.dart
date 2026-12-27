@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/components/filter_panel.dart';
+import 'package:music/components/opening_staff.dart';
 import 'package:music/components/piece_card.dart';
 import 'package:music/components/piece_tile.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
@@ -535,6 +536,19 @@ void main() {
     expect(find.byType(PieceCard), findsOneWidget);
     await _tap(tester, _key('hub-add'));
     expect(find.byType(ScoreUploadScreen), findsOneWidget);
+  });
+
+  testWidgets('on a phone, the ranking shows the beginning of the piece', (
+    tester,
+  ) async {
+    await pumpHub(
+      tester,
+      hubContainer(catalog: FakeHubCatalog([_hit('c1', 'Menuet')])),
+      size: hubPhone,
+    );
+    final before = tester.widgetList(find.byType(OpeningStaff)).length;
+    await _tap(tester, _key('hub-ranking'));
+    expect(find.byType(OpeningStaff), findsNWidgets(before + 1));
   });
 
   testWidgets('without an account, the included pieces and the way in', (

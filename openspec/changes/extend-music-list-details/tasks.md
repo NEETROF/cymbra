@@ -10,7 +10,7 @@
 
 ## 2. App
 
-- [ ] 2.1 Points history as drawn (drawings 260 to 262), with the plain wording when a title is missing
+- [x] 2.1 Points history as drawn (drawings 260 to 262), with the plain wording when a title is missing
 - [x] 2.2 Collection on the cards and on the detail of an own score
 - [x] 2.3 "8 mesures" on the detail of a catalogue piece, piano and drums; nothing when unknown
 - [ ] 2.4 Copy in the four app languages

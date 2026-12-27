@@ -15,61 +15,70 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/cards.dart';
+import '../components/page_frame.dart';
+import '../components/question_tile.dart';
+import '../components/search_field.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../painters/sign_painter.dart';
 import '../state/coaching_notifier.dart';
-import '../theme/cymbra_theme.dart';
+import '../state/help_questions.dart';
+import '../state/instrument_context.dart';
+import '../state/search_text.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/cymbra_type.dart';
+import '../theme/redesign_theme.dart';
 import '../widgets/app_snackbar.dart';
-import '../widgets/coach_copy.dart';
 import 'notation_glossary_screen.dart';
 
-/// Opens the help/tips surface from any stable entry point (the library app bar,
-/// the account menu).
+/// Opens the help from any stable entry point (the library app bar, the account
+/// menu).
 void openHelp(BuildContext context) => Navigator.of(
   context,
 ).push(MaterialPageRoute<void>(builder: (_) => const HelpScreen()));
 
-/// Help & tips (D5): where a user re-reads how the app works after the one-time
-/// hints are gone — the core loop, points, the shop and badges, the
-/// profile, leaderboards, and going public — plus a replay of the guided player
-/// sequence.
+/// The help: reading music, the guided tour again, and the questions players
+/// ask, with a search.
 ///
 /// Deliberately covers only what a *player* does: moderation is backstage and
 /// never surfaced here.
-class HelpScreen extends ConsumerWidget {
+class HelpScreen extends StatelessWidget {
   const HelpScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => const RedesignTheme(child: _HelpPage());
+}
+
+class _HelpPage extends ConsumerWidget {
+  const _HelpPage();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final replayArmed = ref.watch(
-      coachingProvider.select((s) => s.replayArmed),
-    );
-    final topics = <({String title, String body})>[
-      (title: l10n.helpCoreLoopTitle, body: l10n.helpCoreLoopBody),
-      // The one-time hints are re-readable here, from the very same strings.
-      (title: l10n.helpPointsTitle, body: l10n.helpPointsBody),
-      coachHintCopy(l10n, CoachHint.rewards),
-      (title: l10n.helpProfileTitle, body: l10n.helpProfileBody),
-      (title: l10n.helpLeaderboardsTitle, body: l10n.helpLeaderboardsBody),
-      coachHintCopy(l10n, CoachHint.goingPublic),
-    ];
-
-    return Scaffold(
-      backgroundColor: CymbraColors.background,
-      appBar: AppBar(
-        title: Text(l10n.helpTitle),
-        backgroundColor: CymbraColors.surfaceContainerLowest,
+    final compact = context.metrics.compact;
+    final query = ref.watch(helpQuestionsProvider.select((s) => s.query));
+    return PageFrame(
+      title: l10n.helpTitle,
+      contentTop: context.byFormat(phone: 66, tablet: 116, desktop: 112),
+      trailing: SizedBox(
+        width: compact ? 300 : 440,
+        child: SearchField(
+          hint: l10n.helpSearchHint,
+          clearLabel: l10n.helpSearchClear,
+          query: query,
+          onChanged: ref.read(helpQuestionsProvider.notifier).search,
+        ),
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: PageFrame.bottomOf(context)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: compact ? 12 : 20,
           children: [
-            for (final topic in topics)
-              _Topic(title: topic.title, body: topic.body),
-            const SizedBox(height: 8),
-            _ReplayCard(armed: replayArmed),
-            const SizedBox(height: 8),
-            const _NotationGuideCard(),
+            // 480 beside 660, and 286 beside 436 on a phone.
+            Expanded(flex: compact ? 40 : 42, child: const _Guides()),
+            Expanded(flex: compact ? 60 : 58, child: const _Questions()),
           ],
         ),
       ),
@@ -77,149 +86,283 @@ class HelpScreen extends ConsumerWidget {
   }
 }
 
-class _Topic extends StatelessWidget {
-  const _Topic({required this.title, required this.body});
-
-  final String title;
-  final String body;
+/// Reading music, then the guided tour.
+class _Guides extends StatelessWidget {
+  const _Guides();
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: CymbraColors.onSurface,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            body,
-            style: const TextStyle(
-              color: CymbraColors.onSurfaceVariant,
-              fontSize: 14,
-              height: 1.35,
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => CustomScrollView(
+    slivers: [
+      SliverFillRemaining(
+        hasScrollBody: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: context.metrics.compact ? 12 : 20,
+          children: const [
+            Expanded(child: _ReadingCard()),
+            _TourCard(),
+          ],
+        ),
       ),
-    );
-  }
+    ],
+  );
 }
 
-/// Opens the browsable notation glossary — the "reading the staff" guide whose
-/// explanations are the same ones shown as long-press bubbles on a score.
-class _NotationGuideCard extends StatelessWidget {
-  const _NotationGuideCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: CymbraColors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.notationHelpGlossaryTitle,
-            style: const TextStyle(
-              color: CymbraColors.onSurface,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.notationHelpHintBody,
-            style: const TextStyle(
-              color: CymbraColors.onSurfaceVariant,
-              fontSize: 14,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              key: const Key('help-open-notation-glossary'),
-              icon: const Icon(Icons.menu_book_outlined),
-              label: Text(l10n.notationHelpGlossaryOpen),
-              onPressed: () => openNotationGlossary(context),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Replays the guided player sequence. The controls it points at live in the
-/// player's setup surface, so the replay is *armed* here and runs the next time
-/// a score is opened — stated plainly rather than pretending it starts now.
-class _ReplayCard extends ConsumerWidget {
-  const _ReplayCard({required this.armed});
-
-  final bool armed;
+class _ReadingCard extends ConsumerWidget {
+  const _ReadingCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final copy = coachHintCopy(l10n, CoachHint.playerTour);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: CymbraColors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(12),
+    final compact = context.metrics.compact;
+    final margin = compact ? 16.0 : 28.0;
+    final percussion =
+        ref.watch(effectiveInstrumentContextProvider) == AppInstrument.drums;
+    return PaperSurface(
+      child: Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: compact ? 0 : 36),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: compact ? 90 : 190),
+                  child: ExcludeSemantics(
+                    child: CustomPaint(
+                      painter: SignSamplePainter(
+                        space: compact ? 11 : 23,
+                        margin: margin,
+                        tokens: context.tokens,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            _GuideText(
+              title: percussion ? l10n.signsTitleDrums : l10n.signsTitle,
+              titleSize: compact ? TitleSize.s22 : TitleSize.s36,
+              text: compact ? l10n.helpSignsTextShort : l10n.helpSignsTextLong,
+              textSize: compact ? TextSize.s14 : TextSize.s18,
+              gap: compact ? 6 : 19,
+              action: FilledButton(
+                key: const Key('help-open-notation-glossary'),
+                onPressed: () => openNotationGlossary(context),
+                child: Text(l10n.helpSignsOpen),
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// Shows the guided tour again. The controls it points at live in the player,
+/// so it is *armed* here and runs the next time a score is opened: the card says
+/// so rather than pretending it starts now.
+class _TourCard extends ConsumerWidget {
+  const _TourCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final armed = ref.watch(coachingProvider.select((s) => s.replayArmed));
+    return Card(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: context.byFormat(phone: 138, tablet: 260, desktop: 234),
+        ),
+        child: _GuideText(
+          title: l10n.helpTourTitle,
+          titleSize: compact ? TitleSize.s17 : TitleSize.s26,
+          titleWeight: FontWeight.w700,
+          text: armed ? l10n.helpTourArmed : l10n.helpTourText,
+          textSize: compact ? TextSize.s13 : TextSize.s18,
+          top: compact ? 10 : 22,
+          gap: compact ? 8 : 20,
+          action: OutlinedButton(
+            key: const Key('help-replay-player-tour'),
+            onPressed: armed
+                ? null
+                : () {
+                    ref.read(coachingProvider.notifier).armPlayerTourReplay();
+                    showAppSnackBar(
+                      ScaffoldMessenger.of(context),
+                      l10n.helpTourArmed,
+                    );
+                  },
+            child: Text(l10n.helpTourStart),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A title, a sentence, and one button at the bottom.
+class _GuideText extends StatelessWidget {
+  const _GuideText({
+    required this.title,
+    required this.titleSize,
+    required this.text,
+    required this.textSize,
+    required this.gap,
+    required this.action,
+    this.titleWeight = FontWeight.w800,
+    this.top = 0,
+  });
+
+  final String title;
+  final TitleSize titleSize;
+  final FontWeight titleWeight;
+  final String text;
+  final TextSize textSize;
+  final double top;
+
+  /// The least space above the button.
+  final double gap;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    final margin = compact ? 16.0 : 28.0;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(margin, top, margin, compact ? 12 : 28),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            copy.title,
-            style: const TextStyle(
-              color: CymbraColors.onSurface,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: context.type.title(titleSize, weight: titleWeight),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            copy.body,
-            style: const TextStyle(
-              color: CymbraColors.onSurfaceVariant,
-              fontSize: 14,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              key: const Key('help-replay-player-tour'),
-              icon: const Icon(Icons.replay),
-              label: Text(
-                armed ? l10n.helpReplayArmed : l10n.helpReplayPlayerTour,
-              ),
-              onPressed: armed ? null : () => _arm(context, ref, l10n),
-            ),
-          ),
+          Text(text, style: context.type.muted(textSize)),
+          SizedBox(height: gap),
+          SizedBox(width: compact ? double.infinity : 220, child: action),
         ],
       ),
     );
   }
+}
 
-  void _arm(BuildContext context, WidgetRef ref, AppLocalizations l10n) {
-    ref.read(coachingProvider.notifier).armPlayerTourReplay();
-    showAppSnackBar(ScaffoldMessenger.of(context), l10n.helpReplayArmed);
+class _Questions extends ConsumerWidget {
+  const _Questions();
+
+  /// How many closed questions share the height left by the open one.
+  static const _closed = 6;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final percussion =
+        ref.watch(effectiveInstrumentContextProvider) == AppInstrument.drums;
+    final state = ref.watch(helpQuestionsProvider);
+    final questions = [
+      for (final question in HelpQuestion.values)
+        if (_copy(l10n, question, compact: false, percussion: percussion)
+            case (final title, final answer)
+            when matchesNames(state.query, [
+              title,
+              answer,
+              // A ranking is made of scores, though its answer has no such word.
+              if (question == HelpQuestion.rankings) l10n.helpScoreQuestion,
+            ]))
+          question,
+    ];
+    if (questions.isEmpty) {
+      return Card(
+        child: NothingFound(
+          message: l10n.helpSearchNone,
+          clearLabel: l10n.helpSearchClear,
+          onClear: () => ref.read(helpQuestionsProvider.notifier).search(''),
+        ),
+      );
+    }
+    final open = state.chosen ? state.open : questions.first;
+    final openHeight = context.byFormat(
+      phone: 106.0,
+      tablet: 206.0,
+      desktop: 190.0,
+    );
+    return Card(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final closedHeight = compact
+              ? 48.0
+              : ((constraints.maxHeight - openHeight) / _closed).clamp(
+                  76.0,
+                  94.0,
+                );
+          return ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              for (final question in questions)
+                if (_copy(
+                      l10n,
+                      question,
+                      compact: compact,
+                      percussion: percussion,
+                    )
+                    case (final title, final answer))
+                  QuestionTile(
+                    key: ValueKey(question),
+                    question: title,
+                    answer: answer,
+                    open: question == open,
+                    separated: question != questions.first,
+                    height: question == open ? openHeight : closedHeight,
+                    onPressed: () => ref
+                        .read(helpQuestionsProvider.notifier)
+                        .toggle(question, shown: question == open),
+                  ),
+            ],
+          );
+        },
+      ),
+    );
   }
+
+  /// The question and its answer, for the instrument in force.
+  static (String, String) _copy(
+    AppLocalizations l10n,
+    HelpQuestion question, {
+    required bool compact,
+    required bool percussion,
+  }) => switch (question) {
+    HelpQuestion.score => (
+      l10n.helpScoreQuestion,
+      switch ((percussion, compact)) {
+        (false, false) => l10n.helpScoreAnswer,
+        (false, true) => l10n.helpScoreAnswerShort,
+        (true, false) => l10n.helpScoreAnswerDrums,
+        (true, true) => l10n.helpScoreAnswerDrumsShort,
+      },
+    ),
+    HelpQuestion.wait => (
+      l10n.helpWaitQuestion,
+      percussion ? l10n.helpWaitAnswerDrums : l10n.helpWaitAnswer,
+    ),
+    HelpQuestion.points => (l10n.helpPointsQuestion, l10n.helpPointsAnswer),
+    HelpQuestion.rankings => (
+      l10n.helpRankingsQuestion,
+      l10n.helpRankingsAnswer,
+    ),
+    HelpQuestion.profile => (l10n.helpProfileQuestion, l10n.helpProfileAnswer),
+    HelpQuestion.device => (
+      percussion ? l10n.helpDeviceQuestionDrums : l10n.helpDeviceQuestion,
+      percussion ? l10n.helpDeviceAnswerDrums : l10n.helpDeviceAnswer,
+    ),
+    HelpQuestion.scoresKept => (
+      l10n.helpScoresKeptQuestion,
+      l10n.helpScoresKeptAnswer,
+    ),
+  };
 }

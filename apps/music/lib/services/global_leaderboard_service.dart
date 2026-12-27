@@ -18,6 +18,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../src/grpc/global_leaderboard.pbgrpc.dart' as gl;
 import '../state/global_leaderboard.dart';
+import '../state/instrument_context.dart';
 import '../state/leaderboard.dart';
 import 'grpc_client.dart';
 import 'rpc_deadlines.dart';
@@ -28,11 +29,14 @@ part 'global_leaderboard_service.g.dart';
 /// add-global-leaderboard). Behind a provider so the Community screen and the
 /// profile standing are testable with a fake — no native library, no live backend.
 abstract class GlobalLeaderboardService {
-  /// Read one global board `(mode, season)`: the ranked public entries (page)
-  /// plus the caller's own standing. A null [seasonId] means the current season.
+  /// Read one global board `(mode, season, instrument)`: the ranked public
+  /// entries (page) plus the caller's own standing. A null [seasonId] means the
+  /// current season. A server older than the boards per instrument (change:
+  /// split-music-season-leaderboards) answers with the common board.
   /// The public/eligible listing gate + own-rank are enforced server-side.
   Future<GlobalLeaderboard> getGlobalLeaderboard({
     required LeaderboardMode mode,
+    required AppInstrument instrument,
     String? seasonId,
     int offset = 0,
     int limit = 50,
@@ -64,6 +68,7 @@ class GrpcGlobalLeaderboardService implements GlobalLeaderboardService {
   @override
   Future<GlobalLeaderboard> getGlobalLeaderboard({
     required LeaderboardMode mode,
+    required AppInstrument instrument,
     String? seasonId,
     int offset = 0,
     int limit = 50,
@@ -76,6 +81,10 @@ class GrpcGlobalLeaderboardService implements GlobalLeaderboardService {
         seasonId: seasonId ?? '',
         offset: offset,
         limit: limit,
+        instrument: switch (instrument) {
+          AppInstrument.keyboard => 'keyboard',
+          AppInstrument.drums => 'percussion',
+        },
       ),
       options: bearerOptions(bearer),
     );

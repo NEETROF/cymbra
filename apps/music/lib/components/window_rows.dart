@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'tick_square.dart';
 
 /// One thing of a list in a window, that can be ticked or changed.
 ///
@@ -76,7 +77,8 @@ class WindowRow extends StatelessWidget {
         spacing: compact ? 12 : 4,
         children: [
           if (compact) ?details,
-          if (ticked case final ticked?) _Tick(ticked),
+          if (ticked case final ticked?)
+            TickSquare(checked: ticked, size: 26, radius: 8, tickSize: 20),
           ...buttons,
         ],
       ),
@@ -86,32 +88,6 @@ class WindowRow extends StatelessWidget {
         : MergeSemantics(
             child: Semantics(checked: ticked, child: row),
           );
-  }
-}
-
-class _Tick extends StatelessWidget {
-  const _Tick(this.on);
-
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return SizedBox.square(
-      dimension: 26,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: on ? tokens.accent : null,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-            side: on
-                ? BorderSide.none
-                : BorderSide(color: tokens.mutedText, width: 2),
-          ),
-        ),
-        child: on ? Icon(Icons.check, size: 20, color: tokens.onAccent) : null,
-      ),
-    );
   }
 }
 
@@ -173,26 +149,4 @@ class WindowAnswers<T extends Object> extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Why what was typed above cannot be used.
-///
-/// Drawings: `Refonte-collection-renommer-*`.
-class WindowFieldError extends StatelessWidget {
-  const WindowFieldError({super.key, required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    child: Text(
-      text,
-      style: context.type.text(
-        context.metrics.compact ? TextSize.s13 : TextSize.s15,
-        weight: FontWeight.w600,
-        color: context.tokens.error,
-      ),
-    ),
-  );
 }

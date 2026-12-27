@@ -205,3 +205,17 @@ class UpdatePromptDialog extends ConsumerWidget {
     ref.read(legalLinkLauncherProvider).open(uri);
   }
 }
+
+/// What the last check for updates gave, or [version] when there was none.
+String updateStatus(
+  AppLocalizations l10n,
+  UpdateState state,
+  String? version,
+) => switch (state) {
+  UpdateChecking() => l10n.updateCheckingStatus,
+  UpdateUpToDateState() => l10n.updateUpToDateStatus,
+  UpdateFailed(:final cause) => updateFailureMessage(l10n, cause),
+  // The running build is the useful default: it is what a user is asked for
+  // when they report a problem.
+  _ => l10n.updateCurrentVersion(version ?? '—'),
+};

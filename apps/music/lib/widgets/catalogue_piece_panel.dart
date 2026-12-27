@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../components/buttons.dart';
 import '../components/message_dialog.dart';
 import '../components/short_message.dart';
+import '../components/opening_staff.dart';
 import '../components/piece_panel.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/content_report_service.dart';
@@ -146,6 +147,11 @@ class CataloguePiecePanel extends ConsumerWidget {
           context,
           scoreId: id,
           title: entry.displayTitle(l10n),
+          opening: OpeningStaff(
+            openingNotes: entry.openingNotes,
+            drums: entry.instrument == ScoreInstrument.percussion,
+            timeSignature: entry.timeSig,
+          ),
         ),
       ),
       if (onShelf)

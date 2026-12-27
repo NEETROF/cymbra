@@ -3,22 +3,22 @@
     "piano": {
       "id": "94332e6a-c1ba-4500-bc95-1d731d3154c5",
       "title": "Cymbra Music, écrans et refonte",
-      "version": "1798328439-b026"
+      "version": "1798364238-1017"
     },
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798328442-1fd9"
+      "version": "1798364239-b9ee"
     },
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
       "title": "Cymbra Music, refonte, suite des écrans",
-      "version": "1798330475-48a9"
+      "version": "1798364233-8e1f"
     },
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798328450-b4ca"
+      "version": "1798364235-d7c1"
     }
   },
   "approved_on": "2026-12-27",
@@ -4169,7 +4169,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "4e262296ea95ea98d44edde8f0a6e158f7ab453834aa933abf6dc03a487ba754",
+      "sha256": "aff2ec8d2f250f41b551b3c8cb5c86e05f47602f3d56bc7de085833d32883678",
       "document": "piano"
     },
     {
@@ -4180,7 +4180,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "37a8f9fc1fc38160d13c91070d00c5d6875ac7ae5be8488009a2f41e552a690c",
+      "sha256": "8fb7177c169ba556cc6c5424a1cf7a4d22ce9338bc3f677deaad469b2eeebdbd",
       "document": "piano"
     },
     {
@@ -4191,7 +4191,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "c8b5c3d69337deb2aa058103a619ede9def84a5b448818ff7f6afc9abac2e081",
+      "sha256": "4eae537bca68200906b8ff7ca23cc629457ffc9d1a68b40b4b82b4231fc779db",
       "document": "piano"
     },
     {
@@ -4202,7 +4202,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "563b0dc9c6ba7b83db04aeffcd5fa055432e66581e41f3cedd89250aba6c3379",
+      "sha256": "90f265c9dd36c28f7accac54044ec6ec3cb0419208c09dd637f5bfea00c53724",
       "document": "piano"
     },
     {
@@ -4213,7 +4213,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "888f0dea90e4ac8ed1f1d0e029db0a8ad8458ed4df93033444d738eb2894d545",
+      "sha256": "ac0c17f0f5626db5760225ccfa0bd758bc96abb5bd3d971622d885701562989d",
       "document": "piano"
     },
     {
@@ -4224,7 +4224,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "09ada9b9e627e153e7f448ef8f854a857621b51b54f91efd43ca9eeaec968883",
+      "sha256": "b1ca04ecbb711fd93ec3bf6b30cb6aedfa4b5d6f74323773d3927e36ae50d665",
       "document": "piano"
     },
     {
@@ -5423,7 +5423,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "abd31a6f2b155f4bffb8cbf7d170654944d433c57a3f2ea6dc9fb0753b8bc14d",
+      "sha256": "d10805ddfb205f789791870b94eed01beb04f2d5246661c78e374afdbdb21355",
       "document": "drums"
     },
     {
@@ -5456,7 +5456,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "23606c23d3504b82984864e69c175fcbe31cbb3faa524ee4b1ac07c85ecac583",
+      "sha256": "89c4850e9e256d3ead3939ad48d879022a4e54fc604055365edb93a3cb50d192",
       "document": "drums"
     },
     {
@@ -7579,7 +7579,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "a98d40bd14c2fa2391deffc7bf7540adae8037d5e811e961e223b10c6d807008",
+      "sha256": "60d4b8cf520b9c100aec0ff370a2e9db036b8da297c6f410657f14ba72c24e25",
       "document": "more"
     },
     {
@@ -7590,7 +7590,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "cc6de484a102562fc84b2e1bb760a8d45303d664240572b81ea5765fdc0d70fe",
+      "sha256": "9f655839a44e9f676c2b7aefc55c4e56148b3a5aed4d3fa9092300b3381f18b8",
       "document": "more"
     },
     {
@@ -7601,7 +7601,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "558f14e5a80b78b2d2a0566f353fd346e45b00f9835c2caeded427f9dc733472",
+      "sha256": "fe067bba7d513774cf89898be204ebcd33a8c7587473074119885faab4d8df3b",
       "document": "more"
     },
     {
@@ -7612,7 +7612,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "37b1ca2e63d19f63b26b5b60a65073adc823b7ca17d5d6cc47ae3d4774b859a4",
+      "sha256": "582bad61a9fedd3bce8ba19bec9fa0bc5083c49115e8403adea79ff6c50758ab",
       "document": "more"
     },
     {
@@ -7623,7 +7623,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "bd2465aef62eb40af0fbedd96ce77ad54947045d29fde3ee50de70deccfe6c93",
+      "sha256": "d1d3b3482a5a8c643eb3b50c11d81df483c6087af099962ed02703ac24960b32",
       "document": "more"
     },
     {
@@ -7634,7 +7634,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "2af8a94975bd605736292535dbc17707324f6998c192fe064fa5646239e88ddb",
+      "sha256": "ebf46d5077f0034c50f125e2a4cc20ebd3c83e7c533d0a4141248fa0b9f91835",
       "document": "more"
     },
     {
@@ -7645,7 +7645,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "e6844fbe756abf914572668dbdd08cc9f62779bc50a29a2ccc25fcf066b6528e",
+      "sha256": "8717c52d34d554c9d6c89d8766f9d42a5235b231fb9bf39882341e867ac15bc9",
       "document": "more"
     },
     {
@@ -7656,7 +7656,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "36e7e2d1d0c2186068430658d5cf08d8fdfe3b2855ac1f1a2ded95a1ba146197",
+      "sha256": "b955536357586253da56bfb0016e7d96d640700e26b8626ca82240f08a00b62b",
       "document": "more"
     },
     {
@@ -7667,7 +7667,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "a21aac9b6d03ee96a0b776737f381c6a4a2edba41eac572cce14c4af2db2a83c",
+      "sha256": "aaebcabe649772f47fdb6d4d6f1ccba82bb9a901d8272fd5358453d7693c792b",
       "document": "more"
     },
     {
@@ -7678,7 +7678,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "d349fc8d0840957a1ba88b8796152471e4496a8eef72d6f12c65ed73ce7d8b74",
+      "sha256": "d68e5dffd1e908cf5ff449442314fd1ab707deb36c7d1d9093ab97612cb0fb3d",
       "document": "more"
     },
     {
@@ -7689,7 +7689,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "38ee053e69aa9c8fc2d5301fadb5967cd2daaa5781d576567d0c9327648c98f7",
+      "sha256": "004f7f27f87bd9728d0f7ca9446f32360d132108192ad0f9eba41e7f9b471e3c",
       "document": "more"
     },
     {
@@ -7700,7 +7700,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "4f556ced7748353eb2aeda45007f8d476e14a16c8c53d6eb5569dad33263cb3b",
+      "sha256": "b8c679f4e536e999d08055dd11849efb33fecfa70779402d942c943c33fc5719",
       "document": "more"
     },
     {
@@ -9988,7 +9988,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "1cd8e931a42b6d2919b78ddcfd37cc2e0d520676d6ef93facc67742e8e5c1e66",
+      "sha256": "1af3e4523b8d2658629486135f4110ab02d7bc776142e8756ee98cf956696765",
       "document": "more"
     },
     {
@@ -9999,7 +9999,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "9d0eda066f01816a0d46814cb3a9c6219adbd886a81c76713a9cb8bb820aa215",
+      "sha256": "c82c606bcc8a5ac7f8968ff834f336815f20fa722d4c772421fc20b7a6dd8308",
       "document": "more"
     },
     {
@@ -10010,7 +10010,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "50d1b92ee8431f0a15e7a631741c7f746e94fc5bee7e32bfe7cfea00465b1ffc",
+      "sha256": "df3059e80d5ad19757971ad73788c8238478a2a71541214ea413e05fa2462fee",
       "document": "more"
     },
     {
@@ -10021,7 +10021,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "e2579672e183bf923f15bf4a97e7645efe9dda173cf550ba25cac0b217a5d9a4",
+      "sha256": "f4daad138784ec46dc9a8c6fd54b983262e1c7ea60aabbdf9c9dc8f407886159",
       "document": "more"
     },
     {
@@ -10032,7 +10032,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "3f675c2282154ccf17b0e656eafe13d283f8cd6a66189eb8e1757ffa66d3e8ec",
+      "sha256": "9d7636cd57b7548de64691dee9c169f3f598868617382ebdbef088a64da2c4c8",
       "document": "more"
     },
     {
@@ -10043,7 +10043,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "e967baf891109a08e065809323d305a715fa4afdc0821d93d3e9ac7aa5a30f29",
+      "sha256": "ef8105b64d2d7db7c77ccd32d38a1bda967c891ccd854980df589377849a0965",
       "document": "more"
     },
     {
@@ -10054,7 +10054,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "78fa91e3f4bad15d8edcf6ba4459d0aa46b2c865378b094a9daf179ca95314c8",
+      "sha256": "4da5e6440e6f1e06e735a2c418b64ac1e6fa2213179086636998424dbadd74b4",
       "document": "more"
     },
     {
@@ -10065,7 +10065,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "935b88cfa305b5a054784ba93c8fd24fe274cbc6156a87f51fc2b486060e46b2",
+      "sha256": "8dc5d44241714ee05dfabe11b52b12ec28bd9952912b8efeebabd5570e7dcc76",
       "document": "more"
     },
     {
@@ -10076,7 +10076,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "76e36609deb5c450c0eaee508b3b32f20e3b94ef764312040f962876ef15b2c7",
+      "sha256": "2118231d4424bd3f2d5abff8084421fb749c9af011e61618710eda8f0b6004bc",
       "document": "more"
     },
     {
@@ -10615,7 +10615,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "f9fd99317e604b0db752533161d04e42f15e0ab427f5cea2d72f4f9de0b5c3a4",
+      "sha256": "569229621d26c3a046b22817a0d200369a78f48069ec586ae2c34711489cafe9",
       "document": "more"
     },
     {
@@ -10626,7 +10626,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "975b80b80a865786393a90aebf77d7ce7bfa4cc528d9aa675ef61a5d1e2a2273",
+      "sha256": "52e3b6405a513e29fb4fbc1913dd3665ba293d8b425445b15bc3d0c7ddbec87a",
       "document": "more"
     },
     {
@@ -10637,7 +10637,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "d4341c795e3dbb9f6385bad6c39ed518f875d34e622bc76731e422fb3891e253",
+      "sha256": "fa6bddee8fb9b85f6fe98b66c8dbd0008e192b498be566a997e4ea614eaed7bc",
       "document": "more"
     },
     {
@@ -10648,7 +10648,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "11cb368f7468a7f40638d11b87322db4d9b9160009f904ecce50ef2613d0278c",
+      "sha256": "e66df11951c4df036541915056721d321b1701599a4279ae7d3d66127e89558f",
       "document": "more"
     },
     {
@@ -10659,7 +10659,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "1a02ffead2a255a5f16e132778a2961c6bfb73ea6f25adc2b0b09539545993cb",
+      "sha256": "0e70a3b663e4bb5ec6a000f3e4eeef8ead542b49681824d0838fcc71a2c62774",
       "document": "more"
     },
     {
@@ -10670,7 +10670,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "ffeeac745c4759e628245d5ee188bd8e54b79903406c62de7cb900eaaacab326",
+      "sha256": "0e215aa00b61a0f7a14bbf5d5b650a7f304dfc90fda9d61e7603e45691d06c34",
       "document": "more"
     },
     {
@@ -10681,7 +10681,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "74461876b915dfb67a5eb7bf433b9aca774d0a1b95375a6e87dc68d0b063415a",
+      "sha256": "e5f224664edaca176c167778d91a92dc37b58586b1fc00616ff027fdffd61f26",
       "document": "more"
     },
     {
@@ -10692,7 +10692,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "00f4d93b59d7098a6558affb1e8a97af7313bb58b02d3cf496950c590ef8bd1a",
+      "sha256": "e35d729d8ffe7b40f0812d7c83bc9051d01046e0daa9cde0c390bd15dfb2273d",
       "document": "more"
     },
     {
@@ -10703,7 +10703,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "f013c80f09c12517a732f1fc835eb1d851c99d0f9bb65638c418a4768ae0202a",
+      "sha256": "71e511a39db5ebaca32b240b969a29925ed334f035666d271c0b5d6d12fa9e68",
       "document": "more"
     },
     {
@@ -10780,7 +10780,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "b0afb1bc6045c8f13a8829b6af9487f53c06355005f4ebb7490273200eafd7bf",
+      "sha256": "27d59ca35169f90405e0668745b877d2649a962f8f53c962c874b9ea90ef1355",
       "document": "more"
     },
     {
@@ -10791,7 +10791,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "d2c722df66818fb67a06d84a2df335e48a34ff230d55db0576966c14e71e269e",
+      "sha256": "08218f9d96fda38a9cc2734a24fc490d9b57ec3953dc9d0db89b84d657b143b2",
       "document": "more"
     },
     {
@@ -10802,7 +10802,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "60d202b5049e3b0e2abaef9435f6987d0643b86892b48b4149eb3816a69b10ea",
+      "sha256": "8a7eb61765e75a60ca30cefe76b8ef92f1b0f6189636538a2c526a2db31ced7f",
       "document": "more"
     },
     {
@@ -10813,7 +10813,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "aa6ae7a873ee320ca7bd31cc8f987db428b3e69fb6d2cbbe3d6073045cf2dd8b",
+      "sha256": "9293b6ecf894a9e2f1e0ec81dbeb637966f197918caf6b24d94b87c815ffba21",
       "document": "more"
     },
     {
@@ -10824,7 +10824,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "f9c30dd6ef17edf39ddb59cfb1280d8ffee5bdb7d6efb7544c51717ea40a4830",
+      "sha256": "915fd6d3e6b6a85c99c85bc09ffb50364e09968c297b0d65206e0dd20aa29be1",
       "document": "more"
     },
     {
@@ -10835,7 +10835,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "9c3a80615b84e008e473cab690fed921c2f4bb6920598577f458a3620390bc34",
+      "sha256": "defa19191b7d5429f807c41138e6417021d61f100a6d758e6ce2db108e3da676",
       "document": "more"
     },
     {
@@ -12518,7 +12518,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "e4d6762bce1ab9a8c21d84ce816c0d2b01499e4e218fa7e816f0c1af7105725a",
+      "sha256": "b670115eaab54699d38f2716709437d361bf893e9530b5c5b5ca0518075a819a",
       "document": "light"
     },
     {
@@ -12529,7 +12529,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "f7454bc76833007e178ac897e8c29717bf7ab63e51a6f4480e705423a74abb04",
+      "sha256": "a023225ffb19db8a53719029c5f2a521ab26b8ab30bf9187126dec3aa1398cf0",
       "document": "light"
     },
     {
@@ -12540,7 +12540,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "dbbfb4ec377ba07df6cabad9064915ce7023ac608fe780e4a91555959b2f7ac2",
+      "sha256": "ec21a79a90fb7f36d3d2302948e9d1a75e2f712875ed00216ba9435a6bf3e96d",
       "document": "light"
     },
     {
@@ -14531,7 +14531,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "0e29c968c6a326f571fab4070dbe3f9d5a54722eb04dac65b2b5684bde2ca13b",
+      "sha256": "495869f1795ad37b5498c2f8fdb6fa9714fffe1ea70b18fa40d1919e88135706",
       "document": "light"
     },
     {
@@ -14542,7 +14542,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "e4a27fe729e66accc43d6538cc7928d488ed28c88725195422d53a7f4366cc4b",
+      "sha256": "8b6f048cda4242b3ac2bdc5d60eeced7a44bcad75a3314e0d706c6c1e9c8acaf",
       "document": "light"
     },
     {
@@ -14553,7 +14553,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "3ade7d70db57ef43a7aa9f1a8238bcfa361d6ae9d33bb23592b64b6aa35e04e4",
+      "sha256": "b8f5d9a2d2c5c8f872644c4102f3df63dfef70b7ec914abfd3d49680faf3eb46",
       "document": "light"
     },
     {
@@ -14564,7 +14564,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "3cc4266eb115b40923509ed5127d7647aba14aead622bd0f4d01c14841e71e85",
+      "sha256": "2b179eb609df86635103cf67c8a7b19eba1f3f1e411240936cea361f7b03eb8e",
       "document": "light"
     },
     {
@@ -14575,7 +14575,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "3b6c1a838e59d9022bcbe3bee4b0add4ecd9604c07bcaaba00622d83c86f6793",
+      "sha256": "76f63eb050f27382dce2ad2f9ecebdff656f48b0cc3f673db663c64bf5ff1f29",
       "document": "light"
     },
     {
@@ -14586,7 +14586,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "d954c02858008ec5fe6778f4c6f629d40aacb38040799af8ae180334c5bdbf0c",
+      "sha256": "c50f3d1c22af0e84bd7c9130f1a11988e363db64441c29be78082c01b5c7f82e",
       "document": "light"
     },
     {
@@ -14597,7 +14597,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "173dcb04909fec9413bdcff44358781236777854fe536d731cce314c572af60b",
+      "sha256": "f966637d10e94ba4f29171d382c2902248256d964b26c7f65cbb03bd2c17c910",
       "document": "light"
     },
     {
@@ -14608,7 +14608,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "929573e1d275c7b4c646196e4c98c19284781b4db0827dbadebcad21a4a38f4f",
+      "sha256": "0713c8d4521d11ca81cca5b7cc7efa496b1b0c71ccd5160fd4dce8dee8e87f2b",
       "document": "light"
     },
     {
@@ -14619,7 +14619,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "053548adb0e34474c4719affaa3d52271dfe7b50bb44009e9d30a45d91c7f925",
+      "sha256": "5c54014e84d511f2c5556c965a39699d7386e70c3590cfcc330a92e4aacd45e9",
       "document": "light"
     },
     {
@@ -15719,7 +15719,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "fce6ac3619f6b5e33b64604745a595ac801574324de076878f1fc46070078de9",
+      "sha256": "0c3f6f68be31610e37e915091f8476c4e31f20090600f9dcae647d0909d12896",
       "document": "more"
     },
     {
@@ -15730,7 +15730,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "65937abbb184df1392109810794292818aad075d6d588497b41bda4be8c3fb10",
+      "sha256": "73a5ad0abd39378ef133fd35a234a6a8e5816a05b15dfb3fd8b0679a8192e6b7",
       "document": "more"
     },
     {
@@ -15741,7 +15741,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "e3970ffb24b5eed4af49e7bfb7d06e6ae4423633ae81cd1e7a4b057f126cec94",
+      "sha256": "492a0440eb899a709a303c759d8391f0977bbb36a9a90b9d4a357577af15bfba",
       "document": "more"
     },
     {
@@ -15752,7 +15752,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "d7d2caf131dcde7bfe25c173d8122cdbd40ac8d76c022e9851e167d79532a446",
+      "sha256": "ec222acb01fc5fba71cfdc4c700770a505de0e0539d9c736b1083d85573f2ad3",
       "document": "more"
     },
     {
@@ -15763,7 +15763,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "3fe7fa5ee8e8ed88e79df0b09835ce95073660dd47fdc12166b2c2e4b380d59e",
+      "sha256": "1729f6e1b28ef2d7850ef1f9144dde319c178347ad80fe83ee65ac6178e49498",
       "document": "more"
     },
     {
@@ -15774,7 +15774,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "ac171d12fae7aca59d055752894b2bcefa690a2307a0b776dd24bafdaebfc5a3",
+      "sha256": "275c6e6259444c8949142189ec92afeb89648efe498686dd8048524f1c9671b6",
       "document": "more"
     },
     {
@@ -15983,7 +15983,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "9fa335740ff94ac6d08f4b42b6c7eec327c316c0ff45dfc79f870850eb916258",
+      "sha256": "7475ccb88aa70d794fa6c86ffa0e302f89715f086f3edd4768048c4d79c47f61",
       "document": "more"
     },
     {
@@ -15994,7 +15994,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "12231815c6eab8b0f15cde268712a5a7f74a0dcd051e32c9314aec95b491902f",
+      "sha256": "14081811235f12db813e5a55e0e072d7f21d345ed7bf35cb9d3c42a876a4a2f4",
       "document": "more"
     },
     {
@@ -16005,7 +16005,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "3eb5b7e58f71bef0536e7422121ef1d6ab05e7e692d51516eb1c6144a0d10128",
+      "sha256": "1b28257a01c8395b385ffa782afd6900f7bb0d31ca6b34eb9be1ef8b6dbdffea",
       "document": "more"
     },
     {
@@ -16016,7 +16016,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "0a933747196a90d0287c2b7fa107f4c4460089e825f4bac2421b571e934b4850",
+      "sha256": "1f3bbd598d1336678f3fc91df59f474382a2d7ea426de6d06cba480056510f62",
       "document": "more"
     },
     {
@@ -16027,7 +16027,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "652b927c0467ce933188edd79374f4c5a2ea84bcb9a899341778affd9581d80a",
+      "sha256": "b172fe6211268ba33accd0a67cc62eed8341104f28e491560196507809c26513",
       "document": "more"
     },
     {
@@ -16038,7 +16038,403 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "e759e3cadf72a916641a54b3026106aae01f5bce9c276c1414cffb11a624ba74",
+      "sha256": "d7436c7f52f57884efe1c388c43ad10d0183f1979d236a03f0eb4d7df8ff7eb3",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-un-morceau-ordinateur.dc.html",
+      "title": "307. Accueil provisoire, un seul morceau joué, sans score · Ordinateur",
+      "page": "accueil",
+      "x": 24320,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "595ef431e02ce5b6503d863391ac275fd9b41f628bb5d034d191a9bae6e960c8",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-un-morceau-tablette.dc.html",
+      "title": "307. Accueil provisoire, un seul morceau joué, sans score · Tablette",
+      "page": "accueil",
+      "x": 24320,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "d1251b6bbea7ef2b7b90d931895c1d1ad0f2fd4dd56fbc3dd88e637bc163eed0",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-un-morceau-mobile.dc.html",
+      "title": "307. Accueil provisoire, un seul morceau joué, sans score · Mobile",
+      "page": "accueil",
+      "x": 24320,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "dfe25bf3e963c6698673b9432eb6bed3a3bdaacd87ce6ed591d63c25b9c755b9",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-un-morceau-clair-ordinateur.dc.html",
+      "title": "308. Accueil provisoire, un seul morceau joué, sans score, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 25840,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "31cf4acd7ce1b8816af901b16051ad96dbf26eeee1d1e5ffe879eb0a3f01564a",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-un-morceau-clair-tablette.dc.html",
+      "title": "308. Accueil provisoire, un seul morceau joué, sans score, thème clair · Tablette",
+      "page": "accueil",
+      "x": 25840,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "cb184f311259cea055df25ba6164abafe439beb078801ed95cbab94139bd6daf",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-un-morceau-clair-mobile.dc.html",
+      "title": "308. Accueil provisoire, un seul morceau joué, sans score, thème clair · Mobile",
+      "page": "accueil",
+      "x": 25840,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "f4d47b1ca893da98108a439cb35f977add16d83694ccf5aca231355f8bd34b87",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-trois-morceaux-ordinateur.dc.html",
+      "title": "309. Accueil provisoire, trois morceaux joués · Ordinateur",
+      "page": "accueil",
+      "x": 27360,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "803dfb3f3b1b973d24fe4f2a88fcc5db6ee8acd867bae948e67db4e8ae386f37",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-trois-morceaux-tablette.dc.html",
+      "title": "309. Accueil provisoire, trois morceaux joués · Tablette",
+      "page": "accueil",
+      "x": 27360,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "f8fb01be4c57ed9bfcdbe8c24ba1c3f6542eb33979cd9b923504659293a6990e",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-trois-morceaux-mobile.dc.html",
+      "title": "309. Accueil provisoire, trois morceaux joués · Mobile",
+      "page": "accueil",
+      "x": 27360,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "db955afb325dbbca024d541bf013a3a820e4c50bae5d09319c923a74ca82335d",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-trois-morceaux-clair-ordinateur.dc.html",
+      "title": "310. Accueil provisoire, trois morceaux joués, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 28880,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "ce528f2af90dcae64cd7fdf2c500db3b6d62f07cc9d2c7f36c619fee2c3280ce",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-trois-morceaux-clair-tablette.dc.html",
+      "title": "310. Accueil provisoire, trois morceaux joués, thème clair · Tablette",
+      "page": "accueil",
+      "x": 28880,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "a97cebd58349ada5589807e4e697968b96a7e7fcff5640bfcfc69a87922b9676",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-trois-morceaux-clair-mobile.dc.html",
+      "title": "310. Accueil provisoire, trois morceaux joués, thème clair · Mobile",
+      "page": "accueil",
+      "x": 28880,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "a73cd95ff3da6e3561982b74cae5cf4b4a6d72bad06288d23dc8cf861b4bb5aa",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-un-morceau-ordinateur.dc.html",
+      "title": "313. Accueil provisoire, un seul morceau joué, sans score, batterie · Ordinateur",
+      "page": "accueil",
+      "x": 30400,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "df5aa58f681a7788ebd5fdd09f2805567a08eea5f9e2406924063d607cf85838",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-un-morceau-tablette.dc.html",
+      "title": "313. Accueil provisoire, un seul morceau joué, sans score, batterie · Tablette",
+      "page": "accueil",
+      "x": 30400,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "6cd98a17b793207346cbbcf78caf3c66218168acad49a5f2aee2ed4dab4ba0b3",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-un-morceau-mobile.dc.html",
+      "title": "313. Accueil provisoire, un seul morceau joué, sans score, batterie · Mobile",
+      "page": "accueil",
+      "x": 30400,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "49b7c0e5fae514cdf829b830dde8438d2008651314346284626445589e7ef3df",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-un-morceau-clair-ordinateur.dc.html",
+      "title": "314. Accueil provisoire, un seul morceau joué, sans score, batterie, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 31920,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "fab896cd6f84128b9246db47f6c9c1900c96a05059918f8846e9f36646e8525d",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-un-morceau-clair-tablette.dc.html",
+      "title": "314. Accueil provisoire, un seul morceau joué, sans score, batterie, thème clair · Tablette",
+      "page": "accueil",
+      "x": 31920,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "f7f0ecbd40cafd5a296f27ff9625a6219fca3016fa4dffb8ab7c763d3f15b5e4",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-un-morceau-clair-mobile.dc.html",
+      "title": "314. Accueil provisoire, un seul morceau joué, sans score, batterie, thème clair · Mobile",
+      "page": "accueil",
+      "x": 31920,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "18a225a45ec7f0e8eb6d44de1c84b6f6bb7b7d50e31cc05b57f233108e22d1ee",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-trois-morceaux-ordinateur.dc.html",
+      "title": "315. Accueil provisoire, trois morceaux joués, batterie · Ordinateur",
+      "page": "accueil",
+      "x": 33440,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "5b029dbec1babe90bd2d12d7db3e637807078ce9caeebe9c795c112b1b8a68ce",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-trois-morceaux-tablette.dc.html",
+      "title": "315. Accueil provisoire, trois morceaux joués, batterie · Tablette",
+      "page": "accueil",
+      "x": 33440,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "e793bea2bbaef216b5b561c79710440dd51e16340f0eb805fd254f22c1b1ac9c",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-trois-morceaux-mobile.dc.html",
+      "title": "315. Accueil provisoire, trois morceaux joués, batterie · Mobile",
+      "page": "accueil",
+      "x": 33440,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "9dc44b107af0e822a1c357f9818876fa7753efa969740a9a4fbb48d487da743e",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-trois-morceaux-clair-ordinateur.dc.html",
+      "title": "316. Accueil provisoire, trois morceaux joués, batterie, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 34960,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "167910c306a2e9434b8b123546398795d92d48132bc8e8a5e27a1d4512111f9c",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-trois-morceaux-clair-tablette.dc.html",
+      "title": "316. Accueil provisoire, trois morceaux joués, batterie, thème clair · Tablette",
+      "page": "accueil",
+      "x": 34960,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "9776389fb8d864b75d2ead5e3aa3544e576170d291c23e4a695e805b11e6eb4e",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-trois-morceaux-clair-mobile.dc.html",
+      "title": "316. Accueil provisoire, trois morceaux joués, batterie, thème clair · Mobile",
+      "page": "accueil",
+      "x": 34960,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "133bdc134bc2799369317c257136ab523b056619c91c471165a85038cee57f2f",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-debranchee-ordinateur.dc.html",
+      "title": "319. Accueil provisoire, batterie non branchée · Ordinateur",
+      "page": "accueil",
+      "x": 36480,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "0e22bc6ae41cbe9de9b556ac1e0209de50a3f32c4c19a1152709152338f2aacd",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-debranchee-tablette.dc.html",
+      "title": "319. Accueil provisoire, batterie non branchée · Tablette",
+      "page": "accueil",
+      "x": 36480,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "999b68144d3102860e94c5c0adecc269f96cd3db1ea3934af192ef5db64db884",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-debranchee-mobile.dc.html",
+      "title": "319. Accueil provisoire, batterie non branchée · Mobile",
+      "page": "accueil",
+      "x": 36480,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "5d21a3c8d82dc28f99ea276a4a72c46fd66d19227bb919b86009b3c399ea588d",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-debranchee-clair-ordinateur.dc.html",
+      "title": "320. Accueil provisoire, batterie non branchée, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 38000,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "4590637c405f0050e26cde00db6f42e5ce20001e00c03cc8063c1f3fa9c74d5c",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-debranchee-clair-tablette.dc.html",
+      "title": "320. Accueil provisoire, batterie non branchée, thème clair · Tablette",
+      "page": "accueil",
+      "x": 38000,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "24a82ff530d3346d5053de530e5bcd6b607e529a5da0b6d91b17b465088f7fff",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-debranchee-clair-mobile.dc.html",
+      "title": "320. Accueil provisoire, batterie non branchée, thème clair · Mobile",
+      "page": "accueil",
+      "x": 38000,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "4270761ae8ee2653392ed9882be515e65aedbc3dcd0d5309800b6044af902a80",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-vide-debranchee-ordinateur.dc.html",
+      "title": "321. Accueil provisoire, premier jour, batterie non branchée · Ordinateur",
+      "page": "accueil",
+      "x": 39520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "0c003cbcead3ceaef9174dac03003e58d43075cbc86f682c8f7a33598ae7c8da",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-vide-debranchee-tablette.dc.html",
+      "title": "321. Accueil provisoire, premier jour, batterie non branchée · Tablette",
+      "page": "accueil",
+      "x": 39520,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "b339ff1bddffe4dab647f83fa474822cb0fbe9df1c8b0248339fdbc3f7ce0ade",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-vide-debranchee-mobile.dc.html",
+      "title": "321. Accueil provisoire, premier jour, batterie non branchée · Mobile",
+      "page": "accueil",
+      "x": 39520,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "095d4f0ec27f23d8200836b4e921b686dc0d7943af1891f0fcc621d602c16464",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-vide-debranchee-clair-ordinateur.dc.html",
+      "title": "322. Accueil provisoire, premier jour, batterie non branchée, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 41040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "3966cfc3e3c6abf39a7bc90008fc4467a99246f22697ce1a3dd599dd16c1ed45",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-vide-debranchee-clair-tablette.dc.html",
+      "title": "322. Accueil provisoire, premier jour, batterie non branchée, thème clair · Tablette",
+      "page": "accueil",
+      "x": 41040,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "112a20931df49de53c654a93e69c68d8fa1e14604aafe75efd78da3535f6979a",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-vide-debranchee-clair-mobile.dc.html",
+      "title": "322. Accueil provisoire, premier jour, batterie non branchée, thème clair · Mobile",
+      "page": "accueil",
+      "x": 41040,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "8abf418cc41d78a982092fdba17a412d8eb493061834dc54f8515aec300e53a8",
       "document": "more"
     }
   ]

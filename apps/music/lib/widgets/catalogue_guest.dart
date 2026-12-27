@@ -20,7 +20,9 @@ import '../components/account_offer.dart';
 import '../components/piece_tile.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../screens/auth/email_sign_up_screen.dart';
+import '../screens/open_area.dart';
 import '../screens/onboarding/sign_in_invitation.dart';
+import '../state/app_area.dart';
 import '../state/catalog_search_notifier.dart';
 import '../state/score_catalog.dart';
 import '../state/session_notifier.dart';
@@ -138,18 +140,17 @@ class CatalogueGuest extends ConsumerWidget {
                   : l10n.catalogueGuestScores,
               main: FilledButton(
                 key: const Key('hub-create-account'),
-                onPressed: () =>
-                    unawaited(_push(context, (_) => const _SignUp())),
+                onPressed: () => unawaited(_signUp(context, ref)),
                 child: Text(l10n.catalogueCreateAccount),
               ),
               quiet: TextButton(
                 key: const Key('hub-sign-in'),
                 onPressed: () => unawaited(
-                  _push(
+                  signInFromArea(
                     context,
-                    (_) => const SignInInvitationScreen(
-                      benefit: SignInBenefit.saveLibrary,
-                    ),
+                    ref,
+                    AppArea.catalogue,
+                    SignInBenefit.saveLibrary,
                   ),
                 ),
                 child: Text(l10n.catalogueHaveAccount),
@@ -162,13 +163,24 @@ class CatalogueGuest extends ConsumerWidget {
   }
 
   /// Over the whole window, and under the name the sign-in closes once done.
-  static Future<void> _push(BuildContext context, WidgetBuilder page) =>
-      Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: signInInvitationRouteName),
-          builder: page,
-        ),
-      );
+  /// The new session then opens on the catalogue.
+  static Future<void> _signUp(BuildContext context, WidgetRef ref) async {
+    final session = ProviderScope.containerOf(context, listen: false);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final wanted = ref.read(wantedAreaProvider.notifier)
+      ..want(AppArea.catalogue);
+    await navigator.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: signInInvitationRouteName),
+        builder: (_) => const _SignUp(),
+      ),
+    );
+    // The page that asks for the code takes the place of this one: not a
+    // refusal.
+    if (!navigator.canPop() && !session.read(canUseOnlineServicesProvider)) {
+      wanted.forget();
+    }
+  }
 }
 
 /// The sign-up, that gives way to the catalogue once the player is signed in.

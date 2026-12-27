@@ -14,6 +14,7 @@
 
 import 'package:music/services/global_leaderboard_service.dart';
 import 'package:music/state/global_leaderboard.dart';
+import 'package:music/state/instrument_context.dart';
 import 'package:music/state/leaderboard.dart';
 
 /// A hand-written [GlobalLeaderboardService] fake (change: add-global-
@@ -30,7 +31,7 @@ class FakeGlobalLeaderboardService implements GlobalLeaderboardService {
   }) : _boards = boards ?? const {},
        _seasons = seasons;
 
-  /// Boards keyed by `"<mode>|<seasonId>"` (season id empty = current season).
+  /// Boards keyed by `"<mode>|<seasonId>|<instrument>"` (season id empty = current season).
   final Map<String, GlobalLeaderboard> _boards;
   final GlobalSeasons _seasons;
 
@@ -40,20 +41,29 @@ class FakeGlobalLeaderboardService implements GlobalLeaderboardService {
   /// The `(mode, seasonId)` pairs asked for, in order.
   final List<(LeaderboardMode, String)> requests = [];
 
-  static String key(LeaderboardMode mode, String seasonId) =>
-      '${mode.wire}|$seasonId';
+  /// The instruments asked for, in order.
+  final List<AppInstrument> instruments = [];
+
+  /// The board of [mode] and [seasonId]; the keyboard's one unless told.
+  static String key(
+    LeaderboardMode mode,
+    String seasonId, [
+    AppInstrument instrument = AppInstrument.keyboard,
+  ]) => '${mode.wire}|$seasonId|${instrument.name}';
 
   @override
   Future<GlobalLeaderboard> getGlobalLeaderboard({
     required LeaderboardMode mode,
+    required AppInstrument instrument,
     String? seasonId,
     int offset = 0,
     int limit = 50,
   }) async {
     final season = seasonId ?? '';
     requests.add((mode, season));
+    instruments.add(instrument);
     if (fail) throw Exception('boom');
-    return _boards[key(mode, season)] ?? GlobalLeaderboard.empty;
+    return _boards[key(mode, season, instrument)] ?? GlobalLeaderboard.empty;
   }
 
   @override

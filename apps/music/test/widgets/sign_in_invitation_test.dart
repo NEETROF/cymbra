@@ -15,6 +15,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/screens/app_shell.dart';
 import 'package:music/screens/library_screen.dart';
 import 'package:music/screens/onboarding/sign_in_invitation.dart';
 import 'package:music/state/score_catalog.dart';
@@ -140,6 +141,71 @@ void main() {
     expect(host.resumed, ['go']);
   });
 
+  testWidgets('an email sign-in resumes the action too', (tester) async {
+    final host = await _pumpHost(tester);
+
+    await tester.tap(find.byKey(const Key('gated-action')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sign-in-invitation-accept')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('invite-email')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('signin-email')), 'a@x.dev');
+    await tester.enterText(
+      find.byKey(const Key('signin-password')),
+      'longenoughpassword',
+    );
+    await tester.tap(find.byKey(const Key('signin-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('gated-action')), findsOneWidget);
+    expect(host.resumed, ['go']);
+  });
+
+  testWidgets('the cross and "later" leave without signing in', (tester) async {
+    final host = await _pumpHost(tester);
+    for (final key in ['invite-close', 'invite-guest']) {
+      await tester.tap(find.byKey(const Key('gated-action')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sign-in-invitation-accept')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('gated-action')), findsOneWidget);
+    }
+    expect(host.resumed, isEmpty);
+  });
+
+  group('after the first run', () {
+    Future<void> pump(WidgetTester tester, double score) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: authContainer(),
+          child: localizedApp(
+            FirstRunInvitationScreen(entry: _entry, score: score),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows the score, and says that it stays here', (tester) async {
+      await pump(tester, 71.6);
+      expect(find.text('72%'), findsOneWidget);
+      expect(find.text('Sample Piece'), findsOneWidget);
+      expect(find.textContaining('you can go on'), findsOneWidget);
+      expect(find.text('This first score stays on this device.'), findsOne);
+    });
+
+    testWidgets('does not call a low score passed', (tester) async {
+      await pump(tester, 41);
+      expect(find.text('41%'), findsOneWidget);
+      expect(find.textContaining('you can go on'), findsNothing);
+    });
+  });
+
   testWidgets(
     'a native sign-in SDK failure keeps the invitation usable and says so',
     (tester) async {
@@ -167,40 +233,41 @@ void main() {
     },
   );
 
-  testWidgets(
-    'a signed-out library entry point routes through the invitation',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1200, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final container = ProviderContainer(
-        overrides: [
-          ...authOverrides(store: FakeTokenStore(guest: true)),
-          scoreCatalogProvider.overrideWithValue(const [_entry]),
-        ],
-      );
-      addTearDown(container.dispose);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: localizedApp(const LibraryScreen()),
-        ),
-      );
-      await tester.pumpAndSettle();
+  testWidgets('a signed-out rail entry routes through the invitation', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final container = ProviderContainer(
+      overrides: [
+        ...authOverrides(store: FakeTokenStore(guest: true)),
+        scoreCatalogProvider.overrideWithValue(const [_entry]),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: localizedApp(const AppShell()),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      // The catalog entry points stay visible signed out — reaching one is what
-      // triggers the contextual invitation.
-      await tester.tap(find.byKey(const Key('community-entry')));
-      await tester.pumpAndSettle();
+    // The entry points stay visible signed out — reaching one is what
+    // triggers the contextual invitation.
+    await tester.tap(find.byKey(const Key('rail-sounds')));
+    await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('sign-in-invitation')), findsOneWidget);
-      expect(
-        find.text('Sign in to appear on the leaderboards.'),
-        findsOneWidget,
-      );
+    expect(find.byKey(const Key('sign-in-invitation')), findsOneWidget);
+    expect(
+      find.text(
+        'With an account, your next scores follow you to all your devices.',
+      ),
+      findsOneWidget,
+    );
 
-      await tester.tap(find.byKey(const Key('sign-in-invitation-decline')));
-      await tester.pumpAndSettle();
-      expect(find.byType(LibraryScreen), findsOneWidget);
-    },
-  );
+    await tester.tap(find.byKey(const Key('sign-in-invitation-decline')));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryScreen), findsOneWidget);
+  });
 }
