@@ -24,10 +24,12 @@ import '../l10n/gen/app_localizations.dart';
 import '../state/notation_data.dart';
 import '../state/notation_notifier.dart';
 import '../state/playable_now.dart';
+import '../state/recent_pieces.dart';
 import '../state/score_catalog.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/redesign_theme.dart';
 import '../widgets/playable_now_list.dart';
+import '../widgets/played_piece_listener.dart';
 import 'player_screen.dart';
 
 /// How long the sheet "on its way" stays at least, so that a fast load does not
@@ -105,7 +107,7 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen(notationProvider, (_, next) => _settle(next));
-    if (_playing) return const PlayerScreen();
+    if (_playing) return const PlayedPieceListener(child: PlayerScreen());
     final l10n = AppLocalizations.of(context);
     final absent =
         _waited &&
@@ -131,6 +133,7 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
                     entries: ref
                         .watch(playableNowProvider)
                         .maybeWhen(data: (e) => e, orElse: () => const []),
+                    bests: ref.watch(bestScoresProvider),
                     onOpen: _open,
                     child: EmptyState(
                       staffAt: context.metrics.compact ? .167 : .268,

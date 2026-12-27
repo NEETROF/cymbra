@@ -19,7 +19,7 @@ import 'package:music/components/brand_panel.dart';
 import 'package:music/screens/auth/entry_screen.dart';
 import 'package:music/screens/auth/handle_onboarding_screen.dart';
 import 'package:music/screens/auth/session_gate.dart';
-import 'package:music/screens/library_screen.dart';
+import 'package:music/screens/home_screen.dart';
 import 'package:music/services/token_store.dart';
 import 'package:music/state/app_locale.dart';
 import 'package:music/state/score_catalog.dart';
@@ -198,7 +198,7 @@ void main() {
       await _pump(tester, c, const SessionGate());
       await tester.pump();
 
-      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.byType(EntryScreen), findsNothing);
     });
 

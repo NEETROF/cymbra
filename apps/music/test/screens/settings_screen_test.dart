@@ -21,7 +21,6 @@ import 'package:music/components/floating_notices.dart';
 import 'package:music/l10n/gen/app_localizations_en.dart';
 import 'package:music/screens/account/connected_accounts_screen.dart';
 import 'package:music/screens/account/set_password_screen.dart';
-import 'package:music/screens/auth/account_menu.dart';
 import 'package:music/screens/auth/delete_account_screen.dart';
 import 'package:music/screens/auth/forgot_password_screen.dart';
 import 'package:music/screens/credits_screen.dart';
@@ -167,23 +166,6 @@ void main() {
 
   // One test per entry of the former account menu: nothing may be lost.
   group('what the account menu offered', () {
-    testWidgets('the menu leads to the settings', (tester) async {
-      await pumpAccountPage(tester, const Scaffold(body: AccountMenu()));
-      await tapKey(tester, 'account-menu');
-      await tapKey(tester, 'account-settings');
-      expect(find.byType(SettingsScreen), findsOneWidget);
-    });
-
-    testWidgets('so does the one of a guest', (tester) async {
-      await pumpAccountPage(
-        tester,
-        const Scaffold(body: AccountMenu()),
-        guest: true,
-      );
-      await tapKey(tester, 'account-settings');
-      expect(find.byType(SettingsScreen), findsOneWidget);
-    });
-
     testWidgets('signing in, for a guest', (tester) async {
       await pumpAccountPage(tester, const SettingsScreen(), guest: true);
       await tapKey(tester, 'settings-signin');

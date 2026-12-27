@@ -33,11 +33,12 @@ import '../theme/redesign_theme.dart';
 import '../widgets/app_snackbar.dart';
 import 'notation_glossary_screen.dart';
 
-/// Opens the help from any stable entry point (the library app bar, the account
-/// menu).
-void openHelp(BuildContext context) => Navigator.of(
+/// Opens the help from any stable entry point (the settings, the home).
+///
+/// [question] is the one already open, for a button that promises its answer.
+void openHelp(BuildContext context, {HelpQuestion? question}) => Navigator.of(
   context,
-).push(MaterialPageRoute<void>(builder: (_) => const HelpScreen()));
+).push(MaterialPageRoute<void>(builder: (_) => HelpScreen(question: question)));
 
 /// The help: reading music, the guided tour again, and the questions players
 /// ask, with a search.
@@ -45,14 +46,19 @@ void openHelp(BuildContext context) => Navigator.of(
 /// Deliberately covers only what a *player* does: moderation is backstage and
 /// never surfaced here.
 class HelpScreen extends StatelessWidget {
-  const HelpScreen({super.key});
+  const HelpScreen({super.key, this.question});
+
+  final HelpQuestion? question;
 
   @override
-  Widget build(BuildContext context) => const RedesignTheme(child: _HelpPage());
+  Widget build(BuildContext context) =>
+      RedesignTheme(child: _HelpPage(question));
 }
 
 class _HelpPage extends ConsumerWidget {
-  const _HelpPage();
+  const _HelpPage(this.question);
+
+  final HelpQuestion? question;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -79,7 +85,7 @@ class _HelpPage extends ConsumerWidget {
           children: [
             // 480 beside 660, and 286 beside 436 on a phone.
             Expanded(flex: compact ? 40 : 42, child: const _Guides()),
-            Expanded(flex: compact ? 60 : 58, child: const _Questions()),
+            Expanded(flex: compact ? 60 : 58, child: _Questions(question)),
           ],
         ),
       ),
@@ -253,14 +259,30 @@ class _GuideText extends StatelessWidget {
   }
 }
 
-class _Questions extends ConsumerWidget {
-  const _Questions();
+class _Questions extends ConsumerStatefulWidget {
+  const _Questions(this.asked);
+
+  /// Open on arrival, instead of the first one.
+  final HelpQuestion? asked;
+
+  @override
+  ConsumerState<_Questions> createState() => _QuestionsState();
+}
+
+class _QuestionsState extends ConsumerState<_Questions> {
+  ScrollController? _scroll;
+
+  @override
+  void dispose() {
+    _scroll?.dispose();
+    super.dispose();
+  }
 
   /// How many closed questions share the height left by the open one.
   static const _closed = 6;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final percussion =
         ref.watch(effectiveInstrumentContextProvider) == AppInstrument.drums;
@@ -289,7 +311,7 @@ class _Questions extends ConsumerWidget {
                     onClear: () =>
                         ref.read(helpQuestionsProvider.notifier).search(''),
                   )
-                : _list(context, ref, questions, percussion: percussion),
+                : _list(questions, percussion: percussion),
           ),
           const DiscordInvitation.help(),
         ],
@@ -297,16 +319,16 @@ class _Questions extends ConsumerWidget {
     );
   }
 
-  Widget _list(
-    BuildContext context,
-    WidgetRef ref,
-    List<HelpQuestion> questions, {
-    required bool percussion,
-  }) {
+  Widget _list(List<HelpQuestion> questions, {required bool percussion}) {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
     final state = ref.watch(helpQuestionsProvider);
-    final open = state.chosen ? state.open : questions.first;
+    final asked = widget.asked;
+    final open = state.chosen
+        ? state.open
+        : state.query.isEmpty && asked != null && questions.contains(asked)
+        ? asked
+        : questions.first;
     final openHeight = context.byFormat(
       phone: 106.0,
       tablet: 206.0,
@@ -320,7 +342,14 @@ class _Questions extends ConsumerWidget {
                 76.0,
                 94.0,
               );
+        final before = open != null && open == asked
+            ? questions.indexOf(open)
+            : 0;
         return ListView(
+          // Brings an answer from the end of the list on screen.
+          controller: _scroll ??= ScrollController(
+            initialScrollOffset: before * closedHeight,
+          ),
           padding: EdgeInsets.zero,
           children: [
             for (final question in questions)

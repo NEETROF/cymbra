@@ -25,6 +25,9 @@ part 'playable_now.g.dart';
 /// How many pieces the largest drawing shows.
 const int kPlayableNowCount = 4;
 
+/// The score from which a piece is no longer one to resume, but to replay.
+const int kReplayFrom = 60;
+
 /// A few pieces that really open without a network, for the current instrument.
 ///
 /// Unlike [onDeviceScores], which only asks whether a file is there, each copy

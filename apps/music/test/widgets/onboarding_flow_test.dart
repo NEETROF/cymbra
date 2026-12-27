@@ -15,10 +15,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/main.dart';
 import 'package:music/screens/auth/entry_screen.dart';
-import 'package:music/screens/library_screen.dart';
+import 'package:music/screens/home_screen.dart';
 import 'package:music/screens/onboarding/first_launch_screen.dart';
 import 'package:music/screens/onboarding/onboarding_gate.dart';
 import 'package:music/screens/onboarding/sign_in_invitation.dart';
@@ -45,6 +46,7 @@ import 'package:music/widgets/session_summary_modal.dart';
 import 'package:music/state/session_state.dart';
 
 import '../support/auth_fakes.dart';
+import '../support/music_data_fakes.dart';
 import '../support/soundfont_fakes.dart';
 import '../support/auth_harness.dart';
 import '../support/fakes.dart';
@@ -73,6 +75,7 @@ ProviderContainer _container({
       ),
       accountServiceProvider.overrideWithValue(account ?? FakeAccountService()),
       oidcTokenSourceProvider.overrideWithValue(FakeOidcTokenSource()),
+      connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
       curatorRewardsServiceProvider.overrideWithValue(
         const FakeCuratorRewardsService(),
       ),
@@ -290,7 +293,7 @@ void main() {
       expect(find.byType(FirstLaunchScreen), findsNothing);
       expect(find.byType(EntryScreen), findsNothing);
       expect(container.read(sessionNotifierProvider), isA<SessionGuest>());
-      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
       expect(prefs.store[Onboarding.welcomePrefsKey], 'true');
       // The question was asked once, here: the home does not ask again.
       expect(find.byKey(const Key('drums-offer')), findsNothing);
@@ -364,7 +367,7 @@ void main() {
     expect(find.byType(FirstLaunchScreen, skipOffstage: false), findsNothing);
     await _frames(tester, 40);
 
-    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byKey(const Key('drums-offer')), findsNothing);
     expect(container.read(instrumentContextProvider).choiceOffered, isTrue);
     await tester.pump(const Duration(minutes: 1));
@@ -388,7 +391,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(FirstLaunchScreen), findsOneWidget);
-    expect(find.byType(LibraryScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsNothing);
   });
 
   for (final (who, prefs) in [
@@ -403,7 +406,7 @@ void main() {
       await _pump(tester, container);
 
       expect(find.byType(FirstLaunchScreen), findsNothing);
-      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
       await _leave(tester, container);
     });
   }
@@ -439,7 +442,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('invite-guest')));
     await tester.pumpAndSettle();
-    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(container.read(sessionNotifierProvider), isA<SessionGuest>());
     expect(prefs.store[Onboarding.welcomePrefsKey], 'true');
     await _leave(tester, container);

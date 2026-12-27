@@ -22,6 +22,7 @@ import 'package:music/screens/piece_screen.dart';
 import 'package:music/state/notation_data.dart';
 import 'package:music/state/notation_notifier.dart';
 import 'package:music/state/playable_now.dart';
+import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 
 import '../support/player_harness.dart';
@@ -95,6 +96,12 @@ void main() {
           overrides: [
             notationProvider.overrideWith(_Absent.new),
             playableNowProvider.overrideWith((_) async => pieces),
+            bestScoresProvider.overrideWithValue(const {
+              'Arabesque n° 1': 45,
+              'Gymnopédie n° 1': 52,
+              'Frère Jacques': 20,
+              'Menuet en sol': 78,
+            }),
           ],
           screen: PieceScreen(
             entry: _piece('Lettre à Élise', 'Ludwig van Beethoven', ''),

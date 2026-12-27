@@ -62,11 +62,15 @@ class AreaRail extends StatelessWidget {
     super.key,
     required this.entries,
     required this.account,
+    this.settings,
     this.instruments,
   });
 
   final List<RailEntry> entries;
   final RailEntry account;
+
+  /// Beside the sign-in of a guest; a player has the settings in the profile.
+  final RailEntry? settings;
 
   /// Absent when there is only one instrument to choose.
   final RailInstruments? instruments;
@@ -80,6 +84,7 @@ class AreaRail extends StatelessWidget {
             entries: entries,
             instruments: instruments,
             account: account,
+            settings: settings,
           ),
   );
 }
@@ -205,11 +210,13 @@ class _LargeRail extends StatelessWidget {
     required this.entries,
     required this.instruments,
     required this.account,
+    required this.settings,
   });
 
   final List<RailEntry> entries;
   final RailInstruments? instruments;
   final RailEntry account;
+  final RailEntry? settings;
 
   @override
   Widget build(BuildContext context) {
@@ -270,19 +277,37 @@ class _LargeRail extends StatelessWidget {
                   ),
                 ),
               ),
-            _LargeEntry(
-              account,
-              size: TextSize.s15,
-              gap: 12,
-              iconSize: 22,
-              weight: FontWeight.w600,
-              color: context.tokens.text,
-            ),
+            if (settings case final settings?)
+              Row(
+                children: [
+                  Expanded(child: _accountEntry(context, beside: true)),
+                  IconButton(
+                    key: settings.key,
+                    icon: Icon(settings.icon, size: 24),
+                    color: context.tokens.text,
+                    tooltip: settings.label,
+                    onPressed: settings.onTap,
+                  ),
+                ],
+              )
+            else
+              _accountEntry(context),
           ],
         ),
       ),
     );
   }
+
+  Widget _accountEntry(BuildContext context, {bool beside = false}) =>
+      _LargeEntry(
+        account,
+        size: TextSize.s15,
+        gap: beside ? 8 : 12,
+        iconSize: 22,
+        weight: FontWeight.w600,
+        color: context.tokens.text,
+        beside: beside,
+      );
 }
 
 class _LargeEntry extends StatelessWidget {
@@ -293,6 +318,7 @@ class _LargeEntry extends StatelessWidget {
     required this.iconSize,
     this.weight,
     this.color,
+    this.beside = false,
   }) : super(key: entry.key);
 
   final RailEntry entry;
@@ -304,35 +330,46 @@ class _LargeEntry extends StatelessWidget {
   final FontWeight? weight;
   final Color? color;
 
+  /// Something stands on its right: its margins are smaller, and its label is
+  /// made smaller rather than cut.
+  final bool beside;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final color = entry.current
         ? tokens.accent
         : this.color ?? tokens.mutedText;
+    final label = Text(
+      entry.label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: context.type.text(
+        size,
+        weight: entry.current ? FontWeight.w700 : weight ?? FontWeight.w500,
+        color: color,
+      ),
+    );
     return _EntryInk(
       entry: entry,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: beside
+              ? const EdgeInsets.only(left: 10)
+              : const EdgeInsets.symmetric(horizontal: 14),
           child: Row(
             spacing: gap,
             children: [
               Icon(entry.icon, size: iconSize, color: color),
               Expanded(
-                child: Text(
-                  entry.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.type.text(
-                    size,
-                    weight: entry.current
-                        ? FontWeight.w700
-                        : weight ?? FontWeight.w500,
-                    color: color,
-                  ),
-                ),
+                child: beside
+                    ? FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: label,
+                      )
+                    : label,
               ),
             ],
           ),

@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/screens/app_shell.dart';
-import 'package:music/screens/library_screen.dart';
+import 'package:music/screens/home_screen.dart';
 import 'package:music/screens/onboarding/sign_in_invitation.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
@@ -268,6 +268,6 @@ void main() {
 
     await tester.tap(find.byKey(const Key('sign-in-invitation-decline')));
     await tester.pumpAndSettle();
-    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 }

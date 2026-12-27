@@ -764,10 +764,6 @@
   "otpVerifiedSnack": "Email verified. You can sign in.",
   "otpInvalidFallback": "That code is invalid or expired.",
   "otpResentSnack": "A new code was sent to your email.",
-  "libraryTitle": "Cymbra — Score Library",
-  "@libraryTitle": {
-    "description": "App-bar title of the score library screen ('Cymbra' is the brand, kept as-is)."
-  },
   "levelBeginner": "Beginner",
   "@levelBeginner": {
     "description": "Practice level: beginner."
@@ -2002,10 +1998,6 @@
   "@playerScoreOfflineUnavailable": {
     "description": "Shown when the app is offline and a favorited score has no cached local copy (distinct from the generic server-unavailable message)."
   },
-  "libraryNotAvailableOffline": "Not available offline",
-  "@libraryNotAvailableOffline": {
-    "description": "Short badge on a favorite that has no cached bytes while the app is offline."
-  },
   "playerScoreRateLimited": "You're opening scores too quickly. Please wait a moment and try again.",
   "@playerScoreRateLimited": {
     "description": "Shown when the per-user catalog access limit is hit while loading a score (backend RESOURCE_EXHAUSTED)."
@@ -2102,18 +2094,6 @@
         "example": "half note"
       }
     }
-  },
-  "libraryEmptyTitle": "No favorites yet",
-  "@libraryEmptyTitle": {
-    "description": "Home empty-state title when the user has no favorite scores."
-  },
-  "libraryEmptyBody": "Save scores from the Score Hub or upload your own — they'll show up here.",
-  "@libraryEmptyBody": {
-    "description": "Home empty-state body text."
-  },
-  "libraryEmptyAction": "Browse the Score Hub",
-  "@libraryEmptyAction": {
-    "description": "Home empty-state button that opens the Score Hub."
   },
   "importTitle": "Add a score",
   "@importTitle": {
@@ -2622,22 +2602,6 @@
   "leaderboardOpenFull": "View leaderboard",
   "leaderboardModeFree": "Free play",
   "leaderboardModeWait": "Wait for me",
-  "curatorEntryTooltip": "Curator profile",
-  "@curatorEntryTooltip": {
-    "description": "Tooltip on the curator chip that opens the curator profile."
-  },
-  "curatorChipLabel": "Lv {level} · {points}",
-  "@curatorChipLabel": {
-    "description": "Compact curator chip label: level + lifetime points.",
-    "placeholders": {
-      "level": {
-        "type": "int"
-      },
-      "points": {
-        "type": "int"
-      }
-    }
-  },
   "curatorLevel": "Level {level}",
   "@curatorLevel": {
     "description": "Curator level heading.",
@@ -4120,10 +4084,6 @@
   "@notationBeatsQuarter": {
     "description": "Duration label: a quarter of a beat (a sixteenth)."
   },
-  "coursesSectionTitle": "Courses",
-  "@coursesSectionTitle": {
-    "description": "Header of the Courses section on the home screen."
-  },
   "courseCompletedLabel": "Completed",
   "@courseCompletedLabel": {
     "description": "Badge/label on a course tile the user has finished."
@@ -4201,10 +4161,6 @@
   "pathTitle": "Learning path",
   "@pathTitle": {
     "description": "Title of the full-screen course path."
-  },
-  "coursesSeeAll": "See the path",
-  "@coursesSeeAll": {
-    "description": "Home courses section: open the full learning path."
   },
   "notationHelpDotTitle": "Dot",
   "@notationHelpDotTitle": {
@@ -4472,15 +4428,6 @@
   "streakSheetClose": "Close",
   "@streakSheetClose": {
     "description": "Dismisses the sheet."
-  },
-  "streakChipDays": "{days}",
-  "@streakChipDays": {
-    "description": "Day count next to the flame in the standing chip.",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
   },
   "streakChipTooltip": "{days, plural, =0{No practice streak yet — play or practise today to start one} =1{1-day practice streak} other{{days}-day practice streak}}",
   "@streakChipTooltip": {
@@ -5867,22 +5814,6 @@
   "calibrationScoreComplete": "Every kit piece for this score is calibrated.",
   "@calibrationScoreComplete": {
     "description": "The positive counterpart: every piece this score asks for has been learned on the connected device."
-  },
-  "drumsEmptyTitle": "No drum scores here yet",
-  "@drumsEmptyTitle": {
-    "description": "Drums-context empty state title."
-  },
-  "drumsEmptyBody": "Nothing to show for drums right now — start from the catalog, or switch back to keyboard.",
-  "@drumsEmptyBody": {
-    "description": "Drums-context empty state body, naming the cause and the ways out."
-  },
-  "drumsEmptySwitch": "Switch to keyboard",
-  "@drumsEmptySwitch": {
-    "description": "Button switching the context back to keyboard."
-  },
-  "drumsEmptyBrowse": "Browse the catalog",
-  "@drumsEmptyBrowse": {
-    "description": "Primary button of the drums-context empty state: opens the score hub."
   },
   "notationHelpPercussionClefTitle": "Percussion clef",
   "@notationHelpPercussionClefTitle": {
@@ -7317,6 +7248,15 @@
   "@playerPlayableNow": {
     "description": "Heading of the pieces that open without a network, under one that does not."
   },
+  "playerPlayableResumeAt": "Resume at {score}%",
+  "@playerPlayableResumeAt": {
+    "description": "Under a piece already started whose best score is low: that score, from 0 to 100.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
   "tourWaitBody": "The piece stops at each note and goes on when you play it. Perfect for a first read.",
   "@tourWaitBody": {
     "description": "Guided tour of the player."
@@ -7368,5 +7308,92 @@
   "tourSignBody": "Press and hold it: Cymbra explains it. The piece does not stop.",
   "@tourSignBody": {
     "description": "Guided tour of the player."
-  }
+  },
+  "homeLatest": "My latest pieces",
+  "homeResume": "Resume",
+  "homeResumePiece": "Resume {title}",
+  "@homeResumePiece": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeReplay": "Replay whenever you like",
+  "homeReplayPiece": "Replay {title}",
+  "@homeReplayPiece": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeScore": "{score}%",
+  "@homeScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "homeScoreSpoken": "Best score: {score}%",
+  "@homeScoreSpoken": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "homeNextLesson": "Next lesson",
+  "homeWeek": "This week",
+  "homeWeekDays": "{days, plural, =1{1 day out of 7} other{{days} days out of 7}}",
+  "@homeWeekDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeKit": "Your kit",
+  "homeKitConnected": "Drums connected",
+  "homeKitConnectedShort": "Connected",
+  "homeKitSetUp": "Set up the kit",
+  "homeKitSetUpShort": "Set up",
+  "homeWelcome": "Welcome",
+  "homeFirstPiece": "What will your first piece be?",
+  "homeFirstPieceText": "Start with one of the three below, or choose your own.",
+  "homeFirstPieceShort": "Start with one of the three, or choose your own.",
+  "homeChoose": "Choose a piece",
+  "homeStart": "To get started",
+  "homePlayPiece": "Play {title}",
+  "@homePlayPiece": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeFirstLesson": "First lesson",
+  "homeBegin": "Start",
+  "homeWeekNone": "Play a first day",
+  "homeKitPieces": "{count, plural, =1{Your kit, 1 piece} other{Your kit, {count} pieces}}",
+  "@homeKitPieces": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeOfflineKept": "Offline: your scores will be sent when the network is back",
+  "homeOfflineKeptShort": "Offline, your scores are kept",
+  "homeOfflinePlay": "Offline: you can play these pieces",
+  "homeOfflinePlayShort": "Offline, you can play",
+  "homeNeedsNetwork": "with the network",
+  "homeAlso": "Play these too",
+  "homeDiscover": "To discover",
+  "homeNoScore": "No score yet",
+  "homeKitUnplugged": "Drums not connected",
+  "homeKitUnpluggedShort": "Not connected",
+  "homeKitHow": "How to connect?",
+  "homeKitHelp": "Help"
 }

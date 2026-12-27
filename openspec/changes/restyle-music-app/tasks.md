@@ -37,7 +37,7 @@
 - [ ] 3.3 Guest states of the signed-in areas; the first lessons shipped in the app
 
 - [x] 3.4 Settings page: four groups, guest version, public profile switch with the date of birth, sign-out everywhere, deletion confirmed then re-authenticated
-- [ ] 3.4a The account menu is removed, once the home, the profile and, for a guest, the rail lead to the settings
+- [x] 3.4a The account menu is removed, once the home, the profile and, for a guest, the rail lead to the settings
 
 ## 4. Screens
 

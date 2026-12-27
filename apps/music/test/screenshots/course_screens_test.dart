@@ -37,7 +37,6 @@ import 'package:music/services/midi_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/theme/cymbra_theme.dart';
 import 'package:music/widgets/build_chord_view.dart';
-import 'package:music/widgets/courses_section.dart';
 import 'package:music/widgets/ear_choice_view.dart';
 import 'package:music/widgets/lesson_celebration.dart';
 import 'package:music/widgets/name_note_view.dart';
@@ -147,18 +146,6 @@ void main() {
       child: Padding(padding: const EdgeInsets.all(20), child: child),
     ),
   );
-
-  testWidgets('home continue card', (tester) async {
-    await shoot(
-      tester,
-      const Scaffold(
-        backgroundColor: CymbraColors.background,
-        body: SafeArea(child: Column(children: [CoursesSection()])),
-      ),
-      'home-continue-card',
-      completed: {'sol-u1-01-le-piano-et-le-do-central'},
-    );
-  });
 
   testWidgets('learning path', (tester) async {
     await shoot(

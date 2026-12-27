@@ -61,6 +61,52 @@ void main() {
       expect(layout.voices.single.events.length, lessThan(8));
     });
 
+    // The small papers of the phone home, 107 and 200 wide as drawn.
+    for (final width in const [107.0, 200.0]) {
+      test('three signs and no more on a small paper of $width', () {
+        for (final (text, notes, barlines) in const [
+          ('3/4 r/4 F5/4 A5/4 | G5/4 F5/4 C5/4', 3, 0),
+          ('4/4 C4/4 D4/4 E4/4 C4/4 | C4/4 D4/4 E4/4 C4/4', 3, 0),
+          ('4/4 E4/4 E4/4 F4/4 G4/4 | G4/4 F4/4 E4/4 D4/4', 3, 0),
+          ('2/4 C5/4 C5/4 | G5/4 G5/4 | A5/4 A5/4', 2, 1),
+          ('3/4 D5/4 G4/8 A4/8 B4/8 C5/8 | D5/4 G4/4 G4/4', 5, 1),
+          ('4/4 C5/1 | D5/1 | E5/1', 2, 1),
+          ('4/4 r/4 r/4 r/4 C5/4', 4, 0),
+        ]) {
+          final layout = layOutOpening(
+            OpeningNotes.tryParse('1 G2 0 $text')!,
+            Size(width, 44),
+            4.4,
+            atMost: 3,
+          );
+          final events = layout.voices.single.events;
+          expect(events, hasLength(notes), reason: text);
+          expect(layout.barlines, hasLength(barlines), reason: text);
+          for (var i = 1; i < events.length; i++) {
+            expect(
+              events[i].x - events[i - 1].x,
+              greaterThan(layout.space * 2),
+              reason: text,
+            );
+          }
+        }
+      });
+    }
+
+    test('fast notes too long for a small paper are cut, never squeezed', () {
+      final layout = layOutOpening(
+        OpeningNotes.tryParse(
+          '1 G2 0 4/4 ${List.filled(32, 'C5/32').join(' ')}',
+        )!,
+        const Size(107, 44),
+        4.4,
+        atMost: 3,
+      );
+      final events = layout.voices.single.events;
+      expect(events.length, inExclusiveRange(1, 8));
+      expect(events[1].x - events[0].x, greaterThan(layout.space * 2));
+    });
+
     test('nothing at all on a paper too narrow', () {
       const size = Size(60, 60);
       expect(_layOut('1 G2 7 4/4 C5/4', size: size).voices, isEmpty);

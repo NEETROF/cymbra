@@ -33,9 +33,7 @@ import 'auth_fakes.dart';
 import 'music_data_fakes.dart';
 import 'prefs_fakes.dart';
 
-/// A no-op curator-rewards seam: the account control now renders the standing
-/// pill, so any test pumping `AccountMenu` needs this seam wired (returns an empty
-/// standing so the pill shows its fallback without touching a channel).
+/// A no-op curator-rewards seam: an empty standing, without touching a channel.
 class FakeCuratorRewardsService implements CuratorRewardsService {
   const FakeCuratorRewardsService();
 
@@ -61,10 +59,8 @@ class FakeCuratorRewardsService implements CuratorRewardsService {
       const RedeemResultView(owned: true, newBalance: 0);
 }
 
-/// A no-op notification-registry seam: the account menu reads the caller's
-/// per-category notification preferences (change: add-push-notifications), so any
-/// test pumping `AccountMenu` needs this wired (returns empty settings without
-/// touching a channel).
+/// A no-op notification-registry seam (change: add-push-notifications): empty
+/// settings, without touching a channel.
 class FakeNotificationRegistryService implements NotificationRegistryService {
   const FakeNotificationRegistryService();
 
@@ -129,7 +125,7 @@ List<Override> authOverrides({
   secureBytesStoreProvider.overrideWithValue(InMemorySecureBytesStore()),
   connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
   usageTrackingServiceProvider.overrideWithValue(_FakeUsageTrackingService()),
-  // The account menu renders a switch per declared notification category
+  // The settings render a switch per declared notification category
   // (change: add-push-notifications) and reads the stored preferences.
   notificationRegistryServiceProvider.overrideWithValue(
     const FakeNotificationRegistryService(),

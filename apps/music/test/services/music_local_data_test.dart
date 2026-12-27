@@ -73,6 +73,7 @@ const _erasedFiles = {
   'state/play_outbox_store.dart',
   'state/post_play_rating_notifier.dart',
   'state/practice_settings_store.dart',
+  'state/recent_pieces.dart',
   'state/session_summary_store.dart',
   'state/streak_notifier.dart',
 };
@@ -105,6 +106,9 @@ void main() {
       'imported_soundfonts': sounds,
       'playOutbox': jsonEncode([_played('u1'), _played('u2')]),
       'favorites-index:u1': 'x',
+      'recent_pieces:u1': 'x',
+      'recent_pieces:u2': 'x',
+      'recent_pieces:guest': 'x',
       'music_erased_at:u1': '5',
       'favorites-index:u2': 'x',
       'app_language': 'fr',
@@ -130,6 +134,8 @@ void main() {
     expect(prefs.store, {
       'playOutbox': jsonEncode([_played('u2')]),
       'favorites-index:u2': 'x',
+      'recent_pieces:u2': 'x',
+      'recent_pieces:guest': 'x',
       'app_language': 'fr',
       'player_prefs': 'x',
     });

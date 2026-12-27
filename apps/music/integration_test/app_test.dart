@@ -171,9 +171,9 @@ void main() {
     await tester.tap(find.byKey(const Key('first-launch-skip')));
     await settle(12);
 
-    // The library, as a guest — and the choice was persisted, so a relaunch
+    // The home, as a guest — and the choice was persisted, so a relaunch
     // would not ask again.
-    expect(find.text('Cymbra — Score Library'), findsOneWidget);
+    expect(find.text('Welcome'), findsOneWidget);
     expect(find.byKey(const Key('entry-guest')), findsNothing);
     expect(await tokens.isGuest(), isTrue);
     expect(await tokens.readTokens(), isNull);
@@ -199,7 +199,7 @@ void main() {
           scoreAssetSourceProvider.overrideWithValue(
             const FixtureScoreAssetSource(),
           ),
-          // Boot straight into the library: a guest session skips the entry
+          // Boot straight into the home: a guest session skips the entry
           // screen, and the in-memory store keeps the test off platform secure
           // storage (no Keychain/libsecret keyring in headless CI).
           tokenStoreProvider.overrideWithValue(const _GuestTokenStore()),
@@ -220,9 +220,9 @@ void main() {
     }
 
     // The first launch is for a user with no session at all — this one resumed
-    // a guest session, so it lands straight in the score library. Pick the
+    // a guest session, so it lands straight on the home. Pick the
     // fixture score.
-    expect(find.text('Cymbra — Score Library'), findsOneWidget);
+    expect(find.text('Welcome'), findsOneWidget);
     await watch(tester);
     final entry = find.text('Ode to Joy (theme)');
     expect(entry, findsOneWidget);

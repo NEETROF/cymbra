@@ -33,11 +33,15 @@ class WithPlayableNow extends StatelessWidget {
   const WithPlayableNow({
     super.key,
     required this.entries,
+    this.bests = const {},
     required this.onOpen,
     required this.child,
   });
 
   final List<CatalogEntry> entries;
+
+  /// The best score of a piece by its id, when it has one.
+  final Map<String, int> bests;
   final ValueChanged<CatalogEntry> onOpen;
   final Widget child;
 
@@ -110,15 +114,22 @@ class WithPlayableNow extends StatelessWidget {
     final title = entry.displayTitle(l10n);
     final key = Key('playable-${entry.id}');
     final drums = entry.instrument == ScoreInstrument.percussion;
+    final compact = context.metrics.compact;
+    final subtitle = switch (bests[entry.id]) {
+      null => scoreSubtitle(entry, l10n),
+      final score when score < kReplayFrom && !compact =>
+        l10n.playerPlayableResumeAt(score),
+      final score => l10n.homeScore(score),
+    };
     void open() => onOpen(entry);
-    return context.metrics.compact
+    return compact
         ? PieceRow(
             key: key,
             openingNotes: entry.openingNotes,
             drums: drums,
             timeSignature: entry.timeSig,
             title: title,
-            subtitle: scoreSubtitle(entry, l10n),
+            subtitle: subtitle,
             playLabel: l10n.cataloguePlayTitle(title),
             onPlay: open,
           )
@@ -129,7 +140,7 @@ class WithPlayableNow extends StatelessWidget {
             drums: drums,
             timeSignature: entry.timeSig,
             title: title,
-            subtitle: scoreSubtitle(entry, l10n),
+            subtitle: subtitle,
             playLabel: l10n.cataloguePlayTitle(title),
             onPlay: open,
           );

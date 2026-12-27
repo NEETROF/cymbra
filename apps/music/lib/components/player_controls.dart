@@ -515,18 +515,29 @@ class ColorToggle extends StatelessWidget {
 
 /// A dot on the corner of an icon: its colour says the state behind it.
 class StatusDot extends StatelessWidget {
-  const StatusDot({super.key, required this.color});
+  const StatusDot({
+    super.key,
+    required this.color,
+    this.size = 13,
+    this.ringed = true,
+  });
 
   final Color color;
+  final double size;
+
+  /// Cut out of the picture it lies on. Not needed next to words.
+  final bool ringed;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-    dimension: 13,
+    dimension: size,
     child: DecoratedBox(
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(color: context.tokens.background, width: 2),
+        border: ringed
+            ? Border.all(color: context.tokens.background, width: 2)
+            : null,
       ),
     ),
   );

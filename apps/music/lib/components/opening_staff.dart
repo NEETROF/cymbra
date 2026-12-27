@@ -33,6 +33,7 @@ class OpeningStaff extends StatefulWidget {
     this.title,
     this.space = 8.2,
     this.radius = 18,
+    this.atMost,
   });
 
   /// The text sent with the piece. Absent, unreadable or of an unknown version,
@@ -51,6 +52,10 @@ class OpeningStaff extends StatefulWidget {
   /// Distance between two lines of the piano staff.
   final double space;
   final double radius;
+
+  /// For a narrow paper: only this many signs of a melody, well apart. A rest, a
+  /// note, the notes under one beam and a bar line count for one each.
+  final int? atMost;
 
   @override
   State<OpeningStaff> createState() => _OpeningStaffState();
@@ -89,6 +94,7 @@ class _OpeningStaffState extends State<OpeningStaff> {
           painter: OpeningNotesPainter(
             opening: _opening,
             space: widget.space,
+            atMost: widget.atMost,
             colors: (
               staff: CymbraTokens.staffLine,
               barline: const Color(0xFF8D8478),

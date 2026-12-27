@@ -36,7 +36,7 @@ import 'package:music/screens/credits_screen.dart';
 import 'package:music/screens/help_screen.dart';
 import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
-import 'package:music/screens/library_screen.dart';
+import 'package:music/screens/home_screen.dart';
 import 'package:music/screens/onboarding/sign_in_invitation.dart';
 import 'package:music/screens/points_screen.dart';
 import 'package:music/screens/profile_screen.dart';
@@ -165,6 +165,11 @@ void main() {
     ).thenAnswer(
       (_) async => const CatalogSearchPage(hits: [], nextOffset: 0, total: 0),
     );
+    // Out of reach: the page keeps its way to the settings.
+    final profiles = MockProfileService();
+    when(
+      profiles.getPlayerProfile(any),
+    ).thenThrow(const GrpcError.unavailable());
     final uploads = MockScoreUploadService();
     when(uploads.listMyScores()).thenAnswer((_) async => const []);
     final container = ProviderContainer(
@@ -193,6 +198,7 @@ void main() {
         ),
         soundFontSourceProvider.overrideWithValue(FakeSoundFontSource()),
         scoreCatalogProvider.overrideWithValue(const []),
+        profileServiceProvider.overrideWithValue(profiles),
         communityInviteEnabledProvider.overrideWithValue(true),
         globalLeaderboardServiceProvider.overrideWithValue(
           rankings ?? serviceWith(null),
@@ -244,7 +250,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(current(tester, 'play'), isTrue);
 
     for (final (name, type) in [
@@ -253,7 +259,7 @@ void main() {
       ('community', CommunityScreen),
       ('sounds', SoundFontsScreen),
       ('profile', ProfileScreen),
-      ('play', LibraryScreen),
+      ('play', HomeScreen),
     ]) {
       await tap(tester, rail(name));
       expect(find.byType(type), findsOneWidget, reason: name);
@@ -328,7 +334,7 @@ void main() {
     await tap(tester, rail('catalogue'));
     await tester.binding.handlePopRoute();
     await _frames(tester);
-    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(container.read(currentAreaProvider), AppArea.play);
     await close(tester);
   });
@@ -340,8 +346,8 @@ void main() {
     testWidgets('the settings keep the rail; adding a password, from $from, '
         'covers it', (tester) async {
       await pump(tester);
-      await tap(tester, find.byKey(const Key('account-menu')));
-      await tap(tester, find.byKey(const Key('account-settings')));
+      await tap(tester, rail('profile'));
+      await tap(tester, find.byKey(const Key('profile-settings')));
       expect(find.byType(SettingsScreen), findsOneWidget);
       for (final key in path) {
         expect(find.byType(AreaRail), findsOneWidget);
@@ -372,7 +378,7 @@ void main() {
         find.descendant(of: rail('instrument'), matching: find.text('Drums')),
       );
       expect(rail('path'), findsNothing);
-      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
       expect(current(tester, 'play'), isTrue);
       await close(tester);
     });
@@ -428,7 +434,7 @@ void main() {
         reason: name,
       );
       await tap(tester, find.byKey(const Key('sign-in-invitation-decline')));
-      expect(find.byType(LibraryScreen), findsOneWidget, reason: name);
+      expect(find.byType(HomeScreen), findsOneWidget, reason: name);
     }
     // The catalogue and the Community area have a version for guests.
     await tap(tester, rail('catalogue'));
@@ -459,10 +465,12 @@ void main() {
         guest: true,
         home: const SessionGate(),
         account: _SlowAccountService(account: fakeAccount(handle: handle)),
+        // The home has its own button on a phone only.
+        size: area == null ? const Size(956, 440) : const Size(1440, 900),
       );
       await tap(
         tester,
-        area == null ? find.byKey(const Key('account-signin')) : rail(area),
+        area == null ? find.byKey(const Key('home-sign-in')) : rail(area),
       );
       await tap(
         tester,
@@ -511,7 +519,7 @@ void main() {
     ) async {
       await reach(tester, null, handle: 'ada');
       await signIn(tester);
-      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
       await close(tester);
     });
 
@@ -636,11 +644,6 @@ void main() {
   }
 
   group('former entry points', () {
-    Future<void> menu(WidgetTester tester, String entry) async {
-      await tap(tester, find.byKey(const Key('account-menu')));
-      await tap(tester, find.byKey(Key(entry)));
-    }
-
     testWidgets('help and credits, in the settings, keep the rail, which '
         'leaves them', (tester) async {
       await pump(tester);
@@ -648,36 +651,40 @@ void main() {
         ('settings-help', HelpScreen),
         ('settings-credits', CreditsScreen),
       ]) {
-        await menu(tester, 'account-settings');
+        await tap(tester, rail('profile'));
+        await tap(tester, find.byKey(const Key('profile-settings')));
         await tap(tester, find.byKey(Key(entry)));
         expect(find.byType(page), findsOneWidget);
         expect(find.byType(AreaRail), findsOneWidget);
         // The entry of the current area goes back to its start.
-        await tap(tester, rail('play'));
+        await tap(tester, rail('profile'));
         expect(find.byType(page), findsNothing);
         expect(find.byType(SettingsScreen), findsNothing);
+        expect(find.byType(ProfileScreen), findsOneWidget);
       }
       await close(tester);
     });
 
-    testWidgets('the account menu opens the profile area, not a page over it', (
-      tester,
-    ) async {
-      await pump(tester);
-      await menu(tester, 'account-profile');
-      expect(find.byType(ProfileScreen), findsOneWidget);
-      expect(current(tester, 'profile'), isTrue);
+    testWidgets('a guest has the settings beside the sign-in, and the help '
+        'in them', (tester) async {
+      await pump(tester, guest: true);
+      await tap(tester, rail('settings'));
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.byType(AreaRail), findsOneWidget);
+      expect(find.byKey(const Key('settings-language')), findsOneWidget);
+      // Once only, however often it is tapped.
+      await tap(tester, rail('settings'));
+      expect(find.byType(SettingsScreen, skipOffstage: false), findsOneWidget);
+      await tap(tester, find.byKey(const Key('settings-help')));
+      expect(find.byType(HelpScreen), findsOneWidget);
       await close(tester);
     });
 
-    testWidgets('a guest reaches the help and the settings', (tester) async {
-      await pump(tester, guest: true);
-      await tap(tester, find.byKey(const Key('library-help')));
-      expect(find.byType(HelpScreen), findsOneWidget);
-      await tap(tester, rail('play'));
-      await tap(tester, find.byKey(const Key('account-settings')));
-      expect(find.byType(SettingsScreen), findsOneWidget);
-      expect(find.byKey(const Key('settings-language')), findsOneWidget);
+    testWidgets('a player has the settings in the profile, not in the rail', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(rail('settings'), findsNothing);
       await close(tester);
     });
 
@@ -690,13 +697,17 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('the home leads to the path, and a lesson covers the rail', (
+    testWidgets('the lesson of the home and those of the path cover the rail', (
       tester,
     ) async {
       await pump(tester);
-      await tap(tester, find.byKey(const Key('courses-see-path')));
-      expect(find.byType(LearningPathScreen), findsOneWidget);
-      expect(current(tester, 'path'), isTrue);
+      await tap(tester, find.text('Start'));
+      expect(find.byType(LessonPlayerScreen), findsOneWidget);
+      expect(find.byType(AreaRail), findsNothing);
+      await close(tester);
+
+      await pump(tester);
+      await tap(tester, rail('path'));
       await tap(tester, find.byKey(const Key('path-node-l1')));
       expect(find.byType(LessonPlayerScreen), findsOneWidget);
       expect(find.byType(AreaRail), findsNothing);

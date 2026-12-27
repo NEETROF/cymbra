@@ -43,9 +43,8 @@ landscape, which the drawings assume.
    The areas have their own navigator beside the rail: a page opened from one of them (help,
    profile, licences) keeps the rail, as drawn. What is drawn without it covers the window: the
    player, lessons, adding a score, sign-in and adding a password. The system's back button returns
-   to Play. Until the redrawn home and profile lead to the settings (task 3.4a), the home keeps an
-   account menu reduced to signing in, the profile and the settings, and the guest's settings button
-   drawn in the rail is left out.
+   to Play. The settings open from the profile and, for a guest, beside the sign-in: in the rail, or
+   in the header of the home on a phone, whose rail has neither.
 5. **Migrate by screen on a long branch, `final/music-redesign`, without a switch.** The branch
    alone keeps the unfinished redesign out of the releases, which would otherwise show two looks
    side by side; it reaches `main` in one pull request, once everything is validated. Inside the
@@ -200,9 +199,10 @@ one by one with the product owner.
 - **Piece not on the device, offline**: the page says that a favourite can be played anywhere, since
   favourites are what is kept offline. It then offers up to four
   pieces that open without a network ("Jouables tout de suite", three on a phone): favourites whose
-  copy can be read, then the pieces included in the app. Scores live on the server, so the line under
-  a title is the composer and not "À reprendre à 45 %". Without any such piece the message stands
-  alone; that case is not drawn.
+  copy can be read, then the pieces included in the app. The line under a
+  title is its best score on this device: "À reprendre à 45 %" below 60 %, the percentage alone from
+  there and on a phone. A piece without a score shows its composer, and without any such piece the
+  message stands alone; neither case is drawn.
 - **Rating details**: ratings given, first ratings and agreement come from what the profile already
   reads.
 - **Favourites** stay a mark on a piece. They keep it offline and list it under "Mes partitions"; they

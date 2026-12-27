@@ -25,6 +25,7 @@ import '../state/music_data_erasure.dart';
 import '../state/play_outbox_store.dart';
 import '../state/post_play_rating_notifier.dart';
 import '../state/practice_settings_store.dart';
+import '../state/recent_pieces.dart' show recentPiecesKey;
 import '../state/session_summary_store.dart';
 import '../state/streak_notifier.dart';
 import 'offline_score_cache.dart';
@@ -76,6 +77,7 @@ class DeviceMusicLocalData implements MusicLocalData {
       await _try(() => prefs.remove(key));
     }
     await _try(() => _ref.read(playOutboxStoreProvider).removeAllOf(userId));
+    await _try(() => prefs.remove(recentPiecesKey(userId)));
     // Written again by the erasure of the data, not by the deletion of the account.
     await _try(() => prefs.remove(MusicDataErasure.markKey(userId)));
     await _try(() => _ref.read(favoritesIndexStoreProvider).clear(userId));

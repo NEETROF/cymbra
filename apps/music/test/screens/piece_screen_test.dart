@@ -21,6 +21,7 @@ import 'package:music/screens/player_screen.dart';
 import 'package:music/state/notation_data.dart';
 import 'package:music/state/notation_notifier.dart';
 import 'package:music/state/playable_now.dart';
+import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 
 import '../support/player_harness.dart';
@@ -34,6 +35,19 @@ class _Tries extends Notation {
   @override
   NotationData build() =>
       _answers.length > 1 ? _answers.removeAt(0) : _answers.single;
+}
+
+/// Offline for the first piece only: the next one really loads.
+class _OfflineOnce extends Notation {
+  bool _failed = false;
+
+  @override
+  NotationData build() {
+    if (_failed) return super.build();
+    _failed = true;
+    ref.watch(selectedScoreProvider);
+    return _offline;
+  }
 }
 
 class _Launcher extends ConsumerWidget {
@@ -64,6 +78,7 @@ void main() {
     List<NotationData> answers, {
     Size size = const Size(1400, 900),
     List<CatalogEntry> playable = const [],
+    Map<String, int> bests = const {},
   }) async {
     final h = PlayerHarness(t);
     await h.open(
@@ -72,6 +87,7 @@ void main() {
       overrides: [
         notationProvider.overrideWith(() => _Tries(answers)),
         playableNowProvider.overrideWith((_) async => playable),
+        bestScoresProvider.overrideWithValue(bests),
       ],
     );
     await h.tap(find.text('open'));
@@ -137,6 +153,51 @@ void main() {
       await h.close();
     });
   }
+
+  for (final (size, lines) in const [
+    (Size(1400, 900), ['Resume at 45%', 'Resume at 59%', '60%', 'Someone']),
+    (Size(844, 390), ['45%', '59%', '60%']),
+  ]) {
+    testWidgets('offline, the other pieces show their best score ($size)', (
+      t,
+    ) async {
+      final h = await open(
+        t,
+        [_offline],
+        size: size,
+        playable: [for (var i = 0; i < 4; i++) _other(i)],
+        bests: const {'other-0': 45, 'other-1': 59, 'other-2': 60},
+      );
+      await h.settle();
+      for (final line in lines) {
+        expect(find.text(line), findsOneWidget, reason: line);
+      }
+      await h.close();
+    });
+  }
+
+  testWidgets('a piece opened instead is recorded under its own name', (
+    t,
+  ) async {
+    final h = PlayerHarness(t);
+    await h.open(
+      screen: const _Launcher(),
+      overrides: [
+        notationProvider.overrideWith(_OfflineOnce.new),
+        playableNowProvider.overrideWith((_) async => [_other(0)]),
+      ],
+    );
+    await h.tap(find.text('open'));
+    await h.settle();
+    await h.tap(find.byTooltip('Play Other 0'));
+    await h.settle(20);
+    expect(find.byType(PlayerScreen), findsOneWidget);
+    h.player.setPlaying(true);
+    await h.settle();
+    final played = await h.container.read(recentPiecesProvider.future);
+    expect([for (final p in played) p.entry.id], ['other-0']);
+    await h.close();
+  });
 
   testWidgets('offline with nothing else to play, only the message is there', (
     t,

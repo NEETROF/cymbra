@@ -25,11 +25,12 @@ import '../state/instrument_context.dart';
 import '../state/session_notifier.dart';
 import '../theme/redesign_theme.dart';
 import 'community_screen.dart';
+import 'home_screen.dart';
 import 'learning_path_screen.dart';
-import 'library_screen.dart';
 import 'open_area.dart';
 import 'profile_screen.dart';
 import 'score_hub_screen.dart';
+import 'settings_screen.dart';
 import 'soundfonts_screen.dart';
 
 /// The app once the player is in: the rail, and the current area beside it
@@ -56,6 +57,14 @@ class _AppShellState extends ConsumerState<AppShell> {
     ref.read(currentAreaProvider.notifier).select(area);
   }
 
+  /// Beside the rail, over the area on screen.
+  void _openSettings() {
+    final areas = _navigator.currentState;
+    if (areas == null) return;
+    areas.popUntil((route) => route.settings is Page);
+    openSettings(areas.context);
+  }
+
   void _areaRemoved(Page<Object?> page) {
     // The system's back button closed the area on screen.
     if (page.key == ValueKey(ref.read(currentAreaProvider))) {
@@ -76,7 +85,11 @@ class _AppShellState extends ConsumerState<AppShell> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         RedesignTheme(
-          child: _Rail(current: area, onOpen: (area) => unawaited(_open(area))),
+          child: _Rail(
+            current: area,
+            onOpen: (area) => unawaited(_open(area)),
+            onSettings: _openSettings,
+          ),
         ),
         Expanded(
           child: MediaQuery.removePadding(
@@ -103,10 +116,15 @@ class _AppShellState extends ConsumerState<AppShell> {
 }
 
 class _Rail extends ConsumerWidget {
-  const _Rail({required this.current, required this.onOpen});
+  const _Rail({
+    required this.current,
+    required this.onOpen,
+    required this.onSettings,
+  });
 
   final AppArea current;
   final ValueChanged<AppArea> onOpen;
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -136,6 +154,14 @@ class _Rail extends ConsumerWidget {
       account: signedIn
           ? entry(AppArea.profile, Icons.person, l10n.accountProfile)
           : entry(AppArea.profile, Icons.login, l10n.signIn),
+      settings: signedIn
+          ? null
+          : RailEntry(
+              key: const Key('rail-settings'),
+              icon: Icons.settings,
+              label: l10n.settingsTitle,
+              onTap: onSettings,
+            ),
     );
   }
 
@@ -186,7 +212,7 @@ class _AreaRoute extends PageRouteBuilder<void> {
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
         pageBuilder: (_, _, _) => switch (page.area) {
-          AppArea.play => const LibraryScreen(),
+          AppArea.play => const HomeScreen(),
           AppArea.path => const LearningPathScreen(),
           AppArea.catalogue => const ScoreHubScreen(),
           AppArea.community => const CommunityScreen(),

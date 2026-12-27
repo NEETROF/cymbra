@@ -68,6 +68,7 @@ class PieceRow extends StatelessWidget {
                   drums: drums,
                   timeSignature: timeSignature,
                   space: 4.7,
+                  atMost: 3,
                   radius: 10,
                 ),
               ),

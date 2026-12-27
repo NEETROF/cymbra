@@ -17,8 +17,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/screens/app_shell.dart';
-import 'package:music/screens/library_screen.dart';
+import 'package:music/screens/home_screen.dart';
 import 'package:music/screens/player_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
@@ -29,10 +30,10 @@ import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/drums_access.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/score_catalog.dart';
-import 'package:music/widgets/catalogue_guest.dart';
 
 import '../support/fakes.dart';
 import '../support/localized.dart';
+import '../support/music_data_fakes.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
 
@@ -63,6 +64,7 @@ ProviderContainer _container({
         FakeNotationEngine(document: document),
       ),
       midiServiceProvider.overrideWithValue(FakeMidiService()),
+      connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
       scoreSourceProvider.overrideWithValue(FakeScoreSource()),
       audioServiceProvider.overrideWithValue(RecordingAudioService()),
     ],
@@ -76,7 +78,10 @@ Future<void> _pump(
   ProviderContainer container, {
   Size size = const Size(1400, 900),
 }) async {
-  await tester.binding.setSurfaceSize(size);
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -179,7 +184,7 @@ void main() {
     // Returning to the home is where the offer lands.
     await tester.tap(find.byTooltip('Back to library'));
     await _pumpFrames(tester);
-    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(_modal, findsOneWidget);
     await _teardown(tester, container);
   });
@@ -238,74 +243,9 @@ void main() {
     await _teardown(tester, container);
   });
 
-  testWidgets('an empty drums context invites — never a bare empty screen — '
-      'and the invitation switches back', (tester) async {
-    // A catalog with no percussion entries at all (e.g. a build without the
-    // bundled grooves): the drums context has nothing to show.
-    final prefs = FakePreferencesService({
-      InstrumentContext.prefsKey: _stored(AppInstrument.drums),
-    });
-    final container = _container(
-      prefs: prefs,
-      drumsVisible: true,
-      catalog: const [
-        CatalogEntry(
-          id: 'p1',
-          title: 'Piano Piece',
-          composer: 'X',
-          assetPath: 'assets/scores/beginner/p1.musicxml',
-          level: PracticeLevel.beginner,
-        ),
-      ],
-    );
-    await _pump(tester, container);
-
-    expect(find.text('No drum scores here yet'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('drums-empty-switch')));
-    await _pumpFrames(tester);
-    expect(find.text('Piano Piece'), findsOneWidget);
-    expect(prefs.store[InstrumentContext.prefsKey], contains('keyboard'));
-    await _teardown(tester, container);
-  });
-
-  testWidgets('the invitation also leads FORWARD, and signed out the catalog '
-      'opens on its page for guests — never a dead end', (tester) async {
-    final prefs = FakePreferencesService({
-      InstrumentContext.prefsKey: _stored(AppInstrument.drums),
-    });
-    final container = _container(
-      prefs: prefs,
-      drumsVisible: true,
-      catalog: const [
-        CatalogEntry(
-          id: 'p1',
-          title: 'Piano Piece',
-          composer: 'X',
-          assetPath: 'assets/scores/beginner/p1.musicxml',
-          level: PracticeLevel.beginner,
-        ),
-      ],
-    );
-    await _pump(tester, container);
-
-    await tester.tap(find.byKey(const Key('drums-empty-browse')));
-    await _pumpFrames(tester);
-    // Signed out, the catalogue has a page of its own: no question first.
-    expect(find.byKey(const Key('sign-in-invitation')), findsNothing);
-    expect(find.byType(CatalogueGuest), findsOneWidget);
-
-    // Going back returns the reader to the drum home, still on drums: the way
-    // forward was offered, not forced, and refusing it costs nothing.
-    await tester.binding.handlePopRoute();
-    await _pumpFrames(tester);
-    expect(find.text('No drum scores here yet'), findsOneWidget);
-    expect(prefs.store[InstrumentContext.prefsKey], contains('drums'));
-    await _teardown(tester, container);
-  });
-
   testWidgets('phone and tablet: the switcher, the modal and the drum home '
       'hold on small viewports', (tester) async {
-    for (final size in const [Size(390, 844), Size(820, 1180)]) {
+    for (final size in const [Size(844, 390), Size(1180, 820)]) {
       final container = _container(drumsVisible: true);
       await _pump(tester, container, size: size);
       // The modal renders within the viewport (an overflow fails the frame).

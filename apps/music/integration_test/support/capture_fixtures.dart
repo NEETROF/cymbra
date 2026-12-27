@@ -23,6 +23,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,10 +43,12 @@ import 'package:music/state/app_locale.dart';
 import 'package:music/state/coaching_notifier.dart';
 import 'package:music/state/contributed_scores.dart';
 import 'package:music/state/drums_access.dart';
+import 'package:music/state/course_completion_notifier.dart';
 import 'package:music/state/favorite_scores.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/onboarding_notifier.dart';
 import 'package:music/state/saved_catalog_scores.dart';
+import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 
@@ -58,6 +61,27 @@ const String kCaptureMidiDevice = 'Yamaha P-145';
 /// How many lessons the captured account has finished — enough for the learning
 /// path to show progress rather than an untouched curriculum.
 const int kCaptureCompletedLessons = 7;
+
+/// Records the bundled pieces as played, each entry of [latest] after the
+/// others of its instrument: the home puts it forward.
+Future<void> seedPlayedPieces(
+  ProviderContainer container, {
+  required Set<String> latest,
+}) async {
+  final entries = container.read(scoreCatalogProvider);
+  final pieces = container.read(recentPiecesProvider.notifier);
+  for (final last in [false, true]) {
+    for (final (i, entry) in entries.indexed) {
+      if (latest.contains(entry.id) != last) continue;
+      await pieces.recordScore(
+        entry,
+        isPercussion: entry.instrument == ScoreInstrument.percussion,
+        score: 94 - 7.0 * i,
+        wholePiece: true,
+      );
+    }
+  }
+}
 
 /// Everything the capture run overrides, in one list.
 ///
@@ -134,6 +158,12 @@ class CapturePrefs implements PreferencesService {
         // way a user reaches them (change: add-instrument-context).
         InstrumentContext.prefsKey:
             '{"context":"keyboard","choiceOffered":true}',
+        // The lessons done, already on the device: a run has no account, so
+        // nothing comes from the server.
+        CourseCompletion.prefsKey: jsonEncode([
+          for (final course in kCaptureCourses.take(kCaptureCompletedLessons))
+            course.id,
+        ]),
       };
 
   final Map<String, String> _store;

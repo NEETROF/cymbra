@@ -18,27 +18,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/discord_invitation.dart';
 import 'package:music/components/question_tile.dart';
 import 'package:music/screens/help_screen.dart';
-import 'package:music/screens/library_screen.dart';
 import 'package:music/screens/notation_glossary_screen.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/state/coaching_notifier.dart';
 import 'package:music/state/community_invite.dart';
 import 'package:music/state/help_questions.dart';
 import 'package:music/state/instrument_context.dart';
-import 'package:music/state/score_catalog.dart';
 
-import '../support/auth_fakes.dart';
-import '../support/auth_harness.dart';
 import '../support/localized.dart';
 import '../support/prefs_fakes.dart';
-
-const _entry = CatalogEntry(
-  id: 'sample',
-  title: 'Sample Piece',
-  composer: 'Tester',
-  assetPath: 'assets/scores/beginner/sample.musicxml',
-  level: PracticeLevel.beginner,
-);
 
 Future<ProviderContainer> _pumpHelp(
   WidgetTester tester, {
@@ -47,6 +35,7 @@ Future<ProviderContainer> _pumpHelp(
   Locale locale = const Locale('fr'),
   double textScale = 1,
   bool invited = true,
+  HelpQuestion? question,
   List<Override> overrides = const [],
 }) async {
   tester.view
@@ -67,7 +56,7 @@ Future<ProviderContainer> _pumpHelp(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: localizedApp(const HelpScreen(), locale: locale),
+      child: localizedApp(HelpScreen(question: question), locale: locale),
     ),
   );
   await tester.pumpAndSettle();
@@ -238,28 +227,20 @@ void main() {
     }
   });
 
-  testWidgets('help is reachable from the library, signed out too', (
+  testWidgets('opened for one question, its answer is there at once', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(1200, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final container = ProviderContainer(
-      overrides: [
-        ...authOverrides(store: FakeTokenStore(guest: true)),
-        scoreCatalogProvider.overrideWithValue(const [_entry]),
-      ],
+    await _pumpHelp(
+      tester,
+      size: const Size(820, 440),
+      instrument: AppInstrument.drums,
+      question: HelpQuestion.device,
     );
-    addTearDown(container.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: localizedApp(const LibraryScreen()),
-      ),
-    );
+    final answer = find.textContaining('Rebranche-la');
+    expect(answer.hitTestable(), findsOneWidget);
+    // Then like the others: it closes when touched.
+    await tester.tap(find.text('Ma batterie n’est pas reconnue'));
     await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('library-help')));
-    await tester.pumpAndSettle();
-    expect(find.byType(HelpScreen), findsOneWidget);
+    expect(answer, findsNothing);
   });
 }

@@ -18,10 +18,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/drums_offer_dialog.dart';
-import '../l10n/gen/app_localizations.dart';
 import '../state/drums_access.dart';
 import '../state/instrument_context.dart';
-import '../theme/cymbra_theme.dart';
 import '../theme/redesign_theme.dart';
 
 /// Tells once, on the home only, that the drums are there: the next time the
@@ -118,74 +116,5 @@ class _InstrumentChoiceListenerState
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeOffer());
     return widget.child;
-  }
-}
-
-/// The drums-context empty state (change: add-instrument-context): the
-/// context is in force but nothing is reachable for it — an explicit
-/// invitation naming the cause and offering to switch, never a bare empty
-/// screen. The courses surface under drums reuses it too.
-class DrumsEmptyInvitation extends ConsumerWidget {
-  const DrumsEmptyInvitation({super.key, required this.onBrowseCatalog});
-
-  /// Opens the score hub. Required rather than optional: this state is where a
-  /// drummer with nothing saved lands, so an invitation whose only action is
-  /// "give up on drums" would be the common case, not the edge one. The screen
-  /// owns the navigation (and the signed-out sign-in detour); the widget only
-  /// offers it.
-  final VoidCallback onBrowseCatalog;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.album_outlined,
-              size: 56,
-              color: CymbraColors.outline,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.drumsEmptyTitle,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: CymbraColors.onSurface,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.drumsEmptyBody,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: CymbraColors.onSurfaceVariant),
-            ),
-            const SizedBox(height: 20),
-            // The catalog leads. Switching back to the keyboard stays offered
-            // but reads as the fallback it is.
-            FilledButton.icon(
-              key: const Key('drums-empty-browse'),
-              icon: const Icon(Icons.search),
-              label: Text(l10n.drumsEmptyBrowse),
-              onPressed: onBrowseCatalog,
-            ),
-            const SizedBox(height: 4),
-            TextButton.icon(
-              key: const Key('drums-empty-switch'),
-              icon: const Icon(Icons.piano),
-              label: Text(l10n.drumsEmptySwitch),
-              onPressed: () => ref
-                  .read(instrumentContextProvider.notifier)
-                  .select(AppInstrument.keyboard),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
