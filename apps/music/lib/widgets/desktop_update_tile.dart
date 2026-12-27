@@ -52,7 +52,7 @@ class DesktopUpdateTile extends ConsumerWidget {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.system_update_alt),
       title: Text(l10n.updateCheckAction),
-      subtitle: Text(_subtitle(l10n, state, version?.display)),
+      subtitle: Text(updateStatus(l10n, state, version?.display)),
       trailing: state.isBusy
           ? const SizedBox(
               width: 20,
@@ -66,14 +66,18 @@ class DesktopUpdateTile extends ConsumerWidget {
           : () => ref.read(updateProvider.notifier).checkNow(),
     );
   }
-
-  String _subtitle(AppLocalizations l10n, UpdateState state, String? version) =>
-      switch (state) {
-        UpdateChecking() => l10n.updateCheckingStatus,
-        UpdateUpToDateState() => l10n.updateUpToDateStatus,
-        UpdateFailed(:final cause) => updateFailureMessage(l10n, cause),
-        // The running build is the useful default: it is what a user is asked
-        // for when they report a problem.
-        _ => l10n.updateCurrentVersion(version ?? '—'),
-      };
 }
+
+/// What the last check for updates gave, or [version] when there was none.
+String updateStatus(
+  AppLocalizations l10n,
+  UpdateState state,
+  String? version,
+) => switch (state) {
+  UpdateChecking() => l10n.updateCheckingStatus,
+  UpdateUpToDateState() => l10n.updateUpToDateStatus,
+  UpdateFailed(:final cause) => updateFailureMessage(l10n, cause),
+  // The running build is the useful default: it is what a user is asked for
+  // when they report a problem.
+  _ => l10n.updateCurrentVersion(version ?? '—'),
+};

@@ -66,7 +66,8 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final area = ref.watch(currentAreaProvider);
-    if (ref.watch(wantedAreaProvider) == area) {
+    if (ref.watch(wantedAreaProvider) == area &&
+        ref.watch(canUseOnlineServicesProvider)) {
       // Reached: the next shell opens on Play again.
       final wanted = ref.read(wantedAreaProvider.notifier);
       WidgetsBinding.instance.addPostFrameCallback((_) => wanted.forget());

@@ -35,6 +35,7 @@ class SegmentedTabs<T> extends StatelessWidget {
     required this.onSelected,
     this.onCard = false,
     this.expand = false,
+    this.height,
     this.textSize,
   });
 
@@ -48,6 +49,9 @@ class SegmentedTabs<T> extends StatelessWidget {
 
   /// Fills the width, with equal parts.
   final bool expand;
+
+  /// Height of the whole pill, where a drawing asks for another one.
+  final double? height;
   final TextSize? textSize;
 
   @override
@@ -60,6 +64,8 @@ class SegmentedTabs<T> extends StatelessWidget {
           current: value == selected,
           onTap: () => onSelected(value),
           onCard: onCard,
+          height: (height ?? (onCard ? 48 : 44)) - 8,
+          padding: expand ? Gaps.sm : (onCard ? 12 : 18),
           size:
               textSize ??
               (context.metrics.compact ? TextSize.s14 : TextSize.s15),
@@ -88,6 +94,8 @@ class _Segment extends StatelessWidget {
     required this.current,
     required this.onTap,
     required this.onCard,
+    required this.height,
+    required this.padding,
     required this.size,
   });
 
@@ -95,6 +103,8 @@ class _Segment extends StatelessWidget {
   final bool current;
   final VoidCallback onTap;
   final bool onCard;
+  final double height;
+  final double padding;
   final TextSize size;
 
   @override
@@ -118,14 +128,14 @@ class _Segment extends StatelessWidget {
             ),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minHeight: onCard ? 40 : 36,
+                minHeight: height,
                 minWidth: CymbraMetrics.touch,
               ),
               child: Center(
                 widthFactor: 1,
                 heightFactor: 1,
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: onCard ? 12 : 18),
+                  padding: EdgeInsets.symmetric(horizontal: padding),
                   child: Text(
                     label,
                     maxLines: 1,

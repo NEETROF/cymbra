@@ -319,14 +319,6 @@
   "@scoreProposeJustification": {
     "description": "Label for the mandatory justification field when re-proposing a rejected score."
   },
-  "scoreProposeWizardPrompt": "Propose this score to the public catalog?",
-  "@scoreProposeWizardPrompt": {
-    "description": "Prompt at the end of the upload wizard offering the opt-in proposal."
-  },
-  "scoreProposeSkip": "Not now",
-  "@scoreProposeSkip": {
-    "description": "Decline the opt-in proposal step in the upload wizard."
-  },
   "libraryActionFailed": "That didn't work. Please try again.",
   "@libraryActionFailed": {
     "description": "Generic snackbar when a library mutation (favorite, delete, reload) fails; the technical cause is only logged."
@@ -572,12 +564,6 @@
   "authErrUnavailable": "Can’t reach Cymbra. Check your connection.",
   "authErrUnknown": "Something went wrong. Please try again.",
   "accountSignOut": "Sign out",
-  "accountDelete": "Delete account",
-  "accountSignOutAll": "Sign out from all devices",
-  "accountSignOutAllTitle": "Sign out from all devices?",
-  "accountSignOutAllBody": "This ends your session on every device, including this one. You’ll need to sign in again.",
-  "accountSignOutAllConfirm": "Sign out everywhere",
-  "accountSignOutAllError": "Couldn’t sign out from all devices. Please try again.",
   "signInForgotPassword": "Forgot password?",
   "signInCreateAccount": "Create an account",
   "signInRateLimitedFallback": "Too many attempts. Try again later.",
@@ -590,13 +576,7 @@
   "resetSendCode": "Send the code",
   "fieldNewPassword": "New password",
   "resetSetNewPassword": "Change the password",
-  "deleteReauthFailed": "Authentication failed — your account was not deleted.",
-  "deleteConfirmTitle": "Delete account?",
-  "deleteConfirmBody": "This permanently deletes your Cymbra account and cannot be undone.",
   "delete": "Delete",
-  "deleteIntro": "For your security, confirm it's you before deleting. This action is permanent.",
-  "deleteConfirmButton": "Confirm with password & delete",
-  "deleteReauthWith": "or re-authenticate with",
   "providerGoogle": "Google",
   "providerApple": "Apple",
   "handleTitle": "Choose your handle",
@@ -857,11 +837,92 @@
   "@legalPrivacy": {
     "description": "Label/link opening the Privacy Policy page."
   },
-  "legalLicenses": "Open Source Licenses",
-  "@legalLicenses": {
-    "description": "Label/link opening the in-app third-party open source license notices page."
-  },
   "entryLegalPrefix": "By continuing, you accept the ",
+  "settingsTitle": "Settings",
+  "settingsAppearance": "Appearance",
+  "settingsAccount": "My account",
+  "settingsPrivacy": "Privacy",
+  "settingsAbout": "About",
+  "settingsTheme": "Theme",
+  "settingsThemeDevice": "Same as device",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsSignInMethods": "Sign-in methods",
+  "settingsAddPassword": "Add a password",
+  "settingsChangePassword": "Change password",
+  "settingsSignOutEverywhere": "Sign out everywhere",
+  "settingsDeleteAccount": "Delete my account",
+  "settingsPublicProfile": "Public profile",
+  "settingsPublicProfileHint": "Other signed-in players see your name and your activity.",
+  "settingsUsageStats": "Share my usage statistics",
+  "settingsUsageStatsHint": "They help us improve the app.",
+  "settingsHelp": "Help",
+  "settingsVersion": "Version",
+  "settingsGuestTitle": "You’re playing without an account",
+  "settingsGuestBody": "With an account, your next scores follow you on all your devices.",
+  "signOutEverywhereTitle": "Sign out everywhere?",
+  "signOutEverywhereBody": "You’ll have to sign in again on all your devices, including this one, and in the other Cymbra apps.",
+  "signOutEverywhereConfirm": "Sign out everywhere",
+  "signOutEverywhereError": "Signing out everywhere didn’t work. Try again.",
+  "changePasswordTitle": "Change password?",
+  "changePasswordBody": "We’ll e-mail you a code to choose a new one. After that, you’ll have to sign in again on all your devices, including this one, and in the other Cymbra apps.",
+  "actionContinue": "Continue",
+  "deleteAccountTitle": "Delete your account?",
+  "deleteAccountBody": "Your scores, points, badges and imported sheet music will be erased for good. Your account is also used by the other Cymbra apps: it will be deleted there too.",
+  "deleteAccountReauth": "We’ll ask you to sign in again with {provider}.",
+  "@deleteAccountReauth": {"placeholders": {"provider": {"type": "String"}}},
+  "deleteAccountPassword": "Your password, to check that it’s you",
+  "deleteAccountUse": "Check with {provider} instead",
+  "@deleteAccountUse": {"placeholders": {"provider": {"type": "String"}}},
+  "deleteAccountUsePassword": "Check with my password instead",
+  "deleteAccountElsewhere": "You can’t sign in with {provider} on this device. To delete your account, first add a password in your sign-in methods, or use a device where you sign in with {provider}.",
+  "@deleteAccountElsewhere": {"placeholders": {"provider": {"type": "String"}}},
+  "deleteAccountKeep": "Keep my account",
+  "deleteAccountFailed": "We couldn’t check that it’s you. Your account was not deleted.",
+  "birthDateTitle": "Your date of birth",
+  "birthDateBody": "It is used only once, to check that you can make your profile public. We don’t keep it.",
+  "birthDateDay": "Day",
+  "birthDateMonth": "Month",
+  "birthDateYear": "Year",
+  "signInMethodLinkedOn": "Linked on {date}",
+  "@signInMethodLinkedOn": {"placeholders": {"date": {"type": "String"}}},
+  "signInMethodNotLinked": "Not linked",
+  "signInMethodOnly": "Your only way in",
+  "signInMethodLink": "Link",
+  "signInMethodAdd": "Add",
+  "signInMethodAction": "{action} {provider}",
+  "@signInMethodAction": {"placeholders": {"action": {"type": "String"}, "provider": {"type": "String"}}},
+  "signInMethodsAdvice": "Link a second one: if you lose access to {provider}, you keep your account.",
+  "@signInMethodsAdvice": {"placeholders": {"provider": {"type": "String"}}},
+  "signInMethodsSame": "They all lead to the same account.",
+  "signInMethodRemoveTitle": "Remove {provider}?",
+  "@signInMethodRemoveTitle": {"placeholders": {"provider": {"type": "String"}}},
+  "signInMethodRemoveBody": "You will no longer be able to sign in with {provider}. Your account and your scores don’t change, and {other} stays linked.",
+  "@signInMethodRemoveBody": {"placeholders": {"provider": {"type": "String"}, "other": {"type": "String"}}},
+  "signInMethodRemoveConfirm": "Remove {provider}",
+  "@signInMethodRemoveConfirm": {"placeholders": {"provider": {"type": "String"}}},
+  "addPasswordIntro": "We’ll send you a code to check your address. After that, you can also sign in by e-mail.",
+  "addPasswordSubmit": "Get the code",
+  "passwordShow": "Show the password",
+  "passwordHide": "Hide the password",
+  "creditsTitle": "Licenses and credits",
+  "creditsPianoPieces": "Piano pieces",
+  "creditsDrumPieces": "Drum pieces",
+  "creditsSounds": "Included sounds",
+  "creditsSoundsShort": "Sounds",
+  "creditsSoftware": "Software",
+  "creditsSoftwareRow": "Software and fonts",
+  "creditsSoftwareRowHint": "The open-source projects the app uses",
+  "creditsOtherSounds": "The other sounds carry their credit on the Sounds page.",
+  "creditsPublicDomain": "Public domain",
+  "creditsUprightPiano": "Kawai upright piano",
+  "creditsUprightPianoBy": "FreePats, recorded by Gonzalo and Roberto",
+  "creditsDrumKit": "Standard drum kit",
+  "creditsDrumKitBy": "FluidR3, Frank Wen and Toby Smithe",
+  "licensesTitle": "Licenses",
+  "licensesCount": "{count, plural, =1{1 license} other{{count} licenses}}",
+  "@licensesCount": {"placeholders": {"count": {"type": "int"}}},
+  "licensesError": "The licenses can’t be shown.",
   "@entryLegalPrefix": {
     "description": "Lead-in of the account-entry consent notice, followed by the Terms link."
   },
@@ -971,11 +1032,9 @@
   "@firstRunPassedShort": {
     "description": "Short form of firstRunPassed, for phones."
   },
-  "passwordShow": "Show the password",
   "@passwordShow": {
     "description": "Spoken name of the button that shows the password."
   },
-  "passwordHide": "Hide the password",
   "@passwordHide": {
     "description": "Spoken name of the button that hides the password."
   },
@@ -1320,130 +1379,249 @@
   "@libraryEmptyAction": {
     "description": "Home empty-state button that opens the Score Hub."
   },
-  "uploadTitle": "Contribute a score",
-  "@uploadTitle": {
-    "description": "Title of the score-contribution wizard screen."
+  "importTitle": "Add a score",
+  "@importTitle": {
+    "description": "Title of the page that adds a score."
   },
-  "uploadCloseTooltip": "Close",
-  "@uploadCloseTooltip": {
-    "description": "Back-button tooltip on the first wizard step / after success (quits the wizard)."
-  },
-  "uploadPreviousStepTooltip": "Previous step",
-  "@uploadPreviousStepTooltip": {
-    "description": "Back-button tooltip on later wizard steps (goes to the previous step)."
-  },
-  "uploadActionVerify": "Verify",
-  "@uploadActionVerify": {
-    "description": "Forward action on the Import step: go to the Verify step."
-  },
-  "uploadActionContinue": "Continue",
-  "@uploadActionContinue": {
-    "description": "Forward action on the Verify step: go to the Confirm step."
-  },
-  "uploadActionSubmit": "Submit",
-  "@uploadActionSubmit": {
-    "description": "Forward action on the Confirm step: submit the upload."
-  },
-  "uploadStepImport": "Import",
-  "@uploadStepImport": {
-    "description": "Wizard stepper label for step 1 (pick a file)."
-  },
-  "uploadStepVerification": "Verification",
-  "@uploadStepVerification": {
-    "description": "Wizard stepper label for step 2 (preview/verify)."
-  },
-  "uploadStepConfirmation": "Confirmation",
-  "@uploadStepConfirmation": {
-    "description": "Wizard stepper label for step 3 (confirm/submit)."
-  },
-  "uploadRejectTooLarge": "The file is too large.",
-  "@uploadRejectTooLarge": {
-    "description": "Rejection banner: the picked file exceeds the size limit."
-  },
-  "uploadRejectUndecodable": "The .mxl container could not be decoded.",
-  "@uploadRejectUndecodable": {
-    "description": "Rejection banner: the .mxl (zip) container failed to decode."
-  },
-  "uploadRejectUnparseable": "This is not a valid MusicXML file.",
-  "@uploadRejectUnparseable": {
-    "description": "Rejection banner: the file is not valid MusicXML."
-  },
-  "uploadRejectNoNotes": "The score contains no playable notes.",
-  "@uploadRejectNoNotes": {
-    "description": "Rejection banner: the parsed score has no playable notes."
-  },
-  "uploadRejectDrumsNotAvailable": "Drum scores are not available on your account yet.",
-  "@uploadRejectDrumsNotAvailable": {
-    "description": "Refusal banner: uploading a drum (percussion) score requires the drum feature, which is not visible to this account. Shown for the local refusal and the backend's typed refusal alike."
-  },
-  "uploadRejectGeneric": "Invalid file.",
-  "@uploadRejectGeneric": {
-    "description": "Rejection banner: generic fallback for an invalid file."
-  },
-  "uploadPickFile": "Choose a file",
-  "@uploadPickFile": {
-    "description": "Button to pick a score file (no file chosen yet)."
-  },
-  "uploadPickAnotherFile": "Choose another file",
-  "@uploadPickAnotherFile": {
-    "description": "Button to replace the already-chosen score file."
-  },
-  "uploadAcceptedFormats": "Accepted formats: .musicxml, .xml or .mxl (compressed MusicXML).",
-  "@uploadAcceptedFormats": {
-    "description": "Helper text listing the accepted upload file formats."
-  },
-  "uploadFileValid": "“{name}” is valid.",
-  "@uploadFileValid": {
-    "description": "Success banner after a picked file validates; {name} is the file name.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "prelude.mxl"
-      }
-    }
-  },
-  "uploadRightsQuestion": "On what basis are you contributing this content?",
-  "@uploadRightsQuestion": {
-    "description": "Prompt above the rights-basis radio options."
-  },
-  "uploadRightsAuthor": "I am the author",
-  "@uploadRightsAuthor": {
-    "description": "Rights-basis option: the user authored the score."
-  },
-  "uploadRightsPublicDomain": "Public domain / open licence",
-  "@uploadRightsPublicDomain": {
-    "description": "Rights-basis option: public domain or an open licence."
-  },
-  "batchImportTitle": "Import several scores",
-  "@batchImportTitle": {
-    "description": "Title of the batch import screen."
-  },
-  "batchImportSelected": "{count} files selected",
-  "@batchImportSelected": {
-    "description": "Number of files in the batch.",
+  "importTitleMany": "{count, plural, one{Add 1 score} other{Add {count} scores}}",
+  "@importTitleMany": {
+    "description": "Title of the page that adds the chosen files.",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "batchImportLevelQuestion": "Difficulty for every file in this batch",
-  "@batchImportLevelQuestion": {
-    "description": "Batch-level difficulty prompt."
+  "importClose": "Close",
+  "@importClose": {
+    "description": "Tooltip of the button that closes the import."
   },
-  "batchImportRightsNote": "This declaration applies to every file in the batch.",
-  "@batchImportRightsNote": {
-    "description": "Explains the batch-wide attestation."
+  "importPickTitle": "Choose your score",
+  "@importPickTitle": {
+    "description": "Heading of the import on a phone or a tablet."
   },
-  "batchImportStart": "Import",
-  "@batchImportStart": {
-    "description": "Starts the batch import."
+  "importDropTitle": "Drop your score here",
+  "@importDropTitle": {
+    "description": "Heading of the import on a computer, where files can be dropped."
   },
-  "batchImportRunning": "Importing {done} of {total}…",
-  "@batchImportRunning": {
-    "description": "Batch progress.",
+  "importFormats": "MusicXML files: .musicxml, .xml or .mxl. One or several at a time.",
+  "@importFormats": {
+    "description": "Accepted files."
+  },
+  "importPickButton": "Choose a file",
+  "@importPickButton": {
+    "description": "Opens the file picker."
+  },
+  "importOtherFile": "Another file",
+  "@importOtherFile": {
+    "description": "Opens the file picker again after a refused file."
+  },
+  "importTip": "A PDF or a photo does not work yet. In MuseScore: File, Export, MusicXML.",
+  "@importTip": {
+    "description": "Bottom of the import page: which files do not work."
+  },
+  "importTipShort": "A PDF or a photo does not work. MuseScore can export to MusicXML.",
+  "@importTipShort": {
+    "description": "Same as importTip, on a phone."
+  },
+  "importChecking": "Checking the file",
+  "@importChecking": {
+    "description": "Read by a screen reader while the chosen file is being checked."
+  },
+  "importNoNotesTitle": "No notes to play in this file",
+  "@importNoNotesTitle": {
+    "description": "Refused file: it holds no note."
+  },
+  "importNoNotesText": "opens fine, but it contains no notes.",
+  "@importNoNotesText": {
+    "description": "Follows the file name, shown in bold just before."
+  },
+  "importNoNotesTip": "Often, it is an exported picture of a score. Start again from the original software.",
+  "@importNoNotesTip": {
+    "description": "What to do about a file without notes."
+  },
+  "importTooLargeTitle": "This file is too large",
+  "@importTooLargeTitle": {
+    "description": "Refused file: too large."
+  },
+  "importTooLargeText": "is over the accepted size.",
+  "@importTooLargeText": {
+    "description": "Follows the file name, shown in bold just before."
+  },
+  "importUnreadable": "Unreadable file",
+  "@importUnreadable": {
+    "description": "A file that cannot be opened."
+  },
+  "importUnreadableText": "does not open.",
+  "@importUnreadableText": {
+    "description": "Follows the file name, shown in bold just before."
+  },
+  "importCheckFile": "Check the file, or export it again.",
+  "@importCheckFile": {
+    "description": "What to do about an unreadable file."
+  },
+  "importNotScoreTitle": "This is not a MusicXML file",
+  "@importNotScoreTitle": {
+    "description": "Refused file: not MusicXML."
+  },
+  "importNotScoreText": "does not contain a score that Cymbra can read.",
+  "@importNotScoreText": {
+    "description": "Follows the file name, shown in bold just before."
+  },
+  "importDrumsTitle": "Drums are not available yet",
+  "@importDrumsTitle": {
+    "description": "Refused file: drums are not open to this account."
+  },
+  "importDrumsText": "is a drum score. Your account cannot add one yet.",
+  "@importDrumsText": {
+    "description": "Follows the file name, shown in bold just before."
+  },
+  "importListen": "Listen to the score",
+  "@importListen": {
+    "description": "Tooltip: plays the score at its own tempo."
+  },
+  "importPause": "Pause",
+  "@importPause": {
+    "description": "Tooltip: stops the playback."
+  },
+  "importPreviewUnavailable": "Preview unavailable",
+  "@importPreviewUnavailable": {
+    "description": "The score cannot be drawn; it can still be added."
+  },
+  "importFieldTitle": "Title",
+  "@importFieldTitle": {
+    "description": "Field: title of a score whose file has none. Required."
+  },
+  "importTitleRequired": "A title is required.",
+  "@importTitleRequired": {
+    "description": "Error under the title field: the score cannot be added without one."
+  },
+  "importFieldComposer": "Composer (optional)",
+  "@importFieldComposer": {
+    "description": "Field: composer of a score whose file has none."
+  },
+  "importInstrument": "Instrument",
+  "@importInstrument": {
+    "description": "Detected instrument, read-only."
+  },
+  "importMeasures": "Bars",
+  "@importMeasures": {
+    "description": "Number of measures, read-only."
+  },
+  "importTimeSignature": "Time",
+  "@importTimeSignature": {
+    "description": "Time signature, read-only."
+  },
+  "importKeySignature": "Key signature",
+  "@importKeySignature": {
+    "description": "Key signature, read-only. Never a key: the file does not say major or minor."
+  },
+  "importKeyNone": "No sharps or flats",
+  "@importKeyNone": {
+    "description": "A key signature without sharps or flats."
+  },
+  "importKeyNoneShort": "None",
+  "@importKeyNoneShort": {
+    "description": "Same as importKeyNone, on a phone."
+  },
+  "importKeySharps": "{count, plural, one{1 sharp} other{{count} sharps}}",
+  "@importKeySharps": {
+    "description": "Number of sharps in the key signature.",
     "placeholders": {
-      "done": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importKeyFlats": "{count, plural, one{1 flat} other{{count} flats}}",
+  "@importKeyFlats": {
+    "description": "Number of flats in the key signature.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importLevel": "{count, plural, one{Its level} other{Their level}}",
+  "@importLevel": {
+    "description": "Heading above the three levels, for one or several scores.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importOrigin": "{count, plural, one{Where does it come from?} other{Where do they come from?}}",
+  "@importOrigin": {
+    "description": "Heading above the three rights choices, for one or several scores.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importPersonal": "For my personal use",
+  "@importPersonal": {
+    "description": "Rights choice: strictly personal use."
+  },
+  "importPersonalHint": "{count, plural, one{Private forever, never shared.} other{Private forever, never shared.}}",
+  "@importPersonalHint": {
+    "description": "What personal use means: permanent.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importAuthor": "I am the author",
+  "@importAuthor": {
+    "description": "Rights choice: the player wrote it."
+  },
+  "importPublicDomain": "Public domain or free licence",
+  "@importPublicDomain": {
+    "description": "Rights choice: public domain or a free licence."
+  },
+  "importProposable": "{count, plural, one{You can propose it to the catalogue.} other{You can propose them to the catalogue.}}",
+  "@importProposable": {
+    "description": "Under the author and public domain choices.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCertify": "{count, plural, one{I certify that this is accurate and that I have the right to use this score.} other{I certify that this is accurate and that I have the right to use these scores.}}",
+  "@importCertify": {
+    "description": "Box the player must tick. Never ticked in advance.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importAdd": "{count, plural, one{Add to my scores} other{Add the {count} scores}}",
+  "@importAdd": {
+    "description": "Main action of the import, for one or several scores.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importRemove": "Remove {title}",
+  "@importRemove": {
+    "description": "Tooltip: takes a file out of the selection.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "importProgress": "Adding {current} of {total}",
+  "@importProgress": {
+    "description": "While several scores are being added.",
+    "placeholders": {
+      "current": {
         "type": "int"
       },
       "total": {
@@ -1451,53 +1629,79 @@
       }
     }
   },
-  "batchImportQuotaWarning": "You can import {remaining} more files for now: {over} of these files cannot be imported yet.",
-  "@batchImportQuotaWarning": {
-    "description": "Warns before the batch that the selection exceeds the remaining quota.",
+  "importProgressOne": "Adding your score",
+  "@importProgressOne": {
+    "description": "While one score is being added."
+  },
+  "importLimitWarning": "{remaining, plural, =0{You cannot add any more scores for now.} one{You can add 1 more score for now. The others will not be added.} other{You can add {remaining} more scores for now. The others will not be added.}}",
+  "@importLimitWarning": {
+    "description": "More files are chosen than the player may add for now. Said before anything is sent.",
     "placeholders": {
       "remaining": {
         "type": "int"
-      },
-      "over": {
-        "type": "int"
       }
     }
   },
-  "batchImportDone": "{imported} of {total} imported",
-  "@batchImportDone": {
-    "description": "Batch result summary.",
+  "importFailedDuplicate": "You already have this score.",
+  "@importFailedDuplicate": {
+    "description": "The score is already in the player’s scores."
+  },
+  "importFailedLimit": "You have reached the limit for now. Try again later.",
+  "@importFailedLimit": {
+    "description": "The player has added as many scores as allowed for now."
+  },
+  "importFailedInvalid": "This file was not accepted. Check it, or export it again.",
+  "@importFailedInvalid": {
+    "description": "The server refused the content of the file."
+  },
+  "importFailedSession": "Your session has expired. Sign in again, then try again.",
+  "@importFailedSession": {
+    "description": "The player must sign in again."
+  },
+  "importFailedOffline": "Cymbra cannot be reached. Check your connection, then try again.",
+  "@importFailedOffline": {
+    "description": "The server cannot be reached."
+  },
+  "importFailedDrums": "Your account cannot add drum scores yet.",
+  "@importFailedDrums": {
+    "description": "Drum scores are not open to this account."
+  },
+  "importFailedOther": "The score was not added. Try again.",
+  "@importFailedOther": {
+    "description": "Any other failure."
+  },
+  "importDone": "{count, plural, =0{No score added} one{1 score added} other{{count} scores added}}",
+  "@importDone": {
+    "description": "Title of the result page.",
     "placeholders": {
-      "imported": {
-        "type": "int"
-      },
-      "total": {
+      "count": {
         "type": "int"
       }
     }
   },
-  "batchImportOutcomeImported": "Imported",
-  "@batchImportOutcomeImported": {
-    "description": "Per-file outcome: stored."
+  "importSeeMine": "See my scores",
+  "@importSeeMine": {
+    "description": "Closes the import and shows the player’s own scores."
   },
-  "batchImportOutcomeDuplicate": "Already in your library",
-  "@batchImportOutcomeDuplicate": {
-    "description": "Per-file outcome: duplicate content."
+  "importAdded": "Added",
+  "@importAdded": {
+    "description": "Result of one file."
   },
-  "batchImportOutcomeInvalid": "Unreadable score file",
-  "@batchImportOutcomeInvalid": {
-    "description": "Per-file outcome: refused by validation."
+  "importAlready": "You already have it",
+  "@importAlready": {
+    "description": "Result of one file: it was there before."
   },
-  "batchImportOutcomeQuota": "Import quota reached",
-  "@batchImportOutcomeQuota": {
-    "description": "Per-file outcome: quota exhausted."
+  "importLimitReached": "Limit reached",
+  "@importLimitReached": {
+    "description": "Result of one file: over the limit."
   },
-  "batchImportOutcomeFailed": "Could not be imported — try again",
-  "@batchImportOutcomeFailed": {
-    "description": "Per-file outcome: retryable failure."
+  "importNotAdded": "Not added",
+  "@importNotAdded": {
+    "description": "Result of one file: something went wrong."
   },
-  "batchImportClose": "Close",
-  "@batchImportClose": {
-    "description": "Closes the batch screen."
+  "importTryLater": "Try again later.",
+  "@importTryLater": {
+    "description": "What to do about a file that was not added."
   },
   "collectionsAll": "All my scores",
   "@collectionsAll": {
@@ -1567,98 +1771,6 @@
   "commonSave": "Save",
   "@commonSave": {
     "description": "Confirms a dialog."
-  },
-  "uploadRightsPrivateUse": "For my personal use only",
-  "@uploadRightsPrivateUse": {
-    "description": "Rights-basis option: the score is kept for the owner's strictly personal use."
-  },
-  "uploadRightsPrivateUseHint": "This score stays private forever: it can never be shared or proposed to the public catalogue.",
-  "@uploadRightsPrivateUseHint": {
-    "description": "Explains the consequence of the personal-use rights basis."
-  },
-  "uploadRightsAck": "I certify that this declaration is accurate and that I hold the rights necessary to make this score available.",
-  "@uploadRightsAck": {
-    "description": "Legal (terms-of-use) attestation checkbox the user must tick to upload."
-  },
-  "uploadPlayTooltip": "Play (at the score's tempo)",
-  "@uploadPlayTooltip": {
-    "description": "Preview play-button tooltip."
-  },
-  "uploadPauseTooltip": "Pause",
-  "@uploadPauseTooltip": {
-    "description": "Preview pause-button tooltip."
-  },
-  "uploadPlaybackHint": "Playback at the score's tempo, no adjustments.",
-  "@uploadPlaybackHint": {
-    "description": "Helper text next to the preview play control."
-  },
-  "uploadPreviewUnavailable": "Preview unavailable: {error}",
-  "@uploadPreviewUnavailable": {
-    "description": "Shown in the preview area when rendering the score failed; {error} is the error detail.",
-    "placeholders": {
-      "error": {
-        "type": "String",
-        "example": "parse error"
-      }
-    }
-  },
-  "uploadDoneMessage": "Score added to your contributions.",
-  "@uploadDoneMessage": {
-    "description": "Success message after the upload completes."
-  },
-  "uploadDoneButton": "Done",
-  "@uploadDoneButton": {
-    "description": "Button that closes the wizard after a successful upload."
-  },
-  "uploadDifficultyLabel": "Difficulty level",
-  "@uploadDifficultyLabel": {
-    "description": "Label above the difficulty segmented control on the confirm step."
-  },
-  "uploadFallbackTitleLabel": "Title (required — this file has none)",
-  "@uploadFallbackTitleLabel": {
-    "description": "Fallback title input label, shown when the file carries no title."
-  },
-  "uploadFallbackComposerLabel": "Composer (optional)",
-  "@uploadFallbackComposerLabel": {
-    "description": "Fallback composer input label, shown when the file carries no composer."
-  },
-  "uploadDetectedInfo": "Detected information (read-only)",
-  "@uploadDetectedInfo": {
-    "description": "Heading of the read-only detected-metadata card."
-  },
-  "uploadFieldTitle": "Title",
-  "@uploadFieldTitle": {
-    "description": "Metadata card row label: title."
-  },
-  "uploadFieldComposer": "Composer",
-  "@uploadFieldComposer": {
-    "description": "Metadata card row label: composer."
-  },
-  "uploadFieldInstrument": "Instrument",
-  "@uploadFieldInstrument": {
-    "description": "Metadata card row label: the instrument detected by the parse (display only, never a control; omitted when unknown)."
-  },
-  "uploadFieldKey": "Key",
-  "@uploadFieldKey": {
-    "description": "Metadata card row label: key signature."
-  },
-  "uploadKeyValue": "{count} alteration(s)",
-  "@uploadKeyValue": {
-    "description": "Metadata card key-signature value; {count} is the number of sharps/flats.",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "example": "2"
-      }
-    }
-  },
-  "uploadFieldTimeSig": "Time signature",
-  "@uploadFieldTimeSig": {
-    "description": "Metadata card row label: time signature."
-  },
-  "uploadFieldMeasureCount": "Number of measures",
-  "@uploadFieldMeasureCount": {
-    "description": "Metadata card row label: number of measures."
   },
   "postPlayRatingPrompt": "How was this score?",
   "@postPlayRatingPrompt": {
@@ -1755,37 +1867,10 @@
   "@profilePublicHint": {
     "description": "Profile: hint shown when the profile is public."
   },
-  "connectedAccountsTitle": "Connected accounts",
-  "@connectedAccountsTitle": {
-    "description": "Connected accounts screen title (change: add-account-identity-linking)."
-  },
-  "connectedAccountsManage": "Connected accounts",
-  "@connectedAccountsManage": {
-    "description": "Account menu entry that opens the Connected accounts screen."
-  },
-  "connectedAccountsIntro": "The sign-in methods linked to your account.",
-  "connectedAccountsEmpty": "No sign-in methods are linked yet.",
   "connectedAccountsError": "Couldn't load your sign-in methods. Please try again.",
   "retry": "Try again",
   "providerEmailPassword": "Email & password",
-  "identityLinkedOn": "Linked {date}",
-  "@identityLinkedOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "identityRemove": "Remove",
-  "identityOnlyMethodNote": "You can't remove your only sign-in method.",
-  "linkGoogleAction": "Link Google",
-  "linkAppleAction": "Link Apple",
-  "setPasswordAction": "Set a password",
-  "setPasswordTitle": "Set a password",
-  "setPasswordIntro": "Add an email and password so you can also sign in with email. We'll email you a code to verify the address.",
-  "setPasswordButton": "Set password",
-  "setPasswordSuccess": "Check your email to verify your new password.",
-  "linkSuccess": "Account linked.",
   "authErrSignInFailed": "Sign-in failed. Please try again.",
   "authErrLinkFailed": "Couldn't link that account. Please try again.",
   "authErrAlreadyLinkedElsewhere": "This account is already linked to another Cymbra account.",
@@ -1800,7 +1885,7 @@
   "leaderboardEmpty": "No entries yet — be the first!",
   "leaderboardYou": "you",
   "leaderboardAnonymous": "Anonymous",
-  "leaderboardYourStanding": "Your standing",
+  "leaderboardYourStanding": "Your place",
   "leaderboardYourRank": "Rank #{rank} of {total}",
   "@leaderboardYourRank": {
     "placeholders": {
@@ -1824,7 +1909,7 @@
   },
   "leaderboardOpenFull": "View leaderboard",
   "leaderboardModeFree": "Free play",
-  "leaderboardModeWait": "Wait Mode",
+  "leaderboardModeWait": "Wait for me",
   "curatorProfileTitle": "Curator",
   "@curatorProfileTitle": {
     "description": "App-bar title of the curator profile screen."
@@ -2301,57 +2386,716 @@
   "@coachPlayerRewindBody": {
     "description": "Body of the guided step pointing at the transport measure-rewind button."
   },
-  "helpTitle": "Help & tips",
+  "helpTitle": "Help",
   "@helpTitle": {
     "description": "Title of the help/tips surface, and its entry points."
   },
-  "helpCoreLoopTitle": "How it works",
-  "@helpCoreLoopTitle": {
-    "description": "Help topic: the core loop."
+  "helpSearchHint": "Search the help",
+  "@helpSearchHint": {
+    "description": "Placeholder of the search in the help."
   },
-  "helpCoreLoopBody": "Pick a piece, play it on your keyboard, and follow the score as it scrolls. The gauge shows how in sync you are in real time, and the end-of-run summary breaks down your timing, your right notes and your mistakes.",
-  "@helpCoreLoopBody": {
-    "description": "Body of the core-loop help topic."
+  "helpSearchClear": "Clear the search",
+  "@helpSearchClear": {
+    "description": "Clears the search of the help or of the sign list."
   },
-  "helpPointsTitle": "Points",
-  "@helpPointsTitle": {
-    "description": "Help topic: points."
+  "helpSearchNone": "No question matches your search.",
+  "@helpSearchNone": {
+    "description": "No help question matches the search."
   },
-  "helpPointsBody": "You earn points by rating scores and helping the community sort the catalog. Points raise your curator level and are spent in the shop.",
-  "@helpPointsBody": {
-    "description": "Body of the points help topic."
+  "helpSignsTextLong": "Every sign, explained and with its sound",
+  "@helpSignsTextLong": {
+    "description": "Under the title of the sign list, in the help."
   },
-  "helpProfileTitle": "Your profile",
-  "@helpProfileTitle": {
-    "description": "Help topic: the profile."
+  "helpSignsTextShort": "Every sign, with its sound",
+  "@helpSignsTextShort": {
+    "description": "Same as helpSignsTextLong, on a phone."
   },
-  "helpProfileBody": "Your profile gathers your pseudonym, your play activity over time and your curator standing. It is private unless you decide otherwise.",
-  "@helpProfileBody": {
-    "description": "Body of the profile help topic."
+  "helpSignsOpen": "See the signs",
+  "@helpSignsOpen": {
+    "description": "Opens the sign list from the help."
   },
-  "helpLeaderboardsTitle": "Leaderboards",
-  "@helpLeaderboardsTitle": {
-    "description": "Help topic: leaderboards."
+  "helpTourTitle": "See the guided tour again",
+  "@helpTourTitle": {
+    "description": "Card that starts the guided tour again."
   },
-  "helpLeaderboardsBody": "Each score in the catalog has its own board, ranking the best runs. You appear on it once you are signed in and your profile allows it.",
-  "@helpLeaderboardsBody": {
-    "description": "Body of the leaderboards help topic."
+  "helpTourText": "It shows the play controls in the next piece you open.",
+  "@helpTourText": {
+    "description": "Under helpTourTitle."
   },
-  "helpReplayPlayerTour": "Replay the guide",
-  "@helpReplayPlayerTour": {
-    "description": "Button arming a replay of the guided player sequence."
+  "helpTourStart": "Start it again",
+  "@helpTourStart": {
+    "description": "Button that starts the guided tour again."
   },
-  "helpReplayArmed": "The guide will run the next time you open a score.",
-  "@helpReplayArmed": {
-    "description": "Confirmation that the guided player sequence will replay on the next score opened."
+  "helpTourArmed": "The tour will start in the next piece you open.",
+  "@helpTourArmed": {
+    "description": "Once the tour is asked for again."
+  },
+  "helpScoreQuestion": "How is my score worked out?",
+  "@helpScoreQuestion": {
+    "description": "Help question. "
+  },
+  "helpScoreAnswer": "Half comes from the rhythm, 30% from the right notes and 20% from their length. An extra note lowers your score. With Wait for me, the rhythm is how quickly you find each note.",
+  "@helpScoreAnswer": {
+    "description": "Help answer, at most four lines. Piano."
+  },
+  "helpScoreAnswerShort": "Half comes from the rhythm, 30% from the right notes and 20% from their length. An extra note lowers your score.",
+  "@helpScoreAnswerShort": {
+    "description": "Same as helpScoreAnswer, on a phone."
+  },
+  "helpScoreAnswerDrums": "More than half comes from the rhythm, the rest from the right strokes. An extra stroke lowers your score. With Wait for me, the rhythm is how quickly you find each stroke.",
+  "@helpScoreAnswerDrums": {
+    "description": "Help answer, at most four lines. Drums: 62.5% rhythm, 37.5% right strokes."
+  },
+  "helpScoreAnswerDrumsShort": "More than half comes from the rhythm, the rest from the right strokes. An extra stroke lowers your score.",
+  "@helpScoreAnswerDrumsShort": {
+    "description": "Same as helpScoreAnswerDrums, on a phone."
+  },
+  "helpWaitQuestion": "What is “Wait for me” for?",
+  "@helpWaitQuestion": {
+    "description": "Help question. \"Wait for me\" is the name of Wait Mode in the player."
+  },
+  "helpWaitAnswer": "The piece stops at each note and moves on when you play it. It is ideal for discovering a piece.",
+  "@helpWaitAnswer": {
+    "description": "Help answer, at most four lines. Piano."
+  },
+  "helpWaitAnswerDrums": "The piece stops at each stroke and moves on when you play it. It is ideal for discovering a piece.",
+  "@helpWaitAnswerDrums": {
+    "description": "Help answer, at most four lines. Drums."
+  },
+  "helpPointsQuestion": "What can I do with my points?",
+  "@helpPointsQuestion": {
+    "description": "Help question. "
+  },
+  "helpPointsAnswer": "Unlock sounds, or pick up a streak that stopped the day before. Spending them does not lower your level.",
+  "@helpPointsAnswer": {
+    "description": "Help answer, at most four lines. "
+  },
+  "helpRankingsQuestion": "How do the rankings work?",
+  "@helpRankingsQuestion": {
+    "description": "Help question. "
+  },
+  "helpRankingsAnswer": "Your best pieces of the season count, and a hard piece earns more. Piano and drums are separate. Each piece in the catalogue has its own ranking too.",
+  "@helpRankingsAnswer": {
+    "description": "Help answer, at most four lines. "
+  },
+  "helpProfileQuestion": "Who can see my profile?",
+  "@helpProfileQuestion": {
+    "description": "Help question. "
+  },
+  "helpProfileAnswer": "Nobody, until you make it public in the settings. If it is public, other signed-in players see your name and your activity, and you can appear in the rankings.",
+  "@helpProfileAnswer": {
+    "description": "Help answer, at most four lines. "
+  },
+  "helpDeviceQuestion": "My keyboard is not recognised",
+  "@helpDeviceQuestion": {
+    "description": "Help question. Piano."
+  },
+  "helpDeviceQuestionDrums": "My drum kit is not recognised",
+  "@helpDeviceQuestionDrums": {
+    "description": "Help question. Drums."
+  },
+  "helpDeviceAnswer": "Plug it back in, then switch it on. If it does not appear, open the piece’s settings, Sound tab, and choose it yourself. You can also play on the screen.",
+  "@helpDeviceAnswer": {
+    "description": "Help answer, at most four lines. Piano."
+  },
+  "helpDeviceAnswerDrums": "Plug it back in, then switch it on. If it does not appear, open the piece’s settings, Sound tab, and choose it yourself. You can also play on the screen.",
+  "@helpDeviceAnswerDrums": {
+    "description": "Help answer, at most four lines. Drums."
+  },
+  "helpScoresKeptQuestion": "Where are my scores kept?",
+  "@helpScoresKeptQuestion": {
+    "description": "Help question. "
+  },
+  "helpScoresKeptAnswer": "Without an account, they stay on this device and disappear with the app.",
+  "@helpScoresKeptAnswer": {
+    "description": "Help answer, at most four lines. "
+  },
+  "signsTitle": "Read music",
+  "@signsTitle": {
+    "description": "Title of the sign list, piano; also on the help."
+  },
+  "signsTitleDrums": "Read drum music",
+  "@signsTitleDrums": {
+    "description": "Title of the sign list, drums; also on the help."
+  },
+  "signsSearchHint": "Search for a sign",
+  "@signsSearchHint": {
+    "description": "Placeholder of the search in the sign list."
+  },
+  "signsSearchNone": "No sign matches your search.",
+  "@signsSearchNone": {
+    "description": "No sign matches the search."
+  },
+  "signGroupAll": "All",
+  "@signGroupAll": {
+    "description": "Filter: every sign."
+  },
+  "signGroupStrike": "Where to strike",
+  "@signGroupStrike": {
+    "description": "Filter and heading: where each drum note is struck."
+  },
+  "signGroupNotes": "Notes",
+  "@signGroupNotes": {
+    "description": "Filter."
+  },
+  "signGroupNotesHeading": "Notes",
+  "@signGroupNotesHeading": {
+    "description": "Heading over the notes."
+  },
+  "signGroupAccidentals": "Sharps and flats",
+  "@signGroupAccidentals": {
+    "description": "Filter."
+  },
+  "signGroupAccidentalsHeading": "Sharps and flats",
+  "@signGroupAccidentalsHeading": {
+    "description": "Heading over the sharps and flats."
+  },
+  "signGroupRests": "Rests",
+  "@signGroupRests": {
+    "description": "Filter."
+  },
+  "signGroupRestsHeading": "Rests",
+  "@signGroupRestsHeading": {
+    "description": "Heading over the rests."
+  },
+  "signGroupMarks": "Clefs and marks",
+  "@signGroupMarks": {
+    "description": "Filter and heading, piano."
+  },
+  "signGroupMarksDrums": "Marks",
+  "@signGroupMarksDrums": {
+    "description": "Filter and heading, drums."
+  },
+  "signGroupRepeats": "Repeats",
+  "@signGroupRepeats": {
+    "description": "Filter and heading."
+  },
+  "signGroupDynamics": "Dynamics",
+  "@signGroupDynamics": {
+    "description": "Filter and heading."
+  },
+  "signListen": "Listen",
+  "@signListen": {
+    "description": "Label of the button that plays the sign."
+  },
+  "signListenSharp": "Hear F, then F sharp",
+  "@signListenSharp": {
+    "description": "Label of the button that plays the sign."
+  },
+  "signListenFlat": "Hear G, then G flat",
+  "@signListenFlat": {
+    "description": "Label of the button that plays the sign."
+  },
+  "signListenNatural": "Hear F sharp, then F",
+  "@signListenNatural": {
+    "description": "Label of the button that plays the sign."
+  },
+  "signListenG": "Hear the G",
+  "@signListenG": {
+    "description": "Label of the button that plays the sign."
+  },
+  "signListenF": "Hear the F",
+  "@signListenF": {
+    "description": "Label of the button that plays the sign."
+  },
+  "signListenC": "Hear the C",
+  "@signListenC": {
+    "description": "Label of the button that plays the sign."
+  },
+  "signListenPassage": "Hear the passage",
+  "@signListenPassage": {
+    "description": "Label of the button that plays the sign."
+  },
+  "signListenDifference": "Hear the difference",
+  "@signListenDifference": {
+    "description": "Label of the button that plays the sign."
+  },
+  "signListenPieces": "Hear the drums",
+  "@signListenPieces": {
+    "description": "Label of the button that plays the sign."
+  },
+  "signListenHiHats": "Hear closed, then open",
+  "@signListenHiHats": {
+    "description": "Label of the button that plays the sign."
+  },
+  "signHiHatClosed": "closed",
+  "@signHiHatClosed": {
+    "description": "Under a closed hi-hat note, on the staff."
+  },
+  "signHiHatOpen": "open",
+  "@signHiHatOpen": {
+    "description": "Under an open hi-hat note, on the staff."
+  },
+  "signWholeName": "Whole note",
+  "@signWholeName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signHalfName": "Half note",
+  "@signHalfName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signQuarterName": "Quarter note",
+  "@signQuarterName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signEighthName": "Eighth note",
+  "@signEighthName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signDottedName": "Dotted note",
+  "@signDottedName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signDottedHint": "half as long again",
+  "@signDottedHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signBeamedName": "Beamed notes",
+  "@signBeamedName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signBeamedHint": "two eighth notes",
+  "@signBeamedHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signTripletName": "Triplet",
+  "@signTripletName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signTripletHint": "3 notes instead of 2",
+  "@signTripletHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signGraceName": "Grace note",
+  "@signGraceName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signGraceHint": "very fast, just before",
+  "@signGraceHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signSharpName": "Sharp",
+  "@signSharpName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signSharpHint": "the key to the right",
+  "@signSharpHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signFlatName": "Flat",
+  "@signFlatName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signFlatHint": "the key to the left",
+  "@signFlatHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signNaturalName": "Natural",
+  "@signNaturalName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signNaturalHint": "cancels the sign",
+  "@signNaturalHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signKeySignatureName": "Key signature",
+  "@signKeySignatureName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signKeySignatureHint": "for the whole piece",
+  "@signKeySignatureHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signKickHint": "with the foot",
+  "@signKickHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signSnareHint": "in the middle",
+  "@signSnareHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signHiHatHint": "a cross",
+  "@signHiHatHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signHiHatOpenHint": "with a small circle",
+  "@signHiHatOpenHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signCrashHint": "the highest cross",
+  "@signCrashHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signTomHighHint": "at the very top",
+  "@signTomHighHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signTomHiMidHint": "just below",
+  "@signTomHiMidHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signTomLowHint": "middle line",
+  "@signTomLowHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signTomFloorHint": "lower down",
+  "@signTomFloorHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signTrebleClefName": "Treble clef",
+  "@signTrebleClefName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signTrebleClefHint": "the right hand",
+  "@signTrebleClefHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signBassClefName": "Bass clef",
+  "@signBassClefName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signBassClefHint": "the left hand",
+  "@signBassClefHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signCClefName": "C clef",
+  "@signCClefName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signCClefHint": "outside the piano",
+  "@signCClefHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signPercussionClefName": "Drum clef",
+  "@signPercussionClefName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signPercussionClefHint": "no pitch",
+  "@signPercussionClefHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signTimeSignatureName": "Time signature",
+  "@signTimeSignatureName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signTimeSignatureHint": "beats per measure",
+  "@signTimeSignatureHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signBarLineName": "Bar line",
+  "@signBarLineName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signBarLineHint": "separates the measures",
+  "@signBarLineHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signLedgerLineName": "Ledger line",
+  "@signLedgerLineName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signLedgerLineHint": "below or above the staff",
+  "@signLedgerLineHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signTieName": "Tie",
+  "@signTieName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signTieHint": "one single held note",
+  "@signTieHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signSlurName": "Slur",
+  "@signSlurName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signSlurHint": "without a break",
+  "@signSlurHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signBraceName": "Brace",
+  "@signBraceName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signBraceHint": "both hands",
+  "@signBraceHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signDotName": "Dot",
+  "@signDotName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signDotHint": "half as long again",
+  "@signDotHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signOctaveName": "Octave",
+  "@signOctaveName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signOctaveHint": "eight notes higher",
+  "@signOctaveHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signStaccatoName": "Staccato",
+  "@signStaccatoName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signStaccatoHint": "short and detached",
+  "@signStaccatoHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signRepeatStartName": "Repeat start",
+  "@signRepeatStartName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signRepeatStartHint": "we will come back here",
+  "@signRepeatStartHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signRepeatEndName": "Repeat end",
+  "@signRepeatEndName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signRepeatEndHint": "goes back to the start",
+  "@signRepeatEndHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signFirstEndingName": "First time",
+  "@signFirstEndingName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signFirstEndingHint": "on the first pass",
+  "@signFirstEndingHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signSecondEndingName": "Second time",
+  "@signSecondEndingName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signSecondEndingHint": "on the second pass",
+  "@signSecondEndingHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signMeasureRepeatName": "Repeated measure",
+  "@signMeasureRepeatName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signMeasureRepeatHint": "same as the one before",
+  "@signMeasureRepeatHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signSegnoName": "Segno",
+  "@signSegnoName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signSegnoHint": "where to come back to",
+  "@signSegnoHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signCodaName": "Coda",
+  "@signCodaName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signCodaHint": "jumps to the end",
+  "@signCodaHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signDaCapoName": "Da capo",
+  "@signDaCapoName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signDaCapoHint": "start again from the top",
+  "@signDaCapoHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signDalSegnoName": "Dal segno",
+  "@signDalSegnoName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signDalSegnoHint": "start again at the segno",
+  "@signDalSegnoHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signFineName": "Fine",
+  "@signFineName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signFineHint": "stop here",
+  "@signFineHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signPianissimoName": "Pianissimo",
+  "@signPianissimoName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signPianissimoHint": "very soft",
+  "@signPianissimoHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signPianoName": "Piano",
+  "@signPianoName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signPianoHint": "soft",
+  "@signPianoHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signMezzoPianoName": "Mezzo piano",
+  "@signMezzoPianoName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signMezzoPianoHint": "fairly soft",
+  "@signMezzoPianoHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signMezzoForteName": "Mezzo forte",
+  "@signMezzoForteName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signMezzoForteHint": "fairly loud",
+  "@signMezzoForteHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signForteName": "Forte",
+  "@signForteName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signForteHint": "loud",
+  "@signForteHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signFortissimoName": "Fortissimo",
+  "@signFortissimoName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signFortissimoHint": "very loud",
+  "@signFortissimoHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signCrescendoName": "Crescendo",
+  "@signCrescendoName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signCrescendoHint": "louder and louder",
+  "@signCrescendoHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signDecrescendoName": "Decrescendo",
+  "@signDecrescendoName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signDecrescendoHint": "softer and softer",
+  "@signDecrescendoHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signAccentName": "Accent",
+  "@signAccentName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signAccentHint": "this note stands out",
+  "@signAccentHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signSforzandoName": "Sforzando",
+  "@signSforzandoName": {
+    "description": "Name of a sign in the sign list."
+  },
+  "signSforzandoHint": "a louder stroke",
+  "@signSforzandoHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "signNoteText": "Play the key and hold it for {beats}.",
+  "@signNoteText": {
+    "description": "Explanation of a sign, at most three lines. Piano. beats is e.g. \"4 beats\".",
+    "placeholders": {
+      "beats": {
+        "type": "String"
+      }
+    }
+  },
+  "signNoteTextDrums": "Strike once. The next stroke comes after {beats}.",
+  "@signNoteTextDrums": {
+    "description": "Explanation of a sign, at most three lines. Drums. beats is e.g. \"1 beat\".",
+    "placeholders": {
+      "beats": {
+        "type": "String"
+      }
+    }
+  },
+  "signRestText": "A silence: {beats}. Play nothing, count, then carry on.",
+  "@signRestText": {
+    "description": "Explanation of a sign, at most three lines. beats is e.g. \"1 beat\".",
+    "placeholders": {
+      "beats": {
+        "type": "String"
+      }
+    }
+  },
+  "signSharpText": "Play the key just to the right, often a black key. It lasts until the end of the measure.",
+  "@signSharpText": {
+    "description": "Explanation of a sign, at most three lines. "
+  },
+  "signSharpTextShort": "Play the key just to the right. It lasts until the end of the measure.",
+  "@signSharpTextShort": {
+    "description": "Explanation of a sign, at most three lines. On a phone."
+  },
+  "signFlatText": "Play the key just to the left, often a black key. It lasts until the end of the measure.",
+  "@signFlatText": {
+    "description": "Explanation of a sign, at most three lines. "
+  },
+  "signFlatTextShort": "Play the key just to the left. It lasts until the end of the measure.",
+  "@signFlatTextShort": {
+    "description": "Explanation of a sign, at most three lines. On a phone."
+  },
+  "signHiHatOpenText": "A small circle above the cross: strike with the pedal up. The sound lasts longer.",
+  "@signHiHatOpenText": {
+    "description": "Explanation of a sign, at most three lines. "
+  },
+  "signHiHatOpenTextShort": "A small circle above the cross: strike with the pedal up.",
+  "@signHiHatOpenTextShort": {
+    "description": "Explanation of a sign, at most three lines. On a phone."
+  },
+  "signTrebleClefText": "It curls around the G line. It is mostly used for the right hand.",
+  "@signTrebleClefText": {
+    "description": "Explanation of a sign, at most three lines. "
+  },
+  "signPercussionClefText": "Each line shows a piece of the drum kit, not a pitch.",
+  "@signPercussionClefText": {
+    "description": "Explanation of a sign, at most three lines. "
+  },
+  "signOctaveText": "Play these notes one octave higher: the same names, further to the right.",
+  "@signOctaveText": {
+    "description": "Explanation of a sign, at most three lines. "
+  },
+  "signStaccatoText": "Play the note short and let go at once.",
+  "@signStaccatoText": {
+    "description": "Explanation of a sign, at most three lines. "
+  },
+  "signRepeatEndText": "Two dots before the bar line: go back to the start of the repeat and play the passage once more.",
+  "@signRepeatEndText": {
+    "description": "Explanation of a sign, at most three lines. "
+  },
+  "signCrescendoText": "Play louder and louder, from the start to the end of the sign.",
+  "@signCrescendoText": {
+    "description": "Explanation of a sign, at most three lines. "
+  },
+  "signDecrescendoText": "Play softer and softer, from the start to the end of the sign.",
+  "@signDecrescendoText": {
+    "description": "Explanation of a sign, at most three lines. "
+  },
+  "signAccentText": "Play this note louder than the ones around it.",
+  "@signAccentText": {
+    "description": "Explanation of a sign, at most three lines. "
+  },
+  "signSforzandoText": "Attack this note suddenly, much louder.",
+  "@signSforzandoText": {
+    "description": "Explanation of a sign, at most three lines. "
   },
   "communityTitle": "Community",
   "@communityTitle": {
     "description": "Title of the Community / global-leaderboards destination screen."
-  },
-  "communitySeasonLabel": "Season",
-  "@communitySeasonLabel": {
-    "description": "Label of the Community screen's season selector."
   },
   "communitySeasonCurrent": "Current season",
   "@communitySeasonCurrent": {
@@ -2367,9 +3111,192 @@
       }
     }
   },
-  "globalLeaderboardEmpty": "No one has scored this season yet — be the first!",
-  "@globalLeaderboardEmpty": {
-    "description": "Empty state of a global season board."
+  "communitySeasonDaysLeft": "{days, plural, =1{1 day left} other{{days} days left}}",
+  "@communitySeasonDaysLeft": {
+    "description": "Season selector: time left in the live season.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "communitySeasonDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@communitySeasonDays": {
+    "description": "The same, where room is short.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "communitySeasonChoose": "Choose a season",
+  "@communitySeasonChoose": {
+    "description": "Screen reader name of the season selector."
+  },
+  "communityTopThree": "The top three of the season",
+  "@communityTopThree": {
+    "description": "Screen reader name of the picture of the first three players."
+  },
+  "communityFinishedAt": "You finished",
+  "@communityFinishedAt": {
+    "description": "Above the place the player finished a closed season at, e.g. \"28th of 240\"."
+  },
+  "communityNotPlayed": "You didn't play this season",
+  "@communityNotPlayed": {
+    "description": "A closed season in which the player has no result."
+  },
+  "communityRule": "Your best pieces of the season count. A hard piece earns more than an easy one.",
+  "@communityRule": {
+    "description": "How the season ranking works, under the player's place."
+  },
+  "communitySeasonOver": "This season is over. Its ranking no longer changes.",
+  "@communitySeasonOver": {
+    "description": "Under the player's place in a closed season."
+  },
+  "communityEmptyTitle": "The season begins",
+  "@communityEmptyTitle": {
+    "description": "Title of a live season nobody played yet."
+  },
+  "communityEmptyText": "Nobody has a score yet. Play a piece from the catalogue and take the lead.",
+  "@communityEmptyText": {
+    "description": "Text of a live season nobody played yet, piano."
+  },
+  "communityEmptyTextDrums": "Nobody has a score yet. Play a drum piece and take the lead.",
+  "@communityEmptyTextDrums": {
+    "description": "Text of a live season nobody played yet, drums."
+  },
+  "communityEmptyPastTitle": "Nobody played that season",
+  "@communityEmptyPastTitle": {
+    "description": "Title of a closed season without any result on the instrument."
+  },
+  "communityChoosePiece": "Choose a piece",
+  "@communityChoosePiece": {
+    "description": "Button of an empty season: opens the catalogue."
+  },
+  "communityGuestTitle": "Sign in to see the rankings",
+  "@communityGuestTitle": {
+    "description": "Community area without an account: title."
+  },
+  "communityGuestText": "You'll see the best scores of the season, and your place.",
+  "@communityGuestText": {
+    "description": "Community area without an account: text."
+  },
+  "communityErrorText": "Check your connection, or try again in a moment.",
+  "@communityErrorText": {
+    "description": "Under the message that a ranking could not be loaded."
+  },
+  "leaderboardPlace": "{place} of {total}",
+  "@leaderboardPlace": {
+    "description": "The player's place, e.g. \"34th of 212\". The place is already an ordinal.",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "leaderboardYourPlace": "Your place: {place}",
+  "@leaderboardYourPlace": {
+    "description": "The player's place on a piece, on one line, e.g. \"Your place: 29th of 61\".",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "leaderboardNoPlace": "No place yet",
+  "@leaderboardNoPlace": {
+    "description": "The player has no result on this ranking yet."
+  },
+  "leaderboardRecord": "Your best is {score}",
+  "@leaderboardRecord": {
+    "description": "The player's best on a piece; the score is a percentage.",
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "leaderboardRecordShort": "Your best: {score}",
+  "@leaderboardRecordShort": {
+    "description": "The same, where room is short.",
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "leaderboardOfPiece": "Ranking of the piece",
+  "@leaderboardOfPiece": {
+    "description": "Under the title of the piece, in its ranking."
+  },
+  "leaderboardReplay": "Play again",
+  "@leaderboardReplay": {
+    "description": "Button of a piece's ranking: plays the piece."
+  },
+  "leaderboardSeeProfile": "See the profile of {name}",
+  "@leaderboardSeeProfile": {
+    "description": "Screen reader hint of a player in a ranking.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profileTheirActivity": "Activity",
+  "@profileTheirActivity": {
+    "description": "Above the days another player played."
+  },
+  "profileActivityWeeks": "Days played in the last {weeks} weeks",
+  "@profileActivityWeeks": {
+    "description": "Screen reader name of the grid of days played.",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "discordTitle": "Join the other musicians on Discord",
+  "@discordTitle": {
+    "description": "Invitation to the community server, in the Community area."
+  },
+  "discordText": "Show what you play, ask your questions, share your ideas. Ages 13 and up.",
+  "@discordText": {
+    "description": "What the community server is for, with its minimum age."
+  },
+  "discordAge": "Ages 13 and up",
+  "@discordAge": {
+    "description": "Minimum age of the community server, where room is short."
+  },
+  "discordJoin": "Join the Discord",
+  "@discordJoin": {
+    "description": "Button that opens the community server."
+  },
+  "discordJoinShort": "Join",
+  "@discordJoinShort": {
+    "description": "The same, where room is short."
+  },
+  "discordHomeTitle": "The community is on Discord",
+  "@discordHomeTitle": {
+    "description": "Reminder of the community server on the home."
+  },
+  "discordHelpTitle": "Didn't find it?",
+  "@discordHelpTitle": {
+    "description": "End of the help questions, before the link to the community server."
+  },
+  "discordHelpText": "The community answers. Ages 13 and up.",
+  "@discordHelpText": {
+    "description": "Under the title at the end of the help questions."
+  },
+  "discordHelpTextShort": "The community answers.",
+  "@discordHelpTextShort": {
+    "description": "The same, where room is short."
+  },
+  "discordAsk": "Ask on Discord",
+  "@discordAsk": {
+    "description": "Button at the end of the help questions: opens the community server."
   },
   "globalLeaderboardScore": "{score} pts",
   "@globalLeaderboardScore": {
@@ -2381,7 +3308,7 @@
       }
     }
   },
-  "globalLeaderboardPieces": "{count} pieces",
+  "globalLeaderboardPieces": "{count, plural, =1{1 piece} other{{count} pieces}}",
   "@globalLeaderboardPieces": {
     "description": "How many pieces fed a player's global season score.",
     "placeholders": {
@@ -2391,15 +3318,11 @@
       }
     }
   },
-  "globalStandingTitle": "Global standing",
+  "globalStandingTitle": "Season ranking, free play",
   "@globalStandingTitle": {
     "description": "Profile section header for the player's global rank."
   },
-  "globalStandingNone": "No global ranking this season yet — play a catalog piece to enter.",
-  "@globalStandingNone": {
-    "description": "Profile: shown when the player has no global score this season."
-  },
-  "globalStandingOpen": "View the global boards",
+  "globalStandingOpen": "See the rankings",
   "@globalStandingOpen": {
     "description": "Profile: link from the global standing to the Community screen."
   },
@@ -2410,14 +3333,6 @@
   "notationHelpHintBody": "See a note, a sharp or a clef you don't recognise? Press and hold it on the staff to learn what it means. It works any time.",
   "@notationHelpHintBody": {
     "description": "Body of the one-time hint teaching the long-press-for-help gesture."
-  },
-  "notationHelpGlossaryOpen": "Notation guide",
-  "@notationHelpGlossaryOpen": {
-    "description": "Help/tips entry that opens the browsable notation glossary."
-  },
-  "notationHelpGlossaryTitle": "Reading the staff",
-  "@notationHelpGlossaryTitle": {
-    "description": "Title of the browsable notation glossary screen."
   },
   "notationHelpNoteTitle": "Note ({name})",
   "@notationHelpNoteTitle": {
@@ -3716,10 +4631,6 @@
   "notationHelpDrumNoteBody": "This note says which kit piece to strike. Its position on the staff names the piece, not a pitch, and its value is the room it takes before the next stroke.",
   "@notationHelpDrumNoteBody": {
     "description": "Bubble body for a drum note."
-  },
-  "notationHelpGlossaryStroke": "a kit piece",
-  "@notationHelpGlossaryStroke": {
-    "description": "Generic kit-piece name used by the glossary, which has no score loaded."
   },
   "coachPlayerSoundDrumsTitle": "Choose your drum kit",
   "@coachPlayerSoundDrumsTitle": {

@@ -15,16 +15,36 @@
 import 'package:flutter/material.dart';
 import 'package:music/theme/cymbra_tokens.dart';
 
+import 'catalogue/activity_grid.dart';
 import 'catalogue/auth_panels.dart';
 import 'catalogue/buttons.dart';
 import 'catalogue/catalogue_entry.dart';
 import 'catalogue/chips.dart';
+import 'catalogue/choice_menu.dart';
+import 'catalogue/discord_invitation.dart';
+import 'catalogue/form_choices.dart';
+import 'catalogue/form_dialog.dart';
+import 'catalogue/invitation_card.dart';
+import 'catalogue/kit_picture.dart';
 import 'catalogue/labelled_field.dart';
 import 'catalogue/language_menu.dart';
+import 'catalogue/list_card.dart';
+import 'catalogue/list_detail.dart';
 import 'catalogue/message_dialog.dart';
+import 'catalogue/page_frame.dart';
+import 'catalogue/paper_prompt.dart';
 import 'catalogue/piece_card.dart';
 import 'catalogue/provider_button.dart';
+import 'catalogue/question_tile.dart';
+import 'catalogue/quiet_buttons.dart';
+import 'catalogue/ranking.dart';
+import 'catalogue/score_file_row.dart';
+import 'catalogue/score_sheet.dart';
+import 'catalogue/search_field.dart';
 import 'catalogue/segmented_tabs.dart';
+import 'catalogue/side_panel.dart';
+import 'catalogue/sign_card.dart';
+import 'catalogue/sign_detail.dart';
 import 'catalogue/state_panels.dart';
 import 'catalogue/success_notice.dart';
 import 'catalogue/surfaces.dart';
@@ -43,15 +63,35 @@ import 'catalogue/switches.dart';
 /// It lives with the tests, so the app never ships it. The texts are samples
 /// taken from the drawings.
 final componentCatalogue = <CatalogueEntry>[
+  activityGridSamples,
   authPanelsSamples,
   buttonsSamples,
   chipsSamples,
+  choiceMenuSamples,
+  discordInvitationSamples,
+  formChoicesSamples,
+  formDialogSamples,
+  invitationCardSamples,
+  kitPictureSamples,
   labelledFieldSamples,
   languageMenuSamples,
+  listCardSamples,
+  listDetailSamples,
   messageDialogSamples,
+  pageFrameSamples,
+  paperPromptSamples,
   pieceCardSamples,
   providerButtonSamples,
+  questionTileSamples,
+  quietButtonsSamples,
+  rankingSamples,
+  scoreFileRowSamples,
+  scoreSheetSamples,
+  searchFieldSamples,
   segmentedTabsSamples,
+  sidePanelSamples,
+  signCardSamples,
+  signDetailSamples,
   statePanelsSamples,
   successNoticeSamples,
   surfacesSamples,
