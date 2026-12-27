@@ -14,6 +14,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/redesign_theme.dart';
 
@@ -24,6 +25,8 @@ import '../components/component_catalogue.dart';
 void main() => runApp(
   ProviderScope(
     child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false,
       theme: redesignThemeData(Brightness.light, CymbraMetrics.large),
       darkTheme: redesignThemeData(Brightness.dark, CymbraMetrics.large),

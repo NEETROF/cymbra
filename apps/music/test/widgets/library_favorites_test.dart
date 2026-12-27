@@ -45,6 +45,12 @@ import '../support/prefs_fakes.dart';
 
 class _FakeCatalog implements CatalogService {
   @override
+  Future<List<ComposerSuggestion>> suggestComposers(
+    String text, {
+    ScoreInstrument? instrument,
+  }) async => const [];
+
+  @override
   Future<Uint8List> getOfflineCacheKey() async => Uint8List(0);
   @override
   Future<CatalogAccessState?> dailyAccess() async => null;

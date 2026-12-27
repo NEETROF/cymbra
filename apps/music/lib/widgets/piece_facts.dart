@@ -1,0 +1,150 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+import 'package:flutter/material.dart';
+
+import '../components/side_panel.dart';
+import '../l10n/gen/app_localizations.dart';
+import '../services/score_upload_service.dart';
+import '../state/score_catalog.dart';
+import '../theme/cymbra_metrics.dart';
+import 'score_card.dart';
+
+/// What the panel of the catalogue says about [entry]. Nothing is said of what
+/// is not known.
+List<PieceFact> pieceFacts(
+  BuildContext context,
+  CatalogEntry entry, {
+  List<ScoreCollection> collections = const [],
+}) {
+  final l10n = AppLocalizations.of(context);
+  final compact = context.metrics.compact;
+  final drums = entry.instrument == ScoreInstrument.percussion;
+  final bpm = entry.tempoBpm;
+  final note = _noteName(entry.minNoteValue);
+  final level = (
+    label: l10n.catalogueLevel,
+    value: entry.level.localizedLabel(l10n),
+  );
+  final tempo = bpm == null
+      ? null
+      : (
+          label: l10n.scoreHubTempo,
+          value: compact
+              ? '${tempoWord(l10n, bpm)}, $bpm'
+              : l10n.catalogueTempoFact(tempoWord(l10n, bpm)!, bpm),
+        );
+  final rhythm = note == null
+      ? null
+      : (
+          label: l10n.catalogueRhythm,
+          value: compact
+              ? l10n.catalogueRhythmShort(note)
+              : l10n.catalogueRhythmFact(note),
+        );
+  if (compact) return [level, ?tempo, ?rhythm];
+  final range = drums ? null : _range(l10n, entry);
+  final source = scoreSource(entry, l10n);
+  final inside = [
+    for (final c in collections)
+      if (entry.collectionIds.contains(c.id)) c.name,
+  ];
+  return [
+    level,
+    ?tempo,
+    ?rhythm,
+    if (range != null) (label: l10n.catalogueRange, value: range),
+    if (entry.kitPieces case final pieces? when drums)
+      (label: l10n.catalogueKit, value: l10n.catalogueKitFact(pieces)),
+    if (entry.measureCount case final measures?)
+      (label: l10n.catalogueLength, value: l10n.catalogueLengthFact(measures)),
+    if (inside.isNotEmpty)
+      (label: l10n.catalogueCollection, value: inside.join(', ')),
+    if (entry.isContributed)
+      (label: l10n.cataloguePublic, value: ownState(l10n, entry).label)
+    else if (source != null)
+      (label: l10n.catalogueSource, value: source),
+  ];
+}
+
+/// The two sentences a phone has room for about one of the player's scores.
+List<String> ownNotes(
+  AppLocalizations l10n,
+  CatalogEntry entry,
+  List<ScoreCollection> collections,
+) => [
+  for (final c in collections)
+    if (entry.collectionIds.contains(c.id)) l10n.catalogueInCollection(c.name),
+  ownState(l10n, entry).sentence,
+];
+
+/// Where one of the player's scores stands with the public catalogue.
+({String label, String sentence, IconData icon, PieceMarkTone tone}) ownState(
+  AppLocalizations l10n,
+  CatalogEntry entry,
+) => switch (entry.proposalStatus) {
+  _ when entry.isPrivateUse => (
+    label: l10n.cataloguePrivate,
+    sentence: l10n.catalogueNotePrivate,
+    icon: Icons.lock,
+    tone: PieceMarkTone.quiet,
+  ),
+  null => (
+    label: l10n.catalogueNotProposed,
+    sentence: l10n.catalogueNoteNotProposed,
+    icon: Icons.person,
+    tone: PieceMarkTone.quiet,
+  ),
+  'accepted' => (
+    label: l10n.catalogueAccepted,
+    sentence: l10n.catalogueNoteAccepted,
+    icon: Icons.check_circle,
+    tone: PieceMarkTone.quiet,
+  ),
+  'rejected' => (
+    label: l10n.catalogueRefused,
+    sentence: l10n.catalogueNoteRefused,
+    icon: Icons.highlight_off,
+    tone: PieceMarkTone.error,
+  ),
+  _ => (
+    label: l10n.cataloguePending,
+    sentence: l10n.catalogueNotePending,
+    icon: Icons.schedule,
+    tone: PieceMarkTone.accent,
+  ),
+};
+
+/// The case of the messages about the fastest note.
+String? _noteName(int? value) => switch (value) {
+  null => null,
+  1 => 'whole',
+  2 => 'half',
+  4 => 'quarter',
+  8 => 'eighth',
+  16 => 'sixteenth',
+  32 => 'thirtySecond',
+  _ => 'other',
+};
+
+String? _range(AppLocalizations l10n, CatalogEntry entry) {
+  final (low, high) = (entry.lowestMidi, entry.highestMidi);
+  if (low == null || high == null || high < low) return null;
+  final octaves = (high - low) ~/ 12;
+  return switch ((high - low) % 12) {
+    0 when octaves > 0 => l10n.catalogueRangeExact(octaves),
+    > 6 => l10n.catalogueRangeAlmost(octaves + 1),
+    _ when octaves == 0 => l10n.catalogueRangeSmall,
+    _ => l10n.catalogueRangeOver(octaves),
+  };
+}

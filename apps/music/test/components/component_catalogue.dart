@@ -13,15 +13,24 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:music/components/account_offer.dart';
 import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/filter_panel.dart';
+import 'package:music/components/form_window.dart';
 import 'package:music/components/message_dialog.dart';
 import 'package:music/components/opening_staff.dart';
 import 'package:music/components/piece_card.dart';
+import 'package:music/components/piece_tile.dart';
+import 'package:music/components/round_button.dart';
 import 'package:music/components/score_bar.dart';
+import 'package:music/components/search_field.dart';
 import 'package:music/components/segmented_tabs.dart';
+import 'package:music/components/short_message.dart';
+import 'package:music/components/side_panel.dart';
 import 'package:music/components/state_panels.dart';
+import 'package:music/components/window_rows.dart';
 import 'package:music/theme/app_theme.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
@@ -240,10 +249,198 @@ class ComponentCatalogue extends StatelessWidget {
               ),
             ),
           ),
+          const _CatalogueParts(),
         ],
       ),
     ),
   );
+}
+
+/// What the catalogue of scores is made of.
+class _CatalogueParts extends StatelessWidget {
+  const _CatalogueParts();
+
+  static const _notes = '1 G2 1 3/4 D5/4 G4/8 A4/8 B4/8 C5/8 | D5/4 G4/4 G4/4';
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    final panel = compact ? const Size(352, 354) : const Size(372, 700);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Gaps.xl,
+      children: [
+        const _Section('SearchField, RoundButton, PieceMark, ShortMessage', [
+          SizedBox(width: 260, child: SearchField(hint: 'Titre, compositeur')),
+          RoundButton(
+            icon: Icons.library_music_outlined,
+            label: 'Mes partitions',
+            on: true,
+            onPressed: _nothing,
+          ),
+          RoundButton(icon: Icons.add, label: 'Ajouter', onPressed: _nothing),
+          PieceMark(icon: Icons.person, label: 'Pas proposée'),
+          PieceMark(
+            icon: Icons.schedule,
+            label: 'En attente',
+            tone: PieceMarkTone.accent,
+          ),
+          PieceMark(
+            icon: Icons.cancel_outlined,
+            label: 'Refusée',
+            tone: PieceMarkTone.error,
+          ),
+          ShortMessage(
+            text: 'Partition ajoutée à Pour Léa',
+            action: 'Annuler',
+            onAction: _nothing,
+          ),
+        ]),
+        _Section('PiecePanel, FilterPanel, NamePanel, PieceGhost', [
+          for (final child in [
+            const PiecePanel(
+              openingNotes: _notes,
+              drums: false,
+              title: 'Menuet en sol',
+              subtitle: 'Christian Petzold',
+              facts: [
+                (label: 'Niveau', value: 'Intermédiaire'),
+                (label: 'Tempo', value: 'Modéré'),
+              ],
+              sideBySide: true,
+              secondary: ElevatedButton(
+                onPressed: _nothing,
+                child: Text('Extrait'),
+              ),
+              main: FilledButton(onPressed: _nothing, child: Text('Jouer')),
+              links: [
+                QuietLink(
+                  icon: Icons.emoji_events_outlined,
+                  label: 'Classement',
+                  onPressed: _nothing,
+                ),
+                QuietLink(
+                  icon: Icons.outlined_flag,
+                  label: 'Signaler',
+                  onPressed: _nothing,
+                ),
+              ],
+            ),
+            const FilterPanel(
+              title: 'Filtres',
+              groups: [
+                (
+                  label: 'Niveau',
+                  answers: [
+                    OptionChip(
+                      label: 'Débutant',
+                      selected: false,
+                      onPressed: _nothing,
+                    ),
+                    OptionChip(
+                      label: 'Avancé',
+                      selected: true,
+                      onPressed: _nothing,
+                    ),
+                  ],
+                ),
+              ],
+              clear: TextButton(
+                onPressed: _nothing,
+                child: Text('Tout effacer'),
+              ),
+              apply: FilledButton(
+                onPressed: _nothing,
+                child: Text('Voir 412 partitions'),
+              ),
+              onClose: _nothing,
+            ),
+            const NamePanel(
+              title: 'Compositeur',
+              field: SearchField(hint: 'Nom du compositeur', onCard: true),
+              onBack: _nothing,
+              names: [
+                NameLine(
+                  name: 'Robert Schumann',
+                  match: TextRange(start: 7, end: 10),
+                  onTap: _nothing,
+                ),
+              ],
+            ),
+            const PieceGhost(panel: true),
+          ])
+            SizedBox(
+              // The filters take the whole width of a phone.
+              width: compact && child is FilterPanel ? 730 : panel.width,
+              height: panel.height,
+              child: child,
+            ),
+        ]),
+        _Section('PieceTile, AccountOffer', [
+          SizedBox(
+            width: compact ? 242 : 340,
+            height: (compact ? 76 : 206) + PieceTile.wordsHeight(context),
+            child: const PieceTile(
+              openingNotes: _notes,
+              drums: false,
+              title: 'Menuet en sol',
+              subtitle: 'Intermédiaire',
+              playLabel: 'Jouer Menuet en sol',
+              onPlay: _nothing,
+            ),
+          ),
+          SizedBox(
+            width: compact ? 270 : 400,
+            height: compact ? 380 : 820,
+            child: const AccountOffer(
+              drums: false,
+              number: '+ de 1 500',
+              title: 'partitions de piano avec un compte gratuit',
+              text: 'Tes prochains scores te suivent.',
+              main: FilledButton(
+                onPressed: _nothing,
+                child: Text('Créer un compte'),
+              ),
+              quiet: TextButton(
+                onPressed: _nothing,
+                child: Text('J’ai déjà un compte'),
+              ),
+            ),
+          ),
+        ]),
+        ColoredBox(
+          color: context.tokens.scrim,
+          child: Center(
+            child: FormWindow(
+              title: 'Ajouter à une collection',
+              text: 'Menuet en sol',
+              width: 560,
+              phoneWidth: 520,
+              actions: const [
+                OutlinedButton(onPressed: _nothing, child: Text('Annuler')),
+                FilledButton(onPressed: _nothing, child: Text('Enregistrer')),
+              ],
+              children: [
+                const WindowRow(
+                  icon: Icons.folder_outlined,
+                  title: 'Concert de juin',
+                  text: '3 partitions',
+                  ticked: true,
+                  onTap: _nothing,
+                ),
+                WindowAnswers(
+                  answers: const {1: 'Droits d’auteur', 2: 'Autre'},
+                  selected: 1,
+                  onSelected: (_) {},
+                ),
+                const WindowFieldError(text: 'Ce nom est déjà pris.'),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 const _inside = EdgeInsets.all(Gaps.xl);

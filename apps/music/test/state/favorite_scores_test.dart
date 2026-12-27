@@ -27,6 +27,12 @@ import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 
 class _FakeCatalog extends Fake implements CatalogService {
+  @override
+  Future<List<ComposerSuggestion>> suggestComposers(
+    String text, {
+    ScoreInstrument? instrument,
+  }) async => const [];
+
   _FakeCatalog({this.saved = const [], this.throws = false});
   final List<CatalogHit> saved;
   final bool throws;

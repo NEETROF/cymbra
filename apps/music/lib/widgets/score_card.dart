@@ -63,6 +63,27 @@ String? _attributionLine(CatalogEntry entry, AppLocalizations l10n) {
   return parts.isEmpty ? null : parts.join(' · ');
 }
 
+/// Where a catalogue score comes from, and who arranged it; `null` when unknown.
+String? scoreSource(CatalogEntry entry, AppLocalizations l10n) {
+  final parts = [
+    if (entry.contributorCredit case final credit? when credit.isNotEmpty)
+      l10n.scoreContributorCredit(credit)
+    else
+      ?_sourceLabel(entry.source),
+    if (entry.arranger case final arranger? when arranger.isNotEmpty)
+      'arr. $arranger',
+  ];
+  return parts.isEmpty ? null : parts.join(', ');
+}
+
+/// The line under the title: the composer, else that the player added it.
+String scoreSubtitle(CatalogEntry entry, AppLocalizations l10n) {
+  final composer = entry.displayComposer(l10n);
+  return composer.isEmpty && entry.isContributed
+      ? l10n.catalogueAddedByYou
+      : composer;
+}
+
 /// How fast a piece is, in one word: the bands of the tempo filter. `null` when
 /// its tempo is unknown.
 String? tempoWord(AppLocalizations l10n, int? bpm) => switch (bpm) {
@@ -82,12 +103,16 @@ class EntryCard extends StatelessWidget {
     required this.entry,
     required this.onPressed,
     this.selected = false,
+    this.showTempo = true,
     this.trailing,
   });
 
   final CatalogEntry entry;
   final VoidCallback onPressed;
   final bool selected;
+
+  /// Left out when [trailing] needs the room.
+  final bool showTempo;
 
   /// At the end of the level line, such as a score.
   final Widget? trailing;
@@ -101,12 +126,13 @@ class EntryCard extends StatelessWidget {
       drums: entry.instrument == ScoreInstrument.percussion,
       timeSignature: entry.timeSig,
       title: entry.displayTitle(l10n),
-      subtitle: entry.displayComposer(l10n),
+      subtitle: scoreSubtitle(entry, l10n),
       level: entry.level.index + 1,
       levelLabel: [
         entry.level.localizedLabel(l10n),
         // A row has no room for the tempo.
-        if (!context.metrics.compact) ?tempoWord(l10n, entry.tempoBpm),
+        if (showTempo && !context.metrics.compact)
+          ?tempoWord(l10n, entry.tempoBpm),
       ].join(' · '),
       selected: selected,
       onPressed: onPressed,

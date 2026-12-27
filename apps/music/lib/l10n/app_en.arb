@@ -282,15 +282,15 @@
   "@scoreProposeAction": {
     "description": "Action to propose a contributed score to the public catalog."
   },
-  "scoreProposeTitle": "Propose this score to the public catalog",
+  "scoreProposeTitle": "Propose this score to everyone",
   "@scoreProposeTitle": {
     "description": "Title of the propose-a-score dialog."
   },
-  "scoreProposeIntro": "Share this score with everyone. A moderator reviews it before it appears in the catalog.",
+  "scoreProposeIntro": "A moderator checks it before it appears in the catalogue.",
   "@scoreProposeIntro": {
     "description": "Explanation shown in the propose-a-score dialog."
   },
-  "scoreProposeAttest": "I have the right to distribute this score.",
+  "scoreProposeAttest": "I have the right to share this score.",
   "@scoreProposeAttest": {
     "description": "Mandatory right-to-distribute attestation for proposing a score."
   },
@@ -314,10 +314,6 @@
         "type": "String"
       }
     }
-  },
-  "scoreProposeJustification": "Explain what changed (required to re-propose)",
-  "@scoreProposeJustification": {
-    "description": "Label for the mandatory justification field when re-proposing a rejected score."
   },
   "scoreProposeWizardPrompt": "Propose this score to the public catalog?",
   "@scoreProposeWizardPrompt": {
@@ -888,17 +884,9 @@
   "@scoreUntitled": {
     "description": "Shown in place of the title for a score that has none in any language."
   },
-  "scoreHubTitle": "Score Hub",
-  "@scoreHubTitle": {
-    "description": "Title of the Score Hub screen (search/discover catalog scores)."
-  },
   "scoreHubEntryTooltip": "Score Hub",
   "@scoreHubEntryTooltip": {
     "description": "Tooltip for the library app-bar action that opens the Score Hub."
-  },
-  "scoreHubContributeTooltip": "Contribute a score",
-  "@scoreHubContributeTooltip": {
-    "description": "Tooltip for the hub app-bar action that opens the upload/contribute screen."
   },
   "scoreHubSearchHint": "Title or composer",
   "@scoreHubSearchHint": {
@@ -916,14 +904,6 @@
   "@scoreHubAllLevels": {
     "description": "Default option of the difficulty filter (no difficulty constraint)."
   },
-  "scoreHubNoResults": "No scores match your search.",
-  "@scoreHubNoResults": {
-    "description": "Empty state when a catalog search returns nothing."
-  },
-  "scoreHubMyScoresEmpty": "You haven't uploaded any scores yet.",
-  "@scoreHubMyScoresEmpty": {
-    "description": "Empty state for the 'my scores' filter when the user has no uploads."
-  },
   "scoreHubAddToLibrary": "Add to my library",
   "@scoreHubAddToLibrary": {
     "description": "Tooltip/label for saving a catalog score to the library."
@@ -940,14 +920,6 @@
   "@librarySavedSection": {
     "description": "Home-screen section header for catalog scores saved from the hub."
   },
-  "scoreHubAdvancedFilters": "Advanced filters",
-  "@scoreHubAdvancedFilters": {
-    "description": "Header of the collapsible advanced (musical-facet) filters panel."
-  },
-  "scoreHubAny": "Any",
-  "@scoreHubAny": {
-    "description": "Facet-filter option meaning no constraint (all values)."
-  },
   "scoreHubClearFilters": "Clear",
   "@scoreHubClearFilters": {
     "description": "Button that clears all advanced filters."
@@ -956,18 +928,6 @@
   "@scoreHubFastestNote": {
     "description": "Label for the rhythmic-granularity (fastest note value) filter."
   },
-  "scoreHubNoteQuarter": "≤ Quarter",
-  "@scoreHubNoteQuarter": {
-    "description": "Granularity chip: nothing faster than a quarter note."
-  },
-  "scoreHubNoteEighth": "≤ Eighth",
-  "@scoreHubNoteEighth": {
-    "description": "Granularity chip: nothing faster than an eighth note."
-  },
-  "scoreHubNoteSixteenth": "≤ Sixteenth",
-  "@scoreHubNoteSixteenth": {
-    "description": "Granularity chip: nothing faster than a sixteenth note."
-  },
   "scoreHubChords": "Chords",
   "@scoreHubChords": {
     "description": "Toggle: only scores containing chords."
@@ -975,22 +935,6 @@
   "scoreHubTuplets": "Tuplets",
   "@scoreHubTuplets": {
     "description": "Toggle: only scores containing tuplets."
-  },
-  "scoreHubDotted": "Dotted",
-  "@scoreHubDotted": {
-    "description": "Toggle: only scores with dotted rhythms."
-  },
-  "scoreHubHandSpan": "Hand span",
-  "@scoreHubHandSpan": {
-    "description": "Label for the ambitus (pitch span) filter."
-  },
-  "scoreHubSpanOneOctave": "≤ 1 octave",
-  "@scoreHubSpanOneOctave": {
-    "description": "Ambitus chip: span within one octave."
-  },
-  "scoreHubSpanTwoOctaves": "≤ 2 octaves",
-  "@scoreHubSpanTwoOctaves": {
-    "description": "Ambitus chip: span within two octaves."
   },
   "scoreHubTempo": "Tempo",
   "@scoreHubTempo": {
@@ -1035,10 +979,6 @@
   "@scoreHubTempoFast": {
     "description": "Tempo band: fast (> 120 BPM)."
   },
-  "scoreHubInstrument": "Instrument",
-  "@scoreHubInstrument": {
-    "description": "Drawer section header for the instrument-family filter (shown only to the drum audience)."
-  },
   "instrumentKeyboard": "Piano",
   "@instrumentKeyboard": {
     "description": "Instrument-family label: keyboard scores (hub filter chip, score cards, upload summary)."
@@ -1047,28 +987,13 @@
   "@instrumentDrums": {
     "description": "Instrument-family label: drum/percussion scores (hub filter chip, score cards, upload summary)."
   },
-  "scoreHubDifficulty": "Difficulty",
-  "@scoreHubDifficulty": {
-    "description": "Drawer section header for the difficulty filter."
-  },
-  "scoreHubRhythmTexture": "Rhythm & texture",
-  "@scoreHubRhythmTexture": {
-    "description": "Drawer section header for the chords/tuplets/dotted toggles."
-  },
-  "scoreHubApplyFilters": "Apply filters",
-  "@scoreHubApplyFilters": {
-    "description": "Button that closes the advanced-filters drawer."
-  },
-  "scoreHubResetAll": "Reset all",
-  "@scoreHubResetAll": {
-    "description": "Button that clears every filter in the drawer."
-  },
   "scoreHubResultsCount": "{count, plural, =0{No scores} =1{1 score} other{{count} scores}}",
   "@scoreHubResultsCount": {
     "description": "Result count shown under the title.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -1408,10 +1333,6 @@
   "@batchImportClose": {
     "description": "Closes the batch screen."
   },
-  "collectionsAll": "All my scores",
-  "@collectionsAll": {
-    "description": "Filter option showing the whole private library."
-  },
   "collectionsFilterLabel": "Collection",
   "@collectionsFilterLabel": {
     "description": "Label of the collection filter."
@@ -1424,10 +1345,6 @@
   "@collectionsNew": {
     "description": "Creates a collection."
   },
-  "collectionsNameLabel": "Collection name",
-  "@collectionsNameLabel": {
-    "description": "Text field label for a collection name."
-  },
   "collectionsRename": "Rename",
   "@collectionsRename": {
     "description": "Renames a collection."
@@ -1436,26 +1353,9 @@
   "@collectionsDelete": {
     "description": "Deletes a collection."
   },
-  "collectionsDeleteConfirm": "Delete this collection? Your scores are kept.",
-  "@collectionsDeleteConfirm": {
-    "description": "Confirms deleting a collection."
-  },
   "collectionsAddTo": "Add to a collection",
   "@collectionsAddTo": {
     "description": "Adds a score to a collection."
-  },
-  "collectionsAdded": "Added to {name}",
-  "@collectionsAdded": {
-    "description": "Confirms a score joined a collection.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "collectionsEmpty": "No collections yet.",
-  "@collectionsEmpty": {
-    "description": "Empty state for the collection list."
   },
   "collectionsErrorNameTaken": "You already have a collection with that name.",
   "@collectionsErrorNameTaken": {
@@ -3662,19 +3562,19 @@
   "@reportSheetTitle": {
     "description": "Title of the content-report sheet."
   },
-  "reportSheetIntro": "Tell us what is wrong. A moderator reviews every report.",
+  "reportSheetIntro": "A moderator looks at every report.",
   "@reportSheetIntro": {
     "description": "Introductory line of the content-report sheet."
   },
-  "reportReasonCopyright": "Infringes my rights",
+  "reportReasonCopyright": "It infringes my rights",
   "@reportReasonCopyright": {
     "description": "Report reason: copyright or other rights infringement."
   },
-  "reportReasonInappropriate": "Inappropriate content",
+  "reportReasonInappropriate": "Its content is inappropriate",
   "@reportReasonInappropriate": {
     "description": "Report reason: offensive or unsuitable content."
   },
-  "reportReasonWrongContent": "Wrong or broken",
+  "reportReasonWrongContent": "It is wrong or unplayable",
   "@reportReasonWrongContent": {
     "description": "Report reason: mislabelled, broken, or not what it claims to be."
   },
@@ -3682,21 +3582,17 @@
   "@reportReasonOther": {
     "description": "Report reason: anything not covered by the other reasons."
   },
-  "reportNoteLabel": "Details (optional)",
+  "reportNoteLabel": "Details, if you like",
   "@reportNoteLabel": {
     "description": "Label of the optional free-text field in the content-report sheet."
   },
-  "reportSubmit": "Send report",
+  "reportSubmit": "Send",
   "@reportSubmit": {
     "description": "Confirm button of the content-report sheet."
   },
-  "reportSent": "Report sent. Thank you.",
+  "reportSent": "Report sent, thank you",
   "@reportSent": {
     "description": "Snackbar shown once a content report has been recorded."
-  },
-  "reportFailed": "The report could not be sent. Try again.",
-  "@reportFailed": {
-    "description": "Snackbar shown when a content report fails to send."
   },
   "reportSignInRequired": "Sign in to report content.",
   "@reportSignInRequired": {
@@ -3897,5 +3793,617 @@
   "updateErrorStorage": "The update could not be saved to this device.",
   "@updateErrorStorage": {
     "description": "The update could not be written to disk or the installer could not be started."
+  },
+  "catalogueTitle": "Catalogue",
+  "@catalogueTitle": {
+    "description": "Title of the screen that lists the scores"
+  },
+  "catalogueAddScore": "Add a score",
+  "@catalogueAddScore": {
+    "description": "Button that opens the import of a file"
+  },
+  "catalogueAll": "All",
+  "@catalogueAll": {
+    "description": "Tab with the whole catalogue, beside the player’s own scores"
+  },
+  "catalogueSearchShort": "Title, composer",
+  "@catalogueSearchShort": {
+    "description": "Hint of the search field where there is little room"
+  },
+  "catalogueLevel": "Level",
+  "@catalogueLevel": {
+    "description": "Name of the difficulty, as a filter and as a fact about a piece"
+  },
+  "catalogueRhythm": "Rhythm",
+  "@catalogueRhythm": {
+    "description": "Name of the fastest note, as a filter and as a fact about a piece"
+  },
+  "catalogueRange": "Range",
+  "@catalogueRange": {
+    "description": "Name of the distance between the lowest and the highest note"
+  },
+  "catalogueKit": "Pieces",
+  "@catalogueKit": {
+    "description": "Name of the number of pieces of the drum kit a score needs"
+  },
+  "catalogueLength": "Length",
+  "@catalogueLength": {
+    "description": "Name of the number of measures of a piece"
+  },
+  "catalogueSource": "Source",
+  "@catalogueSource": {
+    "description": "Where a piece comes from"
+  },
+  "catalogueCollection": "Collection",
+  "@catalogueCollection": {
+    "description": "The collection a score is in"
+  },
+  "cataloguePublic": "Public catalogue",
+  "@cataloguePublic": {
+    "description": "Whether the player’s score was proposed to everyone"
+  },
+  "catalogueFilters": "Filters",
+  "@catalogueFilters": {
+    "description": "Title of the panel with every filter"
+  },
+  "catalogueKitPieces": "Kit pieces",
+  "@catalogueKitPieces": {
+    "description": "Filter: how many pieces of the drum kit"
+  },
+  "catalogueContains": "Contains",
+  "@catalogueContains": {
+    "description": "Filter: what the music has in it"
+  },
+  "catalogueUpToQuarter": "Quarter note",
+  "@catalogueUpToQuarter": {
+    "description": "Filter answer: no note faster than this"
+  },
+  "catalogueUpToEighth": "Eighth note",
+  "@catalogueUpToEighth": {
+    "description": "Filter answer: no note faster than this"
+  },
+  "catalogueUpToSixteenth": "Sixteenth note",
+  "@catalogueUpToSixteenth": {
+    "description": "Filter answer: no note faster than this"
+  },
+  "catalogueOctavesMax": "{count, plural, =1{1 octave max} other{{count} octaves max}}",
+  "@catalogueOctavesMax": {
+    "description": "Filter answer: the widest range",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueKitMax": "{count} max",
+  "@catalogueKitMax": {
+    "description": "Filter answer under “Kit pieces”: at most this many",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueKitMaxPieces": "{count} pieces max",
+  "@catalogueKitMaxPieces": {
+    "description": "The same answer where nothing else names the kit",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueKitFull": "Full kit",
+  "@catalogueKitFull": {
+    "description": "Filter answer: more than five pieces of the kit"
+  },
+  "catalogueDotted": "Dotted notes",
+  "@catalogueDotted": {
+    "description": "Filter: has dotted notes"
+  },
+  "catalogueOpenHiHat": "Open hi-hat",
+  "@catalogueOpenHiHat": {
+    "description": "Filter: the hi-hat opens"
+  },
+  "catalogueComposerHint": "Name of the composer",
+  "@catalogueComposerHint": {
+    "description": "Hint of the field that filters by composer"
+  },
+  "catalogueComposerNone": "No composer has this name.",
+  "@catalogueComposerNone": {
+    "description": "Said when no composer answers the letters typed"
+  },
+  "catalogueClearAll": "Clear all",
+  "@catalogueClearAll": {
+    "description": "Removes every filter"
+  },
+  "catalogueShowScores": "{count, plural, =0{No scores} =1{See 1 score} other{See {count} scores}}",
+  "@catalogueShowScores": {
+    "description": "Closes the filters; says how many scores they leave",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueTempoFact": "{word}, {bpm} to the quarter note",
+  "@catalogueTempoFact": {
+    "description": "Tempo of a piece: a word, then beats per minute",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      },
+      "bpm": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueRhythmFact": "Up to the {note, select, whole{whole note} half{half note} quarter{quarter note} eighth{eighth note} sixteenth{sixteenth note} thirtySecond{thirty-second note} other{sixty-fourth note}}",
+  "@catalogueRhythmFact": {
+    "description": "The fastest note of a piece",
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueRhythmShort": "{note, select, whole{Whole notes} half{Half notes} quarter{Quarter notes} eighth{Eighth notes} sixteenth{Sixteenth notes} thirtySecond{Thirty-second notes} other{Sixty-fourth notes}}",
+  "@catalogueRhythmShort": {
+    "description": "The fastest note of a piece, where there is little room",
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueRangeExact": "{count, plural, =1{1 octave} other{{count} octaves}}",
+  "@catalogueRangeExact": {
+    "description": "Range of a piece, when it is a whole number of octaves",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueRangeOver": "{count, plural, =1{A little over 1 octave} other{A little over {count} octaves}}",
+  "@catalogueRangeOver": {
+    "description": "Range of a piece",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueRangeAlmost": "{count, plural, =1{Almost 1 octave} other{Almost {count} octaves}}",
+  "@catalogueRangeAlmost": {
+    "description": "Range of a piece",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueRangeSmall": "Less than one octave",
+  "@catalogueRangeSmall": {
+    "description": "Range of a piece"
+  },
+  "catalogueKitFact": "{count, plural, =1{1 kit piece} other{{count} kit pieces}}",
+  "@catalogueKitFact": {
+    "description": "How many pieces of the drum kit a score needs",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueLengthFact": "{count, plural, =1{1 measure} other{{count} measures}}",
+  "@catalogueLengthFact": {
+    "description": "Number of measures of a piece",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueAddedByYou": "Added by you",
+  "@catalogueAddedByYou": {
+    "description": "Under the title of a score the player imported"
+  },
+  "catalogueNotProposed": "Not proposed",
+  "@catalogueNotProposed": {
+    "description": "State of a score the player keeps for themselves and may propose"
+  },
+  "cataloguePrivate": "Private",
+  "@cataloguePrivate": {
+    "description": "State of a score for strictly personal use"
+  },
+  "cataloguePending": "Pending",
+  "@cataloguePending": {
+    "description": "State of a score proposed and not reviewed yet"
+  },
+  "catalogueRefused": "Refused",
+  "@catalogueRefused": {
+    "description": "State of a score a moderator refused"
+  },
+  "catalogueAccepted": "In the catalogue",
+  "@catalogueAccepted": {
+    "description": "State of a score everyone can see"
+  },
+  "catalogueFavorite": "Favourite",
+  "@catalogueFavorite": {
+    "description": "Mark of a favourite"
+  },
+  "catalogueFavorites": "Favourites",
+  "@catalogueFavorites": {
+    "description": "Shows the favourites only"
+  },
+  "catalogueShelfAll": "All",
+  "@catalogueShelfAll": {
+    "description": "Shows every score of the player"
+  },
+  "catalogueNoteNotProposed": "Not proposed to the catalogue yet.",
+  "@catalogueNoteNotProposed": {
+    "description": "State of a score, in a sentence"
+  },
+  "catalogueNotePrivate": "Kept for you only.",
+  "@catalogueNotePrivate": {
+    "description": "State of a score, in a sentence"
+  },
+  "catalogueNotePending": "A moderator is reviewing it.",
+  "@catalogueNotePending": {
+    "description": "State of a score, in a sentence"
+  },
+  "catalogueNoteRefused": "Refused by a moderator.",
+  "@catalogueNoteRefused": {
+    "description": "State of a score, in a sentence"
+  },
+  "catalogueNoteAccepted": "In the public catalogue.",
+  "@catalogueNoteAccepted": {
+    "description": "State of a score, in a sentence"
+  },
+  "catalogueInCollection": "In “{name}”",
+  "@catalogueInCollection": {
+    "description": "The collection a score is in, in a sentence",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cataloguePlay": "Play",
+  "@cataloguePlay": {
+    "description": "Opens a piece to play it"
+  },
+  "cataloguePlayTitle": "Play {title}",
+  "@cataloguePlayTitle": {
+    "description": "Read aloud for the button that opens a piece",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueFile": "File",
+  "@catalogueFile": {
+    "description": "Puts a score in collections"
+  },
+  "catalogueRemove": "Remove",
+  "@catalogueRemove": {
+    "description": "Takes a score out of the player’s list"
+  },
+  "catalogueNothingForLevel": "Nothing for “{query}” at {level} level",
+  "@catalogueNothingForLevel": {
+    "description": "No result, for words and a level; the level is in lower case",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueNothingFor": "Nothing for “{query}”",
+  "@catalogueNothingFor": {
+    "description": "No result, for words",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueNothingFilters": "Nothing with these filters",
+  "@catalogueNothingFilters": {
+    "description": "No result, for filters alone"
+  },
+  "catalogueWaiting": "{count, plural, =1{One score is waiting for you if you remove this filter.} =2{Two scores are waiting for you if you remove this filter.} other{{count} scores are waiting for you if you remove this filter.}}",
+  "@catalogueWaiting": {
+    "description": "How many scores one filter hides",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueTryOther": "Try another title or another composer.",
+  "@catalogueTryOther": {
+    "description": "Under “nothing for…” when no filter is to blame"
+  },
+  "catalogueRemoveFilter": "Remove “{filter}”",
+  "@catalogueRemoveFilter": {
+    "description": "Removes one filter",
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueWithoutFilter": "Without this filter",
+  "@catalogueWithoutFilter": {
+    "description": "Heading of the scores one filter hides"
+  },
+  "catalogueMineEmpty": "Your scores show up here",
+  "@catalogueMineEmpty": {
+    "description": "The player has no score yet"
+  },
+  "catalogueMineEmptyText": "Keep a piece from the catalogue with the heart, or add your own file.",
+  "@catalogueMineEmptyText": {
+    "description": "How to get a first score"
+  },
+  "catalogueSee": "See the catalogue",
+  "@catalogueSee": {
+    "description": "Goes to the whole catalogue"
+  },
+  "catalogueOffline": "You are offline",
+  "@catalogueOffline": {
+    "description": "The device has no network"
+  },
+  "catalogueOfflineText": "The catalogue will be back with the network. Your pieces can still be played.",
+  "@catalogueOfflineText": {
+    "description": "Under “you are offline”"
+  },
+  "catalogueStillPlayable": "Your pieces can still be played.",
+  "@catalogueStillPlayable": {
+    "description": "The same, where there is little room"
+  },
+  "catalogueOutage": "The catalogue is not answering",
+  "@catalogueOutage": {
+    "description": "The server fails"
+  },
+  "catalogueOutageShort": "The problem is on our side, not your connection.",
+  "@catalogueOutageShort": {
+    "description": "Phone: why the catalogue is out of reach, when the server fails."
+  },
+  "catalogueOutageText": "The problem is on our side, not your connection. Your pieces can still be played.",
+  "@catalogueOutageText": {
+    "description": "Under “the catalogue is not answering”"
+  },
+  "catalogueOnDevice": "On this device",
+  "@catalogueOnDevice": {
+    "description": "Heading of what can be played without a network"
+  },
+  "catalogueOnDeviceCount": "{count, plural, =1{1 score, playable offline} other{{count} scores, playable offline}}",
+  "@catalogueOnDeviceCount": {
+    "description": "How many scores can be played without a network",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueLoading": "The catalogue is on its way",
+  "@catalogueLoading": {
+    "description": "Read aloud while the list loads"
+  },
+  "catalogueIncluded": "{count, plural, =1{1 piece included in the app} other{{count} pieces included in the app}}",
+  "@catalogueIncluded": {
+    "description": "How many pieces a player without an account has",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueIncludedShort": "{count, plural, =1{1 piece included} other{{count} pieces included}}",
+  "@catalogueIncludedShort": {
+    "description": "The same, where there is little room",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueGuestNumber": "{count}+",
+  "@catalogueGuestNumber": {
+    "description": "More than this many scores: a large number on a card",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueGuestPiano": "piano scores with a free account",
+  "@catalogueGuestPiano": {
+    "description": "Follows the large number"
+  },
+  "catalogueGuestDrums": "Discover every drum score with a free account",
+  "@catalogueGuestDrums": {
+    "description": "Without a number"
+  },
+  "catalogueGuestScores": "And your next results follow you on all your devices.",
+  "@catalogueGuestScores": {
+    "description": "What an account brings besides the scores"
+  },
+  "catalogueGuestScoresShort": "Your next results follow you.",
+  "@catalogueGuestScoresShort": {
+    "description": "The same, where there is little room"
+  },
+  "catalogueCreateAccount": "Create an account",
+  "@catalogueCreateAccount": {
+    "description": "Opens the sign-up"
+  },
+  "catalogueHaveAccount": "I already have an account",
+  "@catalogueHaveAccount": {
+    "description": "Opens the sign-in"
+  },
+  "catalogueDeleteTitle": "Delete “{name}”?",
+  "@catalogueDeleteTitle": {
+    "description": "Asks before a score or a collection is deleted",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueDeleteText": "This score will be deleted for good, on all your devices.",
+  "@catalogueDeleteText": {
+    "description": "What deleting a score does"
+  },
+  "catalogueKeep": "Keep",
+  "@catalogueKeep": {
+    "description": "Refuses to delete"
+  },
+  "catalogueDelete": "Delete",
+  "@catalogueDelete": {
+    "description": "Accepts to delete"
+  },
+  "collectionsShort": "Collections",
+  "@collectionsShort": {
+    "description": "Opens the list of collections, where there is little room"
+  },
+  "collectionsYours": "Your collections",
+  "@collectionsYours": {
+    "description": "Title of the window with the list of collections"
+  },
+  "collectionsIntro": "Sort your scores by concert, by student or as you like. A score can be in several collections.",
+  "@collectionsIntro": {
+    "description": "What collections are for, while there is none"
+  },
+  "collectionsCreateFirst": "Create my first collection",
+  "@collectionsCreateFirst": {
+    "description": "Creates a collection while there is none"
+  },
+  "collectionsItsName": "Its name",
+  "@collectionsItsName": {
+    "description": "Field: the name of a collection"
+  },
+  "collectionsCreate": "Create",
+  "@collectionsCreate": {
+    "description": "Creates the collection"
+  },
+  "collectionsRenameTitle": "Rename the collection",
+  "@collectionsRenameTitle": {
+    "description": "Title of the window"
+  },
+  "collectionsDeleteText": "{count, plural, =0{Only the collection goes away.} =1{Your score stays in My scores. Only the collection goes away.} other{Your {count} scores stay in My scores. Only the collection goes away.}}",
+  "@collectionsDeleteText": {
+    "description": "What deleting a collection does",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "collectionsFiled": "Score added to {name}",
+  "@collectionsFiled": {
+    "description": "Said once a score is in one more collection",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionsUpdated": "Collections updated",
+  "@collectionsUpdated": {
+    "description": "Said once a score changed several collections or left one"
+  },
+  "collectionsEmptyTitle": "This collection is empty",
+  "@collectionsEmptyTitle": {
+    "description": "No score in the collection shown"
+  },
+  "collectionsEmptyText": "Open one of your scores, then file it here.",
+  "@collectionsEmptyText": {
+    "description": "How to fill a collection"
+  },
+  "reportPieceTitle": "Report this piece",
+  "@reportPieceTitle": {
+    "description": "Title of the window that reports a piece"
+  },
+  "reportFailedTitle": "The report was not sent",
+  "@reportFailedTitle": {
+    "description": "The server could not be reached"
+  },
+  "reportFailedText": "Check your connection and try again.",
+  "@reportFailedText": {
+    "description": "Under “the report was not sent”"
+  },
+  "scoreProposeAgain": "Propose again",
+  "@scoreProposeAgain": {
+    "description": "Title and button, for a score a moderator refused"
+  },
+  "scoreProposeChanged": "What has changed",
+  "@scoreProposeChanged": {
+    "description": "Field: what the player corrected since the refusal"
+  },
+  "scoreProposeModerator": "The moderator’s answer",
+  "@scoreProposeModerator": {
+    "description": "Under the reason of a refusal"
+  },
+  "scoreProposeAuthor": "Author to credit",
+  "@scoreProposeAuthor": {
+    "description": "Field: the name to credit"
+  },
+  "licenseLabel": "Licence",
+  "licenseFree": "No condition",
+  "@licenseFree": {
+    "description": "Licence CC0, in plain words"
+  },
+  "licenseCredit": "Crediting the author",
+  "@licenseCredit": {
+    "description": "Licence CC BY, in plain words"
+  },
+  "licenseCreditAlike": "Crediting the author, shared alike",
+  "@licenseCreditAlike": {
+    "description": "Licence CC BY-SA, in plain words"
+  },
+  "scoreGoneTitle": "This piece is no longer available",
+  "@scoreGoneTitle": {
+    "description": "The piece was removed from the catalogue"
+  },
+  "scoreGoneText": "It was removed from the catalogue. Your results are kept.",
+  "@scoreGoneText": {
+    "description": "Under “no longer available”"
+  },
+  "scoreGoneChoose": "Choose a piece",
+  "@scoreGoneChoose": {
+    "description": "Goes to the catalogue"
+  },
+  "scorePauseTitle": "A little break?",
+  "@scorePauseTitle": {
+    "description": "Too many pieces were opened in a short time"
+  },
+  "scorePauseText": "You opened many pieces in a short time. Try again a little later. Those on this device can still be played.",
+  "@scorePauseText": {
+    "description": "Under “a little break?”"
+  },
+  "scorePauseMine": "See my pieces",
+  "@scorePauseMine": {
+    "description": "Goes to the player’s own scores"
   }
 }

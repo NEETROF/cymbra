@@ -15,8 +15,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/chips.dart';
+import '../components/side_panel.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../state/catalog_daily_access_notifier.dart';
+import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_theme.dart';
 
 /// The hub/library header chip of the freemium daily quota (change:
@@ -39,32 +42,44 @@ class CatalogAccessChip extends ConsumerWidget {
     final minutes = left.inMinutes.remainder(60);
     final exhausted = access.freeLeft == 0;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Row(
-        key: const Key('catalog-access-chip'),
-        children: [
-          Icon(
-            exhausted ? Icons.lock_clock : Icons.today,
-            size: 16,
-            color: exhausted
-                ? CymbraColors.primary
-                : CymbraColors.onSurfaceVariant,
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
+      padding: const EdgeInsets.only(top: Gaps.sm),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: StatusChip(
+          key: const Key('catalog-access-chip'),
+          icon: exhausted ? Icons.lock_clock : Icons.today,
+          label:
               '${l10n.catalogAccessChip(access.freeLeft)} · '
               '${l10n.catalogAccessResetsIn(hours, minutes)}',
-              style: const TextStyle(
-                color: CymbraColors.onSurfaceVariant,
-                fontSize: 12,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
+        ),
       ),
+    );
+  }
+}
+
+/// The same as [CatalogAccessMark], in words at the end of a card of the
+/// redesign.
+class CatalogAccessNote extends ConsumerWidget {
+  const CatalogAccessNote({super.key, required this.catalogId});
+
+  final String catalogId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final access = ref.watch(catalogDailyAccessProvider).valueOrNull;
+    if (access == null || !access.enabled) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    if (access.isOpenToday(catalogId)) {
+      return PieceMark(
+        icon: Icons.check_circle,
+        label: l10n.catalogAccessOpenedToday,
+        tone: PieceMarkTone.accent,
+      );
+    }
+    if (access.freeLeft > 0) return const SizedBox.shrink();
+    return PieceMark(
+      icon: Icons.lock_outline,
+      label: l10n.rewardShopCost(access.daySlotCost),
     );
   }
 }
