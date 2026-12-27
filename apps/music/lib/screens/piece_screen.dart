@@ -127,8 +127,10 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
                 : null,
             child: absent
                 ? WithPlayableNow(
-                    entries:
-                        ref.watch(playableNowProvider).valueOrNull ?? const [],
+                    // Nothing from before while the list is read again.
+                    entries: ref
+                        .watch(playableNowProvider)
+                        .maybeWhen(data: (e) => e, orElse: () => const []),
                     onOpen: _open,
                     child: EmptyState(
                       staffAt: context.metrics.compact ? .167 : .268,

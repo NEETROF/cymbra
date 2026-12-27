@@ -18,6 +18,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/leaderboard_service.dart';
 import 'leaderboard.dart';
+import 'music_data_epoch.dart';
 import 'play_sync_notifier.dart';
 
 part 'my_standings_notifier.g.dart';
@@ -43,6 +44,8 @@ class MyStandings extends _$MyStandings {
 
   @override
   Map<String, LeaderboardStanding> build() {
+    ref.watch(musicDataEpochProvider);
+    _requested.clear();
     // On delivery (pending outbox count drops), forget what we loaded so the next
     // `request` re-fetches — the just-played run may have changed the rank.
     ref.listen(playSyncNotifierProvider, (previous, next) {

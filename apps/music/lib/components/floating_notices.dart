@@ -20,6 +20,57 @@ import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'buttons.dart';
 
+/// Says for a moment that something is done. The pill takes the text colour of
+/// the page, as [ReminderPill] does.
+///
+/// Drawings: `Refonte-donnees-effacees-*`.
+class DonePill extends StatelessWidget {
+  const DonePill(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final compact = context.metrics.compact;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Material(
+        color: tokens.text,
+        elevation: 12,
+        shadowColor: tokens.shadow,
+        shape: const StadiumBorder(),
+        child: Padding(
+          padding: compact
+              ? const EdgeInsets.symmetric(horizontal: 16, vertical: 13)
+              : const EdgeInsets.symmetric(horizontal: 22, vertical: 17),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: compact ? 10 : 12,
+            children: [
+              Icon(
+                Icons.check,
+                size: compact ? 20 : 24,
+                color: tokens.background,
+              ),
+              Flexible(
+                child: Text(
+                  text,
+                  style: context.type.text(
+                    compact ? TextSize.s14 : TextSize.s17,
+                    weight: FontWeight.w600,
+                    color: tokens.background,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A reminder that floats at the bottom of the home, in the opposite colours of
 /// the theme.
 ///

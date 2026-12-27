@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/offline_score_cache.dart';
+import 'music_data_epoch.dart';
 import 'on_device_scores.dart';
 import 'score_catalog.dart';
 
@@ -30,6 +31,8 @@ const int kPlayableNowCount = 4;
 /// is read: one that is damaged or can no longer be deciphered is left out.
 @riverpod
 Future<List<CatalogEntry>> playableNow(Ref ref) async {
+  // An erasure empties the copies too: look at them again.
+  ref.watch(musicDataEpochProvider);
   final cache = ref.watch(offlineScoreCacheProvider);
   final found = <CatalogEntry>[];
   for (final entry in await ref.watch(onDeviceScoresProvider.future)) {

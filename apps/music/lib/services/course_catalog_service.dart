@@ -14,6 +14,7 @@
 
 import 'dart:convert';
 
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grpc/grpc.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -106,8 +107,10 @@ abstract class CourseProgressService {
   Future<Set<String>> completedCourseIds();
 
   /// Records a completion of [courseId] for the signed-in user (idempotent
-  /// server-side; the first one awards the badge).
-  Future<void> recordCompletion(String courseId);
+  /// server-side; the first one awards the badge). [knownErasedAt] is the last
+  /// erasure of Music data this device has applied: the server ignores a
+  /// completion from a device that has missed one.
+  Future<void> recordCompletion(String courseId, {int knownErasedAt = 0});
 }
 
 /// Production [CourseProgressService] over the generated `ScoreServiceClient`.
@@ -135,12 +138,16 @@ class GrpcCourseProgressService implements CourseProgressService {
   });
 
   @override
-  Future<void> recordCompletion(String courseId) => _authed((bearer) async {
-    await _client.recordCourseCompletion(
-      score.RecordCourseCompletionRequest(courseId: courseId),
-      options: bearerOptions(bearer),
-    );
-  });
+  Future<void> recordCompletion(String courseId, {int knownErasedAt = 0}) =>
+      _authed((bearer) async {
+        await _client.recordCourseCompletion(
+          score.RecordCourseCompletionRequest(
+            courseId: courseId,
+            knownErasedAt: Int64(knownErasedAt),
+          ),
+          options: bearerOptions(bearer),
+        );
+      });
 }
 
 /// Production course-progress service provider. Override in tests with a fake.

@@ -17,6 +17,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/services/music_data_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/private_soundfont_service.dart';
 import 'package:music/services/soundfont_importer.dart';
@@ -24,7 +25,9 @@ import 'package:music/services/soundfont_storage.dart';
 import 'package:music/src/rust/api/audio.dart' show SoundFontFamilyEvidence;
 import 'package:music/state/imported_soundfonts.dart';
 import 'package:music/state/piano_catalog.dart';
+import 'package:music/state/session_notifier.dart';
 
+import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
 import '../support/soundfont_fakes.dart';
 
@@ -89,6 +92,8 @@ void main() {
           privateSoundFontServiceProvider.overrideWithValue(
             private ?? FakePrivateSoundFontService(),
           ),
+          musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
+          currentUserIdProvider.overrideWithValue('u1'),
           soundFontStorageDirProvider.overrideWith((ref) async => tmp),
           // The engine probe, doubled: canned evidence instead of the FFI.
           soundFontFamilyProbeProvider.overrideWithValue(

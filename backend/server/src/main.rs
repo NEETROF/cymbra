@@ -346,6 +346,7 @@ async fn main() -> anyhow::Result<()> {
     // Both run behind the strict auth interceptor. Absent music DB ⇒ both inert.
     let (
         play_svc,
+        music_data_svc,
         score_svc,
         soundfont_repo,
         user_soundfont_repo,
@@ -443,9 +444,21 @@ async fn main() -> anyhow::Result<()> {
                 cymbra_music::PlayModule::new(play_repo.clone(), user_dyn.clone())
                     .with_leaderboard(leaderboard_sink),
             );
+            // The player's own Music data (change: add-music-data-erasure): the erasure,
+            // and its mark read where late data arrives.
+            let data_repo: Arc<dyn cymbra_music::MusicDataRepo> =
+                Arc::new(cymbra_music::PgMusicDataRepo::new(music_pool.clone()));
+            let erasures = cymbra_music::ErasureMarks::new(data_repo.clone());
+            let music_data_svc = Some(
+                cymbra_music::proto::music_data_service_server::MusicDataServiceServer::with_interceptor(
+                    cymbra_music::MusicDataGrpc::new(data_repo),
+                    strict.clone(),
+                ),
+            );
             let play_svc = Some(
                 cymbra_music::proto::play_service_server::PlayServiceServer::with_interceptor(
                     cymbra_music::PlayGrpc::new(play_module)
+                        .with_erasures(erasures.clone())
                         .with_rewards(rewards_sink.clone(), catalog_repo.clone())
                         .with_streak(streak_module.clone()),
                     strict.clone(),
@@ -578,6 +591,7 @@ async fn main() -> anyhow::Result<()> {
                             .with_soundfont_store_opt(soundfont_store.clone())
                             .with_courses(course_repo.clone())
                             .with_course_progress(course_progress.clone())
+                            .with_erasures(erasures)
                             .with_rewards(rewards_module)
                             .with_badges(badges_module)
                             // Soundfont uploader attribution (change:
@@ -632,6 +646,7 @@ async fn main() -> anyhow::Result<()> {
                 );
             (
                 play_svc,
+                music_data_svc,
                 score_svc,
                 Some(soundfont_repo),
                 Some(user_soundfont_repo),
@@ -648,7 +663,7 @@ async fn main() -> anyhow::Result<()> {
                 ));
             }
             tracing::info!("music services disabled (CYMBRA_MUSIC_DATABASE_URL unset)");
-            (None, None, None, None, None, None, None)
+            (None, None, None, None, None, None, None, None)
         }
     };
 
@@ -988,6 +1003,9 @@ async fn main() -> anyhow::Result<()> {
     }
     if let Some(play_svc) = play_svc {
         router = router.add_service(play_svc);
+    }
+    if let Some(music_data_svc) = music_data_svc {
+        router = router.add_service(music_data_svc);
     }
     if let Some(leaderboard_svc) = leaderboard_svc {
         router = router.add_service(leaderboard_svc);

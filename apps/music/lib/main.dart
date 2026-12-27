@@ -34,6 +34,7 @@ import 'state/community_invite.dart';
 import 'widgets/post_play_rating.dart';
 import 'state/foreground_notification_listener.dart';
 import 'state/language_sync_listener.dart';
+import 'state/music_data_erasure.dart';
 import 'state/push_registration_listener.dart';
 import 'state/score_preview_playback.dart';
 import 'state/selected_audio_input.dart';
@@ -133,6 +134,11 @@ Future<void> main() async {
   // screen already opens in it.
   container.read(appThemeChoiceNotifierProvider);
 
+  // An erasure asked for on another device is applied here at the next contact
+  // with the server (change: add-music-data-erasure): launch, sign-in, return of
+  // the network, and below, return to the foreground.
+  container.read(musicDataErasureProvider);
+
   // Fetch the caller's effective feature flags on launch (identity-scoped,
   // flicker-free from the persisted cache); the observer refreshes on resume.
   container.read(flagsProvider);
@@ -200,6 +206,7 @@ class _ForegroundLifecycleObserver with WidgetsBindingObserver {
       // Re-fetch effective flags on foreground (cheap when unchanged via the
       // version/ETag) so a kill-switch flip is picked up without a restart.
       unawaited(_container.read(flagsProvider.notifier).refresh());
+      unawaited(_container.read(musicDataErasureProvider.notifier).refresh());
       // The daily free-open quota may have rolled over while backgrounded
       // (change: add-score-daily-access-rewards).
       unawaited(_container.read(catalogDailyAccessProvider.notifier).refresh());

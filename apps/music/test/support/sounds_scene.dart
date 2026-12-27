@@ -16,7 +16,9 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music/services/audio_service.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/curator_rewards_service.dart';
+import 'package:music/services/music_data_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/private_soundfont_service.dart';
 import 'package:music/services/soundfont_catalog_service.dart';
@@ -28,10 +30,12 @@ import 'package:music/state/imported_soundfonts.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/piano_catalog.dart';
 import 'package:music/state/player_data.dart' show TimedNote;
+import 'package:music/state/session_notifier.dart';
 import 'package:music/state/sound_preview_sample.dart';
 import 'package:music/state/sound_shelf.dart';
 
 import 'fakes.dart';
+import 'music_data_fakes.dart';
 import 'prefs_fakes.dart';
 import 'soundfont_fakes.dart';
 
@@ -277,11 +281,15 @@ class SoundsScene {
   });
 
   List<Override> get overrides => [
+    connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
+    musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
     preferencesServiceProvider.overrideWithValue(prefs),
     drumsEnabledProvider.overrideWithValue(drums),
     effectiveInstrumentContextProvider.overrideWithValue(instrument),
     soundFontImporterProvider.overrideWithValue(importer),
     privateSoundFontServiceProvider.overrideWithValue(private),
+
+    currentUserIdProvider.overrideWithValue('u1'),
     soundFontSourceProvider.overrideWithValue(fonts),
     soundFontPreviewServiceProvider.overrideWithValue(clips),
     curatorRewardsServiceProvider.overrideWithValue(shop),

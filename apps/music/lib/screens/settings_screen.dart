@@ -90,14 +90,14 @@ class _LargeSettings extends StatelessWidget {
               look,
               if (signedIn) ...const [AccountGroup(), PrivacyGroup()],
               about,
-              if (signedIn) const DeleteAccountButton(),
-            ] else if (signedIn) ...const [
-              _Pair(look, AccountGroup(), sameHeight: true),
+              if (signedIn) const DataDeletions(),
+            ] else if (signedIn) ...[
+              const _Pair(look, AccountGroup(), sameHeight: true),
               _Pair(
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 28,
-                  children: [PrivacyGroup(), DeleteAccountButton()],
+                  spacing: context.byFormat(phone: 28, tablet: 28, desktop: 16),
+                  children: const [PrivacyGroup(), DataDeletions()],
                 ),
                 about,
               ),
@@ -169,8 +169,8 @@ class _PhoneSettingsState extends State<_PhoneSettings> {
             SizedBox(height: 22),
             GuestInvitation(),
           ] else if (current == SettingsGroup.account) ...const [
-            SizedBox(height: Gaps.md),
-            DeleteAccountButton(),
+            SizedBox(height: Gaps.xs),
+            DataDeletions(),
           ],
         ],
       ),

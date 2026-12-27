@@ -19,6 +19,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/course_catalog_service.dart';
 import '../services/preferences_service.dart';
+import 'music_data_epoch.dart';
+import 'music_data_erasure.dart';
 import 'session_notifier.dart';
 
 part 'course_completion_notifier.freezed.dart';
@@ -43,23 +45,24 @@ sealed class CourseCompletionState with _$CourseCompletionState {
   bool isCompleted(String id) => completed.contains(id);
 }
 
-const String _kCompletedKey = 'courses.completed.v1';
-
 /// Owns the completed-course set: restores it, and marks a course completed once
 /// (idempotent) when the lesson player reaches the end. Persistence goes through
 /// the injectable [preferencesServiceProvider] seam, so it is unit-testable
 /// without native storage.
 @Riverpod(keepAlive: true)
 class CourseCompletion extends _$CourseCompletion {
+  static const String prefsKey = 'courses.completed.v1';
+
   @override
   CourseCompletionState build() {
+    ref.watch(musicDataEpochProvider);
     _restore();
-    // Reconcile with the server whenever online access becomes available (sign-in
-    // or reconnect), and once now if already online.
-    ref.listen(canUseOnlineServicesProvider, (_, online) {
-      if (online) _sync();
+    // Reconcile with the server as soon as the player is known (sign-in, or an
+    // account resolved late), and once now if they already are.
+    ref.listen(currentUserIdProvider, (_, userId) {
+      if (userId != null) _sync();
     });
-    if (ref.read(canUseOnlineServicesProvider)) _sync();
+    if (ref.read(currentUserIdProvider) != null) _sync();
     return const CourseCompletionState();
   }
 
@@ -68,13 +71,21 @@ class CourseCompletion extends _$CourseCompletion {
   /// (so a guest's completions land on their account after sign-in). Best-effort:
   /// any failure (offline, signed out) leaves the local set untouched.
   Future<void> _sync() async {
+    // Nothing from before an erasure goes up (change: add-music-data-erasure).
     final service = ref.read(courseProgressServiceProvider);
+    final erasure = ref.read(musicDataErasureProvider.notifier);
+    final epochs = ref.read(musicDataEpochProvider.notifier);
+    final epoch = ref.read(musicDataEpochProvider);
+    if (!await erasure.ensureFresh()) return;
+    final knownErasedAt = await erasure.knownErasedAt();
     final Set<String> serverIds;
     try {
       serverIds = await service.completedCourseIds();
     } catch (_) {
       return; // offline / signed out → local only
     }
+    // Emptied meanwhile: this is built again, and reconciles again.
+    if (!epochs.isNow(epoch)) return;
     if (!serverIds.every(state.completed.contains)) {
       state = state.copyWith(
         loaded: true,
@@ -83,16 +94,18 @@ class CourseCompletion extends _$CourseCompletion {
     }
     for (final id in state.completed.difference(serverIds)) {
       try {
-        await service.recordCompletion(id);
+        await service.recordCompletion(id, knownErasedAt: knownErasedAt);
       } catch (_) {}
     }
   }
 
   Future<void> _restore() async {
     final prefs = ref.read(preferencesServiceProvider);
+    final epochs = ref.read(musicDataEpochProvider.notifier);
+    final epoch = ref.read(musicDataEpochProvider);
     var ids = <String>{};
     try {
-      final raw = await prefs.getString(_kCompletedKey);
+      final raw = await prefs.getString(prefsKey);
       if (raw != null) {
         final decoded = jsonDecode(raw);
         if (decoded is List) {
@@ -106,6 +119,7 @@ class CourseCompletion extends _$CourseCompletion {
       // Storage unavailable → an empty set, still marked loaded so the UI shows
       // (nothing is falsely "completed").
     }
+    if (!epochs.isNow(epoch)) return;
     // Union with anything already marked in memory: a completion recorded before
     // the restore finished (a race) must not be clobbered by the restored set.
     state = state.copyWith(
@@ -123,12 +137,17 @@ class CourseCompletion extends _$CourseCompletion {
     try {
       await ref
           .read(preferencesServiceProvider)
-          .setString(_kCompletedKey, jsonEncode(next.toList()));
+          .setString(prefsKey, jsonEncode(next.toList()));
     } catch (_) {}
     // Record on the server too, so it shows on the user's other devices.
     if (ref.read(canUseOnlineServicesProvider)) {
       try {
-        await ref.read(courseProgressServiceProvider).recordCompletion(id);
+        final knownErasedAt = await ref
+            .read(musicDataErasureProvider.notifier)
+            .knownErasedAt();
+        await ref
+            .read(courseProgressServiceProvider)
+            .recordCompletion(id, knownErasedAt: knownErasedAt);
       } catch (_) {}
     }
   }

@@ -16,10 +16,21 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/annotations.dart';
+import 'package:mockito/mockito.dart';
+import 'package:music/services/catalog_service.dart';
 import 'package:music/services/offline_score_cache.dart';
+import 'package:music/services/score_upload_service.dart';
+import 'package:music/state/favorites_index_store.dart';
+import 'package:music/state/music_data_epoch.dart';
 import 'package:music/state/on_device_scores.dart';
 import 'package:music/state/playable_now.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/state/session_notifier.dart';
+
+import '../support/prefs_fakes.dart';
+@GenerateNiceMocks([MockSpec<CatalogService>(), MockSpec<ScoreUploadService>()])
+import 'playable_now_test.mocks.dart';
 
 CatalogEntry _kept(String id) => CatalogEntry(
   id: id,
@@ -89,5 +100,77 @@ void main() {
 
   test('nothing on this device', () async {
     expect(await playable(const [], InMemoryOfflineScoreCache()), isEmpty);
+  });
+
+  group('after an erasure of the Music data', () {
+    late InMemoryOfflineScoreCache cache;
+
+    setUp(() async {
+      cache = InMemoryOfflineScoreCache();
+      await cache.write('catalog:kept', Uint8List(1), etag: 'e');
+    });
+
+    Future<List<String>> ids(ProviderContainer c) async => [
+      for (final e in await c.read(playableNowProvider.future)) e.id,
+    ];
+
+    test('an erased favourite is no longer offered', () async {
+      final catalog = MockCatalogService();
+      final upload = MockScoreUploadService();
+      final store = FavoritesIndexStore(FakePreferencesService());
+      when(upload.listMyScores()).thenAnswer((_) async => const []);
+      when(catalog.listSaved()).thenAnswer(
+        (_) async => const [
+          CatalogHit(
+            id: 'kept',
+            title: 'Kept',
+            composer: '',
+            level: PracticeLevel.beginner,
+            license: 'CC-BY-4.0',
+            source: 'pdmx',
+          ),
+        ],
+      );
+      final c = ProviderContainer(
+        overrides: [
+          catalogServiceProvider.overrideWithValue(catalog),
+          scoreUploadServiceProvider.overrideWithValue(upload),
+          canUseOnlineServicesProvider.overrideWithValue(true),
+          currentUserIdProvider.overrideWithValue('u1'),
+          offlineScoreCacheProvider.overrideWithValue(cache),
+          favoritesIndexStoreProvider.overrideWithValue(store),
+          scoreCatalogProvider.overrideWithValue([_included('own')]),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(playableNowProvider, (_, _) {});
+      expect(await ids(c), ['catalog-kept', 'own']);
+
+      // What the erasure does: the server first, then this device.
+      when(catalog.listSaved()).thenAnswer((_) async => const []);
+      await cache.sweep(const {});
+      await store.write('u1', const []);
+      c.read(musicDataEpochProvider.notifier).bump();
+
+      expect(await ids(c), ['own']);
+    });
+
+    test('the copies are looked at again', () async {
+      final c = ProviderContainer(
+        overrides: [
+          onDeviceScoresProvider.overrideWith(
+            (_) async => [_kept('kept'), _included('own')],
+          ),
+          offlineScoreCacheProvider.overrideWithValue(cache),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(playableNowProvider, (_, _) {});
+      expect(await ids(c), ['kept', 'own']);
+
+      await cache.sweep(const {});
+      c.read(musicDataEpochProvider.notifier).bump();
+      expect(await ids(c), ['own']);
+    });
   });
 }
