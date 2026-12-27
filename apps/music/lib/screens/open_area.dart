@@ -28,7 +28,6 @@ Future<bool> mayEnterArea(
 ) async =>
     !area.needsAccount ||
     await inviteSignIn(context, ref, switch (area) {
-      AppArea.community => SignInBenefit.leaderboards,
       AppArea.catalogue => SignInBenefit.saveLibrary,
       _ => SignInBenefit.keepProgress,
     });

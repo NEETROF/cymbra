@@ -20,15 +20,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/components/area_rail.dart';
+import 'package:music/components/discord_invitation.dart';
+import 'package:music/components/ranking.dart';
 import 'package:music/courses/course_manifest.dart';
+import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/account/set_password_screen.dart';
 import 'package:music/screens/app_shell.dart';
 import 'package:music/screens/community_screen.dart';
+import 'package:music/screens/credits_screen.dart';
 import 'package:music/screens/help_screen.dart';
 import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
 import 'package:music/screens/library_screen.dart';
-import 'package:music/screens/credits_screen.dart';
 import 'package:music/screens/profile_screen.dart';
 import 'package:music/screens/score_hub_screen.dart';
 import 'package:music/screens/score_upload_screen.dart';
@@ -37,6 +40,7 @@ import 'package:music/screens/soundfonts_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/catalog_service.dart';
 import 'package:music/services/course_catalog_service.dart';
+import 'package:music/services/global_leaderboard_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
 import 'package:music/services/preferences_service.dart';
@@ -46,12 +50,14 @@ import 'package:music/services/soundfont_preview_service.dart';
 import 'package:music/services/soundfont_source.dart';
 import 'package:music/services/token_store.dart';
 import 'package:music/state/app_area.dart';
+import 'package:music/state/community_invite.dart';
 import 'package:music/state/drums_access.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/score_catalog.dart';
 
 import '../support/auth_fakes.dart';
 import '../support/auth_harness.dart';
+import '../support/community_samples.dart';
 import '../support/fakes.dart';
 import '../support/localized.dart';
 import '../support/notation_fakes.dart';
@@ -108,11 +114,16 @@ void main() {
     bool guest = false,
     bool drums = true,
     Size size = const Size(1440, 900),
+    Locale locale = const Locale('en'),
+    double textScale = 1,
+    GlobalLeaderboardService? rankings,
   }) async {
     tester.view
       ..physicalSize = size
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final catalog = MockCatalogService();
     when(catalog.listSaved()).thenAnswer((_) async => const []);
     when(
@@ -153,6 +164,10 @@ void main() {
         ),
         soundFontSourceProvider.overrideWithValue(FakeSoundFontSource()),
         scoreCatalogProvider.overrideWithValue(const []),
+        communityInviteEnabledProvider.overrideWithValue(true),
+        globalLeaderboardServiceProvider.overrideWithValue(
+          rankings ?? serviceWith(null),
+        ),
       ],
     );
     alive.add(container);
@@ -160,7 +175,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: localizedApp(const AppShell(), locale: const Locale('en')),
+        child: localizedApp(const AppShell(), locale: locale),
       ),
     );
     await _frames(tester);
@@ -317,7 +332,7 @@ void main() {
       find.descendant(of: rail('profile'), matching: find.text('Sign in')),
       findsOneWidget,
     );
-    for (final name in ['catalogue', 'community', 'sounds', 'profile']) {
+    for (final name in ['catalogue', 'sounds', 'profile']) {
       await tap(tester, rail(name));
       expect(
         find.byKey(const Key('sign-in-invitation')),
@@ -327,12 +342,87 @@ void main() {
       await tap(tester, find.byKey(const Key('sign-in-invitation-decline')));
       expect(find.byType(LibraryScreen), findsOneWidget, reason: name);
     }
+    // The Community area has a version for guests.
+    await tap(tester, rail('community'));
+    expect(find.byKey(const Key('sign-in-invitation')), findsNothing);
+    expect(find.byType(CommunityScreen), findsOneWidget);
+    expect(find.byKey(const Key('community-sign-in')), findsOneWidget);
+    expect(find.byType(DiscordInvitation), findsOneWidget);
     // The sign-in page takes the whole window.
     await tap(tester, rail('profile'));
     await tap(tester, find.byKey(const Key('sign-in-invitation-accept')));
     expect(find.byType(AreaRail), findsNothing);
     await close(tester);
   });
+
+  testWidgets('an empty season leads to the catalogue', (tester) async {
+    await pump(tester);
+    await tap(tester, rail('community'));
+    await tap(tester, find.byKey(const Key('community-choose-piece')));
+    expect(find.byType(ScoreHubScreen), findsOneWidget);
+    expect(current(tester, 'catalogue'), isTrue);
+    await close(tester);
+  });
+
+  // 800 x 600 is the size the macOS window opens at.
+  for (final size in const [
+    Size(800, 600),
+    Size(1000, 700),
+    Size(1079, 700),
+    Size(1081, 700),
+    Size(1200, 700),
+  ]) {
+    testWidgets(
+      'the Community area holds beside the rail: $size',
+      (tester) async {
+        for (final locale in AppLocalizations.supportedLocales) {
+          for (final scale in [1.0, 1.3]) {
+            final reason = '$locale, text x $scale';
+            await pump(
+              tester,
+              size: size,
+              locale: locale,
+              textScale: scale,
+              rankings: serviceWith(drawnSeason),
+            );
+            // The home is not drawn for this size yet: not what is tested.
+            tester.takeException();
+            await tap(tester, rail('community'));
+            expect(tester.takeException(), isNull, reason: reason);
+            final row = find.byType(RankRow, skipOffstage: false).first;
+            expect(
+              tester.getSize(row).width,
+              greaterThanOrEqualTo(380),
+              reason: reason,
+            );
+            await tester.ensureVisible(row);
+            await _frames(tester);
+            expect(row.hitTestable(), findsOneWidget, reason: reason);
+            await close(tester);
+
+            for (final guest in [false, true]) {
+              await pump(
+                tester,
+                size: size,
+                locale: locale,
+                textScale: scale,
+                guest: guest,
+              );
+              tester.takeException();
+              await tap(tester, rail('community'));
+              expect(
+                tester.takeException(),
+                isNull,
+                reason: '$reason, guest: $guest',
+              );
+              await close(tester);
+            }
+          }
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+  }
 
   group('former entry points', () {
     Future<void> menu(WidgetTester tester, String entry) async {

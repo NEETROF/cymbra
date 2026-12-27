@@ -20,9 +20,13 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/services/auth_service.dart';
 import 'package:music/services/file_picker_service.dart';
+import 'package:music/services/notation_engine.dart';
 import 'package:music/services/score_upload_service.dart';
+import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/batch_import_notifier.dart';
 import 'package:music/state/score_catalog.dart';
+
+import '../support/notation_fakes.dart';
 
 @GenerateNiceMocks([MockSpec<ScoreUploadService>()])
 import 'batch_import_notifier_test.mocks.dart';
@@ -72,9 +76,15 @@ MockScoreUploadService _service({
   return s;
 }
 
-ProviderContainer _make(MockScoreUploadService service) {
+ProviderContainer _make(
+  MockScoreUploadService service, {
+  NotationEngine? engine,
+}) {
   final c = ProviderContainer(
-    overrides: [scoreUploadServiceProvider.overrideWithValue(service)],
+    overrides: [
+      scoreUploadServiceProvider.overrideWithValue(service),
+      if (engine != null) notationEngineProvider.overrideWithValue(engine),
+    ],
   );
   addTearDown(c.dispose);
   return c;
@@ -210,6 +220,43 @@ void main() {
     expect(state.results.last.outcome, BatchOutcome.imported);
   });
 
+  test('nothing is declared for the player', () {
+    final n = _make(_service()).read(batchImportNotifierProvider.notifier);
+    n.setFiles([_file('a.musicxml')]);
+    // ignore: invalid_use_of_protected_member
+    final s = n.state;
+    expect((s.level, s.rightsBasis, s.rightsAck), (null, null, false));
+  });
+
+  test('a file is named by its title, else by its name', () async {
+    final c = _make(_service(), engine: _TitledFirst());
+    final n = c.read(batchImportNotifierProvider.notifier);
+    final files = [_file('a.musicxml'), _file('b.MXL'), _file('c.v2.xml')];
+    n.setFiles(files);
+    BatchImportState state() => c.read(batchImportNotifierProvider);
+    expect(files.map(state().titleOf), ['a', 'b', 'c.v2']);
+    await n.loadTitles();
+    expect(files.map(state().titleOf), ['First', 'b', 'c.v2']);
+  });
+
+  test('a removed file is not sent, and none leaves once it is over', () async {
+    final service = _service();
+    final c = _make(service);
+    final n = c.read(batchImportNotifierProvider.notifier);
+    final files = [_file('a.musicxml'), _file('b.musicxml')];
+    n
+      ..setFiles(files)
+      ..removeFile(files.first)
+      ..setLevel(PracticeLevel.beginner)
+      ..setRightsBasis(RightsBasis.author)
+      ..setRightsAck(true);
+    await n.run();
+    n.removeFile(files.last);
+    final s = c.read(batchImportNotifierProvider);
+    expect(s.results.map((r) => r.name), ['b.musicxml']);
+    expect(s.files, hasLength(1));
+  });
+
   group('quota pre-check', () {
     test(
       'a selection larger than the allowance is flagged before any upload',
@@ -267,4 +314,29 @@ void main() {
       expect(state.exceedsAllowance, isFalse, reason: 'unknown ⇒ no warning');
     });
   });
+}
+
+/// Reads a title in the first file, a blank one in the second, and fails on the
+/// third. A hand fake: the answer depends on the order of the calls.
+class _TitledFirst extends FakeNotationEngine {
+  var _calls = 0;
+
+  @override
+  Future<ValidationOutcome> validate(List<int> bytes) async =>
+      switch (_calls++) {
+        0 => ValidationOutcome(summary: _summary('First')),
+        1 => ValidationOutcome(summary: _summary('  ')),
+        _ => throw StateError('unreadable'),
+      };
+
+  static ScoreSummary _summary(String title) => ScoreSummary(
+    title: title,
+    workKey: '',
+    staves: 1,
+    keyFifths: 0,
+    timeSig: '4/4',
+    measureCount: 1,
+    noteCount: 1,
+    instrument: InstrumentKind.keyboard,
+  );
 }

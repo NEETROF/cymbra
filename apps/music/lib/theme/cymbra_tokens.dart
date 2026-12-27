@@ -156,6 +156,9 @@ class CymbraTokens extends ThemeExtension<CymbraTokens> {
   /// Staff lines on [paper], quieter than the notes.
   static const staffLine = Color(0xFFB9AE9C);
 
+  /// Bar lines on [paper], and the dashes of an area where a file can be dropped.
+  static const staffBar = Color(0xFF8D8478);
+
   static CymbraTokens of(BuildContext context) =>
       Theme.of(context).extension<CymbraTokens>() ?? dark;
 
