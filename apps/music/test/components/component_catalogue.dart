@@ -15,16 +15,26 @@
 import 'package:flutter/material.dart';
 import 'package:music/theme/cymbra_tokens.dart';
 
+import 'catalogue/activity_grid.dart';
 import 'catalogue/buttons.dart';
 import 'catalogue/catalogue_entry.dart';
 import 'catalogue/chips.dart';
+import 'catalogue/choice_menu.dart';
+import 'catalogue/discord_invitation.dart';
 import 'catalogue/form_choices.dart';
+import 'catalogue/kit_picture.dart';
 import 'catalogue/message_dialog.dart';
 import 'catalogue/paper_prompt.dart';
 import 'catalogue/piece_card.dart';
+import 'catalogue/question_tile.dart';
+import 'catalogue/ranking.dart';
 import 'catalogue/score_file_row.dart';
 import 'catalogue/score_sheet.dart';
+import 'catalogue/search_field.dart';
 import 'catalogue/segmented_tabs.dart';
+import 'catalogue/side_panel.dart';
+import 'catalogue/sign_card.dart';
+import 'catalogue/sign_detail.dart';
 import 'catalogue/state_panels.dart';
 import 'catalogue/surfaces.dart';
 import 'catalogue/switches.dart';
@@ -42,15 +52,25 @@ import 'catalogue/switches.dart';
 /// It lives with the tests, so the app never ships it. The texts are samples
 /// taken from the drawings.
 final componentCatalogue = <CatalogueEntry>[
+  activityGridSamples,
   buttonsSamples,
   chipsSamples,
+  choiceMenuSamples,
+  discordInvitationSamples,
   formChoicesSamples,
+  kitPictureSamples,
   messageDialogSamples,
   paperPromptSamples,
   pieceCardSamples,
+  questionTileSamples,
+  rankingSamples,
   scoreFileRowSamples,
   scoreSheetSamples,
+  searchFieldSamples,
   segmentedTabsSamples,
+  sidePanelSamples,
+  signCardSamples,
+  signDetailSamples,
   statePanelsSamples,
   surfacesSamples,
   switchesSamples,
