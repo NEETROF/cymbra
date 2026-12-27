@@ -342,6 +342,20 @@ void main() {
     await teardown(tester);
   });
 
+  testWidgets('on a phone too, the kit leads to the live strokes', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(844, 390);
+    addTearDown(tester.view.reset);
+    await pump(tester);
+    final button = find.byKey(const Key('calibration-open-monitor'));
+    expect(tester.getSize(button).height, 44);
+    await tap(tester, 'calibration-open-monitor');
+    expect(find.byType(MidiMonitorScreen), findsOneWidget);
+    await teardown(tester);
+  });
+
   testWidgets('the pass asks for THIS score\'s kit, not the standard one '
       '(design D10)', (tester) async {
     // The fixture is a kick / snare / closed-hi-hat groove. A drummer opening

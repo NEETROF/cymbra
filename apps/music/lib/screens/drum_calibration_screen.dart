@@ -517,11 +517,13 @@ class _Kit extends ConsumerWidget {
                             child: _Rows(rows: rows, mapping: mapping),
                           ),
                         ),
-                        if (!compact)
-                          Padding(
-                            padding: const EdgeInsets.all(Gaps.md),
-                            child: ButtonScale(
-                              size: ButtonSize.medium,
+                        if (compact) const Divider(height: 1),
+                        Padding(
+                          padding: EdgeInsets.all(compact ? 0 : Gaps.md),
+                          child: ButtonScale(
+                            size: ButtonSize.medium,
+                            child: SizedBox(
+                              height: compact ? 44 : null,
                               child: TextButton(
                                 key: const Key('calibration-open-monitor'),
                                 onPressed: () =>
@@ -530,6 +532,7 @@ class _Kit extends ConsumerWidget {
                               ),
                             ),
                           ),
+                        ),
                       ],
                     ),
                   ),
