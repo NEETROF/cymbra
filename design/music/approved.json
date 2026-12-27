@@ -13,7 +13,7 @@
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
       "title": "Cymbra Music, refonte, suite des écrans",
-      "version": "1798330475-48a9"
+      "version": "1798359113-9fea"
     },
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
@@ -7579,7 +7579,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "a98d40bd14c2fa2391deffc7bf7540adae8037d5e811e961e223b10c6d807008",
+      "sha256": "60d4b8cf520b9c100aec0ff370a2e9db036b8da297c6f410657f14ba72c24e25",
       "document": "more"
     },
     {
@@ -7590,7 +7590,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "cc6de484a102562fc84b2e1bb760a8d45303d664240572b81ea5765fdc0d70fe",
+      "sha256": "9f655839a44e9f676c2b7aefc55c4e56148b3a5aed4d3fa9092300b3381f18b8",
       "document": "more"
     },
     {
@@ -7601,7 +7601,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "558f14e5a80b78b2d2a0566f353fd346e45b00f9835c2caeded427f9dc733472",
+      "sha256": "fe067bba7d513774cf89898be204ebcd33a8c7587473074119885faab4d8df3b",
       "document": "more"
     },
     {
@@ -7612,7 +7612,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "37b1ca2e63d19f63b26b5b60a65073adc823b7ca17d5d6cc47ae3d4774b859a4",
+      "sha256": "582bad61a9fedd3bce8ba19bec9fa0bc5083c49115e8403adea79ff6c50758ab",
       "document": "more"
     },
     {
@@ -7623,7 +7623,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "bd2465aef62eb40af0fbedd96ce77ad54947045d29fde3ee50de70deccfe6c93",
+      "sha256": "d1d3b3482a5a8c643eb3b50c11d81df483c6087af099962ed02703ac24960b32",
       "document": "more"
     },
     {
@@ -7634,7 +7634,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "2af8a94975bd605736292535dbc17707324f6998c192fe064fa5646239e88ddb",
+      "sha256": "ebf46d5077f0034c50f125e2a4cc20ebd3c83e7c533d0a4141248fa0b9f91835",
       "document": "more"
     },
     {
@@ -7645,7 +7645,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "e6844fbe756abf914572668dbdd08cc9f62779bc50a29a2ccc25fcf066b6528e",
+      "sha256": "8717c52d34d554c9d6c89d8766f9d42a5235b231fb9bf39882341e867ac15bc9",
       "document": "more"
     },
     {
@@ -7656,7 +7656,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "36e7e2d1d0c2186068430658d5cf08d8fdfe3b2855ac1f1a2ded95a1ba146197",
+      "sha256": "b955536357586253da56bfb0016e7d96d640700e26b8626ca82240f08a00b62b",
       "document": "more"
     },
     {
@@ -7667,7 +7667,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "a21aac9b6d03ee96a0b776737f381c6a4a2edba41eac572cce14c4af2db2a83c",
+      "sha256": "aaebcabe649772f47fdb6d4d6f1ccba82bb9a901d8272fd5358453d7693c792b",
       "document": "more"
     },
     {
@@ -7678,7 +7678,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "d349fc8d0840957a1ba88b8796152471e4496a8eef72d6f12c65ed73ce7d8b74",
+      "sha256": "d68e5dffd1e908cf5ff449442314fd1ab707deb36c7d1d9093ab97612cb0fb3d",
       "document": "more"
     },
     {
@@ -7689,7 +7689,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "38ee053e69aa9c8fc2d5301fadb5967cd2daaa5781d576567d0c9327648c98f7",
+      "sha256": "004f7f27f87bd9728d0f7ca9446f32360d132108192ad0f9eba41e7f9b471e3c",
       "document": "more"
     },
     {
@@ -7700,7 +7700,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "4f556ced7748353eb2aeda45007f8d476e14a16c8c53d6eb5569dad33263cb3b",
+      "sha256": "b8c679f4e536e999d08055dd11849efb33fecfa70779402d942c943c33fc5719",
       "document": "more"
     },
     {
@@ -15719,7 +15719,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "fce6ac3619f6b5e33b64604745a595ac801574324de076878f1fc46070078de9",
+      "sha256": "0c3f6f68be31610e37e915091f8476c4e31f20090600f9dcae647d0909d12896",
       "document": "more"
     },
     {
@@ -15730,7 +15730,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "65937abbb184df1392109810794292818aad075d6d588497b41bda4be8c3fb10",
+      "sha256": "73a5ad0abd39378ef133fd35a234a6a8e5816a05b15dfb3fd8b0679a8192e6b7",
       "document": "more"
     },
     {
@@ -15741,7 +15741,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "e3970ffb24b5eed4af49e7bfb7d06e6ae4423633ae81cd1e7a4b057f126cec94",
+      "sha256": "492a0440eb899a709a303c759d8391f0977bbb36a9a90b9d4a357577af15bfba",
       "document": "more"
     },
     {
@@ -15752,7 +15752,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "d7d2caf131dcde7bfe25c173d8122cdbd40ac8d76c022e9851e167d79532a446",
+      "sha256": "ec222acb01fc5fba71cfdc4c700770a505de0e0539d9c736b1083d85573f2ad3",
       "document": "more"
     },
     {
@@ -15763,7 +15763,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "3fe7fa5ee8e8ed88e79df0b09835ce95073660dd47fdc12166b2c2e4b380d59e",
+      "sha256": "1729f6e1b28ef2d7850ef1f9144dde319c178347ad80fe83ee65ac6178e49498",
       "document": "more"
     },
     {
@@ -15774,7 +15774,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "ac171d12fae7aca59d055752894b2bcefa690a2307a0b776dd24bafdaebfc5a3",
+      "sha256": "275c6e6259444c8949142189ec92afeb89648efe498686dd8048524f1c9671b6",
       "document": "more"
     },
     {
@@ -15983,7 +15983,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "9fa335740ff94ac6d08f4b42b6c7eec327c316c0ff45dfc79f870850eb916258",
+      "sha256": "7475ccb88aa70d794fa6c86ffa0e302f89715f086f3edd4768048c4d79c47f61",
       "document": "more"
     },
     {
@@ -15994,7 +15994,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "12231815c6eab8b0f15cde268712a5a7f74a0dcd051e32c9314aec95b491902f",
+      "sha256": "14081811235f12db813e5a55e0e072d7f21d345ed7bf35cb9d3c42a876a4a2f4",
       "document": "more"
     },
     {
@@ -16005,7 +16005,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "3eb5b7e58f71bef0536e7422121ef1d6ab05e7e692d51516eb1c6144a0d10128",
+      "sha256": "1b28257a01c8395b385ffa782afd6900f7bb0d31ca6b34eb9be1ef8b6dbdffea",
       "document": "more"
     },
     {
@@ -16016,7 +16016,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "0a933747196a90d0287c2b7fa107f4c4460089e825f4bac2421b571e934b4850",
+      "sha256": "1f3bbd598d1336678f3fc91df59f474382a2d7ea426de6d06cba480056510f62",
       "document": "more"
     },
     {
@@ -16027,7 +16027,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "652b927c0467ce933188edd79374f4c5a2ea84bcb9a899341778affd9581d80a",
+      "sha256": "b172fe6211268ba33accd0a67cc62eed8341104f28e491560196507809c26513",
       "document": "more"
     },
     {
@@ -16038,7 +16038,403 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "e759e3cadf72a916641a54b3026106aae01f5bce9c276c1414cffb11a624ba74",
+      "sha256": "d7436c7f52f57884efe1c388c43ad10d0183f1979d236a03f0eb4d7df8ff7eb3",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-un-morceau-ordinateur.dc.html",
+      "title": "307. Accueil provisoire, un seul morceau joué, sans score · Ordinateur",
+      "page": "accueil",
+      "x": 24320,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "595ef431e02ce5b6503d863391ac275fd9b41f628bb5d034d191a9bae6e960c8",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-un-morceau-tablette.dc.html",
+      "title": "307. Accueil provisoire, un seul morceau joué, sans score · Tablette",
+      "page": "accueil",
+      "x": 24320,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "d1251b6bbea7ef2b7b90d931895c1d1ad0f2fd4dd56fbc3dd88e637bc163eed0",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-un-morceau-mobile.dc.html",
+      "title": "307. Accueil provisoire, un seul morceau joué, sans score · Mobile",
+      "page": "accueil",
+      "x": 24320,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "dfe25bf3e963c6698673b9432eb6bed3a3bdaacd87ce6ed591d63c25b9c755b9",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-un-morceau-clair-ordinateur.dc.html",
+      "title": "308. Accueil provisoire, un seul morceau joué, sans score, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 25840,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "31cf4acd7ce1b8816af901b16051ad96dbf26eeee1d1e5ffe879eb0a3f01564a",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-un-morceau-clair-tablette.dc.html",
+      "title": "308. Accueil provisoire, un seul morceau joué, sans score, thème clair · Tablette",
+      "page": "accueil",
+      "x": 25840,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "cb184f311259cea055df25ba6164abafe439beb078801ed95cbab94139bd6daf",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-un-morceau-clair-mobile.dc.html",
+      "title": "308. Accueil provisoire, un seul morceau joué, sans score, thème clair · Mobile",
+      "page": "accueil",
+      "x": 25840,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "f4d47b1ca893da98108a439cb35f977add16d83694ccf5aca231355f8bd34b87",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-trois-morceaux-ordinateur.dc.html",
+      "title": "309. Accueil provisoire, trois morceaux joués · Ordinateur",
+      "page": "accueil",
+      "x": 27360,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "803dfb3f3b1b973d24fe4f2a88fcc5db6ee8acd867bae948e67db4e8ae386f37",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-trois-morceaux-tablette.dc.html",
+      "title": "309. Accueil provisoire, trois morceaux joués · Tablette",
+      "page": "accueil",
+      "x": 27360,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "f8fb01be4c57ed9bfcdbe8c24ba1c3f6542eb33979cd9b923504659293a6990e",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-trois-morceaux-mobile.dc.html",
+      "title": "309. Accueil provisoire, trois morceaux joués · Mobile",
+      "page": "accueil",
+      "x": 27360,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "db955afb325dbbca024d541bf013a3a820e4c50bae5d09319c923a74ca82335d",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-trois-morceaux-clair-ordinateur.dc.html",
+      "title": "310. Accueil provisoire, trois morceaux joués, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 28880,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "ce528f2af90dcae64cd7fdf2c500db3b6d62f07cc9d2c7f36c619fee2c3280ce",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-trois-morceaux-clair-tablette.dc.html",
+      "title": "310. Accueil provisoire, trois morceaux joués, thème clair · Tablette",
+      "page": "accueil",
+      "x": 28880,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "a97cebd58349ada5589807e4e697968b96a7e7fcff5640bfcfc69a87922b9676",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-trois-morceaux-clair-mobile.dc.html",
+      "title": "310. Accueil provisoire, trois morceaux joués, thème clair · Mobile",
+      "page": "accueil",
+      "x": 28880,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "a73cd95ff3da6e3561982b74cae5cf4b4a6d72bad06288d23dc8cf861b4bb5aa",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-un-morceau-ordinateur.dc.html",
+      "title": "313. Accueil provisoire, un seul morceau joué, sans score, batterie · Ordinateur",
+      "page": "accueil",
+      "x": 30400,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "df5aa58f681a7788ebd5fdd09f2805567a08eea5f9e2406924063d607cf85838",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-un-morceau-tablette.dc.html",
+      "title": "313. Accueil provisoire, un seul morceau joué, sans score, batterie · Tablette",
+      "page": "accueil",
+      "x": 30400,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "6cd98a17b793207346cbbcf78caf3c66218168acad49a5f2aee2ed4dab4ba0b3",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-un-morceau-mobile.dc.html",
+      "title": "313. Accueil provisoire, un seul morceau joué, sans score, batterie · Mobile",
+      "page": "accueil",
+      "x": 30400,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "49b7c0e5fae514cdf829b830dde8438d2008651314346284626445589e7ef3df",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-un-morceau-clair-ordinateur.dc.html",
+      "title": "314. Accueil provisoire, un seul morceau joué, sans score, batterie, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 31920,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "fab896cd6f84128b9246db47f6c9c1900c96a05059918f8846e9f36646e8525d",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-un-morceau-clair-tablette.dc.html",
+      "title": "314. Accueil provisoire, un seul morceau joué, sans score, batterie, thème clair · Tablette",
+      "page": "accueil",
+      "x": 31920,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "f7f0ecbd40cafd5a296f27ff9625a6219fca3016fa4dffb8ab7c763d3f15b5e4",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-un-morceau-clair-mobile.dc.html",
+      "title": "314. Accueil provisoire, un seul morceau joué, sans score, batterie, thème clair · Mobile",
+      "page": "accueil",
+      "x": 31920,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "18a225a45ec7f0e8eb6d44de1c84b6f6bb7b7d50e31cc05b57f233108e22d1ee",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-trois-morceaux-ordinateur.dc.html",
+      "title": "315. Accueil provisoire, trois morceaux joués, batterie · Ordinateur",
+      "page": "accueil",
+      "x": 33440,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "5b029dbec1babe90bd2d12d7db3e637807078ce9caeebe9c795c112b1b8a68ce",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-trois-morceaux-tablette.dc.html",
+      "title": "315. Accueil provisoire, trois morceaux joués, batterie · Tablette",
+      "page": "accueil",
+      "x": 33440,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "e793bea2bbaef216b5b561c79710440dd51e16340f0eb805fd254f22c1b1ac9c",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-trois-morceaux-mobile.dc.html",
+      "title": "315. Accueil provisoire, trois morceaux joués, batterie · Mobile",
+      "page": "accueil",
+      "x": 33440,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "9dc44b107af0e822a1c357f9818876fa7753efa969740a9a4fbb48d487da743e",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-trois-morceaux-clair-ordinateur.dc.html",
+      "title": "316. Accueil provisoire, trois morceaux joués, batterie, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 34960,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "167910c306a2e9434b8b123546398795d92d48132bc8e8a5e27a1d4512111f9c",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-trois-morceaux-clair-tablette.dc.html",
+      "title": "316. Accueil provisoire, trois morceaux joués, batterie, thème clair · Tablette",
+      "page": "accueil",
+      "x": 34960,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "9776389fb8d864b75d2ead5e3aa3544e576170d291c23e4a695e805b11e6eb4e",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-trois-morceaux-clair-mobile.dc.html",
+      "title": "316. Accueil provisoire, trois morceaux joués, batterie, thème clair · Mobile",
+      "page": "accueil",
+      "x": 34960,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "133bdc134bc2799369317c257136ab523b056619c91c471165a85038cee57f2f",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-debranchee-ordinateur.dc.html",
+      "title": "319. Accueil provisoire, batterie non branchée · Ordinateur",
+      "page": "accueil",
+      "x": 36480,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "0e22bc6ae41cbe9de9b556ac1e0209de50a3f32c4c19a1152709152338f2aacd",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-debranchee-tablette.dc.html",
+      "title": "319. Accueil provisoire, batterie non branchée · Tablette",
+      "page": "accueil",
+      "x": 36480,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "999b68144d3102860e94c5c0adecc269f96cd3db1ea3934af192ef5db64db884",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-debranchee-mobile.dc.html",
+      "title": "319. Accueil provisoire, batterie non branchée · Mobile",
+      "page": "accueil",
+      "x": 36480,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "5d21a3c8d82dc28f99ea276a4a72c46fd66d19227bb919b86009b3c399ea588d",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-debranchee-clair-ordinateur.dc.html",
+      "title": "320. Accueil provisoire, batterie non branchée, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 38000,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "4590637c405f0050e26cde00db6f42e5ce20001e00c03cc8063c1f3fa9c74d5c",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-debranchee-clair-tablette.dc.html",
+      "title": "320. Accueil provisoire, batterie non branchée, thème clair · Tablette",
+      "page": "accueil",
+      "x": 38000,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "24a82ff530d3346d5053de530e5bcd6b607e529a5da0b6d91b17b465088f7fff",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-debranchee-clair-mobile.dc.html",
+      "title": "320. Accueil provisoire, batterie non branchée, thème clair · Mobile",
+      "page": "accueil",
+      "x": 38000,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "4270761ae8ee2653392ed9882be515e65aedbc3dcd0d5309800b6044af902a80",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-vide-debranchee-ordinateur.dc.html",
+      "title": "321. Accueil provisoire, premier jour, batterie non branchée · Ordinateur",
+      "page": "accueil",
+      "x": 39520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "0c003cbcead3ceaef9174dac03003e58d43075cbc86f682c8f7a33598ae7c8da",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-vide-debranchee-tablette.dc.html",
+      "title": "321. Accueil provisoire, premier jour, batterie non branchée · Tablette",
+      "page": "accueil",
+      "x": 39520,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "b339ff1bddffe4dab647f83fa474822cb0fbe9df1c8b0248339fdbc3f7ce0ade",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-vide-debranchee-mobile.dc.html",
+      "title": "321. Accueil provisoire, premier jour, batterie non branchée · Mobile",
+      "page": "accueil",
+      "x": 39520,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "095d4f0ec27f23d8200836b4e921b686dc0d7943af1891f0fcc621d602c16464",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-vide-debranchee-clair-ordinateur.dc.html",
+      "title": "322. Accueil provisoire, premier jour, batterie non branchée, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 41040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "3966cfc3e3c6abf39a7bc90008fc4467a99246f22697ce1a3dd599dd16c1ed45",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-vide-debranchee-clair-tablette.dc.html",
+      "title": "322. Accueil provisoire, premier jour, batterie non branchée, thème clair · Tablette",
+      "page": "accueil",
+      "x": 41040,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "112a20931df49de53c654a93e69c68d8fa1e14604aafe75efd78da3535f6979a",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-vide-debranchee-clair-mobile.dc.html",
+      "title": "322. Accueil provisoire, premier jour, batterie non branchée, thème clair · Mobile",
+      "page": "accueil",
+      "x": 41040,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "8abf418cc41d78a982092fdba17a412d8eb493061834dc54f8515aec300e53a8",
       "document": "more"
     }
   ]

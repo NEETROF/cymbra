@@ -15,6 +15,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/screens/app_shell.dart';
 import 'package:music/screens/library_screen.dart';
 import 'package:music/screens/onboarding/sign_in_invitation.dart';
 import 'package:music/state/score_catalog.dart';
@@ -167,40 +168,36 @@ void main() {
     },
   );
 
-  testWidgets(
-    'a signed-out library entry point routes through the invitation',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1200, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final container = ProviderContainer(
-        overrides: [
-          ...authOverrides(store: FakeTokenStore(guest: true)),
-          scoreCatalogProvider.overrideWithValue(const [_entry]),
-        ],
-      );
-      addTearDown(container.dispose);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: localizedApp(const LibraryScreen()),
-        ),
-      );
-      await tester.pumpAndSettle();
+  testWidgets('a signed-out rail entry routes through the invitation', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final container = ProviderContainer(
+      overrides: [
+        ...authOverrides(store: FakeTokenStore(guest: true)),
+        scoreCatalogProvider.overrideWithValue(const [_entry]),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: localizedApp(const AppShell()),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      // The catalog entry points stay visible signed out — reaching one is what
-      // triggers the contextual invitation.
-      await tester.tap(find.byKey(const Key('community-entry')));
-      await tester.pumpAndSettle();
+    // The catalog entry points stay visible signed out — reaching one is what
+    // triggers the contextual invitation.
+    await tester.tap(find.byKey(const Key('rail-community')));
+    await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('sign-in-invitation')), findsOneWidget);
-      expect(
-        find.text('Sign in to appear on the leaderboards.'),
-        findsOneWidget,
-      );
+    expect(find.byKey(const Key('sign-in-invitation')), findsOneWidget);
+    expect(find.text('Sign in to appear on the leaderboards.'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('sign-in-invitation-decline')));
-      await tester.pumpAndSettle();
-      expect(find.byType(LibraryScreen), findsOneWidget);
-    },
-  );
+    await tester.tap(find.byKey(const Key('sign-in-invitation-decline')));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryScreen), findsOneWidget);
+  });
 }

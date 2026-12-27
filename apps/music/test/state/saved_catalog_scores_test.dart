@@ -51,6 +51,30 @@ void main() {
     expect(list.map((e) => e.catalogId).toSet(), {'a', 'b'});
   });
 
+  test('a saved score keeps its opening notes, or none', () async {
+    final catalog = MockCatalogService();
+    when(catalog.listSaved()).thenAnswer(
+      (_) async => const [
+        CatalogHit(
+          id: 'a',
+          title: 'A',
+          license: 'CC-BY-4.0',
+          source: 'pdmx',
+          openingNotes: '1 G2 0 4/4 C4/4',
+        ),
+        CatalogHit(id: 'b', title: 'B', license: 'CC-BY-4.0', source: 'pdmx'),
+      ],
+    );
+
+    final list = await _container(
+      catalog,
+    ).read(savedCatalogScoresProvider.future);
+    expect(
+      {for (final e in list) e.catalogId: e.openingNotes},
+      {'a': '1 G2 0 4/4 C4/4', 'b': null},
+    );
+  });
+
   test('remove calls the service then reloads (no direct UI call)', () async {
     final catalog = MockCatalogService();
     // A tiny bit of state so the post-remove reload reflects the removal.

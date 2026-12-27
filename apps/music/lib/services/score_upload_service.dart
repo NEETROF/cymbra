@@ -86,6 +86,10 @@ class ContributedScore {
   /// at all — see [isPrivateUse].
   final String? rightsBasis;
 
+  /// The first notes as text (change: add-music-opening-notes), read by
+  /// `OpeningNotes.tryParse`; `null` when the server knows none.
+  final String? openingNotes;
+
   const ContributedScore({
     required this.id,
     required this.level,
@@ -105,6 +109,7 @@ class ContributedScore {
     this.rejectionReason,
     this.instrument,
     this.rightsBasis,
+    this.openingNotes,
   });
 
   /// Whether this contribution has been proposed to the public catalog.
@@ -274,6 +279,7 @@ class GrpcScoreUploadService implements ScoreUploadService {
       r.hasInstrument() ? r.instrument : null,
     ),
     rightsBasis: r.rightsBasis.isEmpty ? null : r.rightsBasis,
+    openingNotes: r.hasOpeningNotes() ? r.openingNotes : null,
   );
 
   @override
