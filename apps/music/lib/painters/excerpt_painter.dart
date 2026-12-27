@@ -345,8 +345,8 @@ class ExcerptPainter extends CustomPainter {
       if (!g.staves.contains(rest.staff)) continue;
       final i = slots.indexOf(score.slotOf(rest.startMs));
       final at = Offset(
-        // A whole rest is in the middle of its measure.
-        sign == Smufl.restWhole
+        // One that fills its measure is in the middle of it.
+        rest.fillsMeasure
             ? (g.barX(i) + g.barX(i + 1)) / 2
             : g.xAt(rest.startMs.toDouble()),
         g.topOf(rest.staff) + line * g.sp,

@@ -105,13 +105,14 @@ int measureDivisionsOf(TimeSignature time, int divisions) {
   return divisions * time.beats * 4 ~/ beatType;
 }
 
-/// Whether [rest], whose value is not written, keeps its voice silent for a whole
-/// bar of [time]. In a bar shorter than its metre, such as a pickup, it cannot
-/// be told.
+/// Whether [rest] keeps its voice silent for a whole bar of [time]: the file says
+/// so, or it is as long as the bar with no value written, or that of a whole
+/// rest. In a bar shorter than its metre, such as a pickup, only the file tells.
 bool restFillsMeasure(NoteEvent rest, TimeSignature time, int divisions) =>
-    rest.noteType == null &&
-    rest.positionDivisions == 0 &&
-    rest.durationDivisions >= measureDivisionsOf(time, divisions);
+    rest.isMeasureRest ||
+    (const {null, 'whole', 'breve'}.contains(rest.noteType) &&
+        rest.positionDivisions == 0 &&
+        rest.durationDivisions >= measureDivisionsOf(time, divisions));
 
 const Map<String, int> _semitoneOfStep = {
   'C': 0,

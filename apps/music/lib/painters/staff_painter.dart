@@ -1289,17 +1289,36 @@ class StaffPainter extends CustomPainter {
         : const <int>{};
     final restColor = palette.crafted ? palette.ink : palette.staffLine;
     final placedRests = <Rect>[];
-    final shownRests = [
-      for (final r in rests)
-        if (visible(xForTime(r.startMs.toDouble()))) r,
-    ];
+    // Where a rest stands, in time. One that fills its measure is in the middle
+    // of it, between the two bar lines, and scrolls with them.
+    double placeOf(TimedRest r) {
+      final slot = r.fillsMeasure ? _slotOf(r.startMs) : -1;
+      if (slot < 0) return r.startMs.toDouble();
+      final start = measureStartMs[slot].toDouble();
+      final last = slot + 1 >= measureStartMs.length;
+      final end = last ? songEndMs : measureStartMs[slot + 1].toDouble();
+      // Off the screen: spare the search for its bar lines.
+      if (xForTime(end) < 0 || xForTime(start) > size.width) return start;
+      final gaps = barGapOf(slot) + (last ? 0 : barGapOf(slot + 1));
+      return (start + end - gaps * lineGap / pxPerMs) / 2;
+    }
+
+    final shownRests = <TimedRest>[];
+    final restPlaces = <double>[];
+    for (final r in rests) {
+      final place = placeOf(r);
+      if (!visible(xForTime(place))) continue;
+      shownRests.add(r);
+      restPlaces.add(place);
+    }
     bool sameRest(TimedRest a, TimedRest b) =>
         a.staff == b.staff &&
         a.startMs == b.startMs &&
         a.durationMs == b.durationMs &&
-        a.noteType == b.noteType;
+        (a.noteType == b.noteType || (a.fillsMeasure && b.fillsMeasure));
     for (final (i, r) in shownRests.indexed) {
-      final x = xForTime(r.startMs.toDouble());
+      final place = restPlaces[i];
+      final x = xForTime(place);
       final sign = restGlyphOf(
         r.noteType,
         quarters: r.quarters ?? 1,
@@ -1337,7 +1356,7 @@ class StaffPainter extends CustomPainter {
         ];
         final glyph = restInk(
           sign,
-          Offset(inkX(r.startMs), y),
+          Offset(inkX(place), y),
           lineGap,
           dots: r.dots,
         );
@@ -1359,10 +1378,11 @@ class StaffPainter extends CustomPainter {
               : !onStaff.any((n) => n.voice < r.voice);
           final near = 4 * lineGap / pxPerMs;
           offset = clearRestOffset(
-            glyph: glyph,
+            // In the middle of its measure it falls beside a note: more air.
+            glyph: r.fillsMeasure ? glyph.inflate(lineGap * .2) : glyph,
             side: up ? RestSide.above : RestSide.below,
             occupied: [
-              ...inkBetween(r.startMs - near, r.startMs + near),
+              ...inkBetween(place - near, place + near),
               ...placedRests,
             ],
             staffSpace: lineGap,

@@ -1329,6 +1329,11 @@ class PartitionPainter extends CustomPainter {
       staffSpace: _s,
     );
     final xForPosition = columns.xAt;
+    // A rest that fills its measure is in the middle of it, between the bar lines
+    // or after the clef and key drawn there.
+    double restX(NoteEvent rest) => _fillsMeasure(rest, measure)
+        ? measureX + (clefLead + keyLead + measureWidth) / 2
+        : xForPosition(rest.positionDivisions);
 
     // Clefs written further inside the bar: the engine left room for them
     // between the columns.
@@ -1507,7 +1512,7 @@ class PartitionPainter extends CustomPainter {
             staffBottom +
             (restStand(sign) - 2) * _s +
             _percRestOffset(percTwoVoice, note.voice);
-        _drawRest(canvas, note, sign, x, restY);
+        _drawRest(canvas, note, sign, restX(note), restY);
         tupletOf[note]?.addRest(x);
         continue;
       }
@@ -1773,7 +1778,7 @@ class PartitionPainter extends CustomPainter {
     }
     _drawRests(canvas, measure, rests, stems, occupied, (n) {
       final staffBottom = n.staff >= 2 && _twoStaff ? bassBottom : trebleBottom;
-      return Offset(xForPosition(n.positionDivisions), staffBottom - 2 * _s);
+      return Offset(restX(n), staffBottom - 2 * _s);
     });
     struckNow.paint(canvas, _s, palette.accent);
     return cursorX;
@@ -1814,7 +1819,8 @@ class PartitionPainter extends CustomPainter {
         a.staff == b.staff &&
         a.positionDivisions == b.positionDivisions &&
         a.durationDivisions == b.durationDivisions &&
-        a.noteType == b.noteType;
+        (a.noteType == b.noteType ||
+            (_fillsMeasure(a, measure) && _fillsMeasure(b, measure)));
     for (final (i, rest) in rests.indexed) {
       if (rests.take(i).any((r) => same(r, rest))) continue;
       final voices = {
@@ -1836,7 +1842,10 @@ class PartitionPainter extends CustomPainter {
       final glyph = restInk(sign, place, _s, dots: rest.dots);
       final offset = shared
           ? clearRestOffset(
-              glyph: glyph,
+              // In the middle of its measure it falls beside a note: more air.
+              glyph: _fillsMeasure(rest, measure)
+                  ? glyph.inflate(_s * .2)
+                  : glyph,
               side: _restSide(rest, measure, stems),
               occupied: occupied,
               staffSpace: _s,
@@ -2359,14 +2368,16 @@ class PartitionPainter extends CustomPainter {
     }
   }
 
-  String _restGlyph(NoteEvent rest, NotationMeasure measure) {
-    final divisions = math.max(1, document.attributes.divisions);
-    return restGlyphOf(
-      rest.noteType,
-      quarters: rest.durationDivisions / divisions,
-      fillsMeasure: restFillsMeasure(rest, measure.time, divisions),
-    );
-  }
+  int get _divisions => math.max(1, document.attributes.divisions);
+
+  bool _fillsMeasure(NoteEvent rest, NotationMeasure measure) =>
+      restFillsMeasure(rest, measure.time, _divisions);
+
+  String _restGlyph(NoteEvent rest, NotationMeasure measure) => restGlyphOf(
+    rest.noteType,
+    quarters: rest.durationDivisions / _divisions,
+    fillsMeasure: _fillsMeasure(rest, measure),
+  );
 
   void _text(
     Canvas canvas,

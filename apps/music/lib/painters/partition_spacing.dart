@@ -140,7 +140,7 @@ String restGlyphOf(
   double? quarters,
   bool fillsMeasure = false,
 }) => switch (noteType) {
-  null when fillsMeasure => Smufl.restWhole,
+  _ when fillsMeasure => Smufl.restWhole,
   'whole' => Smufl.restWhole,
   'half' => Smufl.restHalf,
   'quarter' => Smufl.restQuarter,

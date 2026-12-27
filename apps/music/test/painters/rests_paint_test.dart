@@ -257,6 +257,29 @@ void main() {
       }
     });
 
+    test('is told by the file, or by a whole rest as long as the bar', () {
+      bool fills(NoteEvent rest, int beats, int beatType) => restFillsMeasure(
+        rest,
+        TimeSignature(beats: beats, beatType: beatType),
+        32,
+      );
+      expect(fills(rest(96, type: 'whole'), 3, 4), isTrue);
+      expect(fills(rest(128, type: 'whole'), 4, 4), isTrue);
+      // Four beats of a longer bar, first or last, and a written half rest.
+      expect(fills(rest(128, type: 'whole'), 6, 4), isFalse);
+      expect(fills(rest(128, type: 'whole', position: 64), 6, 4), isFalse);
+      expect(fills(rest(64, type: 'half'), 2, 4), isFalse);
+      // The file marks it, whatever the value and in a pickup too.
+      final marked = noteEvent(
+        isRest: true,
+        isMeasureRest: true,
+        noteType: 'half',
+        durationDivisions: 32,
+      );
+      expect(fills(marked, 4, 4), isTrue);
+      expect(signOf(marked, 4, 4), Smufl.restWhole);
+    });
+
     test('and any other rest keeps the sign of its value', () {
       // In the middle of a bar, in a pickup, and with a written value.
       expect(signOf(rest(64, position: 32), 4, 4), Smufl.restHalf);
