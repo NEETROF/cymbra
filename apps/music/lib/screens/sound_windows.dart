@@ -133,7 +133,11 @@ class UnlockSoundWindow extends ConsumerWidget {
           balance: points == null ? null : l10n.soundsBalance(points),
           left: points == null ? null : l10n.soundsLeft(points - price),
         ),
-        if (compact) Align(alignment: Alignment.centerLeft, child: listen),
+        if (compact)
+          Padding(
+            padding: const EdgeInsets.only(top: Gaps.sm),
+            child: Align(alignment: Alignment.centerLeft, child: listen),
+          ),
       ],
     );
   }

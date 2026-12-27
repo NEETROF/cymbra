@@ -259,6 +259,25 @@ void main() {
     });
   }
 
+  _test('on a phone, a long title is written smaller and stays on one line', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      SoundsScene.drawnKits(),
+      format: 'phone',
+      locale: const Locale('fr'),
+    );
+    final price = find.text('120 points');
+    await tester.ensureVisible(price);
+    await tester.pumpAndSettle();
+    await tester.tap(price);
+    await tester.pumpAndSettle();
+    final title = find.textContaining('Débloquer la boîte');
+    expect(tester.widget<Text>(title).style?.fontSize, 21);
+    expect(tester.getSize(title).height, lessThan(40));
+  });
+
   _test('unlocking can be put off, and a failure is told', (tester) async {
     final scene = SoundsScene(
       catalogue: [

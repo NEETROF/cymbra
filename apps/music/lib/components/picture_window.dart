@@ -59,12 +59,9 @@ class PictureWindow extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            child: Text(
-              title,
-              style: context.type.title(
-                compact ? TitleSize.s24 : TitleSize.s34,
-              ),
-            ),
+            child: compact
+                ? _PhoneTitle(title)
+                : Text(title, style: context.type.title(TitleSize.s34)),
           ),
           if (text case final text?)
             Padding(
@@ -128,6 +125,33 @@ class PictureWindow extends StatelessWidget {
   }
 }
 
+/// The title on a phone: one size smaller when it would take two lines, as in
+/// `Refonte-batterie-sons-debloquer-mobile`.
+class _PhoneTitle extends StatelessWidget {
+  const _PhoneTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final usual = context.type.title(TitleSize.s24);
+      final line = TextPainter(
+        text: TextSpan(text: title, style: usual),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.maybeLocaleOf(context),
+      )..layout();
+      final fits = line.width <= constraints.maxWidth;
+      line.dispose();
+      return Text(
+        title,
+        style: fits ? usual : context.type.title(TitleSize.s21),
+      );
+    },
+  );
+}
+
 /// An action that weighs less than the others of a window, in the colour of the
 /// text. On a phone it lines up with the text above it.
 ///
@@ -158,6 +182,7 @@ class QuietAction extends StatelessWidget {
             background: Colors.transparent,
             foreground: tokens.text,
           ).copyWith(
+            iconSize: WidgetStatePropertyAll(metrics.compact ? 22 : 24),
             padding: WidgetStatePropertyAll(
               EdgeInsets.only(
                 left: metrics.compact ? 0 : Gaps.md,
