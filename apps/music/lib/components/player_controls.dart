@@ -412,9 +412,11 @@ class ColorToggle extends StatelessWidget {
       toggled: value,
       child: Material(
         // It lies on the notes, which are on white in the light theme.
-        color: tokens.brightness == Brightness.light
-            ? tokens.background
-            : tokens.surface,
+        color: switch (tokens.brightness) {
+          _ when tokens.background == tokens.paper => tokens.accentSoft,
+          Brightness.light => tokens.background,
+          Brightness.dark => tokens.surface,
+        },
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

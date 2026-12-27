@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/measure_bar.dart';
 import 'package:music/state/measure_notes.dart';
+import 'package:music/state/notation_notifier.dart';
 import 'package:music/state/performance_scoring.dart';
 import 'package:music/state/player_data.dart';
 import 'package:music/theme/cymbra_tokens.dart';
@@ -112,8 +113,8 @@ void main() {
     await h.settle();
 
     expect(
-      tester.widget<Text>(find.byKey(const Key('measure-select-title'))).data,
-      'Bars 2–3',
+      tester.widget<Text>(find.byKey(const Key('measure-select-range'))).data,
+      'Bars 2 and 3',
     );
     expect(h.data.hasPracticeRange, isFalse, reason: 'only proposed');
     await h.tap('measure-select-confirm');
@@ -137,6 +138,9 @@ void main() {
 
     h.player.setMode(RenderMode.staff);
     await h.settle();
+    expect(find.byType(HandChips), findsOneWidget);
+    h.player.setMode(RenderMode.partition);
+    await h.settle();
     expect(find.byType(HandChips), findsNothing);
     await h.close();
   });
@@ -154,21 +158,26 @@ void main() {
     await h.close();
   });
 
-  testWidgets('a touch on a hand leaves a scored run alone', (tester) async {
-    final h = PlayerHarness(tester);
-    await h.open();
-    for (final key in h.data.expectedKeys) {
-      h.player.noteOn(key);
-    }
-    await h.settle(2);
-    expect(h.container.read(performanceScorerProvider).active, isTrue);
+  for (final mode in [RenderMode.synthesia, RenderMode.staff]) {
+    testWidgets('a touch on a hand leaves a scored run alone (${mode.name})', (
+      tester,
+    ) async {
+      final h = PlayerHarness(tester);
+      await h.open();
+      h.player.setMode(mode);
+      for (final key in h.data.expectedKeys) {
+        h.player.noteOn(key);
+      }
+      await h.settle(2);
+      expect(h.container.read(performanceScorerProvider).active, isTrue);
 
-    await h.tap(find.text('Left hand'));
-    expect(h.data.selectedHands, Hand.both);
-    expect(h.container.read(performanceScorerProvider).active, isTrue);
-    expect(h.data.isPlaying, isTrue);
-    await h.close();
-  });
+      await h.tap(find.text('Left hand'));
+      expect(h.data.selectedHands, Hand.both);
+      expect(h.container.read(performanceScorerProvider).active, isTrue);
+      expect(h.data.isPlaying, isTrue);
+      await h.close();
+    });
+  }
 
   for (final (size, mode) in const [
     (Size(667, 375), RenderMode.synthesia),
@@ -262,6 +271,42 @@ void main() {
       tester.element(find.byType(MeasureBar)).tokens.background,
       CymbraTokens.light.background,
     );
+    await h.close();
+  });
+
+  testWidgets('a new passage counts its notes, whatever is practised now', (
+    tester,
+  ) async {
+    final h = PlayerHarness(tester);
+    await h.open(document: sampleFourMeasureDocument());
+    h.player.setPracticeRange(0, 0);
+    await h.settle();
+    _bar(tester).onRange!(2, 3);
+    await h.settle(12);
+    expect(find.textContaining('2 notes'), findsOneWidget);
+    await h.close();
+  });
+
+  testWidgets('one page at a time lays the lines out', (tester) async {
+    final h = PlayerHarness(tester);
+    await h.open(document: sampleFourMeasureDocument());
+    h.player.setMode(RenderMode.partition);
+    await h.settle();
+    final widths = <double>[];
+    h.container.listen(
+      notationProvider.select((n) => n.availableWidth),
+      (_, width) => widths.add(width),
+    );
+    final own = h.container.read(notationProvider).availableWidth;
+    _bar(tester).onRange!(0, 1);
+    await h.settle(12);
+    expect(widths.length, lessThanOrEqualTo(1), reason: 'opening');
+
+    widths.clear();
+    await h.tap(find.byTooltip('Back'));
+    await h.settle(12);
+    expect(widths.length, lessThanOrEqualTo(1), reason: 'closing');
+    expect(h.container.read(notationProvider).availableWidth, own);
     await h.close();
   });
 }

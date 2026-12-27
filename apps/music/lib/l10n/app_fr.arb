@@ -947,8 +947,7 @@
   "notationHelpDynamicsBody": "Le volume de jeu : p pour doux, f pour fort, m entre les deux (mf = moyennement fort).",
   "notationHelpClose": "Fermer",
   "measureSelectTitle": "Choisir un passage",
-  "measureSelectPending": "Mesure {from} → …",
-  "measureSelectRange": "Mesures {from}–{to}",
+  "measureSelectRange": "Mesures {from} à {to}",
   "measureSelectConfirm": "Travailler",
   "measureSelectWholePiece": "Toute la pièce",
   "practiceToBar": "À la mesure",
@@ -959,7 +958,6 @@
   "practiceRepeatsInfinite": "∞",
   "practiceSpeedRamp": "Accélération par tour",
   "practiceSpeedRampOff": "Aucune",
-  "practiceTapHint": "Touchez une mesure sur la partition pour définir le passage",
   "practicePickStartBar": "Touchez la première mesure du passage sur la partition",
   "practicePickEndBar": "Touchez maintenant la dernière mesure",
   "practiceStopLoop": "Arrêter la boucle",
@@ -1521,5 +1519,13 @@
   "liveScoreNotes": "de notes justes",
   "liveScoreNotesStreak": "de notes justes, {count} de suite",
   "liveScoreHits": "de coups justes",
-  "liveScoreHitsStreak": "{count} coups de suite"
+  "liveScoreHitsStreak": "{count} coups de suite",
+  "playerNextLines": "La suite",
+  "measureSelectHint": "Touche une mesure, puis fais glisser les poignées",
+  "measureSelectHintShort": "Fais glisser les poignées",
+  "measureSelectOne": "Mesure {bar}",
+  "measureSelectTwo": "Mesures {from} et {to}",
+  "measureSelectConfirmLong": "Travailler ce passage",
+  "measureSelectNotes": "{count, plural, =1{1 note} other{{count} notes}}",
+  "measureSelectNotesHands": "{notes}, {hands, select, right{main droite} left{main gauche} other{les deux mains}}"
 }

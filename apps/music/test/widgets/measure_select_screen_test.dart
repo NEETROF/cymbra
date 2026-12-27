@@ -142,17 +142,22 @@ Future<void> _openSelect(WidgetTester tester) async {
 /// measure per system, so bar N sits on line N.
 Offset _barCentre(WidgetTester tester, int index) {
   final box = tester.getRect(find.byKey(const Key('measure-select-canvas')));
-  final painter = PartitionPainter(
-    document: sampleFourMeasureDocument(),
-    systems: const [],
-  );
+  final painter =
+      tester
+              .widget<CustomPaint>(
+                find.byKey(const Key('measure-select-canvas')),
+              )
+              .painter!
+          as PartitionPainter;
   final y = painter.systemTopY(index) + painter.systemStride / 2;
   return box.topLeft + Offset(box.width * 0.7, y);
 }
 
-/// The selection screen's title-bar label.
-String _title(WidgetTester tester) =>
-    tester.widget<Text>(find.byKey(const Key('measure-select-title'))).data!;
+/// The passage named under the score, null while there is none.
+String? _title(WidgetTester tester) {
+  final range = find.byKey(const Key('measure-select-range'));
+  return range.evaluate().isEmpty ? null : tester.widget<Text>(range).data;
+}
 
 void main() {
   group('back to the start, held down', () {
@@ -210,18 +215,18 @@ void main() {
     ) async {
       final container = await _pump(tester);
       await _openSelect(tester);
-      expect(_title(tester), 'Pick a passage');
+      expect(_title(tester), isNull);
 
       // Reversed order: bar 3 then bar 2 → normalized to 2–3.
       await tester.tapAt(_barCentre(tester, 2));
       await _frames(tester);
-      expect(_title(tester), 'Bar 3 → …');
+      expect(_title(tester), 'Bar 3');
       // The live session is untouched while drafting.
       expect(container.read(playerProvider).hasPracticeRange, isFalse);
 
       await tester.tapAt(_barCentre(tester, 1));
       await _frames(tester);
-      expect(_title(tester), 'Bars 2–3');
+      expect(_title(tester), 'Bars 2 and 3');
       expect(container.read(playerProvider).hasPracticeRange, isFalse);
 
       await tester.tap(find.byKey(const Key('measure-select-confirm')));
@@ -243,12 +248,12 @@ void main() {
       await _frames(tester);
       await tester.tapAt(_barCentre(tester, 1));
       await _frames(tester);
-      expect(_title(tester), 'Bars 1–2');
+      expect(_title(tester), 'Bars 1 and 2');
 
       // A third tap begins a NEW draft from the tapped bar.
       await tester.tapAt(_barCentre(tester, 3));
       await _frames(tester);
-      expect(_title(tester), 'Bar 4 → …');
+      expect(_title(tester), 'Bar 4');
       await _teardown(tester, container);
     });
 
@@ -264,7 +269,7 @@ void main() {
       await tester.tapAt(_barCentre(tester, 3));
       await _frames(tester);
 
-      await tester.pageBack();
+      await tester.tap(find.byIcon(Icons.arrow_back).last);
       await _frames(tester);
       final data = container.read(playerProvider);
       expect(data.hasPracticeRange, isFalse);
@@ -281,7 +286,7 @@ void main() {
       await _frames(tester);
 
       await _openSelect(tester);
-      expect(_title(tester), 'Bars 2–3');
+      expect(_title(tester), 'Bars 2 and 3');
 
       await tester.tap(find.byKey(const Key('measure-select-whole')));
       await _frames(tester);
@@ -304,9 +309,68 @@ void main() {
       expect(container.read(playerProvider).isSelectiveRun, isFalse);
 
       await _openSelect(tester);
-      expect(_title(tester), 'Bars 2–3');
+      expect(_title(tester), 'Bars 2 and 3');
       // Still a draft: nothing applies until confirmed.
       expect(container.read(playerProvider).hasPracticeRange, isFalse);
+      await _teardown(tester, container);
+    });
+
+    testWidgets('dragging a handle moves that end, and never past the other', (
+      tester,
+    ) async {
+      final container = await _pump(tester);
+      await _openSelect(tester);
+      await tester.tapAt(_barCentre(tester, 1));
+      await _frames(tester);
+      expect(_title(tester), 'Bar 2');
+
+      Offset handle({required bool start}) {
+        final canvas = find.byKey(const Key('measure-select-canvas'));
+        final painter =
+            tester.widget<CustomPaint>(canvas).painter! as PartitionPainter;
+        final at = handlesOf(painter.hitRects!, painter.practiceRange!);
+        return tester.getTopLeft(canvas) + (start ? at.start! : at.end!);
+      }
+
+      Future<void> drag(Offset from, Offset to) async {
+        final finger = await tester.startGesture(from);
+        await finger.moveTo(Offset.lerp(from, to, .5)!);
+        await finger.moveTo(to);
+        await finger.up();
+        await _frames(tester);
+      }
+
+      await drag(handle(start: false), _barCentre(tester, 2));
+      expect(_title(tester), 'Bars 2 and 3');
+      await drag(handle(start: true), _barCentre(tester, 0));
+      expect(_title(tester), 'Bars 1 to 3');
+      await drag(handle(start: false), _barCentre(tester, 0));
+      expect(_title(tester), 'Bar 1');
+      expect(container.read(playerProvider).hasPracticeRange, isFalse);
+      await _teardown(tester, container);
+    });
+
+    testWidgets('the speed chosen here applies with the passage', (
+      tester,
+    ) async {
+      final container = await _pump(tester);
+      await _openSelect(tester);
+      await tester.tapAt(_barCentre(tester, 0));
+      await _frames(tester);
+
+      final slower = find.descendant(
+        of: find.byKey(const Key('measure-select-speed')),
+        matching: find.byIcon(Icons.remove),
+      );
+      await tester.tap(slower);
+      await _frames(tester);
+      expect(find.text('75%'), findsOneWidget);
+      expect(container.read(playerProvider).speed, 1, reason: 'not yet');
+
+      await tester.tap(find.byKey(const Key('measure-select-confirm')));
+      await _frames(tester, 12);
+      expect(container.read(playerProvider).speed, .75);
+      expect(container.read(playerProvider).practiceEndMeasure, 0);
       await _teardown(tester, container);
     });
   });

@@ -947,8 +947,7 @@
   "notationHelpDynamicsBody": "El volumen al tocar: p es suave, f es fuerte y m está en medio (mf = medio fuerte).",
   "notationHelpClose": "Cerrar",
   "measureSelectTitle": "Elegir un pasaje",
-  "measureSelectPending": "Compás {from} → …",
-  "measureSelectRange": "Compases {from}–{to}",
+  "measureSelectRange": "Compases {from} a {to}",
   "measureSelectConfirm": "Practicar",
   "measureSelectWholePiece": "Pieza completa",
   "practiceToBar": "Hasta el compás",
@@ -959,7 +958,6 @@
   "practiceRepeatsInfinite": "∞",
   "practiceSpeedRamp": "Acelerar en cada vuelta",
   "practiceSpeedRampOff": "No",
-  "practiceTapHint": "Toca un compás en la partitura para fijar el pasaje",
   "practicePickStartBar": "Toca el primer compás del pasaje en la partitura",
   "practicePickEndBar": "Ahora toca el último compás",
   "practiceStopLoop": "Detener el bucle",
@@ -1521,5 +1519,13 @@
   "liveScoreNotes": "de notas correctas",
   "liveScoreNotesStreak": "de notas correctas, {count} seguidas",
   "liveScoreHits": "de golpes correctos",
-  "liveScoreHitsStreak": "{count} golpes seguidos"
+  "liveScoreHitsStreak": "{count} golpes seguidos",
+  "playerNextLines": "A continuación",
+  "measureSelectHint": "Toca un compás y arrastra los tiradores",
+  "measureSelectHintShort": "Arrastra los tiradores",
+  "measureSelectOne": "Compás {bar}",
+  "measureSelectTwo": "Compases {from} y {to}",
+  "measureSelectConfirmLong": "Practicar este pasaje",
+  "measureSelectNotes": "{count, plural, =1{1 nota} other{{count} notas}}",
+  "measureSelectNotesHands": "{notes}, {hands, select, right{mano derecha} left{mano izquierda} other{las dos manos}}"
 }

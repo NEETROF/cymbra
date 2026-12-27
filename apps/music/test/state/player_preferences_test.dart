@@ -40,7 +40,7 @@ void main() {
     expect(p.keyboardRange, KeyboardRangeMode.auto);
     expect(p.readingAid, NoteReadingAid.name);
     expect(p.scoreSize, isNull); // resolved per form factor at use sites
-    expect(p.notationTheme, NotationTheme.dark);
+    expect(p.notationTheme, NotationTheme.paper);
     expect(p.midiPort, isNull);
   });
 
@@ -52,7 +52,7 @@ void main() {
         'metronome': true,
         'keyboardRange': 'keys61',
         'scoreSize': 'large',
-        'notationTheme': 'paper',
+        'notationSheet': 'dark',
         'midiPort': 'Synth',
       }),
     };
@@ -66,8 +66,41 @@ void main() {
     expect(p.metronome, isTrue);
     expect(p.keyboardRange, KeyboardRangeMode.keys61);
     expect(p.scoreSize, ScoreSize.large);
-    expect(p.notationTheme, NotationTheme.paper);
+    expect(p.notationTheme, NotationTheme.dark);
     expect(p.midiPort, 'Synth');
+  });
+
+  test('the update puts everyone on paper once, and keeps the rest', () async {
+    final fake = FakePreferencesService({
+      PlayerPreferences.prefsKey: jsonEncode({
+        'speed': 1.5,
+        'notationTheme': 'dark',
+      }),
+    });
+    // Two launches, with a setting changed in between: still on paper.
+    for (var launch = 0; launch < 2; launch++) {
+      final c = _container(fake);
+      final notifier = c.read(playerPreferencesProvider.notifier);
+      await notifier.restored;
+      final prefs = c.read(playerPreferencesProvider);
+      expect(prefs.notationTheme, NotationTheme.paper);
+      expect(prefs.speed, 1.5);
+      notifier.setMetronome(enabled: true);
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    // Dark chosen after the update stays.
+    final c = _container(fake);
+    final notifier = c.read(playerPreferencesProvider.notifier);
+    await notifier.restored;
+    notifier.setNotationTheme(NotationTheme.dark);
+    await Future<void>.delayed(Duration.zero);
+    final next = _container(fake);
+    await next.read(playerPreferencesProvider.notifier).restored;
+    expect(
+      next.read(playerPreferencesProvider).notationTheme,
+      NotationTheme.dark,
+    );
   });
 
   test('a record without scoreSize (older launch) stays unchosen', () async {
@@ -115,7 +148,7 @@ void main() {
     expect(saved['keyboardRange'], 'keys25');
     expect(saved['midiPort'], 'Piano');
     expect(saved['scoreSize'], 'small');
-    expect(saved['notationTheme'], 'paper');
+    expect(saved['notationSheet'], 'paper');
   });
 
   test('the last render mode is remembered PER instrument family', () async {

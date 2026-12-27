@@ -76,7 +76,7 @@ void main() {
     // Default (medium): historical scale and look-ahead.
     var painter = _staffPainter(tester);
     expect(painter.noteScale, 1.0);
-    expect(painter.lookAheadMs, StaffPainter.defaultLookAheadMs);
+    expect(painter.lookAheadMs, StaffPainter.sheetLookAheadMs);
 
     // Large: notes grow and the visible window narrows by the same factor.
     container
@@ -87,7 +87,7 @@ void main() {
     expect(painter.noteScale, ScoreSize.large.factor);
     expect(
       painter.lookAheadMs,
-      StaffPainter.defaultLookAheadMs / ScoreSize.large.factor,
+      StaffPainter.sheetLookAheadMs / ScoreSize.large.factor,
     );
 
     await tester.pumpWidget(const SizedBox());
