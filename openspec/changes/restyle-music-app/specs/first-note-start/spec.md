@@ -25,3 +25,18 @@ the first notes SHALL stay uncovered.
 #### Scenario: Piano cascade
 - **WHEN** a piece opens on the piano cascade, with or without a keyboard
 - **THEN** the message stands in an opaque bar at the top, and the first notes above the keys are visible
+
+### Requirement: The hand buttons never cover the notes of the cascade
+
+On the piano cascade, the buttons that choose the hands SHALL be shown only before the piece starts and
+while it is paused, at the top of the cascade, below the opening message and the score when they are
+there. While the piece plays, count-in included, they SHALL NOT be shown; the settings SHALL still let
+the player choose the hands.
+
+#### Scenario: The piece plays
+- **WHEN** the count-in or the piece runs on the cascade, even while it waits for a note
+- **THEN** no hand button is shown over the falling notes
+
+#### Scenario: Paused
+- **WHEN** the player pauses the piece on the cascade
+- **THEN** the hand buttons are back at the top, and the notes just above the keys stay uncovered

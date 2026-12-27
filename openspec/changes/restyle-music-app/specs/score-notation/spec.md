@@ -54,9 +54,9 @@ line leaves its place to a line to come instead of being dimmed.
 ### Requirement: Partition Note Highlighting
 
 In Partition mode the note(s) the player is expected to play now SHALL be
-emphasised: the last onset reached whose key is not held SHALL be ringed in the
+emphasised: the last onset reached whose key is not held SHALL be outlined in the
 accent colour, and a note under the playhead whose key is held SHALL read as
-"correct" (green). A note already played and only held on SHALL NOT be ringed.
+"correct" (green). A note already played and only held on SHALL NOT be outlined.
 Notes away from the playhead SHALL keep their normal rendering. (The base colour
 of each note head is set per hand by the hand-colour-coding capability.)
 
@@ -67,7 +67,7 @@ of each note head is set per hand by the hand-colour-coding capability.)
 #### Scenario: Current note emphasised when not held
 - **WHEN** the playhead has reached a note's onset, no later onset, and its key is
   not held
-- **THEN** that note head keeps its colour and is ringed in the accent colour
+- **THEN** that note head keeps its colour and is outlined in the accent colour
 
 #### Scenario: Other notes are not emphasised
 - **WHEN** a note is not at the playhead
@@ -173,6 +173,20 @@ write the number of a tuplet beside its beam, over as many notes and rests as fi
 #### Scenario: A rest in a triplet
 - **WHEN** a triplet starts with a rest, or holds a quarter and an eighth
 - **THEN** its number is over its own notes, and the next tuplet starts after it
+
+### Requirement: One outline for the notes a hand plays now
+
+On the staff and on the full page, the notes a hand has to play now SHALL share one thin outline, wide
+enough to leave every head readable, chords included. It SHALL tighten round the notes left to play as
+keys are held, and leave once all are held. It SHALL NOT cross the accidentals of these notes.
+
+#### Scenario: A close chord
+- **WHEN** the notes to play now are a chord of neighbouring lines and spaces
+- **THEN** one outline surrounds the chord and no line crosses its heads
+
+#### Scenario: One note of the chord is held
+- **WHEN** the player holds the highest key of the chord
+- **THEN** the outline surrounds the notes left to play
 
 ## REMOVED Requirements
 
