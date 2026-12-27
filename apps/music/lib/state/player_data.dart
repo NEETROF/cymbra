@@ -161,6 +161,10 @@ class TimedNote {
   /// says so: 3 in a triplet. Null outside such a group.
   final int? tuplet;
 
+  /// Where that group starts, on a note or on a rest: the same for all its
+  /// notes.
+  final int? tupletFromMs;
+
   const TimedNote({
     required this.pitch,
     required this.startMs,
@@ -182,6 +186,7 @@ class TimedNote {
     this.sustainFromMs,
     this.headClass,
     this.tuplet,
+    this.tupletFromMs,
   });
 }
 
@@ -893,6 +898,10 @@ abstract class PlayerData with _$PlayerData {
   List<TimedNote> get visibleNotes => notes
       .where((n) => _showsNote(n) && _withinRun(n.startMs.toDouble()))
       .toList();
+
+  /// The notes of the hands or pieces chosen, over the whole piece: what a
+  /// passage would hold, whichever one is being practised now.
+  List<TimedNote> get selectedNotes => notes.where(_showsNote).toList();
 
   /// The notes this run actually **asks the player for**: [visibleNotes] minus
   /// the pieces the connected kit does not have (design D13).

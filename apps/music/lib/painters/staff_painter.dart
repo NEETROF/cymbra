@@ -1062,7 +1062,7 @@ class StaffPainter extends CustomPainter {
     // A long note still sounding is not one to play again.
     final reached = _firstFrom(notes, elapsedMs + 0.001);
     final lastOnset = reached == 0 ? 0 : notes[reached - 1].startMs;
-    void drawNoteGlyphs(TimedNote n, {Color? mistake}) {
+    void drawNoteGlyphs(TimedNote n, {Color? mistake, bool struck = true}) {
       var x = xForTime(n.startMs.toDouble());
       if (!visible(x)) return;
       final y = noteY(n);
@@ -1102,6 +1102,7 @@ class StaffPainter extends CustomPainter {
       // the band alone shows it.
       if (palette.crafted &&
           !isPercussion &&
+          struck &&
           atPlayhead &&
           showPlayhead &&
           n.startMs >= lastOnset - 2 &&
@@ -1249,7 +1250,7 @@ class StaffPainter extends CustomPainter {
     // 4a) The engraved tie continuations, drawn identically (their beamed
     // members share the group pass below like everyone else's).
     for (final n in tieContinuations) {
-      drawNoteGlyphs(n);
+      drawNoteGlyphs(n, struck: false);
     }
 
     // 4b) Scrolling rests, routed to their staff and centred on its middle line
@@ -1383,6 +1384,7 @@ class StaffPainter extends CustomPainter {
 
     // 5) Beams over (or under) their groups — one straight beam each, on the
     // side the group's stems point to.
+    final numbered = <(int, int, int)>{};
     for (final group in beamGroups) {
       if (group.length < 2) {
         if (group.length == 1 &&
@@ -1425,7 +1427,7 @@ class StaffPainter extends CustomPainter {
       // side — record a thin band there so a press on the beam is explained.
       final beamY = kneeY ?? beamYOf(group);
       if (palette.crafted) {
-        _drawTuplets(canvas, record, pts, group, beamY, lineGap, up);
+        _drawTuplets(canvas, record, pts, group, numbered, beamY, lineGap, up);
       }
       record(
         Rect.fromLTRB(
@@ -1447,9 +1449,15 @@ class StaffPainter extends CustomPainter {
         final group = beamGroups
             .where((g) => g.length > 1 && g.contains(n))
             .firstOrNull;
-        final tip = group != null && stemUpOf(n)
+        // Above everything struck with it, stem included.
+        final up = stemUpOf(n);
+        final highest = [
+          for (final o in notesBetween(n.startMs, n.startMs + 1))
+            if (o.voice == n.voice) noteY(o),
+        ].reduce(math.min);
+        final tip = group != null && up
             ? beamYOf(group)
-            : noteY(n) - (stemUpOf(n) ? _stemLen : 0.6) * lineGap;
+            : highest - (up ? _stemLen : 0.6) * lineGap;
         canvas.drawCircle(
           Offset(x, tip - 0.95 * lineGap),
           0.36 * lineGap,
@@ -2172,24 +2180,30 @@ class StaffPainter extends CustomPainter {
           );
   }
 
-  /// The number of each tuplet of a beamed group, outside its beam.
+  /// The number of each tuplet of a beamed group, outside its beam, once when
+  /// several beams share a tuplet ([numbered]).
   void _drawTuplets(
     Canvas canvas,
     void Function(Rect, SymbolDescriptor) record,
     List<Offset> pts,
     List<TimedNote> group,
+    Set<(int, int, int)> numbered,
     double beamY,
     double lineGap,
     bool up,
   ) {
     for (var i = 0; i < group.length;) {
-      final count = group[i].tuplet ?? 0;
-      if (count < 2 || i + count > group.length) {
+      final TimedNote(tuplet: count, tupletFromMs: start) = group[i];
+      final first = i++;
+      if (count == null || start == null) continue;
+      while (i < group.length && group[i].tupletFromMs == start) {
         i++;
+      }
+      if (!numbered.add((group[first].staff, group[first].voice, start))) {
         continue;
       }
-      final from = pts[i].dx;
-      final to = pts[i + count - 1].dx;
+      final from = pts[first].dx;
+      final to = pts[i - 1].dx;
       final y = beamY + (up ? -1.1 : 1.9) * lineGap;
       Smufl.draw(
         canvas,
@@ -2204,7 +2218,6 @@ class StaffPainter extends CustomPainter {
         Rect.fromLTRB(from, y - lineGap, to, y + lineGap),
         SymbolDescriptor.tuplet(actual: count),
       );
-      i += count;
     }
   }
 
