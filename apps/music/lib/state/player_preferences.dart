@@ -222,6 +222,12 @@ class PlayerPreferences extends _$PlayerPreferences {
     }
   }
 
+  /// Where the notation theme is stored. It was `notationTheme` before the
+  /// redesign, which wrote `dark` with any other setting, chosen or not. That
+  /// value is no longer read: everyone goes to paper once, and a choice made
+  /// since then is kept here.
+  static const String _sheetKey = 'notationSheet';
+
   static String _encode(PlayerPrefs p) => jsonEncode({
     'hands': p.hands.name,
     'speed': p.speed,
@@ -229,7 +235,7 @@ class PlayerPreferences extends _$PlayerPreferences {
     'keyboardRange': p.keyboardRange.name,
     'readingAid': p.readingAid.name,
     'scoreSize': p.scoreSize?.name,
-    'notationTheme': p.notationTheme.name,
+    _sheetKey: p.notationTheme.name,
     'midiPort': p.midiPort,
     'instrumentSoundsItself': p.instrumentSoundsItself,
     'scoreAudioMuted': p.scoreAudioMuted,
@@ -260,7 +266,7 @@ class PlayerPreferences extends _$PlayerPreferences {
             NoteReadingAid.values.asNameMap()[aidName] ?? NoteReadingAid.name,
         scoreSize: ScoreSize.values.asNameMap()[m['scoreSize'] as String?],
         notationTheme:
-            NotationTheme.values.asNameMap()[m['notationTheme'] as String?] ??
+            NotationTheme.values.asNameMap()[m[_sheetKey] as String?] ??
             NotationTheme.paper,
         midiPort: m['midiPort'] as String?,
         instrumentSoundsItself: m['instrumentSoundsItself'] as bool? ?? false,
