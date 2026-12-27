@@ -3,7 +3,7 @@
     "piano": {
       "id": "94332e6a-c1ba-4500-bc95-1d731d3154c5",
       "title": "Cymbra Music, écrans et refonte",
-      "version": "1798390233-7436"
+      "version": "1798391198-7f8c"
     },
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
@@ -18,7 +18,7 @@
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798390236-8985"
+      "version": "1798391201-5313"
     }
   },
   "approved_on": "2026-12-27",
@@ -1968,7 +1968,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "776b957f1fed3b0dff0df08e60e3a2337e0dee7c32dad69070ba99312179cfe4",
+      "sha256": "834b81499ab57d10485c2e5f8e268e549d1baa67a04d231cc242a9f99a9c7699",
       "document": "piano"
     },
     {
@@ -2034,7 +2034,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "93ad93d33bc58bf0d69674e5a3fd1ef165f0de10b37722440f9eaab5762d0161",
+      "sha256": "3e64b81c847c9ea0742d8eb31852aec22d55a3ad33e4690605c090a8e2b0d58e",
       "document": "piano"
     },
     {
@@ -2100,7 +2100,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "d3ad26b5eb4e07db4aaa4c427a4db71b51fdad3c68cab736fb7d7576fba89e66",
+      "sha256": "c145712a69db0e3dc9f34476773070b746de82ce48fe9c93bce91c92b5889a86",
       "document": "piano"
     },
     {
@@ -2298,7 +2298,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "4aae95efda202bc0674e50a8f4ec3c5cbdabbaef71475807b2972bb3311a2417",
+      "sha256": "5aa8f1a0e2b431c008094a3913a63109e25fbc7d2882e3a9a84ead48863955de",
       "document": "piano"
     },
     {
@@ -2309,7 +2309,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "bfde8e681ad792e0243c32a318d557e99827188db103807321a682049549d2b4",
+      "sha256": "eff428ca5ccebe8cd372f71594bf6149043ef99b201fd9d851dcabed8d6cb787",
       "document": "piano"
     },
     {
@@ -2320,7 +2320,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "f2541e00d2fdbc2bd5949d3596f66d2895d5a7409577b087857821a76b1ceb28",
+      "sha256": "7241744992f8b7629077046db12faf58af039b3c73ac248e382723e2594764f9",
       "document": "piano"
     },
     {
@@ -3024,7 +3024,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "97d923b5e2372c63aba3f28a8ede2582e628f6560cea392c42c15a5f745d18b5",
+      "sha256": "d84818521dff59bed34d1adb0d47862d92844ab9d38b33d3e8e2138aa08638f4",
       "document": "piano"
     },
     {
@@ -3035,7 +3035,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "a125cfbc19ff6a2c1949bc75b1cd9a214c4da108263da2da636b79e02401c308",
+      "sha256": "17e6419c6e0431d7525a55ba06d1562acfb9a170c9ad2ce0206cc0c4a5f535dd",
       "document": "piano"
     },
     {
@@ -3046,7 +3046,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "3b35a87f5b3a1214a9c435bd38e8855165da2588fac46bbf0d0f77a72674c5ae",
+      "sha256": "6b8d520c8f6040c8a2c47eb6dfdfa24898d39edde3f0d85d8e024e2f896a976e",
       "document": "piano"
     },
     {
@@ -14333,7 +14333,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "f22c91cf270ab1d4178d38f4b274f84ffd44ee4ad480b4538a4f49822699cff4",
+      "sha256": "ca5a59a26e05a1145d1059f9a9306d48b5ad65b12f007f26611d46a4a7229b7b",
       "document": "light"
     },
     {
@@ -14344,7 +14344,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "8ab2a3a6a4d2af4cba678d184171083291059b774a31d2adbd6ce9cbe928dc9b",
+      "sha256": "3e82c83b4d3e9905aec860f811725b3cbbd42d4318e4d0e6198d63127f1eaa7b",
       "document": "light"
     },
     {
@@ -14355,7 +14355,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "c02ef2d569a19067f4496cdce36ed67c3941c50ac4b5ce7d226d0d37e01702fe",
+      "sha256": "b05fdcf3ea85ef4a217c71b24a492a95ddb492b300b60447eda38d067c9ff374",
       "document": "light"
     },
     {
@@ -14663,7 +14663,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "7c3c89ee0ef8d504b15da8581f2cb0e4584c8c85a1e241891fc725205da08b28",
+      "sha256": "2ee5f29dddfdbe6beeec19b2e6fe2100908f490671db97dd872d9ab897afd358",
       "document": "light"
     },
     {
@@ -14674,7 +14674,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "858e67f6e3b5073a2e97832154f828515084f11354568ec56b161bb23aded397",
+      "sha256": "e25401fbe849b9a59ca0e5c6a84c7e77d4243f43f5ee638758ffe994858d9fba",
       "document": "light"
     },
     {
@@ -14685,7 +14685,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "d65e681f29d00506a10a401eef0df745232ac26b3c6b7be89b0a151c9db9c712",
+      "sha256": "4dfca03e4e82099e2d25e755786edb74d564169c530007eeac2a39920ebd8c3c",
       "document": "light"
     },
     {
@@ -14696,7 +14696,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "9db3b3e903050ebd3c21296a583fcf8801aa9861d0bdb0a7ad81e06239f5e1fb",
+      "sha256": "9d90d474a3df9553775d162314e7f8c137ddbe8882479882c1f6d994d27e16e6",
       "document": "light"
     },
     {
@@ -14707,7 +14707,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "2c5ae6baedcb6044eeff8ccf17f0804181fc1dcd37a7267158ce9404bb597ce1",
+      "sha256": "a961fd113a79da06c521661ad9f5067f9fcf902530a24c5c6b7961cef1c55bd5",
       "document": "light"
     },
     {
@@ -14718,7 +14718,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "d9fad818cf94b63c60a9aa046ec6d6a67e5589dc0261aff0ab3c180c085eb630",
+      "sha256": "7026abff6da7701f0cff2e8696a0c5bddf2f813a50b0fa610466a023ce2f3312",
       "document": "light"
     },
     {
