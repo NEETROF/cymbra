@@ -2,7 +2,7 @@
 
 ## Context
 
-Design source: four private design documents: "Cymbra Music, écrans et refonte" (piano and shared screens), "Cymbra Music, refonte batterie" (drums), "Cymbra Music, refonte, suite des écrans" (piano and drums, screens numbered 178 to 290, one page per theme) and "Cymbra Music, refonte, thème clair" (light version of 137 screens, same numbers). A document holds 512 files at most, hence the split. "Drums N" below is column N of the second one.
+Design source: four private design documents: "Cymbra Music, écrans et refonte" (piano and shared screens), "Cymbra Music, refonte batterie" (drums), "Cymbra Music, refonte, suite des écrans" (piano and drums, screens numbered 178 to 306, one page per theme) and "Cymbra Music, refonte, thème clair" (light version of 137 screens, same numbers). A document holds 512 files at most, hence the split. "Drums N" below is column N of the second one.
 
 Colours are static constants in `apps/music/lib/theme/cymbra_theme.dart`, always dark, and
 about 90 Dart files use them or raw colours. No font is bundled for text. The app is locked in
@@ -60,7 +60,10 @@ landscape, which the drawings assume.
 | 4 | choice of the sound pictures in the back office | one field; the default pictures ship in step 2 |
 
 `make-music-free` is independent and can ship at any step. Between steps 2 and 3 the home has no
-places: that temporary home is drawn and approved (drawings 186 to 189).
+places: that temporary home is drawn and approved (drawings 186 to 189, and 291 to 306 for the first day,
+with and without an account, and offline).
+
+Until the places ship, drawings 81, 83, 159 and 200, which name them, are not the reference for the home.
 
 ## Community and Discord
 
@@ -218,11 +221,12 @@ accepts new names without a change.
 
 ## Screens without a drawing
 
-None left on the audit's list (2026-12-26). The last ones, drawings 186 to 290, are approved and copied to
+None left on the audit's list (2026-12-26). The last ones, drawings 186 to 306, are approved and copied to
 `design/music`:
 
 | Theme | Drawings |
 |---|---|
+| Temporary home: first day with an account, as a guest, offline; pieces played, offline | 291 to 306 |
 | With and without an account: temporary home, invitation, sign-in, guest catalogue, notification, drums offered to a pianist, name | 186 to 197, 287 to 290 |
 | Scores and points: offline, empty, one try, many tries, points detail | 198 to 201, 255 to 262 |
 | Community rankings: drums, start of a season, past seasons | 206 to 209 |
