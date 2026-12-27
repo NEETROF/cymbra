@@ -49,6 +49,8 @@ const _keptFiles = {
   'state/onboarding_notifier.dart',
   'state/player_input_source.dart',
   'state/player_preferences.dart',
+  // Whether the play settings were already shown, like the first-launch help.
+  'state/player_setup.dart',
   'state/selected_audio_input.dart',
   // Both fall back by themselves when the sound is gone.
   'state/selected_kit.dart',

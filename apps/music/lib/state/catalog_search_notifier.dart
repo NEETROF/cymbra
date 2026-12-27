@@ -26,6 +26,7 @@ import 'contributed_scores.dart';
 import 'drums_access.dart';
 import 'favorite_scores.dart';
 import 'instrument_context.dart';
+import 'music_data_epoch.dart';
 import 'saved_catalog_scores.dart';
 import 'score_catalog.dart';
 import 'score_collections.dart';
@@ -123,6 +124,9 @@ class CatalogSearch extends _$CatalogSearch {
 
   @override
   CatalogSearchState build() {
+    // Starts again once the player's data is erased: following the lists is not
+    // enough, as what is shown stays when they cannot be read.
+    ref.watch(musicDataEpochProvider);
     ref.onDispose(() {
       _debounceTimer?.cancel();
       _search++;
@@ -140,7 +144,8 @@ class CatalogSearch extends _$CatalogSearch {
       if (next.hasValue && !next.isLoading) unawaited(_reload(quiet: true));
     });
     ref.listen(savedCatalogScoresProvider, (_, next) {
-      if (next.isLoading) return;
+      // A failure still carries the list from before.
+      if (next.isLoading || next.hasError) return;
       if (next.valueOrNull case final saved?) {
         state = state.copyWith(savedIds: _idsOf(saved));
         if (state.myScoresOnly) unawaited(_reload(quiet: true));

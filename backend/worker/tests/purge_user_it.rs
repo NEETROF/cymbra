@@ -18,13 +18,17 @@ async fn connect(var: &str) -> PgPool {
         .unwrap_or_else(|e| panic!("connect {var}: {e}"))
 }
 
-/// Ensure the `user_account` + `auth` tables exist (idempotent). Migrations run as
-/// their owning module roles — `admin_svc` holds DML only, not DDL.
+/// Ensure the tables every purge reaches exist (idempotent), the job queue included.
+/// Migrations run as their owning module roles — `admin_svc` holds DML only, not DDL.
 async fn migrate() {
     let user = connect("CYMBRA_USER_DATABASE_URL").await;
     cymbra_user::MIGRATOR.run(&user).await.unwrap();
     let auth = connect("CYMBRA_AUTH_DATABASE_URL").await;
     cymbra_auth::MIGRATOR.run(&auth).await.unwrap();
+    let worker = connect("CYMBRA_WORKER_DATABASE_URL").await;
+    cymbra_jobs::MIGRATOR.run(&worker).await.unwrap();
+    let music = connect("CYMBRA_MUSIC_DATABASE_URL").await;
+    cymbra_music::MIGRATOR.run(&music).await.unwrap();
 }
 
 /// Seed a user + one identity via `admin_svc` (crosses schemas in one place, which

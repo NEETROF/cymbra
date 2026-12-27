@@ -17,6 +17,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../services/achievements_service.dart';
 import 'achievements_notifier.dart';
 import 'curator_profile_notifier.dart';
+import 'music_data_epoch.dart';
 import 'session_notifier.dart';
 
 part 'run_announcements.g.dart';
@@ -51,6 +52,8 @@ class LevelAnnouncement extends RunAnnouncement {
 class RunAnnouncements extends _$RunAnnouncements {
   @override
   List<RunAnnouncement> build() {
+    // A level or a badge that was erased is not announced any more.
+    ref.watch(musicDataEpochProvider);
     ref.listen(curatorProfileProvider, (previous, next) {
       final before = previous?.valueOrNull?.level;
       final after = next.valueOrNull;
