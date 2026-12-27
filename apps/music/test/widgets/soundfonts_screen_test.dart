@@ -372,7 +372,7 @@ void main() {
     expect(find.text('Salon'), findsNothing);
   });
 
-  _test('proposing needs the right to share; the answer is followed', (
+  _test('proposing needs the right to distribute; the answer is followed', (
     tester,
   ) async {
     final scene = SoundsScene(added: [addedSound('x', 'Salon')]);
@@ -381,7 +381,7 @@ void main() {
     expect(_enabled(tester, 'sound-propose'), isFalse);
     await tester.tap(find.text('No condition'));
     await tester.enterText(find.byType(TextField), 'Camille');
-    await tester.tap(find.text('I have the right to share this sound.'));
+    await tester.tap(find.text('I have the right to distribute this sound.'));
     await tester.pump();
     await tester.tap(find.byKey(const Key('sound-propose')));
     await tester.pumpAndSettle();
@@ -431,7 +431,7 @@ void main() {
 
     await _menu(tester, 'Salon', 'Propose again');
     expect(find.text('Refused: too noisy'), findsOneWidget);
-    await tester.tap(find.text('I have the right to share this sound.'));
+    await tester.tap(find.text('I have the right to distribute this sound.'));
     await tester.pump();
     expect(_enabled(tester, 'sound-propose'), isFalse);
     await tester.enterText(find.byType(TextField), 'Cleaned');

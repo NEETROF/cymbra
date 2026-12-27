@@ -482,7 +482,7 @@ class _WindowsState extends State<_Windows> {
               onSelected: (_) {},
             ),
             const WindowCheck(
-              label: 'J’ai le droit de partager ce son.',
+              label: 'J’ai le droit de distribuer ce son.',
               value: true,
               onChanged: _ignore,
             ),

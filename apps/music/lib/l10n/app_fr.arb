@@ -121,7 +121,7 @@
   "soundsLicence": "Licence",
   "soundsLicenceNamed": "{label}, {short}",
   "soundsAuthor": "Auteur à citer",
-  "soundsRight": "J’ai le droit de partager ce son.",
+  "soundsRight": "J’ai le droit de distribuer ce son.",
   "soundsRefused": "Refusé : {reason}",
   "soundsRefusedPlain": "Refusé",
   "soundsModerator": "Avis du modérateur",

@@ -107,7 +107,7 @@ class SoundLibrary extends _$SoundLibrary {
   }
 
   /// Proposes the added sound [id] to everyone. The player has said that they
-  /// may share it: the window does not send without it.
+  /// may distribute it: the window does not send without it.
   Future<void> propose(
     String id, {
     required String licence,

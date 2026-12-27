@@ -614,7 +614,7 @@
   "@soundsAuthor": {
     "description": "Name of the field holding the author of the sound."
   },
-  "soundsRight": "I have the right to share this sound.",
+  "soundsRight": "I have the right to distribute this sound.",
   "@soundsRight": {
     "description": "What the player confirms before proposing a sound."
   },
