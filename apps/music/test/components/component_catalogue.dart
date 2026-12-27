@@ -16,10 +16,15 @@ import 'package:flutter/material.dart';
 import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/kit_picture.dart';
 import 'package:music/components/message_dialog.dart';
+import 'package:music/components/question_tile.dart';
 import 'package:music/components/score_bar.dart';
+import 'package:music/components/search_field.dart';
 import 'package:music/components/segmented_tabs.dart';
+import 'package:music/components/sign_card.dart';
 import 'package:music/components/state_panels.dart';
+import 'package:music/notation/music_signs.dart';
 import 'package:music/theme/app_theme.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
@@ -150,6 +155,73 @@ class ComponentCatalogue extends StatelessWidget {
             ),
             const _Sized(PaperSurface(padding: _inside, child: _Bars())),
             const _Sized(EmptySlot(label: 'Place libre')),
+          ]),
+          const _Section('KitPicture: plain, lit, wrong, to learn, absent', [
+            SizedBox(
+              width: 520,
+              height: 312,
+              child: KitPicture(
+                semanticLabel: 'Ta batterie',
+                marks: {
+                  KitPart.kick: KitMark.lit,
+                  KitPart.snare: KitMark.wrong,
+                  KitPart.tomHigh: KitMark.lit,
+                  KitPart.tomLow: KitMark.waiting,
+                  KitPart.tomFloor: KitMark.absent,
+                  KitPart.crash: KitMark.waiting,
+                },
+                checked: {KitPart.snare, KitPart.hiHat},
+                labels: {
+                  KitPart.kick: 'Grosse caisse',
+                  KitPart.snare: 'Caisse claire',
+                  KitPart.hiHat: 'Charley',
+                  KitPart.tomHigh: 'Tom aigu',
+                  KitPart.tomHiMid: 'Tom médium aigu',
+                  KitPart.tomLow: 'Tom grave',
+                  KitPart.tomFloor: 'Tom basse grave',
+                  KitPart.crash: 'Crash',
+                },
+              ),
+            ),
+          ]),
+          _Section('SearchField, QuestionTile, SignCard', [
+            for (final query in const ['', 'score'])
+              SizedBox(
+                width: 300,
+                child: SearchField(
+                  hint: 'Chercher dans l’aide',
+                  clearLabel: 'Effacer la recherche',
+                  query: query,
+                  onChanged: (_) {},
+                ),
+              ),
+            for (final open in const [true, false])
+              SizedBox(
+                width: 440,
+                child: Card(
+                  child: QuestionTile(
+                    question: 'Comment est calculé mon score ?',
+                    answer: 'La moitié vient du rythme.',
+                    open: open,
+                    separated: false,
+                    height: 48,
+                    onPressed: _nothing,
+                  ),
+                ),
+              ),
+            for (final sign in const [MusicSign.sharp, MusicSign.repeatEnd])
+              SizedBox(
+                width: 166,
+                height: SignCard.heightOf(context),
+                child: SignCard(
+                  sign: sign,
+                  name: 'Dièse',
+                  hint: 'la touche à droite',
+                  percussion: false,
+                  selected: sign == MusicSign.sharp,
+                  onPressed: _nothing,
+                ),
+              ),
           ]),
           const NoticeBanner(
             title: 'Le catalogue ne répond pas',
