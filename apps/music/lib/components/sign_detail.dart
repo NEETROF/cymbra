@@ -174,15 +174,12 @@ class SignDetail extends StatelessWidget {
         ),
         Text(
           compact ? copy.shortText ?? copy.text : copy.text,
-          style: context.type.text(
-            switch ((compact, _played)) {
-              (true, true) => TextSize.s14,
-              (true, false) => TextSize.s15,
-              (false, true) => TextSize.s18,
-              (false, false) => TextSize.s20,
-            },
-            height: _played ? 1.44 : 1.4,
-          ),
+          style: context.type.text(switch ((compact, _played)) {
+            (true, true) => TextSize.s14,
+            (true, false) => TextSize.s15,
+            (false, true) => TextSize.s18,
+            (false, false) => TextSize.s20,
+          }, height: _played ? 1.44 : 1.4),
         ),
       ],
     );
