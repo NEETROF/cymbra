@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../painters/kit_piece_painter.dart';
@@ -163,7 +165,10 @@ class HeldLengths extends StatelessWidget {
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
     final tokens = context.tokens;
-    final height = heightForText(context, compact ? 18 : 32);
+    final drawn = compact ? 18.0 : 32.0;
+    final height = heightForText(context, drawn);
+    // Higher bars take their room from the gap between them first.
+    final gap = math.max(6.0, (compact ? 13 : 23) - 2 * (height - drawn));
     Widget bar(String name, double part, Color color, [String? words]) => Row(
       children: [
         SizedBox(
@@ -223,7 +228,7 @@ class HeldLengths extends StatelessWidget {
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
-      spacing: compact ? 13 : 23,
+      spacing: gap,
       children: [
         bar(written, 1, tokens.success),
         bar(played, ratio.clamp(0, 1).toDouble(), tokens.error, length),
