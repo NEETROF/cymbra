@@ -22,6 +22,8 @@ import 'catalogue/catalogue_entry.dart';
 import 'catalogue/chips.dart';
 import 'catalogue/choice_menu.dart';
 import 'catalogue/discord_invitation.dart';
+import 'catalogue/drums_offer_dialog.dart';
+import 'catalogue/first_launch_cards.dart';
 import 'catalogue/form_choices.dart';
 import 'catalogue/form_dialog.dart';
 import 'catalogue/invitation_card.dart';
@@ -69,6 +71,8 @@ final componentCatalogue = <CatalogueEntry>[
   chipsSamples,
   choiceMenuSamples,
   discordInvitationSamples,
+  drumsOfferDialogSamples,
+  firstLaunchCardsSamples,
   formChoicesSamples,
   formDialogSamples,
   invitationCardSamples,

@@ -95,13 +95,14 @@ Future<bool> inviteSignIn(
   return openSignIn(context, ref, benefit);
 }
 
-/// Opens the sign-in surface at once, for someone who asked for it. Reports
-/// whether they signed in.
+/// Opens the sign-in surface at once, for someone who asked for it: to get
+/// [benefit], or because they already have an account. Reports whether they
+/// signed in.
 Future<bool> openSignIn(
   BuildContext context,
-  WidgetRef ref,
-  SignInBenefit benefit,
-) => _openInvitation(
+  WidgetRef ref, [
+  SignInBenefit? benefit,
+]) => _openInvitation(
   context,
   ref,
   (_) => SignInInvitationScreen(benefit: benefit),
@@ -148,9 +149,10 @@ Future<bool> _openInvitation(
 /// Drawings: `Refonte-connexion-texte-*`, with the cross of
 /// `Refonte-invitation-*`.
 class SignInInvitationScreen extends StatelessWidget {
-  const SignInInvitationScreen({required this.benefit, super.key});
+  const SignInInvitationScreen({this.benefit, super.key});
 
-  final SignInBenefit benefit;
+  /// What the player was about to do; `null` when they only want to sign in.
+  final SignInBenefit? benefit;
 
   @override
   Widget build(BuildContext context) {
@@ -160,8 +162,12 @@ class SignInInvitationScreen extends StatelessWidget {
         keyPrefix: 'invite',
         panel: const BrandPanel(),
         corner: const _Close(),
-        title: l10n.signInInviteTitle,
-        text: signInBenefitMessage(l10n, benefit),
+        title: benefit == null ? l10n.entryTitle : l10n.signInInviteTitle,
+        text: switch (benefit) {
+          final benefit? => signInBenefitMessage(l10n, benefit),
+          null when context.metrics.compact => l10n.entryTextShort,
+          null => l10n.entryText,
+        },
         wayOut: l10n.signInInviteDecline,
         onWayOut: () async => Navigator.of(context).pop(),
       ),

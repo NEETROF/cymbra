@@ -20,7 +20,8 @@ import 'catalogue_entry.dart';
 final quietButtonsSamples = CatalogueEntry(
   'quiet_buttons',
   (context) => [
-    const CatalogueSection('QuietDangerButton', [
+    const CatalogueSection('QuietButton, QuietDangerButton', [
+      QuietButton(label: 'Passer et explorer l’app', onPressed: nothing),
       QuietDangerButton(
         label: 'Supprimer mon compte',
         icon: Icons.delete_outline,

@@ -99,7 +99,7 @@ Future<void> _teardown(WidgetTester tester, ProviderContainer container) async {
 }
 
 final _switcher = find.byKey(const Key('rail-instrument'));
-final _modal = find.byKey(const Key('instrument-choice-modal'));
+final _modal = find.byKey(const Key('drums-offer'));
 
 void main() {
   testWidgets('while drums are invisible the home is untouched: no switcher, '
@@ -115,8 +115,8 @@ void main() {
     await _teardown(tester, container);
   });
 
-  testWidgets('visibility brings the switcher and the one-time choice; '
-      'choosing drums seeds the drum home', (tester) async {
+  testWidgets('visibility brings the switcher and the one-time offer; '
+      'accepting it seeds the drum home', (tester) async {
     final prefs = FakePreferencesService();
     final container = _container(prefs: prefs, drumsVisible: true);
     await _pump(tester, container);
@@ -124,7 +124,7 @@ void main() {
     expect(_switcher, findsOneWidget);
     expect(_modal, findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('instrument-choice-drums')));
+    await tester.tap(find.byKey(const Key('drums-offer-try')));
     await _pumpFrames(tester);
     expect(_modal, findsNothing);
     // The home now seeds drums: grooves by level, the piano repertoire away.
@@ -143,8 +143,8 @@ void main() {
     final container = _container(prefs: prefs, drumsVisible: true);
     await _pump(tester, container);
     expect(_modal, findsOneWidget);
-    // Answering keyboard (≈ dismissing) still consumes the one offer.
-    await tester.tap(find.byKey(const Key('instrument-choice-keyboard')));
+    // Declining still consumes the one offer.
+    await tester.tap(find.byKey(const Key('drums-offer-later')));
     await _pumpFrames(tester);
     expect(_modal, findsNothing);
     expect(find.text('Ode to Joy (theme)'), findsOneWidget);
@@ -311,7 +311,7 @@ void main() {
       await _pump(tester, container, size: size);
       // The modal renders within the viewport (an overflow fails the frame).
       expect(_modal, findsOneWidget);
-      await tester.tap(find.byKey(const Key('instrument-choice-drums')));
+      await tester.tap(find.byKey(const Key('drums-offer-try')));
       await _pumpFrames(tester);
       expect(_switcher, findsOneWidget);
       expect(find.text('Basic Rock'), findsOneWidget);

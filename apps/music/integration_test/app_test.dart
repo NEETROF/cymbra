@@ -35,6 +35,7 @@ import 'package:music/services/score_upload_service.dart';
 import 'package:music/services/token_store.dart';
 import 'package:music/src/rust/frb_generated.dart';
 import 'package:music/state/app_locale.dart';
+import 'package:music/state/drums_access.dart';
 import 'package:music/state/onboarding_notifier.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
@@ -57,14 +58,7 @@ const int _watchMs = int.fromEnvironment('WATCH_MS');
 List<Override> _englishLocaleOverrides({bool firstRunDone = true}) => [
   deviceLocaleProvider.overrideWithValue(const Locale('en')),
   preferencesServiceProvider.overrideWithValue(
-    _MemoryPrefs(
-      firstRunDone
-          ? {
-              Onboarding.languagePrefsKey: 'true',
-              Onboarding.welcomePrefsKey: 'true',
-            }
-          : null,
-    ),
+    _MemoryPrefs(firstRunDone ? {Onboarding.welcomePrefsKey: 'true'} : null),
   ),
 ];
 
@@ -115,9 +109,8 @@ void main() {
   // resumes a guest session, so it never sees the welcome. Here the routing has
   // nothing stored, and the point is that what stands between a new user and the
   // library is an OFFER, never a wall (change: open-app-without-sign-in-wall).
-  testWidgets('first run: language → welcome → library, without signing in', (
-    tester,
-  ) async {
+  testWidgets('first launch: instrument → piece → player → library, without '
+      'signing in', (tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -126,7 +119,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          scoreCatalogProvider.overrideWithValue(const [kFixtureCatalogEntry]),
+          drumsEnabledProvider.overrideWithValue(true),
           scoreAssetSourceProvider.overrideWithValue(
             const FixtureScoreAssetSource(),
           ),
@@ -149,35 +142,32 @@ void main() {
 
     await settle();
 
-    // Language first, as on any first launch.
-    expect(find.text('Choose your language'), findsOneWidget);
-    await watch(tester);
-    await tester.tap(find.byKey(const Key('onboarding-language-continue')));
-    await settle();
-
-    // Then the welcome — the screen the other test never reaches.
-    expect(find.byKey(const Key('welcome-pages')), findsOneWidget);
+    // One question, answered in one tap; the entry screen is never in the way.
+    expect(find.text('What do you want to play?'), findsOneWidget);
     expect(
       find.byKey(const Key('entry-guest')),
       findsNothing,
       reason: 'the entry screen is a wall; the first run must not hit it',
     );
-
-    // Page to the end, where the three final choices are offered.
-    for (var i = 0; i < 4; i++) {
-      final next = find.byKey(const Key('welcome-next'));
-      if (next.evaluate().isEmpty) break;
-      await watch(tester);
-      await tester.tap(next);
-      await settle(4);
-    }
-    expect(find.byKey(const Key('welcome-try')), findsOneWidget);
-    expect(find.byKey(const Key('welcome-sign-in')), findsOneWidget);
-
-    // Take the third choice: no account.
-    expect(find.text('Continue without an account'), findsOneWidget);
     await watch(tester);
-    await tester.tap(find.byKey(const Key('welcome-continue')));
+    await tester.tap(find.byKey(const Key('first-launch-piano')));
+    await settle();
+
+    // Then a piece, which opens the player: two taps, no account.
+    await watch(tester);
+    await tester.tap(find.byKey(const Key('first-piece-ode-to-joy')));
+    await settle(25);
+    final play = find.widgetWithText(FilledButton, 'Play');
+    expect(play, findsOneWidget);
+    await watch(tester);
+    await tester.tap(play);
+    await settle();
+
+    // Leaving before the end asks for nothing: the pieces are still there.
+    await tester.tap(find.byTooltip('Back to library'));
+    await settle(12);
+    expect(find.byKey(const Key('first-piece-ode-to-joy')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('first-launch-skip')));
     await settle(12);
 
     // The library, as a guest — and the choice was persisted, so a relaunch
@@ -224,20 +214,12 @@ void main() {
         child: const CymbraApp(),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 100));
-
-    // First launch opens on the language step, before anything else (change:
-    // add-welcome-onboarding). English is pre-selected from the pinned device
-    // locale, so continuing is one tap.
-    expect(find.text('Choose your language'), findsOneWidget);
-    await watch(tester);
-    await tester.tap(find.byKey(const Key('onboarding-language-continue')));
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    // The welcome is for a user with no session at all — this one resumed a
-    // guest session, so it lands straight in the score library. Pick the
+    // The first launch is for a user with no session at all — this one resumed
+    // a guest session, so it lands straight in the score library. Pick the
     // fixture score.
     expect(find.text('Cymbra — Score Library'), findsOneWidget);
     await watch(tester);
