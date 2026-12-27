@@ -134,8 +134,13 @@ class BarColumns {
 enum RestSide { above, middle, below }
 
 /// The sign of a rest: from its written type, else from its written length in
-/// [quarters].
-String restGlyphOf(String? noteType, {double? quarters}) => switch (noteType) {
+/// [quarters]. One that [fillsMeasure] is a whole rest in any metre.
+String restGlyphOf(
+  String? noteType, {
+  double? quarters,
+  bool fillsMeasure = false,
+}) => switch (noteType) {
+  null when fillsMeasure => Smufl.restWhole,
   'whole' => Smufl.restWhole,
   'half' => Smufl.restHalf,
   'quarter' => Smufl.restQuarter,
@@ -160,6 +165,10 @@ String restGlyphOf(String? noteType, {double? quarters}) => switch (noteType) {
       Smufl.rest128th => (top: 2.76, bottom: 3.0, halfWidth: 0.97),
       _ => (top: 1.5, bottom: 1.5, halfWidth: 0.54),
     };
+
+/// Where a rest stands from the middle line, in staff spaces (negative = up):
+/// the whole rest hangs from the fourth line.
+double restStand(String glyph) => glyph == Smufl.restWhole ? -1 : 0;
 
 /// Ink of the rest [glyph] drawn at [origin].
 Rect restInk(String glyph, Offset origin, double staffSpace) {

@@ -26,7 +26,8 @@ import '../state/notation_playback.dart'
         clefSignLetter,
         measureDivisionsOf,
         openingClefsOf,
-        openingTimeOf;
+        openingTimeOf,
+        restFillsMeasure;
 import '../state/player_data.dart' show Hand, playedMeasureAt;
 import '../state/tempo_timeline.dart';
 import '../state/tuplet_groups.dart';
@@ -1490,9 +1491,12 @@ class PartitionPainter extends CustomPainter {
         // In a two-voice percussion measure a rest is displaced by voice —
         // voice 1 above the middle line, voice 2 below — clear of the other
         // voice's material; single-voice measures keep the midline.
+        final sign = _restGlyph(note, measure);
         final restY =
-            staffBottom - 2 * _s + _percRestOffset(percTwoVoice, note.voice);
-        _drawRest(canvas, note, x, restY);
+            staffBottom +
+            (restStand(sign) - 2) * _s +
+            _percRestOffset(percTwoVoice, note.voice);
+        _drawRest(canvas, note, sign, x, restY);
         tupletOf[note]?.addRest(x);
         continue;
       }
@@ -1769,8 +1773,13 @@ class PartitionPainter extends CustomPainter {
     return cursorX;
   }
 
-  void _drawRest(Canvas canvas, NoteEvent rest, double x, double y) {
-    final sign = _restGlyph(rest);
+  void _drawRest(
+    Canvas canvas,
+    NoteEvent rest,
+    String sign,
+    double x,
+    double y,
+  ) {
     Smufl.draw(canvas, sign, x, y, _s, _ink, centerX: true);
     _record(
       restPressZone(sign, Offset(x, y), _s),
@@ -1810,8 +1819,9 @@ class PartitionPainter extends CustomPainter {
                 rest.positionDivisions + rest.durationDivisions &&
             rest.positionDivisions < n.positionDivisions + n.durationDivisions,
       );
-      final middle = middleOf(rest);
-      final glyph = restInk(_restGlyph(rest), middle, _s);
+      final sign = _restGlyph(rest, measure);
+      final place = middleOf(rest).translate(0, restStand(sign) * _s);
+      final glyph = restInk(sign, place, _s);
       final offset = shared
           ? clearRestOffset(
               glyph: glyph,
@@ -1821,15 +1831,15 @@ class PartitionPainter extends CustomPainter {
             )
           : 0;
       occupied.add(glyph.translate(0, offset * _s));
-      final y = middle.dy + offset * _s;
-      _drawRest(canvas, rest, middle.dx, y);
+      final y = place.dy + offset * _s;
+      _drawRest(canvas, rest, sign, place.dx, y);
       // A whole or half rest hangs from, or sits on, a line of its own when it
       // leaves the staff.
-      if (offset.abs() > 2 &&
-          (rest.noteType == 'whole' || rest.noteType == 'half')) {
+      if ((offset + restStand(sign)).abs() > 2 &&
+          (sign == Smufl.restWhole || sign == Smufl.restHalf)) {
         canvas.drawLine(
-          Offset(middle.dx - _s, y),
-          Offset(middle.dx + _s, y),
+          Offset(place.dx - _s, y),
+          Offset(place.dx + _s, y),
           Paint()
             ..color = palette.staffLine.withValues(alpha: 0.8)
             ..strokeWidth = Smufl.legerLineThickness * _s,
@@ -2334,11 +2344,14 @@ class PartitionPainter extends CustomPainter {
     }
   }
 
-  String _restGlyph(NoteEvent rest) => restGlyphOf(
-    rest.noteType,
-    quarters:
-        rest.durationDivisions / math.max(1, document.attributes.divisions),
-  );
+  String _restGlyph(NoteEvent rest, NotationMeasure measure) {
+    final divisions = math.max(1, document.attributes.divisions);
+    return restGlyphOf(
+      rest.noteType,
+      quarters: rest.durationDivisions / divisions,
+      fillsMeasure: restFillsMeasure(rest, measure.time, divisions),
+    );
+  }
 
   void _text(
     Canvas canvas,

@@ -210,6 +210,9 @@ class TimedRest {
   /// Written length in quarter notes.
   final double? quarters;
 
+  /// A rest without a written value that lasts its whole bar.
+  final bool fillsMeasure;
+
   /// Number of augmentation dots (0 when none).
   final int dots;
 
@@ -225,6 +228,7 @@ class TimedRest {
     this.staff = 1,
     this.noteType,
     this.quarters,
+    this.fillsMeasure = false,
     this.dots = 0,
     this.voice = 1,
   });

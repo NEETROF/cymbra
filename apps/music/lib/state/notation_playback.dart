@@ -105,6 +105,14 @@ int measureDivisionsOf(TimeSignature time, int divisions) {
   return divisions * time.beats * 4 ~/ beatType;
 }
 
+/// Whether [rest], whose value is not written, keeps its voice silent for a whole
+/// bar of [time]. In a bar shorter than its metre, such as a pickup, it cannot
+/// be told.
+bool restFillsMeasure(NoteEvent rest, TimeSignature time, int divisions) =>
+    rest.noteType == null &&
+    rest.positionDivisions == 0 &&
+    rest.durationDivisions >= measureDivisionsOf(time, divisions);
+
 const Map<String, int> _semitoneOfStep = {
   'C': 0,
   'D': 2,
@@ -339,6 +347,7 @@ DerivedPlayback notationToTimedNotes(
               quarters: quarters,
               staff: note.staff,
               noteType: note.noteType,
+              fillsMeasure: restFillsMeasure(note, written.time, divisions),
               dots: note.dots,
               // The rest's voice rides along so the notation painters can
               // displace two-voice percussion rests per voice (change:

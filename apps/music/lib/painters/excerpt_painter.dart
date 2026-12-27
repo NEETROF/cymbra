@@ -22,7 +22,7 @@ import '../state/run_review.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'beam_groups.dart';
-import 'partition_spacing.dart' show restExtent, restGlyphOf;
+import 'partition_spacing.dart' show restExtent, restGlyphOf, restStand;
 import 'smufl.dart';
 
 /// Bar lines and stems on paper, between the staff lines and the ink.
@@ -328,12 +328,12 @@ class ExcerptPainter extends CustomPainter {
             final sign = restGlyphOf(
               rest.noteType,
               quarters: rest.quarters ?? 1,
+              fillsMeasure: rest.fillsMeasure,
             );
             final shared =
                 voices[(score.slotOf(rest.startMs), rest.staff)]!.length > 1;
             final shift = !shared ? 0.0 : (rest.voice == 1 ? -2.0 : 2.0);
-            // A whole rest hangs from the fourth line.
-            final line = (sign == Smufl.restWhole ? 1 : 2) + shift;
+            final line = 2 + restStand(sign) + shift;
             return (rest: rest, sign: sign, line: line);
           }(),
     ];

@@ -1303,10 +1303,14 @@ class StaffPainter extends CustomPainter {
         a.noteType == b.noteType;
     for (final (i, r) in shownRests.indexed) {
       final x = xForTime(r.startMs.toDouble());
-      final sign = restGlyphOf(r.noteType, quarters: r.quarters ?? 1);
+      final sign = restGlyphOf(
+        r.noteType,
+        quarters: r.quarters ?? 1,
+        fillsMeasure: r.fillsMeasure,
+      );
       final isBass = bassBottom != null && r.staff >= 2;
       final base = isBass ? bassBottom : trebleBottom;
-      var y = base - 2 * lineGap;
+      var y = base + (restStand(sign) - 2) * lineGap;
       if (isPercussion) {
         // As drawn, the foot keeps silent without a sign while the hands play.
         if (drums != null &&
@@ -1366,8 +1370,8 @@ class StaffPainter extends CustomPainter {
         y += offset * lineGap;
         // A whole or half rest hangs from, or sits on, a line of its own when it
         // leaves the staff.
-        if (offset.abs() > 2 &&
-            (r.noteType == 'whole' || r.noteType == 'half')) {
+        if ((offset + restStand(sign)).abs() > 2 &&
+            (sign == Smufl.restWhole || sign == Smufl.restHalf)) {
           canvas.drawLine(
             Offset(x - lineGap, y),
             Offset(x + lineGap, y),
