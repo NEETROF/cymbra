@@ -19,8 +19,8 @@
 ///   flutter test --tags golden test/screenshots/course_screens_test.dart \
 ///     --update-goldens
 ///
-/// Only a phone in the dark theme is kept in the repository. To draw the three
-/// formats in both themes, name a folder:
+/// A phone in the dark theme and a computer in the light one are kept in the
+/// repository. To draw the three formats in both themes, name a folder:
 ///   LESSON_SHOTS=/some/folder flutter test ... --update-goldens
 @Tags(['golden'])
 library;
@@ -119,7 +119,8 @@ void main() {
   }) {
     for (final MapEntry(key: format, value: device) in _formats.entries) {
       for (final light in [false, true]) {
-        if (_all == null && (format != 'mobile' || light)) continue;
+        final kept = light ? format == 'ordinateur' : format == 'mobile';
+        if (_all == null && !kept) continue;
         final file = 'Refonte-$name${light ? '-clair' : ''}-$format';
         testWidgets(file, (tester) async {
           debugDefaultTargetPlatformOverride = device.platform;

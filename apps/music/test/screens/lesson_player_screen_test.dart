@@ -317,4 +317,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('open'), findsOneWidget);
   });
+
+  testWidgets('a picture that cannot be shown never stops the lesson', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      FakePreferencesService(),
+      manifests: const {
+        'c1': '''
+{
+  "schemaVersion": 2, "id": "c1", "title": {"en": "Pictures"},
+  "blocks": [
+    {"type": "image", "url": {"en": "https://example.invalid/a.png"},
+     "caption": {"en": "A grand piano"}},
+    {"type": "video", "url": {"en": "https://example.invalid/a.mp4"},
+     "caption": {"en": "Both hands"}},
+    {"type": "text", "text": {"en": "All done."}}
+  ]
+}
+''',
+      },
+    );
+    expect(find.text('A grand piano'), findsOneWidget);
+    expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('Both hands'), findsOneWidget);
+    expect(find.byIcon(Icons.play_circle_outline), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('All done.'), findsOneWidget);
+  });
 }
