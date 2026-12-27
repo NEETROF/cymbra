@@ -412,10 +412,29 @@ void main() {
       offline.dispose();
     });
 
+    testWidgets('without a network and with none on the device, nothing says '
+        'there are no favourites', (tester) async {
+      await cache.purgeAll();
+      await startOffline(tester);
+      Future<void> check() async {
+        expect(find.text(l10n.catalogueOffline), findsOneWidget);
+        // The pieces included in the app are still there.
+        expect(find.byType(PieceTile), findsWidgets);
+        expect(find.text(l10n.catalogueMineEmpty), findsNothing);
+      }
+
+      await check();
+      await _tap(tester, find.text(l10n.scoreHubMyScores));
+      await check();
+    });
+
     testWidgets('back online after such a start, all are there again', (
       tester,
     ) async {
       await startOffline(tester);
+      // Hidden, not given up.
+      expect(find.text('Prelude'), findsNothing);
+      expect(catalog.saved, {'c1', 'c2'});
       catalog.error = null;
       await _tap(tester, _key('hub-retry'));
       expect(find.byType(PieceTile), findsNothing);

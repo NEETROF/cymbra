@@ -459,10 +459,10 @@ void main() {
     await tester.tap(find.text('Propose to catalog'));
     await _pumpFrames(tester);
 
-    // Same shared sheet as the contributions list: gated on the attestation.
-    await tester.tap(find.byType(Checkbox));
+    // Same shared window as the catalogue: gated on the attestation.
+    await tester.tap(find.byKey(const Key('propose-attest')));
     await _pumpFrames(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Propose'));
+    await tester.tap(find.byKey(const Key('propose-submit')));
     await _pumpFrames(tester);
 
     // The just-uploaded score went through the injectable seam.
