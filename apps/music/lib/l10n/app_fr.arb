@@ -62,7 +62,7 @@
   "scoreProposeAction": "Proposer au catalogue",
   "scoreProposeTitle": "Proposer cette partition à tous",
   "scoreProposeIntro": "Un modérateur la vérifie avant qu’elle apparaisse dans le catalogue.",
-  "scoreProposeAttest": "J’ai le droit de partager cette partition.",
+  "scoreProposeAttest": "Je détiens le droit de diffuser cette partition.",
   "scoreProposeDone": "Proposée — en attente de validation.",
   "scoreProposeError": "Impossible de proposer cette partition.",
   "scoreProposeAlreadyDone": "Cette partition est déjà dans le catalogue.",

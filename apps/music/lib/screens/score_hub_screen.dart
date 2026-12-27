@@ -230,7 +230,7 @@ class _LargeBar extends ConsumerWidget {
                   ref
                       .read(cataloguePanelProvider.notifier)
                       .show(CataloguePanelPage.details);
-                  search.setMyScoresOnly(mine);
+                  search.switchTo(mine: mine);
                 },
               ),
               const Expanded(child: _Pills()),
@@ -276,7 +276,7 @@ class _PhoneBar extends ConsumerWidget {
           on: state.myScoresOnly,
           onPressed: () => ref
               .read(catalogSearchProvider.notifier)
-              .setMyScoresOnly(!state.myScoresOnly),
+              .switchTo(mine: !state.myScoresOnly),
         ),
         RoundButton(
           key: const Key('hub-add'),
@@ -314,7 +314,9 @@ class _Pills extends ConsumerWidget {
           state.isEmptyResult &&
           !state.favoritesOnly &&
           state.collectionId == null &&
-          state.query.isEmpty);
+          state.query.isEmpty &&
+          state.criteria.forShelf.first == null &&
+          !state.otherInstrumentOnly);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -324,7 +326,9 @@ class _Pills extends ConsumerWidget {
     if (!shown) return const SizedBox.shrink();
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: mine ? const CollectionBar() : const CatalogueFilterPills(),
+      child: mine
+          ? const Row(children: [CatalogueShelfFilterPills(), CollectionBar()])
+          : const CatalogueFilterPills(),
     );
   }
 }
@@ -451,10 +455,16 @@ class _Pieces extends ConsumerWidget {
         }
         return RefreshIndicator(
           onRefresh: () => ref.read(myUploadsProvider.notifier).refresh(),
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (scroll) {
-              if (scroll.metrics.extentAfter < 320) {
-                unawaited(search.loadMore());
+          child: NotificationListener<Notification>(
+            onNotification: (notification) {
+              switch (notification) {
+                case ScrollNotification(:final metrics)
+                    when metrics.extentAfter < 320:
+                  unawaited(search.loadMore());
+                // On a large window the first page may leave nothing to scroll.
+                case ScrollMetricsNotification(:final metrics)
+                    when metrics.extentAfter < 320:
+                  unawaited(search.fillScreen());
               }
               return false;
             },

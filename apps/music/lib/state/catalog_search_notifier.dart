@@ -29,6 +29,7 @@ import 'instrument_context.dart';
 import 'saved_catalog_scores.dart';
 import 'score_catalog.dart';
 import 'score_collections.dart';
+import 'score_preview_playback.dart';
 import 'search_text.dart';
 import 'usage_tracking_notifier.dart';
 
@@ -79,6 +80,9 @@ abstract class CatalogSearchState with _$CatalogSearchState {
     CatalogProblem? problem,
     WithoutFilter? withoutFilter,
 
+    /// The shelf is empty for this instrument only: the other one has scores.
+    @Default(false) bool otherInstrumentOnly,
+
     /// The piece chosen in the list; see [selected].
     String? selectedId,
   }) = _CatalogSearchState;
@@ -114,11 +118,21 @@ class CatalogSearch extends _$CatalogSearch {
   /// Counts the searches, so the answer to an older one is dropped.
   int _search = 0;
 
+  /// The last page asked for did not come; only the player asks again.
+  bool _moreFailed = false;
+
   @override
   CatalogSearchState build() {
     ref.onDispose(() {
       _debounceTimer?.cancel();
       _search++;
+    });
+    // An extract belongs to the piece shown.
+    listenSelf((previous, next) {
+      if (previous == null || previous.selected?.id == next.selected?.id) {
+        return;
+      }
+      unawaited(ref.read(scorePreviewPlaybackProvider.notifier).stop());
     });
     // What the player owns may change here, on another screen or, for the
     // moderation, on the server: the list follows, without a loading state.
@@ -172,11 +186,20 @@ class CatalogSearch extends _$CatalogSearch {
 
   void clearFilters() => setCriteria(const CatalogCriteria());
 
-  /// Between the whole catalogue and "Mes partitions".
+  /// Shows the player's scores, or the catalogue, from another screen. The whole
+  /// shelf is shown: what was just added must not be hidden by an old search.
   void setMyScoresOnly(bool value) {
-    if (value == state.myScoresOnly) return;
+    if (!value) return switchTo(mine: false);
+    state = state.copyWith(query: '', criteria: const CatalogCriteria());
+    if (!state.myScoresOnly) return switchTo(mine: true);
+    showShelf();
+  }
+
+  /// Between the whole catalogue and "Mes partitions", for the same search.
+  void switchTo({required bool mine}) {
+    if (mine == state.myScoresOnly) return;
     state = state.copyWith(
-      myScoresOnly: value,
+      myScoresOnly: mine,
       favoritesOnly: false,
       collectionId: null,
       selectedId: null,
@@ -203,6 +226,12 @@ class CatalogSearch extends _$CatalogSearch {
     if (ref.read(savedCatalogScoresProvider).hasError) {
       ref.read(libraryRevisionProvider.notifier).bump();
     }
+    final collectionId = state.collectionId;
+    if (ref.read(scoreCollectionsProvider).hasError ||
+        (collectionId != null &&
+            ref.read(scoresInCollectionProvider(collectionId)).hasError)) {
+      ref.read(collectionsRevisionProvider.notifier).bump();
+    }
     if (ref.read(myUploadsProvider).hasError) {
       await ref.read(myUploadsProvider.notifier).refresh();
     }
@@ -211,8 +240,11 @@ class CatalogSearch extends _$CatalogSearch {
 
   /// Loads the first page. [quiet] keeps what is shown until the answer.
   Future<void> _reload({bool quiet = false}) async {
+    // It takes the place of the search the player was typing.
+    if (_debounceTimer?.isActive ?? false) quiet = false;
     _debounceTimer?.cancel();
     final search = ++_search;
+    _moreFailed = false;
     if (!quiet) {
       state = state.copyWith(loading: true, problem: null, withoutFilter: null);
     }
@@ -235,7 +267,12 @@ class CatalogSearch extends _$CatalogSearch {
       final offline = await ref
           .read(connectivityServiceProvider)
           .isDefinitelyOffline();
-      if (search != _search || (quiet && state.entries.isNotEmpty)) return;
+      if (search != _search) return;
+      // What is shown stays, unless it was waiting for an answer.
+      if (quiet && !state.loading && state.entries.isNotEmpty) {
+        state = state.copyWith(loadingMore: false);
+        return;
+      }
       state = state.copyWith(
         loading: false,
         loadingMore: false,
@@ -279,8 +316,7 @@ class CatalogSearch extends _$CatalogSearch {
         offset: offset,
       );
 
-  /// The player's own shelf. Its page shows none of the catalogue's filters, so
-  /// none applies: only the words typed, the instrument and the shelf chosen.
+  /// The player's own shelf, with the filters the app can judge itself.
   Future<CatalogSearchState Function(CatalogSearchState)> _shelf() async {
     final own = await ref.read(myContributedScoresProvider.future);
     final saved = await ref.read(savedCatalogScoresProvider.future);
@@ -298,9 +334,16 @@ class CatalogSearch extends _$CatalogSearch {
         ...saved,
       ];
     }
+    final criteria = state.criteria.forShelf;
     return (CatalogSearchState state) => state.copyWith(
       savedIds: _idsOf(saved),
-      entries: shelf.where(_isWanted).toList(),
+      entries: [
+        for (final e in shelf)
+          if (_isWanted(e) && criteria.matches(e)) e,
+      ],
+      otherInstrumentOnly:
+          shelf.isNotEmpty &&
+          shelf.every((e) => !isOfInstrument(e, state.instrument)),
       hasMore: false,
       totalCount: null,
     );
@@ -328,6 +371,12 @@ class CatalogSearch extends _$CatalogSearch {
     }
   }
 
+  /// Adds the next page while the first ones do not fill the screen. One that
+  /// failed is not asked for again: nobody would stop it.
+  Future<void> fillScreen() async {
+    if (!_moreFailed) await loadMore();
+  }
+
   /// Adds the next page of the catalogue.
   Future<void> loadMore() async {
     if (state.myScoresOnly || state.problem != null) return;
@@ -337,6 +386,7 @@ class CatalogSearch extends _$CatalogSearch {
     try {
       final page = await _page(state.criteria, offset: state.nextOffset);
       if (search != _search) return;
+      _moreFailed = false;
       state = state.copyWith(
         loadingMore: false,
         entries: [
@@ -350,7 +400,9 @@ class CatalogSearch extends _$CatalogSearch {
     } catch (e) {
       // What is on screen stays; scrolling again asks again.
       debugPrint('catalogue: next page failed: $e');
-      if (search == _search) state = state.copyWith(loadingMore: false);
+      if (search != _search) return;
+      _moreFailed = true;
+      state = state.copyWith(loadingMore: false);
     }
   }
 

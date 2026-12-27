@@ -62,7 +62,7 @@
   "scoreProposeAction": "Proponer al catálogo",
   "scoreProposeTitle": "Proponer esta partitura a todos",
   "scoreProposeIntro": "Un moderador la revisa antes de que aparezca en el catálogo.",
-  "scoreProposeAttest": "Tengo derecho a compartir esta partitura.",
+  "scoreProposeAttest": "Tengo derecho a distribuir esta partitura.",
   "scoreProposeDone": "Propuesta — pendiente de revisión.",
   "scoreProposeError": "No se pudo proponer esta partitura.",
   "scoreProposeAlreadyDone": "Esta partitura ya está en el catálogo.",

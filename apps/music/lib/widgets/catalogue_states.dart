@@ -260,14 +260,28 @@ class CatalogueEmptyShelf extends ConsumerWidget {
         text: l10n.catalogueTryOther,
       );
     }
+    if (state.criteria.forShelf.first != null) {
+      return EmptyState(
+        title: l10n.catalogueNothingFilters,
+        text: l10n.catalogueTryOther,
+      );
+    }
+    // The scores of the other instrument are not lost: only this one has none.
+    final forInstrument = state.otherInstrumentOnly
+        ? l10n.catalogueNothingFor(
+            state.instrument == ScoreInstrument.percussion
+                ? l10n.instrumentDrums
+                : l10n.instrumentKeyboard,
+          )
+        : null;
     if (state.collectionId != null) {
       return EmptyState(
-        title: l10n.collectionsEmptyTitle,
+        title: forInstrument ?? l10n.collectionsEmptyTitle,
         text: l10n.collectionsEmptyText,
       );
     }
     return EmptyState(
-      title: l10n.catalogueMineEmpty,
+      title: forInstrument ?? l10n.catalogueMineEmpty,
       text: l10n.catalogueMineEmptyText,
       actions: [
         FilledButton.icon(

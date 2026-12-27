@@ -46,6 +46,9 @@ class FakeHubCatalog implements CatalogService {
   /// Thrown by every search, and by the favourites, while set.
   Object? error;
   Object? fetchError;
+
+  /// The searches wait for it while set.
+  Future<void>? gate;
   int? total;
   final Set<String> saved = {};
   final List<String> saveCalls = [];
@@ -64,6 +67,7 @@ class FakeHubCatalog implements CatalogService {
     int offset = 0,
   }) async {
     searches.add((query: query, author: author, filters: filters));
+    if (gate case final gate?) await gate;
     if (error case final error?) throw error;
     final found = [
       for (final h in rows)
@@ -147,6 +151,9 @@ class FakeHubUploads implements ScoreUploadService {
   Object? changeError;
   Object? proposeError;
 
+  /// Thrown when the collections are read, while set.
+  Object? collectionsError;
+
   void _change(String call) {
     if (changeError case final error?) throw error;
     calls.add(call);
@@ -164,7 +171,10 @@ class FakeHubUploads implements ScoreUploadService {
   ];
 
   @override
-  Future<List<ScoreCollection>> listCollections() async => [...collections];
+  Future<List<ScoreCollection>> listCollections() async {
+    if (collectionsError case final error?) throw error;
+    return [...collections];
+  }
 
   @override
   Future<ScoreCollection> createCollection(String name) async {

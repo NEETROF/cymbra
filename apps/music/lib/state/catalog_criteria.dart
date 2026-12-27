@@ -123,6 +123,11 @@ abstract class CatalogCriteria with _$CatalogCriteria {
     tuplets: tuplets,
   );
 
+  /// What applies to "Mes partitions". The app is not told whether a score has
+  /// chords, tuplets or dotted notes, so these would empty the list.
+  CatalogCriteria get forShelf =>
+      copyWith(chords: false, tuplets: false, dotted: false);
+
   CatalogFilters toServer(ScoreInstrument? instrument) => CatalogFilters(
     instrument: instrument,
     maxNoteValue: maxNoteValue,

@@ -98,14 +98,7 @@ class CatalogueFilterPills extends ConsumerWidget {
       children: [
         for (final filter in shown)
           if (criteria.isSet(filter))
-            FilterPill(
-              key: Key('hub-pill-${filter.name}'),
-              label: filterValue(l10n, criteria, filter),
-              selected: true,
-              trailing: Icons.close,
-              onPressed: () =>
-                  ref.read(catalogSearchProvider.notifier).removeFilter(filter),
-            )
+            _SetPill(criteria, filter)
           else
             FilterPill(
               key: Key('hub-pill-${filter.name}'),
@@ -121,6 +114,47 @@ class CatalogueFilterPills extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// The filters set, before the parts of "Mes partitions": they apply there too,
+/// and each is removed on its pill.
+class CatalogueShelfFilterPills extends ConsumerWidget {
+  const CatalogueShelfFilterPills({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final criteria = ref.watch(
+      catalogSearchProvider.select((s) => s.criteria.forShelf),
+    );
+    return Row(
+      children: [
+        for (final filter in CatalogFilter.values)
+          if (criteria.isSet(filter))
+            Padding(
+              padding: const EdgeInsets.only(right: Gaps.sm),
+              child: _SetPill(criteria, filter),
+            ),
+      ],
+    );
+  }
+}
+
+/// A filter that is set; pressing it removes it.
+class _SetPill extends ConsumerWidget {
+  const _SetPill(this.criteria, this.filter);
+
+  final CatalogCriteria criteria;
+  final CatalogFilter filter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => FilterPill(
+    key: Key('hub-pill-${filter.name}'),
+    label: filterValue(AppLocalizations.of(context), criteria, filter),
+    selected: true,
+    trailing: Icons.close,
+    onPressed: () =>
+        ref.read(catalogSearchProvider.notifier).removeFilter(filter),
+  );
 }
 
 /// Every filter of the catalogue.

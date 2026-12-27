@@ -11,6 +11,8 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/catalog_service.dart';
@@ -19,6 +21,7 @@ import 'package:music/state/catalog_search_notifier.dart';
 import 'package:music/state/contributed_scores.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/state/score_collections.dart';
 
 import '../support/hub_harness.dart';
 
@@ -47,6 +50,7 @@ ContributedScore _upload(
   String title, {
   String composer = 'Me',
   ScoreInstrument? instrument,
+  int? tempo,
   bool favorite = true,
   List<String> collections = const [],
 }) => ContributedScore(
@@ -59,6 +63,7 @@ ContributedScore _upload(
   title: title,
   composer: composer,
   instrument: instrument,
+  tempoBpm: tempo,
   favorite: favorite,
   collectionIds: collections,
 );
@@ -176,6 +181,114 @@ void main() {
     expect(_ids(await _settled(c)), ['u1']);
     search.showShelf();
     expect(_ids(await _settled(c)), hasLength(3));
+  });
+
+  test('the shelf follows the filters the app can judge', () async {
+    final c = _container(
+      FakeHubCatalog(_corpus())..saved.add('c1'),
+      uploads: [
+        _upload('u1', 'Waltz', composer: 'Chopin', tempo: 60),
+        _upload('u2', 'Study', composer: 'Czerny', tempo: 160),
+      ],
+    );
+    await _settled(c);
+    final search = c.read(catalogSearchProvider.notifier)
+      ..setCriteria(const CatalogCriteria(level: PracticeLevel.beginner))
+      ..switchTo(mine: true);
+    expect(_ids(await _settled(c)), ['u1', 'u2']);
+    search.setCriteria(const CatalogCriteria(tempo: TempoBand.fast));
+    expect(_ids(await _settled(c)), ['u2']);
+    search.setCriteria(const CatalogCriteria(author: 'chopin'));
+    expect(_ids(await _settled(c)), ['u1']);
+    // Not told to the app: left out rather than emptying the shelf.
+    search.setCriteria(const CatalogCriteria(chords: true));
+    expect(_ids(await _settled(c)), ['u1', 'u2', 'c1']);
+  });
+
+  test('coming from another screen shows the whole shelf', () async {
+    final c = _container(
+      FakeHubCatalog(_corpus()),
+      uploads: [
+        _upload('u1', 'Waltz', favorite: false),
+        _upload('u2', 'Etude'),
+      ],
+    );
+    await _settled(c);
+    final search = c.read(catalogSearchProvider.notifier)
+      ..switchTo(mine: true)
+      ..showShelf(favorites: true)
+      ..setCriteria(const CatalogCriteria(level: PracticeLevel.advanced))
+      ..setQuery('nothing');
+    expect(_ids(await _settled(c)), isEmpty);
+    search.setMyScoresOnly(true);
+    final s = await _settled(c);
+    expect(_ids(s), ['u1', 'u2']);
+    expect((s.query, s.favoritesOnly), ('', false));
+  });
+
+  test('a quiet refresh that fails ends the search it replaced', () async {
+    final catalog = FakeHubCatalog(_corpus());
+    final c = _container(catalog);
+    await _settled(c);
+    final gate = Completer<void>();
+    catalog.searches.clear();
+    catalog
+      ..gate = gate.future
+      ..error = Exception('down');
+    c
+        .read(catalogSearchProvider.notifier)
+        .setCriteria(const CatalogCriteria(level: PracticeLevel.beginner));
+    expect(c.read(catalogSearchProvider).loading, isTrue);
+    c.invalidate(myUploadsProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(catalog.searches, hasLength(2));
+    gate.complete();
+    final s = await _settled(c);
+    expect(s.loading, isFalse);
+    expect(s.problem, CatalogProblem.outage);
+  });
+
+  test('a quiet refresh that fails leaves what is shown', () async {
+    final catalog = FakeHubCatalog(_corpus());
+    final c = _container(catalog);
+    await _settled(c);
+    catalog.error = Exception('down');
+    c.invalidate(myUploadsProvider);
+    final s = await _settled(c);
+    expect(_ids(s), ['c1', 'c2', 'c3']);
+    expect(s.problem, isNull);
+  });
+
+  test('trying again reads the collections too', () async {
+    final uploads = FakeHubUploads(
+      collections: [
+        ScoreCollection(id: 'k1', name: 'June', createdAt: DateTime.utc(2026)),
+      ],
+    )..collectionsError = Exception('down');
+    final c = hubContainer(uploads: uploads);
+    addTearDown(c.listen(catalogSearchProvider, (_, _) {}).close);
+    await _settled(c);
+    expect(c.read(scoreCollectionsProvider).hasError, isTrue);
+    uploads.collectionsError = null;
+    await c.read(catalogSearchProvider.notifier).refresh();
+    await _settled(c);
+    expect(c.read(scoreCollectionsProvider).requireValue, hasLength(1));
+  });
+
+  test('a next page that failed is asked for by the player only', () async {
+    final catalog = FakeHubCatalog([
+      for (var i = 0; i < 22; i++) _hit('id$i', 'Piece $i', 'Composer'),
+    ]);
+    final c = _container(catalog);
+    await _settled(c);
+    final search = c.read(catalogSearchProvider.notifier);
+    catalog.error = Exception('down');
+    await search.fillScreen();
+    catalog.error = null;
+    await search.fillScreen();
+    expect(c.read(catalogSearchProvider).entries, hasLength(20));
+    await search.loadMore();
+    expect(c.read(catalogSearchProvider).entries, hasLength(22));
   });
 
   test('a new upload comes in without a manual reload', () async {

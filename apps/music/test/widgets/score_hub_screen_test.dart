@@ -11,11 +11,13 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/mockito.dart';
 import 'package:music/components/filter_panel.dart';
 import 'package:music/components/piece_card.dart';
 import 'package:music/components/piece_tile.dart';
@@ -27,15 +29,20 @@ import 'package:music/screens/score_upload_screen.dart';
 import 'package:music/services/auth_service.dart';
 import 'package:music/services/catalog_service.dart';
 import 'package:music/services/offline_score_cache.dart';
+import 'package:music/services/score_preview_service.dart';
 import 'package:music/services/score_upload_service.dart';
+import 'package:music/services/sound_clip_player.dart';
 import 'package:music/state/catalog_search_notifier.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/state/score_preview_playback.dart';
 import 'package:music/state/session_notifier.dart';
+import 'package:music/state/usage_tracking_notifier.dart';
 
 import '../support/hub_harness.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
+import 'entry_card_test.mocks.dart';
 
 CatalogHit _hit(
   String id,
@@ -236,6 +243,77 @@ void main() {
       expect(catalog.searches.last.filters.maxNoteValue, isNull);
     });
   }
+
+  testWidgets('a filter set applies to the shelf, and is removed there', (
+    tester,
+  ) async {
+    final c = hubContainer(uploads: FakeHubUploads(mine: [_upload()]));
+    await pumpHub(tester, c);
+    c
+        .read(catalogSearchProvider.notifier)
+        .setCriteria(const CatalogCriteria(level: PracticeLevel.advanced));
+    await settleHub(tester);
+    await _tap(tester, find.text(l10n.scoreHubMyScores));
+    expect(find.text(l10n.catalogueNothingFilters), findsOneWidget);
+    await _tap(tester, _key('hub-pill-level'));
+    expect(find.byType(PieceCard), findsOneWidget);
+    expect(_key('hub-pill-level'), findsNothing);
+  });
+
+  testWidgets('scores for the other instrument are not said to be missing', (
+    tester,
+  ) async {
+    await pumpHub(
+      tester,
+      hubContainer(
+        uploads: FakeHubUploads(mine: [_upload()]),
+        instrument: AppInstrument.drums,
+      ),
+    );
+    await _tap(tester, find.text(l10n.scoreHubMyScores));
+    expect(find.text(l10n.catalogueNothingFor('Drums')), findsOneWidget);
+    expect(find.text(l10n.catalogueMineEmpty), findsNothing);
+  });
+
+  testWidgets('a window the first page does not fill gets the next ones', (
+    tester,
+  ) async {
+    await pumpHub(
+      tester,
+      hubContainer(
+        catalog: FakeHubCatalog([
+          for (var i = 0; i < 50; i++) _hit('c$i', 'Score $i'),
+        ]),
+      ),
+      size: const Size(2200, 1500),
+    );
+    await settleHub(tester);
+    expect(find.text('Score 24'), findsOneWidget);
+  });
+
+  testWidgets('choosing another piece stops the extract', (tester) async {
+    final previews = MockScorePreviewService();
+    final player = MockSoundClipPlayer();
+    when(previews.fetchClip('c1')).thenAnswer((_) async => Uint8List(0));
+    final c = hubContainer(
+      catalog: FakeHubCatalog([
+        _hit('c1', 'Clair de Lune', preview: true),
+        _hit('c2', 'Prelude'),
+      ]),
+      overrides: [
+        scorePreviewServiceProvider.overrideWithValue(previews),
+        soundClipPlayerProvider.overrideWithValue(player),
+        usageCollectionKillSwitchProvider.overrideWithValue(false),
+      ],
+    );
+    await pumpHub(tester, c);
+    await _tap(tester, _key('hub-extract'));
+    expect(c.read(scorePreviewPlaybackProvider).playingId, 'c1');
+    clearInteractions(player);
+    await _tap(tester, find.text('Prelude'));
+    verify(player.stop()).called(1);
+    expect(c.read(scorePreviewPlaybackProvider).playingId, isNull);
+  });
 
   testWidgets('drums have their own filters', (tester) async {
     final catalog = FakeHubCatalog([

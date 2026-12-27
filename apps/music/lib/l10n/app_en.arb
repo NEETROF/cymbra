@@ -290,7 +290,7 @@
   "@scoreProposeIntro": {
     "description": "Explanation shown in the propose-a-score dialog."
   },
-  "scoreProposeAttest": "I have the right to share this score.",
+  "scoreProposeAttest": "I have the right to distribute this score.",
   "@scoreProposeAttest": {
     "description": "Mandatory right-to-distribute attestation for proposing a score."
   },
