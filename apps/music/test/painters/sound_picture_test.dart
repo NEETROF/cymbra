@@ -93,9 +93,9 @@ void main() {
     expect(keys({1}).shouldRepaint(keys({1})), isFalse);
     expect(keys({1}).shouldRepaint(keys({2})), isTrue);
     expect(
-      const KitPicturePainter(
+      const SoundKitPainter(
         SoundModel.jazzKit,
-      ).shouldRepaint(const KitPicturePainter(SoundModel.rockKit)),
+      ).shouldRepaint(const SoundKitPainter(SoundModel.rockKit)),
       isTrue,
     );
   });

@@ -32,6 +32,7 @@ class PointsPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final compact = context.metrics.compact;
+    // ignore: repeated_structure, the other wears the colours of Discord
     return Container(
       constraints: BoxConstraints(minHeight: compact ? 36 : 40),
       padding: EdgeInsets.only(

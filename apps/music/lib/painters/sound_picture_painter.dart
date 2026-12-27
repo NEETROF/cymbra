@@ -81,7 +81,7 @@ CustomPainter soundPicturePainter(
     octaves: octaves,
     keysTop: keysTop,
   ),
-  SoundFamily.percussion => KitPicturePainter(model),
+  SoundFamily.percussion => SoundKitPainter(model),
 };
 
 /// What sets a keyboard apart, besides its three colours.
@@ -422,8 +422,8 @@ class KitRecipe {
 }
 
 /// A drum kit seen from the front, or the panel of a drum machine.
-class KitPicturePainter extends CustomPainter {
-  const KitPicturePainter(this.model);
+class SoundKitPainter extends CustomPainter {
+  const SoundKitPainter(this.model);
 
   final SoundModel model;
 
@@ -441,7 +441,7 @@ class KitPicturePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(KitPicturePainter old) => old.model != model;
+  bool shouldRepaint(SoundKitPainter old) => old.model != model;
 }
 
 void _ellipse(Canvas canvas, Offset centre, double rx, double ry, Paint paint) {

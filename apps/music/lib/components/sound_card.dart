@@ -155,8 +155,8 @@ class SoundCard extends StatelessWidget {
 }
 
 /// The round button that plays an example, on the edge of the picture.
-class ListenButton extends StatelessWidget {
-  const ListenButton({
+class SoundListenButton extends StatelessWidget {
+  const SoundListenButton({
     super.key,
     required this.label,
     required this.playing,

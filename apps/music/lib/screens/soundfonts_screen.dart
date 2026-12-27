@@ -43,7 +43,7 @@ import '../theme/redesign_theme.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/report_content_sheet.dart';
 import '../widgets/reward_celebration.dart';
-import 'curator_activity_screen.dart';
+import 'points_screen.dart';
 import 'sound_windows.dart';
 
 /// The Sounds area: the sound the player plays with, to try under their
@@ -451,7 +451,7 @@ class _CardGrid extends ConsumerWidget {
                     unawaited(
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => const CuratorActivityScreen(),
+                          builder: (_) => const PointsScreen(),
                         ),
                       ),
                     );
@@ -524,7 +524,7 @@ class _Card extends ConsumerWidget {
       detail: soundDetail(l10n, sound, short: compact),
       selected: sound.selected,
       onLongPress: sound.locked ? () => _report(context, ref) : null,
-      listen: ListenButton(
+      listen: SoundListenButton(
         label: !audible
             ? l10n.soundfontsPreviewUnavailable
             : (audition.playingId == sound.id

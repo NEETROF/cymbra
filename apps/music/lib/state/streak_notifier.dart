@@ -75,6 +75,8 @@ class Streak extends _$Streak {
   /// (grace elapsed, balance moved) surfaces as `AsyncError` with the standing
   /// left as the server last reported it.
   Future<void> recover() async {
+    final run = state.valueOrNull?.recoverableStreak ?? 0;
+    ref.read(streakRecoveryPendingProvider.notifier).arm(run);
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final result = await ref.read(streakServiceProvider).recover();

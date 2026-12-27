@@ -22,7 +22,7 @@ import '../support/localized.dart';
 import '../support/sounds_scene.dart';
 
 /// Golden images of the Sounds screen, named after their drawing in
-/// `design/music`. The menu on the left is not there yet: its room is left
+/// `design/music`. The menu on the left belongs to the shell: its room is left
 /// empty. Tagged `golden`: refresh on macOS with
 /// `flutter test --tags golden --update-goldens test/screens/soundfonts_screen_golden_test.dart`.
 void main() {

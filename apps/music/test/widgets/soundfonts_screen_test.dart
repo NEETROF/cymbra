@@ -18,7 +18,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music/screens/curator_activity_screen.dart';
+import 'package:music/screens/points_screen.dart';
 import 'package:music/screens/soundfonts_screen.dart';
 import 'package:music/services/private_soundfont_service.dart';
 import 'package:music/services/soundfont_importer.dart';
@@ -470,7 +470,7 @@ void main() {
     await _open(tester, SoundsScene.drawnPianos());
     await tester.tap(find.text('How to earn points'));
     await tester.pumpAndSettle();
-    expect(find.byType(CuratorActivityScreen), findsOneWidget);
+    expect(find.byType(PointsScreen), findsOneWidget);
   });
 
   _test('a file read after the player left waits for them to come back', (

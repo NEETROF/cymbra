@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'tick_square.dart';
 
 double _radius(BuildContext context) => context.metrics.compact ? 12 : 16;
 
@@ -370,7 +371,6 @@ class WindowCheck extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
     final compact = context.metrics.compact;
     return MergeSemantics(
       child: Semantics(
@@ -382,20 +382,7 @@ class WindowCheck extends StatelessWidget {
             child: Row(
               spacing: Gaps.md,
               children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    color: value ? tokens.accent : null,
-                    border: value
-                        ? null
-                        : Border.all(color: tokens.mutedText, width: 2),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: value
-                      ? Icon(Icons.check, size: 20, color: tokens.onAccent)
-                      : null,
-                ),
+                TickSquare(checked: value, size: 26, radius: 8, tickSize: 20),
                 Expanded(
                   child: Text(
                     label,

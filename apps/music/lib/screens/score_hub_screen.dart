@@ -31,6 +31,7 @@ import '../widgets/library_listeners.dart';
 import '../widgets/score_card.dart';
 import '../widgets/collection_bar.dart';
 import '../widgets/score_propose_sheet.dart';
+import 'open_area.dart';
 import 'open_score.dart';
 import 'score_upload_screen.dart';
 
@@ -90,11 +91,8 @@ class _ScoreHubScreenState extends ConsumerState<ScoreHubScreen> {
             IconButton(
               icon: const Icon(Icons.library_add_outlined),
               tooltip: l10n.scoreHubContributeTooltip,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const ScoreUploadScreen(),
-                ),
-              ),
+              onPressed: () =>
+                  pushFullScreen(context, const ScoreUploadScreen()),
             ),
             Builder(
               builder: (ctx) => Padding(

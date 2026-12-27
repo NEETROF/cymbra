@@ -19,17 +19,14 @@ import '../../state/onboarding_notifier.dart';
 import '../../state/session_notifier.dart';
 import '../../state/session_state.dart';
 import '../auth/session_gate.dart';
-import 'language_step_screen.dart';
-import 'welcome_screen.dart';
+import 'first_launch_screen.dart';
 
-/// The app's home, ahead of the account [SessionGate]: it runs the first-run
-/// sequence **language → welcome** and only then hands over to the session
-/// routing (optional sign-in → handle gate → app).
+/// The app's home, ahead of the account [SessionGate]: it runs the first launch
+/// and only then hands over to the session routing (optional sign-in → handle
+/// gate → app).
 ///
-/// Neither first-run step requires an account. The welcome is shown only while
-/// no session exists — a returning (signed-in or guest) user goes straight to
-/// the app, and skipping the welcome lands on the entry screen, which still
-/// offers continuing without an account.
+/// The first launch requires no account and is shown only while no session
+/// exists — a returning (signed-in or guest) user goes straight to the app.
 class OnboardingGate extends ConsumerWidget {
   const OnboardingGate({super.key});
 
@@ -37,14 +34,13 @@ class OnboardingGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final onboarding = ref.watch(onboardingProvider);
     // Flags unknown yet: show the same neutral splash as the session gate rather
-    // than flashing the language step at a returning user.
+    // than flashing the first launch at a returning user.
     if (!onboarding.loaded) return const SplashLoader();
-    if (onboarding.needsLanguage) return const LanguageStepScreen();
     if (onboarding.needsWelcome) {
       final session = ref.watch(sessionNotifierProvider);
       return switch (session) {
         SessionUnknown() => const SplashLoader(),
-        SessionUnauthenticated() => const WelcomeScreen(),
+        SessionUnauthenticated() => const FirstLaunchScreen(),
         _ => const SessionGate(),
       };
     }
