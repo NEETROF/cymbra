@@ -87,6 +87,13 @@ class Smufl {
   static const String restQuarter = '\u{E4E5}';
   static const String rest8th = '\u{E4E6}';
   static const String rest16th = '\u{E4E7}';
+  static const String rest32nd = '\u{E4E8}';
+  static const String rest64th = '\u{E4E9}';
+  static const String rest128th = '\u{E4EA}';
+
+  /// The rest as long as the note taking [count] flags, from the eighth on.
+  static String shortRest(int count) =>
+      String.fromCharCode(0xE4E6 + count.clamp(1, 5) - 1);
 
   static const String augmentationDot = '\u{E1E7}';
   static const String brace = '\u{E000}';

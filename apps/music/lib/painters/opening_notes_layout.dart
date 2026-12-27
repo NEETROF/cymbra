@@ -20,6 +20,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../notation/opening_notes.dart';
+import 'partition_spacing.dart' show restExtent;
+import 'smufl.dart';
 
 /// Rounding margin when adding durations of tuplets.
 const _tick = 1e-6;
@@ -196,7 +198,15 @@ OpeningLayout layOutOpening(
   var low = 5.0;
   for (final voice in layout.voices) {
     for (final e in voice.events) {
-      if (e.event.isRest) continue;
+      if (e.event.isRest) {
+        // The shortest rests hang below the staff.
+        if (e.event.value >= 32) {
+          final ink = restExtent(Smufl.shortRest(beamCount(e.event.value)));
+          high = math.min(high, 2 - ink.top);
+          low = math.max(low, 2 + ink.bottom);
+        }
+        continue;
+      }
       high = math.min(high, e.highest - .5);
       low = math.max(low, e.lowest + .5);
       if (e.event.notes.any((n) => n.head == OpeningHead.openCross)) {

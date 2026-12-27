@@ -236,11 +236,7 @@ class _Engraver {
       1 => (Smufl.restWhole, 1.0),
       2 => (Smufl.restHalf, 2.0),
       4 => (Smufl.restQuarter, 2.0),
-      8 => (Smufl.rest8th, 2.0),
-      16 => (Smufl.rest16th, 2.0),
-      32 => ('\u{E4E8}', 2.0),
-      64 => ('\u{E4E9}', 2.0),
-      _ => ('\u{E4EA}', 2.0),
+      _ => (Smufl.shortRest(beamCount(event.value)), 2.0),
     };
     Smufl.draw(canvas, glyph, placed.x, y(line), s, colors.ink, centerX: true);
     _dots(placed, 1.5, colors.ink);

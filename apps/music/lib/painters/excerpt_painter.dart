@@ -22,6 +22,7 @@ import '../state/run_review.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'beam_groups.dart';
+import 'partition_spacing.dart' show restExtent, restGlyphOf;
 import 'smufl.dart';
 
 /// Bar lines and stems on paper, between the staff lines and the ink.
@@ -150,22 +151,6 @@ class ExcerptPainter extends CustomPainter {
     if (whole) return cross ? Smufl.noteheadXWhole : Smufl.noteheadWhole;
     if (half) return cross ? Smufl.noteheadXHalf : Smufl.noteheadHalf;
     return cross ? Smufl.noteheadXBlack : Smufl.noteheadBlack;
-  }
-
-  static String _restOf(TimedRest rest) {
-    final quarters = rest.quarters ?? 1;
-    return switch (rest.noteType) {
-      'whole' => Smufl.restWhole,
-      'half' => Smufl.restHalf,
-      'quarter' => Smufl.restQuarter,
-      'eighth' => Smufl.rest8th,
-      '16th' || '32nd' || '64th' => Smufl.rest16th,
-      _ when quarters >= 3.5 => Smufl.restWhole,
-      _ when quarters >= 1.5 => Smufl.restHalf,
-      _ when quarters <= .32 => Smufl.rest16th,
-      _ when quarters <= .62 => Smufl.rest8th,
-      _ => Smufl.restQuarter,
-    };
   }
 
   bool _shown(num ms) => slots.contains(score.slotOf(ms));
@@ -324,7 +309,9 @@ class ExcerptPainter extends CustomPainter {
     return staff >= 2 ? ('F', 4) : ('G', 2);
   }
 
-  void _paintRests(Canvas canvas, _Layout g) {
+  /// The shown rests with their sign and its line, in staff spaces from the top
+  /// one. Two voices on a staff rest on either side of its middle.
+  List<({TimedRest rest, String sign, double line})> _placedRests() {
     final voices = <(int, int), Set<int>>{};
     void voice(int ms, int staff, int voice) =>
         voices.putIfAbsent((score.slotOf(ms), staff), () => {}).add(voice);
@@ -334,22 +321,36 @@ class ExcerptPainter extends CustomPainter {
     for (final rest in score.rests) {
       voice(rest.startMs, rest.staff, rest.voice);
     }
-    for (final rest in score.rests) {
-      if (!_shown(rest.startMs) || !g.staves.contains(rest.staff)) continue;
-      final slot = score.slotOf(rest.startMs);
-      final glyph = _restOf(rest);
-      final shared = (voices[(slot, rest.staff)]?.length ?? 1) > 1;
-      final shift = !shared ? 0.0 : (rest.voice == 1 ? -2.0 : 2.0);
-      // A whole rest hangs from the fourth line, in the middle of its measure.
-      final whole = glyph == Smufl.restWhole;
-      final i = slots.indexOf(slot);
+    return [
+      for (final rest in score.rests)
+        if (_shown(rest.startMs))
+          () {
+            final sign = restGlyphOf(
+              rest.noteType,
+              quarters: rest.quarters ?? 1,
+            );
+            final shared =
+                voices[(score.slotOf(rest.startMs), rest.staff)]!.length > 1;
+            final shift = !shared ? 0.0 : (rest.voice == 1 ? -2.0 : 2.0);
+            // A whole rest hangs from the fourth line.
+            final line = (sign == Smufl.restWhole ? 1 : 2) + shift;
+            return (rest: rest, sign: sign, line: line);
+          }(),
+    ];
+  }
+
+  void _paintRests(Canvas canvas, _Layout g) {
+    for (final (:rest, :sign, :line) in _placedRests()) {
+      if (!g.staves.contains(rest.staff)) continue;
+      final i = slots.indexOf(score.slotOf(rest.startMs));
       Smufl.draw(
         canvas,
-        glyph,
-        whole
+        sign,
+        // A whole rest is in the middle of its measure.
+        sign == Smufl.restWhole
             ? (g.barX(i) + g.barX(i + 1)) / 2
             : g.xAt(rest.startMs.toDouble()),
-        g.topOf(rest.staff) + ((whole ? 1 : 2) + shift) * g.sp,
+        g.topOf(rest.staff) + line * g.sp,
         g.sp,
         tokens.text,
         centerX: true,
@@ -667,7 +668,8 @@ class _Layout {
     final kit = score.isPercussion;
     final staves = {for (final n in score.notes) n.staff}.toList()..sort();
     if (staves.isEmpty) staves.add(1);
-    // How far the notes reach past their staff, in staff spaces.
+    final rests = painter._placedRests();
+    // How far the notes and rests reach past their staff, in staff spaces.
     (double, double) reach(int staff) {
       var above = 0.0, below = 0.0;
       for (final chord in chords) {
@@ -676,6 +678,12 @@ class _Layout {
           above = math.max(above, (head.step - 8) / 2);
           below = math.max(below, -head.step / 2);
         }
+      }
+      for (final (:rest, :sign, :line) in rests) {
+        if (rest.staff != staff) continue;
+        final ink = restExtent(sign);
+        above = math.max(above, ink.top - line);
+        below = math.max(below, line + ink.bottom - 4);
       }
       return (above, below);
     }

@@ -1770,13 +1770,10 @@ class PartitionPainter extends CustomPainter {
   }
 
   void _drawRest(Canvas canvas, NoteEvent rest, double x, double y) {
-    Smufl.draw(canvas, _restGlyph(rest), x, y, _s, _ink, centerX: true);
+    final sign = _restGlyph(rest);
+    Smufl.draw(canvas, sign, x, y, _s, _ink, centerX: true);
     _record(
-      Rect.fromCenter(
-        center: Offset(x, y - 0.5 * _s),
-        width: _s * 1.6,
-        height: _s * 2.4,
-      ),
+      restPressZone(sign, Offset(x, y), _s),
       SymbolDescriptor.rest(noteType: rest.noteType),
     );
   }
@@ -1814,13 +1811,7 @@ class PartitionPainter extends CustomPainter {
             rest.positionDivisions < n.positionDivisions + n.durationDivisions,
       );
       final middle = middleOf(rest);
-      final (:top, :bottom, :halfWidth) = restExtent(_restGlyph(rest));
-      final glyph = Rect.fromLTRB(
-        middle.dx - halfWidth * _s,
-        middle.dy - top * _s,
-        middle.dx + halfWidth * _s,
-        middle.dy + bottom * _s,
-      );
+      final glyph = restInk(_restGlyph(rest), middle, _s);
       final offset = shared
           ? clearRestOffset(
               glyph: glyph,
@@ -2343,13 +2334,11 @@ class PartitionPainter extends CustomPainter {
     }
   }
 
-  String _restGlyph(NoteEvent note) => switch (note.noteType) {
-    'whole' => Smufl.restWhole,
-    'half' => Smufl.restHalf,
-    'eighth' => Smufl.rest8th,
-    '16th' => Smufl.rest16th,
-    _ => Smufl.restQuarter,
-  };
+  String _restGlyph(NoteEvent rest) => restGlyphOf(
+    rest.noteType,
+    quarters:
+        rest.durationDivisions / math.max(1, document.attributes.divisions),
+  );
 
   void _text(
     Canvas canvas,

@@ -1303,6 +1303,7 @@ class StaffPainter extends CustomPainter {
         a.noteType == b.noteType;
     for (final (i, r) in shownRests.indexed) {
       final x = xForTime(r.startMs.toDouble());
+      final sign = restGlyphOf(r.noteType, quarters: r.quarters ?? 1);
       final isBass = bassBottom != null && r.staff >= 2;
       final base = isBass ? bassBottom : trebleBottom;
       var y = base - 2 * lineGap;
@@ -1333,13 +1334,7 @@ class StaffPainter extends CustomPainter {
           for (final n in notesBetween(slotStart, slotEnd))
             if (n.staff == r.staff && !n.isGrace) n,
         ];
-        final extent = restExtent(_restGlyph(r));
-        final glyph = Rect.fromLTRB(
-          inkX(r.startMs) - extent.halfWidth * lineGap,
-          y - extent.top * lineGap,
-          inkX(r.startMs) + extent.halfWidth * lineGap,
-          y + extent.bottom * lineGap,
-        );
+        final glyph = restInk(sign, Offset(inkX(r.startMs), y), lineGap);
         var offset = 0;
         if (onStaff.any(
           (n) =>
@@ -1380,28 +1375,27 @@ class StaffPainter extends CustomPainter {
           );
         }
       }
-      Smufl.draw(
-        canvas,
-        _restGlyph(r),
-        x,
-        y,
-        lineGap,
-        restColor,
-        centerX: true,
-      );
+      Smufl.draw(canvas, sign, x, y, lineGap, restColor, centerX: true);
       record(
-        Rect.fromCenter(
-          center: Offset(x, y - lineGap * 0.5),
-          width: lineGap * 1.6,
-          height: lineGap * 2.4,
-        ),
+        restPressZone(sign, Offset(x, y), lineGap),
         SymbolDescriptor.rest(noteType: r.noteType),
       );
       if (r.dots > 0) {
-        _drawDots(canvas, Offset(x, y), lineGap, r.dots, restColor);
+        // Past the sign, the short rests being wider than a head.
+        final right = math.max(
+          Smufl.noteheadWidth / 2,
+          restExtent(sign).halfWidth,
+        );
+        _drawDots(
+          canvas,
+          Offset(x + (right - Smufl.noteheadWidth / 2) * lineGap, y),
+          lineGap,
+          r.dots,
+          restColor,
+        );
         record(
           Rect.fromLTWH(
-            x + lineGap * 0.6,
+            x + lineGap * right,
             y - lineGap * 0.6,
             lineGap * (0.4 + r.dots * 0.5),
             lineGap * 1.2,
@@ -2047,32 +2041,6 @@ class StaffPainter extends CustomPainter {
         return Smufl.noteheadBlack;
       default:
         return Smufl.noteheadBlack;
-    }
-  }
-
-  /// Rest glyph for a rest: from its [TimedRest.noteType] when present, else
-  /// inferred from the written length ([TimedRest.quarters]).
-  String _restGlyph(TimedRest r) {
-    switch (r.noteType) {
-      case 'whole':
-        return Smufl.restWhole;
-      case 'half':
-        return Smufl.restHalf;
-      case 'quarter':
-        return Smufl.restQuarter;
-      case 'eighth':
-        return Smufl.rest8th;
-      case '16th':
-        return Smufl.rest16th;
-      case null:
-        final quarters = r.quarters ?? 1;
-        if (quarters >= 3.5) return Smufl.restWhole;
-        if (quarters >= 1.5) return Smufl.restHalf;
-        if (quarters <= 0.32) return Smufl.rest16th;
-        if (quarters <= 0.62) return Smufl.rest8th;
-        return Smufl.restQuarter;
-      default:
-        return Smufl.restQuarter;
     }
   }
 
