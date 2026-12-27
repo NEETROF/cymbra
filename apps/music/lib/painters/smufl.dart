@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// SMuFL (Standard Music Font Layout) glyph rendering with the Bravura font.
@@ -63,6 +65,16 @@ class Smufl {
   static const String flag16thDown = '\u{E243}';
   static const String flag32ndUp = '\u{E244}';
   static const String flag32ndDown = '\u{E245}';
+
+  /// The flag of a lone note taking [count] flags, null without any.
+  static String? flag(int count, {required bool up}) => count < 1
+      ? null
+      : String.fromCharCode(
+          0xE240 + 2 * (math.min(count, 5) - 1) + (up ? 0 : 1),
+        );
+
+  /// How far past the end of the stem the flags reach, in staff spaces.
+  static double flagOvershoot(int count) => .8 * (count - 2).clamp(0, 3);
 
   static const String accidentalFlat = '\u{E260}';
   static const String accidentalNatural = '\u{E261}';

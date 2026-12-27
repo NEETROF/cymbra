@@ -177,11 +177,18 @@ void main() {
   test('stems from both staves reach the secondary beam', () {
     final canvas = _LineCanvas();
     final index = _paint(_crossStaff(type: '16th'), canvas: canvas);
-    final beamY = _regions(index, SymbolKind.beam).single.center.dy;
-    final secondaryY = canvas.lines
-        .where((l) => l.$1.dy == l.$2.dy)
-        .map((l) => l.$1.dy)
-        .firstWhere((y) => y != beamY && (y - beamY).abs() < 12);
+    // The press zone covers both beams; the first one is the upper, the lower
+    // staff's stems coming up to it.
+    final zone = _regions(index, SymbolKind.beam).single;
+    final beamYs = {
+      for (final (a, b) in canvas.lines)
+        if (a.dy == b.dy &&
+            zone.contains(a) &&
+            (b.dx - a.dx - zone.width).abs() < .01)
+          a.dy,
+    };
+    expect(beamYs, hasLength(2));
+    final secondaryY = beamYs.reduce((a, b) => a > b ? a : b);
     final head = _regions(index, SymbolKind.note).last.center;
     final stem = canvas.lines.singleWhere(
       (l) =>

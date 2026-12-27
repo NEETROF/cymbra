@@ -795,10 +795,14 @@ class StaffPainter extends CustomPainter {
             !n.isChord &&
             head != Smufl.noteheadWhole &&
             head != Smufl.noteheadXWhole) {
+          final flags = _flagsOf(n);
           stem(
             n,
-            y + (stemUpOf(n) ? -1 : 1) * lineGap * _stemLen,
-            flag: _flagsOf(n) > 0 ? 1.1 : 0,
+            y +
+                (stemUpOf(n) ? -1 : 1) *
+                    lineGap *
+                    (_stemLen + Smufl.flagOvershoot(flags)),
+            flag: flags > 0 ? 1.1 : 0,
           );
         }
       }
@@ -810,8 +814,9 @@ class StaffPainter extends CustomPainter {
           stem(n, y);
         }
         final toHeads = noteY(group.first) > y ? 1 : -1;
-        final inner = group.any((n) => _flagsOf(n) >= 2)
-            ? y + toHeads * lineGap * 1.2
+        final beams = _mostBeams(group);
+        final inner = beams >= 2
+            ? y + toHeads * lineGap * (beamDepth(beams) + 0.5)
             : y;
         rects.add(
           Rect.fromLTRB(
@@ -1447,18 +1452,19 @@ class StaffPainter extends CustomPainter {
         up,
         knee: kneeY == null ? null : (y: kneeY, ups: ups),
       );
-      // The beam bar itself sits a stem length off the extreme head, on the stem
-      // side — record a thin band there so a press on the beam is explained.
+      // The beams sit a stem length off the extreme head and stack towards the
+      // heads — record their band so a press on a beam is explained.
       final beamY = kneeY ?? beamYOf(group);
       if (palette.crafted) {
         _drawTuplets(canvas, record, pts, group, numbered, beamY, lineGap, up);
       }
+      final depth = beamDepth(_mostBeams(group));
       record(
         Rect.fromLTRB(
           pts.first.dx,
-          beamY - lineGap * 0.6,
+          beamY - lineGap * (0.6 + (up ? 0 : depth)),
           pts.last.dx,
-          beamY + lineGap * 0.6,
+          beamY + lineGap * (0.6 + (up ? depth : 0)),
         ),
         const SymbolDescriptor.beam(),
       );
@@ -1481,7 +1487,9 @@ class StaffPainter extends CustomPainter {
         ].reduce(math.min);
         final tip = group != null && up
             ? beamYOf(group)
-            : highest - (up ? _stemLen : 0.6) * lineGap;
+            : highest -
+                  (up ? _stemLen + Smufl.flagOvershoot(_flagsOf(n)) : 0.6) *
+                      lineGap;
         canvas.drawCircle(
           Offset(x, tip - 0.95 * lineGap),
           0.36 * lineGap,
@@ -2068,21 +2076,11 @@ class StaffPainter extends CustomPainter {
     }
   }
 
-  /// Flags (or beams) of a note: from the engraved note type when known, else
-  /// from the written length. Two is the most we draw.
-  static int _flagsOf(TimedNote n) {
-    switch (n.noteType) {
-      case 'whole' || 'half' || 'quarter':
-        return 0;
-      case 'eighth':
-        return 1;
-      case '16th' || '32nd' || '64th':
-        return 2;
-    }
-    final quarters = n.quarters ?? 1;
-    if (quarters <= 0.32) return 2;
-    return quarters <= 0.62 ? 1 : 0;
-  }
+  static int _flagsOf(TimedNote n) =>
+      beamCountOf(n.noteType, quarters: n.quarters ?? 1);
+
+  static int _mostBeams(List<TimedNote> group) =>
+      group.map(_flagsOf).reduce(math.max);
 
   /// Augmentation dots to the right of a note head or rest.
   void _drawDots(
@@ -2188,10 +2186,7 @@ class StaffPainter extends CustomPainter {
         ..strokeWidth = Smufl.stemThickness * lineGap
         ..strokeCap = StrokeCap.round,
     );
-    if (flags > 0) {
-      final glyph = flags >= 2
-          ? (up ? Smufl.flag16thUp : Smufl.flag16thDown)
-          : (up ? Smufl.flag8thUp : Smufl.flag8thDown);
+    if (Smufl.flag(flags, up: up) case final glyph?) {
       Smufl.draw(canvas, glyph, anchor.dx, tipY, lineGap, color);
     }
   }
@@ -2254,7 +2249,7 @@ class StaffPainter extends CustomPainter {
 
   /// One straight beam across a group of note heads, on the side [up] points
   /// to, with stems of varying length reaching it (matching the Partition
-  /// engraving), plus a secondary beam for consecutive sixteenths. A [knee]
+  /// engraving), with the further beams of its short notes. A [knee]
   /// beam sits at its own height and each stem reaches it from its own side.
   void _drawBeam(
     Canvas canvas,
@@ -2282,30 +2277,28 @@ class StaffPainter extends CustomPainter {
         (up
             ? anchors.map((a) => a.dy).reduce(math.min) - lineGap * _stemLen
             : anchors.map((a) => a.dy).reduce(math.max) + lineGap * _stemLen);
-    for (final a in anchors) {
-      canvas.drawLine(a, Offset(a.dx, beamY), stemPaint);
+    // The beams stack on the first stem's side, so a stem coming from the other
+    // side runs on to reach them.
+    final towardsHeads = (up ? 1.0 : -1.0) * lineGap;
+    for (final (i, a) in anchors.indexed) {
+      final runsOn = knee != null && knee.ups[i] != up
+          ? beamDepth(_flagsOf(group[i])) * towardsHeads
+          : 0;
+      canvas.drawLine(a, Offset(a.dx, beamY + runsOn), stemPaint);
     }
-    canvas.drawLine(
-      Offset(anchors.first.dx, beamY),
-      Offset(anchors.last.dx, beamY),
-      Paint()
-        ..color = color
-        ..strokeWidth = Smufl.beamThickness * lineGap,
+    final beamPaint = Paint()
+      ..color = color
+      ..strokeWidth = Smufl.beamThickness * lineGap;
+    final xs = [for (final a in anchors) a.dx];
+    final spans = beamSpansOf(
+      group.map(_flagsOf).toList(),
+      struckWithPrevious: (i) =>
+          group[i].isChord && group[i].startMs == group[i - 1].startMs,
     );
-    // Secondary beam between consecutive sixteenths, stacked on the staff side
-    // of the primary beam.
-    bool isSixteenth(TimedNote n) => _flagsOf(n) >= 2;
-    final off = (up ? 1.0 : -1.0) * (Smufl.beamThickness + 0.2) * lineGap;
-    for (var i = 0; i < group.length - 1; i++) {
-      if (isSixteenth(group[i]) && isSixteenth(group[i + 1])) {
-        canvas.drawLine(
-          Offset(anchors[i].dx, beamY + off),
-          Offset(anchors[i + 1].dx, beamY + off),
-          Paint()
-            ..color = color
-            ..strokeWidth = Smufl.beamThickness * lineGap,
-        );
-      }
+    for (final span in spans) {
+      final (from, to) = beamEdges(span, xs, lineGap);
+      final y = beamY + span.level * beamStep * towardsHeads;
+      canvas.drawLine(Offset(from, y), Offset(to, y), beamPaint);
     }
   }
 

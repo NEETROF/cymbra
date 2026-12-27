@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../notation/opening_notes.dart';
+import 'beam_groups.dart' show beamEdges, beamSpansOf;
 import 'opening_notes_layout.dart';
 import 'smufl.dart';
 
@@ -191,38 +192,19 @@ class _Engraver {
       );
     }
 
-    final levels = [for (final e in events) beamCount(e.event.value)];
-    for (var level = 0; level < levels.reduce(math.max); level++) {
-      var start = 0;
-      while (start < events.length) {
-        if (levels[start] <= level) {
-          start++;
-          continue;
-        }
-        var end = start;
-        while (end + 1 < events.length && levels[end + 1] > level) {
-          end++;
-        }
-        if (end > start) {
-          beam(stemX(events[start]), stemX(events[end]), level);
-        } else {
-          // A shorter note alone under the beam: a stub towards its beat.
-          final x = stemX(events[start]);
-          final towards = start == 0 ? x + s * .9 : x - s * .9;
-          beam(math.min(x, towards), math.max(x, towards), level);
-        }
-        start = end + 1;
-      }
+    final spans = beamSpansOf([
+      for (final e in events) beamCount(e.event.value),
+    ]);
+    final xs = [for (final e in events) stemX(e)];
+    for (final span in spans) {
+      final (from, to) = beamEdges(span, xs, s * .9);
+      beam(from, to, span.level);
     }
   }
 
   void _flag(PlacedGroup group, double x) {
-    final glyph = switch (group.events.single.event.value) {
-      8 => group.up ? Smufl.flag8thUp : Smufl.flag8thDown,
-      16 => group.up ? Smufl.flag16thUp : Smufl.flag16thDown,
-      >= 32 => group.up ? Smufl.flag32ndUp : Smufl.flag32ndDown,
-      _ => null,
-    };
+    final flags = beamCount(group.events.single.event.value);
+    final glyph = Smufl.flag(flags, up: group.up);
     if (glyph != null) {
       Smufl.draw(canvas, glyph, x, y(group.stemEnd), s, colors.stem);
     }

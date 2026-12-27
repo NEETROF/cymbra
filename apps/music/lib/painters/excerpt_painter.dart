@@ -134,18 +134,8 @@ class ExcerptPainter extends CustomPainter {
     return written - _bottomStep(note.clefSign, note.clefLine);
   }
 
-  static int _flagsOf(TimedNote note) {
-    switch (note.noteType) {
-      case 'whole' || 'half' || 'quarter':
-        return 0;
-      case 'eighth':
-        return 1;
-      case '16th' || '32nd' || '64th':
-        return 2;
-    }
-    final quarters = note.quarters ?? 1;
-    return quarters <= .32 ? 2 : (quarters <= .62 ? 1 : 0);
-  }
+  static int _flagsOf(TimedNote note) =>
+      beamCountOf(note.noteType, quarters: note.quarters ?? 1);
 
   static bool _hasStem(TimedNote note) =>
       note.noteType != 'whole' && (note.quarters ?? 1) < 3.5;
@@ -412,18 +402,8 @@ class ExcerptPainter extends CustomPainter {
             (up ? ys.reduce(math.min) : ys.reduce(math.max)) +
             (up ? -3.3 : 3.3) * sp;
         _line(canvas, Offset(x, from), Offset(x, tip), sp);
-        final flags = _flagsOf(chord.lead);
-        if (flags > 0) {
-          Smufl.draw(
-            canvas,
-            flags > 1
-                ? (up ? Smufl.flag16thUp : Smufl.flag16thDown)
-                : (up ? Smufl.flag8thUp : Smufl.flag8thDown),
-            x,
-            tip,
-            sp,
-            _stem,
-          );
+        if (Smufl.flag(_flagsOf(chord.lead), up: up) case final flag?) {
+          Smufl.draw(canvas, flag, x, tip, sp, _stem);
         }
       }
       _paintHeads(canvas, g, chord, up);
@@ -464,30 +444,24 @@ class ExcerptPainter extends CustomPainter {
             : null) ??
         (up ? ys.reduce(math.min) - 3 * sp : ys.reduce(math.max) + 3 * sp);
     final xs = [for (final (i, c) in group.indexed) _stemX(g, c, ups[i])];
+    final step = (up ? .75 : -.75) * sp;
     for (final (i, c) in group.indexed) {
       final far = [
         for (final h in c.heads) g.yOf(c, h),
       ].reduce(ups[i] ? math.max : math.min);
-      _line(canvas, Offset(xs[i], far), Offset(xs[i], y), sp);
+      // The beams stack on the first stem's side: one coming from the other
+      // side runs on to reach them.
+      final last = ups[i] == up ? 0 : math.max(0, _flagsOf(c.lead) - 1);
+      _line(canvas, Offset(xs[i], far), Offset(xs[i], y + last * step), sp);
     }
     final beam = Paint()..color = _stem;
     void bar(double from, double to, double at) => canvas.drawRect(
       Rect.fromLTRB(from - .7, at - sp * .25, to + .7, at + sp * .25),
       beam,
     );
-    bar(xs.first, xs.last, y);
-    final inner = y + (up ? .75 : -.75) * sp;
-    for (var i = 0; i < group.length; i++) {
-      if (_flagsOf(group[i].lead) < 2) continue;
-      final next = i + 1 < group.length && _flagsOf(group[i + 1].lead) > 1;
-      if (next) {
-        bar(xs[i], xs[i + 1], inner);
-      } else if (i == 0 || _flagsOf(group[i - 1].lead) < 2) {
-        // Alone among longer notes: a stub towards its neighbour.
-        final towards = i == 0 ? 1.0 : -1.0;
-        final end = xs[i] + towards * sp;
-        bar(math.min(xs[i], end), math.max(xs[i], end), inner);
-      }
+    for (final span in beamSpansOf([for (final c in group) _flagsOf(c.lead)])) {
+      final (from, to) = beamEdges(span, xs, sp);
+      bar(from, to, y + span.level * step);
     }
   }
 

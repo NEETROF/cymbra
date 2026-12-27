@@ -2067,7 +2067,10 @@ class PartitionPainter extends CustomPainter {
           .firstOrNull;
       final highest = _column(measure, note).map(_stepOf).reduce(math.max);
       final top = stem != null
-          ? _tipOf(stem)
+          ? _tipOf(stem) -
+                (stem.notes.length == 1
+                    ? Smufl.flagOvershoot(stem.mostBeams) * _s
+                    : 0)
           : staffBottom - ((highest - (4 * 7 + 2)) / 2 + 0.6) * _s;
       canvas.drawCircle(
         Offset(xAt(note.positionDivisions), top - 0.95 * _s),
@@ -2147,7 +2150,6 @@ class PartitionPainter extends CustomPainter {
   void _separateFacingStems(List<_Stems> all, Set<(int, int, int)> chords) {
     // A flag needs most of the stem, and a chord may reach along it.
     double limit(_Stems s) {
-      final first = s.notes.first;
       if (s.notes.any(
         (n) =>
             n.scale != 1 ||
@@ -2160,8 +2162,10 @@ class PartitionPainter extends CustomPainter {
         return 0;
       }
       if (s.kneeY != null) return 0;
-      final flagged = s.notes.length == 1 && _flagCount(first.note) > 0;
-      return flagged ? 0.4 : 1.25;
+      final beams = s.mostBeams;
+      if (s.notes.length == 1 && beams > 0) return 0.4;
+      // Further beams need the stem for themselves.
+      return math.max(0, 1.25 - math.max(0, beams - 2) * beamStep);
     }
 
     for (final hanging in all.where((s) => !s.up && s.kneeY == null)) {
@@ -2191,7 +2195,7 @@ class PartitionPainter extends CustomPainter {
     final left = _stemAnchor(stems.notes.first).dx;
     final right = stems.notes.length > 1
         ? _stemAnchor(stems.notes.last).dx
-        : left + (_flagCount(stems.notes.single.note) > 0 ? 1.1 * _s : 0);
+        : left + (stems.mostBeams > 0 ? 1.1 * _s : 0);
     return (left: left - 0.1 * _s, right: right + 0.1 * _s);
   }
 
@@ -2207,22 +2211,21 @@ class PartitionPainter extends CustomPainter {
         math.max(anchor.dy, tip),
       );
     }
-    final beams = stems.notes
-        .map((n) => _flagCount(n.note))
-        .reduce(math.max)
-        .toDouble();
+    final beams = stems.mostBeams;
     if (beams == 0) return;
     final (:left, :right) = _spanOf(stems);
     // Beams stack toward the heads; a flag runs most of the stem.
-    final depth = (stems.notes.length > 1 ? 0.7 * math.min(beams, 2) : 3) * _s;
+    final lone = stems.notes.length == 1;
+    final depth = (lone ? 3 : beamStep * beams) * _s;
+    final past = (0.25 + (lone ? Smufl.flagOvershoot(beams) : 0)) * _s;
     yield stems.up
-        ? Rect.fromLTRB(left, tip - 0.25 * _s, right, tip + depth)
-        : Rect.fromLTRB(left, tip - depth, right, tip + 0.25 * _s);
+        ? Rect.fromLTRB(left, tip - past, right, tip + depth)
+        : Rect.fromLTRB(left, tip - depth, right, tip + past);
   }
 
   /// Draws a lone stem with its flag, or the notes of a beamed group: one
-  /// straight beam, stems of varying length reaching it, plus secondary beams
-  /// for 16th-or-shorter runs.
+  /// straight beam, stems of varying length reaching it, with the further
+  /// beams of its short notes.
   void _drawStems(Canvas canvas, _Stems stems) {
     final _Stems(notes: group, :up, :kneeY) = stems;
     for (final acc in stems.tuplets) {
@@ -2234,57 +2237,48 @@ class PartitionPainter extends CustomPainter {
       final n = group.single;
       final anchor = anchors.single;
       canvas.drawLine(anchor, Offset(anchor.dx, beamY), _stemPaint);
-      final flag = _flagGlyph(n.note, n.up);
+      final flag = Smufl.flag(n.beams, up: n.up);
       if (flag != null) {
         Smufl.draw(canvas, flag, anchor.dx, beamY, _s * n.scale, _stemInk);
       }
       return;
     }
-    // Secondary beams sit on the first stem's side, so a stem coming from the
-    // other side runs on to reach them.
-    final off = (up ? 1.0 : -1.0) * (Smufl.beamThickness + 0.2) * _s;
-    for (var i = 0; i < group.length; i++) {
-      final a = anchors[i];
-      final runsOn =
-          kneeY != null && group[i].up != up && _flagCount(group[i].note) >= 2;
-      canvas.drawLine(
-        a,
-        Offset(a.dx, runsOn ? beamY + off : beamY),
-        _stemPaint,
-      );
+    // The beams stack on the first stem's side, so a stem coming from the other
+    // side runs on to reach them.
+    final towardsHeads = (up ? 1.0 : -1.0) * _s;
+    for (final (i, a) in anchors.indexed) {
+      final runsOn = kneeY != null && group[i].up != up
+          ? beamDepth(group[i].beams) * towardsHeads
+          : 0;
+      canvas.drawLine(a, Offset(a.dx, beamY + runsOn), _stemPaint);
     }
     final beamPaint = Paint()
       ..color = _stemInk
       ..strokeWidth = Smufl.beamThickness * _s
       ..strokeCap = StrokeCap.butt;
-    canvas.drawLine(
-      Offset(anchors.first.dx, beamY),
-      Offset(anchors.last.dx, beamY),
-      beamPaint,
+    final spans = beamSpansOf(
+      [for (final n in group) n.beams],
+      struckWithPrevious: (i) =>
+          group[i].note.isChord &&
+          group[i].note.positionDivisions ==
+              group[i - 1].note.positionDivisions,
     );
+    final xs = [for (final a in anchors) a.dx];
+    for (final span in spans) {
+      final (from, to) = beamEdges(span, xs, _s);
+      final y = beamY + span.level * beamStep * towardsHeads;
+      canvas.drawLine(Offset(from, y), Offset(to, y), beamPaint);
+    }
+    final depth = beamDepth(stems.mostBeams);
     _record(
       Rect.fromLTRB(
         anchors.first.dx,
-        beamY - _s * 0.6,
+        beamY - _s * (0.6 + (up ? 0 : depth)),
         anchors.last.dx,
-        beamY + _s * 0.6,
+        beamY + _s * (0.6 + (up ? depth : 0)),
       ),
       const SymbolDescriptor.beam(),
     );
-    // Secondary beam for consecutive 16th-or-shorter notes.
-    final thin = Paint()
-      ..color = _stemInk
-      ..strokeWidth = Smufl.beamThickness * _s;
-    for (var i = 0; i < group.length - 1; i++) {
-      if (_flagCount(group[i].note) >= 2 &&
-          _flagCount(group[i + 1].note) >= 2) {
-        canvas.drawLine(
-          Offset(anchors[i].dx, beamY + off),
-          Offset(anchors[i + 1].dx, beamY + off),
-          thin,
-        );
-      }
-    }
   }
 
   void _drawDots(Canvas canvas, double x, double y, int dots) {
@@ -2348,21 +2342,6 @@ class PartitionPainter extends CustomPainter {
         return Smufl.noteheadBlack;
     }
   }
-
-  String? _flagGlyph(NoteEvent note, bool up) => switch (note.noteType) {
-    'eighth' => up ? Smufl.flag8thUp : Smufl.flag8thDown,
-    '16th' => up ? Smufl.flag16thUp : Smufl.flag16thDown,
-    '32nd' => up ? Smufl.flag32ndUp : Smufl.flag32ndDown,
-    _ => null,
-  };
-
-  int _flagCount(NoteEvent note) => switch (note.noteType) {
-    'eighth' => 1,
-    '16th' => 2,
-    '32nd' => 3,
-    '64th' => 4,
-    _ => 0,
-  };
 
   String _restGlyph(NoteEvent note) => switch (note.noteType) {
     'whole' => Smufl.restWhole,
@@ -2442,6 +2421,10 @@ class _Note {
 
   /// Glyph scale — 1.0 for ordinary notes, smaller for grace notes.
   final double scale;
+
+  /// Beams or flags it takes.
+  int get beams => beamCountOf(note.noteType);
+
   const _Note(this.x, this.y, this.up, this.note, [this.scale = 1.0]);
 }
 
@@ -2476,6 +2459,8 @@ class _Stems {
 
   /// What the stems gave up to another voice, in staff spaces.
   double shortening = 0;
+
+  int get mostBeams => notes.map((n) => n.beams).reduce(math.max);
 
   _Stems(this.notes, this.up, {this.kneeY, this.tuplets = const []});
 }
