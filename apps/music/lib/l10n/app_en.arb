@@ -1617,6 +1617,10 @@
   "@profileVisibilityError": {
     "description": "Profile / visibility UI (change: add-play-activity-profile)."
   },
+  "profileLoadError": "Your profile could not be loaded.",
+  "@profileLoadError": {
+    "description": "The player's own profile could not be read, for instance offline."
+  },
   "profileUnavailable": "This profile isn't available.",
   "@profileUnavailable": {
     "description": "Profile / visibility UI (change: add-play-activity-profile)."
@@ -3220,6 +3224,10 @@
   "pointsUseStreak": "Resume a stopped streak",
   "@pointsUseStreak": {
     "description": "One use of the points."
+  },
+  "pointsUseStreakWhen": "The day after only",
+  "@pointsUseStreakWhen": {
+    "description": "When a stopped streak can be resumed, without the price: the server did not give it."
   },
   "pointsUseStreakCost": "{points} points, the day after only",
   "@pointsUseStreakCost": {

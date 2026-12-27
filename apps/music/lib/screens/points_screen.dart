@@ -243,15 +243,14 @@ class _Uses extends ConsumerWidget {
             color: context.tokens.accent,
           ),
           title: l10n.pointsUseStreak,
-          text: l10n.pointsUseStreakCost(cost > 0 ? cost : _usualStreakCost),
+          text: cost > 0
+              ? l10n.pointsUseStreakCost(cost)
+              : l10n.pointsUseStreakWhen,
         ),
       ],
     );
   }
 }
-
-/// The price of a streak resumed when the server says nothing else.
-const _usualStreakCost = 30;
 
 class _HowToEarn extends StatelessWidget {
   const _HowToEarn();

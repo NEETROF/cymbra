@@ -37,8 +37,7 @@ class StreakListener extends ConsumerWidget {
 
   final Widget child;
 
-  /// Starts something to play. Without it, the reminder leads back to the first
-  /// page of the app.
+  /// Starts something to play. Without it, the reminder has no "Play" button.
   final VoidCallback? onPlay;
 
   @override
@@ -134,18 +133,19 @@ class _StreakReminder extends ConsumerWidget {
 
     if (streak.atRisk && !ref.watch(streakNudgeShownProvider)) {
       final nudge = ref.read(streakNudgeShownProvider.notifier);
+      final play = onPlay;
       return RedesignTheme(
         child: ReminderPill(
           key: const Key('streak-reminder-banner'),
           icon: Icons.local_fire_department,
           text: l10n.streakKeepToday(streak.current),
           actionLabel: l10n.streakPlay,
-          onAction: () {
-            nudge.mark();
-            final play = onPlay;
-            if (play != null) return play();
-            Navigator.of(context).popUntil((route) => route.isFirst);
-          },
+          onAction: play == null
+              ? null
+              : () {
+                  nudge.mark();
+                  play();
+                },
           onClose: nudge.mark,
         ),
       );

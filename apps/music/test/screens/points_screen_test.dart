@@ -31,7 +31,9 @@ void main() {
     expect(find.text('Level 3'), findsOneWidget);
     expect(find.text('280 points to go'), findsOneWidget);
     expect(find.text('Play a piece at 60% or more'), findsOneWidget);
-    expect(find.text('30 points, the day after only'), findsOneWidget);
+    // The server gives the price only while a streak can be resumed, and the
+    // back office may change it: no number of the app's own.
+    expect(find.text('The day after only'), findsOneWidget);
     // The movements name the pieces the server gives.
     expect(find.text('Ode à la joie, 94%'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);

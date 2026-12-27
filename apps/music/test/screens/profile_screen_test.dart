@@ -12,9 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:music/screens/badges_screen.dart';
 import 'package:music/screens/points_screen.dart';
 import 'package:music/screens/profile_screen.dart';
@@ -359,6 +362,85 @@ void main() {
       expect(find.text('Level 3'), findsOneWidget);
     });
 
+    testWidgets('one’s own profile that fails keeps the gear and a retry', (
+      tester,
+    ) async {
+      var offline = true;
+      await pumpProfilePage(
+        tester,
+        const ProfileScreen(),
+        overrides: [
+          ...profileOverrides(locale: const Locale('en')),
+          playerProfileProvider('me').overrideWith(
+            (ref) async => offline ? throw Exception('offline') : drawnProfile,
+          ),
+        ],
+      );
+      expect(find.text('Your profile could not be loaded.'), findsOneWidget);
+      expect(find.text("This profile isn't available."), findsNothing);
+      expect(find.byKey(const Key('profile-settings')), findsOneWidget);
+
+      offline = false;
+      await tester.tap(find.byKey(const Key('profile-retry')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('profile-retry')), findsNothing);
+      expect(find.byKey(const Key('profile-streak')), findsOneWidget);
+    });
+
+    testWidgets('only a page opened over another has an arrow back', (
+      tester,
+    ) async {
+      await pumpProfilePage(tester, const SizedBox.shrink());
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      // An area of the menu: the home is under it, yet one does not go back.
+      unawaited(navigator.push(_AreaRoute(const ProfileScreen())));
+      await tester.pumpAndSettle();
+      expect(navigator.canPop(), isTrue);
+      expect(find.byKey(const Key('page-back')), findsNothing);
+
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('page-back')), findsOneWidget);
+    });
+
+    testWidgets('a page above answers for the visibility it changes', (
+      tester,
+    ) async {
+      final container = await pumpProfilePage(
+        tester,
+        const ProfileScreen(),
+        overrides: [
+          ...profileOverrides(locale: const Locale('en')),
+          profileServiceProvider.overrideWithValue(_TooYoungProfile()),
+        ],
+      );
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      final visibility = container.read(
+        profileVisibilityControllerProvider.notifier,
+      );
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await visibility.setVisibility('public');
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+      await visibility.setVisibility('public');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+
     testWidgets('a public profile goes private at once', (tester) async {
       await pumpProfilePage(
         tester,
@@ -445,7 +527,7 @@ void main() {
 
       expect(container.read(currentUserIdProvider), isNull);
       expect(
-        find.byKey(const Key('profile-identity-retry')),
+        find.byKey(const Key('profile-retry')),
         findsOneWidget,
         reason: 'the session is live — this is recoverable, not a dead profile',
       );
@@ -477,11 +559,11 @@ void main() {
       await tester.pumpAndSettle();
       container.read(sessionNotifierProvider.notifier).onBackground();
 
-      await tester.tap(find.byKey(const Key('profile-identity-retry')));
+      await tester.tap(find.byKey(const Key('profile-retry')));
       await tester.pumpAndSettle();
 
       expect(container.read(currentUserIdProvider), 'me');
-      expect(find.byKey(const Key('profile-identity-retry')), findsNothing);
+      expect(find.byKey(const Key('profile-retry')), findsNothing);
       expect(find.text('@me'), findsOneWidget);
     });
 
@@ -522,7 +604,24 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text("This profile isn't available."), findsOneWidget);
-      expect(find.byKey(const Key('profile-identity-retry')), findsNothing);
+      expect(find.byKey(const Key('profile-retry')), findsNothing);
     });
   });
+}
+
+/// The server refuses a player whose age it does not know.
+class _TooYoungProfile extends _FakeProfile {
+  @override
+  Future<String> setProfileVisibility(
+    String visibility, {
+    DateTime? dateOfBirth,
+  }) async => throw const GrpcError.failedPrecondition();
+}
+
+/// Opens at once and shows no arrow, like the areas of `AppShell`.
+class _AreaRoute extends PageRouteBuilder<void> {
+  _AreaRoute(Widget page) : super(pageBuilder: (_, _, _) => page);
+
+  @override
+  bool get impliesAppBarDismissal => false;
 }

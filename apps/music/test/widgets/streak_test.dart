@@ -527,6 +527,22 @@ void main() {
     }
   });
 
+  testWidgets('without anything to start, the reminder has no Play', (
+    tester,
+  ) async {
+    final service = MockStreakService();
+    when(
+      service.getStreak(),
+    ).thenAnswer((_) async => _streak(current: 4, playedToday: false));
+    await tester.pumpWidget(_hostListener(service));
+    await tester.pumpAndSettle();
+    expect(_atRisk, findsOneWidget);
+    expect(find.text('Play'), findsNothing);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(_atRisk, findsNothing);
+  });
+
   group('streak notifier', () {
     test('recover reports through state, not a return value', () async {
       final service = MockStreakService();

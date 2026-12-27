@@ -37,7 +37,9 @@ class ReminderPill extends StatelessWidget {
   final IconData icon;
   final String text;
   final String actionLabel;
-  final VoidCallback onAction;
+
+  /// Null hides the button.
+  final VoidCallback? onAction;
   final VoidCallback onClose;
 
   @override
@@ -80,20 +82,21 @@ class ReminderPill extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Gaps.sm),
-                ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: compact ? 88 : 112),
-                  child: FilledButton(
-                    onPressed: onAction,
-                    style: cymbraButtonStyle(
-                      tokens,
-                      metrics,
-                      size: ButtonSize.medium,
-                      background: tokens.onPaper.accent,
-                      foreground: tokens.onPaper.onAccent,
+                if (onAction != null)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: compact ? 88 : 112),
+                    child: FilledButton(
+                      onPressed: onAction,
+                      style: cymbraButtonStyle(
+                        tokens,
+                        metrics,
+                        size: ButtonSize.medium,
+                        background: tokens.onPaper.accent,
+                        foreground: tokens.onPaper.onAccent,
+                      ),
+                      child: Text(actionLabel),
                     ),
-                    child: Text(actionLabel),
                   ),
-                ),
                 if (!compact) const SizedBox(width: Gaps.sm),
                 _Close(onClose, color: tokens.background),
               ],

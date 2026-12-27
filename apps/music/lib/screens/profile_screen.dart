@@ -76,6 +76,7 @@ class _Page extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final currentUserId = ref.watch(currentUserIdProvider);
     final targetId = userId ?? currentUserId;
     // A live session whose account has not resolved yet is a TEMPORARY state
@@ -93,19 +94,28 @@ class _Page extends ConsumerWidget {
                 isSelf: targetId == currentUserId,
               )
             : unresolvedSelf
-            ? const _UnresolvedIdentity()
-            : const _Unavailable(),
+            // The retry is fired, never awaited: this page watches
+            // [currentUserIdProvider] and rebuilds once the account lands.
+            ? _Message(
+                l10n.profileIdentityUnresolved,
+                isSelf: true,
+                onRetry: () =>
+                    ref.read(sessionNotifierProvider.notifier).refreshAccount(),
+              )
+            : _Message(l10n.profileUnavailable, isSelf: true),
       ),
     );
   }
 }
 
-/// The arrow back, for the profile opened over another page.
+/// The arrow back, for the profile opened over another page. As an area of the
+/// menu it has none, although the home stays under it: the route says so.
 class _Back extends StatelessWidget {
   const _Back();
 
   @override
-  Widget build(BuildContext context) => Navigator.canPop(context)
+  Widget build(BuildContext context) =>
+      ModalRoute.of(context)?.impliesAppBarDismissal ?? false
       ? IconButton(
           key: const Key('page-back'),
           icon: const Icon(Icons.arrow_back),
@@ -115,51 +125,62 @@ class _Back extends StatelessWidget {
       : const SizedBox.shrink();
 }
 
-class _Unavailable extends StatelessWidget {
-  const _Unavailable();
+/// Opens the settings. On every state of the player's own page: nothing else
+/// leads there.
+class _SettingsButton extends StatelessWidget {
+  const _SettingsButton();
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      const _Back(),
-      Center(
-        child: Text(
-          AppLocalizations.of(context).profileUnavailable,
-          textAlign: TextAlign.center,
-        ),
-      ),
-    ],
+  Widget build(BuildContext context) => IconButton(
+    key: const Key('profile-settings'),
+    icon: const Icon(Icons.settings),
+    iconSize: context.metrics.compact ? 24 : 28,
+    tooltip: AppLocalizations.of(context).profileSettings,
+    onPressed: () => unawaited(showProfilePreferences(context)),
   );
 }
 
-/// Own profile while the account has not resolved yet (change:
-/// fix-session-account-retry). The retry is fired, never awaited: the page
-/// watches [currentUserIdProvider] and rebuilds once the account lands.
-class _UnresolvedIdentity extends ConsumerWidget {
-  const _UnresolvedIdentity();
+/// The page when there is no profile to show: why, and what can be done.
+class _Message extends StatelessWidget {
+  const _Message(this.text, {this.isSelf = false, this.onRetry});
+
+  final String text;
+  final bool isSelf;
+  final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(Gaps.xxl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: Gaps.lg,
+  Widget build(BuildContext context) => Padding(
+    padding: _pageMargin(context),
+    child: Column(
+      children: [
+        Row(
           children: [
-            Text(l10n.profileIdentityUnresolved, textAlign: TextAlign.center),
-            FilledButton(
-              key: const Key('profile-identity-retry'),
-              onPressed: () =>
-                  ref.read(sessionNotifierProvider.notifier).refreshAccount(),
-              child: Text(l10n.retry),
-            ),
+            const _Back(),
+            const Spacer(),
+            if (isSelf) const _SettingsButton(),
           ],
         ),
-      ),
-    );
-  }
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              child: Column(
+                spacing: Gaps.lg,
+                children: [
+                  Text(text, textAlign: TextAlign.center),
+                  if (onRetry != null)
+                    FilledButton(
+                      key: const Key('profile-retry'),
+                      onPressed: onRetry,
+                      child: Text(AppLocalizations.of(context).retry),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _ProfileBody extends ConsumerWidget {
@@ -186,8 +207,16 @@ class _ProfileBody extends ConsumerWidget {
         .watch(playerProfileProvider(targetId))
         .when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          // Fail-closed on the server: a private target reads as an error.
-          error: (_, _) => const _Unavailable(),
+          // Fail-closed on the server: another player's private profile reads as
+          // an error. One's own is never refused, so there the read failed.
+          error: (_, _) => isSelf
+              ? _Message(
+                  AppLocalizations.of(context).profileLoadError,
+                  isSelf: true,
+                  onRetry: () =>
+                      ref.invalidate(playerProfileProvider(targetId)),
+                )
+              : _Message(AppLocalizations.of(context).profileUnavailable),
           data: (profile) {
             final header = _Header(profile: profile, isSelf: isSelf);
             final activity = _ActivityCard(targetId: targetId, isSelf: isSelf);
@@ -417,13 +446,7 @@ class _Header extends StatelessWidget {
           const SizedBox(width: Gaps.sm),
           _VisibilityButton(current: profile.visibility),
           SizedBox(width: compact ? 4 : 12),
-          IconButton(
-            key: const Key('profile-settings'),
-            icon: const Icon(Icons.settings),
-            iconSize: compact ? 24 : 28,
-            tooltip: l10n.profileSettings,
-            onPressed: () => unawaited(showProfilePreferences(context)),
-          ),
+          const _SettingsButton(),
         ],
       ],
     );
@@ -1035,6 +1058,9 @@ class _VisibilityResultListener extends ConsumerWidget {
           ref.invalidate(playerProfileProvider(targetId));
         },
         error: (error, _) {
+          // A page above, such as the settings, changes the same visibility and
+          // answers for it.
+          if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
           final tooYoung =
               error is GrpcError && error.code == StatusCode.failedPrecondition;
           ScaffoldMessenger.of(context).showSnackBar(
