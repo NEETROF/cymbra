@@ -229,17 +229,6 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('the rhythm of the reading aid stands above it', (t) async {
-    final h = await open(t, format: 'phone');
-    h.player.setReadingAid(NoteReadingAid.nameAndRhythm);
-    await h.settle();
-    final card = t.getRect(find.byKey(const Key('reading-aid-figure')));
-    expect(card.overlaps(t.getRect(find.byType(PlayerSheetFoot))), isFalse);
-    expectClear(t, ready);
-    await h.close();
-    debugDefaultTargetPlatformOverride = null;
-  });
-
   testWidgets('the best score takes the place of the sentence', (t) async {
     final h = await open(
       t,

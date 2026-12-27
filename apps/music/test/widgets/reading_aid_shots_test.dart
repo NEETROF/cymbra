@@ -13,7 +13,7 @@
 // limitations under the License.
 
 // Reference renders of the reading aid at the two touch form factors, so the
-// placement (names on the keys, floating rhythm card) can be reviewed without a
+// placement (names on the keys) can be reviewed without a
 // device. Tagged `golden`: platform-sensitive, refreshed with
 // `flutter test --tags golden --update-goldens`.
 
@@ -52,7 +52,7 @@ const _entry = CatalogEntry(
 
 /// A one-sharp piece held at a right-hand F♯/A chord over a left-hand D — the
 /// F♯ is carried by the key signature alone, which is the case the aid exists
-/// for. Both right-hand notes are dotted halves so the card can quantify them.
+/// for.
 const _blockedOnFSharp = PlayerData(
   notes: [
     // F♯4 written on the F degree (diatonic 31), sounding 66.
@@ -95,7 +95,7 @@ const _blockedOnFSharp = PlayerData(
   keyboardRange: KeyboardRangeMode.auto,
   waitMode: true,
   blocked: true,
-  readingAid: NoteReadingAid.nameAndRhythm,
+  readingAid: NoteReadingAid.name,
 );
 
 Future<void> _shoot(

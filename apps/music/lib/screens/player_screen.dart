@@ -21,7 +21,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/notation_sheet.dart';
-import '../components/opening_bar.dart';
 import '../components/opening_strip.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
@@ -410,7 +409,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                         // Reading aid: the awaited notes' names ride on their
                         // own keys, so the aid takes no screen space of its own.
                         final naming = namingConventionOf(context);
-                        final aid = readingAidViewOf(
+                        final keyNames = readingAidNames(
                           data,
                           solfege: naming.solfege,
                           frenchRe: naming.frenchRe,
@@ -431,12 +430,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                       data,
                                       isPhone: context.isPhoneLayout,
                                     ),
-                                  ),
-                                  // The rhythm card floats over the bottom of
-                                  // the score, only while the gate holds — so
-                                  // it costs the render area no height at all.
-                                  ReadingAidOverlay(
-                                    foot: _openingHeight(context, data),
                                   ),
                                   const Positioned.fill(
                                     child: PlayerOpeningOverlay(),
@@ -495,7 +488,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                           rightHand: false,
                                         ),
                                         chosenWindow: data.keyboardChosenWindow,
-                                        noteLabels: aid.names,
+                                        noteLabels: keyNames,
                                         solfege: naming.solfege,
                                         frenchRe: naming.frenchRe,
                                         labelFontFamily: DefaultTextStyle.of(
@@ -601,18 +594,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     onDown: _onKitPointerDown,
     onUp: _onPadPointerUp,
   );
-
-  /// Height kept free over the bottom of the music while the piece waits.
-  double _openingHeight(BuildContext context, PlayerData data) {
-    if (!data.armed) return 0;
-    final phone = context.isPhoneLayout;
-    return switch (openingPlaceOf(data, phone: phone)) {
-      OpeningPlace.over || OpeningPlace.top => 0,
-      OpeningPlace.foot => OpeningStrip.heightOf(context) + (phone ? 10 : 18),
-      // On a phone it is over the kit, under the music.
-      OpeningPlace.bar => phone ? 0 : OpeningBar.reachOf(context),
-    };
-  }
 
   /// The score over the notes. A phone has no room there: it is in the bar.
   static const Widget _surfaceScore = Positioned(

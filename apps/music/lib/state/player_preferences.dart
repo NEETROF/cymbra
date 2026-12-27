@@ -262,6 +262,7 @@ class PlayerPreferences extends _$PlayerPreferences {
             KeyboardRangeMode.values.asNameMap()[m['keyboardRange']
                 as String?] ??
             KeyboardRangeMode.auto,
+        // Also the player who had the former third level, name and rhythm.
         readingAid:
             NoteReadingAid.values.asNameMap()[aidName] ?? NoteReadingAid.name,
         scoreSize: ScoreSize.values.asNameMap()[m['scoreSize'] as String?],

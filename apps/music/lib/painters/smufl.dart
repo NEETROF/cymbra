@@ -39,13 +39,11 @@ class Smufl {
 
   // Complete note glyphs (head + stem + flag), for naming a rhythmic figure in
   // running text — the painters build their notes from heads and stems instead.
-  static const String noteDoubleWhole = '\u{E1D0}';
   static const String noteWhole = '\u{E1D2}';
   static const String noteHalfUp = '\u{E1D3}';
   static const String noteQuarterUp = '\u{E1D5}';
   static const String note8thUp = '\u{E1D7}';
   static const String note16thUp = '\u{E1D9}';
-  static const String note32ndUp = '\u{E1DB}';
 
   /// A small slurred note played just before the next one (`graceNoteAcciacca`).
   static const String graceNoteStemUp = '\u{E562}';

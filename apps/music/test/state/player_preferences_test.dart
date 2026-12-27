@@ -200,13 +200,13 @@ void main() {
     final c = _container(fake);
     c
         .read(playerPreferencesProvider.notifier)
-        .setNoteReadingAid(NoteReadingAid.nameAndRhythm);
+        .setNoteReadingAid(NoteReadingAid.off);
     await Future<void>.delayed(Duration.zero);
 
     final saved =
         jsonDecode(fake.store[PlayerPreferences.prefsKey]!)
             as Map<String, dynamic>;
-    expect(saved['readingAid'], 'nameAndRhythm');
+    expect(saved['readingAid'], 'off');
 
     // A fresh container restores it from that same record.
     final restored = _container(FakePreferencesService(fake.store));
@@ -214,7 +214,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(
       restored.read(playerPreferencesProvider).readingAid,
-      NoteReadingAid.nameAndRhythm,
+      NoteReadingAid.off,
     );
   });
 
@@ -237,6 +237,32 @@ void main() {
     expect(p.hands, Hand.right);
     expect(p.speed, 0.75);
     expect(p.metronome, isTrue);
+  });
+
+  test('the former name and rhythm level becomes the name', () async {
+    final fake = FakePreferencesService({
+      PlayerPreferences.prefsKey: jsonEncode({
+        'hands': 'left',
+        'speed': 0.5,
+        'readingAid': 'nameAndRhythm',
+      }),
+    });
+    final c = _container(fake);
+    c.read(playerPreferencesProvider);
+    await Future<void>.delayed(Duration.zero);
+
+    final p = c.read(playerPreferencesProvider);
+    expect(p.readingAid, NoteReadingAid.name);
+    expect(p.hands, Hand.left);
+    expect(p.speed, 0.5);
+
+    // The next change writes the level that exists.
+    c.read(playerPreferencesProvider.notifier).setMetronome(enabled: true);
+    await Future<void>.delayed(Duration.zero);
+    final saved =
+        jsonDecode(fake.store[PlayerPreferences.prefsKey]!)
+            as Map<String, dynamic>;
+    expect(saved['readingAid'], 'name');
   });
 
   test('an unrecognized level falls back without losing the record', () async {

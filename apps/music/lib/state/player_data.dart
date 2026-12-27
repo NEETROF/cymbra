@@ -41,12 +41,12 @@ enum RenderMode { staff, synthesia, partition, stage }
 enum Hand { left, right, both }
 
 /// How much reading help the player wants while Wait Mode holds at an onset:
-/// nothing, the awaited note's name, or its name plus the rhythmic figure.
+/// nothing, or the awaited note's name.
 /// Defaults to the note's name: someone who does not know the notes will not go
 /// hunting for this setting, and the aid only ever appears once the gate has
-/// already stopped play. The rhythm level and switching it off stay one tap
-/// away in the play settings.
-enum NoteReadingAid { off, name, nameAndRhythm }
+/// already stopped play. Switching it off stays one tap away in the play
+/// settings.
+enum NoteReadingAid { off, name }
 
 /// Where a live note came from (change: add-audio-output-routing). Every source
 /// converges on the player's note-on/note-off entry points, which would

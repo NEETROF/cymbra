@@ -12,13 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/// Naming a pitch, a key signature and a rhythmic figure for a learner.
+/// Naming a pitch and a key signature, and drawing a rhythmic figure, for a
+/// learner.
 ///
 /// The single naming implementation in the app: the reading aid and the pre-play
 /// modal's key-signature chip both go through here. Deliberately pure (no
 /// `BuildContext`, no `AppLocalizations`) so it is host-testable — the locale is
-/// passed in as two flags, and the rhythmic figure comes back as a *token* the
-/// widget renders into localized prose.
+/// passed in as two flags.
 library;
 
 import 'dart:math' as math;
@@ -195,148 +195,30 @@ String octaveMarkerLabel(
   return '$name${pitch ~/ 12 - 1}';
 }
 
-/// A rhythmic figure, from the double whole (breve) down to the thirty-second.
-enum NoteFigure {
-  doubleWhole,
-  whole,
-  half,
-  quarter,
-  eighth,
-  sixteenth,
-  thirtySecond,
-}
-
-/// Fraction of a whole note each bare figure lasts.
-const Map<NoteFigure, double> _figureFractions = {
-  NoteFigure.doubleWhole: 2.0,
-  NoteFigure.whole: 1.0,
-  NoteFigure.half: 0.5,
-  NoteFigure.quarter: 0.25,
-  NoteFigure.eighth: 0.125,
-  NoteFigure.sixteenth: 0.0625,
-  NoteFigure.thirtySecond: 0.03125,
-};
-
-/// MusicXML `<type>` tokens mapped to the figures we name. Anything else (64th
-/// and below, `long`) falls through to duration-based inference.
-const Map<String, NoteFigure> _typeTokens = {
-  'breve': NoteFigure.doubleWhole,
-  'whole': NoteFigure.whole,
-  'half': NoteFigure.half,
-  'quarter': NoteFigure.quarter,
-  'eighth': NoteFigure.eighth,
-  '16th': NoteFigure.sixteenth,
-  '32nd': NoteFigure.thirtySecond,
-};
+/// A rhythmic figure, from the whole note down to the sixteenth.
+enum NoteFigure { whole, half, quarter, eighth, sixteenth }
 
 /// The multiplier augmentation [dots] apply to a figure: 1 dot = ×1.5, 2 = ×1.75.
 double dotMultiplier(int dots) =>
     2 - math.pow(0.5, dots.clamp(0, 4)).toDouble();
 
-/// A named rhythmic figure: the figure itself, its augmentation dots, and how
-/// long it lasts in beats of the current time signature.
-///
-/// [beats] is null when the duration does not land on a clean value (halves or
-/// better) — the aid then names the figure without quantifying it rather than
-/// printing a misleading number.
+/// A rhythmic figure and its augmentation dots, as glyphs.
 class FigureToken {
   final NoteFigure figure;
   final int dots;
-  final double? beats;
 
-  const FigureToken(this.figure, this.dots, this.beats);
+  const FigureToken(this.figure, this.dots);
 
   /// The complete Bravura note glyph (head, stem and flag) for this figure, to
   /// be rendered in [Smufl.fontFamily].
   String get glyph => switch (figure) {
-    NoteFigure.doubleWhole => Smufl.noteDoubleWhole,
     NoteFigure.whole => Smufl.noteWhole,
     NoteFigure.half => Smufl.noteHalfUp,
     NoteFigure.quarter => Smufl.noteQuarterUp,
     NoteFigure.eighth => Smufl.note8thUp,
     NoteFigure.sixteenth => Smufl.note16thUp,
-    NoteFigure.thirtySecond => Smufl.note32ndUp,
   };
 
   /// The glyph followed by one augmentation dot per [dots].
   String get glyphWithDots => glyph + Smufl.augmentationDot * dots;
-
-  @override
-  bool operator ==(Object other) =>
-      other is FigureToken &&
-      other.figure == figure &&
-      other.dots == dots &&
-      other.beats == beats;
-
-  @override
-  int get hashCode => Object.hash(figure, dots, beats);
-
-  @override
-  String toString() => 'FigureToken($figure, dots: $dots, beats: $beats)';
-}
-
-/// Rounds [beats] to a clean value (a multiple of a half beat), or null when it
-/// is not one — the caller then shows the figure name without a beat count.
-double? _cleanBeats(double beats) {
-  if (!beats.isFinite || beats <= 0 || beats > 64) return null;
-  final halves = beats * 2;
-  final rounded = halves.roundToDouble();
-  if ((halves - rounded).abs() > 1e-6) return null;
-  return rounded / 2;
-}
-
-/// The rhythmic figure of a note, named and quantified.
-///
-/// Prefers the notated [noteType] + [dots]. When the notation carries no type
-/// the figure is inferred from [quarters], the note's written length in quarter
-/// notes — never from how long it sounds, which depends on the tempo. Returns
-/// null when nothing can be determined.
-///
-/// The beat count is expressed in beats of the notated [beatType]: a dotted half
-/// in 4/4 is three beats. Compound meters are reported the same way (a dotted
-/// quarter in 6/8 is three eighth-beats, not the one beat a musician counts) —
-/// a known limitation of naming from notation alone.
-FigureToken? figureFor({
-  String? noteType,
-  int dots = 0,
-  required int beatType,
-  double? quarters,
-}) {
-  if (beatType <= 0) return null;
-  final safeDots = dots.clamp(0, 4);
-
-  final notated = noteType == null ? null : _typeTokens[noteType];
-  if (notated != null) {
-    final fraction = _figureFractions[notated]! * dotMultiplier(safeDots);
-    return FigureToken(notated, safeDots, _cleanBeats(fraction * beatType));
-  }
-
-  // No usable notated type: infer from the written length.
-  if (quarters == null || quarters <= 0) return null;
-  final fraction = quarters / 4;
-
-  NoteFigure? bestFigure;
-  var bestDots = 0;
-  var bestError = double.infinity;
-  for (final entry in _figureFractions.entries) {
-    for (var d = 0; d <= 2; d++) {
-      final candidate = entry.value * dotMultiplier(d);
-      final error = (math.log(fraction) - math.log(candidate)).abs();
-      if (error < bestError) {
-        bestError = error;
-        bestFigure = entry.key;
-        bestDots = d;
-      }
-    }
-  }
-  if (bestFigure == null) return null;
-  // A poor match (>10% off) still names the nearest figure, but refuses to
-  // quantify it — a wrong beat count is worse than none.
-  final poor = bestError > 0.0953; // ln(1.1)
-  final matched = _figureFractions[bestFigure]! * dotMultiplier(bestDots);
-  return FigureToken(
-    bestFigure,
-    poor ? 0 : bestDots,
-    poor ? null : _cleanBeats(matched * beatType),
-  );
 }
