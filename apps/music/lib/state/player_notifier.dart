@@ -815,13 +815,14 @@ class Player extends _$Player {
         if (!state.gateSatisfied.contains(required)) required,
     };
     final atOnset = satisfied.isNotEmpty;
+    final spent = atOnset || (state.waitMode && state.spentOnOrnament(pitch));
     final struck = _struckSurfacesAfter(pitch);
     state = state.copyWith(
       activeNotes: active,
       gateSatisfied: atOnset
           ? {...state.gateSatisfied, ...satisfied}
           : state.gateSatisfied,
-      consumedHeld: atOnset ? {...consumed, pitch} : consumed,
+      consumedHeld: spent ? {...consumed, pitch} : consumed,
       struckSurfacesMs: struck,
       // A stroke that answered the gate right here is SPENT: it is not left
       // in the table where the early-stroke tolerance could credit it to the
@@ -1790,7 +1791,17 @@ class Player extends _$Player {
   void _pushExpectedPitches() {
     if (!_captureSessionActive) return;
     final s = state;
-    final expected = <int>{...s.expectedKeys};
+    final expected = <int>{
+      ...s.expectedKeys,
+      for (final n in s.visibleNotes)
+        if ((n.startMs - s.elapsedMs).abs() <= 300 ||
+            (n.startMs <= s.elapsedMs &&
+                s.elapsedMs < n.startMs + n.durationMs))
+          if (n.ornament case final o?) ...[
+            n.pitch,
+            for (final other in o.neighbours) other.pitch,
+          ],
+    };
     if (!s.waitMode) {
       for (final n in s.visibleNotes) {
         if ((n.startMs - s.elapsedMs).abs() <= 300) expected.add(n.pitch);

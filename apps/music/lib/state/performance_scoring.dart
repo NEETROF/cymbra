@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/clock_service.dart';
@@ -101,6 +103,13 @@ class _Tracked {
   bool sustainFinal = false;
   bool resolved = false; // hit or missed
 
+  /// The first press of its ornament, when it was not the written note: that is
+  /// when the player started it.
+  ({double at, int wallMs})? started;
+
+  /// When the last key of its ornament went up, while none is held.
+  double? releasedAt;
+
   _Tracked(this.index, this.note);
 
   bool get isHit =>
@@ -118,6 +127,9 @@ class PerformanceScorer extends _$PerformanceScorer {
   final List<_Tracked> _tracked = [];
   final Map<int, int> _heldBound = {}; // pitch -> tracked index
   final List<NoteJudgment> _wrong = [];
+
+  /// The keys down now, with where each was pressed and in which mode.
+  final Map<int, ({double at, bool waitMode})> _held = {};
 
   // Captured run metadata.
   String _pieceId = '';
@@ -167,6 +179,7 @@ class PerformanceScorer extends _$PerformanceScorer {
       ..clear()
       ..addAll([for (var i = 0; i < notes.length; i++) _Tracked(i, notes[i])]);
     _heldBound.clear();
+    _held.clear();
     _wrong.clear();
     _combo = 0;
     _bestCombo = 0;
@@ -196,7 +209,23 @@ class PerformanceScorer extends _$PerformanceScorer {
   void noteOn(int pitch, ScoreClocks clocks, {required bool waitMode}) {
     if (!state.active) return;
     final playheadMs = judgmentClock(clocks, waitMode: waitMode);
-    final match = _matchOnset(pitch, playheadMs, waitMode: waitMode);
+    _held[pitch] = (at: playheadMs, waitMode: waitMode);
+    final ornamented = _ornamentedBy(pitch, playheadMs, waitMode: waitMode);
+    final match = _matchOnset(
+      pitch,
+      playheadMs,
+      waitMode: waitMode,
+      ornamented: ornamented,
+    );
+    if (ornamented != null) {
+      ornamented.releasedAt = null;
+      if (match == null) {
+        if (!ornamented.resolved) {
+          ornamented.started ??= (at: playheadMs, wallMs: _clock.nowMs());
+        }
+        return;
+      }
+    }
     if (match == null) {
       // In Wait Mode a press only counts as wrong when a gate is actually open
       // (the frozen playhead sits on an onset); presses made while exploring
@@ -219,15 +248,26 @@ class PerformanceScorer extends _$PerformanceScorer {
       return;
     }
 
-    final t = match;
+    _bind(match, pitch, playheadMs, waitMode: waitMode);
+  }
+
+  /// Judges [t], struck by [pitch] at [playheadMs], or before that by the other
+  /// note of its ornament.
+  void _bind(
+    _Tracked t,
+    int pitch,
+    double playheadMs, {
+    required bool waitMode,
+  }) {
+    final started = t.started;
     t.waitMode = waitMode;
     if (waitMode) {
-      final opened = t.gateOpenWallMs ?? _clock.nowMs();
-      final reaction = (_clock.nowMs() - opened).toDouble();
+      final struck = started?.wallMs ?? _clock.nowMs();
+      final reaction = (struck - (t.gateOpenWallMs ?? struck)).toDouble();
       t.reactionMs = reaction;
       t.verdict = verdictForReactionMs(reaction, acousticInput: _acoustic);
     } else {
-      final offset = playheadMs - t.note.startMs;
+      final offset = (started?.at ?? playheadMs) - t.note.startMs;
       t.timingOffsetMs = offset;
       t.verdict = verdictForOffsetMs(offset);
     }
@@ -252,6 +292,11 @@ class PerformanceScorer extends _$PerformanceScorer {
   /// the output offset.
   void noteOff(int pitch, ScoreClocks clocks) {
     if (!state.active) return;
+    final press = _held.remove(pitch);
+    if (press != null) {
+      _releaseOrnaments(pitch, clocks);
+      _bindCarried(pitch, press, clocks.heard);
+    }
     final idx = _heldBound.remove(pitch);
     if (idx == null) return;
     // A percussion release is bookkeeping, never meaning: a stroke's note-off
@@ -260,7 +305,7 @@ class PerformanceScorer extends _$PerformanceScorer {
     // release is best-effort at most (the damper pedal): same rule.
     if (_sustainless) return;
     final t = _tracked[idx];
-    if (t.sustainFinal) return;
+    if (t.sustainFinal || t.note.ornament != null) return;
     final releasedAt = sustainClock(clocks, boundInWaitMode: t.waitMode);
     final held = (releasedAt - t.note.startMs).clamp(0.0, double.infinity);
     t.sustainRatio = sustainRatioFor(held, t.note.durationMs.toDouble());
@@ -284,9 +329,12 @@ class PerformanceScorer extends _$PerformanceScorer {
           (t.note.startMs - playheadMs).abs() <= 1) {
         t.gateOpenWallMs = _clock.nowMs();
       }
-      if (!waitMode &&
-          !t.resolved &&
-          t.note.startMs + ScoringWindows.freeBindMs < playheadMs) {
+      if (!waitMode && !t.resolved && _missDeadline(t) < playheadMs) {
+        // Held since the end of an ornament.
+        final press = _held[t.note.pitch];
+        if (press != null && _bindCarried(t.note.pitch, press, playheadMs)) {
+          continue;
+        }
         t.verdict = TimingVerdict.missed;
         t.waitMode = false;
         t.resolved = true;
@@ -294,7 +342,9 @@ class PerformanceScorer extends _$PerformanceScorer {
         _pushEffect(t.note.pitch, TimingVerdict.missed, wrong: false);
         changed = true;
       }
-      if (!_sustainless &&
+      if (t.note.ornament != null) {
+        changed = _sustainOrnament(t, clocks) || changed;
+      } else if (!_sustainless &&
           t.isHit &&
           !t.sustainFinal &&
           !_heldBound.containsValue(t.index)) {
@@ -326,7 +376,10 @@ class PerformanceScorer extends _$PerformanceScorer {
       if (!_sustainless && t.isHit && !t.sustainFinal) {
         final noteClock = sustainClock(clocks, boundInWaitMode: t.waitMode);
         t.sustainRatio = sustainRatioFor(
-          (noteClock - t.note.startMs).clamp(0.0, double.infinity),
+          ((t.releasedAt ?? noteClock) - t.note.startMs).clamp(
+            0.0,
+            double.infinity,
+          ),
           t.note.durationMs.toDouble(),
         );
         t.sustainFinal = true;
@@ -375,15 +428,113 @@ class PerformanceScorer extends _$PerformanceScorer {
   bool _satisfies(TimedNote note, int pitch) =>
       _percussion ? samePiece(note.pitch, pitch) : note.pitch == pitch;
 
+  /// The note whose ornament [pitch] belongs to at [playheadMs].
+  _Tracked? _ornamentedBy(
+    int pitch,
+    double playheadMs, {
+    required bool waitMode,
+  }) {
+    if (_percussion) return null;
+    for (final t in _tracked) {
+      if (t.note.ornamentTakes(
+        pitch,
+        playheadMs,
+        early: waitMode ? 1 : ScoringWindows.freeBindMs,
+      )) {
+        return t;
+      }
+    }
+    return null;
+  }
+
+  /// A note its ornament has started can still be played until it ends.
+  double _missDeadline(_Tracked t) => t.started == null
+      ? t.note.startMs + ScoringWindows.freeBindMs
+      : math.max(
+          t.note.startMs + ScoringWindows.freeBindMs,
+          (t.note.startMs + t.note.durationMs).toDouble(),
+        );
+
+  /// Binds [pitch], down since a [press] made for an ornament and until [nowMs],
+  /// to the note of the same key that came just after: whoever ends an
+  /// ornament on the next note does not strike it twice. Free run only; Wait
+  /// Mode takes a key already down by itself.
+  bool _bindCarried(
+    int pitch,
+    ({double at, bool waitMode}) press,
+    double nowMs,
+  ) {
+    final pressedAt = press.at;
+    if (press.waitMode ||
+        _heldBound.containsKey(pitch) ||
+        _ornamentedBy(pitch, pressedAt, waitMode: false) == null) {
+      return false;
+    }
+    for (final t in _tracked) {
+      if (!t.resolved &&
+          t.note.pitch == pitch &&
+          t.note.startMs > pressedAt &&
+          t.note.startMs <= nowMs &&
+          bindsToOnset(pressedAt - t.note.startMs)) {
+        _bind(t, pitch, pressedAt, waitMode: false);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool _ornamentHeld(_Tracked t) => _held.keys.any(t.note.ornament!.holds);
+
+  void _releaseOrnaments(int pitch, ScoreClocks clocks) {
+    for (final t in _tracked) {
+      if (t.isHit &&
+          !t.sustainFinal &&
+          (t.note.ornament?.holds(pitch) ?? false) &&
+          !_ornamentHeld(t)) {
+        t.releasedAt = sustainClock(clocks, boundInWaitMode: t.waitMode);
+      }
+    }
+  }
+
+  /// Between two notes of an ornament the keys may all be up this long (score
+  /// ms) without the note being let go.
+  static const double _ornamentGapMs = 250;
+
+  /// Closes the sustain of an ornamented note, held as long as any note of its
+  /// ornament is. Returns whether it did.
+  bool _sustainOrnament(_Tracked t, ScoreClocks clocks) {
+    if (_sustainless || !t.isHit || t.sustainFinal) return false;
+    final now = sustainClock(clocks, boundInWaitMode: t.waitMode);
+    final released = t.releasedAt;
+    final ended = now >= t.note.startMs + t.note.durationMs;
+    if (!ended && (released == null || now - released <= _ornamentGapMs)) {
+      return false;
+    }
+    t.sustainRatio = sustainRatioFor(
+      ((released ?? now) - t.note.startMs).clamp(0.0, double.infinity),
+      t.note.durationMs.toDouble(),
+    );
+    t.sustainFinal = true;
+    return true;
+  }
+
+  /// The pending onset an attack of [pitch] plays. A press of an ornament never
+  /// plays what comes after [ornamented], its note.
   _Tracked? _matchOnset(
     int pitch,
     double playheadMs, {
     required bool waitMode,
+    _Tracked? ornamented,
   }) {
     _Tracked? best;
     var bestDelta = double.infinity;
     for (final t in _tracked) {
       if (t.resolved || !_satisfies(t.note, pitch)) continue;
+      if (ornamented != null) {
+        if (identical(t, ornamented) && t.started != null) return t;
+        final TimedNote(:startMs, :durationMs) = ornamented.note;
+        if (t.note.startMs >= startMs + durationMs) continue;
+      }
       final delta = (t.note.startMs - playheadMs).abs();
       if (waitMode) {
         // The active gate sits exactly at the frozen playhead.

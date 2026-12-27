@@ -21,8 +21,8 @@ import '../src/rust/api/musicxml.dart' show BeamState, HeadClass, TimeSignature;
 import '../src/rust/api/score.dart';
 import 'drum_kit.dart';
 import 'note_density_core.dart';
-import 'performance_scoring_core.dart' show ScoreClocks, judgmentClock;
 import 'note_ornament.dart';
+import 'performance_scoring_core.dart';
 import 'tempo_timeline.dart';
 
 export '../painters/keyboard_range.dart'
@@ -160,6 +160,13 @@ class TimedNote {
 
   /// The ornament written over the note, with the notes it asks for.
   final NoteOrnament? ornament;
+
+  /// Whether [pitch], pressed at [t], belongs to the ornament of this note: from
+  /// [early] ms before it starts until it ends.
+  bool ornamentTakes(int pitch, double t, {double early = 0}) =>
+      (ornament?.holds(pitch) ?? false) &&
+      t >= startMs - early &&
+      t < startMs + durationMs;
 
   /// How many notes share the time of the group this one is in, when the score
   /// says so: 3 in a triplet. Null outside such a group.
@@ -1263,6 +1270,18 @@ abstract class PlayerData with _$PlayerData {
     }
     return result;
   }
+
+  /// Whether [pitch], pressed now, is spent on the ornament being played and so
+  /// must not answer a later onset of the same key: unless that one is so close
+  /// that the press was aimed at it.
+  bool spentOnOrnament(int pitch) =>
+      visibleNotes.any((n) => n.ornamentTakes(pitch, elapsedMs, early: 1)) &&
+      !awaitedNotes.any(
+        (n) =>
+            n.pitch == pitch &&
+            n.startMs > elapsedMs + 1 &&
+            n.startMs - elapsedMs <= ScoringWindows.freeBindMs,
+      );
 
   /// The neighbour of each ornamented note that is awaited or being played, which
   /// the player may play and never has to: shown apart from the [expectedKeys].
