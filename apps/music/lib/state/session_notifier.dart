@@ -344,8 +344,9 @@ class SessionNotifier extends _$SessionNotifier {
     // in on this device (change: add-music-data-erasure).
     final userId = _userId;
     if (userId != null) {
-      await ref.read(musicLocalDataProvider).erase(userId);
-      ref.read(musicDataEpochProvider.notifier).bump();
+      await ref
+          .read(musicDataEpochProvider.notifier)
+          .forget(() => ref.read(musicLocalDataProvider).erase(userId));
     }
     await _tokens.clear();
     state = const SessionState.unauthenticated();

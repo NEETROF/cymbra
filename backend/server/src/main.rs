@@ -442,25 +442,22 @@ async fn main() -> anyhow::Result<()> {
                 leaderboard_module.clone();
             let play_module = Arc::new(
                 cymbra_music::PlayModule::new(play_repo.clone(), user_dyn.clone())
-                    .with_leaderboard(leaderboard_sink),
+                    .with_leaderboard(leaderboard_sink)
+                    // The cards of the played pieces (change: add-music-played-pieces).
+                    .with_pieces(
+                        catalog_repo.clone(),
+                        Arc::new(PgUserScoreRepo::new(music_pool.clone())),
+                    ),
             );
             // The player's own Music data (change: add-music-data-erasure): the erasure,
             // and its mark read where late data arrives.
             let data_repo: Arc<dyn cymbra_music::MusicDataRepo> =
                 Arc::new(cymbra_music::PgMusicDataRepo::new(music_pool.clone()));
             let erasures = cymbra_music::ErasureMarks::new(data_repo.clone());
+            let (play_erasures, play_rewards) = (erasures.clone(), rewards_sink.clone());
             let music_data_svc = Some(
                 cymbra_music::proto::music_data_service_server::MusicDataServiceServer::with_interceptor(
                     cymbra_music::MusicDataGrpc::new(data_repo),
-                    strict.clone(),
-                ),
-            );
-            let play_svc = Some(
-                cymbra_music::proto::play_service_server::PlayServiceServer::with_interceptor(
-                    cymbra_music::PlayGrpc::new(play_module)
-                        .with_erasures(erasures.clone())
-                        .with_rewards(rewards_sink.clone(), catalog_repo.clone())
-                        .with_streak(streak_module.clone()),
                     strict.clone(),
                 ),
             );
@@ -634,6 +631,20 @@ async fn main() -> anyhow::Result<()> {
             let drums: Option<Arc<dyn cymbra_music::DrumsEligibility>> = score_preview_parts
                 .as_ref()
                 .map(|(_, _, _, module)| module.clone() as Arc<dyn cymbra_music::DrumsEligibility>);
+            // The played pieces follow the same drum audience.
+            let play_grpc = cymbra_music::PlayGrpc::new(play_module)
+                .with_erasures(play_erasures)
+                .with_rewards(play_rewards, catalog_repo.clone())
+                .with_streak(streak_module.clone());
+            let play_svc = Some(
+                cymbra_music::proto::play_service_server::PlayServiceServer::with_interceptor(
+                    match &drums {
+                        Some(d) => play_grpc.with_drums(d.clone()),
+                        None => play_grpc,
+                    },
+                    strict.clone(),
+                ),
+            );
             let leaderboard_grpc = cymbra_music::LeaderboardGrpc::new(leaderboard_module);
             let leaderboard_svc = Some(
                     cymbra_music::proto::leaderboard_service_server::LeaderboardServiceServer::with_interceptor(

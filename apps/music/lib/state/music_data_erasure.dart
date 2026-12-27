@@ -117,13 +117,13 @@ class MusicDataErasure extends _$MusicDataErasure {
     }
   }
 
-  Future<void> _forget(String userId, int erasedAt) async {
-    await ref.read(musicLocalDataProvider).erase(userId);
-    await ref
-        .read(preferencesServiceProvider)
-        .setString(markKey(userId), '$erasedAt');
-    ref.read(musicDataEpochProvider.notifier).bump();
-  }
+  Future<void> _forget(String userId, int erasedAt) =>
+      ref.read(musicDataEpochProvider.notifier).forget(() async {
+        await ref.read(musicLocalDataProvider).erase(userId);
+        await ref
+            .read(preferencesServiceProvider)
+            .setString(markKey(userId), '$erasedAt');
+      });
 
   /// The last erasure applied on this device for the player signed in, 0 if none.
   Future<int> knownErasedAt() async {

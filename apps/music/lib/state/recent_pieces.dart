@@ -15,15 +15,20 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show debugPrint;
-import 'package:flutter_riverpod/flutter_riverpod.dart' show Ref;
+import 'package:flutter/foundation.dart' show debugPrint, listEquals;
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show ProviderListenable, Ref;
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../services/connectivity_service.dart';
+import '../services/play_sync_service.dart';
 import '../services/preferences_service.dart';
+import 'account_pieces.dart';
 import 'catalog_entry_json.dart';
 import 'instrument_context.dart';
 import 'music_data_epoch.dart';
+import 'music_data_erasure.dart';
 import 'now_provider.dart';
 import 'session_notifier.dart';
 import 'score_catalog.dart';
@@ -37,8 +42,13 @@ String recentPiecesKey(String? userId) => 'recent_pieces:${userId ?? 'guest'}';
 /// A piece the player has started at least once.
 @freezed
 abstract class PlayedPiece with _$PlayedPiece {
+  const PlayedPiece._();
+
   const factory PlayedPiece({
     required CatalogEntry entry,
+
+    /// The other ids the same piece is known under, as [CatalogEntry.id].
+    @Default(<String>{}) Set<String> otherIds,
     required AppInstrument instrument,
     required DateTime playedAt,
 
@@ -46,26 +56,96 @@ abstract class PlayedPiece with _$PlayedPiece {
     /// piece was finished: one hand, or part of the kit, does not count.
     double? best,
   }) = _PlayedPiece;
+
+  /// One piece out of [same] and what is newly known of it: every id, the latest
+  /// date, the highest best.
+  factory PlayedPiece.joining(
+    Iterable<PlayedPiece> same, {
+    required CatalogEntry entry,
+    Set<String> otherIds = const {},
+    required AppInstrument instrument,
+    required DateTime playedAt,
+    double? best,
+  }) {
+    final bests = [?best, for (final p in same) ?p.best];
+    return PlayedPiece(
+      entry: entry,
+      otherIds: {...otherIds, for (final p in same) ...p.ids}..remove(entry.id),
+      instrument: instrument,
+      playedAt: [
+        playedAt,
+        for (final p in same) p.playedAt,
+      ].reduce((a, b) => a.isAfter(b) ? a : b),
+      best: bests.isEmpty ? null : bests.reduce((a, b) => a > b ? a : b),
+    );
+  }
+
+  Set<String> get ids => {entry.id, ...otherIds};
+
+  bool isAnyOf(Set<String> others) => ids.any(others.contains);
 }
 
-/// The pieces played on this device, latest first, for the home of the redesign
-/// (change: restyle-music-app). One list per account, and one for a guest:
-/// nothing passes from one to the other. `add-music-practice-places` extends it.
+/// The pieces played, latest first, for the home of the redesign (change:
+/// restyle-music-app): those of this device, joined by those the server knows for the
+/// account (change: add-music-played-pieces). One list per account, and one for a
+/// guest: nothing passes from one to the other. `add-music-practice-places` extends it.
 @Riverpod(keepAlive: true)
 class RecentPieces extends _$RecentPieces {
   /// How many pieces are kept.
   static const int limit = 200;
 
+  /// How long the first answer of the server is waited for on a device that knows
+  /// no piece of the account: a player must not be welcomed as a new one.
+  static const Duration firstAnswer = Duration(seconds: 2);
+
   Future<void> _writes = Future<void>.value();
+
+  /// Not through [ref], which refuses between a change of account, or an erasure,
+  /// and the next [build]: work that waited would then be lost.
+  T _read<T>(ProviderListenable<T> provider) => ref.container.read(provider);
 
   @override
   Future<List<PlayedPiece>> build() async {
     ref.watch(musicDataEpochProvider);
     final userId = ref.watch(currentUserIdProvider);
-    final raw = await ref
-        .watch(preferencesServiceProvider)
-        .getString(recentPiecesKey(userId));
-    return _decode(raw);
+    if (userId == null) return _stored(null);
+    final connectivity = ref.watch(connectivityServiceProvider);
+    final online = connectivity.onOnline.listen(
+      (_) => unawaited(_show(userId, after: _addAccountPieces(userId))),
+    );
+    ref.onDispose(online.cancel);
+
+    final pieces = await _stored(userId);
+    final added = _addAccountPieces(userId);
+    if (pieces.isEmpty && !await connectivity.isDefinitelyOffline()) {
+      final inTime = await added.timeout(firstAnswer, onTimeout: () => false);
+      if (inTime) return _stored(userId);
+    }
+    unawaited(_show(userId, after: added));
+    return pieces;
+  }
+
+  /// Adds what the server knows to the storage (change: add-music-played-pieces).
+  /// Whether anything changed: never without an answer, and never when the answer
+  /// is that of a former account or from before an erasure.
+  Future<bool> _addAccountPieces(String userId) async {
+    final epochs = _read(musicDataEpochProvider.notifier);
+    final epoch = _read(musicDataEpochProvider);
+    bool isCurrent() =>
+        epochs.isNow(epoch) && _read(currentUserIdProvider) == userId;
+    try {
+      final erasure = _read(musicDataErasureProvider.notifier);
+      if (!await erasure.ensureFresh() || !isCurrent()) return false;
+      final account = await _read(playSyncServiceProvider).playedPieces();
+      return await _change(userId, (pieces) {
+        if (!isCurrent()) return null;
+        return mergePlayedPieces(pieces, account, limit: limit);
+      });
+    } catch (e) {
+      // Offline, or a server that does not know the call: the device goes on alone.
+      debugPrint('pieces of the account not read ($e)');
+      return false;
+    }
   }
 
   /// [entry] was started: it becomes the latest piece, its best is kept.
@@ -85,51 +165,79 @@ class RecentPieces extends _$RecentPieces {
     score: wholePiece ? score : null,
   );
 
-  /// One change after the other: a start and its score must not overwrite each
-  /// other.
   Future<void> _update(
     CatalogEntry entry, {
     required bool isPercussion,
     double? score,
   }) {
-    final userId = ref.read(currentUserIdProvider);
-    return _writes = _writes.then((_) async {
+    final userId = _read(currentUserIdProvider);
+    final written = _change(userId, (pieces) {
+      // The account changed meanwhile: this run belongs to the former one.
+      if (_read(currentUserIdProvider) != userId) return null;
+      final same = pieces.where((p) => p.isAnyOf({entry.id})).toList();
+      final now = PlayedPiece.joining(
+        same,
+        entry: entry,
+        instrument: isPercussion ? AppInstrument.drums : AppInstrument.keyboard,
+        playedAt: _read(nowFnProvider)(),
+        best: score,
+      );
+      return [
+        now,
+        for (final p in pieces)
+          if (!same.contains(p)) p,
+      ].take(limit).toList(growable: false);
+    });
+    return _show(userId, after: written);
+  }
+
+  /// Replaces the stored pieces with [next] of them, null to leave them. One change
+  /// after the other: a start and its score must not overwrite each other. From the
+  /// storage, not the state: an erasure empties the storage first, and what it
+  /// forgot must not be written again.
+  Future<bool> _change(
+    String? userId,
+    List<PlayedPiece>? Function(List<PlayedPiece> pieces) next,
+  ) {
+    final change = _writes.then((_) async {
       try {
-        await future;
-        final prefs = ref.read(preferencesServiceProvider);
-        // From the storage, not the state: an erasure empties the storage first,
-        // and what it forgot must not be written again.
-        final pieces = _decode(await prefs.getString(recentPiecesKey(userId)));
-        // The account changed meanwhile: this run belongs to the former one.
-        if (ref.read(currentUserIdProvider) != userId) return;
-        final former = pieces.where((p) => p.entry == entry).firstOrNull;
-        final bests = [?former?.best, ?score];
-        final next = [
-          PlayedPiece(
-            entry: entry,
-            instrument: isPercussion
-                ? AppInstrument.drums
-                : AppInstrument.keyboard,
-            playedAt: ref.read(nowFnProvider)(),
-            best: bests.isEmpty ? null : bests.reduce((a, b) => a > b ? a : b),
-          ),
-          for (final p in pieces)
-            if (p.entry != entry) p,
-        ].take(limit).toList(growable: false);
-        state = AsyncData(next);
-        await prefs.setString(
+        final pieces = await _stored(userId);
+        final changed = next(pieces);
+        if (changed == null || listEquals(changed, pieces)) return false;
+        await _read(preferencesServiceProvider).setString(
           recentPiecesKey(userId),
-          jsonEncode([for (final p in next) _toJson(p)]),
+          jsonEncode([for (final p in changed) _toJson(p)]),
         );
+        return true;
       } catch (e) {
         // This one is lost, the next ones are not: the chain goes on.
-        debugPrint('played piece not kept ($e)');
+        debugPrint('played pieces not kept ($e)');
+        return false;
       }
     });
+    _writes = change;
+    return change;
   }
+
+  /// Shows what is stored once [after] changed it, unless the account did too.
+  Future<void> _show(String? userId, {required Future<bool> after}) async {
+    if (!await after) return;
+    try {
+      await future;
+      final pieces = await _stored(userId);
+      if (_read(currentUserIdProvider) == userId) state = AsyncData(pieces);
+    } catch (e) {
+      debugPrint('played pieces not shown ($e)');
+    }
+  }
+
+  Future<List<PlayedPiece>> _stored(String? userId) async => _decode(
+    await _read(preferencesServiceProvider).getString(recentPiecesKey(userId)),
+  );
 
   static Map<String, dynamic> _toJson(PlayedPiece p) => {
     'entry': catalogEntryToJson(p.entry),
+    if (p.otherIds.isNotEmpty) 'otherIds': p.otherIds.toList(),
     'instrument': p.instrument.name,
     'playedAt': p.playedAt.millisecondsSinceEpoch,
     if (p.best != null) 'best': p.best,
@@ -143,6 +251,7 @@ class RecentPieces extends _$RecentPieces {
         for (final j in (jsonDecode(raw) as List).cast<Map<String, dynamic>>())
           PlayedPiece(
             entry: catalogEntryFromJson(j['entry'] as Map<String, dynamic>),
+            otherIds: {...?(j['otherIds'] as List?)?.cast<String>()},
             instrument: AppInstrument.values.byName(j['instrument'] as String),
             playedAt: DateTime.fromMillisecondsSinceEpoch(j['playedAt'] as int),
             best: (j['best'] as num?)?.toDouble(),
@@ -154,16 +263,20 @@ class RecentPieces extends _$RecentPieces {
   }
 }
 
-/// The best score of each piece on this device, from 0 to 100, by piece id. A piece
-/// never finished as a whole has none.
+/// The best score of each piece, from 0 to 100, under every id it is known by. A
+/// piece never finished as a whole has none.
 @riverpod
-Map<String, int> bestScores(Ref ref) => {
-  for (final PlayedPiece(:entry, :best)
-      in ref.watch(recentPiecesProvider).valueOrNull ?? const <PlayedPiece>[])
-    if (best != null) entry.id: best.round(),
-};
+Map<String, int> bestScores(Ref ref) {
+  final pieces = ref.watch(recentPiecesProvider);
+  return {
+    // While they are read again, they may be those of another account.
+    if (!pieces.isLoading)
+      for (final piece in pieces.valueOrNull ?? const <PlayedPiece>[])
+        if (piece.best case final best?)
+          for (final id in piece.ids) id: best.round(),
+  };
+}
 
-/// The pieces played on the current instrument, latest first.
 @riverpod
 Future<List<PlayedPiece>> recentPiecesOfInstrument(Ref ref) async {
   final instrument = ref.watch(effectiveInstrumentContextProvider);

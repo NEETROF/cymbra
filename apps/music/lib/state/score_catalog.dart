@@ -260,6 +260,10 @@ List<CatalogEntry> scoreCatalog(Ref ref) {
   ];
 }
 
+/// The piece shipped in the app under [id], drums included whoever may see them.
+CatalogEntry? includedPiece(String id) =>
+    _bundledEntries.where((e) => e.id == id).firstOrNull;
+
 // The first notes are written here because the server, which computes them for
 // the catalogue, never sees these files.
 const List<CatalogEntry> _bundledEntries = [

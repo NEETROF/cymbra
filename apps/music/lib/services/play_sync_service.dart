@@ -18,10 +18,14 @@ import 'package:grpc/grpc.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../src/grpc/play.pbgrpc.dart' as play;
+import '../state/account_pieces.dart';
 import '../state/play_activity.dart';
 import '../state/play_session_envelope.dart';
+import '../state/score_catalog.dart';
+import 'catalog_service.dart';
 import 'grpc_client.dart';
 import 'rpc_deadlines.dart';
+import 'score_upload_service.dart' show practiceLevelFromWire;
 
 part 'play_sync_service.g.dart';
 
@@ -50,6 +54,11 @@ abstract class PlaySyncService {
   /// Read a user's per-day activity (the heatmap). Honors the target's visibility
   /// server-side (a non-public target is refused there).
   Future<PlayActivity> getPlayActivity(String userId);
+
+  /// The pieces the signed-in player has played, on any device, latest first
+  /// (change: add-music-played-pieces). Throws on any failure, a server that does
+  /// not know the call included.
+  Future<List<AccountPiece>> playedPieces();
 }
 
 /// Production [PlaySyncService] over the generated `PlayServiceClient`. Protected
@@ -118,6 +127,51 @@ class GrpcPlaySyncService implements PlaySyncService {
           totalPractices: resp.totalPractices,
         );
       });
+
+  @override
+  Future<List<AccountPiece>> playedPieces() => _authed((bearer) async {
+    final resp = await _client.listPlayedPieces(
+      play.ListPlayedPiecesRequest(),
+      options: bearerOptions(bearer),
+    );
+    return [
+      for (final piece in resp.pieces)
+        // Null for an included piece this version of the app does not have.
+        if (_entryOf(piece) case final entry?)
+          AccountPiece(
+            entry: entry,
+            otherId: piece.hasCatalogId() && piece.hasOwnScoreId()
+                ? 'contrib-${piece.ownScoreId}'
+                : null,
+            playedAt: DateTime.fromMillisecondsSinceEpoch(
+              piece.lastPlayedAtMs.toInt(),
+            ),
+            best: piece.hasBestSyncPct() ? piece.bestSyncPct : null,
+          ),
+    ];
+  });
+
+  static CatalogEntry? _entryOf(play.PlayedPiece piece) {
+    if (piece.hasIncludedId()) return includedPiece(piece.includedId);
+    if (!piece.hasCatalogId() && !piece.hasOwnScoreId()) return null;
+    final inCatalogue = piece.hasCatalogId();
+    final card = piece.card;
+    return CatalogEntry(
+      id: inCatalogue
+          ? 'catalog-${piece.catalogId}'
+          : 'contrib-${piece.ownScoreId}',
+      catalogId: inCatalogue ? piece.catalogId : null,
+      contributedId: inCatalogue ? null : piece.ownScoreId,
+      title: card.title,
+      composer: card.composer,
+      localizedNames: localizedNamesFromWire(card.localizedNames),
+      level: practiceLevelFromWire(card.level),
+      instrument: scoreInstrumentFromWire(card.instrument),
+      openingNotes: card.hasOpeningNotes() ? card.openingNotes : null,
+      timeSig: card.timeSig.isEmpty ? null : card.timeSig,
+      tempoBpm: card.hasTempoBpm() ? card.tempoBpm : null,
+    );
+  }
 }
 
 /// Production play-sync-service provider. Override in tests with a fake/mock.
