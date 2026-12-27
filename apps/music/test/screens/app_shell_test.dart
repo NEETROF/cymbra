@@ -22,16 +22,21 @@ import 'package:mockito/mockito.dart';
 import 'package:music/components/area_rail.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/screens/app_shell.dart';
+import 'package:music/screens/auth/entry_screen.dart';
+import 'package:music/screens/auth/handle_onboarding_screen.dart';
+import 'package:music/screens/auth/session_gate.dart';
 import 'package:music/screens/community_screen.dart';
 import 'package:music/screens/help_screen.dart';
 import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
 import 'package:music/screens/library_screen.dart';
 import 'package:music/screens/licenses_screen.dart';
+import 'package:music/screens/onboarding/sign_in_invitation.dart';
 import 'package:music/screens/profile_screen.dart';
 import 'package:music/screens/score_hub_screen.dart';
 import 'package:music/screens/score_upload_screen.dart';
 import 'package:music/screens/soundfonts_screen.dart';
+import 'package:music/services/account_service.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/catalog_service.dart';
 import 'package:music/services/course_catalog_service.dart';
@@ -47,6 +52,7 @@ import 'package:music/state/app_area.dart';
 import 'package:music/state/drums_access.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/state/session_notifier.dart';
 
 import '../support/auth_fakes.dart';
 import '../support/auth_harness.dart';
@@ -72,6 +78,16 @@ const _drumLesson = CourseListing(
 const _tokens = StoredTokens(accessToken: 'a', refreshToken: 'r');
 
 final _drumsOn = StateProvider<bool>((_) => true);
+
+class _SlowAccountService extends FakeAccountService {
+  _SlowAccountService({super.account});
+
+  @override
+  Future<Account> getAccount() async {
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    return super.getAccount();
+  }
+}
 
 /// Bounded frames: the next lesson pulses for ever, so nothing ever settles.
 Future<void> _frames(WidgetTester tester) async {
@@ -106,6 +122,8 @@ void main() {
     bool guest = false,
     bool drums = true,
     Size size = const Size(1440, 900),
+    Widget home = const AppShell(),
+    FakeAccountService? account,
   }) async {
     tester.view
       ..physicalSize = size
@@ -133,7 +151,9 @@ void main() {
           store: guest
               ? FakeTokenStore(guest: true)
               : FakeTokenStore(tokens: _tokens),
-          account: FakeAccountService(account: fakeAccount(handle: 'ada')),
+          account:
+              account ??
+              FakeAccountService(account: fakeAccount(handle: 'ada')),
         ),
         preferencesServiceProvider.overrideWithValue(prefs),
         drumsEnabledProvider.overrideWith((ref) => ref.watch(_drumsOn)),
@@ -158,7 +178,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: localizedApp(const AppShell(), locale: const Locale('en')),
+        child: localizedApp(home, locale: const Locale('en')),
       ),
     );
     await _frames(tester);
@@ -310,6 +330,101 @@ void main() {
     await tap(tester, find.byKey(const Key('sign-in-invitation-accept')));
     expect(find.byType(AreaRail), findsNothing);
     await close(tester);
+  });
+
+  group('a guest who signs in from the shell', () {
+    /// The server takes a while, so the splash replaces the shell meanwhile.
+    /// Without an [area], from the button of the home, inside the areas.
+    Future<ProviderContainer> reach(
+      WidgetTester tester,
+      String? area, {
+      String? handle,
+    }) async {
+      final container = await pump(
+        tester,
+        guest: true,
+        home: const SessionGate(),
+        account: _SlowAccountService(account: fakeAccount(handle: handle)),
+      );
+      await tap(
+        tester,
+        area == null ? find.byKey(const Key('account-signin')) : rail(area),
+      );
+      await tap(tester, find.byKey(const Key('sign-in-invitation-accept')));
+      expect(find.byType(SignInInvitationScreen), findsOneWidget);
+      expect(find.byType(AreaRail), findsNothing);
+      return container;
+    }
+
+    Future<void> signIn(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('invite-google')));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(AppShell, skipOffstage: false), findsNothing);
+      // The page they signed in on stays until the answer.
+      expect(find.byType(SignInInvitationScreen), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await _frames(tester);
+      expect(find.byType(SignInInvitationScreen), findsNothing);
+    }
+
+    for (final (name, type) in [
+      ('community', CommunityScreen),
+      ('catalogue', ScoreHubScreen),
+    ]) {
+      testWidgets('lands on $name, once', (tester) async {
+        final container = await reach(tester, name, handle: 'ada');
+        await signIn(tester);
+        expect(find.byType(type), findsOneWidget);
+        expect(current(tester, name), isTrue);
+        expect(container.read(wantedAreaProvider), isNull);
+        await close(tester);
+      });
+    }
+
+    testWidgets('is back on Play when that is where they asked', (
+      tester,
+    ) async {
+      await reach(tester, null, handle: 'ada');
+      await signIn(tester);
+      expect(find.byType(LibraryScreen), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('lands there after choosing a name too', (tester) async {
+      final container = await reach(tester, 'community');
+      await signIn(tester);
+      expect(find.byType(HandleOnboardingScreen), findsOneWidget);
+      container
+          .read(sessionNotifierProvider.notifier)
+          .setAccount(fakeAccount(handle: 'ada'));
+      await _frames(tester);
+      expect(find.byType(CommunityScreen), findsOneWidget);
+      expect(container.read(wantedAreaProvider), isNull);
+      await close(tester);
+    });
+
+    testWidgets('is back on Play after giving up on the name', (tester) async {
+      final container = await reach(tester, 'community');
+      await signIn(tester);
+      final session = container.read(sessionNotifierProvider.notifier);
+      await session.abandonOnboarding();
+      await _frames(tester);
+      expect(find.byType(EntryScreen), findsOneWidget);
+      expect(container.read(wantedAreaProvider), isNull);
+      await session.continueAsGuest();
+      await _frames(tester);
+      expect(current(tester, 'play'), isTrue);
+      await close(tester);
+    });
+
+    testWidgets('stays on Play after closing the page', (tester) async {
+      final container = await reach(tester, 'community', handle: 'ada');
+      await tap(tester, find.byKey(const Key('invite-close')));
+      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect(container.read(wantedAreaProvider), isNull);
+      await close(tester);
+    });
   });
 
   group('former entry points', () {

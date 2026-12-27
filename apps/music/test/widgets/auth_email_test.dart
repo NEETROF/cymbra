@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/brand_panel.dart';
 import 'package:music/screens/auth/email_sign_in_screen.dart';
 import 'package:music/screens/auth/email_sign_up_screen.dart';
 import 'package:music/screens/auth/otp_verify_screen.dart';
@@ -86,6 +87,37 @@ void main() {
 
       expect(find.byType(OtpVerifyScreen), findsOneWidget);
     });
+  });
+
+  testWidgets('the keyboard of a small tablet does not squeeze the panel', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.binding.setSurfaceSize(const Size(1024, 600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: authContainer(auth: FakeAuthService()),
+        child: localizedApp(
+          const EmailSignInScreen(),
+          locale: const Locale('fr'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final before = tester.getRect(find.byType(BrandPanel));
+
+    final password = find.byKey(const Key('signin-password'));
+    await tester.tap(password);
+    await tester.pump();
+    // 260 are left above it.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 340);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.byType(BrandPanel)), before);
+    // The field being typed in is above the keyboard.
+    expect(tester.getRect(password).bottom, lessThanOrEqualTo(260));
   });
 
   group('Localization', () {

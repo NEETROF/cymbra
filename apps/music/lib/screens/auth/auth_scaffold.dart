@@ -78,7 +78,8 @@ class AuthScaffold extends StatelessWidget {
 }
 
 /// An ivory panel on the left, the content on the right. The panel leaves when
-/// the window is too narrow for both.
+/// the window is too narrow for both. The keyboard takes its room from the
+/// content only: the panel keeps its size behind it.
 ///
 /// Drawings: `Refonte-connexion-texte-*`, `Refonte-connexion-email-*`.
 class AuthPanelLayout extends StatelessWidget {
@@ -90,12 +91,17 @@ class AuthPanelLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
+            final panel = _BehindKeyboard(
+              keyboard: keyboard,
+              child: this.panel,
+            );
             if (width < (compact ? 560 : 900)) {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -140,6 +146,27 @@ class AuthPanelLayout extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Gives [child] the height it has without the keyboard.
+class _BehindKeyboard extends StatelessWidget {
+  const _BehindKeyboard({required this.keyboard, required this.child});
+
+  final double keyboard;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final height = constraints.maxHeight + keyboard;
+      return OverflowBox(
+        alignment: Alignment.topCenter,
+        minHeight: height,
+        maxHeight: height,
+        child: child,
+      );
+    },
+  );
 }
 
 /// A page of the sign-in flow that asks for something: a title, one or two
