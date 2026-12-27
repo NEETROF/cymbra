@@ -57,6 +57,7 @@ CatalogEntry catalogEntryFromHit(CatalogHit h) => CatalogEntry(
   hasPreview: h.hasPreview,
   instrument: h.instrument,
   openingNotes: h.openingNotes,
+  measureCount: h.measureCount,
 );
 
 /// The signed-in user's saved catalog scores, as [CatalogEntry]s, newest-saved

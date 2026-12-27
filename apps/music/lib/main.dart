@@ -48,7 +48,6 @@ import 'state/update_listener.dart';
 import 'state/update_notifier.dart';
 import 'state/usage_tracking_notifier.dart';
 import 'theme/cymbra_theme.dart';
-import 'widgets/coach_layer.dart';
 import 'widgets/foreground_notification_banner.dart';
 
 Future<void> main() async {
@@ -239,17 +238,11 @@ class CymbraApp extends ConsumerWidget {
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      // The coaching layer sits ABOVE the navigator so a spotlight can point at
-      // a control that lives inside a dialog (the pre-play setup surface); the
-      // foreground-notification banner sits there too, so it paints over
-      // whatever screen is open (change: add-foreground-notifications).
-      builder: (context, child) => Stack(
-        children: [
-          ?child,
-          const ForegroundNotificationLayer(),
-          const CoachLayer(),
-        ],
-      ),
+      // The foreground-notification banner sits ABOVE the navigator, so it
+      // paints over whatever screen is open (change:
+      // add-foreground-notifications).
+      builder: (context, child) =>
+          Stack(children: [?child, const ForegroundNotificationLayer()]),
       // Reconcile the account language into the UI after sign-in (change:
       // sync-account-language-preference), register this device for push
       // (change: add-push-notifications), and surface foreground notifications

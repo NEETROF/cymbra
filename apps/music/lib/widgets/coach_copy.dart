@@ -14,7 +14,7 @@
 
 import '../l10n/gen/app_localizations.dart';
 import '../state/coaching_notifier.dart';
-import 'coach_mark.dart' show CoachAnchor;
+import 'coach_target.dart';
 
 /// Localized copy of a coaching hint or guided step.
 typedef CoachCopy = ({String title, String body});
@@ -35,58 +35,47 @@ CoachCopy coachHintCopy(AppLocalizations l10n, CoachHint hint) =>
         title: l10n.coachPlayerTourTitle,
         body: l10n.coachPlayerTourBody,
       ),
-      CoachHint.notationHelp => (
-        title: l10n.notationHelpHintTitle,
-        body: l10n.notationHelpHintBody,
-      ),
     };
 
-/// The copy for one step of the guided player sequence.
-///
-/// The tour points at the SAME controls on a percussion score, but three of
-/// them mean something else there: the sound is a kit, the connected device is
-/// an e-kit rather than a MIDI keyboard, and the selector splits hands from
-/// FEET, not right hand from left. A first-time drummer was being taught the
-/// piano's vocabulary while looking at "Pieds / Mains / Les deux" — the tour
-/// contradicted the control it was pointing at. The rewind step is
-/// instrument-neutral and is shared.
+/// The copy for one step of the guided tour, in the words of the instrument and
+/// for the views the device has.
 CoachCopy playerCoachCopy(
   AppLocalizations l10n,
   PlayerCoachStep step, {
-  bool percussion = false,
+  required bool percussion,
+  required bool compact,
 }) => switch (step) {
-  PlayerCoachStep.pianoSound => (
-    title: percussion
-        ? l10n.coachPlayerSoundDrumsTitle
-        : l10n.coachPlayerSoundTitle,
-    body: percussion
-        ? l10n.coachPlayerSoundDrumsBody
-        : l10n.coachPlayerSoundBody,
+  PlayerCoachStep.waitMode => (
+    title: l10n.playerWaitForMe,
+    body: l10n.tourWaitBody,
   ),
-  PlayerCoachStep.midiDevice => (
-    title: l10n.coachPlayerMidiTitle,
-    body: percussion ? l10n.coachPlayerMidiDrumsBody : l10n.coachPlayerMidiBody,
+  PlayerCoachStep.passage => (
+    title: l10n.tourPassageTitle,
+    body: l10n.tourPassageBody,
   ),
-  // Step 3 points at whichever control isolates part of the piece: the hand
-  // selector on a keyboard, the per-piece focus list on a kit (change:
-  // add-practice-focus-controls). Same position, same anchor, same purpose —
-  // only the grain differs, which is exactly what the copy has to say.
-  PlayerCoachStep.hands => (
-    title: percussion ? l10n.coachPlayerFocusTitle : l10n.coachPlayerHandsTitle,
-    body: percussion ? l10n.coachPlayerFocusBody : l10n.coachPlayerHandsBody,
+  PlayerCoachStep.views => (
+    title: l10n.tourViewsTitle,
+    body: switch ((percussion, compact)) {
+      (true, true) => l10n.tourViewsDrumsBodyShort,
+      (true, false) => l10n.tourViewsDrumsBody,
+      (false, true) => l10n.tourViewsBodyShort,
+      (false, false) => l10n.tourViewsBody,
+    },
   ),
-  PlayerCoachStep.measureRewind => (
-    title: l10n.coachPlayerRewindTitle,
-    body: l10n.coachPlayerRewindBody,
+  PlayerCoachStep.settings => (
+    title: l10n.tourSettingsTitle,
+    body: percussion ? l10n.tourSettingsDrumsBody : l10n.tourSettingsBody,
   ),
+  PlayerCoachStep.sign => (title: l10n.tourSignTitle, body: l10n.tourSignBody),
 };
 
-/// The control each guided step points at.
+/// The control each step points at; the sign is found in the score.
 extension PlayerCoachStepAnchor on PlayerCoachStep {
-  CoachAnchor get anchor => switch (this) {
-    PlayerCoachStep.pianoSound => CoachAnchor.pianoSound,
-    PlayerCoachStep.midiDevice => CoachAnchor.midiDevice,
-    PlayerCoachStep.hands => CoachAnchor.hands,
-    PlayerCoachStep.measureRewind => CoachAnchor.measureRewind,
+  CoachAnchor? get anchor => switch (this) {
+    PlayerCoachStep.waitMode => CoachAnchor.waitMode,
+    PlayerCoachStep.passage => CoachAnchor.passage,
+    PlayerCoachStep.views => CoachAnchor.views,
+    PlayerCoachStep.settings => CoachAnchor.settings,
+    PlayerCoachStep.sign => null,
   };
 }

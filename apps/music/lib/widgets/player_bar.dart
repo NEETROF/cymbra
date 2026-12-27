@@ -1,0 +1,444 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../components/buttons.dart';
+import '../components/piece_heading.dart';
+import '../components/player_controls.dart';
+import '../l10n/gen/app_localizations.dart';
+import '../screens/play_settings_panel.dart';
+import '../state/player_data.dart';
+import '../state/player_input_source.dart';
+import '../state/player_notifier.dart';
+import '../state/score_catalog.dart';
+import '../theme/app_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/cymbra_type.dart';
+import 'coach_target.dart';
+import 'live_score.dart';
+
+/// Width under which a window has no room for the words of the bar.
+const double _kWordsWidth = 1000;
+
+/// What a full score ("100 %") and its margin take in the bar of a phone.
+const double _kPhoneScoreWidth = 72;
+
+/// The bar of the player: the piece, what drives it, the view and the settings.
+///
+/// Each part watches its own slice, so the frames of the piece never rebuild
+/// the bar.
+///
+/// Drawings: `Refonte-lecteur-*`, `Refonte-batterie-cascade-*`.
+class PlayerBar extends ConsumerWidget {
+  const PlayerBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final percussion = ref.watch(playerProvider.select((d) => d.isPercussion));
+    final (playing, waitMode) = ref.watch(
+      playerProvider.select((d) => (d.isPlaying, d.waitMode)),
+    );
+    // The cascade, the stage and the kit under the drum staff carry the score
+    // themselves on a large screen.
+    final scoreHere =
+        compact ||
+        ref.watch(
+          playerProvider.select(
+            (d) =>
+                d.mode == RenderMode.partition ||
+                (d.mode == RenderMode.staff && !d.isPercussion),
+          ),
+        );
+    final player = ref.read(playerProvider.notifier);
+    return SizedBox(
+      height: compact ? 54 : 72,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final iconsOnly = compact || box.maxWidth < _kWordsWidth;
+          final views = _Views(iconsOnly: iconsOnly);
+          final viewCount = (percussion ? 3 : 2) + (compact ? 0 : 1);
+          final viewsWidth = 8.0 + viewCount * (iconsOnly ? 44 : 86);
+          // What drives the piece stands in the middle, or as near to it as the
+          // two sides allow.
+          final driveWidth = compact
+              ? 262.0
+              : iconsOnly
+              ? 310.0
+              : 402.0;
+          // On a phone the score stands beside the views.
+          final rightWidth =
+              viewsWidth + (compact ? 46 + _kPhoneScoreWidth : 60);
+          final wanted = compact
+              ? (percussion ? 178.0 : 188.0)
+              : box.maxWidth / 2 - (percussion ? 220 : 192);
+          final driveLeft = wanted
+              .clamp(
+                0,
+                (box.maxWidth - rightWidth - driveWidth - 8).clamp(
+                  0,
+                  double.infinity,
+                ),
+              )
+              .toDouble();
+          return Stack(
+            children: [
+              Positioned(
+                left: compact ? 0 : 12,
+                top: 0,
+                bottom: 0,
+                width: (driveLeft - (compact ? 0 : 12)).clamp(
+                  44,
+                  double.infinity,
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back),
+                      tooltip: l10n.backToLibrary,
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                    SizedBox(width: compact ? 4 : 10),
+                    const Expanded(child: _Lead()),
+                    if (scoreHere && !compact)
+                      Padding(
+                        padding: iconsOnly
+                            ? const EdgeInsets.only(left: 8, right: 12)
+                            : const EdgeInsets.only(left: 12, right: 40),
+                        child: LiveScore(
+                          size: iconsOnly
+                              ? LiveScoreSize.phone
+                              : LiveScoreSize.bar,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: driveLeft,
+                top: 0,
+                bottom: 0,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const _BackToStart(),
+                    SizedBox(width: compact ? 4 : 10),
+                    PlayPauseButton(
+                      key: const Key('play-pause'),
+                      playing: playing,
+                      label: playing ? l10n.playerPause : l10n.playerPlay,
+                      onTap: playing
+                          ? () => player.setPlaying(false)
+                          : player.startPlayback,
+                    ),
+                    SizedBox(width: compact ? 10 : 18),
+                    const _Speed(),
+                    SizedBox(width: compact ? 6 : 10),
+                    CoachTarget(
+                      anchor: CoachAnchor.waitMode,
+                      child: BarToggle(
+                        key: const Key('wait-mode'),
+                        icon: waitMode
+                            ? Icons.hourglass_top
+                            : Icons.hourglass_empty,
+                        label: l10n.playerWaitForMe,
+                        showLabel: !iconsOnly,
+                        value: waitMode,
+                        onTap: player.toggleWaitMode,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                right: compact ? 0 : 10,
+                top: 0,
+                bottom: 0,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (compact)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 12),
+                        child: LiveScore(size: LiveScoreSize.phone),
+                      ),
+                    CoachTarget(anchor: CoachAnchor.views, child: views),
+                    SizedBox(width: compact ? 2 : 6),
+                    const CoachTarget(
+                      anchor: CoachAnchor.settings,
+                      child: _SettingsButton(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The name of the piece and where the player is in it, or the way out of the
+/// passage being repeated.
+class _Lead extends ConsumerWidget {
+  const _Lead();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final (selective, from, to) = ref.watch(
+      playerProvider.select(
+        (d) => (d.isSelectiveRun, d.practiceStartMeasure, d.practiceEndMeasure),
+      ),
+    );
+    if (selective && from != null && to != null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            key: const Key('practice-loop'),
+            spacing: Gaps.md,
+            children: [
+              DangerButton(
+                key: const Key('practice-stop-loop'),
+                label: l10n.practiceStopLoop,
+                size: ButtonSize.small,
+                onPressed: () {
+                  final player = ref.read(playerProvider.notifier);
+                  player.setPlaying(false);
+                  player.clearPracticeRange();
+                  player.arm();
+                },
+              ),
+              // Bars read 1-based for the musician; the state is 0-based.
+              Text(
+                l10n.practiceBars(from + 1, to + 1),
+                style: context.type.muted(
+                  compact ? TextSize.s12 : TextSize.s14,
+                  weight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final documentTitle = ref.watch(playerProvider.select((d) => d.title));
+    // A catalogue score keeps the name it was opened under, in the app's
+    // language (change: localize-music-catalog-names); any other shows what is
+    // engraved.
+    final entry = ref.watch(selectedScoreProvider);
+    final title =
+        entry != null &&
+            ((entry.isCatalog && entry.titleIn(l10n.localeName).isNotEmpty) ||
+                (documentTitle ?? '').isEmpty)
+        ? entry.displayTitle(l10n)
+        : documentTitle;
+    final (measure, total) = ref.watch(
+      playerProvider.select((d) => (_measure(d), d.practiceMeasureCount)),
+    );
+    final place = total == 0
+        ? ''
+        : measure == null
+        ? l10n.playerMeasures(total)
+        : l10n.playerMeasureOf(measure + 1, total);
+    final composer = entry?.displayComposer(l10n) ?? '';
+    return PieceHeading(
+      title: title ?? '—',
+      detail: compact
+          ? _capital(place)
+          : [composer, place].where((s) => s.isNotEmpty).join(' · '),
+    );
+  }
+
+  /// The written measure being played, or null while the piece has not begun.
+  static int? _measure(PlayerData d) {
+    if (d.armed || d.countdownMs > 0) return null;
+    final here = d.measureAt(d.referenceMs);
+    return here == null ? null : d.writtenMeasureAt(here.index);
+  }
+
+  static String _capital(String text) =>
+      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+}
+
+/// Back to the first note. Held down, back by one measure.
+class _BackToStart extends ConsumerWidget {
+  const _BackToStart();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final canRewind = ref.watch(
+      playerProvider.select((d) => d.measureStartMs.isNotEmpty),
+    );
+    final player = ref.read(playerProvider.notifier);
+    // The tooltip must be manual: its own touch trigger is a long press, which
+    // would win over this one. Hovering still shows it.
+    return Tooltip(
+      message: l10n.playerBackToStart,
+      triggerMode: TooltipTriggerMode.manual,
+      child: IconButton(
+        key: const Key('back-to-start'),
+        onPressed: player.restartFromTop,
+        onLongPress: canRewind ? player.rewindOneMeasure : null,
+        icon: const Icon(Icons.skip_previous),
+      ),
+    );
+  }
+}
+
+/// The speed and its tempo, lit by each beat of the metronome.
+class _Speed extends ConsumerStatefulWidget {
+  const _Speed();
+
+  @override
+  ConsumerState<_Speed> createState() => _SpeedState();
+}
+
+class _SpeedState extends ConsumerState<_Speed>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 200),
+    value: 1,
+  );
+  double _strength = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual(playerProvider.select((d) => d.beatCount), (_, _) {
+      final data = ref.read(playerProvider);
+      if (!data.metronomeEnabled) return;
+      // The first beat of a measure lights it twice as much.
+      setState(() => _strength = data.lastBeatAccent ? 1 : .5);
+      _pulse.forward(from: 0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final (speed, bpm) = ref.watch(
+      playerProvider.select((d) => (d.speed, d.playedBpm)),
+    );
+    final player = ref.read(playerProvider.notifier);
+    return SpeedStepper(
+      key: const Key('speed'),
+      speedText: l10n.playSpeedPercent((speed * 100).round()),
+      bpm: bpm,
+      bpmLabel: l10n.playSpeedBeats(bpm),
+      slowerLabel: l10n.playerSlower,
+      fasterLabel: l10n.playerFaster,
+      onSlower: speed > kMinSpeed ? () => player.setSpeed(speed - .25) : null,
+      onFaster: speed < kMaxSpeed ? () => player.setSpeed(speed + .25) : null,
+      beat: _pulse.drive(Tween(begin: _strength, end: 0)),
+    );
+  }
+}
+
+class _Views extends ConsumerWidget {
+  const _Views({required this.iconsOnly});
+
+  final bool iconsOnly;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final (mode, percussion) = ref.watch(
+      playerProvider.select((d) => (d.mode, d.isPercussion)),
+    );
+    // The full score cannot be read on a phone; the stage is for drums only. A
+    // mode chosen elsewhere falls back to what is drawn instead.
+    final phone = context.metrics.compact;
+    return ViewSwitch<RenderMode>(
+      values: [
+        if (percussion) RenderMode.stage,
+        RenderMode.synthesia,
+        RenderMode.staff,
+        if (!phone) RenderMode.partition,
+      ],
+      selected: switch (mode) {
+        RenderMode.partition when phone => RenderMode.staff,
+        RenderMode.stage when !percussion => RenderMode.synthesia,
+        _ => mode,
+      },
+      labelOf: (mode) => switch (mode) {
+        RenderMode.stage => l10n.modeStage,
+        RenderMode.synthesia => l10n.modeSynthesia,
+        RenderMode.staff => l10n.modeStaff,
+        RenderMode.partition => l10n.modePartition,
+      },
+      iconOf: (mode) => switch (mode) {
+        RenderMode.stage => Icons.view_in_ar,
+        RenderMode.synthesia => Icons.waterfall_chart,
+        RenderMode.staff => Icons.music_note,
+        RenderMode.partition => Icons.article,
+      },
+      iconsOnly: iconsOnly,
+      onSelected: ref.read(playerProvider.notifier).setMode,
+    );
+  }
+}
+
+/// Opens the settings. Its dot says whether an instrument is there.
+class _SettingsButton extends ConsumerWidget {
+  const _SettingsButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = context.tokens;
+    final connected =
+        ref.watch(effectivePlayerInputSourceProvider) ==
+            PlayerInputSource.microphone ||
+        ref.watch(playerProvider.select((d) => d.midiConnected));
+    return Semantics(
+      value: connected ? l10n.midiConnected : l10n.midiStatusNone,
+      child: Stack(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.tune),
+            tooltip: l10n.settings,
+            onPressed: () => openPlaySettings(context, ref),
+          ),
+          Positioned(
+            left: context.metrics.compact ? 30 : 32,
+            top: 9,
+            child: IgnorePointer(
+              child: StatusDot(
+                key: const Key('instrument-dot'),
+                color: connected ? tokens.success : tokens.leftHand,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

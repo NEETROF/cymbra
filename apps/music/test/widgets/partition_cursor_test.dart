@@ -15,6 +15,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/painters/partition_painter.dart';
 import 'package:music/screens/player_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
@@ -40,7 +41,9 @@ const _entry = CatalogEntry(
 Finder _partitionPaint() => find.byKey(const Key('partition-canvas'));
 
 void main() {
-  testWidgets('Partition auto-scrolls to follow the playhead', (tester) async {
+  testWidgets('a line already played is replaced by the next one to come', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(1400, 900));
     final container = ProviderContainer(
       overrides: [
@@ -70,68 +73,40 @@ void main() {
     notifier.toggleWaitMode(); // off, so the playhead advances freely
     await tester.pump();
 
-    // The engraved content starts at the top of the render area.
-    final beforeY = tester.getTopLeft(_partitionPaint()).dy;
+    PartitionPainter painter() =>
+        tester.widget<CustomPaint>(_partitionPaint()).painter!
+            as PartitionPainter;
+    List<int> lines() => [for (final l in painter().page!) l.system];
+    double lineTop(int row) => painter().page![row].top - painter().viewTop!;
+
+    final first = lines();
+    expect(first, [for (var i = 0; i < first.length; i++) i]);
+    expect(first.length, greaterThanOrEqualTo(2));
+    final tops = [for (var i = 0; i < first.length; i++) lineTop(i)];
 
     notifier.togglePlay(); // play
     // 50ms steps: the ticker guard ignores dt >= 100ms, so advance with small steps.
-    for (var i = 0; i < 160; i++) {
+    for (var i = 0; i < 400 && lines().first == 0; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
 
-    expect(container.read(playerProvider).elapsedMs, greaterThan(0));
-    // Scrolling moves the (tall) content upward, so its top is now higher.
-    final afterY = tester.getTopLeft(_partitionPaint()).dy;
-    expect(afterY, lessThan(beforeY));
+    // The first line is played: the one after the last takes its place, and no
+    // line moves.
+    expect(lines(), [first.length, ...first.skip(1)]);
+    expect(painter().page!.first.coming, isTrue);
+    expect([for (var i = 0; i < first.length; i++) lineTop(i)], tops);
 
-    await tester.pumpWidget(const SizedBox());
+    // Paused, the page stays; scrolling then goes through the whole score.
+    notifier.setPlaying(false);
     await tester.pump();
-    container.dispose();
-  });
-
-  testWidgets('nothing floats over the score — look-ahead is the scroll', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(1400, 900));
-    final container = ProviderContainer(
-      overrides: [
-        scoreCatalogProvider.overrideWithValue(const [_entry]),
-        scoreAssetSourceProvider.overrideWithValue(FakeScoreAssetSource()),
-        notationEngineProvider.overrideWithValue(
-          FakeNotationEngine(document: tallDocument(24)),
-        ),
-        midiServiceProvider.overrideWithValue(FakeMidiService()),
-        scoreSourceProvider.overrideWithValue(FakeScoreSource()),
-        audioServiceProvider.overrideWithValue(RecordingAudioService()),
-      ],
-    );
-    container.read(selectedScoreProvider.notifier).select(_entry);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: localizedApp(const PlayerScreen()),
-      ),
-    );
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-
-    final notifier = container.read(playerProvider.notifier);
-    notifier.setMode(RenderMode.partition);
-    notifier.toggleWaitMode(); // off
+    expect(lines().first, first.length);
+    await tester.dragFrom(const Offset(700, 500), const Offset(0, -80));
     await tester.pump();
+    expect(painter().page, isNull);
 
-    // No preview box at the start…
-    expect(find.text('NEXT'), findsNothing);
-
-    notifier.togglePlay();
-    for (var i = 0; i < 40; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    // …and none during playback either: the auto-scroll anchors the current
-    // line near the top of the viewport so the next line is visible in place,
-    // replacing the old top-left "NEXT" overlay entirely.
-    expect(find.text('NEXT'), findsNothing);
+    notifier.setPlaying(true);
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(painter().page, isNotNull);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump();

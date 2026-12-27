@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 
 import '../state/note_label.dart';
 import '../theme/play_palette.dart';
+import 'label_cache.dart';
 import 'piano_layout.dart';
 import 'smufl.dart';
 
@@ -172,6 +173,18 @@ class PianoKeyboardPainter extends CustomPainter {
   /// as a second target, not as orientation.
   final bool showOctaveMarkers;
 
+  /// The piano of the redesigned player: a strip of felt, keys apart from each
+  /// other, and the keys the piece does not use set back.
+  ///
+  /// Drawings: `Refonte-lecteur-*`.
+  final bool crafted;
+
+  /// Lowest and highest pitches the piece uses, for [crafted].
+  final (int, int)? usedRange;
+
+  /// The smaller sizes of a phone, for [crafted].
+  final bool compact;
+
   const PianoKeyboardPainter({
     required this.palette,
     required this.layout,
@@ -187,6 +200,9 @@ class PianoKeyboardPainter extends CustomPainter {
     this.labelFontFamily,
     this.waitPulse = 0,
     this.showOctaveMarkers = true,
+    this.crafted = false,
+    this.usedRange,
+    this.compact = false,
   });
 
   /// MIDI middle C (C4) — the anchor note the octave labels emphasise.
@@ -226,6 +242,7 @@ class PianoKeyboardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (crafted) return _paintCrafted(canvas, size);
     final whiteH = size.height;
     final blackH = size.height * 0.62;
 
@@ -256,6 +273,126 @@ class PianoKeyboardPainter extends CustomPainter {
     // 5) Chosen-size boundary: when the drawn range is wider than the chosen
     // keyboard size, a dashed line marks where the chosen size ends.
     _drawChosenSizeBoundary(canvas, whiteH);
+  }
+
+  static const double _feltHeight = 7;
+
+  bool _inUse(int pitch) {
+    final window = chosenWindow;
+    if (window != null && (pitch < window.low || pitch > window.high)) {
+      return false;
+    }
+    final used = usedRange;
+    return used == null || (pitch >= used.$1 && pitch <= used.$2);
+  }
+
+  void _paintCrafted(Canvas canvas, Size size) {
+    canvas
+      ..drawRect(Offset.zero & size, Paint()..color = palette.keyBed)
+      ..drawRect(
+        Rect.fromLTWH(0, 0, size.width, _feltHeight),
+        Paint()..color = palette.felt,
+      );
+    final bottom = size.height;
+    for (var p = layout.lowPitch; p <= layout.highPitch; p++) {
+      if (PianoLayout.isBlack(p)) continue;
+      final r = layout.keyRect(p);
+      final state = _stateOf(p);
+      _craftedKey(
+        canvas,
+        Rect.fromLTRB(r.left + .7, _feltHeight, r.left + r.width - .7, bottom),
+        5,
+        state == _KeyState.idle && !_inUse(p)
+            ? palette.farKey
+            : _fillFor(state, isBlack: false),
+      );
+      if (p % 12 == 0 && showOctaveMarkers && !noteLabels.containsKey(p)) {
+        final label = cachedLabel(
+          octaveMarkerLabel(p, solfege: solfege, frenchRe: frenchRe),
+          _labelStyle(FontWeight.w600),
+          compact ? 8 : 11,
+          palette.octaveLabel,
+        );
+        if (label.width <= r.width) {
+          label.paint(
+            canvas,
+            Offset(
+              r.left + (r.width - label.width) / 2,
+              bottom - label.height - (compact ? 6 : 7),
+            ),
+          );
+        }
+      }
+    }
+    final blackBottom = _feltHeight + (bottom - _feltHeight) * .6;
+    for (var p = layout.lowPitch; p <= layout.highPitch; p++) {
+      if (!PianoLayout.isBlack(p)) continue;
+      final r = layout.keyRect(p);
+      _craftedKey(
+        canvas,
+        Rect.fromLTRB(r.left, _feltHeight, r.left + r.width, blackBottom),
+        4,
+        _fillFor(_stateOf(p), isBlack: true),
+      );
+    }
+    for (final MapEntry(key: pitch, value: name) in noteLabels.entries) {
+      if (layout.contains(pitch)) {
+        _craftedName(canvas, pitch, name, blackBottom, bottom);
+      }
+    }
+  }
+
+  TextStyle _labelStyle(FontWeight weight) => TextStyle(
+    fontFamily: labelFontFamily,
+    fontWeight: weight,
+    fontVariations: [FontVariation.weight(weight.value.toDouble())],
+  );
+
+  void _craftedKey(Canvas canvas, Rect rect, double radius, Color fill) =>
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          rect,
+          bottomLeft: Radius.circular(radius),
+          bottomRight: Radius.circular(radius),
+        ),
+        Paint()..color = fill,
+      );
+
+  /// The name at the foot of the key, as large as the key allows. A name that
+  /// cannot be read across a narrow key is turned along it.
+  void _craftedName(
+    Canvas canvas,
+    int pitch,
+    String name,
+    double blackBottom,
+    double bottom,
+  ) {
+    final black = PianoLayout.isBlack(pitch);
+    final r = layout.keyRect(pitch);
+    final foot = black ? blackBottom - 5 : bottom - (compact ? 7 : 19);
+    final style = _labelStyle(FontWeight.w800);
+    final most = compact ? 13.0 : 19.0;
+    final full = cachedLabel(name, style, most, palette.labelOnLitKey);
+    final across = math.min(most, most * (r.width - 3) / full.width);
+    final upright = across >= (compact ? 8 : 10);
+    final size = upright ? across : math.min(most, r.width * .7);
+    if (size < 7) return;
+    final text = cachedLabel(
+      name,
+      style,
+      (size * 2).floor() / 2,
+      palette.labelOnLitKey,
+    );
+    canvas.save();
+    if (upright) {
+      canvas.translate(r.left + (r.width - text.width) / 2, foot - text.height);
+    } else {
+      canvas
+        ..translate(r.left + (r.width - text.height) / 2, foot)
+        ..rotate(-math.pi / 2);
+    }
+    text.paint(canvas, Offset.zero);
+    canvas.restore();
   }
 
   /// Draws each awaited key's note name inside that key.
@@ -473,6 +610,9 @@ class PianoKeyboardPainter extends CustomPainter {
       old.labelFontFamily != labelFontFamily ||
       old.waitPulse != waitPulse ||
       old.showOctaveMarkers != showOctaveMarkers ||
+      old.crafted != crafted ||
+      old.usedRange != usedRange ||
+      old.compact != compact ||
       old.layout.width != layout.width ||
       old.layout.lowPitch != layout.lowPitch ||
       old.layout.highPitch != layout.highPitch;

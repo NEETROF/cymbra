@@ -1,0 +1,392 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+import 'package:flutter/material.dart';
+
+import '../layout/device_class.dart';
+import '../theme/app_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/cymbra_type.dart';
+import 'buttons.dart';
+import 'opening_staff.dart';
+
+/// The panel at the right of a list: a part that scrolls, and actions that stay.
+///
+/// Drawings: `Refonte-catalogue-*`.
+class ColumnPanel extends StatelessWidget {
+  const ColumnPanel({super.key, required this.body, this.footer});
+
+  final Widget body;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.tokens.surface,
+    borderRadius: BorderRadius.circular(context.metrics.compact ? 16 : 24),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: SingleChildScrollView(child: body)),
+        ?footer,
+      ],
+    ),
+  );
+}
+
+/// Something known about a piece.
+typedef PieceFact = ({String label, String value});
+
+/// A piece in detail: its first notes, what is known about it, what one can do.
+///
+/// Drawings: `Refonte-catalogue-*`, `Refonte-batterie-catalogue-*`,
+/// `Refonte-catalogue-mes-*`, `Refonte-collection-*`.
+class PiecePanel extends StatelessWidget {
+  const PiecePanel({
+    super.key,
+    required this.openingNotes,
+    required this.drums,
+    required this.title,
+    required this.subtitle,
+    required this.facts,
+    required this.main,
+    this.timeSignature,
+    this.notes = const [],
+    this.corner,
+    this.secondary,
+    this.links = const [],
+    this.sideBySide = false,
+  });
+
+  final String? openingNotes;
+  final bool drums;
+  final String? timeSignature;
+  final String title;
+  final String subtitle;
+  final List<PieceFact> facts;
+
+  /// Sentences that stand for the facts where they have no room. The first one
+  /// is the stronger.
+  final List<String> notes;
+
+  /// At the end of the title, such as the heart.
+  final Widget? corner;
+  final Widget main;
+  final Widget? secondary;
+
+  /// The quieter actions, at both ends of a line.
+  final List<Widget> links;
+
+  /// On a phone, the two buttons on one line, rather than one above the other.
+  final bool sideBySide;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    final margin = compact ? 14.0 : 24.0;
+    final paper = compact ? 88.0 : (isDesktopOrWebPlatform ? 150.0 : 178.0);
+    return ColumnPanel(
+      body: Padding(
+        padding: compact
+            ? const EdgeInsets.fromLTRB(8, 8, 8, 0)
+            : const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: paper,
+              child: OpeningStaff(
+                openingNotes: openingNotes,
+                drums: drums,
+                timeSignature: timeSignature,
+                title: title,
+                space: compact ? 6 : 10,
+                radius: compact ? 12 : 16,
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: margin - (compact ? 8 : 12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(height: compact ? 6 : 16),
+                  _titleLine(context),
+                  SizedBox(height: compact ? 4 : 18),
+                  if (notes.isNotEmpty)
+                    _notes(context)
+                  else
+                    _Facts(facts: facts),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      footer: Padding(
+        padding: EdgeInsets.fromLTRB(margin, 0, margin, compact ? 14 : 18),
+        child: _actions(context),
+      ),
+    );
+  }
+
+  Widget _titleLine(BuildContext context) {
+    final compact = context.metrics.compact;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.type
+                    .title(
+                      compact
+                          ? TitleSize.s19
+                          : (title.length > 20 ? TitleSize.s24 : TitleSize.s30),
+                    )
+                    .copyWith(height: 1.2),
+              ),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.type.muted(
+                  compact ? TextSize.s13 : TextSize.s17,
+                ),
+              ),
+            ],
+          ),
+        ),
+        ?corner,
+      ],
+    );
+  }
+
+  Widget _notes(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (index, note) in notes.indexed)
+        Text(
+          note,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: index == 0
+              ? context.type.text(TextSize.s14, weight: FontWeight.w600)
+              : context.type.muted(TextSize.s13),
+        ),
+    ],
+  );
+
+  Widget _actions(BuildContext context) {
+    final compact = context.metrics.compact;
+    final linkLine = links.isEmpty
+        ? null
+        : Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [for (final link in links) Flexible(child: link)],
+          );
+    final play = ButtonScale(size: ButtonSize.large, child: main);
+    final other = secondary == null
+        ? null
+        : ButtonScale(size: ButtonSize.small, child: secondary!);
+    if (!compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (other != null) ...[
+            SizedBox(height: 48, child: other),
+            const SizedBox(height: 10),
+          ],
+          play,
+          const SizedBox(height: 10),
+          linkLine ?? const SizedBox(height: CymbraMetrics.touch),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Gaps.sm,
+      children: [
+        ?linkLine,
+        if (sideBySide)
+          Row(
+            spacing: 10,
+            children: [
+              ?other,
+              Expanded(
+                child: ButtonScale(size: ButtonSize.small, child: main),
+              ),
+            ],
+          )
+        else ...[
+          play,
+          ?other,
+        ],
+      ],
+    );
+  }
+}
+
+/// Lines on a large screen, short columns on a phone.
+class _Facts extends StatelessWidget {
+  const _Facts({required this.facts});
+
+  final List<PieceFact> facts;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = context.type;
+    if (context.metrics.compact) {
+      return Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: Gaps.md,
+        children: [
+          for (final (:label, :value) in facts)
+            MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: type.muted(TextSize.s12)),
+                  Text(
+                    value,
+                    style: type.text(TextSize.s14, weight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+    return Column(
+      children: [
+        for (final (index, (:label, :value)) in facts.indexed) ...[
+          if (index > 0) const Divider(),
+          MergeSemantics(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 39),
+              child: Row(
+                spacing: Gaps.md,
+                children: [
+                  Text(label, style: type.muted(TextSize.s15)),
+                  Expanded(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.end,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: type.text(
+                        TextSize.s15,
+                        weight: FontWeight.w600,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A quiet action in words, with its icon.
+///
+/// Drawings: `Refonte-catalogue-*` ("Classement", "Signaler").
+class QuietLink extends StatelessWidget {
+  const QuietLink({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: onPressed,
+    style: TextButton.styleFrom(
+      foregroundColor: context.tokens.mutedText,
+      iconColor: context.tokens.mutedText,
+      padding: EdgeInsets.zero,
+      minimumSize: const Size.square(CymbraMetrics.touch),
+      textStyle: context.type.text(TextSize.s14, weight: FontWeight.w600),
+    ),
+    icon: Icon(icon, size: 20),
+    label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+  );
+}
+
+/// The state of a piece, at the end of its card.
+///
+/// Drawings: `Refonte-catalogue-mes-*`, `Refonte-favoris-*`,
+/// `Refonte-collection-*`.
+class PieceMark extends StatelessWidget {
+  const PieceMark({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.tone = PieceMarkTone.quiet,
+  });
+
+  final IconData icon;
+  final String label;
+  final PieceMarkTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final color = switch (tone) {
+      PieceMarkTone.quiet => tokens.mutedText,
+      PieceMarkTone.accent => tokens.accent,
+      PieceMarkTone.error => tokens.error,
+    };
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: context.metrics.compact ? 112 : 124,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: Gaps.xs,
+        children: [
+          Icon(icon, size: 16, color: color),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.type.text(
+                context.metrics.compact ? TextSize.s12 : TextSize.s13,
+                weight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum PieceMarkTone { quiet, accent, error }

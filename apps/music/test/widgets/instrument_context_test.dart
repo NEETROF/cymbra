@@ -29,6 +29,7 @@ import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/drums_access.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/widgets/catalogue_guest.dart';
 
 import '../support/fakes.dart';
 import '../support/localized.dart';
@@ -165,8 +166,8 @@ void main() {
 
     // Open a score (drums still invisible), reach the player.
     await tester.tap(find.text('Ode to Joy (theme)'));
-    await _pumpFrames(tester, 12);
-    await tester.tap(find.widgetWithText(FilledButton, 'Play'));
+    await _pumpFrames(tester, 20);
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _pumpFrames(tester);
     expect(find.byType(PlayerScreen), findsOneWidget);
 
@@ -268,9 +269,7 @@ void main() {
   });
 
   testWidgets('the invitation also leads FORWARD, and signed out the catalog '
-      'is reached through the sign-in offer — never a dead end', (
-    tester,
-  ) async {
+      'opens on its page for guests — never a dead end', (tester) async {
     final prefs = FakePreferencesService({
       InstrumentContext.prefsKey: _stored(AppInstrument.drums),
     });
@@ -291,13 +290,13 @@ void main() {
 
     await tester.tap(find.byKey(const Key('drums-empty-browse')));
     await _pumpFrames(tester);
-    // The catalog is account-gated, so signed out the button names the benefit
-    // instead of pushing a locked screen.
-    expect(find.byKey(const Key('sign-in-invitation')), findsOneWidget);
+    // Signed out, the catalogue has a page of its own: no question first.
+    expect(find.byKey(const Key('sign-in-invitation')), findsNothing);
+    expect(find.byType(CatalogueGuest), findsOneWidget);
 
-    // Declining returns the reader to the drum home, still on drums: the way
+    // Going back returns the reader to the drum home, still on drums: the way
     // forward was offered, not forced, and refusing it costs nothing.
-    await tester.tap(find.byKey(const Key('sign-in-invitation-decline')));
+    await tester.binding.handlePopRoute();
     await _pumpFrames(tester);
     expect(find.text('No drum scores here yet'), findsOneWidget);
     expect(prefs.store[InstrumentContext.prefsKey], contains('drums'));
@@ -332,9 +331,9 @@ void main() {
     await _pump(tester, container);
 
     await tester.tap(find.text('First Steps'));
-    await _pumpFrames(tester, 12);
-    // Through the pre-play setup (hands/feet, inverted kit) to the player.
-    await tester.tap(find.widgetWithText(FilledButton, 'Play'));
+    await _pumpFrames(tester, 20);
+    // Through the settings of the first time to the player.
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _pumpFrames(tester);
 
     expect(find.byType(PlayerScreen), findsOneWidget);
@@ -370,8 +369,8 @@ void main() {
         child: localizedApp(const PlayerScreen(), locale: const Locale('en')),
       ),
     );
-    await _pumpFrames(tester, 12);
-    final play = find.widgetWithText(FilledButton, 'Play');
+    await _pumpFrames(tester, 20);
+    final play = find.byKey(const Key('play-settings-done'));
     if (play.evaluate().isNotEmpty) {
       await tester.tap(play);
       await _pumpFrames(tester);

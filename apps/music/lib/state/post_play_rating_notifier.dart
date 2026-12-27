@@ -33,6 +33,7 @@ class PostPlayRatingData {
     this.declined = const [],
     this.submittedStars,
     this.failed = false,
+    this.pointsAwarded = 0,
   });
 
   /// The played score's catalog id — null for a bundled or user-contributed
@@ -56,6 +57,9 @@ class PostPlayRatingData {
   /// underlying transport error.
   final bool failed;
 
+  /// What the rating just submitted earned; 0 until the server answers.
+  final int pointsAwarded;
+
   /// Whether the user has explicitly refused to rate this score.
   bool get isDeclined => catalogId != null && declined.contains(catalogId);
 
@@ -64,12 +68,14 @@ class PostPlayRatingData {
     List<String>? declined,
     int? submittedStars,
     bool? failed,
+    int? pointsAwarded,
   }) => PostPlayRatingData(
     catalogId: catalogId,
     rated: rated ?? this.rated,
     declined: declined ?? this.declined,
     submittedStars: submittedStars ?? this.submittedStars,
     failed: failed ?? this.failed,
+    pointsAwarded: pointsAwarded ?? this.pointsAwarded,
   );
 }
 
@@ -155,13 +161,16 @@ class PostPlayRating extends _$PostPlayRating {
     if (data == null || id == null) return;
     state = AsyncData(data.copyWith(submittedStars: stars, failed: false));
     try {
-      await ref
+      final aggregate = await ref
           .read(ratingServiceProvider)
           .submit(catalogId: id, verdict: verdictForStars(stars), stars: stars);
       // The score is now rated for good — belt and braces with the server truth
       // resolved on the next open.
       state = AsyncData(
-        (state.valueOrNull ?? data).copyWith(rated: RatedState.rated),
+        (state.valueOrNull ?? data).copyWith(
+          rated: RatedState.rated,
+          pointsAwarded: aggregate.pointsAwarded,
+        ),
       );
     } catch (_) {
       state = AsyncData((state.valueOrNull ?? data).copyWith(failed: true));

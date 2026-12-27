@@ -33,6 +33,10 @@ NotationPalette notationOnPaper(BuildContext context) {
     accent: paper.accent,
     emphasisTint: paper.text,
     practiceWash: paper.accentSoft,
+    stem: paper.text,
+    barLine: paper.text,
+    slur: paper.text,
+    number: CymbraTokens.staffLine,
   );
 }
 

@@ -31,6 +31,12 @@ import 'package:music/widgets/catalog_unlock_sheet.dart';
 import '../support/localized.dart';
 
 class _FakeCatalog extends Fake implements CatalogService {
+  @override
+  Future<List<ComposerSuggestion>> suggestComposers(
+    String text, {
+    ScoreInstrument? instrument,
+  }) async => const [];
+
   _FakeCatalog(this.state, {this.unlockError});
   final CatalogAccessState? state;
   final Object? unlockError;
@@ -337,7 +343,7 @@ void main() {
     expect(find.byKey(const Key('catalog-unlock-sheet')), findsNothing);
     // Exactly one snackbar (and one re-open) despite the two stacked listeners.
     expect(find.text('Unlocked for today!'), findsOneWidget);
-    expect(find.text('Loading score…'), findsOneWidget);
+    expect(find.text('The score is on its way'), findsOneWidget);
     // The state now reflects the paid slot: the piece is open today.
     expect(
       c.read(catalogDailyAccessProvider).valueOrNull!.isOpenToday('x'),

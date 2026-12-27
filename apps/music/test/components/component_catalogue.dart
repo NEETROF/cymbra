@@ -15,41 +15,63 @@
 import 'package:flutter/material.dart';
 import 'package:music/theme/cymbra_tokens.dart';
 
+import 'catalogue/account_offer.dart';
 import 'catalogue/activity_calendar.dart';
 import 'catalogue/activity_grid.dart';
+import 'catalogue/announcement_dialog.dart';
 import 'catalogue/auth_panels.dart';
 import 'catalogue/badges.dart';
 import 'catalogue/buttons.dart';
 import 'catalogue/catalogue_entry.dart';
 import 'catalogue/chips.dart';
 import 'catalogue/choice_menu.dart';
+import 'catalogue/countdown_figure.dart';
 import 'catalogue/discord_invitation.dart';
 import 'catalogue/drums_offer_dialog.dart';
+import 'catalogue/edge_panel.dart';
+import 'catalogue/filter_panel.dart';
 import 'catalogue/first_launch_cards.dart';
 import 'catalogue/floating_notices.dart';
 import 'catalogue/form_choices.dart';
 import 'catalogue/form_dialog.dart';
 import 'catalogue/form_window.dart';
+import 'catalogue/input_card.dart';
 import 'catalogue/invitation_card.dart';
 import 'catalogue/kit_picture.dart';
 import 'catalogue/labelled_field.dart';
 import 'catalogue/language_menu.dart';
 import 'catalogue/list_card.dart';
 import 'catalogue/list_detail.dart';
+import 'catalogue/measure_bar.dart';
 import 'catalogue/message_dialog.dart';
+import 'catalogue/mistake_review.dart';
+import 'catalogue/notation_sheet.dart';
+import 'catalogue/note_views.dart';
+import 'catalogue/opening_message.dart';
 import 'catalogue/page_frame.dart';
+import 'catalogue/page_parts.dart';
 import 'catalogue/paper_prompt.dart';
 import 'catalogue/picture_window.dart';
 import 'catalogue/piece_card.dart';
+import 'catalogue/piece_heading.dart';
+import 'catalogue/piece_panel.dart';
+import 'catalogue/piece_tile.dart';
+import 'catalogue/player_controls.dart';
 import 'catalogue/points.dart';
 import 'catalogue/provider_button.dart';
 import 'catalogue/question_tile.dart';
 import 'catalogue/quiet_buttons.dart';
 import 'catalogue/ranking.dart';
+import 'catalogue/round_button.dart';
+import 'catalogue/run_summary.dart';
 import 'catalogue/score_file_row.dart';
 import 'catalogue/score_sheet.dart';
 import 'catalogue/search_field.dart';
 import 'catalogue/segmented_tabs.dart';
+import 'catalogue/setup_bars.dart';
+import 'catalogue/setup_pages.dart';
+import 'catalogue/sheet_loading.dart';
+import 'catalogue/short_message.dart';
 import 'catalogue/side_panel.dart';
 import 'catalogue/sign_card.dart';
 import 'catalogue/sign_detail.dart';
@@ -61,6 +83,8 @@ import 'catalogue/streak.dart';
 import 'catalogue/success_notice.dart';
 import 'catalogue/surfaces.dart';
 import 'catalogue/switches.dart';
+import 'catalogue/tour_step.dart';
+import 'catalogue/window_rows.dart';
 
 /// Every shared component of the redesign, in its states.
 ///
@@ -75,40 +99,62 @@ import 'catalogue/switches.dart';
 /// It lives with the tests, so the app never ships it. The texts are samples
 /// taken from the drawings.
 final componentCatalogue = <CatalogueEntry>[
+  accountOfferSamples,
   activityCalendarSamples,
   activityGridSamples,
+  announcementDialogSamples,
   authPanelsSamples,
   badgesSamples,
   buttonsSamples,
   chipsSamples,
   choiceMenuSamples,
+  countdownFigureSamples,
   discordInvitationSamples,
   drumsOfferDialogSamples,
+  edgePanelSamples,
+  filterPanelSamples,
   firstLaunchCardsSamples,
   floatingNoticesSamples,
   formChoicesSamples,
   formDialogSamples,
   formWindowSamples,
+  inputCardSamples,
   invitationCardSamples,
   kitPictureSamples,
   labelledFieldSamples,
   languageMenuSamples,
   listCardSamples,
   listDetailSamples,
+  measureBarSamples,
   messageDialogSamples,
+  mistakeReviewSamples,
+  notationSheetSamples,
+  noteViewsSamples,
+  openingMessageSamples,
   pageFrameSamples,
+  pagePartsSamples,
   paperPromptSamples,
   pictureWindowSamples,
   pieceCardSamples,
+  pieceHeadingSamples,
+  piecePanelSamples,
+  pieceTileSamples,
+  playerControlsSamples,
   pointsSamples,
   providerButtonSamples,
   questionTileSamples,
   quietButtonsSamples,
   rankingSamples,
+  roundButtonSamples,
+  runSummarySamples,
   scoreFileRowSamples,
   scoreSheetSamples,
   searchFieldSamples,
   segmentedTabsSamples,
+  setupBarsSamples,
+  setupPagesSamples,
+  sheetLoadingSamples,
+  shortMessageSamples,
   sidePanelSamples,
   signCardSamples,
   signDetailSamples,
@@ -120,6 +166,8 @@ final componentCatalogue = <CatalogueEntry>[
   successNoticeSamples,
   surfacesSamples,
   switchesSamples,
+  tourStepSamples,
+  windowRowsSamples,
 ];
 
 /// The whole catalogue on one page.

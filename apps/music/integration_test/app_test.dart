@@ -157,7 +157,8 @@ void main() {
     await watch(tester);
     await tester.tap(find.byKey(const Key('first-piece-ode-to-joy')));
     await settle(25);
-    final play = find.widgetWithText(FilledButton, 'Play');
+    // The settings show before the first piece.
+    final play = find.byKey(const Key('play-settings-done'));
     expect(play, findsOneWidget);
     await watch(tester);
     await tester.tap(play);
@@ -232,8 +233,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    // The pre-play setup modal opens over the player — validate it to start.
-    final startSetup = find.widgetWithText(FilledButton, 'Play');
+    // The settings show before the first piece — leave them.
+    final startSetup = find.byKey(const Key('play-settings-done'));
     expect(startSetup, findsOneWidget);
     await watch(tester);
     await tester.tap(startSetup);
@@ -242,7 +243,6 @@ void main() {
     }
 
     // Player chrome for the loaded score (parsed over the bridge).
-    expect(find.text('Cymbra Music'), findsWidgets);
     expect(find.textContaining('Ode to Joy'), findsWidgets);
     await watch(tester);
 
@@ -310,7 +310,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     await watch(tester);
-    await tester.tap(find.byTooltip('Contribute a score'));
+    await tester.tap(find.byKey(const Key('hub-add')));
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

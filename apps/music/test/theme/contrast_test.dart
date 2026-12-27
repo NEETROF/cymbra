@@ -78,8 +78,12 @@ List<Pair> playPairs(PlayPalette p) => [
   ('left hand on the cascade', p.leftHand, p.background),
   ('success on the cascade', p.correct, p.background),
   ('error on the cascade', p.error, p.background),
-  ('feet on the stage', p.kick, p.stage.first),
-  for (final hue in p.laneHues) ('hands on the stage', hue, p.stage.first),
+  for (final (name, back) in [('column', p.lane), ('stage', p.road.last)]) ...[
+    ('foot on the $name', p.kick, back),
+    ('hands on the $name', p.rightHand, back),
+  ],
+  ('cymbals on the column', p.cymbal, p.lane),
+  ('edge of the cymbals on the stage', p.cymbalEdge, p.road.last),
 ];
 
 void main() {

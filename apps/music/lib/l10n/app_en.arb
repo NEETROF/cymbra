@@ -1,75 +1,8 @@
 {
   "@@locale": "en",
-  "midiMonitorTitle": "MIDI monitor",
-  "@midiMonitorTitle": {
-    "description": "Title of the live MIDI input read-out."
-  },
-  "midiMonitorHint": "Play something. Each stroke shows the note number your instrument sent, and what the app made of it.",
-  "@midiMonitorHint": {
-    "description": "One line telling the player what the monitor shows."
-  },
-  "midiMonitorClear": "Clear",
-  "@midiMonitorClear": {
-    "description": "Empties the monitor so the next stroke is the only entry."
-  },
-  "midiMonitorWaiting": "Waiting for your first note…",
-  "@midiMonitorWaiting": {
-    "description": "Shown while a device is connected but nothing has been played."
-  },
-  "midiMonitorNoDevice": "No MIDI device is connected. Plug your instrument in and it will appear here.",
-  "@midiMonitorNoDevice": {
-    "description": "Shown when no MIDI device is connected."
-  },
-  "midiMonitorEventDetail": "Velocity {velocity} · Channel {channel}",
-  "@midiMonitorEventDetail": {
-    "description": "Secondary line of a monitor row: velocity and 1-based channel.",
-    "placeholders": {
-      "velocity": {
-        "type": "int"
-      },
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
-  "midiMonitorOutsideKit": "{name} — not in this score",
-  "@midiMonitorOutsideKit": {
-    "description": "A known percussion instrument the loaded score does not use.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "midiMonitorOutsideMap": "Unknown to the app (outside {low}–{high})",
-  "@midiMonitorOutsideMap": {
-    "description": "A number outside the General MIDI percussion map.",
-    "placeholders": {
-      "low": {
-        "type": "int"
-      },
-      "high": {
-        "type": "int"
-      }
-    }
-  },
-  "midiMonitorOpen": "Open the MIDI monitor",
+  "midiMonitorOpen": "See the notes received, live",
   "@midiMonitorOpen": {
     "description": "Settings action that opens the MIDI monitor."
-  },
-  "midiMonitorOpenHint": "See the note numbers your instrument actually sends.",
-  "@midiMonitorOpenHint": {
-    "description": "Explains what the MIDI monitor is for."
-  },
-  "nowPlaying": "Now Playing: {title}",
-  "@nowPlaying": {
-    "description": "Player top-bar subtitle showing the current score title.",
-    "placeholders": {
-      "title": {
-        "type": "String",
-        "example": "Für Elise"
-      }
-    }
   },
   "backToLibrary": "Back to library",
   "@backToLibrary": {
@@ -83,17 +16,9 @@
   "@settingsBack": {
     "description": "Back button in the settings drawer detail view."
   },
-  "settingsCategoryMidiDevice": "MIDI device",
-  "@settingsCategoryMidiDevice": {
-    "description": "Settings category: choose the MIDI input device."
-  },
   "settingsCategoryKeyboardSize": "Keyboard size",
   "@settingsCategoryKeyboardSize": {
     "description": "Settings category: choose the on-screen keyboard range."
-  },
-  "settingsCategoryKeyboardVisibility": "Keyboard display",
-  "@settingsCategoryKeyboardVisibility": {
-    "description": "Settings category (notation modes only): show or hide the on-screen keyboard."
   },
   "settingsCategoryScoreSize": "Score size",
   "@settingsCategoryScoreSize": {
@@ -111,7 +36,7 @@
   "@scoreSizeLarge": {
     "description": "Score-size option: larger notation."
   },
-  "settingsCategoryScoreTheme": "Score theme",
+  "settingsCategoryScoreTheme": "Score background",
   "@settingsCategoryScoreTheme": {
     "description": "Settings category: notation rendering theme for the Partition and staff views."
   },
@@ -131,14 +56,6 @@
       }
     },
     "description": "Accessibility label of the playback progress bar above the keyboard."
-  },
-  "keyboardShown": "Shown",
-  "@keyboardShown": {
-    "description": "Keyboard-display option: the on-screen keyboard is visible."
-  },
-  "keyboardHidden": "Hidden",
-  "@keyboardHidden": {
-    "description": "Keyboard-display option: the on-screen keyboard is hidden."
   },
   "settingsCategoryHand": "Hand",
   "@settingsCategoryHand": {
@@ -233,11 +150,11 @@
   "@scoreProposeAction": {
     "description": "Action to propose a contributed score to the public catalog."
   },
-  "scoreProposeTitle": "Propose this score to the public catalog",
+  "scoreProposeTitle": "Propose this score to everyone",
   "@scoreProposeTitle": {
     "description": "Title of the propose-a-score dialog."
   },
-  "scoreProposeIntro": "Share this score with everyone. A moderator reviews it before it appears in the catalog.",
+  "scoreProposeIntro": "A moderator checks it before it appears in the catalogue.",
   "@scoreProposeIntro": {
     "description": "Explanation shown in the propose-a-score dialog."
   },
@@ -265,10 +182,6 @@
         "type": "String"
       }
     }
-  },
-  "scoreProposeJustification": "Explain what changed (required to re-propose)",
-  "@scoreProposeJustification": {
-    "description": "Label for the mandatory justification field when re-proposing a rejected score."
   },
   "libraryActionFailed": "That didn't work. Please try again.",
   "@libraryActionFailed": {
@@ -671,35 +584,17 @@
   "@settingsAuto": {
     "description": "Short label for an automatic setting value (shown as the current value)."
   },
-  "handLeft": "Left",
+  "handLeft": "Left hand",
   "@handLeft": {
     "description": "Left-hand option."
   },
-  "handRight": "Right",
+  "handRight": "Right hand",
   "@handRight": {
     "description": "Right-hand option."
   },
-  "handBoth": "Both",
+  "handBoth": "Both hands",
   "@handBoth": {
     "description": "Both-hands option."
-  },
-  "keyboardAutoFit": "Auto (fit piece)",
-  "@keyboardAutoFit": {
-    "description": "Keyboard-size option that auto-fits the current piece."
-  },
-  "keyboardKeys": "{keys} keys",
-  "@keyboardKeys": {
-    "description": "Keyboard-size option labelled by its key count, e.g. '88 keys'.",
-    "placeholders": {
-      "keys": {
-        "type": "String",
-        "example": "88"
-      }
-    }
-  },
-  "midiAutoFirstDevice": "Auto (first real device)",
-  "@midiAutoFirstDevice": {
-    "description": "MIDI-device option that auto-picks the first connected device."
   },
   "midiNoDeviceDetected": "No device detected",
   "@midiNoDeviceDetected": {
@@ -912,26 +807,6 @@
     },
     "description": "Accessibility label for the sync gauge."
   },
-  "summaryOverall": "Overall sync",
-  "@summaryOverall": {
-    "description": "Summary: overall synchronization caption."
-  },
-  "summaryTempo": "Tempo",
-  "@summaryTempo": {
-    "description": "Summary: tempo (free-run) sub-score label."
-  },
-  "summaryTempoSub": "free run",
-  "@summaryTempoSub": {
-    "description": "Summary: tempo sub-score sublabel."
-  },
-  "summaryReaction": "Reaction",
-  "@summaryReaction": {
-    "description": "Summary: reaction (wait-mode) sub-score label."
-  },
-  "summaryReactionSub": "wait mode",
-  "@summaryReactionSub": {
-    "description": "Summary: reaction sub-score sublabel."
-  },
   "summaryTiming": "Timing",
   "@summaryTiming": {
     "description": "Summary: timing dimension label."
@@ -940,53 +815,93 @@
   "@summaryCorrect": {
     "description": "Summary: correct-notes dimension label."
   },
+  "summaryCorrectStrokes": "Correct strokes",
+  "@summaryCorrectStrokes": {
+    "description": "Summary: correct strokes, on a kit."
+  },
   "summarySustain": "Sustain",
   "@summarySustain": {
     "description": "Summary: sustain dimension label."
   },
-  "summaryPerfect": "{count} perfect",
+  "summaryAverage": "{ms} ms {side, select, early{early} other{late}} on average",
+  "@summaryAverage": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      },
+      "side": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: average distance to the beat."
+  },
+  "summaryTendency": "{ms} ms {side, select, early{early} other{late}}",
+  "@summaryTendency": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      },
+      "side": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: average distance to the beat, short."
+  },
+  "summaryPerfect": "{form, select, kit{{count, plural, one{perfect} other{perfect}}} other{{count, plural, one{perfect} other{perfect}}}}",
   "@summaryPerfect": {
     "placeholders": {
+      "form": {
+        "type": "String"
+      },
       "count": {
         "type": "int"
       }
     },
-    "description": "Summary: perfect-onset count."
+    "description": "Summary: words after the number of notes, or of strokes on a kit (form = kit)."
   },
-  "summaryOff": "{count} off",
+  "summaryGood": "{form, select, kit{{count, plural, one{good} other{good}}} other{{count, plural, one{good} other{good}}}}",
+  "@summaryGood": {
+    "placeholders": {
+      "form": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: words after the number of notes, or of strokes on a kit (form = kit)."
+  },
+  "summaryOff": "{form, select, kit{{count, plural, one{off the beat} other{off the beat}}} other{{count, plural, one{off the beat} other{off the beat}}}}",
   "@summaryOff": {
     "placeholders": {
+      "form": {
+        "type": "String"
+      },
       "count": {
         "type": "int"
       }
     },
-    "description": "Summary: off-timing onset count."
+    "description": "Summary: words after the number of notes, or of strokes on a kit (form = kit)."
   },
-  "summaryMissed": "{count} missed",
+  "summaryLate": "late",
+  "@summaryLate": {
+    "description": "Summary: words after the number of notes, all late."
+  },
+  "summaryEarly": "early",
+  "@summaryEarly": {
+    "description": "Summary: words after the number of notes, all early."
+  },
+  "summaryMissed": "{form, select, kit{{count, plural, one{missed} other{missed}}} other{{count, plural, one{missed} other{missed}}}}",
   "@summaryMissed": {
     "placeholders": {
+      "form": {
+        "type": "String"
+      },
       "count": {
         "type": "int"
       }
     },
-    "description": "Summary: missed-onset count."
-  },
-  "summaryBestCombo": "Best ×{count}",
-  "@summaryBestCombo": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    },
-    "description": "Summary: best combo streak."
-  },
-  "summaryReplay": "Replay mistakes",
-  "@summaryReplay": {
-    "description": "Summary: replay-mistakes button."
-  },
-  "summaryRetry": "Retry",
-  "@summaryRetry": {
-    "description": "Summary: retry button."
+    "description": "Summary: words after the number of notes, or of strokes on a kit (form = kit)."
   },
   "summaryHands": "{hands, select, left{Left hand} right{Right hand} both{Both hands} other{Both hands}}",
   "@summaryHands": {
@@ -997,92 +912,679 @@
     },
     "description": "Summary: which hand(s) were played. The hands/feet/handsAndFeet cases are a percussion run's reading of the same selection (add-drum-scoring)."
   },
-  "replayTitle": "Replay",
-  "@replayTitle": {
-    "description": "Replay screen title."
-  },
-  "replayMissed": "Missed",
-  "@replayMissed": {
-    "description": "Replay legend: missed note."
-  },
-  "replayMistimed": "Mistimed",
-  "@replayMistimed": {
-    "description": "Replay legend: mistimed note."
-  },
-  "replayShortSustain": "Short sustain",
-  "@replayShortSustain": {
-    "description": "Replay legend: short-sustain note."
-  },
-  "replayWrong": "Wrong note",
-  "@replayWrong": {
-    "description": "Replay legend: wrong extra note."
-  },
-  "replayMeasure": "Measure {n}",
-  "@replayMeasure": {
+  "summaryPercent": "{value}%",
+  "@summaryPercent": {
     "placeholders": {
-      "n": {
+      "value": {
         "type": "int"
       }
     },
-    "description": "Replay list: measure number of a mistake."
+    "description": "A percentage, as each language writes it."
   },
-  "replayNoMistakes": "No mistakes — nicely done",
-  "@replayNoMistakes": {
-    "description": "Replay list: shown when the run had no mistakes."
+  "summaryClose": "Close the summary",
+  "@summaryClose": {
+    "description": "Summary: close button."
   },
-  "replayEarly": "Early {ms} ms",
-  "@replayEarly": {
+  "summaryDrums": "Drums",
+  "@summaryDrums": {
+    "description": "Summary: what was played, for a drum part."
+  },
+  "summaryRunInfo": "{who} · speed {speed}",
+  "@summaryRunInfo": {
     "placeholders": {
-      "ms": {
-        "type": "int"
+      "who": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
       }
     },
-    "description": "Replay chip: note hit early by N ms."
+    "description": "Summary: what was played and at which speed."
   },
-  "replayLate": "Late {ms} ms",
-  "@replayLate": {
+  "summaryMastered": "Mastered",
+  "@summaryMastered": {
+    "description": "Summary: 90% or more on the whole piece at normal speed, without Wait Mode."
+  },
+  "summaryToMaster": "To master it: {score} {missing, select, speed{at normal speed} hands{with both hands} other{without Wait for me}}",
+  "@summaryToMaster": {
     "placeholders": {
-      "ms": {
-        "type": "int"
+      "score": {
+        "type": "String"
+      },
+      "missing": {
+        "type": "String"
       }
     },
-    "description": "Replay chip: note hit late by N ms."
+    "description": "Summary: what is missing to master a piece already at 90%."
   },
-  "replayReaction": "Reaction {ms} ms",
-  "@replayReaction": {
-    "placeholders": {
-      "ms": {
-        "type": "int"
-      }
-    },
-    "description": "Replay chip: Wait-Mode reaction time."
-  },
-  "summaryAvgEarly": "{ms} ms early avg",
-  "@summaryAvgEarly": {
-    "placeholders": {
-      "ms": {
-        "type": "int"
-      }
-    },
-    "description": "Summary: average early (rush) tendency."
-  },
-  "summaryAvgLate": "{ms} ms late avg",
-  "@summaryAvgLate": {
-    "placeholders": {
-      "ms": {
-        "type": "int"
-      }
-    },
-    "description": "Summary: average late (drag) tendency."
-  },
-  "summaryAvgReaction": "{ms} ms avg",
+  "summaryAvgReaction": "{ms} ms to react",
   "@summaryAvgReaction": {
     "placeholders": {
       "ms": {
         "type": "int"
       }
     },
-    "description": "Summary: average Wait-Mode reaction time."
+    "description": "Summary: average reaction time in Wait Mode."
+  },
+  "summaryExtraStrokes": "{count, plural, one{1 extra stroke} other{{count} extra strokes}}",
+  "@summaryExtraStrokes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: strokes the score does not have."
+  },
+  "summaryWithoutWait": "Without Wait for me",
+  "@summaryWithoutWait": {
+    "description": "Summary: score of the notes played without Wait Mode."
+  },
+  "summaryWithWait": "With Wait for me",
+  "@summaryWithWait": {
+    "description": "Summary: score of the notes played with Wait Mode."
+  },
+  "summaryMeasuresShort": "m. {from} to {to}",
+  "@summaryMeasuresShort": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: first and last measure, abbreviated."
+  },
+  "summaryRank": "#{rank} of {total}",
+  "@summaryRank": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: rank on the board of the piece."
+  },
+  "summaryPractisePair": "To practise: measures {from} and {to}",
+  "@summaryPractisePair": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: title, the two measures to practise."
+  },
+  "summaryPractiseOne": "To practise: measure {measure}",
+  "@summaryPractiseOne": {
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: title, the measure to practise."
+  },
+  "summaryNothingToPractise": "Nothing to practise",
+  "@summaryNothingToPractise": {
+    "description": "Summary: title when no passage is worth practising."
+  },
+  "summaryNoMistake": "No mistakes",
+  "@summaryNoMistake": {
+    "description": "Summary: title of a run without any mistake."
+  },
+  "summaryPieceOffBeat": "Your {piece} is {side, select, early{early} other{late}}",
+  "@summaryPieceOffBeat": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "side": {
+        "type": "String"
+      },
+      "form": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: title when one kit piece is early or late on average; form is the grammatical one of its name."
+  },
+  "kitPieceForm": "{piece, select, other{m}}",
+  "@kitPieceForm": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    },
+    "description": "Grammatical form of the name of a kit piece: f or m."
+  },
+  "summaryAllRight": "{count, plural, one{Your note is right and on time.} other{Your {count} notes are right and on time.}}",
+  "@summaryAllRight": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: under the title of a run without any mistake."
+  },
+  "summaryRedoOf": "{count, plural, one{1 note to redo} other{{count} notes to redo}} out of {total}: {details}.",
+  "@summaryRedoOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "details": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: notes to redo among those of the passage, then their kinds."
+  },
+  "summaryRedo": "{count, plural, one{1 note to redo} other{{count} notes to redo}}: {details}.",
+  "@summaryRedo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "details": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: notes to redo when some were played in excess, then their kinds."
+  },
+  "summaryFewMistakes": "{count, plural, one{1 small mistake} other{{count} small mistakes}} over {total} notes: {details}.",
+  "@summaryFewMistakes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "details": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: the few mistakes of the whole piece, then their kinds."
+  },
+  "summaryDetailMissed": "{count, plural, =1{one missed} other{{count} missed}}",
+  "@summaryDetailMissed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: one kind of mistake in a list."
+  },
+  "summaryDetailEarly": "{count, plural, =1{one early} other{{count} early}}",
+  "@summaryDetailEarly": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: one kind of mistake in a list."
+  },
+  "summaryDetailLate": "{count, plural, =1{one late} other{{count} late}}",
+  "@summaryDetailLate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: one kind of mistake in a list."
+  },
+  "summaryDetailWrong": "{count, plural, =1{one wrong} other{{count} wrong}}",
+  "@summaryDetailWrong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: one kind of mistake in a list."
+  },
+  "summaryDetailExtra": "{count, plural, =1{one extra} other{{count} extra}}",
+  "@summaryDetailExtra": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: one kind of mistake in a list: notes the score does not have."
+  },
+  "listAnd": "{first} and {last}",
+  "@listAnd": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    },
+    "description": "The last two items of a list."
+  },
+  "summaryPlayedWithoutWait": "Measures {from} to {to}, played without Wait for me",
+  "@summaryPlayedWithoutWait": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: measures the timing of each stroke is known for."
+  },
+  "measuresFromTo": "Measures {from} to {to}",
+  "@measuresFromTo": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    },
+    "description": "First and last measure."
+  },
+  "measuresPair": "Measures {from} and {to}",
+  "@measuresPair": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    },
+    "description": "Two measures in a row."
+  },
+  "measureNumber": "Measure {measure}",
+  "@measureNumber": {
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      }
+    },
+    "description": "One measure."
+  },
+  "summaryListenAgain": "Hear my playing",
+  "@summaryListenAgain": {
+    "description": "Summary: opens the review."
+  },
+  "summaryAllMeasures": "{count, plural, one{The only measure} other{All {count} measures}}",
+  "@summaryAllMeasures": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Summary: heading over the whole piece."
+  },
+  "summaryAllMeasuresRedo": "{measures}, {what, select, slow{slow notes} strokes{strokes to redo} other{notes to redo}}",
+  "@summaryAllMeasuresRedo": {
+    "placeholders": {
+      "measures": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    },
+    "description": "Heading over the whole piece, and what is counted in each measure."
+  },
+  "summaryRedoInMeasure": "measure {measure}, {count}",
+  "@summaryRedoInMeasure": {
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Screen reader: what is to redo in one measure."
+  },
+  "summaryPractise": "Practise this passage",
+  "@summaryPractise": {
+    "description": "Summary: main button."
+  },
+  "practisePair": "Practise {from} and {to}",
+  "@practisePair": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    },
+    "description": "Button: practise two measures."
+  },
+  "practiseOne": "Practise measure {measure}",
+  "@practiseOne": {
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      }
+    },
+    "description": "Button: practise one measure."
+  },
+  "summaryReplayAll": "Play it all again",
+  "@summaryReplayAll": {
+    "description": "Summary: plays the piece again."
+  },
+  "summaryReplayShort": "Play again",
+  "@summaryReplayShort": {
+    "description": "Summary: plays the piece again, short."
+  },
+  "summaryReplayFullSpeed": "Play again at {speed}",
+  "@summaryReplayFullSpeed": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    },
+    "description": "Summary: plays the piece again at normal speed."
+  },
+  "markMissed": "Missed",
+  "@markMissed": {
+    "placeholders": {
+      "form": {
+        "type": "String"
+      }
+    },
+    "description": "Legend of a sign over a note, or over a stroke (form = kit)."
+  },
+  "markLate": "Late",
+  "@markLate": {
+    "description": "Legend of a sign over a note."
+  },
+  "markEarly": "Early",
+  "@markEarly": {
+    "description": "Legend of a sign over a note."
+  },
+  "summaryStrokesByMeasure": "Strokes to redo per measure",
+  "@summaryStrokesByMeasure": {
+    "description": "Summary: what the cells hold, on a phone."
+  },
+  "timingOnBeat": "On the beat",
+  "@timingOnBeat": {
+    "description": "Middle of the timing scale."
+  },
+  "timingWellPlaced": "Well placed",
+  "@timingWellPlaced": {
+    "description": "A kit piece on the beat on average."
+  },
+  "strokesMissedOf": "{count} missed out of {total}",
+  "@strokesMissedOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    },
+    "description": "Strokes missed on one kit piece."
+  },
+  "strokesPlayedOf": "{count} out of {total}",
+  "@strokesPlayedOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    },
+    "description": "Every stroke of one kit piece was played."
+  },
+  "reviewTitle": "Review my playing",
+  "@reviewTitle": {
+    "description": "Mistake review: title."
+  },
+  "reviewBack": "Back to the summary",
+  "@reviewBack": {
+    "description": "Mistake review: back button."
+  },
+  "reviewPlay": "Play",
+  "@reviewPlay": {
+    "description": "Mistake review: starts listening."
+  },
+  "reviewPause": "Pause",
+  "@reviewPause": {
+    "description": "Mistake review: stops listening."
+  },
+  "reviewMine": "My playing",
+  "@reviewMine": {
+    "description": "Mistake review: listen to what was played."
+  },
+  "reviewScore": "The score",
+  "@reviewScore": {
+    "description": "Mistake review: listen to the score."
+  },
+  "reviewPrevious": "Previous mistake",
+  "@reviewPrevious": {
+    "description": "Mistake review: previous mistake."
+  },
+  "reviewNext": "Next mistake",
+  "@reviewNext": {
+    "description": "Mistake review: next mistake."
+  },
+  "reviewCount": "{kind, select, slow{Slow note} other{Mistake}} {index} of {total}",
+  "@reviewCount": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    },
+    "description": "Mistake review: rank of the mistake, or of the slow note."
+  },
+  "reviewMissed": "{name} missed",
+  "@reviewMissed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "form": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: a missed note, chord (form = many) or kit piece."
+  },
+  "reviewLate": "{name} late",
+  "@reviewLate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: a late note."
+  },
+  "reviewEarly": "{name} early",
+  "@reviewEarly": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: an early note."
+  },
+  "reviewShort": "{name} too short",
+  "@reviewShort": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "form": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: a note let go too soon."
+  },
+  "reviewFound": "{name} found in {seconds} s",
+  "@reviewFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "form": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: a note found late while the score waited."
+  },
+  "reviewInstead": "{played} instead of {expected}",
+  "@reviewInstead": {
+    "placeholders": {
+      "played": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: another note than the written one."
+  },
+  "reviewExtra": "Extra {name}",
+  "@reviewExtra": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "form": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: a note the score does not have."
+  },
+  "noteAltered": "{note} {alter, select, sharp{sharp} flat{flat} doubleSharp{double sharp} other{double flat}}",
+  "@noteAltered": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      },
+      "alter": {
+        "type": "String"
+      }
+    },
+    "description": "A note name with its alteration."
+  },
+  "reviewBeat": "Measure {measure}, beat {beat}",
+  "@reviewBeat": {
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      },
+      "beat": {
+        "type": "int"
+      }
+    },
+    "description": "Mistake review: where the mistake is."
+  },
+  "reviewBeatHalf": "Measure {measure}, beat {beat} and a half",
+  "@reviewBeatHalf": {
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      },
+      "beat": {
+        "type": "int"
+      }
+    },
+    "description": "Mistake review: where the mistake is, between two beats."
+  },
+  "reviewHand": "{hand, select, left{left hand} other{right hand}}",
+  "@reviewHand": {
+    "placeholders": {
+      "hand": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: which hand, after the place."
+  },
+  "reviewWritten": "Written",
+  "@reviewWritten": {
+    "description": "Mistake review: length the score asks for."
+  },
+  "reviewPlayed": "Played",
+  "@reviewPlayed": {
+    "description": "Mistake review: length that was held."
+  },
+  "reviewQuick": "Quickly found",
+  "@reviewQuick": {
+    "description": "Mistake review: found in good time while the score waited."
+  },
+  "reviewBeats": "{length, select, quarter{a quarter of a beat} half{half a beat} one{one beat} other{{length} beats}}",
+  "@reviewBeats": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    },
+    "description": "Mistake review: a length in beats."
+  },
+  "announceBadge": "New badge",
+  "@announceBadge": {
+    "description": "Announcement: over the name of a badge just earned."
+  },
+  "announceNextTier": "Next step: {threshold}.",
+  "@announceNextTier": {
+    "placeholders": {
+      "threshold": {
+        "type": "int"
+      }
+    },
+    "description": "Announcement: threshold of the next badge of the series."
+  },
+  "announceSeeBadges": "See my badges",
+  "@announceSeeBadges": {
+    "description": "Announcement: opens the badges."
+  },
+  "announceLevel": "You reach",
+  "@announceLevel": {
+    "description": "Announcement: over the level just reached."
+  },
+  "announceLevelName": "Level {level}",
+  "@announceLevelName": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    },
+    "description": "Announcement: the level just reached."
+  },
+  "announceLevelText": "{points} points earned since you started. Your level never goes down, even when you spend your points.",
+  "@announceLevelText": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    },
+    "description": "Announcement: what a level is."
+  },
+  "announceSeePoints": "See my points",
+  "@announceSeePoints": {
+    "description": "Announcement: opens the points."
+  },
+  "announceContinue": "Continue",
+  "@announceContinue": {
+    "description": "Announcement: closes it."
   },
   "legalTerms": "Terms of Service",
   "@legalTerms": {
@@ -1132,13 +1634,31 @@
   "deleteAccountTitle": "Delete your Cymbra account?",
   "deleteAccountBody": "Your account and all your data will be erased for good, in every Cymbra app. To start again in Music only, choose “Erase my Music data”.",
   "deleteAccountReauth": "We’ll ask you to sign in again with {provider}.",
-  "@deleteAccountReauth": {"placeholders": {"provider": {"type": "String"}}},
+  "@deleteAccountReauth": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "deleteAccountPassword": "Your password, to check that it’s you",
   "deleteAccountUse": "Check with {provider} instead",
-  "@deleteAccountUse": {"placeholders": {"provider": {"type": "String"}}},
+  "@deleteAccountUse": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "deleteAccountUsePassword": "Check with my password instead",
   "deleteAccountElsewhere": "You can’t sign in with {provider} on this device. To delete your account, first add a password in your sign-in methods, or use a device where you sign in with {provider}.",
-  "@deleteAccountElsewhere": {"placeholders": {"provider": {"type": "String"}}},
+  "@deleteAccountElsewhere": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "deleteAccountConfirm": "Delete my account",
   "deleteAccountKeep": "Keep my account",
   "deleteAccountFailed": "We couldn’t check that it’s you. Your account was not deleted.",
@@ -1148,22 +1668,64 @@
   "birthDateMonth": "Month",
   "birthDateYear": "Year",
   "signInMethodLinkedOn": "Linked on {date}",
-  "@signInMethodLinkedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@signInMethodLinkedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "signInMethodNotLinked": "Not linked",
   "signInMethodOnly": "Your only way in",
   "signInMethodLink": "Link",
   "signInMethodAdd": "Add",
   "signInMethodAction": "{action} {provider}",
-  "@signInMethodAction": {"placeholders": {"action": {"type": "String"}, "provider": {"type": "String"}}},
+  "@signInMethodAction": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "signInMethodsAdvice": "Link a second one: if you lose access to {provider}, you keep your account.",
-  "@signInMethodsAdvice": {"placeholders": {"provider": {"type": "String"}}},
+  "@signInMethodsAdvice": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "signInMethodsSame": "They all lead to the same account.",
   "signInMethodRemoveTitle": "Remove {provider}?",
-  "@signInMethodRemoveTitle": {"placeholders": {"provider": {"type": "String"}}},
+  "@signInMethodRemoveTitle": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "signInMethodRemoveBody": "You will no longer be able to sign in with {provider}. Your account and your scores don’t change, and {other} stays linked.",
-  "@signInMethodRemoveBody": {"placeholders": {"provider": {"type": "String"}, "other": {"type": "String"}}},
+  "@signInMethodRemoveBody": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
   "signInMethodRemoveConfirm": "Remove {provider}",
-  "@signInMethodRemoveConfirm": {"placeholders": {"provider": {"type": "String"}}},
+  "@signInMethodRemoveConfirm": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "addPasswordIntro": "We’ll send you a code to check your address. After that, you can also sign in by e-mail.",
   "addPasswordSubmit": "Get the code",
   "passwordShow": "Show the password",
@@ -1184,7 +1746,13 @@
   "creditsDrumKitBy": "FluidR3, Frank Wen and Toby Smithe",
   "licensesTitle": "Licenses",
   "licensesCount": "{count, plural, =1{1 license} other{{count} licenses}}",
-  "@licensesCount": {"placeholders": {"count": {"type": "int"}}},
+  "@licensesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "licensesError": "The licenses can’t be shown.",
   "@entryLegalPrefix": {
     "description": "Lead-in of the account-entry consent notice, followed by the Terms link."
@@ -1305,14 +1873,6 @@
   "@scoreUntitled": {
     "description": "Shown in place of the title for a score that has none in any language."
   },
-  "scoreHubTitle": "Score Hub",
-  "@scoreHubTitle": {
-    "description": "Title of the Score Hub screen (search/discover catalog scores)."
-  },
-  "scoreHubContributeTooltip": "Contribute a score",
-  "@scoreHubContributeTooltip": {
-    "description": "Tooltip for the hub app-bar action that opens the upload/contribute screen."
-  },
   "scoreHubSearchHint": "Title or composer",
   "@scoreHubSearchHint": {
     "description": "Placeholder of the hub search field."
@@ -1328,14 +1888,6 @@
   "scoreHubAllLevels": "All levels",
   "@scoreHubAllLevels": {
     "description": "Default option of the difficulty filter (no difficulty constraint)."
-  },
-  "scoreHubNoResults": "No scores match your search.",
-  "@scoreHubNoResults": {
-    "description": "Empty state when a catalog search returns nothing."
-  },
-  "scoreHubMyScoresEmpty": "You haven't uploaded any scores yet.",
-  "@scoreHubMyScoresEmpty": {
-    "description": "Empty state for the 'my scores' filter when the user has no uploads."
   },
   "scoreHubAddToLibrary": "Add to my library",
   "@scoreHubAddToLibrary": {
@@ -1353,14 +1905,6 @@
   "@librarySavedSection": {
     "description": "Home-screen section header for catalog scores saved from the hub."
   },
-  "scoreHubAdvancedFilters": "Advanced filters",
-  "@scoreHubAdvancedFilters": {
-    "description": "Header of the collapsible advanced (musical-facet) filters panel."
-  },
-  "scoreHubAny": "Any",
-  "@scoreHubAny": {
-    "description": "Facet-filter option meaning no constraint (all values)."
-  },
   "scoreHubClearFilters": "Clear",
   "@scoreHubClearFilters": {
     "description": "Button that clears all advanced filters."
@@ -1369,18 +1913,6 @@
   "@scoreHubFastestNote": {
     "description": "Label for the rhythmic-granularity (fastest note value) filter."
   },
-  "scoreHubNoteQuarter": "≤ Quarter",
-  "@scoreHubNoteQuarter": {
-    "description": "Granularity chip: nothing faster than a quarter note."
-  },
-  "scoreHubNoteEighth": "≤ Eighth",
-  "@scoreHubNoteEighth": {
-    "description": "Granularity chip: nothing faster than an eighth note."
-  },
-  "scoreHubNoteSixteenth": "≤ Sixteenth",
-  "@scoreHubNoteSixteenth": {
-    "description": "Granularity chip: nothing faster than a sixteenth note."
-  },
   "scoreHubChords": "Chords",
   "@scoreHubChords": {
     "description": "Toggle: only scores containing chords."
@@ -1388,22 +1920,6 @@
   "scoreHubTuplets": "Tuplets",
   "@scoreHubTuplets": {
     "description": "Toggle: only scores containing tuplets."
-  },
-  "scoreHubDotted": "Dotted",
-  "@scoreHubDotted": {
-    "description": "Toggle: only scores with dotted rhythms."
-  },
-  "scoreHubHandSpan": "Hand span",
-  "@scoreHubHandSpan": {
-    "description": "Label for the ambitus (pitch span) filter."
-  },
-  "scoreHubSpanOneOctave": "≤ 1 octave",
-  "@scoreHubSpanOneOctave": {
-    "description": "Ambitus chip: span within one octave."
-  },
-  "scoreHubSpanTwoOctaves": "≤ 2 octaves",
-  "@scoreHubSpanTwoOctaves": {
-    "description": "Ambitus chip: span within two octaves."
   },
   "scoreHubTempo": "Tempo",
   "@scoreHubTempo": {
@@ -1448,10 +1964,6 @@
   "@scoreHubTempoFast": {
     "description": "Tempo band: fast (> 120 BPM)."
   },
-  "scoreHubInstrument": "Instrument",
-  "@scoreHubInstrument": {
-    "description": "Drawer section header for the instrument-family filter (shown only to the drum audience)."
-  },
   "instrumentKeyboard": "Piano",
   "@instrumentKeyboard": {
     "description": "Instrument-family label: keyboard scores (hub filter chip, score cards, upload summary)."
@@ -1460,34 +1972,15 @@
   "@instrumentDrums": {
     "description": "Instrument-family label: drum/percussion scores (hub filter chip, score cards, upload summary)."
   },
-  "scoreHubDifficulty": "Difficulty",
-  "@scoreHubDifficulty": {
-    "description": "Drawer section header for the difficulty filter."
-  },
-  "scoreHubRhythmTexture": "Rhythm & texture",
-  "@scoreHubRhythmTexture": {
-    "description": "Drawer section header for the chords/tuplets/dotted toggles."
-  },
-  "scoreHubApplyFilters": "Apply filters",
-  "@scoreHubApplyFilters": {
-    "description": "Button that closes the advanced-filters drawer."
-  },
-  "scoreHubResetAll": "Reset all",
-  "@scoreHubResetAll": {
-    "description": "Button that clears every filter in the drawer."
-  },
   "scoreHubResultsCount": "{count, plural, =0{No scores} =1{1 score} other{{count} scores}}",
   "@scoreHubResultsCount": {
     "description": "Result count shown under the title.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
-  },
-  "playerScoreLoading": "Loading score…",
-  "@playerScoreLoading": {
-    "description": "Shown in the player while the selected score's bytes are being fetched and parsed."
   },
   "playerScoreLoadError": "Could not load this score.",
   "@playerScoreLoadError": {
@@ -1521,43 +2014,23 @@
   "@prePlayHands": {
     "description": "Pre-play setup modal: section header for the hand chooser."
   },
-  "prePlayTempo": "Tempo",
-  "@prePlayTempo": {
-    "description": "Pre-play setup modal: section header for the tempo/speed and metronome controls."
-  },
-  "prePlayStart": "Play",
-  "@prePlayStart": {
-    "description": "Pre-play setup modal: the validate button that applies the settings and starts playing."
-  },
-  "prePlayApply": "Apply",
-  "@prePlayApply": {
-    "description": "Pre-play setup modal reopened in-game (settings surface): the button that applies the changes and closes."
-  },
-  "prePlayKey": "Key",
-  "@prePlayKey": {
-    "description": "Pre-play setup modal: label for the score's key/tonic chip."
-  },
-  "prePlayMeter": "Time",
-  "@prePlayMeter": {
-    "description": "Pre-play setup modal: label for the score's time-signature chip."
-  },
   "readingAidTitle": "Note names",
   "@readingAidTitle": {
     "description": "Pre-play setup modal: section header for the beginner note reading aid."
   },
-  "readingAidSubtitle": "Shown while the score waits for you to play the note.",
+  "readingAidSubtitle": "Shown while the app waits for your note.",
   "@readingAidSubtitle": {
     "description": "Pre-play setup modal: explains when the note reading aid appears."
   },
-  "readingAidOff": "Off",
+  "readingAidOff": "None",
   "@readingAidOff": {
     "description": "Reading aid level: no aid is shown."
   },
-  "readingAidName": "Note name",
+  "readingAidName": "Name",
   "@readingAidName": {
     "description": "Reading aid level: show the awaited note's name only."
   },
-  "readingAidNameAndRhythm": "Name + rhythm",
+  "readingAidNameAndRhythm": "Name and rhythm",
   "@readingAidNameAndRhythm": {
     "description": "Reading aid level: show the awaited note's name and its rhythmic figure."
   },
@@ -1966,10 +2439,6 @@
   "@importTryLater": {
     "description": "What to do about a file that was not added."
   },
-  "collectionsAll": "All my scores",
-  "@collectionsAll": {
-    "description": "Filter option showing the whole private library."
-  },
   "collectionsFilterLabel": "Collection",
   "@collectionsFilterLabel": {
     "description": "Label of the collection filter."
@@ -1982,10 +2451,6 @@
   "@collectionsNew": {
     "description": "Creates a collection."
   },
-  "collectionsNameLabel": "Collection name",
-  "@collectionsNameLabel": {
-    "description": "Text field label for a collection name."
-  },
   "collectionsRename": "Rename",
   "@collectionsRename": {
     "description": "Renames a collection."
@@ -1994,26 +2459,9 @@
   "@collectionsDelete": {
     "description": "Deletes a collection."
   },
-  "collectionsDeleteConfirm": "Delete this collection? Your scores are kept.",
-  "@collectionsDeleteConfirm": {
-    "description": "Confirms deleting a collection."
-  },
   "collectionsAddTo": "Add to a collection",
   "@collectionsAddTo": {
     "description": "Adds a score to a collection."
-  },
-  "collectionsAdded": "Added to {name}",
-  "@collectionsAdded": {
-    "description": "Confirms a score joined a collection.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "collectionsEmpty": "No collections yet.",
-  "@collectionsEmpty": {
-    "description": "Empty state for the collection list."
   },
   "collectionsErrorNameTaken": "You already have a collection with that name.",
   "@collectionsErrorNameTaken": {
@@ -2035,21 +2483,38 @@
   "@commonSave": {
     "description": "Confirms a dialog."
   },
-  "postPlayRatingPrompt": "How was this score?",
+  "postPlayRatingPrompt": "Do you like this score?",
   "@postPlayRatingPrompt": {
     "description": "Invitation to rate the piece just played, shown in the end-of-run summary and in the leaving-the-player sheet."
   },
-  "postPlayRatingThanks": "Thanks — your rating helps other players.",
+  "postPlayRatingThanks": "Thanks for your rating",
   "@postPlayRatingThanks": {
     "description": "Confirmation shown in place of the stars once the post-play rating has been submitted."
+  },
+  "postPlayRatingThanksPoints": "Thanks for your rating, +{points} points",
+  "@postPlayRatingThanksPoints": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    },
+    "description": "Shown after a rating that earned points."
+  },
+  "postPlayRatingHelp": "Your rating helps others choose.",
+  "@postPlayRatingHelp": {
+    "description": "Phone rating window: why rate."
+  },
+  "postPlayRatingLater": "Not now",
+  "@postPlayRatingLater": {
+    "description": "Phone rating window: closes it without rating."
+  },
+  "postPlayRatingSend": "Send",
+  "@postPlayRatingSend": {
+    "description": "Phone rating window: sends the rating."
   },
   "postPlayRatingFailed": "Your rating could not be saved. Tap a star to try again.",
   "@postPlayRatingFailed": {
     "description": "Shown when a post-play rating could not be sent; the stars stay tappable for a retry."
-  },
-  "postPlayRatingSkip": "Don't ask again",
-  "@postPlayRatingSkip": {
-    "description": "Refuses to rate this score for good; it is never offered again on this device. Closing the surface instead simply leaves the offer standing."
   },
   "postPlayRatingStarTooltip": "{count, plural, =1{1 star} other{{count} stars}}",
   "@postPlayRatingStarTooltip": {
@@ -2315,23 +2780,6 @@
   "@rewardCelebrationRedeemedTitle": {
     "description": "Title of the celebration shown after redeeming a reward."
   },
-  "rewardCelebrationLevelUpTitle": "Level up!",
-  "@rewardCelebrationLevelUpTitle": {
-    "description": "Title of the celebration shown on a curator level-up."
-  },
-  "rewardCelebrationLevelUpMessage": "You have reached level {level}.",
-  "@rewardCelebrationLevelUpMessage": {
-    "description": "Body of the celebration shown when the user crosses a level, whichever activity earned the points.",
-    "placeholders": {
-      "level": {
-        "type": "int"
-      }
-    }
-  },
-  "rewardCelebrationBadgeTitle": "Badge earned!",
-  "@rewardCelebrationBadgeTitle": {
-    "description": "Title of the celebration shown when a badge is earned."
-  },
   "soundfontsUnlock": "Unlock",
   "@soundfontsUnlock": {
     "description": "Button to redeem/unlock a locked reward sound."
@@ -2368,11 +2816,11 @@
   "@coachNext": {
     "description": "Action advancing to the next step of a guided coaching sequence."
   },
-  "coachSkip": "Skip",
+  "coachSkip": "Skip the tour",
   "@coachSkip": {
     "description": "Action leaving a guided coaching sequence."
   },
-  "coachDone": "Got it",
+  "coachDone": "Finish",
   "@coachDone": {
     "description": "Action ending the last step of a guided coaching sequence."
   },
@@ -2380,7 +2828,7 @@
   "@coachGotIt": {
     "description": "Action dismissing a one-time coaching hint."
   },
-  "coachStepOf": "{current} / {total}",
+  "coachStepOf": "{current} of {total}",
   "@coachStepOf": {
     "description": "Progress caption of a guided coaching sequence.",
     "placeholders": {
@@ -2412,41 +2860,9 @@
   "@coachPlayerTourTitle": {
     "description": "Title of the guided player sequence, in help."
   },
-  "coachPlayerTourBody": "A short walk-through pointing at the piano sound, the MIDI instrument and the hand selection, one control at a time.",
+  "coachPlayerTourBody": "It shows the play controls at the next piece you open.",
   "@coachPlayerTourBody": {
     "description": "Body describing the guided player sequence, in help."
-  },
-  "coachPlayerSoundTitle": "Choose your piano sound",
-  "@coachPlayerSoundTitle": {
-    "description": "Title of the guided step pointing at the piano-sound selector."
-  },
-  "coachPlayerSoundBody": "Pick the instrument you hear while playing. You can add your own SoundFonts, and unlock more with your points.",
-  "@coachPlayerSoundBody": {
-    "description": "Body of the guided step pointing at the piano-sound selector."
-  },
-  "coachPlayerMidiTitle": "Your connected instrument",
-  "@coachPlayerMidiTitle": {
-    "description": "Title of the guided step pointing at the MIDI device selector."
-  },
-  "coachPlayerMidiBody": "This is where your connected MIDI keyboard appears. Leave it on automatic, or select a device yourself when several are plugged in.",
-  "@coachPlayerMidiBody": {
-    "description": "Body of the guided step pointing at the MIDI device selector."
-  },
-  "coachPlayerHandsTitle": "Right hand, left hand, or both",
-  "@coachPlayerHandsTitle": {
-    "description": "Title of the guided step pointing at the hand selection."
-  },
-  "coachPlayerHandsBody": "Work one hand at a time, then put them together. Only the hand(s) you choose are expected from you.",
-  "@coachPlayerHandsBody": {
-    "description": "Body of the guided step pointing at the hand selection."
-  },
-  "coachPlayerRewindTitle": "Rewind and pick a passage",
-  "@coachPlayerRewindTitle": {
-    "description": "Title of the guided step pointing at the transport measure-rewind button."
-  },
-  "coachPlayerRewindBody": "Tap to go back one bar. Long-press to open the score and pick a passage to practice.",
-  "@coachPlayerRewindBody": {
-    "description": "Body of the guided step pointing at the transport measure-rewind button."
   },
   "helpTitle": "Help",
   "@helpTitle": {
@@ -3388,10 +3804,6 @@
   "@globalStandingOpen": {
     "description": "Profile: link from the global standing to the Community screen."
   },
-  "notationHelpHintTitle": "Tap and hold a symbol for help",
-  "@notationHelpHintTitle": {
-    "description": "Title of the one-time hint teaching the long-press-for-help gesture, and of the notation glossary section."
-  },
   "notationHelpHintBody": "See a note, a sharp or a clef you don't recognise? Press and hold it on the staff to learn what it means. It works any time.",
   "@notationHelpHintBody": {
     "description": "Body of the one-time hint teaching the long-press-for-help gesture."
@@ -3892,25 +4304,11 @@
   "@notationHelpClose": {
     "description": "Tooltip for the button that closes a notation help bubble."
   },
-  "transportRewindTooltip": "Back one bar (long-press: pick a passage)",
-  "@transportRewindTooltip": {
-    "description": "Tooltip of the transport measure-rewind button."
-  },
   "measureSelectTitle": "Pick a passage",
   "@measureSelectTitle": {
     "description": "Title of the measure-selection screen before any bar is tapped."
   },
-  "measureSelectPending": "Bar {from} → …",
-  "@measureSelectPending": {
-    "description": "Title of the measure-selection screen after the first tap, awaiting the last bar (1-based).",
-    "placeholders": {
-      "from": {
-        "type": "int",
-        "example": "5"
-      }
-    }
-  },
-  "measureSelectRange": "Bars {from}–{to}",
+  "measureSelectRange": "Bars {from} to {to}",
   "@measureSelectRange": {
     "description": "Title of the measure-selection screen with a complete draft range (1-based bar numbers).",
     "placeholders": {
@@ -3974,10 +4372,6 @@
   "@practiceSpeedRampOff": {
     "description": "Tempo-ramp value meaning: no speed increase between laps."
   },
-  "practiceTapHint": "Tap a bar on the score to set the range",
-  "@practiceTapHint": {
-    "description": "Hint for the tap-to-select range picker on the engraved Partition view."
-  },
   "practicePickStartBar": "Tap the first bar of the passage on the score",
   "@practicePickStartBar": {
     "description": "Instruction above the embedded score picker, before any bar has been tapped."
@@ -3994,7 +4388,7 @@
   "@soundOutputTitle": {
     "description": "Settings section: where the app's audio goes."
   },
-  "soundOutputSystemDefault": "System default",
+  "soundOutputSystemDefault": "Your device’s",
   "@soundOutputSystemDefault": {
     "description": "Output-device option that follows whatever the OS designates as default."
   },
@@ -4019,69 +4413,37 @@
   "@soundOutputSelectionFailed": {
     "description": "Localized failure shown when a chosen output device refuses to open."
   },
-  "soundOutputWirelessWarning": "This wireless output delays the sound. Fine for listening, hard for playing along.",
-  "@soundOutputWirelessWarning": {
-    "description": "Warning shown when the active audio route is Bluetooth."
-  },
-  "instrumentSoundsItselfTitle": "My instrument makes its own sound",
+  "instrumentSoundsItselfTitle": "My piano has its own sound",
   "@instrumentSoundsItselfTitle": {
     "description": "Toggle: stop synthesizing notes the connected MIDI instrument already played."
   },
-  "instrumentSoundsItselfBody": "The app stops doubling the notes you play on it. The on-screen and computer keyboards still sound.",
+  "instrumentSoundsItselfBody": "The app no longer doubles what you play.",
   "@instrumentSoundsItselfBody": {
     "description": "Explains the instrument-sounds-itself toggle."
   },
-  "instrumentSoundsItselfUnavailable": "Connect a MIDI instrument to use this.",
+  "instrumentSoundsItselfUnavailable": "Connect your instrument to use this.",
   "@instrumentSoundsItselfUnavailable": {
     "description": "Reason shown while the instrument-sounds-itself toggle is disabled."
   },
-  "scoreAudioMutedTitle": "Mute the written part",
+  "scoreAudioMutedTitle": "Mute the expected notes",
   "@scoreAudioMutedTitle": {
     "description": "Setting that stops the app sounding the written score."
   },
-  "scoreAudioMutedBody": "The app stops playing the notes it is asking for. The score is still shown, still waited for and still scored, and the metronome still clicks.",
+  "scoreAudioMutedBody": "They are still shown, expected and scored.",
   "@scoreAudioMutedBody": {
     "description": "Explains the written-score mute: only the score audio stops."
   },
-  "scoreAudioMuteTooltip": "Mute the written part",
-  "@scoreAudioMuteTooltip": {
-    "description": "Transport button that silences the written score."
-  },
-  "scoreAudioUnmuteTooltip": "Play the written part",
-  "@scoreAudioUnmuteTooltip": {
-    "description": "Transport button that restores the written score audio."
-  },
-  "outputOffsetTitle": "Audio delay compensation",
+  "outputOffsetTitle": "Sound delay",
   "@outputOffsetTitle": {
     "description": "Setting that shifts the playhead and scoring to match a delayed output."
   },
-  "outputOffsetHint": "Moves the playhead and the scoring to match the sound you actually hear.",
+  "outputOffsetHint": "Set this if the sound arrives late, with a Bluetooth headset.",
   "@outputOffsetHint": {
     "description": "Explains what the output offset does."
   },
   "outputOffsetValue": "{ms} ms",
   "@outputOffsetValue": {
     "description": "Output offset value in milliseconds.",
-    "placeholders": {
-      "ms": {
-        "type": "int",
-        "example": "200"
-      }
-    }
-  },
-  "outputOffsetSuggestion": "A Bluetooth output usually needs about {ms} ms.",
-  "@outputOffsetSuggestion": {
-    "description": "Suggested starting offset for a wireless route (offered, not applied).",
-    "placeholders": {
-      "ms": {
-        "type": "int",
-        "example": "200"
-      }
-    }
-  },
-  "outputOffsetApplySuggestion": "Use {ms} ms",
-  "@outputOffsetApplySuggestion": {
-    "description": "Action that applies the suggested output offset.",
     "placeholders": {
       "ms": {
         "type": "int",
@@ -4776,15 +5138,11 @@
   "@libraryQuotaFull": {
     "description": "Refusal when the private sound library is full and no plan is offered to raise the limit."
   },
-  "invertedKitTitle": "Kit layout",
-  "@invertedKitTitle": {
-    "description": "Settings section title for the inverted-kit layout (add-drum-kit-view)."
-  },
   "invertedKitLabel": "Inverted kit",
   "@invertedKitLabel": {
     "description": "Switch label: reverses the cascade lanes and the pad strip together. Describes the kit's layout, never handedness."
   },
-  "invertedKitHint": "Hi-hat on the right, as on a mirrored kit. Notation is unaffected.",
+  "invertedKitHint": "Hi-hat on the right, for left-handed playing.",
   "@invertedKitHint": {
     "description": "One-line explanation under the inverted-kit switch."
   },
@@ -4838,11 +5196,11 @@
   "@kitPieceWoodBlock": {
     "description": "Auxiliary pad (GM 76)."
   },
-  "drumFocusTitle": "Pieces practised",
+  "drumFocusTitle": "Pieces to practise",
   "@drumFocusTitle": {
     "description": "Per-piece practice focus section title (add-practice-focus-controls). Replaces the hands/feet selector on percussion."
   },
-  "drumFocusHint": "Unchecked pieces are not drawn, not awaited and not scored — you can still hit them and hear them.",
+  "drumFocusHint": "An unchecked piece is not shown, expected or scored.",
   "@drumFocusHint": {
     "description": "Explains that focus states what is ASKED of the player, never what the player hears from their own kit."
   },
@@ -4850,7 +5208,7 @@
   "@drumFocusAbsentHint": {
     "description": "Shown under the per-piece practice list when at least one piece is greyed out: names WHY those rows are disabled (the player declared them absent during calibration) and how they differ from an unchecked piece, which is not drawn at all."
   },
-  "drumFocusSolo": "Solo",
+  "drumFocusSolo": "Only this",
   "@drumFocusSolo": {
     "description": "Row action isolating one kit piece; soloing a second piece adds it to the selection."
   },
@@ -4858,30 +5216,22 @@
   "@drumFocusAll": {
     "description": "Clears the focus selection and puts every piece back in focus."
   },
-  "calibrationTitle": "Calibrate your kit",
-  "@calibrationTitle": {
-    "description": "Guided pass that learns which note number each pad of an electronic kit sends (add-drum-input-calibration)."
-  },
-  "calibrationOpen": "Calibrate this kit",
-  "@calibrationOpen": {
-    "description": "Entry point in the MIDI settings section."
-  },
-  "calibrationOpenHint": "Play each piece this score asks for once, so the app learns what your pads send.",
-  "@calibrationOpenHint": {
-    "description": "Sub-label under the entry point."
-  },
-  "calibrationPrompt": "Hit your {piece}",
-  "@calibrationPrompt": {
-    "description": "The instruction for the current step. {piece} is a localised kit piece name, capitalised as a standalone label — so languages whose possessive agrees in gender (fr, it) use a neutral construction rather than \"your\".",
+  "kitPieceGender": "{piece, select, other{m}}",
+  "@kitPieceGender": {
+    "description": "Not shown. The grammatical class of a kit piece, so that sentences agree with it: f feminine, p feminine plural, m masculine; Italian also has v (article l’) and s (article lo). Languages without gender answer m.",
     "placeholders": {
       "piece": {
         "type": "String"
       }
     }
   },
-  "calibrationStepOf": "Piece {step} of {total}",
-  "@calibrationStepOf": {
-    "description": "Progress within the pass.",
+  "kitSetupTitle": "Set up your kit",
+  "@kitSetupTitle": {
+    "description": "Title while the player teaches the app their drum kit, one piece at a time."
+  },
+  "kitSetupStep": "Piece {step} of {total}",
+  "@kitSetupStep": {
+    "description": "Progress of the kit setup.",
     "placeholders": {
       "step": {
         "type": "int"
@@ -4891,154 +5241,610 @@
       }
     }
   },
-  "calibrationWaiting": "Waiting for a stroke…",
-  "@calibrationWaiting": {
-    "description": "Shown while a step is armed and no fresh stroke has arrived."
+  "kitSetupLeave": "Stop without changing anything",
+  "@kitSetupLeave": {
+    "description": "Screen-reader label of the cross that leaves the kit setup."
   },
-  "calibrationRecorded": "Recorded note {number}",
-  "@calibrationRecorded": {
-    "description": "Confirmation that the previous step learned a number.",
+  "kitSetupHit": "Hit the {piece}",
+  "@kitSetupHit": {
+    "description": "The kit setup asks for one piece. {piece} is its name in lower case.",
     "placeholders": {
-      "number": {
+      "gender": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "kitSetupOnce": "One hit is enough.",
+  "@kitSetupOnce": {
+    "description": "Under the piece the kit setup asks for."
+  },
+  "kitSetupNone": "My kit has none",
+  "@kitSetupNone": {
+    "description": "Button: the player’s kit has no such piece."
+  },
+  "kitSetupBack": "Go back",
+  "@kitSetupBack": {
+    "description": "Button: back to the previous piece."
+  },
+  "kitSetupFinish": "Finish here",
+  "@kitSetupFinish": {
+    "description": "Button: end the setup now and keep what was learnt."
+  },
+  "kitSetupExtraPads": "Extra pads. Finish here if your kit has none.",
+  "@kitSetupExtraPads": {
+    "description": "Under the piece, when the setup reaches the extra pads."
+  },
+  "kitSetupTaken": "That’s already your {piece}",
+  "@kitSetupTaken": {
+    "description": "The pad just hit already stands for another piece.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "kitSetupTakenText": "You just hit a pad that is already set.",
+  "@kitSetupTakenText": {
+    "description": "Under the message that a pad already stands for another piece."
+  },
+  "kitSetupHitAgain": "I’ll hit the {piece} again",
+  "@kitSetupHitAgain": {
+    "description": "Button: the player hits the right pad again.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "kitSetupIsMine": "This pad is my {piece}",
+  "@kitSetupIsMine": {
+    "description": "Button: the pad really is the piece asked for.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "kitSetupThenAgain": "The {piece} will then need setting up again.",
+  "@kitSetupThenAgain": {
+    "description": "What happens to the other piece when its pad is taken.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "kitTitle": "Your kit",
+  "@kitTitle": {
+    "description": "Title of the page that shows which pieces of the kit are set."
+  },
+  "kitCount": "{done, plural, =1{1 piece set out of {total}} other{{done} pieces set out of {total}}}",
+  "@kitCount": {
+    "description": "How many pieces of the kit are set.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
         "type": "int"
       }
     }
   },
-  "calibrationSkip": "This kit has none",
-  "@calibrationSkip": {
-    "description": "Skips the current piece. A kit without that drum must be able to pass rather than invent one."
+  "kitRestart": "Start again",
+  "@kitRestart": {
+    "description": "Button: set up the whole kit again."
   },
-  "calibrationBack": "Back",
-  "@calibrationBack": {
-    "description": "Returns to the previous piece and forgets what it had learned."
+  "kitPieceSet": "Set",
+  "@kitPieceSet": {
+    "description": "State of a piece of the kit, agreeing with it.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
   },
-  "calibrationAbandon": "Stop",
-  "@calibrationAbandon": {
-    "description": "Leaves the pass. Nothing is stored — the previous mapping stands."
+  "kitPieceToSet": "To set",
+  "@kitPieceToSet": {
+    "description": "State of a piece of the kit not set yet."
   },
-  "calibrationFinish": "Finish here",
-  "@calibrationFinish": {
-    "description": "Ends the pass and keeps what it has learned so far — the counterpart of Stop, which keeps nothing."
+  "kitPieceAbsent": "You don’t have it",
+  "@kitPieceAbsent": {
+    "description": "State of a piece the player’s kit does not have."
   },
-  "calibrationAuxHint": "Extra pads. Finish here if your kit has none.",
-  "@calibrationAuxHint": {
-    "description": "Shown once the pass leaves the kit itself and starts asking for auxiliary pads."
+  "kitPieceAgain": "{piece}, {state}. Set it up",
+  "@kitPieceAgain": {
+    "description": "Screen-reader label of a row: the piece, its state, and what a tap does.",
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
   },
-  "calibrationConflict": "That is already your {piece}",
-  "@calibrationConflict": {
-    "description": "A number the pass already recorded for another piece. Surfaced, never resolved silently: on a real kit it usually means the wrong pad was struck.",
+  "kitSeeStrokes": "See your strokes live",
+  "@kitSeeStrokes": {
+    "description": "Button: open the live strokes."
+  },
+  "kitSetMissing": "{count, plural, =1{Set up the missing piece} other{Set up the {count} missing pieces}}",
+  "@kitSetMissing": {
+    "description": "Button: set up only the pieces that are missing.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kitSetUp": "Set up my kit",
+  "@kitSetUp": {
+    "description": "Button: set up the drum kit."
+  },
+  "kitTryHint": "Hit to check: the piece you touch lights up.",
+  "@kitTryHint": {
+    "description": "Under the picture of the kit."
+  },
+  "kitTryHintShort": "Hit: the piece lights up.",
+  "@kitTryHintShort": {
+    "description": "Under the picture of the kit, on a phone."
+  },
+  "kitPicture": "Picture of your drum kit",
+  "@kitPicture": {
+    "description": "What the picture of the kit shows, for a screen reader."
+  },
+  "kitPictureLit": "Your drum kit, {piece} lit",
+  "@kitPictureLit": {
+    "description": "What the picture of the kit shows when a piece is lit, for a screen reader.",
     "placeholders": {
       "piece": {
         "type": "String"
       }
     }
   },
-  "calibrationStrikeAgain": "Hit again",
-  "@calibrationStrikeAgain": {
-    "description": "Dismisses a conflict and waits for another stroke — the common answer."
+  "liveNotesTitle": "Your notes live",
+  "@liveNotesTitle": {
+    "description": "Title of the page that shows the notes the app receives."
   },
-  "calibrationReassign": "Use it here instead",
-  "@calibrationReassign": {
-    "description": "Resolves a conflict by moving the number to the current piece; the piece that held it loses its entry."
+  "liveStrokesTitle": "Your strokes live",
+  "@liveStrokesTitle": {
+    "description": "Title of the page that shows the drum strokes the app receives."
   },
-  "calibrationDoneTitle": "Kit calibrated",
-  "@calibrationDoneTitle": {
-    "description": "Shown when the pass completes — the only outcome that is stored."
+  "liveClear": "Clear",
+  "@liveClear": {
+    "description": "Button: empty the list of received notes."
   },
-  "calibrationDoneBody": "{count, plural, =0{No pads were recorded, so this kit is left uncalibrated.} =1{One pad learned. Your kit now sounds and scores the way you play it.} other{{count} pads learned. Your kit now sounds and scores the way you play it.}}",
-  "@calibrationDoneBody": {
-    "description": "Result summary.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
+  "liveKeyboardOn": "Keyboard connected",
+  "@liveKeyboardOn": {
+    "description": "A keyboard is plugged in."
   },
-  "calibrationDoneClose": "Done",
-  "@calibrationDoneClose": {
-    "description": "Closes the finished pass."
+  "liveKeyboardOff": "No keyboard connected",
+  "@liveKeyboardOff": {
+    "description": "No keyboard is plugged in."
   },
-  "calibrationRestart": "Start over",
-  "@calibrationRestart": {
-    "description": "Runs the pass again from the first piece."
+  "liveKitOn": "Drum kit connected",
+  "@liveKitOn": {
+    "description": "A drum kit is plugged in."
   },
-  "calibrationNoDevice": "Connect your kit first — there is nothing to calibrate without it.",
-  "@calibrationNoDevice": {
-    "description": "The pass needs a connected device to store a mapping against."
+  "liveKitOff": "No drum kit connected",
+  "@liveKitOff": {
+    "description": "No drum kit is plugged in."
   },
-  "calibrationMappingTitle": "What your pads send",
-  "@calibrationMappingTitle": {
-    "description": "The review table of the stored mapping."
+  "liveLatestNotes": "Latest notes",
+  "@liveLatestNotes": {
+    "description": "Heading of the list of received notes."
   },
-  "calibrationScoreKitTitle": "This score's kit",
-  "@calibrationScoreKitTitle": {
-    "description": "Header of the calibration table when a percussion score is loaded: the rows are that score’s pieces, learned or not."
+  "liveLatestStrokes": "Latest strokes",
+  "@liveLatestStrokes": {
+    "description": "Heading of the list of received strokes."
   },
-  "calibrationRowMissing": "Not calibrated yet",
-  "@calibrationRowMissing": {
-    "description": "Row subtitle for a piece of this score the connected device has no entry for."
+  "liveHeld": "Held",
+  "@liveHeld": {
+    "description": "State of a key still held."
   },
-  "calibrationStartMissing": "{count, plural, =1{Calibrate the missing one} other{Calibrate the {count} missing}}",
-  "@calibrationStartMissing": {
-    "description": "Primary action when some of the score’s pieces are calibrated and others are not: a pass over the missing ones only.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
+  "liveVerySoft": "Soft",
+  "@liveVerySoft": {
+    "description": "Strength of a note, the weakest."
   },
-  "calibrationLearnedElsewhere": "{count, plural, =1{1 more piece learned on this kit, outside this score.} other{{count} more pieces learned on this kit, outside this score.}}",
-  "@calibrationLearnedElsewhere": {
-    "description": "Counts entries stored for this device that belong to no piece of the loaded score, so clearing the kit never removes something the screen never showed.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
+  "liveMedium": "Medium",
+  "@liveMedium": {
+    "description": "Strength of a note."
   },
-  "calibrationMappingEmpty": "This kit is not calibrated. Every note is read exactly as it arrives.",
-  "@calibrationMappingEmpty": {
-    "description": "Empty state of the review table — which is also the uncalibrated behaviour."
+  "liveStrong": "Strong",
+  "@liveStrong": {
+    "description": "Strength of a note."
   },
-  "calibrationMappingRow": "sends {number}, read as {standard}",
-  "@calibrationMappingRow": {
-    "description": "One row of the review table: the number the device sends and the General MIDI number it is read as.",
+  "liveVeryStrong": "Very strong",
+  "@liveVeryStrong": {
+    "description": "Strength of a note, the strongest."
+  },
+  "liveNoteDetail": "Note {number} · strength {force} · channel {channel}",
+  "@liveNoteDetail": {
+    "description": "Small line for support: raw number, strength and channel of a note.",
     "placeholders": {
       "number": {
         "type": "int"
       },
-      "standard": {
+      "force": {
+        "type": "int"
+      },
+      "channel": {
         "type": "int"
       }
     }
   },
-  "calibrationMappingWouldMean": "{number} normally means {name}",
-  "@calibrationMappingWouldMean": {
-    "description": "What the sent number would have meant on the standard map, so a wrong entry is visible.",
+  "livePadDetail": "Pad {number} · strength {force} · channel {channel}",
+  "@livePadDetail": {
+    "description": "Small line for support: raw number, strength and channel of a drum stroke.",
     "placeholders": {
       "number": {
         "type": "int"
       },
-      "name": {
+      "force": {
+        "type": "int"
+      },
+      "channel": {
+        "type": "int"
+      }
+    }
+  },
+  "livePad": "Pad {number}",
+  "@livePad": {
+    "description": "Under a stroke of the list: its raw number.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "livePadYours": "Pad {number}, set by you",
+  "@livePadYours": {
+    "description": "Under a stroke of the list: its raw number, translated by the player’s own setup.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "liveNotInPiece": "Not in this piece",
+  "@liveNotInPiece": {
+    "description": "Under a stroke of the list: the piece being played never uses it."
+  },
+  "liveUnknownPad": "Unknown pad",
+  "@liveUnknownPad": {
+    "description": "A stroke the app cannot place."
+  },
+  "liveUnknownPadText": "Cymbra received your hit, but doesn’t know which piece it belongs to. It doesn’t count in your score.",
+  "@liveUnknownPadText": {
+    "description": "Explains a stroke the app cannot place."
+  },
+  "livePlayANote": "Play a note",
+  "@livePlayANote": {
+    "description": "Shown until the first note arrives."
+  },
+  "livePlayANoteText": "It will show here.",
+  "@livePlayANoteText": {
+    "description": "Under the invitation to play a note."
+  },
+  "liveHitAPad": "Hit a pad",
+  "@liveHitAPad": {
+    "description": "Shown until the first drum stroke arrives."
+  },
+  "liveHitAPadText": "It will show here.",
+  "@liveHitAPadText": {
+    "description": "Under the invitation to hit a pad."
+  },
+  "liveNothing": "Nothing received",
+  "@liveNothing": {
+    "description": "Nothing was received yet."
+  },
+  "liveNothingText": "You’re playing, and nothing shows?",
+  "@liveNothingText": {
+    "description": "Question to a player who plays without seeing anything."
+  },
+  "liveWhatToCheck": "See what to check",
+  "@liveWhatToCheck": {
+    "description": "Button: what to check when nothing arrives."
+  },
+  "livePlugKeyboard": "Plug in your keyboard",
+  "@livePlugKeyboard": {
+    "description": "Title when no keyboard is plugged in."
+  },
+  "livePlugKeyboardText": "As soon as it’s connected, your notes show here.",
+  "@livePlugKeyboardText": {
+    "description": "Under the title when no keyboard is plugged in."
+  },
+  "livePlugKit": "Plug in your drum kit",
+  "@livePlugKit": {
+    "description": "Title when no drum kit is plugged in."
+  },
+  "livePlugKitText": "As soon as it’s connected, your strokes show here.",
+  "@livePlugKitText": {
+    "description": "Under the title when no drum kit is plugged in, on the live strokes."
+  },
+  "kitPlugText": "As soon as it’s connected, you can set it up here.",
+  "@kitPlugText": {
+    "description": "Under the title when no drum kit is plugged in, on the kit setup."
+  },
+  "plugTurnOn": "Turn it on",
+  "@plugTurnOn": {
+    "description": "Advice: turn the instrument on."
+  },
+  "plugTurnOnKeyboard": "Many keyboards are only recognised once they’re on.",
+  "@plugTurnOnKeyboard": {
+    "description": "Advice about turning a keyboard on."
+  },
+  "plugTurnOnKit": "Turn it on",
+  "@plugTurnOnKit": {
+    "description": "Advice: turn the drum kit on."
+  },
+  "plugTurnOnKitText": "Many kits are only recognised once they’re on.",
+  "@plugTurnOnKitText": {
+    "description": "Advice about turning a drum kit on."
+  },
+  "plugCable": "Check the cable",
+  "@plugCable": {
+    "description": "Advice: check the cable."
+  },
+  "plugCableText": "Some USB cables only charge.",
+  "@plugCableText": {
+    "description": "Advice about the cable."
+  },
+  "plugAndroid": "On Android",
+  "@plugAndroid": {
+    "description": "Advice for Android devices."
+  },
+  "plugAndroidText": "Turn on “USB OTG” in the settings of the phone or tablet.",
+  "@plugAndroidText": {
+    "description": "Advice for Android devices."
+  },
+  "livePlayOnScreen": "Play on the screen",
+  "@livePlayOnScreen": {
+    "description": "Button: play on the keys of the screen."
+  },
+  "liveUseMic": "Use the microphone",
+  "@liveUseMic": {
+    "description": "Button: use the microphone instead of a cable."
+  },
+  "micSetupTitle": "Your piano",
+  "@micSetupTitle": {
+    "description": "Title of the microphone setup."
+  },
+  "micListening": "Shh, Cymbra is listening",
+  "@micListening": {
+    "description": "Title during the measure of the microphone’s delay."
+  },
+  "micListeningText": "A short sound leaves the device and comes back to the microphone. Cymbra measures how long it takes.",
+  "@micListeningText": {
+    "description": "Explains the measure of the microphone’s delay."
+  },
+  "micCancel": "Cancel",
+  "@micCancel": {
+    "description": "Button: stop the measure."
+  },
+  "micReady": "The microphone is set",
+  "@micReady": {
+    "description": "Title: the delay allows every way of playing."
+  },
+  "micReadyText": "You can play freely or with Wait for me.",
+  "@micReadyText": {
+    "description": "Under the title when the delay allows every way of playing."
+  },
+  "micSlow": "This microphone answers a little late",
+  "@micSlow": {
+    "description": "Title: the delay is too long for free play."
+  },
+  "micSlowText": "You can play with Wait for me. Free play would judge your rhythm wrongly.",
+  "@micSlowText": {
+    "description": "Under the title when the delay is too long for free play."
+  },
+  "micDelay": "Microphone delay",
+  "@micDelay": {
+    "description": "Label of the measured delay."
+  },
+  "micDelayValue": "{ms} ms",
+  "@micDelayValue": {
+    "description": "The measured delay.",
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "micZoneBoth": "Free play and Wait for me",
+  "@micZoneBoth": {
+    "description": "Zone of the gauge where every way of playing works."
+  },
+  "micZoneBothUpTo": "Free play and Wait for me, up to {ms} ms",
+  "@micZoneBothUpTo": {
+    "description": "Zone of the gauge where every way of playing works, with its limit.",
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "micZoneWait": "Wait for me only",
+  "@micZoneWait": {
+    "description": "Zone of the gauge where only Wait Mode works."
+  },
+  "micGauge": "{ms} milliseconds: {zone}",
+  "@micGauge": {
+    "description": "What the gauge shows, for a screen reader.",
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      },
+      "zone": {
         "type": "String"
       }
     }
   },
-  "calibrationClearPiece": "Clear",
-  "@calibrationClearPiece": {
-    "description": "Removes one piece's entry without re-running the pass."
+  "micOnceNote": "Only do this again if you change microphones.",
+  "@micOnceNote": {
+    "description": "Under the gauge when the delay is short."
   },
-  "calibrationClearAll": "Clear this kit's calibration",
-  "@calibrationClearAll": {
-    "description": "Returns the device to uncalibrated behaviour."
+  "micSlowNote": "A USB microphone often answers faster. A cable to a digital piano, faster still.",
+  "@micSlowNote": {
+    "description": "Under the gauge when the delay is long."
   },
-  "calibrationOpenMonitor": "Watch strokes live",
-  "@calibrationOpenMonitor": {
-    "description": "Opens the MIDI monitor from the calibration surface — the raw read-out sits one level below the guided pass (design D11)."
+  "micSlowNoteShort": "A USB microphone often answers faster.",
+  "@micSlowNoteShort": {
+    "description": "Under the gauge when the delay is long, on a phone."
   },
-  "calibrationOpenMonitorHint": "When a pad is learned wrong, or fires two at once.",
-  "@calibrationOpenMonitorHint": {
-    "description": "Names what the pass cannot show: an entry learned on the wrong number, and a pad that triggers a second one (the pass records the first stroke and moves on)."
+  "micMeasureAgain": "Measure again",
+  "@micMeasureAgain": {
+    "description": "Button: measure the delay again."
+  },
+  "micStartPlaying": "Start playing",
+  "@micStartPlaying": {
+    "description": "Button: start playing."
+  },
+  "micPlayWaiting": "Play with Wait for me",
+  "@micPlayWaiting": {
+    "description": "Button: play in Wait Mode."
+  },
+  "micNotHeard": "Cymbra didn’t hear the sound",
+  "@micNotHeard": {
+    "description": "Title: the microphone did not hear the sound."
+  },
+  "micNotHeardText": "Three things to check, then we try again.",
+  "@micNotHeardText": {
+    "description": "Under the title when the sound was not heard."
+  },
+  "micHeadphones": "Take your headphones off",
+  "@micHeadphones": {
+    "description": "Advice: take the headphones off."
+  },
+  "micHeadphonesText": "The sound must leave the device to come back to the microphone.",
+  "@micHeadphonesText": {
+    "description": "Why the headphones must go."
+  },
+  "micVolume": "Turn the volume up",
+  "@micVolume": {
+    "description": "Advice: turn the volume up."
+  },
+  "micVolumeText": "The sound is short. It must be heard clearly.",
+  "@micVolumeText": {
+    "description": "Why the volume matters."
+  },
+  "micQuiet": "Keep quiet",
+  "@micQuiet": {
+    "description": "Advice: be quiet."
+  },
+  "micQuietText": "A few seconds are enough, without playing.",
+  "@micQuietText": {
+    "description": "How long to be quiet."
+  },
+  "micRetry": "Try again",
+  "@micRetry": {
+    "description": "Button: measure again after a failure."
+  },
+  "micRefused": "Cymbra can’t use the microphone",
+  "@micRefused": {
+    "description": "Title: the app may not use the microphone."
+  },
+  "micRefusedText": "Three steps to allow it.",
+  "@micRefusedText": {
+    "description": "Under the title when access is refused."
+  },
+  "micOpenSettings": "Open the settings",
+  "@micOpenSettings": {
+    "description": "Advice: open the settings."
+  },
+  "micOpenSettingsText": "The button takes you straight to Cymbra’s page.",
+  "@micOpenSettingsText": {
+    "description": "Where the button leads."
+  },
+  "micAllow": "Allow the microphone",
+  "@micAllow": {
+    "description": "Advice: allow the microphone."
+  },
+  "micAllowText": "It is only used to hear your notes.",
+  "@micAllowText": {
+    "description": "What the microphone is for."
+  },
+  "micComeBack": "Come back here",
+  "@micComeBack": {
+    "description": "Advice: come back to the app."
+  },
+  "micComeBackText": "Cymbra picks up right where you were.",
+  "@micComeBackText": {
+    "description": "What happens when the player comes back."
+  },
+  "micOpenSettingsAction": "Open the settings",
+  "@micOpenSettingsAction": {
+    "description": "Button: open the settings of the system."
+  },
+  "micPlayWithCable": "Play with a cable",
+  "@micPlayWithCable": {
+    "description": "Button: use a keyboard on a cable instead."
+  },
+  "micWireless": "A wireless microphone arrives too late",
+  "@micWireless": {
+    "description": "Title: a wireless microphone is refused."
+  },
+  "micWirelessText": "Bluetooth takes too long to carry the sound. Choose another microphone.",
+  "@micWirelessText": {
+    "description": "Why a wireless microphone is refused."
+  },
+  "micDevice": "The device’s microphone",
+  "@micDevice": {
+    "description": "The microphone of the phone or tablet."
+  },
+  "micAdvised": "Recommended",
+  "@micAdvised": {
+    "description": "The microphone to prefer."
+  },
+  "micUsb": "USB microphone",
+  "@micUsb": {
+    "description": "A microphone on a USB cable."
+  },
+  "micUsbNone": "No microphone plugged in",
+  "@micUsbNone": {
+    "description": "No USB microphone is plugged in."
+  },
+  "micHeadset": "Wireless headset",
+  "@micHeadset": {
+    "description": "A wireless headset."
+  },
+  "micHeadsetSlow": "Too slow to play",
+  "@micHeadsetSlow": {
+    "description": "Why the wireless headset cannot be chosen."
+  },
+  "micMeasureThis": "Measure this microphone",
+  "@micMeasureThis": {
+    "description": "Button: measure the chosen microphone."
+  },
+  "micFirstTitle": "Set up the microphone first",
+  "@micFirstTitle": {
+    "description": "Title of the question before free play with a microphone never measured."
+  },
+  "micFirstText": "Sound takes a little time to arrive. Cymbra must know this delay to judge your rhythm in free play. It takes a few seconds.",
+  "@micFirstText": {
+    "description": "Why the microphone must be measured before free play."
+  },
+  "micSetUp": "Set up the microphone",
+  "@micSetUp": {
+    "description": "Button: set up the microphone."
+  },
+  "calibrationOpen": "Calibrate this kit",
+  "@calibrationOpen": {
+    "description": "Entry point in the MIDI settings section."
   },
   "calibrationScoreMissing": "Not calibrated yet for this piece: {pieces}",
   "@calibrationScoreMissing": {
@@ -5061,18 +5867,6 @@
   "calibrationScoreComplete": "Every kit piece for this score is calibrated.",
   "@calibrationScoreComplete": {
     "description": "The positive counterpart: every piece this score asks for has been learned on the connected device."
-  },
-  "midiMonitorTranslated": "your {raw} → read as {mapped}",
-  "@midiMonitorTranslated": {
-    "description": "Shown when this device's calibration changed a stroke's meaning, so a wrong mapping is as visible as a missing one (add-drum-input-calibration).",
-    "placeholders": {
-      "raw": {
-        "type": "int"
-      },
-      "mapped": {
-        "type": "int"
-      }
-    }
   },
   "drumsEmptyTitle": "No drum scores here yet",
   "@drumsEmptyTitle": {
@@ -5112,26 +5906,6 @@
   "@notationHelpDrumNoteBody": {
     "description": "Bubble body for a drum note."
   },
-  "coachPlayerSoundDrumsTitle": "Choose your drum kit",
-  "@coachPlayerSoundDrumsTitle": {
-    "description": "Guided step 1 title on a percussion score (the kit, not a piano)."
-  },
-  "coachPlayerSoundDrumsBody": "Pick the kit you hear while playing. You can import your own SoundFonts, and unlock more with your points.",
-  "@coachPlayerSoundDrumsBody": {
-    "description": "Guided step 1 body on a percussion score."
-  },
-  "coachPlayerMidiDrumsBody": "This is where your connected electronic kit appears. Leave it on automatic, or pick the device yourself if several are plugged in.",
-  "@coachPlayerMidiDrumsBody": {
-    "description": "Guided step 2 body on a percussion score (an e-kit, not a MIDI keyboard)."
-  },
-  "coachPlayerFocusTitle": "Practise piece by piece",
-  "@coachPlayerFocusTitle": {
-    "description": "Guided step 3 title on a percussion score: the per-piece focus control (add-practice-focus-controls)."
-  },
-  "coachPlayerFocusBody": "Uncheck what you are not working on. The kit shows and asks for the rest — and the pieces you unchecked still sound when you hit them.",
-  "@coachPlayerFocusBody": {
-    "description": "Guided step 3 body on a percussion score. States the input rule too: focus never filters what the player hears."
-  },
   "reportAction": "Report",
   "@reportAction": {
     "description": "Label of the action that opens the content-report sheet."
@@ -5140,19 +5914,19 @@
   "@reportSheetTitle": {
     "description": "Title of the content-report sheet."
   },
-  "reportSheetIntro": "Tell us what is wrong. A moderator reviews every report.",
+  "reportSheetIntro": "A moderator looks at every report.",
   "@reportSheetIntro": {
     "description": "Introductory line of the content-report sheet."
   },
-  "reportReasonCopyright": "Infringes my rights",
+  "reportReasonCopyright": "It infringes my rights",
   "@reportReasonCopyright": {
     "description": "Report reason: copyright or other rights infringement."
   },
-  "reportReasonInappropriate": "Inappropriate content",
+  "reportReasonInappropriate": "Its content is inappropriate",
   "@reportReasonInappropriate": {
     "description": "Report reason: offensive or unsuitable content."
   },
-  "reportReasonWrongContent": "Wrong or broken",
+  "reportReasonWrongContent": "It is wrong or unplayable",
   "@reportReasonWrongContent": {
     "description": "Report reason: mislabelled, broken, or not what it claims to be."
   },
@@ -5160,111 +5934,33 @@
   "@reportReasonOther": {
     "description": "Report reason: anything not covered by the other reasons."
   },
-  "reportNoteLabel": "Details (optional)",
+  "reportNoteLabel": "Details, if you like",
   "@reportNoteLabel": {
     "description": "Label of the optional free-text field in the content-report sheet."
   },
-  "reportSubmit": "Send report",
+  "reportSubmit": "Send",
   "@reportSubmit": {
     "description": "Confirm button of the content-report sheet."
   },
-  "reportSent": "Report sent. Thank you.",
+  "reportSent": "Report sent, thank you",
   "@reportSent": {
     "description": "Snackbar shown once a content report has been recorded."
-  },
-  "reportFailed": "The report could not be sent. Try again.",
-  "@reportFailed": {
-    "description": "Snackbar shown when a content report fails to send."
   },
   "reportSignInRequired": "Sign in to report content.",
   "@reportSignInRequired": {
     "description": "Shown when a signed-out user taps the report action."
   },
-  "inputCalibrationTitle": "Microphone calibration",
-  "@inputCalibrationTitle": {
-    "description": "Title of the microphone input calibration section."
-  },
-  "inputCalibrationIntro": "Cymbra plays a short sound and listens for it through the microphone to measure your device's delay.",
-  "@inputCalibrationIntro": {
-    "description": "Explains the calibration flow and doubles as the contextual rationale before the microphone permission prompt."
-  },
-  "inputCalibrationMeasured": "Measured delay: {ms} ms",
-  "@inputCalibrationMeasured": {
-    "description": "Shows the stored measured input delay for the active microphone route.",
-    "placeholders": {
-      "ms": {
-        "type": "int",
-        "example": "85"
-      }
-    }
-  },
-  "inputCalibrationNotMeasured": "Not calibrated yet",
-  "@inputCalibrationNotMeasured": {
-    "description": "Shown when the active microphone route has no stored measurement."
-  },
-  "inputCalibrationRun": "Calibrate",
-  "@inputCalibrationRun": {
-    "description": "Button starting a calibration run."
-  },
-  "inputCalibrationRunning": "Listening for the calibration sound…",
-  "@inputCalibrationRunning": {
-    "description": "Shown while a calibration run is in progress."
-  },
-  "inputCalibrationNotDetected": "The sound was not detected. Raise the volume, bring the device closer, or reduce background noise, then try again.",
-  "@inputCalibrationNotDetected": {
-    "description": "Guidance when the calibration click was never heard."
-  },
-  "inputCalibrationPermissionDenied": "Microphone access is turned off. Allow it in your system settings to use the microphone.",
-  "@inputCalibrationPermissionDenied": {
-    "description": "Guidance when the microphone permission is denied, pointing to the system settings."
-  },
-  "inputCalibrationBluetoothRefused": "Bluetooth microphones cannot be used: their delay is too unstable for playing. Use the built-in microphone or a USB one.",
-  "@inputCalibrationBluetoothRefused": {
-    "description": "Explains why a Bluetooth microphone route is refused for acquisition."
-  },
-  "inputRouteKindBuiltin": "Built-in microphone",
-  "@inputRouteKindBuiltin": {
-    "description": "Capture route kind: the device's own microphone."
-  },
   "inputRouteKindWired": "Wired microphone",
   "@inputRouteKindWired": {
     "description": "Capture route kind: wired headset mic or line input."
-  },
-  "inputRouteKindUsb": "USB microphone",
-  "@inputRouteKindUsb": {
-    "description": "Capture route kind: USB audio device."
-  },
-  "inputRouteKindBluetooth": "Bluetooth microphone",
-  "@inputRouteKindBluetooth": {
-    "description": "Capture route kind: Bluetooth (refused for capture)."
   },
   "inputRouteKindOther": "Microphone",
   "@inputRouteKindOther": {
     "description": "Capture route kind: unclassified."
   },
-  "inputSourceTitle": "Input",
-  "@inputSourceTitle": {
-    "description": "Title of the player input-source selector (MIDI vs microphone)."
-  },
-  "inputSourceMidi": "MIDI instrument",
-  "@inputSourceMidi": {
-    "description": "Input-source choice: the connected MIDI instrument."
-  },
-  "inputSourceMicrophone": "Microphone (acoustic instrument)",
-  "@inputSourceMicrophone": {
-    "description": "Input-source choice: acoustic detection over the microphone."
-  },
-  "micFreeRunNeedsCalibration": "Scored free play needs a microphone calibration first — Wait Mode is on for this run.",
-  "@micFreeRunNeedsCalibration": {
-    "description": "Shown when starting scored free-run play with the microphone was steered to Wait Mode because no calibration is stored."
-  },
   "micFreeRunLatencyTooHigh": "This microphone's delay is too high for scored free play — Wait Mode is on for this run.",
   "@micFreeRunLatencyTooHigh": {
     "description": "Shown when the measured microphone latency exceeds what free-run scoring tolerates."
-  },
-  "inputDeviceSystemDefault": "System default",
-  "@inputDeviceSystemDefault": {
-    "description": "Input-device picker entry that follows the operating system's default microphone."
   },
   "updateAvailableTitle": "Update available",
   "@updateAvailableTitle": {
@@ -5376,6 +6072,618 @@
   "@updateErrorStorage": {
     "description": "The update could not be written to disk or the installer could not be started."
   },
+  "catalogueTitle": "Catalogue",
+  "@catalogueTitle": {
+    "description": "Title of the screen that lists the scores"
+  },
+  "catalogueAddScore": "Add a score",
+  "@catalogueAddScore": {
+    "description": "Button that opens the import of a file"
+  },
+  "catalogueAll": "All",
+  "@catalogueAll": {
+    "description": "Tab with the whole catalogue, beside the player’s own scores"
+  },
+  "catalogueSearchShort": "Title, composer",
+  "@catalogueSearchShort": {
+    "description": "Hint of the search field where there is little room"
+  },
+  "catalogueLevel": "Level",
+  "@catalogueLevel": {
+    "description": "Name of the difficulty, as a filter and as a fact about a piece"
+  },
+  "catalogueRhythm": "Rhythm",
+  "@catalogueRhythm": {
+    "description": "Name of the fastest note, as a filter and as a fact about a piece"
+  },
+  "catalogueRange": "Range",
+  "@catalogueRange": {
+    "description": "Name of the distance between the lowest and the highest note"
+  },
+  "catalogueKit": "Pieces",
+  "@catalogueKit": {
+    "description": "Name of the number of pieces of the drum kit a score needs"
+  },
+  "catalogueLength": "Length",
+  "@catalogueLength": {
+    "description": "Name of the number of measures of a piece"
+  },
+  "catalogueSource": "Source",
+  "@catalogueSource": {
+    "description": "Where a piece comes from"
+  },
+  "catalogueCollection": "Collection",
+  "@catalogueCollection": {
+    "description": "The collection a score is in"
+  },
+  "cataloguePublic": "Public catalogue",
+  "@cataloguePublic": {
+    "description": "Whether the player’s score was proposed to everyone"
+  },
+  "catalogueFilters": "Filters",
+  "@catalogueFilters": {
+    "description": "Title of the panel with every filter"
+  },
+  "catalogueKitPieces": "Kit pieces",
+  "@catalogueKitPieces": {
+    "description": "Filter: how many pieces of the drum kit"
+  },
+  "catalogueContains": "Contains",
+  "@catalogueContains": {
+    "description": "Filter: what the music has in it"
+  },
+  "catalogueUpToQuarter": "Quarter note",
+  "@catalogueUpToQuarter": {
+    "description": "Filter answer: no note faster than this"
+  },
+  "catalogueUpToEighth": "Eighth note",
+  "@catalogueUpToEighth": {
+    "description": "Filter answer: no note faster than this"
+  },
+  "catalogueUpToSixteenth": "Sixteenth note",
+  "@catalogueUpToSixteenth": {
+    "description": "Filter answer: no note faster than this"
+  },
+  "catalogueOctavesMax": "{count, plural, =1{1 octave max} other{{count} octaves max}}",
+  "@catalogueOctavesMax": {
+    "description": "Filter answer: the widest range",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueKitMax": "{count} max",
+  "@catalogueKitMax": {
+    "description": "Filter answer under “Kit pieces”: at most this many",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueKitMaxPieces": "{count} pieces max",
+  "@catalogueKitMaxPieces": {
+    "description": "The same answer where nothing else names the kit",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueKitFull": "Full kit",
+  "@catalogueKitFull": {
+    "description": "Filter answer: more than five pieces of the kit"
+  },
+  "catalogueDotted": "Dotted notes",
+  "@catalogueDotted": {
+    "description": "Filter: has dotted notes"
+  },
+  "catalogueOpenHiHat": "Open hi-hat",
+  "@catalogueOpenHiHat": {
+    "description": "Filter: the hi-hat opens"
+  },
+  "catalogueComposerHint": "Name of the composer",
+  "@catalogueComposerHint": {
+    "description": "Hint of the field that filters by composer"
+  },
+  "catalogueComposerNone": "No composer has this name.",
+  "@catalogueComposerNone": {
+    "description": "Said when no composer answers the letters typed"
+  },
+  "catalogueClearAll": "Clear all",
+  "@catalogueClearAll": {
+    "description": "Removes every filter"
+  },
+  "catalogueShowScores": "{count, plural, =0{No scores} =1{See 1 score} other{See {count} scores}}",
+  "@catalogueShowScores": {
+    "description": "Closes the filters; says how many scores they leave",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueTempoFact": "{word}, {bpm} to the quarter note",
+  "@catalogueTempoFact": {
+    "description": "Tempo of a piece: a word, then beats per minute",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      },
+      "bpm": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueRhythmFact": "Up to the {note, select, whole{whole note} half{half note} quarter{quarter note} eighth{eighth note} sixteenth{sixteenth note} thirtySecond{thirty-second note} other{sixty-fourth note}}",
+  "@catalogueRhythmFact": {
+    "description": "The fastest note of a piece",
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueRhythmShort": "{note, select, whole{Whole notes} half{Half notes} quarter{Quarter notes} eighth{Eighth notes} sixteenth{Sixteenth notes} thirtySecond{Thirty-second notes} other{Sixty-fourth notes}}",
+  "@catalogueRhythmShort": {
+    "description": "The fastest note of a piece, where there is little room",
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueRangeExact": "{count, plural, =1{1 octave} other{{count} octaves}}",
+  "@catalogueRangeExact": {
+    "description": "Range of a piece, when it is a whole number of octaves",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueRangeOver": "{count, plural, =1{A little over 1 octave} other{A little over {count} octaves}}",
+  "@catalogueRangeOver": {
+    "description": "Range of a piece",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueRangeAlmost": "{count, plural, =1{Almost 1 octave} other{Almost {count} octaves}}",
+  "@catalogueRangeAlmost": {
+    "description": "Range of a piece",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueRangeSmall": "Less than one octave",
+  "@catalogueRangeSmall": {
+    "description": "Range of a piece"
+  },
+  "catalogueKitFact": "{count, plural, =1{1 kit piece} other{{count} kit pieces}}",
+  "@catalogueKitFact": {
+    "description": "How many pieces of the drum kit a score needs",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueLengthFact": "{count, plural, =1{1 measure} other{{count} measures}}",
+  "@catalogueLengthFact": {
+    "description": "Number of measures of a piece",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueAddedByYou": "Added by you",
+  "@catalogueAddedByYou": {
+    "description": "Under the title of a score the player imported"
+  },
+  "catalogueNotProposed": "Not proposed",
+  "@catalogueNotProposed": {
+    "description": "State of a score the player keeps for themselves and may propose"
+  },
+  "cataloguePrivate": "Private",
+  "@cataloguePrivate": {
+    "description": "State of a score for strictly personal use"
+  },
+  "cataloguePending": "Pending",
+  "@cataloguePending": {
+    "description": "State of a score proposed and not reviewed yet"
+  },
+  "catalogueRefused": "Refused",
+  "@catalogueRefused": {
+    "description": "State of a score a moderator refused"
+  },
+  "catalogueAccepted": "In the catalogue",
+  "@catalogueAccepted": {
+    "description": "State of a score everyone can see"
+  },
+  "catalogueFavorite": "Favourite",
+  "@catalogueFavorite": {
+    "description": "Mark of a favourite"
+  },
+  "catalogueFavorites": "Favourites",
+  "@catalogueFavorites": {
+    "description": "Shows the favourites only"
+  },
+  "catalogueShelfAll": "All",
+  "@catalogueShelfAll": {
+    "description": "Shows every score of the player"
+  },
+  "catalogueNoteNotProposed": "Not proposed to the catalogue yet.",
+  "@catalogueNoteNotProposed": {
+    "description": "State of a score, in a sentence"
+  },
+  "catalogueNotePrivate": "Kept for you only.",
+  "@catalogueNotePrivate": {
+    "description": "State of a score, in a sentence"
+  },
+  "catalogueNotePending": "A moderator is reviewing it.",
+  "@catalogueNotePending": {
+    "description": "State of a score, in a sentence"
+  },
+  "catalogueNoteRefused": "Refused by a moderator.",
+  "@catalogueNoteRefused": {
+    "description": "State of a score, in a sentence"
+  },
+  "catalogueNoteAccepted": "In the public catalogue.",
+  "@catalogueNoteAccepted": {
+    "description": "State of a score, in a sentence"
+  },
+  "catalogueInCollection": "In “{name}”",
+  "@catalogueInCollection": {
+    "description": "The collection a score is in, in a sentence",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cataloguePlay": "Play",
+  "@cataloguePlay": {
+    "description": "Opens a piece to play it"
+  },
+  "cataloguePlayTitle": "Play {title}",
+  "@cataloguePlayTitle": {
+    "description": "Read aloud for the button that opens a piece",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueFile": "File",
+  "@catalogueFile": {
+    "description": "Puts a score in collections"
+  },
+  "catalogueRemove": "Remove",
+  "@catalogueRemove": {
+    "description": "Takes a score out of the player’s list"
+  },
+  "catalogueNothingForLevel": "Nothing for “{query}” at {level} level",
+  "@catalogueNothingForLevel": {
+    "description": "No result, for words and a level; the level is in lower case",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueNothingFor": "Nothing for “{query}”",
+  "@catalogueNothingFor": {
+    "description": "No result, for words",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueNothingFilters": "Nothing with these filters",
+  "@catalogueNothingFilters": {
+    "description": "No result, for filters alone"
+  },
+  "catalogueWaiting": "{count, plural, =1{One score is waiting for you if you remove this filter.} =2{Two scores are waiting for you if you remove this filter.} other{{count} scores are waiting for you if you remove this filter.}}",
+  "@catalogueWaiting": {
+    "description": "How many scores one filter hides",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueTryOther": "Try another title or another composer.",
+  "@catalogueTryOther": {
+    "description": "Under “nothing for…” when no filter is to blame"
+  },
+  "catalogueRemoveFilter": "Remove “{filter}”",
+  "@catalogueRemoveFilter": {
+    "description": "Removes one filter",
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueWithoutFilter": "Without this filter",
+  "@catalogueWithoutFilter": {
+    "description": "Heading of the scores one filter hides"
+  },
+  "catalogueMineEmpty": "Your scores show up here",
+  "@catalogueMineEmpty": {
+    "description": "The player has no score yet"
+  },
+  "catalogueMineEmptyText": "Keep a piece from the catalogue with the heart, or add your own file.",
+  "@catalogueMineEmptyText": {
+    "description": "How to get a first score"
+  },
+  "catalogueSee": "See the catalogue",
+  "@catalogueSee": {
+    "description": "Goes to the whole catalogue"
+  },
+  "catalogueOffline": "You are offline",
+  "@catalogueOffline": {
+    "description": "The device has no network"
+  },
+  "catalogueOfflineText": "The catalogue will be back with the network. Your pieces can still be played.",
+  "@catalogueOfflineText": {
+    "description": "Under “you are offline”"
+  },
+  "catalogueStillPlayable": "Your pieces can still be played.",
+  "@catalogueStillPlayable": {
+    "description": "The same, where there is little room"
+  },
+  "catalogueOutage": "The catalogue is not answering",
+  "@catalogueOutage": {
+    "description": "The server fails"
+  },
+  "catalogueOutageShort": "The problem is on our side, not your connection.",
+  "@catalogueOutageShort": {
+    "description": "Phone: why the catalogue is out of reach, when the server fails."
+  },
+  "catalogueOutageText": "The problem is on our side, not your connection. Your pieces can still be played.",
+  "@catalogueOutageText": {
+    "description": "Under “the catalogue is not answering”"
+  },
+  "catalogueOnDevice": "On this device",
+  "@catalogueOnDevice": {
+    "description": "Heading of what can be played without a network"
+  },
+  "catalogueOnDeviceCount": "{count, plural, =1{1 score, playable offline} other{{count} scores, playable offline}}",
+  "@catalogueOnDeviceCount": {
+    "description": "How many scores can be played without a network",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueLoading": "The catalogue is on its way",
+  "@catalogueLoading": {
+    "description": "Read aloud while the list loads"
+  },
+  "catalogueIncluded": "{count, plural, =1{1 piece included in the app} other{{count} pieces included in the app}}",
+  "@catalogueIncluded": {
+    "description": "How many pieces a player without an account has",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueIncludedShort": "{count, plural, =1{1 piece included} other{{count} pieces included}}",
+  "@catalogueIncludedShort": {
+    "description": "The same, where there is little room",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueGuestNumber": "{count}+",
+  "@catalogueGuestNumber": {
+    "description": "More than this many scores: a large number on a card",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueGuestPiano": "piano scores with a free account",
+  "@catalogueGuestPiano": {
+    "description": "Follows the large number"
+  },
+  "catalogueGuestDrums": "Discover every drum score with a free account",
+  "@catalogueGuestDrums": {
+    "description": "Without a number"
+  },
+  "catalogueGuestScores": "And your next results follow you on all your devices.",
+  "@catalogueGuestScores": {
+    "description": "What an account brings besides the scores"
+  },
+  "catalogueGuestScoresShort": "Your next results follow you.",
+  "@catalogueGuestScoresShort": {
+    "description": "The same, where there is little room"
+  },
+  "catalogueCreateAccount": "Create an account",
+  "@catalogueCreateAccount": {
+    "description": "Opens the sign-up"
+  },
+  "catalogueHaveAccount": "I already have an account",
+  "@catalogueHaveAccount": {
+    "description": "Opens the sign-in"
+  },
+  "catalogueDeleteTitle": "Delete “{name}”?",
+  "@catalogueDeleteTitle": {
+    "description": "Asks before a score or a collection is deleted",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueDeleteText": "This score will be deleted for good, on all your devices.",
+  "@catalogueDeleteText": {
+    "description": "What deleting a score does"
+  },
+  "catalogueKeep": "Keep",
+  "@catalogueKeep": {
+    "description": "Refuses to delete"
+  },
+  "catalogueDelete": "Delete",
+  "@catalogueDelete": {
+    "description": "Accepts to delete"
+  },
+  "collectionsShort": "Collections",
+  "@collectionsShort": {
+    "description": "Opens the list of collections, where there is little room"
+  },
+  "collectionsYours": "Your collections",
+  "@collectionsYours": {
+    "description": "Title of the window with the list of collections"
+  },
+  "collectionsIntro": "Sort your scores by concert, by student or as you like. A score can be in several collections.",
+  "@collectionsIntro": {
+    "description": "What collections are for, while there is none"
+  },
+  "collectionsCreateFirst": "Create my first collection",
+  "@collectionsCreateFirst": {
+    "description": "Creates a collection while there is none"
+  },
+  "collectionsItsName": "Its name",
+  "@collectionsItsName": {
+    "description": "Field: the name of a collection"
+  },
+  "collectionsCreate": "Create",
+  "@collectionsCreate": {
+    "description": "Creates the collection"
+  },
+  "collectionsRenameTitle": "Rename the collection",
+  "@collectionsRenameTitle": {
+    "description": "Title of the window"
+  },
+  "collectionsDeleteText": "{count, plural, =0{Only the collection goes away.} =1{Your score stays in My scores. Only the collection goes away.} other{Your {count} scores stay in My scores. Only the collection goes away.}}",
+  "@collectionsDeleteText": {
+    "description": "What deleting a collection does",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "collectionsFiled": "Score added to {name}",
+  "@collectionsFiled": {
+    "description": "Said once a score is in one more collection",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionsUpdated": "Collections updated",
+  "@collectionsUpdated": {
+    "description": "Said once a score changed several collections or left one"
+  },
+  "collectionsEmptyTitle": "This collection is empty",
+  "@collectionsEmptyTitle": {
+    "description": "No score in the collection shown"
+  },
+  "collectionsEmptyText": "Open one of your scores, then file it here.",
+  "@collectionsEmptyText": {
+    "description": "How to fill a collection"
+  },
+  "reportPieceTitle": "Report this piece",
+  "@reportPieceTitle": {
+    "description": "Title of the window that reports a piece"
+  },
+  "reportFailedTitle": "The report was not sent",
+  "@reportFailedTitle": {
+    "description": "The server could not be reached"
+  },
+  "reportFailedText": "Check your connection and try again.",
+  "@reportFailedText": {
+    "description": "Under “the report was not sent”"
+  },
+  "scoreProposeAgain": "Propose again",
+  "@scoreProposeAgain": {
+    "description": "Title and button, for a score a moderator refused"
+  },
+  "scoreProposeChanged": "What has changed",
+  "@scoreProposeChanged": {
+    "description": "Field: what the player corrected since the refusal"
+  },
+  "scoreProposeModerator": "The moderator’s answer",
+  "@scoreProposeModerator": {
+    "description": "Under the reason of a refusal"
+  },
+  "scoreProposeAuthor": "Author to credit",
+  "@scoreProposeAuthor": {
+    "description": "Field: the name to credit"
+  },
+  "licenseLabel": "Licence",
+  "licenseFree": "No condition",
+  "@licenseFree": {
+    "description": "Licence CC0, in plain words"
+  },
+  "licenseCredit": "Crediting the author",
+  "@licenseCredit": {
+    "description": "Licence CC BY, in plain words"
+  },
+  "licenseCreditAlike": "Crediting the author, shared alike",
+  "@licenseCreditAlike": {
+    "description": "Licence CC BY-SA, in plain words"
+  },
+  "scoreGoneTitle": "This piece is no longer available",
+  "@scoreGoneTitle": {
+    "description": "The piece was removed from the catalogue"
+  },
+  "scoreGoneText": "It was removed from the catalogue. Your results are kept.",
+  "@scoreGoneText": {
+    "description": "Under “no longer available”"
+  },
+  "scoreGoneChoose": "Choose a piece",
+  "@scoreGoneChoose": {
+    "description": "Goes to the catalogue"
+  },
+  "scorePauseTitle": "A little break?",
+  "@scorePauseTitle": {
+    "description": "Too many pieces were opened in a short time"
+  },
+  "scorePauseText": "You opened many pieces in a short time. Try again a little later. Those on this device can still be played.",
+  "@scorePauseText": {
+    "description": "Under “a little break?”"
+  },
+  "scorePauseMine": "See my pieces",
+  "@scorePauseMine": {
+    "description": "Goes to the player’s own scores"
+  },
   "firstLaunchTitle": "What do you want to play?",
   "@firstLaunchTitle": {
     "description": "Title of the first page of a first launch."
@@ -5480,5 +6788,581 @@
         "type": "String"
       }
     }
+  },
+  "playSettingsLabel": "Play settings",
+  "@playSettingsLabel": {
+    "description": "Play settings panel: its name for a screen reader."
+  },
+  "playSettingsTabPlay": "Play",
+  "@playSettingsTabPlay": {
+    "description": "Play settings panel: tab of what is played and how."
+  },
+  "playSettingsTabDisplay": "Display",
+  "@playSettingsTabDisplay": {
+    "description": "Play settings panel: tab of what is shown."
+  },
+  "playSettingsTabSound": "Sound",
+  "@playSettingsTabSound": {
+    "description": "Play settings panel: tab of the sound and the instrument."
+  },
+  "playSettingsClose": "Close the settings",
+  "@playSettingsClose": {
+    "description": "Play settings panel: label of the cross."
+  },
+  "playSettingsBack": "Back to the settings",
+  "@playSettingsBack": {
+    "description": "Play settings panel: label of the arrow of a page of choices."
+  },
+  "playSettingsResume": "Resume",
+  "@playSettingsResume": {
+    "description": "Play settings panel: main button, goes back to the piece."
+  },
+  "playSettingsFirstTitle": "Before you start",
+  "@playSettingsFirstTitle": {
+    "description": "Play settings shown before the first piece of an instrument: title."
+  },
+  "playSettingsFirstNote": "Only once. After that, pieces open directly.",
+  "@playSettingsFirstNote": {
+    "description": "Play settings shown before the first piece: says they show only once."
+  },
+  "playSettingsFirstStart": "Let’s go",
+  "@playSettingsFirstStart": {
+    "description": "Play settings shown before the first piece: main button."
+  },
+  "playSettingsFirstSkip": "Skip, keep the suggested settings",
+  "@playSettingsFirstSkip": {
+    "description": "Play settings shown before the first piece: label of the cross."
+  },
+  "playSpeedTitle": "Speed",
+  "@playSpeedTitle": {
+    "description": "Play settings: speed of the piece."
+  },
+  "playSpeedBeats": "{bpm} beats per minute",
+  "@playSpeedBeats": {
+    "description": "Play settings: beats per minute at the chosen speed.",
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "playSpeedPercent": "{percent}%",
+  "@playSpeedPercent": {
+    "description": "A speed or a score, as a percentage.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "playSpeedFirstHint": "Start slowly if the piece is new to you.",
+  "@playSpeedFirstHint": {
+    "description": "Play settings shown before the first piece: advice about the speed."
+  },
+  "keyboardShowTitle": "Show the keyboard",
+  "@keyboardShowTitle": {
+    "description": "Play settings: switch that shows the on-screen keyboard under the staff."
+  },
+  "keyboardAutoShort": "Auto",
+  "@keyboardAutoShort": {
+    "description": "Play settings: keyboard size chosen by the app."
+  },
+  "keyboardAutoHint": "Auto fits the piece.",
+  "@keyboardAutoHint": {
+    "description": "Play settings: what the automatic keyboard size does."
+  },
+  "scoreThemeHint": "For the staff and the full score, not for the cascade.",
+  "@scoreThemeHint": {
+    "description": "Play settings: where the paper or dark background applies."
+  },
+  "drumFocusOnly": "Practise only: {piece}",
+  "@drumFocusOnly": {
+    "description": "Label of the button that keeps a single piece of the kit, for a screen reader.",
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "inputRowPiano": "Keyboard",
+  "@inputRowPiano": {
+    "description": "Play settings: row that says which keyboard is listened to; also the title of that choice."
+  },
+  "inputRowDrums": "Drums",
+  "@inputRowDrums": {
+    "description": "Play settings: row that says which drum kit is listened to; also the title of that choice."
+  },
+  "inputPianoAuto": "Connected, automatic choice",
+  "@inputPianoAuto": {
+    "description": "Instrument row: a keyboard is connected and was chosen by the app."
+  },
+  "inputDrumsConnected": "Connected",
+  "@inputDrumsConnected": {
+    "description": "Instrument row: a drum kit is connected."
+  },
+  "inputDrumsCalibrated": "Connected, calibrated",
+  "@inputDrumsCalibrated": {
+    "description": "Instrument row: a drum kit is connected and its pads are known."
+  },
+  "inputPianoNone": "No keyboard connected",
+  "@inputPianoNone": {
+    "description": "No keyboard is connected."
+  },
+  "inputDrumsNone": "No drums connected",
+  "@inputDrumsNone": {
+    "description": "No drum kit is connected."
+  },
+  "inputAutoTitle": "Automatic choice",
+  "@inputAutoTitle": {
+    "description": "Choice of the instrument: the automatic choice."
+  },
+  "inputAutoPiano": "The first keyboard plugged in",
+  "@inputAutoPiano": {
+    "description": "What the automatic choice listens to, for the piano."
+  },
+  "inputAutoDrums": "The first drum kit plugged in",
+  "@inputAutoDrums": {
+    "description": "What the automatic choice listens to, for the drums."
+  },
+  "inputMissingPiano": "Don’t see your keyboard? Unplug it, plug it back in, then switch it on.",
+  "@inputMissingPiano": {
+    "description": "Under the list of keyboards."
+  },
+  "inputMissingDrums": "Don’t see your drums? Plug them back in, then switch the module on.",
+  "@inputMissingDrums": {
+    "description": "Under the list of drum kits."
+  },
+  "outputSystemHint": "Follows your device",
+  "@outputSystemHint": {
+    "description": "Choice of the audio output: what following the device means."
+  },
+  "outputNoDelay": "No delay",
+  "@outputNoDelay": {
+    "description": "Choice of the audio output: a wired or built-in one."
+  },
+  "outputDelayed": "The sound arrives late",
+  "@outputDelayed": {
+    "description": "Choice of the audio output: a wireless one."
+  },
+  "outputWirelessAdvice": "Wireless headphones delay the sound. Set the delay so the picture follows.",
+  "@outputWirelessAdvice": {
+    "description": "Shown when the sound goes out through a wireless device."
+  },
+  "outputSetDelay": "Set the delay to {ms} ms",
+  "@outputSetDelay": {
+    "description": "Button that sets a usual delay for wireless headphones.",
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "instrumentSoundsItselfDrums": "My drums have their own sound",
+  "@instrumentSoundsItselfDrums": {
+    "description": "Switch: the drum kit makes its own sound, the app stays quiet."
+  },
+  "soundLocked": "To unlock in Sounds",
+  "@soundLocked": {
+    "description": "Choice of the sound: one that must be unlocked first."
+  },
+  "inputChoiceTitle": "Your piano",
+  "@inputChoiceTitle": {
+    "description": "Choice between a cable and the microphone: page title."
+  },
+  "inputChoiceQuestion": "How does Cymbra hear you?",
+  "@inputChoiceQuestion": {
+    "description": "Choice between a cable and the microphone: the question."
+  },
+  "inputCableTitle": "By cable",
+  "@inputCableTitle": {
+    "description": "Choice of the input: a cable."
+  },
+  "inputCableKind": "Digital piano or keyboard",
+  "@inputCableKind": {
+    "description": "Choice of the input: which pianos the cable suits."
+  },
+  "inputCableBody": "Connected by USB to this device. Every note you play is recognised.",
+  "@inputCableBody": {
+    "description": "Choice of the input: what the cable does."
+  },
+  "inputCableBodyShort": "Connected by USB.",
+  "@inputCableBodyShort": {
+    "description": "Choice of the input on a phone: what the cable does."
+  },
+  "inputMicTitle": "By microphone",
+  "@inputMicTitle": {
+    "description": "Choice of the input: the microphone."
+  },
+  "inputMicKind": "Acoustic piano",
+  "@inputMicKind": {
+    "description": "Choice of the input: which pianos the microphone suits."
+  },
+  "inputMicBody": "Put the device near the piano. Cymbra listens for the expected notes.",
+  "@inputMicBody": {
+    "description": "Choice of the input: what the microphone does."
+  },
+  "inputMicBodyShort": "Put the device near the piano.",
+  "@inputMicBodyShort": {
+    "description": "Choice of the input on a phone: where to put the device."
+  },
+  "inputMicToMeasure": "Delay to measure, only once",
+  "@inputMicToMeasure": {
+    "description": "Choice of the input: the delay of the microphone was never measured."
+  },
+  "inputMicMeasured": "Delay measured: {ms} ms",
+  "@inputMicMeasured": {
+    "description": "Choice of the input: the delay of the microphone was measured.",
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "inputMicSet": "Set up the microphone",
+  "@inputMicSet": {
+    "description": "Choice of the input: button that goes on to the microphone settings."
+  },
+  "inputCableSet": "Choose the keyboard",
+  "@inputCableSet": {
+    "description": "Choice of the input: button that goes on to the list of keyboards."
+  },
+  "inputMicPermission": "Your device will ask you for access to the microphone.",
+  "@inputMicPermission": {
+    "description": "Choice of the input: the device will ask for a permission."
+  },
+  "openingPlayNote": "Play {notes}",
+  "@openingPlayNote": {
+    "description": "A piece just opened: which notes start it, on the first line of two.",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
+  },
+  "openingPlayNotes": "Play the first notes",
+  "@openingPlayNotes": {
+    "description": "A piece just opened, its first chord has too many notes to name them: first line of two."
+  },
+  "openingToStart": "to start",
+  "@openingToStart": {
+    "description": "A piece just opened: second line, after \"Play C\"."
+  },
+  "openingOrButton": "Or press the play button, at the top.",
+  "@openingOrButton": {
+    "description": "A piece just opened: the other way to start."
+  },
+  "openingOrButtonShort": "Or press the play button.",
+  "@openingOrButtonShort": {
+    "description": "A piece just opened, on a phone: the other way to start."
+  },
+  "openingBestScore": "Your best score",
+  "@openingBestScore": {
+    "description": "A piece just opened: the best score of the player."
+  },
+  "openingSettings": "Change the settings",
+  "@openingSettings": {
+    "description": "A piece just opened: opens the settings."
+  },
+  "openingDrumsTitle": "Strike to start",
+  "@openingDrumsTitle": {
+    "description": "A drum piece just opened: title."
+  },
+  "openingDrumsOne": "{piece}, or press play.",
+  "@openingDrumsOne": {
+    "description": "A drum piece just opened: the only piece of the first beat.",
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "openingDrumsTwo": "{first} and {last} together, or press play.",
+  "@openingDrumsTwo": {
+    "description": "A drum piece just opened: the pieces of the first beat.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "openingUnpluggedPiano": "Plug in your keyboard",
+  "@openingUnpluggedPiano": {
+    "description": "A piano piece just opened, no keyboard connected: title."
+  },
+  "openingUnpluggedDrums": "Plug in your drums",
+  "@openingUnpluggedDrums": {
+    "description": "A drum piece just opened, no drum kit connected: title."
+  },
+  "openingUnpluggedPianoBody": "The piece is ready. It starts on your first note.",
+  "@openingUnpluggedPianoBody": {
+    "description": "A piano piece just opened, no keyboard connected."
+  },
+  "openingUnpluggedDrumsBody": "The piece is ready. It starts on your first stroke.",
+  "@openingUnpluggedDrumsBody": {
+    "description": "A drum piece just opened, no drum kit connected."
+  },
+  "openingOnScreen": "Play on the screen",
+  "@openingOnScreen": {
+    "description": "No instrument connected: play with the on-screen one."
+  },
+  "openingHelp": "Help",
+  "@openingHelp": {
+    "description": "No instrument connected: opens the choice of the instrument."
+  },
+  "inputMicQuestion": "Which microphone does Cymbra listen to?",
+  "@inputMicQuestion": {
+    "description": "Choice of the microphone: the question."
+  },
+  "inputMicNearest": "The closest to the piano is the best.",
+  "@inputMicNearest": {
+    "description": "Choice of the microphone: advice."
+  },
+  "inputMicBuiltin": "Computer microphone",
+  "@inputMicBuiltin": {
+    "description": "Choice of the microphone: the one of the computer."
+  },
+  "inputMicAdvised": "Recommended",
+  "@inputMicAdvised": {
+    "description": "Choice of the microphone: the advised one."
+  },
+  "inputMicUsb": "USB microphone",
+  "@inputMicUsb": {
+    "description": "Choice of the microphone: one plugged in by USB."
+  },
+  "inputMicWireless": "Wireless headphones",
+  "@inputMicWireless": {
+    "description": "Choice of the microphone: the one of wireless headphones."
+  },
+  "inputMicTooSlow": "Too slow to play",
+  "@inputMicTooSlow": {
+    "description": "Choice of the microphone: why a wireless one is refused."
+  },
+  "inputMicMeasure": "Measure this microphone",
+  "@inputMicMeasure": {
+    "description": "Choice of the microphone: button that measures its delay."
+  },
+  "playerPlay": "Play",
+  "@playerPlay": {
+    "description": "Button that starts the piece."
+  },
+  "playerPause": "Pause",
+  "@playerPause": {
+    "description": "Button that pauses the piece."
+  },
+  "playerBackToStart": "Back to the start (hold: back one measure)",
+  "@playerBackToStart": {
+    "description": "Button back to the first note; held, it goes back one measure."
+  },
+  "playerSlower": "Slow down",
+  "@playerSlower": {
+    "description": "Button that lowers the speed."
+  },
+  "playerFaster": "Speed up",
+  "@playerFaster": {
+    "description": "Button that raises the speed."
+  },
+  "playerWaitForMe": "Wait for me",
+  "@playerWaitForMe": {
+    "description": "Wait Mode in the bar of the player: the piece waits for each note."
+  },
+  "playerMeasures": "{count, plural, =1{1 measure} other{{count} measures}}",
+  "@playerMeasures": {
+    "description": "Length of the piece, under its name, before it starts.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerMeasureOf": "measure {measure} of {total}",
+  "@playerMeasureOf": {
+    "description": "Measure being played, under the name of the piece. A phone shows it alone, with a capital added by the app.",
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "liveScoreNotes": "right notes",
+  "@liveScoreNotes": {
+    "description": "Under the percentage of right notes, while playing."
+  },
+  "liveScoreNotesStreak": "right notes, {count} in a row",
+  "@liveScoreNotesStreak": {
+    "description": "Under the percentage, with how many notes were right in a row.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveScoreHits": "right hits",
+  "@liveScoreHits": {
+    "description": "Under the percentage, while playing the drums."
+  },
+  "liveScoreHitsStreak": "{count} hits in a row",
+  "@liveScoreHitsStreak": {
+    "description": "Under the percentage: how many drum hits were right in a row.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerNextLines": "Coming up",
+  "@playerNextLines": {
+    "description": "Mark on the first line of the page that was replaced by one of the coming lines"
+  },
+  "measureSelectHint": "Touch a bar, then drag the handles",
+  "@measureSelectHint": {
+    "description": "Hint of the passage screen"
+  },
+  "measureSelectHintShort": "Drag the handles",
+  "@measureSelectHintShort": {
+    "description": "Hint of the passage screen on a phone, once a bar is chosen"
+  },
+  "measureSelectOne": "Bar {bar}",
+  "@measureSelectOne": {
+    "description": "A passage of one bar",
+    "placeholders": {
+      "bar": {
+        "type": "int"
+      }
+    }
+  },
+  "measureSelectTwo": "Bars {from} and {to}",
+  "@measureSelectTwo": {
+    "description": "A passage of two bars",
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "measureSelectConfirmLong": "Work on this passage",
+  "@measureSelectConfirmLong": {
+    "description": "Confirm action of the passage screen, where there is room"
+  },
+  "measureSelectNotes": "{count, plural, =1{1 note} other{{count} notes}}",
+  "@measureSelectNotes": {
+    "description": "Number of notes in the passage",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "measureSelectNotesHands": "{notes}, {hands, select, right{right hand} left{left hand} other{both hands}}",
+  "@measureSelectNotesHands": {
+    "description": "Notes in the passage, and with which hands it is played",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      },
+      "hands": {
+        "type": "String"
+      }
+    }
+  },
+  "drumOpenStroke": "Open",
+  "@drumOpenStroke": {
+    "description": "On a stroke of the open hi-hat"
+  },
+  "drumLegendHands": "Hands",
+  "@drumLegendHands": {
+    "description": "Legend of the drum views: the colour of the strokes of the hands"
+  },
+  "drumLegendFoot": "Foot",
+  "@drumLegendFoot": {
+    "description": "Legend of the drum views: the colour of the strokes of the foot"
+  },
+  "drumCountAnd": "&",
+  "@drumCountAnd": {
+    "description": "Counted between two beats under the drum notation, as in \"1 & 2 & 3 & 4 &\". Very short."
+  },
+  "playerSheetArriving": "The score is on its way",
+  "@playerSheetArriving": {
+    "description": "Shown on the empty sheet while a piece loads."
+  },
+  "playerAbsentTitle": "Not on this device yet",
+  "@playerAbsentTitle": {
+    "description": "A piece that was never opened here, while offline."
+  },
+  "playerAbsentBody": "A connection is needed to open it. Add it to your favorites and it will play anywhere.",
+  "@playerAbsentBody": {
+    "description": "Why the piece cannot be opened now."
+  },
+  "playerAbsentBodyShort": "A connection is needed to open it.\nAs a favorite, it will play anywhere.",
+  "@playerAbsentBodyShort": {
+    "description": "Same as playerAbsentBody, on a phone: two short lines."
+  },
+  "playerAbsentBack": "Back to the catalogue",
+  "@playerAbsentBack": {
+    "description": "Leaves the piece that cannot be opened."
+  },
+  "playerAbsentBackShort": "Catalogue",
+  "@playerAbsentBackShort": {
+    "description": "Same as playerAbsentBack, on a phone."
+  },
+  "tourWaitBody": "The piece stops at each note and goes on when you play it. Perfect for a first read.",
+  "@tourWaitBody": {
+    "description": "Guided tour of the player."
+  },
+  "tourPassageTitle": "Choose a passage",
+  "@tourPassageTitle": {
+    "description": "Guided tour of the player."
+  },
+  "tourPassageBody": "Slide along the bar to practise only a few measures.",
+  "@tourPassageBody": {
+    "description": "Guided tour of the player."
+  },
+  "tourViewsTitle": "Change the view",
+  "@tourViewsTitle": {
+    "description": "Guided tour of the player."
+  },
+  "tourViewsBody": "The cascade, the staff or the score: the same music, three ways to read it.",
+  "@tourViewsBody": {
+    "description": "Guided tour of the player."
+  },
+  "tourViewsBodyShort": "The cascade or the score: the same music, two ways to read it.",
+  "@tourViewsBodyShort": {
+    "description": "Guided tour of the player."
+  },
+  "tourViewsDrumsBody": "The stage, the cascade, the staff or the score: the same music, four ways to play it.",
+  "@tourViewsDrumsBody": {
+    "description": "Guided tour of the player."
+  },
+  "tourViewsDrumsBodyShort": "The stage, the cascade or the score: the same music, three ways to play it.",
+  "@tourViewsDrumsBodyShort": {
+    "description": "Guided tour of the player."
+  },
+  "tourSettingsTitle": "Your settings",
+  "@tourSettingsTitle": {
+    "description": "Guided tour of the player."
+  },
+  "tourSettingsBody": "One hand only, the speed, the metronome and the sound are here.",
+  "@tourSettingsBody": {
+    "description": "Guided tour of the player."
+  },
+  "tourSettingsDrumsBody": "The pieces to practise, the speed, the metronome and the sound are here.",
+  "@tourSettingsDrumsBody": {
+    "description": "Guided tour of the player."
+  },
+  "tourSignTitle": "A sign you do not know?",
+  "@tourSignTitle": {
+    "description": "Guided tour of the player."
+  },
+  "tourSignBody": "Press and hold it: Cymbra explains it. The piece does not stop.",
+  "@tourSignBody": {
+    "description": "Guided tour of the player."
   }
 }

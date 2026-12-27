@@ -18,6 +18,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/sheet_loading.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/open_score.dart';
 import 'package:music/services/connectivity_service.dart';
@@ -28,8 +29,8 @@ import 'package:music/state/score_catalog.dart';
 
 import '../support/notation_fakes.dart';
 
-/// A fetch that never completes — the load hangs behind the blocking dialog
-/// until the user cancels.
+/// A fetch that never completes — the load hangs behind the sheet on its
+/// way until the user leaves.
 class _HungUpload extends Fake implements ScoreUploadService {
   final pending = Completer<ScoreBytesResult>();
   @override
@@ -72,74 +73,61 @@ class _Launcher extends ConsumerWidget {
 }
 
 void main() {
-  testWidgets(
-    'the blocking wait is cancellable: no banner, selection cleared',
-    (tester) async {
-      final upload = _HungUpload();
-      final container = ProviderContainer(
-        overrides: [
-          notationEngineProvider.overrideWithValue(FakeNotationEngine()),
-          offlineScoreCacheProvider.overrideWithValue(
-            InMemoryOfflineScoreCache(),
-          ),
-          scoreUploadServiceProvider.overrideWithValue(upload),
-          connectivityServiceProvider.overrideWithValue(_OnlineConn()),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            locale: const Locale('en'),
-            home: const _Launcher(),
-          ),
+  testWidgets('the wait can be left: no banner, selection cleared', (
+    tester,
+  ) async {
+    final upload = _HungUpload();
+    final container = ProviderContainer(
+      overrides: [
+        notationEngineProvider.overrideWithValue(FakeNotationEngine()),
+        offlineScoreCacheProvider.overrideWithValue(
+          InMemoryOfflineScoreCache(),
         ),
-      );
+        scoreUploadServiceProvider.overrideWithValue(upload),
+        connectivityServiceProvider.overrideWithValue(_OnlineConn()),
+      ],
+    );
+    addTearDown(container.dispose);
 
-      // Open: the load hangs, so the blocking dialog is up with its exit.
-      await tester.tap(find.text('open'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      final cancel = find.widgetWithText(TextButton, 'Cancel');
-      expect(
-        cancel,
-        findsOneWidget,
-        reason: 'a blocking wait must expose an exit the whole time (D10)',
-      );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: const _Launcher(),
+        ),
+      ),
+    );
 
-      // Cancel: the dialog closes (single pop — the launcher screen survives),
-      // the selection is cleared, and NO error banner appears.
-      await tester.tap(cancel);
-      // Let the min-spinner delay elapse, then the pop.
-      await tester.pump(const Duration(milliseconds: 600));
-      await tester.pumpAndSettle();
+    // Open: the load hangs, so the sheet is on its way, with its exit.
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('The score is on its way'), findsOneWidget);
 
-      expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(
-        find.text('open'),
-        findsOneWidget,
-        reason: 'still on the launcher',
-      );
-      expect(
-        find.byType(SnackBar),
-        findsNothing,
-        reason: 'cancel is not a failure',
-      );
-      expect(container.read(selectedScoreProvider), isNull);
+    // Leave: the launcher is back, the selection is cleared, and NO error
+    // banner appears.
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
 
-      // The abandoned fetch completing late changes nothing on screen.
-      upload.pending.complete(
-        ScoreBytesResult(data: Uint8List.fromList(const [1]), etag: 'e'),
-      );
-      await tester.pump();
-      await tester.pumpAndSettle();
-      expect(find.byType(SnackBar), findsNothing);
-      expect(find.text('open'), findsOneWidget);
-    },
-  );
+    expect(find.byType(SheetLoading), findsNothing);
+    expect(find.text('open'), findsOneWidget, reason: 'still on the launcher');
+    expect(
+      find.byType(SnackBar),
+      findsNothing,
+      reason: 'cancel is not a failure',
+    );
+    expect(container.read(selectedScoreProvider), isNull);
+
+    // The abandoned fetch completing late changes nothing on screen.
+    upload.pending.complete(
+      ScoreBytesResult(data: Uint8List.fromList(const [1]), etag: 'e'),
+    );
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('open'), findsOneWidget);
+  });
 }

@@ -32,5 +32,26 @@ final searchFieldSamples = CatalogueEntry(
           ),
         ),
     ]),
+    CatalogueSection('SearchField on a card, and one that opens a page', [
+      SizedBox(
+        width: 300,
+        child: SearchField(
+          hint: 'Nom du compositeur',
+          clearLabel: 'Effacer le nom',
+          query: 'sch',
+          onChanged: (_) {},
+          onCard: true,
+        ),
+      ),
+      const SizedBox(
+        width: 300,
+        child: SearchField.link(
+          hint: 'Nom du compositeur',
+          query: '',
+          onTap: nothing,
+          onCard: true,
+        ),
+      ),
+    ]),
   ],
 );

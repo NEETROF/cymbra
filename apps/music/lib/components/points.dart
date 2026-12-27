@@ -20,13 +20,16 @@ import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'buttons.dart';
 
-/// The points the player can spend.
+/// The points the player can spend, or those a run just [won].
 ///
-/// Drawings: `Refonte-sons-*`, top right.
+/// Drawings: `Refonte-sons-*`, top right, and `Refonte-bilan-*`.
 class PointsPill extends StatelessWidget {
-  const PointsPill({super.key, required this.label});
+  const PointsPill({super.key, required this.label, this.won = false});
 
   final String label;
+
+  /// Drawn a little lower on a phone.
+  final bool won;
 
   @override
   Widget build(BuildContext context) {
@@ -34,10 +37,10 @@ class PointsPill extends StatelessWidget {
     final compact = context.metrics.compact;
     // ignore: repeated_structure, the other wears the colours of Discord
     return Container(
-      constraints: BoxConstraints(minHeight: compact ? 36 : 40),
+      constraints: BoxConstraints(minHeight: compact ? (won ? 32 : 36) : 40),
       padding: EdgeInsets.only(
-        left: compact ? 16 : 18,
-        right: compact ? 14 : 17,
+        left: compact ? 16 : (won ? 20 : 18),
+        right: compact ? (won ? 16 : 14) : (won ? 20 : 17),
       ),
       decoration: ShapeDecoration(
         shape: const StadiumBorder(),

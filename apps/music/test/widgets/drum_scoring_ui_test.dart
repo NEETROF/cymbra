@@ -30,18 +30,17 @@ import 'package:music/state/drum_kit.dart';
 import 'package:music/state/performance_scoring.dart';
 import 'package:music/state/play_sync_notifier.dart';
 import 'package:music/state/performance_scoring_core.dart';
-import 'package:music/state/player_data.dart';
 import 'package:music/state/player_notifier.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_summary.dart';
-import 'package:music/widgets/mistake_replay.dart';
-import 'package:music/widgets/score_chip.dart';
+import 'package:music/widgets/live_score.dart';
 import 'package:music/widgets/session_summary_modal.dart';
 
 import '../support/fakes.dart';
 import '../support/localized.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
+import '../support/run_fixtures.dart';
 
 // The gauge, the summary and the replay over a percussion run (change:
 // add-drum-scoring).
@@ -98,7 +97,7 @@ Future<ProviderContainer> _pumpPlayer(WidgetTester tester) async {
     ),
   );
   await _frames(tester, count: 12);
-  final validate = find.widgetWithText(FilledButton, 'Play');
+  final validate = find.byKey(const Key('play-settings-done'));
   if (validate.evaluate().isNotEmpty) {
     await tester.tap(validate);
     await _frames(tester, count: 6);
@@ -161,7 +160,7 @@ Future<({ProviderContainer container, List<String> calls})> _pumpPlayerWithSync(
     ),
   );
   await _frames(tester, count: 12);
-  final validate = find.widgetWithText(FilledButton, 'Play');
+  final validate = find.byKey(const Key('play-settings-done'));
   if (validate.evaluate().isNotEmpty) {
     await tester.tap(validate);
     await _frames(tester, count: 6);
@@ -257,7 +256,11 @@ Future<void> _openSummary(WidgetTester tester, SessionResult r) async {
       Scaffold(
         body: Builder(
           builder: (context) => ElevatedButton(
-            onPressed: () => showSessionSummary(context, r),
+            onPressed: () => showSessionSummary(
+              context,
+              r,
+              score: drumRun(DrumRun.few).score,
+            ),
             child: const Text('go'),
           ),
         ),
@@ -269,34 +272,32 @@ Future<void> _openSummary(WidgetTester tester, SessionResult r) async {
 }
 
 void main() {
-  group('the score chip is the only live gauge', () {
+  group('one score, and nothing else over the notes', () {
     testWidgets('hidden before a run, shown in the cascade during one', (
       tester,
     ) async {
       final c = await _pumpPlayer(tester);
-      // The chip is mounted but takes no space at all while no run is active.
-      expect(find.byType(ScoreChip), findsOneWidget);
-      expect(tester.getSize(find.byType(ScoreChip)), Size.zero);
+      expect(find.byType(LiveScore), findsNothing);
 
       c.read(playerProvider.notifier)
         ..toggleWaitMode()
         ..setPlaying(true);
       await _frames(tester, count: 3);
       expect(c.read(performanceScorerProvider).active, isTrue);
-      // The cascade is on screen and the chip now occupies the top bar —
-      // never the lanes.
       expect(
         find.byWidgetPredicate(
           (w) => w is CustomPaint && w.painter is DrumCascadePainter,
         ),
         findsOneWidget,
       );
-      expect(tester.getSize(find.byType(ScoreChip)).height, greaterThan(0));
+      expect(tester.getSize(find.byType(LiveScore)).height, greaterThan(0));
       expect(
-        tester.getRect(find.byType(ScoreChip)).bottom,
-        lessThan(tester.getRect(find.byKey(const Key('render-area'))).top),
+        find.descendant(
+          of: find.byType(LiveScore),
+          matching: find.text('100%'),
+        ),
+        findsOneWidget,
       );
-      expect(find.text('100%'), findsOneWidget);
       await _teardown(tester, c);
     });
 
@@ -314,7 +315,7 @@ void main() {
         ),
         findsWidgets,
       );
-      expect(tester.getSize(find.byType(ScoreChip)).height, greaterThan(0));
+      expect(tester.getSize(find.byType(LiveScore)).height, greaterThan(0));
       await _teardown(tester, c);
     });
 
@@ -392,8 +393,9 @@ void main() {
     testWidgets('no sustain row — absent, not an empty bar', (tester) async {
       await _openSummary(tester, _drumResult());
       expect(find.text('Timing'), findsOneWidget);
-      expect(find.text('Correct notes'), findsOneWidget);
+      expect(find.text('Correct strokes'), findsOneWidget);
       expect(find.text('Sustain'), findsNothing);
+      expect(find.textContaining('Drums'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
     });
@@ -403,158 +405,7 @@ void main() {
     ) async {
       await _openSummary(tester, _keyboardResult());
       expect(find.text('Timing'), findsOneWidget);
-      expect(find.text('Correct notes'), findsOneWidget);
       expect(find.text('Sustain'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.close));
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('the per-verdict counts, best combo and sub-score are there', (
-      tester,
-    ) async {
-      final result = _drumResult();
-      await _openSummary(tester, result);
-      expect(find.textContaining('perfect'), findsOneWidget);
-      expect(find.textContaining('off'), findsOneWidget);
-      expect(find.textContaining('missed'), findsOneWidget);
-      expect(find.textContaining('Best ×'), findsOneWidget);
-      // A pure free run shows its one sub-score.
-      expect(find.text('Tempo'), findsOneWidget);
-      expect(find.text('Reaction'), findsNothing);
-      // The selection is reported in the drummer's own vocabulary.
-      // A percussion run reports the keyboard's `both` since the hands/feet
-      // reading was removed (change: add-practice-focus-controls).
-      expect(find.textContaining('Both hands'), findsOneWidget);
-      // The explicit-choice contract is unchanged.
-      expect(find.text('Replay mistakes'), findsOneWidget);
-      expect(find.text('Retry'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.close));
-      await tester.pumpAndSettle();
-    });
-  });
-
-  group('the mistake replay is percussion end to end', () {
-    final drumScore = ReplayScore(
-      notes: const [
-        TimedNote(
-          pitch: 42,
-          startMs: 0,
-          durationMs: 300,
-          clefSign: 'percussion',
-          voice: 1,
-        ),
-        TimedNote(
-          pitch: 38,
-          startMs: 600,
-          durationMs: 300,
-          clefSign: 'percussion',
-          voice: 1,
-        ),
-        TimedNote(
-          pitch: 36,
-          startMs: 1200,
-          durationMs: 300,
-          clefSign: 'percussion',
-          voice: 2,
-        ),
-      ],
-      bpm: 100,
-      songEndMs: 2400,
-      keyFifths: 0,
-      beats: 4,
-      beatType: 4,
-      measureStartMs: const [0],
-      isPercussion: true,
-    );
-
-    testWidgets('no stroke is ever flagged for a short sustain', (
-      tester,
-    ) async {
-      // A landed stroke carries no ratio at all, so the keyboard-only sustain
-      // category cannot fire on it — the absence decides, not a zero.
-      expect(markFor(_stroke(0, TimingVerdict.perfect)), ReplayMark.correct);
-      expect(markFor(_stroke(1, TimingVerdict.good)), ReplayMark.correct);
-      // …while a keyboard note with a genuinely short hold still is.
-      expect(
-        markFor(
-          const NoteJudgment(
-            noteIndex: 0,
-            pitch: 60,
-            startMs: 0,
-            waitMode: false,
-            verdict: TimingVerdict.perfect,
-            sustainRatio: 0.1,
-          ),
-        ),
-        ReplayMark.shortSustain,
-      );
-    });
-
-    testWidgets('the run sounds through the percussion channel, and missed '
-        'strokes stay silent', (tester) async {
-      final audio = RecordingAudioService();
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: ProviderContainer(
-            overrides: [audioServiceProvider.overrideWithValue(audio)],
-          ),
-          child: localizedApp(
-            Scaffold(
-              body: Builder(
-                builder: (context) => ElevatedButton(
-                  onPressed: () => showMistakeReplay(
-                    context,
-                    drumScore,
-                    SessionResult.fromJudgments(
-                      pieceId: 'drums-ui',
-                      title: 'Groove ouvert',
-                      hands: 'both',
-                      judgments: [
-                        _stroke(0, TimingVerdict.perfect, pitch: 42),
-                        _stroke(1, TimingVerdict.late, pitch: 38, startMs: 600),
-                        _stroke(
-                          2,
-                          TimingVerdict.missed,
-                          pitch: 36,
-                          startMs: 1200,
-                        ),
-                      ],
-                      bestCombo: 2,
-                      playedAtMs: 0,
-                      speed: 1,
-                      percussion: true,
-                    ),
-                  ),
-                  child: const Text('go'),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-
-      // The engraving is the percussion scrolling staff (the notes carry the
-      // percussion clef, which is what the staff painter keys on).
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is CustomPaint && w.painter is StaffPainter,
-        ),
-        findsWidgets,
-      );
-
-      await tester.tap(find.byIcon(Icons.play_circle));
-      for (var i = 0; i < 40; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      // Every sounded stroke went through the drum entry points…
-      expect(audio.drumOns, isNotEmpty);
-      expect(audio.noteOns, isEmpty);
-      // …and the missed kick never sounded.
-      expect(audio.drumOns.map((e) => e.key), isNot(contains(36)));
-      expect(audio.drumOns.map((e) => e.key), containsAll([42, 38]));
-
       await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
     });
@@ -582,6 +433,37 @@ void main() {
       // …but it still holds the streak: an isolation drill is practice.
       expect(r.calls, ['practice']);
       await _teardown(tester, r.container);
+    });
+  });
+
+  group('after the summary, the player', () {
+    Future<ProviderContainer> finish(WidgetTester tester) async {
+      final r = await _pumpPlayerWithSync(tester);
+      await _runToEnd(tester, r.container);
+      // Nothing was played: every stroke was missed.
+      expect(find.byType(SessionSummaryPage), findsOneWidget);
+      return r.container;
+    }
+
+    testWidgets('practises the passage from its first note', (tester) async {
+      final c = await finish(tester);
+      await tester.tap(find.byKey(const Key('summary-practise')));
+      await _frames(tester, count: 12);
+      expect(find.byType(SessionSummaryPage), findsNothing);
+      expect(c.read(playerProvider).practiceStartMeasure, 0);
+      expect(c.read(playerProvider).armed, isTrue);
+      expect(c.read(performanceScorerProvider).lastResult, isNull);
+      await _teardown(tester, c);
+    });
+
+    testWidgets('plays it all again from the top', (tester) async {
+      final c = await finish(tester);
+      await tester.tap(find.byKey(const Key('summary-retry')));
+      await _frames(tester, count: 12);
+      expect(find.byType(SessionSummaryPage), findsNothing);
+      expect(c.read(playerProvider).practiceStartMeasure, isNull);
+      expect(c.read(playerProvider).elapsedMs, lessThan(1000));
+      await _teardown(tester, c);
     });
   });
 }

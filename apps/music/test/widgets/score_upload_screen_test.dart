@@ -369,9 +369,9 @@ void main() {
 
       await tester.tap(find.text('Propose to catalog'));
       await ImportHarness.settle(tester);
-      await tester.tap(find.byType(Checkbox));
+      await tester.tap(find.byKey(const Key('propose-attest')));
       await ImportHarness.settle(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Propose'));
+      await tester.tap(find.byKey(const Key('propose-submit')));
       await ImportHarness.settle(tester, 20);
       verify(_anyProposal(h)).called(1);
       expect(find.byType(ScoreUploadScreen), findsNothing);
@@ -385,7 +385,9 @@ void main() {
       await add(tester);
       await tester.tap(find.text('Propose to catalog'));
       await ImportHarness.settle(tester);
-      Navigator.of(tester.element(find.byType(Checkbox))).pop();
+      Navigator.of(
+        tester.element(find.byKey(const Key('propose-attest'))),
+      ).pop();
       await ImportHarness.settle(tester);
       verifyNever(_anyProposal(h));
       expect(find.text('1 score added'), findsOneWidget);

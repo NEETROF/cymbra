@@ -27,7 +27,13 @@ enum ButtonSize {
   large(large: (56, TextSize.s18), phone: (48, TextSize.s16)),
 
   /// Under the fields of a form (`Refonte-connexion-email-*`).
-  form(large: (58, TextSize.s18), phone: (52, TextSize.s17));
+  form(large: (58, TextSize.s18), phone: (52, TextSize.s17)),
+
+  /// At the foot of a page that takes the whole window (`Refonte-micro-*`).
+  page(large: (60, TextSize.s20), phone: (50, TextSize.s17)),
+
+  /// Beside the [page] button: the other way on.
+  pageOther(large: (60, TextSize.s18), phone: (50, TextSize.s16));
 
   const ButtonSize({
     required (double, TextSize) large,
@@ -194,6 +200,21 @@ ThemeData buildAppTheme(CymbraTokens tokens, CymbraMetrics metrics) {
       thumbColor: _selected(tokens.onAccent, tokens.mutedText),
       trackOutlineColor: _selected(tokens.accent, tokens.mutedText),
     ),
+    sliderTheme: SliderThemeData(
+      trackHeight: 6,
+      padding: EdgeInsets.zero,
+      activeTrackColor: tokens.accent,
+      inactiveTrackColor: tokens.raised,
+      thumbColor: tokens.accent,
+      overlayColor: tokens.accent.withValues(alpha: .1),
+      thumbShape: _RingedThumb(
+        radius: metrics.compact ? 10 : 12,
+        ring: tokens.surface,
+      ),
+      trackShape: const RoundedRectSliderTrackShape(),
+      tickMarkShape: SliderTickMarkShape.noTickMark,
+      showValueIndicator: ShowValueIndicator.never,
+    ),
     tabBarTheme: TabBarThemeData(
       labelColor: tokens.text,
       unselectedLabelColor: tokens.mutedText,
@@ -223,3 +244,46 @@ WidgetStateProperty<Color> _selected(Color on, Color off) =>
     WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.selected) ? on : off,
     );
+
+/// A round thumb that a ring of the surface colour sets apart from the track.
+/// It stays inside the track at both ends.
+class _RingedThumb extends SliderComponentShape {
+  const _RingedThumb({required this.radius, required this.ring});
+
+  final double radius;
+  final Color ring;
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      Size.fromRadius(radius);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    // `center` is in the canvas's coordinates: the value gives the left edge.
+    final width = parentBox.size.width;
+    final fraction = textDirection == TextDirection.rtl ? 1 - value : value;
+    // Flutter keeps the first and last steps off the ends by half the track.
+    final inset = isDiscrete ? sliderTheme.trackHeight! / 2 : 0.0;
+    final start = center.dx - inset - fraction * (width - 2 * inset);
+    final at = Offset(
+      center.dx.clamp(start + radius, start + width - radius),
+      center.dy,
+    );
+    context.canvas
+      ..drawCircle(at, radius + 4, Paint()..color = ring)
+      ..drawCircle(at, radius, Paint()..color = sliderTheme.thumbColor!);
+  }
+}

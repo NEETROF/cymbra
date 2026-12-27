@@ -20,24 +20,46 @@ import '../theme/cymbra_type.dart';
 
 /// A pill to search a list, with a cross once something is typed.
 ///
-/// Drawings: `Refonte-aide-recherche-*`, `Refonte-lire-*`.
+/// Drawings: `Refonte-aide-recherche-*`, `Refonte-lire-*`,
+/// `Refonte-catalogue-*`; with [onCard], `Refonte-catalogue-compositeur-*`;
+/// with [onTap], the last line of `Refonte-catalogue-filtres-*`.
 class SearchField extends StatefulWidget {
   const SearchField({
     super.key,
     required this.hint,
-    required this.clearLabel,
+    required String this.clearLabel,
     required this.query,
-    required this.onChanged,
+    required ValueChanged<String> this.onChanged,
+    this.onSubmitted,
     this.onClosed,
+    this.onCard = false,
     this.autofocus = false,
-  });
+  }) : onTap = null;
+
+  /// Shows what was chosen; a touch opens the page where to choose it.
+  const SearchField.link({
+    super.key,
+    required this.hint,
+    required this.query,
+    required VoidCallback this.onTap,
+    this.onCard = false,
+  }) : clearLabel = null,
+       onChanged = null,
+       onSubmitted = null,
+       onClosed = null,
+       autofocus = false;
 
   final String hint;
-  final String clearLabel;
+  final String? clearLabel;
 
   /// The search in force: emptied from elsewhere, the field empties too.
   final String query;
-  final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onTap;
+
+  /// Smaller, and raised above the card it stands on.
+  final bool onCard;
 
   /// Set when the field itself can be put away: the cross is then always
   /// there, and closes it.
@@ -67,22 +89,29 @@ class _SearchFieldState extends State<SearchField> {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final compact = context.metrics.compact;
-    final size = compact ? TextSize.s15 : TextSize.s17;
-    final active = widget.query.isNotEmpty;
+    final small = compact || widget.onCard;
+    final size = small ? TextSize.s15 : TextSize.s17;
+    final link = widget.onTap != null;
+    final active = !link && widget.query.isNotEmpty;
     return SearchBar(
       controller: _text,
       autoFocus: widget.autofocus,
       hintText: widget.hint,
       onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      onTap: widget.onTap,
+      readOnly: link,
       textInputAction: TextInputAction.search,
-      constraints: BoxConstraints(minHeight: compact ? 44 : 52),
+      constraints: BoxConstraints(minHeight: small ? 44 : 52),
       padding: WidgetStatePropertyAll(
-        EdgeInsets.only(left: compact ? 14 : 18, right: 4),
+        EdgeInsets.only(left: small ? 14 : 18, right: 4),
       ),
       elevation: const WidgetStatePropertyAll(0),
-      backgroundColor: WidgetStatePropertyAll(tokens.surface),
+      backgroundColor: WidgetStatePropertyAll(
+        widget.onCard ? tokens.raised : tokens.surface,
+      ),
       side: WidgetStateProperty.resolveWith(
-        (states) => active || states.contains(WidgetState.focused)
+        (states) => active || (!link && states.contains(WidgetState.focused))
             ? BorderSide(color: tokens.accent, width: 2)
             : BorderSide.none,
       ),
@@ -92,7 +121,7 @@ class _SearchFieldState extends State<SearchField> {
       trailing: [
         if (active || widget.onClosed != null)
           IconButton(
-            onPressed: widget.onClosed ?? () => widget.onChanged(''),
+            onPressed: widget.onClosed ?? () => widget.onChanged?.call(''),
             tooltip: widget.clearLabel,
             icon: Icon(Icons.close, size: 20, color: tokens.mutedText),
           ),

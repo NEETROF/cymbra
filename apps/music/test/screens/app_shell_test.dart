@@ -65,6 +65,7 @@ import 'package:music/state/drums_access.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
+import 'package:music/widgets/catalogue_guest.dart';
 
 import '../support/auth_fakes.dart';
 import '../support/auth_harness.dart';
@@ -419,7 +420,7 @@ void main() {
       find.descendant(of: rail('profile'), matching: find.text('Sign in')),
       findsOneWidget,
     );
-    for (final name in ['catalogue', 'sounds', 'profile']) {
+    for (final name in ['sounds', 'profile']) {
       await tap(tester, rail(name));
       expect(
         find.byKey(const Key('sign-in-invitation')),
@@ -429,7 +430,10 @@ void main() {
       await tap(tester, find.byKey(const Key('sign-in-invitation-decline')));
       expect(find.byType(LibraryScreen), findsOneWidget, reason: name);
     }
-    // The Community area has a version for guests.
+    // The catalogue and the Community area have a version for guests.
+    await tap(tester, rail('catalogue'));
+    expect(find.byKey(const Key('sign-in-invitation')), findsNothing);
+    expect(find.byType(CatalogueGuest), findsOneWidget);
     await tap(tester, rail('community'));
     expect(find.byKey(const Key('sign-in-invitation')), findsNothing);
     expect(find.byType(CommunityScreen), findsOneWidget);
@@ -463,10 +467,12 @@ void main() {
       await tap(
         tester,
         find.byKey(
-          // Community has a page for guests, with its own button.
-          area == 'community'
-              ? const Key('community-sign-in')
-              : const Key('sign-in-invitation-accept'),
+          // Some areas have a page for guests, with its own button.
+          switch (area) {
+            'community' => const Key('community-sign-in'),
+            'catalogue' => const Key('hub-sign-in'),
+            _ => const Key('sign-in-invitation-accept'),
+          },
         ),
       );
       expect(find.byType(SignInInvitationScreen), findsOneWidget);
@@ -536,10 +542,25 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('stays on Play after closing the page', (tester) async {
+    testWidgets('stays where they were after closing the page', (tester) async {
       final container = await reach(tester, 'catalogue', handle: 'ada');
       await tap(tester, find.byKey(const Key('invite-close')));
-      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect(find.byType(CatalogueGuest), findsOneWidget);
+      expect(container.read(wantedAreaProvider), isNull);
+      await close(tester);
+    });
+
+    testWidgets('creating an account from the catalogue leads back to it', (
+      tester,
+    ) async {
+      final container = await pump(tester, guest: true);
+      await tap(tester, rail('catalogue'));
+      await tap(tester, find.byKey(const Key('hub-create-account')));
+      expect(find.byType(AreaRail), findsNothing);
+      expect(container.read(wantedAreaProvider), AppArea.catalogue);
+      await tester.binding.handlePopRoute();
+      await _frames(tester);
+      expect(find.byType(CatalogueGuest), findsOneWidget);
       expect(container.read(wantedAreaProvider), isNull);
       await close(tester);
     });
@@ -663,7 +684,7 @@ void main() {
     testWidgets('adding a score covers the rail', (tester) async {
       await pump(tester);
       await tap(tester, rail('catalogue'));
-      await tap(tester, find.byIcon(Icons.library_add_outlined));
+      await tap(tester, find.byKey(const Key('hub-add')));
       expect(find.byType(ScoreUploadScreen), findsOneWidget);
       expect(find.byType(AreaRail), findsNothing);
       await close(tester);

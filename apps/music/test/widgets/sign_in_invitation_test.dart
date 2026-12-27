@@ -253,15 +253,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The catalog entry points stay visible signed out — reaching one is what
+    // The entry points stay visible signed out — reaching one is what
     // triggers the contextual invitation.
-    await tester.tap(find.byKey(const Key('rail-catalogue')));
+    await tester.tap(find.byKey(const Key('rail-sounds')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('sign-in-invitation')), findsOneWidget);
     expect(
       find.text(
-        'Sign in to save scores to your library and find them on all your devices.',
+        'With an account, your next scores follow you to all your devices.',
       ),
       findsOneWidget,
     );
