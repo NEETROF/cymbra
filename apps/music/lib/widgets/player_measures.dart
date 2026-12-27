@@ -21,6 +21,7 @@ import '../screens/measure_select_screen.dart';
 import '../state/measure_notes.dart';
 import '../state/player_notifier.dart';
 import '../theme/cymbra_metrics.dart';
+import 'coach_target.dart';
 
 /// The measures of the piece under the bar of the player. Sliding along them
 /// opens the choice of the passage on them.
@@ -63,15 +64,18 @@ class PlayerMeasures extends ConsumerWidget {
       padding: EdgeInsets.symmetric(
         horizontal: context.metrics.compact ? 0 : 16,
       ),
-      child: MeasureBar(
-        notes: notes,
-        numbered: percussion,
-        current: current,
-        fraction: fraction,
-        range: range,
-        label: AppLocalizations.of(context).playbackProgressLabel(done),
-        onRange: (first, last) =>
-            openMeasureSelect(context, ref, draft: (first, last)),
+      child: CoachTarget(
+        anchor: CoachAnchor.passage,
+        child: MeasureBar(
+          notes: notes,
+          numbered: percussion,
+          current: current,
+          fraction: fraction,
+          range: range,
+          label: AppLocalizations.of(context).playbackProgressLabel(done),
+          onRange: (first, last) =>
+              openMeasureSelect(context, ref, draft: (first, last)),
+        ),
       ),
     );
   }

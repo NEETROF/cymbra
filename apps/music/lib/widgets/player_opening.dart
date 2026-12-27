@@ -19,6 +19,7 @@ import '../components/opening_message.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../screens/play_settings_panel.dart';
 import '../state/best_score.dart';
+import '../state/coaching_notifier.dart';
 import '../state/drum_kit.dart';
 import '../state/notation_notifier.dart';
 import '../state/player_data.dart';
@@ -34,7 +35,8 @@ import 'reading_aid.dart';
 
 /// Decides, once per opening, how a piece starts (change:
 /// open-music-pieces-directly): on its settings the first time an instrument is
-/// used on this device, otherwise ready at its first note.
+/// used on this device, on the guided tour the next time, otherwise ready at its
+/// first note.
 class PlayerOpeningListener extends ConsumerStatefulWidget {
   const PlayerOpeningListener({super.key, required this.child});
 
@@ -58,17 +60,21 @@ class _PlayerOpeningListenerState extends ConsumerState<PlayerOpeningListener> {
   void _open() {
     if (!mounted || _opened) return;
     final setup = ref.read(playerSetupNotifierProvider);
+    final coaching = ref.read(coachingProvider);
     final data = ref.read(playerProvider);
     if (!setup.loaded ||
+        !coaching.loaded ||
         !ref.read(notationProvider).hasDocument ||
         data.measureStartMs.isEmpty) {
       return;
     }
     _opened = true;
-    if (setup.isDone(percussion: data.isPercussion)) {
-      ref.read(playerProvider.notifier).arm();
-    } else {
+    if (!setup.isDone(percussion: data.isPercussion)) {
       openPlaySettings(context, ref, firstTime: true);
+    } else if (coaching.tourWaiting) {
+      ref.read(coachingProvider.notifier).startPlayerTour();
+    } else {
+      ref.read(playerProvider.notifier).arm();
     }
   }
 
@@ -76,6 +82,7 @@ class _PlayerOpeningListenerState extends ConsumerState<PlayerOpeningListener> {
   Widget build(BuildContext context) {
     ref
       ..listen(playerSetupNotifierProvider, (_, _) => _open())
+      ..listen(coachingProvider.select((c) => c.loaded), (_, _) => _open())
       ..listen(notationProvider.select((n) => n.hasDocument), (_, _) => _open())
       ..listen(
         playerProvider.select((d) => d.measureStartMs.isNotEmpty),

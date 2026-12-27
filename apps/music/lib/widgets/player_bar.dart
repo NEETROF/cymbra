@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/buttons.dart';
+import '../components/piece_heading.dart';
 import '../components/player_controls.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../screens/play_settings_panel.dart';
@@ -27,6 +28,7 @@ import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'coach_target.dart';
 import 'live_score.dart';
 
 /// Width under which a window has no room for the words of the bar.
@@ -147,15 +149,18 @@ class PlayerBar extends ConsumerWidget {
                     SizedBox(width: compact ? 10 : 18),
                     const _Speed(),
                     SizedBox(width: compact ? 6 : 10),
-                    BarToggle(
-                      key: const Key('wait-mode'),
-                      icon: waitMode
-                          ? Icons.hourglass_top
-                          : Icons.hourglass_empty,
-                      label: l10n.playerWaitForMe,
-                      showLabel: !iconsOnly,
-                      value: waitMode,
-                      onTap: player.toggleWaitMode,
+                    CoachTarget(
+                      anchor: CoachAnchor.waitMode,
+                      child: BarToggle(
+                        key: const Key('wait-mode'),
+                        icon: waitMode
+                            ? Icons.hourglass_top
+                            : Icons.hourglass_empty,
+                        label: l10n.playerWaitForMe,
+                        showLabel: !iconsOnly,
+                        value: waitMode,
+                        onTap: player.toggleWaitMode,
+                      ),
                     ),
                   ],
                 ),
@@ -172,9 +177,12 @@ class PlayerBar extends ConsumerWidget {
                         padding: EdgeInsets.only(right: 12),
                         child: LiveScore(size: LiveScoreSize.phone),
                       ),
-                    views,
+                    CoachTarget(anchor: CoachAnchor.views, child: views),
                     SizedBox(width: compact ? 2 : 6),
-                    const _SettingsButton(),
+                    const CoachTarget(
+                      anchor: CoachAnchor.settings,
+                      child: _SettingsButton(),
+                    ),
                   ],
                 ),
               ),
@@ -253,34 +261,11 @@ class _Lead extends ConsumerWidget {
         ? l10n.playerMeasures(total)
         : l10n.playerMeasureOf(measure + 1, total);
     final composer = entry?.displayComposer(l10n) ?? '';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            title ?? '—',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.type.title(
-              compact ? TitleSize.s16 : TitleSize.s20,
-              weight: FontWeight.w700,
-            ),
-          ),
-        ),
-        Text(
-          compact
-              ? _capital(place)
-              : [composer, place].where((s) => s.isNotEmpty).join(' · '),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.type.muted(
-            compact ? TextSize.s12 : TextSize.s14,
-            weight: FontWeight.w500,
-          ),
-        ),
-      ],
+    return PieceHeading(
+      title: title ?? '—',
+      detail: compact
+          ? _capital(place)
+          : [composer, place].where((s) => s.isNotEmpty).join(' · '),
     );
   }
 

@@ -17,11 +17,13 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/tour_step.dart';
 import 'package:music/screens/onboarding/first_launch_screen.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/state/app_locale.dart';
 import 'package:music/state/coaching_notifier.dart';
 import 'package:music/state/drums_access.dart';
+import 'package:music/theme/redesign_theme.dart';
 import 'package:music/widgets/coach_mark.dart';
 
 import '../support/localized.dart';
@@ -110,45 +112,101 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets(
-    'the spotlight offers Next/Skip as buttons, not only a scrim tap',
-    (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        localizedApp(
-          Scaffold(
-            body: Stack(
-              children: [
-                Positioned.fill(
-                  child: CoachMarkOverlay(
-                    hole: const Rect.fromLTWH(80, 100, 200, 60),
-                    title: 'Choose your piano sound',
-                    body: 'Pick the instrument you hear while playing.',
-                    nextLabel: 'Next',
-                    skipLabel: 'Skip',
-                    onNext: () {},
-                    onSkip: () {},
-                    passThrough: true,
-                  ),
+  testWidgets('the tour offers Next/Skip as buttons, not only a scrim tap', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      localizedApp(
+        Scaffold(
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: TourStep(
+                  target: const Rect.fromLTWH(80, 100, 200, 60),
+                  title: 'Your settings',
+                  text: 'The speed and the sound are here.',
+                  progress: '4 of 5',
+                  next: 'Next',
+                  skip: 'Skip the tour',
+                  onNext: () {},
+                  onSkip: () {},
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      for (final key in const [
-        Key('coach-mark-next'),
-        Key('coach-mark-skip'),
+    for (final key in const [Key('tour-next'), Key('tour-skip')]) {
+      expect(
+        tester.getSemantics(find.byKey(key)).flagsCollection.isButton,
+        isTrue,
+        reason: '\$key is not announced as a button',
+      );
+    }
+    handle.dispose();
+  });
+
+  for (final scale in [1.0, 1.5, 2.0]) {
+    testWidgets('the tour fits a phone held sideways, text x$scale', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(844, 390));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      var next = 0, skipped = 0;
+      for (final target in const [
+        null,
+        Rect.fromLTWH(360, 8, 120, 40),
+        Rect.fromLTWH(16, 56, 812, 24),
+        Rect.fromLTWH(60, 160, 200, 60),
+        Rect.fromLTWH(780, 330, 48, 48),
       ]) {
-        expect(
-          tester.getSemantics(find.byKey(key)).flagsCollection.isButton,
-          isTrue,
-          reason: '\$key is not announced as a button',
+        await tester.pumpWidget(
+          ProviderScope(
+            child: localizedApp(
+              Builder(
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    size: const Size(844, 390),
+                    textScaler: TextScaler.linear(scale),
+                  ),
+                  child: RedesignTheme(
+                    child: Scaffold(
+                      body: TourStep(
+                        target: target,
+                        title: 'Choisir un passage',
+                        text:
+                            'Touchez deux mesures pour ne travailler que ce '
+                            'passage, aussi souvent que vous le voulez.',
+                        progress: '2 sur 5',
+                        next: 'Suivant',
+                        skip: 'Passer la visite',
+                        onNext: () => next++,
+                        onSkip: () => skipped++,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$target');
+        // Whole on the screen, and every button can be reached.
+        final card = tester.getRect(find.byType(SingleChildScrollView));
+        expect(card.top, greaterThanOrEqualTo(0));
+        expect(card.bottom, lessThanOrEqualTo(390));
+        for (final key in const [Key('tour-skip'), Key('tour-next')]) {
+          await tester.ensureVisible(find.byKey(key));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(key));
+        }
       }
-      handle.dispose();
-    },
-  );
+      expect((next, skipped), (5, 5));
+    });
+  }
 }

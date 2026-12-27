@@ -1113,6 +1113,9 @@ class Player extends _$Player {
     _track(UsageActions.playModeSwitch, variant: m.name);
   }
 
+  /// Shows another view for a moment, without remembering it.
+  void showMode(RenderMode m) => state = state.copyWith(mode: m);
+
   // Re-arm the onset gate at the current playhead when toggling Wait Mode on,
   // and silence any in-flight score voices so none hang across the switch.
   void toggleWaitMode() {

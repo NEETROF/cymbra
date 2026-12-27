@@ -53,6 +53,7 @@ import 'catalogue/page_parts.dart';
 import 'catalogue/paper_prompt.dart';
 import 'catalogue/picture_window.dart';
 import 'catalogue/piece_card.dart';
+import 'catalogue/piece_heading.dart';
 import 'catalogue/piece_panel.dart';
 import 'catalogue/piece_tile.dart';
 import 'catalogue/player_controls.dart';
@@ -69,6 +70,7 @@ import 'catalogue/search_field.dart';
 import 'catalogue/segmented_tabs.dart';
 import 'catalogue/setup_bars.dart';
 import 'catalogue/setup_pages.dart';
+import 'catalogue/sheet_loading.dart';
 import 'catalogue/short_message.dart';
 import 'catalogue/side_panel.dart';
 import 'catalogue/sign_card.dart';
@@ -81,6 +83,7 @@ import 'catalogue/streak.dart';
 import 'catalogue/success_notice.dart';
 import 'catalogue/surfaces.dart';
 import 'catalogue/switches.dart';
+import 'catalogue/tour_step.dart';
 import 'catalogue/window_rows.dart';
 
 /// Every shared component of the redesign, in its states.
@@ -133,6 +136,7 @@ final componentCatalogue = <CatalogueEntry>[
   paperPromptSamples,
   pictureWindowSamples,
   pieceCardSamples,
+  pieceHeadingSamples,
   piecePanelSamples,
   pieceTileSamples,
   playerControlsSamples,
@@ -149,6 +153,7 @@ final componentCatalogue = <CatalogueEntry>[
   segmentedTabsSamples,
   setupBarsSamples,
   setupPagesSamples,
+  sheetLoadingSamples,
   shortMessageSamples,
   sidePanelSamples,
   signCardSamples,
@@ -161,6 +166,7 @@ final componentCatalogue = <CatalogueEntry>[
   successNoticeSamples,
   surfacesSamples,
   switchesSamples,
+  tourStepSamples,
   windowRowsSamples,
 ];
 

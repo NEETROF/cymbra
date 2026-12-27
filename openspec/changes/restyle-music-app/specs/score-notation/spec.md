@@ -105,6 +105,22 @@ screen.
 - **WHEN** the notation theme changes
 - **THEN** the top bar and the keyboard keep the theme of the app
 
+### Requirement: A piece being opened
+
+Opening a piece SHALL show at once an empty sheet with its name, saying that the score
+is on its way, then the player. The player SHALL be able to go back during the wait.
+A piece that needs the network and was never opened on the device SHALL say so on the
+same screen, with a way to try again and a way back. Any other failure SHALL bring the
+user back with its message.
+
+#### Scenario: Waiting for the score
+- **WHEN** a piece is opened and its score is not there yet
+- **THEN** the empty sheet is shown, and going back gives the opening up without a message
+
+#### Scenario: Offline, never opened here
+- **WHEN** a piece that is not on the device is opened without a connection
+- **THEN** the screen says that a connection is needed the first time, and can try again
+
 ### Requirement: Drum notation of the player
 
 The Staff and the Partition of a drum score SHALL name the pieces of the kit beside
