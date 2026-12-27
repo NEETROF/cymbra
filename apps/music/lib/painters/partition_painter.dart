@@ -1445,7 +1445,12 @@ class PartitionPainter extends CustomPainter {
     // then — and the head columns already engraved, for the shared-onset
     // offsetting rule.
     final percTwoVoice =
-        _isPercussion && {for (final n in measure.notes) n.voice}.length > 1;
+        _isPercussion &&
+        {
+              for (final n in measure.notes)
+                if (!_isHiddenRest(n)) n.voice,
+            }.length >
+            1;
     final drawnHeads = <(num, int)>{};
     // Stems wait until every head is placed, and rests until the stems are.
     final stems = <_Stems>[];
@@ -1482,6 +1487,10 @@ class PartitionPainter extends CustomPainter {
         }
       }
 
+      if (_isHiddenRest(note)) {
+        tupletOf[note]?.addRest(x);
+        continue;
+      }
       if (note.isRest && !_isPercussion) {
         rests.add(note);
         tupletOf[note]?.addRest(x);
@@ -1770,6 +1779,9 @@ class PartitionPainter extends CustomPainter {
     return cursorX;
   }
 
+  /// A rest the file does not print: it takes its time and nothing else.
+  static bool _isHiddenRest(NoteEvent n) => n.isRest && n.isHidden;
+
   void _drawRest(
     Canvas canvas,
     NoteEvent rest,
@@ -1811,6 +1823,7 @@ class PartitionPainter extends CustomPainter {
         (n) =>
             n.staff == rest.staff &&
             !n.isGrace &&
+            !_isHiddenRest(n) &&
             !voices.contains(n.voice) &&
             n.positionDivisions <
                 rest.positionDivisions + rest.durationDivisions &&
@@ -1862,7 +1875,10 @@ class PartitionPainter extends CustomPainter {
     final up =
         nearest?.up ??
         !measure.notes.any(
-          (n) => n.staff == rest.staff && n.voice < rest.voice,
+          (n) =>
+              n.staff == rest.staff &&
+              n.voice < rest.voice &&
+              !_isHiddenRest(n),
         );
     return up ? RestSide.above : RestSide.below;
   }

@@ -633,6 +633,8 @@ impl Parser {
                     lyric: None,
                     unpitched: None,
                     instrument_id: None,
+                    is_hidden: attr(e, b"print-object").as_deref() == Some("no"),
+                    is_measure_rest: false,
                 });
             }
             b"chord" => {
@@ -648,6 +650,7 @@ impl Parser {
             b"rest" => {
                 if let Some(n) = self.note.as_mut() {
                     n.is_rest = true;
+                    n.is_measure_rest = attr(e, b"measure").as_deref() == Some("yes");
                 }
             }
             b"dot" => {
@@ -1842,6 +1845,69 @@ mod tests {
     }
 
     #[test]
+    fn a_note_the_file_does_not_print_is_marked_and_keeps_its_time() {
+        let score = |print: &str| {
+            parse_ok(&format!(
+                r#"<score-partwise><part-list><score-part id="P1"/></part-list>
+            <part id="P1">
+              <measure number="1">
+                <attributes><divisions>2</divisions></attributes>
+                <note{print}><rest/><duration>2</duration><voice>1</voice><type>quarter</type></note>
+                <note><pitch><step>C</step><octave>5</octave></pitch><duration>6</duration></note>
+                <backup><duration>8</duration></backup>
+                <note><pitch><step>E</step><octave>4</octave></pitch><duration>8</duration><voice>2</voice></note>
+              </measure>
+            </part></score-partwise>"#
+            ))
+        };
+        let shown = score("");
+        assert!(shown.measures[0].notes.iter().all(|n| !n.is_hidden));
+        assert_eq!(shown, score(r#" print-object="yes""#));
+
+        let mut hidden = score(r#" print-object="no""#);
+        let rest = &mut hidden.measures[0].notes[0];
+        assert!(rest.is_rest && rest.is_hidden);
+        // Nothing else depends on it: place, length, columns.
+        rest.is_hidden = false;
+        assert_eq!(shown, hidden);
+
+        let note = parse_ok(
+            r#"<score-partwise><part-list><score-part id="P1"/></part-list>
+            <part id="P1"><measure number="1">
+              <note print-object="no"><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration></note>
+            </measure></part></score-partwise>"#,
+        );
+        assert!(note.measures[0].notes[0].is_hidden);
+    }
+
+    #[test]
+    fn a_rest_for_the_whole_measure_is_marked() {
+        let doc = parse_ok(
+            r#"<score-partwise><part-list><score-part id="P1"/></part-list>
+            <part id="P1">
+              <measure number="1">
+                <attributes><divisions>1</divisions><time><beats>3</beats><beat-type>4</beat-type></time></attributes>
+                <note><rest measure="yes"/><duration>3</duration><type>whole</type></note>
+              </measure>
+              <measure number="2">
+                <note><rest measure="yes"><display-step>B</display-step><display-octave>4</display-octave></rest><duration>3</duration></note>
+              </measure>
+              <measure number="3">
+                <note><rest measure="no"/><duration>2</duration><type>half</type></note>
+                <note><rest/><duration>1</duration><type>quarter</type></note>
+              </measure>
+            </part></score-partwise>"#,
+        );
+        let marked: Vec<bool> = doc
+            .measures
+            .iter()
+            .flat_map(|m| &m.notes)
+            .map(|n| n.is_measure_rest)
+            .collect();
+        assert_eq!(marked, [true, true, false, false]);
+    }
+
+    #[test]
     fn tie_start_and_stop() {
         let doc = parse_ok(GRAND);
         let m = &doc.measures[0];
@@ -2051,6 +2117,8 @@ mod tests {
             lyric: None,
             unpitched: None,
             instrument_id: None,
+            is_hidden: false,
+            is_measure_rest: false,
         };
         let run: Vec<NoteEvent> = (0..8).map(note).collect();
         // Eight 16th columns each get the full floor, not a compressed share.
@@ -2082,6 +2150,8 @@ mod tests {
             lyric: None,
             unpitched: None,
             instrument_id: None,
+            is_hidden: false,
+            is_measure_rest: false,
         };
         let one = vec![note(0)];
         let two_same = vec![note(0), note(0)];
@@ -2114,6 +2184,8 @@ mod tests {
             lyric: None,
             unpitched: None,
             instrument_id: None,
+            is_hidden: false,
+            is_measure_rest: false,
         }];
         assert!(min_width(&rest, 4) >= FLOOR);
     }

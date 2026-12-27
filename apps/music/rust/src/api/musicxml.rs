@@ -267,6 +267,12 @@ pub struct _NoteEvent {
     pub unpitched: Option<Unpitched>,
     /// The note's `<instrument id>` reference when present.
     pub instrument_id: Option<String>,
+    /// The file marks this note or rest `print-object="no"`: it takes its time but
+    /// is not meant to be engraved.
+    pub is_hidden: bool,
+    /// The rest carries `measure="yes"`: it keeps its voice silent for the whole
+    /// measure, whatever its written value.
+    pub is_measure_rest: bool,
 }
 
 /// A percussion note's written staff position and resolved sound.

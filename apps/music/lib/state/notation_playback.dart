@@ -340,21 +340,24 @@ DerivedPlayback notationToTimedNotes(
       // nothing to sound are skipped entirely.
       if (note.isRest || (pitch == null && gm == null)) {
         if (note.isRest) {
-          rests.add(
-            TimedRest(
-              startMs: startMs.round(),
-              durationMs: durationMs.round(),
-              quarters: quarters,
-              staff: note.staff,
-              noteType: note.noteType,
-              fillsMeasure: restFillsMeasure(note, written.time, divisions),
-              dots: note.dots,
-              // The rest's voice rides along so the notation painters can
-              // displace two-voice percussion rests per voice (change:
-              // add-drum-notation-render).
-              voice: note.voice,
-            ),
-          );
+          // One the file does not print takes its time, and is not drawn.
+          if (!note.isHidden) {
+            rests.add(
+              TimedRest(
+                startMs: startMs.round(),
+                durationMs: durationMs.round(),
+                quarters: quarters,
+                staff: note.staff,
+                noteType: note.noteType,
+                fillsMeasure: restFillsMeasure(note, written.time, divisions),
+                dots: note.dots,
+                // The rest's voice rides along so the notation painters can
+                // displace two-voice percussion rests per voice (change:
+                // add-drum-notation-render).
+                voice: note.voice,
+              ),
+            );
+          }
           if (startMs + durationMs > songEndMs) {
             songEndMs = startMs + durationMs;
           }

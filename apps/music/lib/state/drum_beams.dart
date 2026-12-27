@@ -152,4 +152,6 @@ NoteEvent _withBeam(NoteEvent n, BeamState state) => NoteEvent(
   lyric: n.lyric,
   unpitched: n.unpitched,
   instrumentId: n.instrumentId,
+  isHidden: n.isHidden,
+  isMeasureRest: n.isMeasureRest,
 );

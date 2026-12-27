@@ -285,6 +285,12 @@ pub struct NoteEvent {
     /// The note's `<instrument id>` reference when present, kept so a consumer
     /// can reach the part-list declaration (e.g. for the instrument's name).
     pub instrument_id: Option<String>,
+    /// The file marks this note or rest `print-object="no"`: it takes its time but
+    /// is not meant to be engraved.
+    pub is_hidden: bool,
+    /// The rest carries `measure="yes"`: it keeps its voice silent for the whole
+    /// measure, whatever its written value.
+    pub is_measure_rest: bool,
 }
 
 /// How an unpitched note's head is engraved (change: add-drum-notation-render).

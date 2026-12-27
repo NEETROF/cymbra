@@ -1663,8 +1663,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   NoteEvent dco_decode_note_event(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 21)
-      throw Exception('unexpected arr length: expect 21 but see ${arr.length}');
+    if (arr.length != 23)
+      throw Exception('unexpected arr length: expect 23 but see ${arr.length}');
     return NoteEvent(
       staff: dco_decode_u_32(arr[0]),
       voice: dco_decode_u_32(arr[1]),
@@ -1687,6 +1687,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       lyric: dco_decode_opt_box_autoadd_lyric(arr[18]),
       unpitched: dco_decode_opt_box_autoadd_unpitched(arr[19]),
       instrumentId: dco_decode_opt_String(arr[20]),
+      isHidden: dco_decode_bool(arr[21]),
+      isMeasureRest: dco_decode_bool(arr[22]),
     );
   }
 
@@ -2622,6 +2624,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_lyric = sse_decode_opt_box_autoadd_lyric(deserializer);
     var var_unpitched = sse_decode_opt_box_autoadd_unpitched(deserializer);
     var var_instrumentId = sse_decode_opt_String(deserializer);
+    var var_isHidden = sse_decode_bool(deserializer);
+    var var_isMeasureRest = sse_decode_bool(deserializer);
     return NoteEvent(
       staff: var_staff,
       voice: var_voice,
@@ -2644,6 +2648,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       lyric: var_lyric,
       unpitched: var_unpitched,
       instrumentId: var_instrumentId,
+      isHidden: var_isHidden,
+      isMeasureRest: var_isMeasureRest,
     );
   }
 
@@ -3600,6 +3606,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_lyric(self.lyric, serializer);
     sse_encode_opt_box_autoadd_unpitched(self.unpitched, serializer);
     sse_encode_opt_String(self.instrumentId, serializer);
+    sse_encode_bool(self.isHidden, serializer);
+    sse_encode_bool(self.isMeasureRest, serializer);
   }
 
   @protected

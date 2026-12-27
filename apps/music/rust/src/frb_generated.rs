@@ -1411,6 +1411,8 @@ const _: fn() = || {
         let _: Option<crate::api::musicxml::Lyric> = NoteEvent.lyric;
         let _: Option<crate::api::musicxml::Unpitched> = NoteEvent.unpitched;
         let _: Option<String> = NoteEvent.instrument_id;
+        let _: bool = NoteEvent.is_hidden;
+        let _: bool = NoteEvent.is_measure_rest;
     }
     {
         let OnsetColumn = None::<crate::api::musicxml::OnsetColumn>.unwrap();
@@ -2163,6 +2165,8 @@ impl SseDecode for crate::api::musicxml::NoteEvent {
         let mut var_lyric = <Option<crate::api::musicxml::Lyric>>::sse_decode(deserializer);
         let mut var_unpitched = <Option<crate::api::musicxml::Unpitched>>::sse_decode(deserializer);
         let mut var_instrumentId = <Option<String>>::sse_decode(deserializer);
+        let mut var_isHidden = <bool>::sse_decode(deserializer);
+        let mut var_isMeasureRest = <bool>::sse_decode(deserializer);
         return crate::api::musicxml::NoteEvent {
             staff: var_staff,
             voice: var_voice,
@@ -2185,6 +2189,8 @@ impl SseDecode for crate::api::musicxml::NoteEvent {
             lyric: var_lyric,
             unpitched: var_unpitched,
             instrument_id: var_instrumentId,
+            is_hidden: var_isHidden,
+            is_measure_rest: var_isMeasureRest,
         };
     }
 }
@@ -3246,6 +3252,8 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::musicxml::NoteEven
             self.0.lyric.into_into_dart().into_dart(),
             self.0.unpitched.into_into_dart().into_dart(),
             self.0.instrument_id.into_into_dart().into_dart(),
+            self.0.is_hidden.into_into_dart().into_dart(),
+            self.0.is_measure_rest.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4187,6 +4195,8 @@ impl SseEncode for crate::api::musicxml::NoteEvent {
         <Option<crate::api::musicxml::Lyric>>::sse_encode(self.lyric, serializer);
         <Option<crate::api::musicxml::Unpitched>>::sse_encode(self.unpitched, serializer);
         <Option<String>>::sse_encode(self.instrument_id, serializer);
+        <bool>::sse_encode(self.is_hidden, serializer);
+        <bool>::sse_encode(self.is_measure_rest, serializer);
     }
 }
 

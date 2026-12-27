@@ -359,6 +359,14 @@ class NoteEvent {
   /// The note's `<instrument id>` reference when present.
   final String? instrumentId;
 
+  /// The file marks this note or rest `print-object="no"`: it takes its time but
+  /// is not meant to be engraved.
+  final bool isHidden;
+
+  /// The rest carries `measure="yes"`: it keeps its voice silent for the whole
+  /// measure, whatever its written value.
+  final bool isMeasureRest;
+
   const NoteEvent({
     required this.staff,
     required this.voice,
@@ -381,6 +389,8 @@ class NoteEvent {
     this.lyric,
     this.unpitched,
     this.instrumentId,
+    required this.isHidden,
+    required this.isMeasureRest,
   });
 
   @override
@@ -405,7 +415,9 @@ class NoteEvent {
       beams.hashCode ^
       lyric.hashCode ^
       unpitched.hashCode ^
-      instrumentId.hashCode;
+      instrumentId.hashCode ^
+      isHidden.hashCode ^
+      isMeasureRest.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -432,7 +444,9 @@ class NoteEvent {
           beams == other.beams &&
           lyric == other.lyric &&
           unpitched == other.unpitched &&
-          instrumentId == other.instrumentId;
+          instrumentId == other.instrumentId &&
+          isHidden == other.isHidden &&
+          isMeasureRest == other.isMeasureRest;
 }
 
 /// One onset of a measure and the tightest place it can be engraved at.
