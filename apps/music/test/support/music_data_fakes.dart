@@ -12,8 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/music_data_service.dart';
+import 'package:music/services/play_sync_service.dart';
+import 'package:music/state/account_pieces.dart';
+import 'package:music/state/play_activity.dart';
 
 /// A server that remembers its erasure, so that a test can erase on one device
 /// and look at another. [error] makes every call fail.
@@ -53,4 +57,13 @@ class SteadyNetwork implements ConnectivityService {
   Stream<void> get onOnline => const Stream.empty();
   @override
   Stream<bool> get onlineStatus => const Stream.empty();
+}
+
+/// A server on which nothing was ever played.
+class NothingPlayed extends Fake implements PlaySyncService {
+  @override
+  Future<List<AccountPiece>> playedPieces() async => const [];
+  @override
+  Future<PlayActivity> getPlayActivity(String userId) async =>
+      PlayActivity.empty;
 }

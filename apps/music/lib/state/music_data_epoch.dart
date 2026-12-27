@@ -26,7 +26,21 @@ class MusicDataEpoch extends _$MusicDataEpoch {
 
   void bump() => state++;
 
+  bool _forgetting = false;
+
+  /// Runs [erase], which empties the device, then [bump]s. An answer that arrives
+  /// in between is already too late: [isNow] says no from the start.
+  Future<void> forget(Future<void> Function() erase) async {
+    _forgetting = true;
+    try {
+      await erase();
+    } finally {
+      _forgetting = false;
+      bump();
+    }
+  }
+
   /// Whether nothing was forgotten since [epoch] was read. For work that waited:
   /// what it holds may be from before.
-  bool isNow(int epoch) => state == epoch;
+  bool isNow(int epoch) => !_forgetting && state == epoch;
 }

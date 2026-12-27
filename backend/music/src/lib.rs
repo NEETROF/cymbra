@@ -171,11 +171,11 @@ pub use pg_user_scores::{
     PgOfflineSecretRepo, PgUserLibraryRepo, PgUserScoreAdminRepo, PgUserScoreRepo,
 };
 pub use play::{
-    DayActivity, FakePlayRepo, PlayActivity, PlayRepo, PlaySession, PracticePoint, PracticeSession,
-    SessionPoint,
+    DayActivity, FakePlayRepo, PlayActivity, PlayRepo, PlaySession, PlayedPieceRef, PracticePoint,
+    PracticeSession, SessionPoint,
 };
 pub use play_grpc::PlayGrpc;
-pub use play_module::{PlayModule, RecordInput, RecordPracticeInput};
+pub use play_module::{PieceCard, PlayModule, PlayedPiece, RecordInput, RecordPracticeInput};
 pub use repo::{CatalogEntry, CatalogRepo, FakeCatalogRepo, Instrument, ScoreFacets, ScoreMeta};
 pub use score_preview::{
     FixedScorePreviewConfig, RELEASE_MS, ScorePreviewConfig, ScorePreviewConfigSource,
