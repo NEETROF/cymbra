@@ -14,13 +14,16 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/widgets/course_diagram.dart';
 
 Future<void> _pump(WidgetTester tester, String id) => tester.pumpWidget(
   MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
       body: Center(
-        child: SizedBox(width: 300, child: CourseDiagram(id: id)),
+        child: SizedBox(width: 600, height: 300, child: CourseDiagram(id: id)),
       ),
     ),
   ),

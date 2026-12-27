@@ -17,6 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/painters/lesson_path_painter.dart';
 import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
 import 'package:music/services/course_catalog_service.dart';
@@ -92,11 +93,10 @@ void main() {
     expect(find.text('Rhythm'), findsOneWidget);
     expect(find.byKey(const Key('path-node-c1')), findsOneWidget);
     expect(find.byKey(const Key('path-node-c3')), findsOneWidget);
-    // u1 sits above u2.
-    expect(
-      tester.getTopLeft(find.byKey(const Key('path-unit-u1'))).dy,
-      lessThan(tester.getTopLeft(find.byKey(const Key('path-unit-u2'))).dy),
-    );
+    // One staff, read from left to right.
+    double left(String key) => tester.getTopLeft(find.byKey(Key(key))).dx;
+    expect(left('path-node-c1'), lessThan(left('path-node-c2')));
+    expect(left('path-node-c2'), lessThan(left('path-node-c3')));
   });
 
   testWidgets('marks completed lessons and highlights the next one', (
@@ -106,23 +106,47 @@ void main() {
       tester,
       prefs: FakePreferencesService({'courses.completed.v1': '["c1"]'}),
     );
-    // c1 done → check icon; c2 is next → play affordance.
+    final stages = [
+      for (final paint in tester.widgetList<CustomPaint>(
+        find.byType(CustomPaint),
+      ))
+        if (paint.painter case final LessonPathPainter painter)
+          for (final note in painter.notes) note.stage,
+    ];
+    expect(stages, [LessonStage.done, LessonStage.next, LessonStage.later]);
+    expect(find.text('1 lesson of 2'), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byKey(const Key('path-node-c1')),
-        matching: find.byIcon(Icons.check),
-      ),
+      find.text('1 lesson done, the next one is waiting.'),
       findsOneWidget,
     );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('path-node-c2')),
-        matching: find.byIcon(Icons.play_arrow),
-      ),
-      findsOneWidget,
+  });
+
+  testWidgets('the card starts the next lesson', (tester) async {
+    await _pump(
+      tester,
+      prefs: FakePreferencesService({'courses.completed.v1': '["c1"]'}),
     );
-    // Unit progress reads 1/2.
-    expect(find.text('1/2'), findsOneWidget);
+    // The page scrolls on a screen this small.
+    await tester.ensureVisible(find.byKey(const Key('path-start')));
+    await tester.tap(find.byKey(const Key('path-start')));
+    await tester.pump();
+    await tester.pump();
+    final lesson = tester.widget<LessonPlayerScreen>(
+      find.byType(LessonPlayerScreen),
+    );
+    expect(lesson.courseId, 'c2');
+    expect(lesson.fromPath, isTrue);
+  });
+
+  testWidgets('a finished path says so and can be taken again', (tester) async {
+    await _pump(
+      tester,
+      prefs: FakePreferencesService({
+        'courses.completed.v1': '["c1","c2","c3"]',
+      }),
+    );
+    expect(find.text('You finished every lesson.'), findsOneWidget);
+    expect(find.text('Take the lesson again'), findsOneWidget);
   });
 
   testWidgets('every node stays tappable — order guides, never locks', (

@@ -13,7 +13,6 @@
 // limitations under the License.
 
 import 'dart:convert';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -23,7 +22,9 @@ import '../painters/notation_palette.dart';
 import '../painters/partition_painter.dart';
 import '../services/notation_engine.dart';
 import '../src/rust/api/musicxml.dart' show ScoreDocument;
-import '../theme/cymbra_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import 'lesson_frame.dart';
 
 /// A course `score` block (change: add-notation-courses): an embedded notation
 /// excerpt engraved from the manifest's inline MusicXML, reusing the app's
@@ -71,69 +72,53 @@ class _ScoreBlockViewState extends ConsumerState<ScoreBlockView> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (widget.prompt.isNotEmpty) ...[
-          Text(
-            widget.prompt,
-            style: const TextStyle(
-              color: CymbraColors.onSurface,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
-        _engraving(),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => LessonFrame(
+    prompt: widget.prompt,
+    body: Padding(
+      padding: EdgeInsets.fromLTRB(
+        Gaps.xxl,
+        0,
+        Gaps.xxl,
+        context.metrics.compact ? 58 : 92,
+      ),
+      child: _failed
+          ? const _NoScore()
+          : switch (_doc) {
+              null => const Center(child: CircularProgressIndicator()),
+              final doc => Center(child: _engraving(doc)),
+            },
+    ),
+  );
 
-  Widget _engraving() {
-    if (_failed) {
-      return const SizedBox(
-        height: 96,
-        child: Center(
-          child: Icon(
-            Icons.music_off_outlined,
-            color: CymbraColors.onSurfaceVariant,
-          ),
+  Widget _engraving(ScoreDocument doc) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final painter = PartitionPainter(
+        document: doc,
+        systems: ref.read(notationEngineProvider).layout(doc, width),
+        palette: NotationPalette.paper,
+      );
+      // A taller excerpt scrolls.
+      return SingleChildScrollView(
+        child: CustomPaint(
+          size: Size(width, painter.heightFor(width)),
+          painter: painter,
         ),
       );
-    }
-    final doc = _doc;
-    if (doc == null) {
-      return const SizedBox(
-        height: 96,
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    return Container(
-      decoration: BoxDecoration(
-        color: NotationPalette.dark.background,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          final painter = PartitionPainter(
-            document: doc,
-            systems: ref.read(notationEngineProvider).layout(doc, width),
-          );
-          final full = painter.heightFor(width);
-          // Bound the visible height; a taller excerpt scrolls.
-          final boxHeight = math.min(full, 280.0);
-          return SizedBox(
-            height: boxHeight,
-            child: SingleChildScrollView(
-              child: CustomPaint(size: Size(width, full), painter: painter),
-            ),
-          );
-        },
-      ),
-    );
-  }
+    },
+  );
+}
+
+/// The excerpt cannot be read: the lesson goes on without it.
+class _NoScore extends StatelessWidget {
+  const _NoScore();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Icon(
+      Icons.music_off_outlined,
+      size: 40,
+      color: context.tokens.mutedText,
+    ),
+  );
 }

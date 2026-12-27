@@ -14,30 +14,36 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/answer_tiles.dart';
 import '../courses/course_manifest.dart' show RhythmTapBlock, resolveInline;
 import '../courses/lesson_rhythm.dart';
 import '../courses/lesson_sounder.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../painters/smufl.dart';
+import '../painters/rhythm_bar_painter.dart';
 import '../services/audio_service.dart';
 import '../services/midi_service.dart';
 import '../src/rust/api/midi.dart' show MidiEvent, MidiEventKind;
-import '../state/note_label.dart' show FigureToken, NoteFigure;
 import '../state/player_data.dart' show metronomeBeatsCrossed;
-import '../theme/cymbra_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/cymbra_type.dart' show TitleSize;
+import 'lesson_frame.dart';
 
 /// The pitch every tap sounds on — one fixed woodblock-like piano note, so the
 /// learner hears *their* rhythm against the click, never a melody.
 const int _tapPitch = 76;
 
 /// A course `rhythmTap` step (change: add-notation-courses, schema v2): the
-/// written rhythm shown as SMuFL glyphs, tapped on a big pad against the
-/// metronome — one bar of count-in, then the pattern window plus half a beat
-/// of grace.
+/// written rhythm above its beats, tapped on a large area with the metronome,
+/// after one bar of count-in. When it has to be done again, the notes missed
+/// are shown and the first words say which one.
+///
+/// Drawings: `Refonte-lecon-rythme-*`.
 ///
 /// The widget only schedules and displays; every timed truth is the pure core:
 /// [rhythmOnsets] says where the attacks fall, [metronomeBeatsCrossed] (steady
@@ -77,17 +83,6 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     beatType: widget.block.beatType,
   );
 
-  /// When each pattern element (note *or* rest) starts, for the progress tint.
-  late final List<double> _elementStartMs = () {
-    final starts = <double>[];
-    var t = 0.0;
-    for (final f in widget.block.pattern) {
-      starts.add(t);
-      t += f.beats(widget.block.beatType) * _beatMs;
-    }
-    return starts;
-  }();
-
   double get _beatMs => 60000.0 / widget.block.bpm;
   double get _barMs => widget.block.beats * _beatMs;
 
@@ -106,7 +101,13 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
   bool _passed = false;
   bool _everFailed = false;
   bool _completed = false;
-  bool _padFlash = false;
+
+  /// The beat being played, apart from the state: it lights a box of the
+  /// drawing without building the step again at every frame.
+  final ValueNotifier<int> _beat = ValueNotifier(-1);
+
+  /// Beats left before the start, while counting in.
+  int _left = 0;
 
   @override
   void initState() {
@@ -129,6 +130,7 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
   void dispose() {
     _sub?.cancel();
     _ticker.dispose();
+    _beat.dispose();
     for (final t in _timers) {
       t.cancel();
     }
@@ -168,9 +170,10 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     }
     if (now >= _resolved.totalMs + _beatMs / 2) {
       _ticker.stop();
+      _beat.value = -1;
       setState(() => _demo = false);
     } else {
-      setState(() {});
+      _beat.value = _beatAt(now);
     }
   }
 
@@ -182,14 +185,28 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     for (final b in _beatsCrossed(from + _barMs, now + _barMs)) {
       _audio.metronomeClick(accent: b.accent);
     }
-    if (_phase == _Phase.countIn && now >= 0) _phase = _Phase.tapping;
+    if (_phase == _Phase.countIn) {
+      if (now >= 0) {
+        setState(() => _phase = _Phase.tapping);
+      } else if (_beatsLeft(now) case final left when left != _left) {
+        setState(() => _left = left);
+      }
+    }
     if (now >= _resolved.totalMs + _beatMs / 2) {
       _ticker.stop();
+      _beat.value = -1;
       _finish();
     } else {
-      setState(() {});
+      _beat.value = _beatAt(now);
     }
   }
+
+  /// The beat of the rhythm playing at [now], or -1 outside of it.
+  int _beatAt(double now) =>
+      now < 0 || now >= _resolved.totalMs ? -1 : now ~/ _beatMs;
+
+  int _beatsLeft(double now) =>
+      (-now / _beatMs).ceil().clamp(1, widget.block.beats);
 
   List<({double timeMs, bool accent})> _beatsCrossed(double from, double to) =>
       metronomeBeatsCrossed(
@@ -217,22 +234,22 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     _hit = const [];
     _passed = false;
     _clockMs = -_barMs;
-    setState(() => _phase = _Phase.countIn);
+    _beat.value = -1;
+    setState(() {
+      _phase = _Phase.countIn;
+      _left = widget.block.beats;
+    });
     _ticker.start();
   }
 
-  void _retry() {
-    setState(() => _phase = _Phase.intro);
-    _playDemo();
-  }
+  ({List<bool> hit, int extras}) _grade() => gradeRhythmTaps(
+    onsetsMs: _resolved.onsetsMs,
+    tapsMs: _taps,
+    windowMs: (0.25 * _beatMs).clamp(120.0, 260.0),
+  );
 
   void _finish() {
-    final windowMs = (0.25 * _beatMs).clamp(120.0, 260.0);
-    final grade = gradeRhythmTaps(
-      onsetsMs: _resolved.onsetsMs,
-      tapsMs: _taps,
-      windowMs: windowMs,
-    );
+    final grade = _grade();
     final hits = grade.hit.where((h) => h).length;
     final passed =
         hits / _resolved.onsetsMs.length >= widget.block.passRatio &&
@@ -261,213 +278,152 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     if (_phase != _Phase.tapping) return;
     _taps.add(_clockMs);
     if (sound) _sounder.tap(_tapPitch, durationMs: 90);
-    setState(() => _padFlash = true);
-    _after(const Duration(milliseconds: 90), () {
-      setState(() => _padFlash = false);
-    });
+    // The notes tapped in time are marked at once; the others wait for the end.
+    setState(() => _hit = _grade().hit);
   }
 
-  /// The complete SMuFL glyph for one pattern element: full note (head, stem,
-  /// flag) via [FigureToken], or the rest glyph — dots appended either way.
-  String _glyphFor(RhythmFigure f) {
-    if (!f.rest) return FigureToken(f.figure, f.dots, null).glyphWithDots;
-    final rest = switch (f.figure) {
-      NoteFigure.whole => Smufl.restWhole,
-      NoteFigure.half => Smufl.restHalf,
-      NoteFigure.eighth => Smufl.rest8th,
-      NoteFigure.sixteenth => Smufl.rest16th,
-      _ => Smufl.restQuarter,
+  /// What the player reads above the rhythm.
+  String _prompt(AppLocalizations l10n, String asked) => switch (_phase) {
+    _Phase.countIn || _Phase.tapping => l10n.lessonTapWithMetronome,
+    _Phase.result when !_passed => _toRedo(l10n),
+    _ => asked.isEmpty ? l10n.lessonYourTurn : asked,
+  };
+
+  String _toRedo(AppLocalizations l10n) {
+    final missed = [
+      for (final (i, hit) in _hit.indexed)
+        if (!hit) i + 1,
+    ];
+    return switch (missed) {
+      [] => l10n.lessonTapsExtra,
+      [final only] => l10n.lessonTapMissed('$only'),
+      _ => l10n.lessonTapsMissed(missed.length),
     };
-    return rest + Smufl.augmentationDot * f.dots;
   }
 
-  Color _glyphColor(int index, RhythmFigure f, int onsetIndex) {
-    if (_phase == _Phase.result && !f.rest) {
-      // Verdict discipline: a miss is never success-coloured; rests neutral.
-      return onsetIndex < _hit.length && _hit[onsetIndex]
-          ? CymbraColors.tertiary
-          : CymbraColors.error;
-    }
-    if ((_phase == _Phase.tapping || _demo) &&
-        _elementStartMs[index] <= _clockMs) {
-      return CymbraColors.primary; // the subtle progress cursor
-    }
-    return CymbraColors.onSurface;
-  }
+  List<Answer> _answers(AppLocalizations l10n) => switch (_phase) {
+    _Phase.countIn => [
+      Answer(
+        key: const Key('rhythm-count-in'),
+        label: '$_left',
+        onPressed: null,
+        tone: AnswerTone.main,
+      ),
+    ],
+    _Phase.tapping => [
+      Answer(
+        key: const Key('rhythm-pad'),
+        label: l10n.lessonTapHere,
+        onPressed: _padTap,
+        onTouched: _padTap,
+        tone: AnswerTone.main,
+      ),
+    ],
+    _Phase.result when _passed => [
+      Answer(
+        label: l10n.lessonWellDone,
+        onPressed: null,
+        tone: AnswerTone.right,
+      ),
+    ],
+    _Phase.intro || _Phase.result => [
+      Answer(
+        key: const Key('rhythm-listen'),
+        label: l10n.lessonListen,
+        icon: Icons.volume_up,
+        onPressed: _playDemo,
+      ),
+      if (_phase == _Phase.intro)
+        Answer(
+          key: const Key('rhythm-start'),
+          label: l10n.lessonStart,
+          icon: Icons.play_arrow,
+          onPressed: _start,
+          tone: AnswerTone.main,
+        )
+      else
+        Answer(
+          key: const Key('rhythm-retry'),
+          label: l10n.lessonTryAgain,
+          icon: Icons.replay,
+          onPressed: _start,
+          tone: AnswerTone.main,
+        ),
+    ],
+  };
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final prompt = resolveInline(widget.block.prompt, lang);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                prompt.isEmpty ? l10n.lessonYourTurn : prompt,
-                style: const TextStyle(
-                  color: CymbraColors.onSurface,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            if (_passed)
-              const Icon(Icons.check_circle, color: CymbraColors.tertiary),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _glyphRow(),
-        const SizedBox(height: 16),
-        switch (_phase) {
-          _Phase.intro => _introControls(l10n),
-          _Phase.countIn => _countIn(),
-          _Phase.tapping => _pad(),
-          _Phase.result => _result(l10n),
-        },
-      ],
+    final compact = context.metrics.compact;
+    final block = widget.block;
+    final large = _phase == _Phase.tapping || _phase == _Phase.countIn;
+    return LessonFrame(
+      prompt: _prompt(l10n, resolveInline(block.prompt, lang)),
+      bodyLeast: compact ? 140 : 250,
+      body: _RhythmBar(
+        block: block,
+        beat: _beat,
+        verdict: _hit,
+        judged: _phase == _Phase.result && !_passed,
+      ),
+      answerKind: LessonAnswerKind.keyboard,
+      answer: AnswerTiles(
+        size: large
+            ? (compact ? TitleSize.s28 : TitleSize.s46)
+            : (compact ? TitleSize.s22 : TitleSize.s34),
+        weight: large ? FontWeight.w800 : FontWeight.w700,
+        answers: _answers(l10n),
+      ),
     );
   }
+}
 
-  Widget _glyphRow() {
-    final children = <Widget>[];
-    var onset = 0;
-    for (var i = 0; i < widget.block.pattern.length; i++) {
-      final f = widget.block.pattern[i];
-      children.add(
-        Padding(
-          key: Key('rhythm-glyph-$i'),
-          padding: const EdgeInsets.only(right: 16),
-          child: Text(
-            _glyphFor(f),
-            style: TextStyle(
-              fontFamily: Smufl.fontFamily,
-              fontSize: 30,
-              height: 1,
-              color: _glyphColor(i, f, onset),
-            ),
-          ),
-        ),
-      );
-      if (!f.rest) onset++;
-    }
+/// The written rhythm over its beats.
+class _RhythmBar extends StatelessWidget {
+  const _RhythmBar({
+    required this.block,
+    required this.beat,
+    required this.verdict,
+    required this.judged,
+  });
+
+  final RhythmTapBlock block;
+  final ValueListenable<int> beat;
+  final List<bool> verdict;
+  final bool judged;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Wrap(runSpacing: 12, children: children),
-    );
-  }
-
-  Widget _introControls(AppLocalizations l10n) {
-    return Row(
-      children: [
-        OutlinedButton.icon(
-          key: const Key('rhythm-listen'),
-          onPressed: _playDemo,
-          icon: const Icon(Icons.volume_up),
-          label: Text(l10n.lessonListen),
-        ),
-        const SizedBox(width: 12),
-        FilledButton.icon(
-          key: const Key('rhythm-start'),
-          onPressed: _start,
-          icon: const Icon(Icons.play_arrow),
-          label: Text(l10n.lessonStart),
-        ),
-      ],
-    );
-  }
-
-  Widget _countIn() {
-    final remaining = (-_clockMs / _beatMs).ceil().clamp(1, widget.block.beats);
-    return SizedBox(
-      height: 110,
-      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(
+        Gaps.xxl,
+        0,
+        Gaps.xxl,
+        // Clear of "back" and "skip" on a phone, where the bar is wide.
+        compact ? 54 : 72,
+      ),
       child: Center(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
-          transitionBuilder: (child, animation) {
-            final scale = Tween<double>(begin: 0.5, end: 1).animate(
-              CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
-            );
-            return FadeTransition(
-              opacity: animation,
-              child: ScaleTransition(scale: scale, child: child),
-            );
-          },
-          child: Text(
-            '$remaining',
-            key: ValueKey(remaining),
-            style: const TextStyle(
-              fontSize: 64,
-              fontWeight: FontWeight.w500,
-              color: CymbraColors.primary,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: compact ? 560 : 920),
+          child: CustomPaint(
+            key: const Key('rhythm-bar'),
+            size: Size.infinite,
+            painter: RhythmBarPainter(
+              tokens: context.tokens,
+              compact: compact,
+              pattern: block.pattern,
+              beats: block.beats,
+              beatType: block.beatType,
+              beat: beat,
+              verdict: verdict,
+              judged: judged,
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _pad() {
-    return GestureDetector(
-      key: const Key('rhythm-pad'),
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => _padTap(),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 90),
-        height: 110,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: _padFlash
-              ? CymbraColors.surfaceContainerHighest
-              : CymbraColors.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: _padFlash
-                ? CymbraColors.primary
-                : CymbraColors.outlineVariant,
-          ),
-        ),
-        child: Icon(
-          Icons.touch_app,
-          size: 36,
-          color: _padFlash
-              ? CymbraColors.primary
-              : CymbraColors.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-
-  Widget _result(AppLocalizations l10n) {
-    if (_passed) {
-      return Text(
-        l10n.lessonWellDone,
-        style: const TextStyle(
-          color: CymbraColors.tertiary,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-        ),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l10n.lessonAlmost,
-          style: const TextStyle(color: CymbraColors.onSurfaceVariant),
-        ),
-        const SizedBox(height: 12),
-        FilledButton.tonalIcon(
-          key: const Key('rhythm-retry'),
-          onPressed: _retry,
-          icon: const Icon(Icons.replay),
-          label: Text(l10n.lessonTryAgain),
-        ),
-      ],
     );
   }
 }

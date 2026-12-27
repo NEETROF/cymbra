@@ -15,11 +15,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/answer_tiles.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/courses/lesson_pitch.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/services/audio_service.dart';
-import 'package:music/theme/cymbra_theme.dart';
 import 'package:music/widgets/lesson_staff.dart';
 import 'package:music/widgets/name_note_view.dart';
 
@@ -30,9 +30,13 @@ NameNoteBlock _block({List<String> notes = const ['C4']}) => NameNoteBlock(
   prompt: const {'fr': 'Nomme la note'},
 );
 
+/// How the answer at [index] shows.
+AnswerTone tone(WidgetTester tester, int index) =>
+    tester.widget<AnswerTiles>(find.byType(AnswerTiles)).answers[index].tone;
+
 void main() {
   // Deterministic chip layout under the French locale (solfège names):
-  // C4 target → [Do, Si, Ré] (rotation 0); D4 at queue index 1 → [Do, Mi, Ré]
+  // C4 target → [do, si, ré] (rotation 0); D4 at queue index 1 → [do, mi, ré]
   // (rotation 1, correct chip last).
   Future<({RecordingAudioService audio, List<bool> completions})> pumpView(
     WidgetTester tester,
@@ -70,23 +74,21 @@ void main() {
     (tester) async {
       final h = await pumpView(tester, _block(notes: const ['C4', 'D4']));
 
-      // One note on the staff, localized chips, one progress dot per note.
+      // One note on the staff, localized chips.
       expect(find.byType(LessonStaff), findsOneWidget);
       expect(find.text('Nomme la note'), findsOneWidget);
-      expect(find.text('Do'), findsOneWidget);
-      expect(find.text('Si'), findsOneWidget);
-      expect(find.text('Ré'), findsOneWidget);
-      expect(find.byKey(const Key('namenote-dot-0')), findsOneWidget);
-      expect(find.byKey(const Key('namenote-dot-1')), findsOneWidget);
+      expect(find.text('do'), findsOneWidget);
+      expect(find.text('si'), findsOneWidget);
+      expect(find.text('ré'), findsOneWidget);
 
       // Name C4 correctly → the queue advances to D4 (new distractor set).
-      await tester.tap(find.text('Do'));
+      await tester.tap(find.text('do'));
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('Mi'), findsOneWidget);
+      expect(find.text('mi'), findsOneWidget);
       expect(h.completions, isEmpty);
 
       // Name D4 correctly → completion beat (check icon), then the callback.
-      await tester.tap(find.text('Ré'));
+      await tester.tap(find.text('ré'));
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
       expect(h.completions, isEmpty); // the 450 ms beat is still running
@@ -102,16 +104,16 @@ void main() {
     expect(h.audio.noteOns, isEmpty);
 
     // Wrong chips still sound: Si = B3 (59), Ré = D4 (62).
-    await tester.tap(find.text('Si'));
+    await tester.tap(find.text('si'));
     expect(h.audio.noteOns.map((e) => e.pitch), contains(59));
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Ré'));
+    await tester.tap(find.text('ré'));
     expect(h.audio.noteOns.map((e) => e.pitch), contains(62));
     await tester.pump(const Duration(milliseconds: 400));
     expect(h.audio.noteOns, hasLength(2));
 
     // The correct chip sounds too, and the earlier misses forfeit flawless.
-    await tester.tap(find.text('Do'));
+    await tester.tap(find.text('do'));
     expect(h.audio.noteOns.map((e) => e.pitch), contains(60));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 500));
@@ -123,38 +125,29 @@ void main() {
   ) async {
     final h = await pumpView(tester, _block());
 
-    await tester.tap(find.text('Ré')); // wrong: chip index 2
+    await tester.tap(find.text('ré')); // wrong: chip index 2
     await tester.pump(const Duration(milliseconds: 10));
-    final wrong = tester.widget<OutlinedButton>(
-      find.byKey(const Key('namenote-chip-2')),
-    );
-    expect(
-      wrong.style?.backgroundColor?.resolve(const <WidgetState>{}),
-      CymbraColors.error.withValues(alpha: 0.12),
-    );
+    expect(tone(tester, 2), AnswerTone.wrong);
     // No success signal anywhere on a wrong answer.
     expect(find.byIcon(Icons.check_circle), findsNothing);
     expect(h.completions, isEmpty);
 
     // The flash is transient.
     await tester.pump(const Duration(milliseconds: 400));
-    final after = tester.widget<OutlinedButton>(
-      find.byKey(const Key('namenote-chip-2')),
-    );
-    expect(after.style?.backgroundColor?.resolve(const <WidgetState>{}), null);
+    expect(tone(tester, 2), AnswerTone.neutral);
     expect(h.completions, isEmpty);
   });
 
   testWidgets('onCompleted fires exactly once', (tester) async {
     final h = await pumpView(tester, _block());
 
-    await tester.tap(find.text('Do'));
+    await tester.tap(find.text('do'));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 500));
     expect(h.completions, [true]);
 
     // Tapping again after completion only sounds — it never re-fires.
-    await tester.tap(find.text('Do'));
+    await tester.tap(find.text('do'));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 500));
     expect(h.completions, [true]);

@@ -13,32 +13,39 @@
 // limitations under the License.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/answer_tiles.dart';
+import '../components/paper_actions.dart';
 import '../courses/course_manifest.dart';
 import '../courses/lesson_rhythm.dart';
 import '../courses/lesson_sounder.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/audio_service.dart';
 import '../state/note_label.dart' show NoteFigure;
-import '../theme/cymbra_theme.dart';
+import '../painters/lesson_path_painter.dart' show QuietStaffPainter;
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/cymbra_type.dart';
+import 'lesson_frame.dart';
 import 'lesson_staff.dart';
 
 /// A course `earChoice` exercise (change: add-notation-courses, schema v2):
 /// listen to a short sequence, then answer a choice question about it.
 ///
-/// The sequence auto-plays once shortly after mount and the Listen button
-/// replays it **free and unlimited** — the ear is the whole exercise, so
-/// re-listening is never penalized. A wrong chip flashes the error fill (never
-/// a success colour), forfeits `flawless` and replays the sequence once so the
-/// learner hears again what they just misjudged. The correct chip fills
-/// tertiary and — when the block asks to `reveal` — shows the notes on a
-/// [LessonStaff] so the eye confirms what the ear heard. All sound goes
-/// through the [LessonSounder] audition seam captured in `initState` (the
-/// sanctioned audition-widget pattern), so no timer or voice outlives the
-/// widget; [onCompleted] fires exactly once, after the check + chime beat.
+/// The sequence plays by itself once shortly after the step opens, and the
+/// large button plays it again as often as wanted: the ear is the whole
+/// exercise, so listening again costs nothing. A wrong answer turns red, costs
+/// `flawless` and plays the sequence once more. The right one turns green and,
+/// when the block asks to `reveal`, the notes take the place of the button, so
+/// the eye confirms what the ear heard. All sound goes through the
+/// [LessonSounder] captured in `initState`, so nothing rings past the widget;
+/// [onCompleted] fires exactly once.
+///
+/// Drawings: `Refonte-lecon-oreille-*`.
 class EarChoiceView extends ConsumerStatefulWidget {
   const EarChoiceView({
     super.key,
@@ -63,8 +70,6 @@ class _EarChoiceViewState extends ConsumerState<EarChoiceView> {
   bool _missed = false;
   bool _done = false;
 
-  /// Anchors the reveal staff for the post-answer scroll-into-view.
-  final GlobalKey _revealKey = GlobalKey();
   bool _completed = false;
 
   @override
@@ -112,20 +117,6 @@ class _EarChoiceViewState extends ConsumerState<EarChoiceView> {
     if (option.id == widget.block.answerId) {
       setState(() => _done = true);
       _sounder.chime();
-      // On short (landscape phone) viewports the reveal can land below the
-      // fold — bring it to the learner instead of hoping they scroll.
-      if (widget.block.reveal) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          final ctx = _revealKey.currentContext;
-          if (ctx != null && mounted) {
-            Scrollable.ensureVisible(
-              ctx,
-              duration: const Duration(milliseconds: 300),
-              alignment: 0.5,
-            );
-          }
-        });
-      }
       // With the staff reveal on, hold long enough to actually READ what was
       // heard — eye and ear must meet before the lesson moves on.
       final hold = widget.block.reveal
@@ -155,89 +146,105 @@ class _EarChoiceViewState extends ConsumerState<EarChoiceView> {
     final lang = Localizations.localeOf(context).languageCode;
     final b = widget.block;
     final prompt = resolveInline(b.prompt, lang);
+    return LessonFrame(
+      prompt: prompt.isEmpty ? l10n.lessonYourTurn : prompt,
+      body: _done && b.reveal
+          ? LessonStaff(
+              clef: b.notes.first.nearestClef,
+              elements: [
+                for (final n in b.notes)
+                  LessonStaffElement(
+                    pitch: n,
+                    fig: const RhythmFigure(NoteFigure.quarter),
+                  ),
+              ],
+              marks: {
+                for (var i = 0; i < b.notes.length; i++) i: StaffMark.right,
+              },
+              labels: true,
+            )
+          : _EarDisc(missed: _missed, onPressed: _play),
+      answer: AnswerTiles(
+        answers: [
+          for (final option in b.choices)
+            Answer(
+              key: Key('earchoice-chip-${option.id}'),
+              label: resolveInline(option.label, lang),
+              onPressed: () => _choose(option),
+              tone: _done && option.id == b.answerId
+                  ? AnswerTone.right
+                  : _wrongId == option.id
+                  ? AnswerTone.wrong
+                  : AnswerTone.neutral,
+            ),
+        ],
+      ),
+    );
+  }
+}
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                prompt.isEmpty ? l10n.lessonYourTurn : prompt,
-                style: const TextStyle(
-                  color: CymbraColors.onSurface,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+/// The button that plays the notes, in the middle of an empty staff.
+class _EarDisc extends StatelessWidget {
+  const _EarDisc({required this.missed, required this.onPressed});
+
+  final bool missed;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: compact ? 34 : 48),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: compact ? Gaps.sm : 28,
+        children: [
+          Flexible(
+            child: LayoutBuilder(
+              builder: (context, room) {
+                final diameter = math.min(
+                  compact ? 104.0 : 190.0,
+                  room.maxHeight,
+                );
+                return SizedBox(
+                  width: double.infinity,
+                  height: diameter,
+                  child: CustomPaint(
+                    painter: QuietStaffPainter(
+                      color: context.tokens.line,
+                      space: diameter * .137,
+                      gap: diameter * .72,
+                    ),
+                    child: Center(
+                      child: RoundAction(
+                        key: const Key('earchoice-listen'),
+                        icon: Icons.volume_up,
+                        label: l10n.lessonListen,
+                        onPressed: onPressed,
+                        main: true,
+                        diameter: diameter,
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
-            if (_done)
-              const Icon(Icons.check_circle, color: CymbraColors.tertiary),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Center(
-          child: FilledButton.icon(
-            key: const Key('earchoice-listen'),
-            onPressed: _play,
-            icon: const Icon(Icons.volume_up),
-            label: Text(l10n.lessonListen),
           ),
-        ),
-        if (_done && b.reveal) ...[
-          const SizedBox(height: 12),
-          // The eye confirms what the ear heard — shown right where the
-          // learner is already looking (above the chips), and scrolled into
-          // view on short landscape screens.
-          LessonStaff(
-            key: _revealKey,
-            clef: b.notes.first.nearestClef,
-            elements: [
-              for (final n in b.notes)
-                LessonStaffElement(
-                  pitch: n,
-                  fig: const RhythmFigure(NoteFigure.quarter),
-                ),
-            ],
-            elementColors: {
-              for (var i = 0; i < b.notes.length; i++) i: CymbraColors.tertiary,
-            },
-          ),
-        ],
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final option in b.choices)
-              OutlinedButton(
-                key: Key('earchoice-chip-${option.id}'),
-                onPressed: () => _choose(option),
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: _done && option.id == b.answerId
-                      ? CymbraColors.tertiary.withValues(alpha: 0.15)
-                      : (_wrongId == option.id
-                            ? CymbraColors.error.withValues(alpha: 0.12)
-                            : null),
-                ),
-                child: Text(
-                  resolveInline(option.label, lang),
-                  style: const TextStyle(color: CymbraColors.onSurface),
-                ),
+          Semantics(
+            liveRegion: missed,
+            child: Text(
+              missed ? l10n.lessonAlmost : l10n.lessonEarHint,
+              textAlign: TextAlign.center,
+              style: context.type.text(
+                compact ? TextSize.s14 : TextSize.s18,
+                weight: missed ? FontWeight.w600 : FontWeight.w500,
+                color: missed ? context.tokens.error : context.tokens.mutedText,
               ),
-          ],
-        ),
-        if (_done || _missed) ...[
-          const SizedBox(height: 8),
-          Text(
-            _done ? l10n.lessonWellDone : l10n.lessonAlmost,
-            style: TextStyle(
-              color: _done ? CymbraColors.tertiary : CymbraColors.error,
-              fontWeight: FontWeight.w700,
             ),
           ),
         ],
-      ],
+      ),
     );
   }
 }

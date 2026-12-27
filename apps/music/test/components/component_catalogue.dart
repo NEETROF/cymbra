@@ -13,13 +13,18 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:music/components/answer_tiles.dart';
 import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/fitted_title.dart';
+import 'package:music/components/instrument_chip.dart';
 import 'package:music/components/message_dialog.dart';
+import 'package:music/components/paper_actions.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/segmented_tabs.dart';
 import 'package:music/components/state_panels.dart';
+import 'package:music/components/step_bar.dart';
 import 'package:music/theme/app_theme.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
@@ -151,6 +156,68 @@ class ComponentCatalogue extends StatelessWidget {
             const _Sized(PaperSurface(padding: _inside, child: _Bars())),
             const _Sized(EmptySlot(label: 'Place libre')),
           ]),
+          const _Section('StepBar, InstrumentChip', [
+            SizedBox(
+              width: 360,
+              child: StepBar(done: 2, total: 7, semanticLabel: 'Étape 3 sur 7'),
+            ),
+            InstrumentChip(
+              label: 'Piano connecté',
+              icon: Icons.usb,
+              tone: StatusTone.success,
+            ),
+            InstrumentChip(label: 'Aucun piano', icon: Icons.usb_off),
+          ]),
+          const SizedBox(
+            height: 92,
+            child: AnswerTiles(
+              answers: [
+                Answer(label: 'Une réponse', onPressed: _nothing),
+                Answer(
+                  label: 'À faire',
+                  onPressed: _nothing,
+                  tone: AnswerTone.main,
+                ),
+                Answer(label: 'Juste', onPressed: null, tone: AnswerTone.right),
+                Answer(
+                  label: 'Fausse',
+                  onPressed: null,
+                  tone: AnswerTone.wrong,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(
+            height: 200,
+            child: PaperSurface(
+              padding: _inside,
+              child: Row(
+                spacing: Gaps.lg,
+                children: [
+                  RoundAction(
+                    icon: Icons.arrow_back,
+                    label: 'Retour',
+                    onPressed: _nothing,
+                  ),
+                  RoundAction(
+                    icon: Icons.volume_up,
+                    label: 'Écouter',
+                    onPressed: _nothing,
+                    main: true,
+                  ),
+                  FoundDisc(label: 'do', found: true, diameter: 78),
+                  FoundDisc(label: 'mi', found: false, diameter: 78),
+                  Expanded(
+                    child: PaperStatement(
+                      text:
+                          'La noire remplit un temps, la blanche en tient deux.',
+                    ),
+                  ),
+                  DiscreetButton(label: 'Passer', onPressed: _nothing),
+                ],
+              ),
+            ),
+          ),
           const NoticeBanner(
             title: 'Le catalogue ne répond pas',
             text: 'Le souci vient de chez nous, pas de ta connexion.',

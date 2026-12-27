@@ -10,6 +10,33 @@ account or a network can take them. For a signed-in player the server's version 
 - **WHEN** a player without an account opens the first piano course offline
 - **THEN** it opens from the copy shipped in the app
 
+### Requirement: An exercise shows what was missed
+
+A lesson exercise SHALL tell the player what went wrong, not only that something did. From the
+second miss on the same question, a wrong key SHALL be named and SHALL stay marked until the next
+key. A rhythm to redo SHALL show which taps were missed. Both SHALL be told in words as well as by
+colour. Neither SHALL undo the progress already made, and the way to skip an exercise is unchanged.
+
+#### Scenario: Second wrong key
+
+- **WHEN** the player presses a wrong key for the second time on the same note
+- **THEN** the sentence names that key, and the key stays marked with its name until the next one
+
+#### Scenario: First wrong key
+
+- **WHEN** the player presses a wrong key for the first time on a note
+- **THEN** the key is marked for a moment and is not named
+
+#### Scenario: A rhythm with one missed tap
+
+- **WHEN** a rhythm is not passed because one tap was missed
+- **THEN** the note of that tap is marked on the written rhythm, and the sentence says which tap to take again
+
+#### Scenario: A rhythm with too many taps
+
+- **WHEN** a rhythm is not passed although every note was tapped
+- **THEN** the sentence says that there were too many taps, and no note is marked
+
 ## MODIFIED Requirements
 
 ### Requirement: Courses are stored on the server and delivered to the app

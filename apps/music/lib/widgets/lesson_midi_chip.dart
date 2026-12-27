@@ -15,16 +15,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/chips.dart' show StatusTone;
+import '../components/instrument_chip.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../layout/device_class.dart';
 import '../state/midi_status_notifier.dart';
-import '../theme/cymbra_theme.dart';
 
-/// The lesson player's MIDI status pill (change: add-notation-courses) —
-/// the game's indicator language verbatim (status dot + usb icon + label in a
-/// bordered pill; green connected, amber while ports await, gray when none),
-/// with one lesson-specific power: tapping it opens the keyboard choice, so a
-/// learner plugs their piano without leaving the lesson.
+/// Whether an instrument is plugged in. Touching it opens the choice of the
+/// keyboard, so a player plugs their piano without leaving the lesson.
+///
+/// Drawings: `Refonte-lecon-*` ("Piano connecté").
 class LessonMidiChip extends ConsumerWidget {
   const LessonMidiChip({super.key});
 
@@ -32,100 +31,36 @@ class LessonMidiChip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final status = ref.watch(midiStatusProvider);
-    final connected = status.connected != null;
-    final hasPorts = status.ports.isNotEmpty;
-
-    final Color color;
-    final String label;
-    final IconData icon;
-    if (connected) {
-      color = CymbraColors.tertiary;
-      icon = Icons.usb;
-      label = l10n.midiConnected;
-    } else if (hasPorts) {
-      color = CymbraColors.secondary;
-      icon = Icons.usb;
-      label = l10n.midiConnecting;
-    } else {
-      color = CymbraColors.outline;
-      icon = Icons.usb_off;
-      label = l10n.midiStatusNone;
-    }
-
-    return Center(
-      child: PopupMenuButton<String>(
-        key: const Key('lesson-midi-chip'),
-        tooltip: status.connected ?? label,
-        // Ports can appear at any moment (hot-plug): re-read them exactly when
-        // the learner looks.
-        onOpened: () => ref.read(midiStatusProvider.notifier).refresh(),
-        onSelected: (port) =>
-            ref.read(midiStatusProvider.notifier).select(port),
-        itemBuilder: (context) {
-          final s = ref.read(midiStatusProvider);
-          if (s.ports.isEmpty) {
-            return [
-              PopupMenuItem<String>(
-                enabled: false,
-                child: Text(l10n.midiNoDeviceDetected),
-              ),
-            ];
-          }
-          return [
-            for (final port in s.ports)
-              CheckedPopupMenuItem<String>(
-                key: Key('lesson-midi-port-$port'),
-                value: port,
-                checked: port == s.connected,
-                child: Text(port, overflow: TextOverflow.ellipsis),
-              ),
-          ];
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: CymbraColors.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: color.withValues(alpha: 0.6)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.7),
-                      blurRadius: 6,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(icon, size: 16, color: color),
-              // Tight phone app bars collapse to dot + icon, like the game.
-              if (!context.isPhoneLayout) ...[
-                const SizedBox(width: 6),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 160),
-                  child: Text(
-                    status.connected ?? label,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: CymbraColors.onSurface,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+    final (label, icon, tone) = status.connected != null
+        ? (l10n.lessonPianoConnected, Icons.usb, StatusTone.success)
+        : status.ports.isNotEmpty
+        ? (l10n.midiConnecting, Icons.usb, StatusTone.warning)
+        : (l10n.midiStatusNone, Icons.usb_off, null);
+    return PopupMenuButton<String>(
+      key: const Key('lesson-midi-chip'),
+      tooltip: status.connected ?? label,
+      // Ports can appear at any moment (hot-plug): re-read them exactly when
+      // the learner looks.
+      onOpened: () => ref.read(midiStatusProvider.notifier).refresh(),
+      onSelected: (port) => ref.read(midiStatusProvider.notifier).select(port),
+      itemBuilder: (context) {
+        final s = ref.read(midiStatusProvider);
+        return [
+          if (s.ports.isEmpty)
+            PopupMenuItem<String>(
+              enabled: false,
+              child: Text(l10n.midiNoDeviceDetected),
+            ),
+          for (final port in s.ports)
+            CheckedPopupMenuItem<String>(
+              key: Key('lesson-midi-port-$port'),
+              value: port,
+              checked: port == s.connected,
+              child: Text(port, overflow: TextOverflow.ellipsis),
+            ),
+        ];
+      },
+      child: InstrumentChip(label: label, icon: icon, tone: tone),
     );
   }
 }

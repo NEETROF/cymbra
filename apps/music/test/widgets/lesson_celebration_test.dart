@@ -13,57 +13,97 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/painters/lesson_path_painter.dart';
+import 'package:music/services/preferences_service.dart';
+import 'package:music/theme/redesign_theme.dart';
 import 'package:music/widgets/lesson_celebration.dart';
 
-Future<void> _open(WidgetTester tester) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: const Locale('fr'),
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: Center(
-            child: FilledButton(
-              key: const Key('go'),
-              onPressed: () => showLessonCelebration(
-                context,
-                lessonTitle: 'Majeur ou mineur',
+import '../support/prefs_fakes.dart';
+
+void main() {
+  late List<String> calls;
+
+  Future<void> show(
+    WidgetTester tester, {
+    Size size = const Size(852, 393),
+    double textScale = 1,
+    int gated = 4,
+    String? next = 'Do, fa, sol : les trois piliers',
+  }) async {
+    calls = [];
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          preferencesServiceProvider.overrideWithValue(
+            FakePreferencesService(),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('fr'),
+          home: RedesignTheme(
+            child: Scaffold(
+              body: LessonCelebration(
+                stages: const [
+                  LessonStage.done,
+                  LessonStage.next,
+                  LessonStage.later,
+                ],
+                current: 0,
+                unit: 0,
                 flawless: 3,
-                gated: 4,
-                nextLessonTitle: 'Do, fa, sol : les trois piliers',
+                gated: gated,
+                nextLessonTitle: next,
+                onNext: () => calls.add('next'),
+                onClose: () => calls.add('close'),
               ),
-              child: const Text('go'),
             ),
           ),
         ),
       ),
-    ),
-  );
-  await tester.tap(find.byKey(const Key('go')));
-  await tester.pumpAndSettle();
-}
+    );
+    await tester.pumpAndSettle();
+  }
 
-void main() {
-  testWidgets('never overflows on a short landscape-phone viewport', (
+  for (final size in const [Size(740, 360), Size(852, 393), Size(1376, 1032)]) {
+    for (final textScale in const [1.0, 1.3]) {
+      testWidgets('everything holds and answers: $size, text $textScale', (
+        tester,
+      ) async {
+        await show(tester, size: size, textScale: textScale);
+        expect(tester.takeException(), isNull);
+        expect(find.text('Leçon terminée'), findsOneWidget);
+        expect(
+          find.text('3 exercices sur 4 réussis du premier coup'),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const Key('lesson-celebration-close')));
+        await tester.tap(find.byKey(const Key('lesson-celebration-next')));
+        expect(calls, ['close', 'next']);
+      });
+    }
+  }
+
+  testWidgets('after the last lesson, only the way back is offered', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(852, 393); // iPhone landscape pts
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await _open(tester);
-    // The dialog scrolls instead of overflowing.
-    expect(tester.takeException(), isNull);
-    expect(find.text('Leçon terminée !'), findsOneWidget);
-    expect(find.text('3 sur 4 du premier coup'), findsOneWidget);
-    // Both actions stay reachable (the close is scrolled to if needed).
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('lesson-celebration-close')),
-      60,
-    );
+    await show(tester, next: null);
+    expect(find.byKey(const Key('lesson-celebration-next')), findsNothing);
     expect(find.byKey(const Key('lesson-celebration-close')), findsOneWidget);
+  });
+
+  testWidgets('a lesson without exercises has no count', (tester) async {
+    await show(tester, gated: 0);
+    expect(find.byKey(const Key('lesson-celebration-stat')), findsNothing);
   });
 }
