@@ -24,25 +24,35 @@ import '../theme/cymbra_tokens.dart';
 ///
 /// Drawings: `Refonte-batterie-regler-*`, `Refonte-micro-*`, `Refonte-direct-*`.
 class PageButton extends StatelessWidget {
-  const PageButton({super.key, required this.label, required this.onPressed});
+  const PageButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.size = ButtonSize.large,
+  });
 
   final String label;
   final VoidCallback? onPressed;
+  final IconData? icon;
+  final ButtonSize size;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    return FilledButton(
+    final icon = this.icon;
+    return FilledButton.icon(
       onPressed: onPressed,
       style: cymbraButtonStyle(
         tokens,
         context.metrics,
-        size: ButtonSize.large,
+        size: size,
         background: tokens.surface,
         foreground: tokens.text,
         weight: FontWeight.w600,
       ),
-      child: Text(label, textAlign: TextAlign.center),
+      icon: icon == null ? null : Icon(icon),
+      label: Text(label, textAlign: TextAlign.center),
     );
   }
 }

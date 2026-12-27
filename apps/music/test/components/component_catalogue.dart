@@ -18,6 +18,7 @@ import 'package:music/theme/cymbra_tokens.dart';
 import 'catalogue/account_offer.dart';
 import 'catalogue/activity_calendar.dart';
 import 'catalogue/activity_grid.dart';
+import 'catalogue/announcement_dialog.dart';
 import 'catalogue/auth_panels.dart';
 import 'catalogue/badges.dart';
 import 'catalogue/buttons.dart';
@@ -42,6 +43,7 @@ import 'catalogue/language_menu.dart';
 import 'catalogue/list_card.dart';
 import 'catalogue/list_detail.dart';
 import 'catalogue/message_dialog.dart';
+import 'catalogue/mistake_review.dart';
 import 'catalogue/note_views.dart';
 import 'catalogue/opening_message.dart';
 import 'catalogue/page_frame.dart';
@@ -57,6 +59,7 @@ import 'catalogue/question_tile.dart';
 import 'catalogue/quiet_buttons.dart';
 import 'catalogue/ranking.dart';
 import 'catalogue/round_button.dart';
+import 'catalogue/run_summary.dart';
 import 'catalogue/score_file_row.dart';
 import 'catalogue/score_sheet.dart';
 import 'catalogue/search_field.dart';
@@ -93,6 +96,7 @@ final componentCatalogue = <CatalogueEntry>[
   accountOfferSamples,
   activityCalendarSamples,
   activityGridSamples,
+  announcementDialogSamples,
   authPanelsSamples,
   badgesSamples,
   buttonsSamples,
@@ -116,6 +120,7 @@ final componentCatalogue = <CatalogueEntry>[
   listCardSamples,
   listDetailSamples,
   messageDialogSamples,
+  mistakeReviewSamples,
   noteViewsSamples,
   openingMessageSamples,
   pageFrameSamples,
@@ -131,6 +136,7 @@ final componentCatalogue = <CatalogueEntry>[
   quietButtonsSamples,
   rankingSamples,
   roundButtonSamples,
+  runSummarySamples,
   scoreFileRowSamples,
   scoreSheetSamples,
   searchFieldSamples,

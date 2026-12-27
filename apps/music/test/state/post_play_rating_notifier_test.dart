@@ -79,6 +79,29 @@ void main() {
     return c.read(postPlayRatingEligibleProvider);
   }
 
+  test('a rating brings back the points it earned', () async {
+    final c = build();
+    when(
+      rating.submit(
+        catalogId: anyNamed('catalogId'),
+        verdict: anyNamed('verdict'),
+        stars: anyNamed('stars'),
+      ),
+    ).thenAnswer(
+      (_) async => const RatingAggregate(
+        average: 4,
+        count: 1,
+        dislikeCount: 0,
+        likeCount: 1,
+        loveCount: 0,
+        pointsAwarded: 6,
+      ),
+    );
+    await c.read(postPlayRatingProvider.future);
+    await c.read(postPlayRatingProvider.notifier).submit(4);
+    expect(c.read(postPlayRatingProvider).value!.pointsAwarded, 6);
+  });
+
   group('eligibility', () {
     test('offers the prompt for a played, un-rated catalog score', () async {
       final c = build();

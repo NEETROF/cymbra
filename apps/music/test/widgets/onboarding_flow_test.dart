@@ -41,6 +41,7 @@ import 'package:music/state/onboarding_notifier.dart';
 import 'package:music/state/performance_scoring.dart';
 import 'package:music/state/player_data.dart';
 import 'package:music/state/session_notifier.dart';
+import 'package:music/widgets/session_summary_modal.dart';
 import 'package:music/state/session_state.dart';
 
 import '../support/auth_fakes.dart';
@@ -178,8 +179,8 @@ Future<void> _finishRun(
     )
     ..finishRun((emission: 1000, heard: 1000), waitMode: false);
   await _frames(tester, 20);
-  expect(find.text('Overall sync'), findsOneWidget);
-  await tester.tap(find.byIcon(Icons.close));
+  expect(find.byType(SessionSummaryPage), findsOneWidget);
+  await tester.tap(find.byTooltip('Close the summary'));
   await _frames(tester, 30);
 }
 
