@@ -69,6 +69,59 @@ void main() {
     return hits.last.verdict;
   }
 
+  test('a delay does not swallow what sounds with the first note', () async {
+    Note note(int pitch, int startMs) => Note(
+      pitch: pitch,
+      startMs: BigInt.from(startMs),
+      durationMs: BigInt.from(400),
+    );
+    final midi = FakeMidiService(ports: const ['Piano'], connected: 'Piano');
+    final audio = RecordingAudioService();
+    final container = ProviderContainer(
+      overrides: [
+        midiServiceProvider.overrideWithValue(midi),
+        scoreSourceProvider.overrideWithValue(
+          FakeScoreSource(
+            Score(
+              bpm: 80,
+              measures: [
+                Measure(
+                  index: 0,
+                  notes: [
+                    note(60, 0),
+                    note(64, 0),
+                    note(67, 80),
+                    note(72, 600),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        audioServiceProvider.overrideWithValue(audio),
+      ],
+    );
+    addTearDown(container.dispose);
+    addTearDown(midi.close);
+    container.listen(playerProvider, (_, _) {}, fireImmediately: true);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    final notifier = container.read(playerProvider.notifier)
+      ..setOutputOffsetMs(120)
+      ..toggleWaitMode()
+      ..arm()
+      // Played on the instrument itself, which sounds it.
+      ..noteOn(60, source: NoteSource.midiDevice);
+    audio.noteOns.clear();
+    notifier
+      ..advance(10)
+      ..advance(10);
+
+    // Once each; not the note just played, nor one still to come.
+    expect(audio.noteOns.map((n) => n.pitch), [64, 67]);
+  });
+
   test('offset 0 leaves an on-time attack perfect', () async {
     expect(await verdictFor(offsetMs: 0, attackAtMs: 0), TimingVerdict.perfect);
   });
