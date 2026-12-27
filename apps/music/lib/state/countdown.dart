@@ -14,22 +14,12 @@
 
 /// Pre-start countdown timing (pure, host-testable).
 ///
-/// A race-game style 3…2…1…GO shown before playback begins so the player has
-/// time to get ready. The digits run for [_digitsMs] (one second each) and GO
-/// holds for [_goMs]; the total is [kCountdownStartMs]. GO ends exactly as the
-/// countdown reaches 0, so it disappears before the first note.
-const double _goMs = 700;
-const double _digitsMs = 3000; // 3 → 1, one second each
-const double kCountdownStartMs = _digitsMs + _goMs;
+/// A 3…2…1 shown before playback begins so the player has time to get ready,
+/// one second each. It disappears as the countdown reaches 0, before the first
+/// note.
+const double kCountdownStartMs = 3000;
 
-/// The label to show for a countdown with [remainingMs] left: `"3"`…`"1"`,
-/// `"GO"`, or null when the countdown is over (nothing to show).
-String? countdownLabel(double remainingMs) {
-  if (remainingMs <= 0) return null;
-  if (remainingMs <= _goMs) return 'GO';
-  return ((remainingMs - _goMs) / 1000).ceil().toString();
-}
-
-/// Whether [remainingMs] represents the final GO step (used to style it).
-bool isCountdownGo(double remainingMs) =>
-    remainingMs > 0 && remainingMs <= _goMs;
+/// The label to show for a countdown with [remainingMs] left: `"3"`…`"1"`, or
+/// null when the countdown is over (nothing to show).
+String? countdownLabel(double remainingMs) =>
+    remainingMs <= 0 ? null : (remainingMs / 1000).ceil().toString();

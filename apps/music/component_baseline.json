@@ -12,14 +12,12 @@
     "lib/screens/midi_monitor_screen.dart": 2,
     "lib/screens/open_score.dart": 3,
     "lib/screens/player_screen.dart": 47,
-    "lib/screens/pre_play_setup_modal.dart": 60,
     "lib/screens/update_required_screen.dart": 1,
     "lib/widgets/app_snackbar.dart": 4,
     "lib/widgets/build_chord_view.dart": 3,
     "lib/widgets/catalog_access_widgets.dart": 4,
     "lib/widgets/catalog_unlock_sheet.dart": 5,
     "lib/widgets/coach_mark.dart": 13,
-    "lib/widgets/countdown_overlay.dart": 3,
     "lib/widgets/course_diagram.dart": 3,
     "lib/widgets/courses_section.dart": 11,
     "lib/widgets/curator_chip.dart": 9,
@@ -34,7 +32,6 @@
     "lib/widgets/name_note_view.dart": 6,
     "lib/widgets/notation_help_bubble.dart": 4,
     "lib/widgets/notice_callout.dart": 9,
-    "lib/widgets/otg_guidance.dart": 3,
     "lib/widgets/place_note_view.dart": 8,
     "lib/widgets/play_key_view.dart": 2,
     "lib/widgets/playback_progress_bar.dart": 2,
@@ -48,14 +45,10 @@
     "lib/widgets/score_chip.dart": 5,
     "lib/widgets/score_propose_sheet.dart": 5,
     "lib/widgets/session_summary_modal.dart": 29,
-    "lib/widgets/setting_option_row.dart": 3,
-    "lib/widgets/sound_output_section.dart": 20,
-    "lib/widgets/sound_selector_field.dart": 8
+    "lib/widgets/setting_option_row.dart": 3
   },
   "repeated_structure": {
-    "Container:8:c35bd1609f": 3,
     "Container:8:e761506ea0": 2,
-    "DropdownButtonHideUnderline:6:798851f02b": 4,
     "Row:6:3670c2606a": 2,
     "Stack:7:777732335b": 2
   }

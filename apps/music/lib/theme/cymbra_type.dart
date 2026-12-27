@@ -54,8 +54,10 @@ enum TitleSize {
   s72(72, -2.5),
   s80(80, -2.8),
   s96(96, -4),
+  s120(120, -4),
   s150(150, -6),
-  s200(200, -9);
+  s200(200, -9),
+  s240(240, -4);
 
   const TitleSize(this.size, this.letterSpacing);
   final double size;

@@ -65,26 +65,14 @@ class ReadingAidView {
   );
 }
 
-/// Derives what the aid should say from the player state.
-///
-/// Shows nothing unless Wait Mode is actively holding at an onset: that is the
-/// one moment where the playhead is frozen, so nothing the aid draws can compete
-/// with a moving score. Pure, so the display rules are host-testable.
-ReadingAidView readingAidViewOf(
+/// The awaited notes and their names, by pitch.
+Map<int, String> expectedNoteNames(
   PlayerData data, {
   required bool solfege,
   required bool frenchRe,
 }) {
-  if (data.readingAid == NoteReadingAid.off) return ReadingAidView.hidden;
-  if (!data.waitMode || !data.blocked) return ReadingAidView.hidden;
-  // Never on a percussion score, now that its gate can block at all (change:
-  // add-drum-scoring): the aid names a *pitch*, and a General MIDI percussion
-  // number has none — "D♯2" for a snare would be a wrong answer, not a hint.
-  // The pad strip's expected outline is the drum score's reading aid.
-  if (data.isPercussion) return ReadingAidView.hidden;
-
   final notes = data.expectedNotes;
-  if (notes.isEmpty) return ReadingAidView.hidden;
+  if (notes.isEmpty) return const {};
 
   // The key signature is only consulted for notes with no written spelling, and
   // then it is the one in force at that point in the piece.
@@ -94,7 +82,7 @@ ReadingAidView readingAidViewOf(
       ? data.measureKeyFifths[measure.index]
       : data.keyFifths;
 
-  final names = {
+  return {
     for (final n in notes)
       n.pitch: noteLabel(
         n,
@@ -103,6 +91,33 @@ ReadingAidView readingAidViewOf(
         keyFifths: fifths,
       ),
   };
+}
+
+/// Derives what the aid should say from the player state.
+///
+/// Shows nothing unless a note is awaited with the playhead still, before the
+/// piece starts or at a Wait Mode gate: that is the
+/// one moment where the playhead is frozen, so nothing the aid draws can compete
+/// with a moving score. Pure, so the display rules are host-testable.
+ReadingAidView readingAidViewOf(
+  PlayerData data, {
+  required bool solfege,
+  required bool frenchRe,
+}) {
+  if (data.readingAid == NoteReadingAid.off) return ReadingAidView.hidden;
+  if (!data.armed && (!data.waitMode || !data.blocked)) {
+    return ReadingAidView.hidden;
+  }
+  // Never on a percussion score, now that its gate can block at all (change:
+  // add-drum-scoring): the aid names a *pitch*, and a General MIDI percussion
+  // number has none — "D♯2" for a snare would be a wrong answer, not a hint.
+  // The pad strip's expected outline is the drum score's reading aid.
+  if (data.isPercussion) return ReadingAidView.hidden;
+
+  final notes = data.expectedNotes;
+  if (notes.isEmpty) return ReadingAidView.hidden;
+
+  final names = expectedNoteNames(data, solfege: solfege, frenchRe: frenchRe);
 
   FigureToken? figure;
   if (data.readingAid == NoteReadingAid.nameAndRhythm) {

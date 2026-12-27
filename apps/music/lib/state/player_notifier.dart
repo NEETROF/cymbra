@@ -238,6 +238,7 @@ class Player extends _$Player {
     // (design D13).
     if (!setEquals(state.unplayablePieces, mapping.absent)) {
       state = state.copyWith(unplayablePieces: mapping.absent);
+      _followOpening();
     }
     final table = mapping.translationTable;
     if (_pushedMapping != null && mapEquals(_pushedMapping, table)) return;
@@ -268,7 +269,18 @@ class Player extends _$Player {
   /// effective start) rather than resumed mid-piece. Centralises the "starting
   /// from the top" check for the countdown and scored-run guards, so both honour
   /// the trimmed, possibly non-zero start; a paused playhead is `> startMs`.
-  bool _atStart(PlayerData s) => s.elapsedMs <= s.startMs;
+  bool _atStart(PlayerData s) => s.armed || s.elapsedMs <= s.startMs;
+
+  /// [s] with its playhead back at the top: resting on the first note when the
+  /// piece is armed, else at the effective start.
+  PlayerData _atTop(PlayerData s) =>
+      s.copyWith(elapsedMs: s.armed ? s.openingMs : s.startMs);
+
+  /// Moves an armed playhead to the note it now waits for, after a change that
+  /// can pick another one (Wait Mode, output delay, a pad the kit lacks).
+  void _followOpening() {
+    if (state.armed) state = _atTop(state);
+  }
 
   /// Begins a scored run for the current piece if playback is starting cleanly
   /// from the top. Every render mode is scored (Synthesia, the scrolling staff,
@@ -289,8 +301,14 @@ class Player extends _$Player {
   /// deliberately collapses, sustain judgment against one-shots that have
   /// none.
   void _maybeStartRun() {
+    if (_atStart(state)) _startRun();
+  }
+
+  /// Opens the scored run, wherever the playhead stands: the first note of an
+  /// armed piece starts it past [PlayerData.startMs].
+  void _startRun() {
     final s = state;
-    if (s.visibleNotes.isEmpty || !_atStart(s) || s.isSelectiveRun) return;
+    if (s.visibleNotes.isEmpty || s.isSelectiveRun) return;
     final entry = ref.read(selectedScoreProvider);
     _scorer.startRun(
       pieceId: _pieceIdentity(),
@@ -386,6 +404,7 @@ class Player extends _$Player {
   void _silenceAll() {
     _audio.allNotesOff();
     _sounding.clear();
+    _openingSoundMs = null;
   }
 
   /// Sounds/releases score notes as the playhead travels from [from] to [to],
@@ -453,6 +472,8 @@ class Player extends _$Player {
       _sounding.remove(p);
     }
     for (final p in edges.starts) {
+      // The note that just started the piece (see [_startOnFirstNote]).
+      if (justPlayed.contains(p)) continue;
       _audio.noteOn(p);
       _sounding.add(p);
     }
@@ -544,6 +565,7 @@ class Player extends _$Player {
       struckSurfacesMs: const {},
       strokeAtMs: const {},
       isPlaying: false,
+      armed: false,
       // A range chosen for the previous score means nothing here (and its indices
       // may not even exist in this one): a freshly-loaded document always starts
       // as a full run. The per-score saved settings re-apply it if there are any.
@@ -552,7 +574,7 @@ class Player extends _$Player {
     );
     // Start a short lead-in before the first note, skipping leading rests/empty
     // measures — computed from the newly-loaded notes and current hand selection.
-    state = updated.copyWith(elapsedMs: updated.startMs);
+    state = _atTop(updated);
     // A different family sounds a live note on a different channel.
     _applyEcho();
     // …and it changes whether the device's mapping applies at all: a kit table
@@ -602,7 +624,7 @@ class Player extends _$Player {
     );
     // Seed the playhead at the effective start (0 for the demo, which opens on a
     // note) so every load path shares the same trim-leading-silence rule.
-    state = updated.copyWith(elapsedMs: updated.startMs);
+    state = _atTop(updated);
   }
 
   /// The one point a live MIDI event enters the app — and therefore the one
@@ -727,6 +749,7 @@ class Player extends _$Player {
     final prefs = ref.read(playerPreferencesProvider.notifier)
       ..setOutputOffsetMs(ms);
     state = state.copyWith(outputOffsetMs: prefs.state.outputOffsetMs);
+    _followOpening();
   }
 
   // --- Input (real MIDI or keyboard fallback) ---------------------------
@@ -748,6 +771,10 @@ class Player extends _$Player {
   /// set, the gate bookkeeping, the scorer feed — is the shared path, with the
   /// one substitution `add-drum-scoring` makes: what counts as "this note" is
   /// the kit-piece equivalence, not the raw number.
+  ///
+  /// While the piece is [PlayerData.armed], the first press of an expected note
+  /// starts it and is judged; any other press sounds and nothing more (change:
+  /// open-music-pieces-directly).
   void noteOn(int pitch, {NoteSource source = NoteSource.onScreen}) {
     // A note from the instrument was already sounded by the engine, in its own
     // MIDI callback, before it crossed the bridge (see [_applyEcho]) — sounding
@@ -759,6 +786,7 @@ class Player extends _$Player {
     } else if (!echoed && state.synthesizes(source)) {
       _audio.noteOn(pitch);
     }
+    if (state.armed) _startOnFirstNote(pitch);
     // A fresh attack starts a new, uncounted hold: drop any prior "consumed"
     // mark so this press can satisfy the onset it lands on (and only that one).
     final active = state.activeNotes.contains(pitch)
@@ -805,6 +833,41 @@ class Player extends _$Player {
     if (state.countdownMs <= 0) {
       _scorer.noteOn(pitch, _judged(state.clocks), waitMode: state.waitMode);
     }
+  }
+
+  /// What the player struck to start the piece, owed no second attack by the
+  /// schedule on the first frame (see [advance]).
+  Set<int> _openingStrokes = const {};
+
+  /// Where the first frame takes up the sound of a piece started by its first
+  /// note: that note. A delay of the output or of the microphone places the
+  /// playhead past it, and what lies between the two was not sounded yet.
+  double? _openingSoundMs;
+
+  /// Starts an armed piece when [pitch] is one of the notes it waits for. The
+  /// caller then feeds the same press to the gate and to the scorer, so it is
+  /// judged on the clock this places it on: dead on its onset.
+  void _startOnFirstNote(int pitch) {
+    final onset = state.openingOnsetMs;
+    if (onset == null) return;
+    final opening = state.onsetPitchesSatisfiedBy(pitch, onset);
+    if (opening.isEmpty) return;
+    _steerMicToWaitMode();
+    _openingStrokes = opening;
+    _openingSoundMs = onset;
+    final ready = state.copyWith(
+      armed: false,
+      isPlaying: true,
+      countdownMs: 0,
+      gateSatisfied: const {},
+      consumedHeld: const {},
+      // A stray stroke before the start answers nothing after it.
+      strokeAtMs: const {},
+    );
+    state = ready.copyWith(elapsedMs: ready.openingMs + _inputDelayMs);
+    _startRun();
+    _scorer.tick(_judged(state.clocks), waitMode: state.waitMode);
+    _track(UsageActions.playStart, subjectId: _currentScoreId);
   }
 
   /// Sounds a live percussion stroke as a **one-shot** (change:
@@ -923,17 +986,10 @@ class Player extends _$Player {
   // is open and restore the prior state when it closes).
   void setPlaying(bool playing) {
     final wasPlaying = state.isPlaying;
-    // Scored free-run needs a measured, window-compatible input chain on the
-    // microphone source (spec: Free-Run Gated On Measured Latency): steer to
-    // Wait Mode — with copy via [PlayerData.micSteeredToWaitMode], never a
-    // silent degradation of scores.
-    if (playing &&
-        state.usesMicrophoneInput &&
-        !state.waitMode &&
-        !state.isPercussion &&
-        ref.read(micFreeRunGateProvider) != MicFreeRunGate.ok) {
-      state = state.copyWith(waitMode: true, micSteeredToWaitMode: true);
-    }
+    if (playing) _steerMicToWaitMode();
+    // Started from the transport rather than by its first note: the piece
+    // takes its lead-in.
+    if (playing && state.armed) state = _atTop(state.copyWith(armed: false));
     // Stopping silences any voices and cancels any pending countdown.
     if (!playing) _silenceAll();
     state = state.copyWith(
@@ -951,6 +1007,19 @@ class Player extends _$Player {
     }
   }
 
+  /// Scored free-run needs a measured, window-compatible input chain on the
+  /// microphone source (spec: Free-Run Gated On Measured Latency): steer to
+  /// Wait Mode — with copy via [PlayerData.micSteeredToWaitMode], never a
+  /// silent degradation of scores.
+  void _steerMicToWaitMode() {
+    if (state.usesMicrophoneInput &&
+        !state.waitMode &&
+        !state.isPercussion &&
+        ref.read(micFreeRunGateProvider) != MicFreeRunGate.ok) {
+      state = state.copyWith(waitMode: true, micSteeredToWaitMode: true);
+    }
+  }
+
   /// Fire-and-forget usage tracking (only a notifier calls the tracking notifier;
   /// emission is gated on consent + kill-switch inside it).
   void _track(String action, {String? variant, String? subjectId}) {
@@ -963,22 +1032,65 @@ class Player extends _$Player {
 
   String? get _currentScoreId => ref.read(selectedScoreProvider)?.id;
 
-  /// Starts playback from the transport, arming a get-ready countdown (3…2…1…GO)
+  /// Stands the piece ready at its first expected note, which will start it
+  /// (change: open-music-pieces-directly). Stops playback and discards any run
+  /// in flight. A no-op while nothing is loaded.
+  void arm() {
+    if (state.notes.isEmpty) return;
+    if (state.isPlaying) setPlaying(false);
+    _silenceAll();
+    _scorer.cancelRun();
+    state = _atTop(
+      state.copyWith(
+        armed: true,
+        blocked: false,
+        countdownMs: 0,
+        gateSatisfied: const {},
+        consumedHeld: const {},
+        strokeAtMs: const {},
+      ),
+    );
+    _pushExpectedPitches();
+  }
+
+  /// Whether the settings interrupted a run that must go on after them.
+  bool _playingBeforeSettings = false;
+
+  /// Holds the session while the settings are open: playback pauses, and a note
+  /// tried out there does not start the piece.
+  void pauseForSettings() {
+    _playingBeforeSettings = state.isPlaying;
+    if (state.isPlaying) setPlaying(false);
+    state = state.copyWith(armed: false);
+  }
+
+  /// Comes back from the settings. A piece still at its beginning, or sent back
+  /// there by a setting, waits for its first note; one in progress goes on when
+  /// it was playing, or when the player asked to [resume].
+  void leaveSettings({required bool resume}) {
+    if (state.elapsedMs <= state.openingMs) {
+      arm();
+    } else if (resume || _playingBeforeSettings) {
+      setPlaying(true);
+    }
+    _playingBeforeSettings = false;
+  }
+
+  /// Starts playback from the transport, arming a get-ready countdown (3…2…1)
   /// when starting a **free-run** piece from the top, so the player has time to
   /// ready their hands before the notes start moving. In Wait Mode the cascade
   /// already freezes at the first onset (unlimited ready time), so no countdown
   /// is needed. Resuming mid-piece plays immediately. Plain [setPlaying] stays
   /// countdown-free (used internally and in tests).
   void startPlayback() {
-    // A practice loop ALWAYS opens on the countdown, Wait Mode or not: the lap
-    // is short and starts abruptly at the passage, so the 3…2…1 is what makes it
-    // playable — and every later lap re-arms it the same way (see [advance]).
-    if ((state.isSelectiveRun || !state.waitMode) &&
-        _atStart(state) &&
-        state.countdownMs == 0) {
+    // A practice loop follows the same rule, on its first lap as on the next
+    // ones (see [advance]).
+    final countIn = _atStart(state) && state.countdownMs == 0;
+    // First, because it may steer the microphone to Wait Mode.
+    setPlaying(true);
+    if (countIn && !state.waitMode) {
       state = state.copyWith(countdownMs: kCountdownStartMs);
     }
-    setPlaying(true);
   }
 
   /// Plays as the microphone setup proposed: freely, or waiting for each note.
@@ -1011,6 +1123,7 @@ class Player extends _$Player {
       consumedHeld: const {},
       strokeAtMs: const {},
     );
+    _followOpening();
   }
 
   /// Toggles the metronome on/off (driven by the header Tempo chip). Persisted
@@ -1088,7 +1201,7 @@ class Player extends _$Player {
     );
     // The effective start depends on the selection, so recompute it for the new
     // hand(s) — a hand that enters later starts trimmed to its own first note.
-    state = updated.copyWith(elapsedMs: updated.startMs);
+    state = _atTop(updated);
     if (state.isPlaying) _maybeStartRun();
   }
 
@@ -1116,7 +1229,7 @@ class Player extends _$Player {
     );
     // The effective start depends on the selection: a piece that enters later
     // starts the run trimmed to its own first note.
-    state = updated.copyWith(elapsedMs: updated.startMs);
+    state = _atTop(updated);
     if (state.isPlaying) _maybeStartRun();
   }
 
@@ -1176,7 +1289,7 @@ class Player extends _$Player {
       consumedHeld: const {},
       strokeAtMs: const {},
     );
-    state = updated.copyWith(elapsedMs: updated.startMs);
+    state = _atTop(updated);
     _persistPracticeSettings();
   }
 
@@ -1197,7 +1310,7 @@ class Player extends _$Player {
       consumedHeld: const {},
       strokeAtMs: const {},
     );
-    state = updated.copyWith(elapsedMs: updated.startMs);
+    state = _atTop(updated);
     _persistPracticeSettings();
   }
 
@@ -1231,12 +1344,13 @@ class Player extends _$Player {
     // Discard any in-flight run; a fresh one opens when playback next starts
     // from the top in a scored view.
     _scorer.cancelRun();
-    state = state.copyWith(
-      elapsedMs: state.startMs,
-      countdownMs: 0,
-      gateSatisfied: const {},
-      consumedHeld: const {},
-      strokeAtMs: const {},
+    state = _atTop(
+      state.copyWith(
+        countdownMs: 0,
+        gateSatisfied: const {},
+        consumedHeld: const {},
+        strokeAtMs: const {},
+      ),
     );
     // Re-aim the score-informed detector at the jumped-to position even while
     // paused — the next tick would fix it, but a paused strike judges now.
@@ -1244,12 +1358,8 @@ class Player extends _$Player {
     if (state.isPlaying) _maybeStartRun();
   }
 
-  /// Transport "restart": jump back to the top and start playing again, with the
-  /// get-ready countdown (in free run). Used by the restart button and Retry.
-  void restartFromTop() {
-    restart();
-    startPlayback();
-  }
+  /// Transport "restart" and Retry: back to the top, waiting for the first note.
+  void restartFromTop() => arm();
 
   /// Transport measure rewind (change: add-in-game-measure-selection): moves the
   /// playhead to the start of the measure containing it — or, when already at
@@ -1262,6 +1372,8 @@ class Player extends _$Player {
   /// quick "again from the top of the bar". A no-op on a piece with no measure
   /// table (the demo score).
   void rewindOneMeasure() {
+    // An armed piece is already as far back as it goes.
+    if (state.armed) return;
     final s = state;
     final target = rewindTargetMs(
       elapsedMs: s.elapsedMs,
@@ -1288,7 +1400,7 @@ class Player extends _$Player {
   /// The playhead moves by `dtMs * speed` — the transport speed is applied here,
   /// not by the caller, so that the parts of the frame that are *not* musical
   /// time keep running at wall-clock rate. The pre-start countdown is one such
-  /// part: a get-ready beat is a real-world beat, so 3…2…1…GO always lasts
+  /// part: a get-ready beat is a real-world beat, so 3…2…1 always lasts
   /// [kCountdownStartMs] whether the piece is played at 0.25× or 2×.
   ///
   /// Wait Mode gates on note *onsets*: the cascade freezes at each onset until
@@ -1300,7 +1412,7 @@ class Player extends _$Player {
     if (!s.isPlaying || s.notes.isEmpty) return;
 
     // Pre-start countdown: freeze the playhead (and audio/scoring) while the
-    // 3…2…1…GO ticks down in REAL time — deliberately on [dtMs] and not on the
+    // 3…2…1 ticks down in REAL time — deliberately on [dtMs] and not on the
     // speed-scaled delta below, so slowing the tempo down does not stretch the
     // wait before the first note. Then playback proceeds normally.
     if (s.countdownMs > 0) {
@@ -1461,6 +1573,7 @@ class Player extends _$Player {
     // it passes. The half-open span means a frozen Wait Mode onset (next ==
     // elapsedMs) does not pre-sound — it sounds only once time advances past it.
     // A loop wrap silences everything instead of sounding across the seam.
+    final soundFrom = _openingSoundMs ?? s.elapsedMs;
     if (loop) {
       _silenceAll();
     } else {
@@ -1472,11 +1585,13 @@ class Player extends _$Player {
       // the same way, and nothing in the reports asks for it.
       _applyScoreAudio(
         s,
-        s.elapsedMs,
+        soundFrom,
         next,
-        justPlayed: s.waitMode && s.isPercussion ? onset : const {},
+        justPlayed: s.waitMode && s.isPercussion ? onset : _openingStrokes,
       );
     }
+    _openingStrokes = const {};
+    _openingSoundMs = null;
 
     // A selective run that has actually got through at least one onset is a real
     // practice session (see [_markPracticeProgress]) — measured over the span the
@@ -1505,7 +1620,7 @@ class Player extends _$Player {
         beatsMs: s.tempo.beatsMs,
         beats: s.beats,
         bpm: s.bpm,
-        from: s.elapsedMs,
+        from: soundFrom,
         to: next,
       );
       for (final beat in crossed) {
@@ -1535,10 +1650,11 @@ class Player extends _$Player {
       strokeAtMs: loop ? const {} : s.strokeAtMs,
       beatCount: beatCount,
       lastBeatAccent: lastBeatAccent,
-      // Every lap of a practice loop opens with its own 3…2…1…GO, exactly like
-      // the first one: the player has just been thrown back to the start of the
-      // passage and needs the same beat to get their hands in place.
-      countdownMs: (loop && s.isSelectiveRun)
+      // With Wait Mode off, every lap of a practice loop opens with its own
+      // 3…2…1, exactly like the first one: the player has just been thrown back
+      // to the start of the passage and needs the same beat to get their hands
+      // in place. With it on, the first note of the lap waits for them.
+      countdownMs: (loop && s.isSelectiveRun && !s.waitMode)
           ? kCountdownStartMs
           : s.countdownMs,
     );
@@ -1580,10 +1696,13 @@ class Player extends _$Player {
     // judges reaction on the WALL clock — shifting the score clocks there
     // doesn't compensate anything, it just unbinds every press (the on-device
     // 61-missed/0-bound run). The offset belongs to free-run judgment only.
-    if (!state.usesMicrophoneInput || state.waitMode) return clocks;
-    final measured = ref.read(measuredInputOffsetMsProvider) ?? 0;
-    return shiftClocksForInput(clocks, measured + kDetectionConfirmMs);
+    return shiftClocksForInput(clocks, _inputDelayMs);
   }
+
+  /// How long ago the note being reported was really played, in free run.
+  double get _inputDelayMs => !state.usesMicrophoneInput || state.waitMode
+      ? 0
+      : (ref.read(measuredInputOffsetMsProvider) ?? 0) + kDetectionConfirmMs;
 
   /// The steer message was shown; drop the flag (its listener calls this).
   void acknowledgeMicSteer() =>

@@ -24,14 +24,17 @@ import 'catalogue/buttons.dart';
 import 'catalogue/catalogue_entry.dart';
 import 'catalogue/chips.dart';
 import 'catalogue/choice_menu.dart';
+import 'catalogue/countdown_figure.dart';
 import 'catalogue/discord_invitation.dart';
 import 'catalogue/drums_offer_dialog.dart';
+import 'catalogue/edge_panel.dart';
 import 'catalogue/filter_panel.dart';
 import 'catalogue/first_launch_cards.dart';
 import 'catalogue/floating_notices.dart';
 import 'catalogue/form_choices.dart';
 import 'catalogue/form_dialog.dart';
 import 'catalogue/form_window.dart';
+import 'catalogue/input_card.dart';
 import 'catalogue/invitation_card.dart';
 import 'catalogue/kit_picture.dart';
 import 'catalogue/labelled_field.dart';
@@ -40,6 +43,7 @@ import 'catalogue/list_card.dart';
 import 'catalogue/list_detail.dart';
 import 'catalogue/message_dialog.dart';
 import 'catalogue/note_views.dart';
+import 'catalogue/opening_message.dart';
 import 'catalogue/page_frame.dart';
 import 'catalogue/page_parts.dart';
 import 'catalogue/paper_prompt.dart';
@@ -94,14 +98,17 @@ final componentCatalogue = <CatalogueEntry>[
   buttonsSamples,
   chipsSamples,
   choiceMenuSamples,
+  countdownFigureSamples,
   discordInvitationSamples,
   drumsOfferDialogSamples,
+  edgePanelSamples,
   filterPanelSamples,
   firstLaunchCardsSamples,
   floatingNoticesSamples,
   formChoicesSamples,
   formDialogSamples,
   formWindowSamples,
+  inputCardSamples,
   invitationCardSamples,
   kitPictureSamples,
   labelledFieldSamples,
@@ -110,6 +117,7 @@ final componentCatalogue = <CatalogueEntry>[
   listDetailSamples,
   messageDialogSamples,
   noteViewsSamples,
+  openingMessageSamples,
   pageFrameSamples,
   pagePartsSamples,
   paperPromptSamples,

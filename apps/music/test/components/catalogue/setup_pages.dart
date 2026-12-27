@@ -39,7 +39,13 @@ final setupPagesSamples = CatalogueEntry(
             DeviceRow(
               icon: Icons.usb,
               name: 'Micro branché en USB',
-              note: 'Aucun micro branché',
+              note: 'Yeti',
+              onTap: nothing,
+            ),
+            DeviceRow(
+              icon: Icons.headphones,
+              name: 'Casque sans fil',
+              note: 'Trop lent pour jouer',
             ),
           ],
         ),

@@ -480,15 +480,17 @@ void main() {
       expect(read().isPlaying, isTrue);
     });
 
-    test('starting a passage always opens on the countdown', () async {
-      await build();
-      notifier().setPracticeRange(1, 1);
-      // Wait Mode on — a full run would skip the countdown there, a passage
-      // never does.
-      if (!read().waitMode) notifier().toggleWaitMode();
-      notifier().startPlayback();
-      expect(read().countdownMs, kCountdownStartMs);
-    });
+    test(
+      'with Wait Mode on, neither the start nor a lap counts down',
+      () async {
+        await build();
+        notifier().setPracticeRange(1, 1);
+        if (!read().waitMode) notifier().toggleWaitMode();
+        notifier().startPlayback();
+        expect(read().countdownMs, 0);
+        expect(read().isPlaying, isTrue);
+      },
+    );
   });
 
   group('per-score practice persistence', () {
@@ -794,8 +796,10 @@ void main() {
       // Playing on from mid-piece must not silently re-open a scored run.
       notifier().advance(1000);
       expect(scoring().active, isFalse);
-      // The explicit restart-from-top does re-arm, as today.
-      notifier().restartFromTop();
+      // Restarting from the top does, once the piece starts again.
+      notifier()
+        ..restartFromTop()
+        ..startPlayback();
       expect(scoring().active, isTrue);
     });
 

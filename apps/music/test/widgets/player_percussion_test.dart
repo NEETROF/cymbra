@@ -115,9 +115,9 @@ Future<ProviderContainer> _pumpPercussion(
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 50));
   }
-  // Dismiss the pre-play setup modal so the player underneath is reachable.
+  // Dismiss the settings of the first time so the player underneath is reachable.
   if (dismissModal) {
-    final validate = find.widgetWithText(FilledButton, 'Play');
+    final validate = find.byKey(const Key('play-settings-done'));
     if (validate.evaluate().isNotEmpty) {
       await tester.tap(validate);
       for (var i = 0; i < 6; i++) {
@@ -742,42 +742,4 @@ void main() {
       await _teardown(tester, c);
     },
   );
-
-  testWidgets('the setup modal swaps the range chooser for the kit layout '
-      'and the hand selector for per-piece focus', (tester) async {
-    final c = await _pumpPercussion(tester, dismissModal: false);
-    // The range apparatus does not apply to a drum kit: no keyboard-size
-    // section; the inverted-kit switch takes its place, labelled by the
-    // kit's layout, never handedness.
-    expect(find.byKey(const Key('inverted-kit-switch')), findsOneWidget);
-    expect(find.text('Inverted kit'), findsOneWidget);
-    expect(
-      find.byWidgetPredicate((w) => w is DropdownButton<KeyboardRangeMode>),
-      findsNothing,
-    );
-    // The hand selector is gone entirely (change:
-    // add-practice-focus-controls) — a drum part is written on one staff.
-    expect(find.text('Right hand'), findsNothing);
-    expect(find.text('Hands'), findsNothing);
-    expect(find.text('Feet'), findsNothing);
-    // The focus control takes its place, one row per piece of THIS score's
-    // kit, in the pad strip's order.
-    final data = c.read(playerProvider);
-    expect(data.hasDrumPiecesToFocus, isTrue);
-    for (final id in data.kitPieceIds) {
-      expect(find.byKey(Key('drum-focus-$id')), findsOneWidget, reason: id);
-    }
-    // "Whole kit" is offered only once something is muted.
-    expect(find.byKey(const Key('drum-focus-all')), findsNothing);
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(Key('drum-focus-${data.kitPieceIds.first}')),
-        matching: find.byType(Checkbox),
-      ),
-    );
-    await tester.pump();
-    expect(c.read(playerProvider).mutedDrumPieces, {data.kitPieceIds.first});
-    expect(find.byKey(const Key('drum-focus-all')), findsOneWidget);
-    await _teardown(tester, c);
-  });
 }

@@ -4,7 +4,7 @@
 
 ### Requirement: Pre-Start Countdown
 
-The system SHALL show a 3 → 2 → 1 → GO countdown over the player when **free-run** playback
+The system SHALL show a 3 → 2 → 1 countdown over the player when **free-run** playback
 (Wait Mode off) starts from the beginning of a piece **with the play control**. The playhead
 SHALL stay frozen until it ends, and GO SHALL disappear before the first note. The countdown
 SHALL last the same **wall-clock** time at any speed. Presses made during it SHALL NOT be
@@ -14,7 +14,7 @@ starts the piece.
 #### Scenario: Countdown precedes a free-run fresh start
 
 - **WHEN** the player starts free-run playback from the beginning with the play control
-- **THEN** a 3…2…1…GO countdown is shown, the playhead stays at the start until it ends, and
+- **THEN** a 3…2…1 countdown is shown, the playhead stays at the start until it ends, and
   playback begins when it reaches zero
 
 #### Scenario: Countdown duration is independent of the transport speed

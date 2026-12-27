@@ -166,8 +166,8 @@ void main() {
 
     // Open a score (drums still invisible), reach the player.
     await tester.tap(find.text('Ode to Joy (theme)'));
-    await _pumpFrames(tester, 12);
-    await tester.tap(find.widgetWithText(FilledButton, 'Play'));
+    await _pumpFrames(tester, 20);
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _pumpFrames(tester);
     expect(find.byType(PlayerScreen), findsOneWidget);
 
@@ -331,9 +331,9 @@ void main() {
     await _pump(tester, container);
 
     await tester.tap(find.text('First Steps'));
-    await _pumpFrames(tester, 12);
-    // Through the pre-play setup (hands/feet, inverted kit) to the player.
-    await tester.tap(find.widgetWithText(FilledButton, 'Play'));
+    await _pumpFrames(tester, 20);
+    // Through the settings of the first time to the player.
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _pumpFrames(tester);
 
     expect(find.byType(PlayerScreen), findsOneWidget);
@@ -369,8 +369,8 @@ void main() {
         child: localizedApp(const PlayerScreen(), locale: const Locale('en')),
       ),
     );
-    await _pumpFrames(tester, 12);
-    final play = find.widgetWithText(FilledButton, 'Play');
+    await _pumpFrames(tester, 20);
+    final play = find.byKey(const Key('play-settings-done'));
     if (play.evaluate().isNotEmpty) {
       await tester.tap(play);
       await _pumpFrames(tester);

@@ -191,119 +191,6 @@ void main() {
     await teardownScreen(tester);
   });
 
-  /// Opens the settings surface — the pre-play popup reopened in-game (the gear
-  /// button). The screen runs a Ticker (never settles), so pump explicitly.
-  Future<void> openSettingsPopup(WidgetTester tester) async {
-    await tester.tap(find.byIcon(Icons.tune));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-  }
-
-  /// Taps the popup's Apply button, which commits the drafted settings.
-  Future<void> applyPopup(WidgetTester tester) async {
-    await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-  }
-
-  testWidgets('settings popup › keyboard size updates the range mode', (
-    tester,
-  ) async {
-    await pumpScreen(tester);
-    // Defaults to auto-fit.
-    expect(state().keyboardRange, KeyboardRangeMode.auto);
-
-    // Keyboard size is a dropdown in the popup; open it, pick a non-default fixed
-    // size (88 keys), then Apply.
-    await openSettingsPopup(tester);
-    final dropdown = find.byType(DropdownButton<KeyboardRangeMode>);
-    await tester.ensureVisible(dropdown);
-    await tester.tap(dropdown);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('88 keys').last);
-    await tester.pump();
-    await applyPopup(tester);
-
-    expect(state().keyboardRange, KeyboardRangeMode.keys88);
-    await teardownScreen(tester);
-  });
-
-  testWidgets('settings popup › MIDI device selects a port', (tester) async {
-    await pumpScreen(tester, ports: ['Piano', 'Synth'], connected: 'Piano');
-    await openSettingsPopup(tester);
-    final dropdown = find.byKey(const Key('midi-device'));
-    await tester.ensureVisible(dropdown);
-    await tester.tap(dropdown);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Synth').last);
-    await tester.pump();
-    await applyPopup(tester);
-
-    expect(state().connectedDevice, 'Synth');
-    await teardownScreen(tester);
-  });
-
-  /// Opens the settings popup (the MIDI section is shown inline, no drill-in).
-  Future<void> openMidiDeviceCategory(WidgetTester tester) async {
-    await openSettingsPopup(tester);
-  }
-
-  testWidgets('settings menu › MIDI device shows OTG guidance on Android when '
-      'no port is detected', (tester) async {
-    await pumpScreen(tester, ports: const [], connected: null, isAndroid: true);
-    await openMidiDeviceCategory(tester);
-
-    // Android empty-state: actionable OTG/cable guidance, not the plain row.
-    expect(find.textContaining('No MIDI device detected'), findsOneWidget);
-    expect(find.textContaining('USB OTG'), findsOneWidget);
-    expect(find.text('No device detected'), findsNothing);
-    await teardownScreen(tester);
-  });
-
-  testWidgets('settings menu › MIDI device hides OTG guidance when a port is '
-      'present, and on non-Android when empty', (tester) async {
-    // A port is present on Android → guidance is gone (this branch only runs
-    // when the list is empty).
-    await pumpScreen(
-      tester,
-      ports: ['Piano'],
-      connected: 'Piano',
-      isAndroid: true,
-    );
-    await openMidiDeviceCategory(tester);
-    expect(find.textContaining('No MIDI device detected'), findsNothing);
-    expect(find.textContaining('USB OTG'), findsNothing);
-    await teardownScreen(tester);
-
-    // Empty list but non-Android → the plain "No device detected" row, never the
-    // Android-specific OTG guidance.
-    await pumpScreen(tester, ports: const [], connected: null);
-    await openMidiDeviceCategory(tester);
-    expect(find.text('No device detected'), findsOneWidget);
-    expect(find.textContaining('USB OTG'), findsNothing);
-    await teardownScreen(tester);
-  });
-
-  testWidgets('settings popup pauses playback and resumes on close', (
-    tester,
-  ) async {
-    await pumpScreen(tester);
-    await tester.tap(find.byIcon(Icons.play_arrow));
-    await tester.pump();
-    expect(state().isPlaying, isTrue);
-
-    // Opening the settings popup pauses the session.
-    await openSettingsPopup(tester);
-    expect(state().isPlaying, isFalse);
-
-    // Closing it (Apply) restores the prior play state.
-    await applyPopup(tester);
-    expect(state().isPlaying, isTrue);
-    await teardownScreen(tester);
-  });
-
   testWidgets('right-correct assist key plays the expected right-hand note', (
     tester,
   ) async {
@@ -639,53 +526,7 @@ void main() {
       await teardownScreen(tester);
     });
 
-    Future<void> openSettings(WidgetTester tester) async {
-      await tester.tap(find.byIcon(Icons.tune));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-    }
-
-    testWidgets('the settings category is hidden in Synthesia', (tester) async {
-      await pumpScreen(tester); // default mode is Synthesia
-      await openSettings(tester);
-      expect(find.text('Keyboard display'), findsNothing);
-      await teardownScreen(tester);
-    });
-
-    testWidgets('the settings category is offered in a notation mode', (
-      tester,
-    ) async {
-      await pumpScreen(tester);
-      notifier().setMode(RenderMode.staff);
-      await tester.pump();
-      await openSettings(tester);
-      expect(find.text('Keyboard display'), findsOneWidget);
-      await teardownScreen(tester);
-    });
-
-    testWidgets('toggling the visibility switch off hides the keyboard', (
-      tester,
-    ) async {
-      await pumpScreen(tester);
-      notifier().setMode(RenderMode.staff);
-      await tester.pump();
-      await openSettings(tester);
-      // The visibility control is a switch (default on); toggle it off, Apply.
-      final tile = find.widgetWithText(SwitchListTile, 'Keyboard display');
-      await tester.ensureVisible(tile);
-      await tester.tap(tile);
-      await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(state().keyboardVisible, isFalse);
-      expect(find.byKey(const Key('onscreen-keyboard')), findsNothing);
-      await teardownScreen(tester);
-    });
-
-    testWidgets('the Partition never shows the keyboard nor offers the toggle', (
-      tester,
-    ) async {
+    testWidgets('the Partition never shows the keyboard', (tester) async {
       await pumpScreen(tester);
       notifier().setMode(RenderMode.partition);
       notifier().setKeyboardVisible(true); // even explicitly visible
@@ -693,8 +534,6 @@ void main() {
       // The engraving takes the full height; the expected-note emphasis in the
       // notation is the "what to play" cue.
       expect(find.byKey(const Key('onscreen-keyboard')), findsNothing);
-      await openSettings(tester);
-      expect(find.text('Keyboard display'), findsNothing);
       await teardownScreen(tester);
     });
   });

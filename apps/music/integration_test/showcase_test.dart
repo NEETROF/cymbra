@@ -144,7 +144,7 @@ void main() {
     expect(card, findsOneWidget, reason: 'the showcase score left the catalog');
     await tester.tap(card);
     await _settle(tester, frames: 30);
-    await tester.tap(find.byKey(const Key('pre-play-primary')));
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _settle(tester, frames: 10);
 
     final player = container.read(playerProvider.notifier);
