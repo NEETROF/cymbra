@@ -415,6 +415,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                           solfege: naming.solfege,
                           frenchRe: naming.frenchRe,
                         );
+                        final optional = data.optionalNotes;
                         return Column(
                           children: [
                             // Clip the render area so a painter (e.g. high notes /
@@ -502,9 +503,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                         crafted: true,
                                         compact: context.isPhoneLayout,
                                         usedRange: pitchesUsed(data.notes),
-                                        leftHandNotes: data.expectedKeysForHand(
-                                          rightHand: false,
-                                        ),
+                                        leftHandNotes: {
+                                          ...data.expectedKeysForHand(
+                                            rightHand: false,
+                                          ),
+                                          for (final o in optional)
+                                            if (o.of.staff >= 2) o.note.pitch,
+                                        },
+                                        optionalNotes: {
+                                          for (final o in optional)
+                                            o.note.pitch,
+                                        },
                                         chosenWindow: data.keyboardChosenWindow,
                                         noteLabels: keyNames,
                                         solfege: naming.solfege,

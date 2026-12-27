@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import '../src/rust/api/musicxml.dart';
 import 'player_data.dart';
 import 'tempo_timeline.dart';
+import 'note_ornament.dart';
 import 'printed_notes.dart';
 import 'tuplet_groups.dart';
 
@@ -148,6 +149,10 @@ int midiOfPitch(Pitch pitch) {
   final base = _semitoneOfStep[pitch.step] ?? 0;
   return (pitch.octave + 1) * 12 + base + pitch.alter;
 }
+
+/// The line or space [pitch] is written on, as `octave * 7 + step`.
+int diatonicOfPitch(Pitch pitch) =>
+    pitch.octave * 7 + (_diatonicOfStep[pitch.step] ?? 0);
 
 /// The clef sign as the single-letter token the painters and
 /// [TimedNote.clefSign] compare against (`'G'`/`'F'`/`'C'`), or
@@ -390,7 +395,7 @@ DerivedPlayback notationToTimedNotes(
       // diatonic index comes from the display step/octave, exactly as a
       // pitch's does from its step/octave.
       final diatonic = pitch != null
-          ? pitch.octave * 7 + (_diatonicOfStep[pitch.step] ?? 0)
+          ? diatonicOfPitch(pitch)
           : note.unpitched!.displayOctave * 7 +
                 (_diatonicOfStep[note.unpitched!.displayStep] ?? 0);
 
@@ -430,6 +435,7 @@ DerivedPlayback notationToTimedNotes(
           // The engraved head class comes from the bridge (the shared crate
           // derived it beside the GM number) — never re-derived here.
           headClass: pitch != null ? null : note.unpitched!.headClass,
+          ornament: NoteOrnament.of(note),
           tuplet: tuplet?.actual,
           tupletFromMs: tuplet == null
               ? null
@@ -537,6 +543,7 @@ TimedNote _withDuration(TimedNote n, int durationMs, {int? sustainFromMs}) =>
       isChord: n.isChord,
       sustainFromMs: sustainFromMs ?? n.sustainFromMs,
       headClass: n.headClass,
+      ornament: n.ornament,
       tuplet: n.tuplet,
       tupletFromMs: n.tupletFromMs,
     );

@@ -24,6 +24,7 @@ import '../state/notation_playback.dart'
     show
         clefInForce,
         clefSignLetter,
+        diatonicOfPitch,
         measureDivisionsOf,
         openingClefsOf,
         openingTimeOf,
@@ -37,6 +38,7 @@ import 'beam_groups.dart';
 import 'drum_staff.dart';
 import 'label_cache.dart';
 import 'notation_palette.dart';
+import 'ornament_sign.dart';
 import 'partition_spacing.dart';
 import 'smufl.dart';
 import 'staff_hit_index.dart';
@@ -287,7 +289,39 @@ class PartitionPainter extends CustomPainter {
   double get _s => staffSpace;
   double get _staffHeight => 4 * _s;
   double get _interStaff => 8 * _s; // treble bottom → bass top
-  double get _topPad => (_drumPage ? 4.6 : 5) * _s; // words/dynamics above
+  double get _topPad => // words/dynamics above
+      (_drumPage ? 4.6 : math.max(5, _ornamentRoom)) * _s;
+
+  /// What the highest ornament sign needs over the first staff.
+  late final double _ornamentRoom = () {
+    var room = 0.0;
+    late final clefs = openingClefsOf(document);
+    for (final m in document.measures) {
+      for (final n in m.notes) {
+        final (ornament, pitch) = (n.ornament, n.pitch);
+        if (ornament == null || pitch == null) continue;
+        if (_twoStaff && n.staff >= 2 || !_showsStaff(n.staff)) continue;
+        final clef = _clefFor(
+          clefs[m.index],
+          n.staff,
+          changes: m.clefs,
+          position: n.positionDivisions,
+        );
+        final over = (diatonicOfPitch(pitch) - _clefBottomDiatonic(clef)) / 2;
+        final up = switch (n.stem) {
+          StemDir.up => true,
+          StemDir.down => false,
+          null => over < 2,
+        };
+        room = math.max(
+          room,
+          over - 4 + ornamentReach(ornament.kind, stem: up ? _stemLen : null),
+        );
+      }
+    }
+    return room;
+  }();
+
   /// Room under the bass staff: the full lyrics lane when the piece carries
   /// lyrics, otherwise just ledger-line clearance — an instrumental piece
   /// paying for an empty lyrics lane on every system is what pushed the next
@@ -1462,6 +1496,8 @@ class PartitionPainter extends CustomPainter {
     final stems = <_Stems>[];
     final rests = <NoteEvent>[];
     final occupied = <Rect>[];
+    // The heads that carry an ornament sign, drawn last, over everything.
+    final ornamented = <({OrnamentKind kind, int staff, Offset head})>[];
     final struckNow = StruckChords();
     final chords = {
       for (final n in measure.notes)
@@ -1649,6 +1685,13 @@ class PartitionPainter extends CustomPainter {
         ),
       );
 
+      if (note.ornament case final ornament?) {
+        ornamented.add((
+          kind: ornament.kind,
+          staff: note.staff,
+          head: Offset(x, y),
+        ));
+      }
       if (note.accidental != null) {
         final glyph = Smufl.accidental(note.accidental!);
         if (glyph != null) {
@@ -1781,6 +1824,31 @@ class PartitionPainter extends CustomPainter {
       final staffBottom = n.staff >= 2 && _twoStaff ? bassBottom : trebleBottom;
       return Offset(restX(n), staffBottom - 2 * _s);
     });
+    for (final (:kind, :staff, :head) in ornamented) {
+      final x = head.dx + .15 * _s;
+      final staffTop = staffBottomOf(staff) - _staffHeight;
+      // What stands over the staff above belongs to it.
+      final own = [
+        for (final ink in occupied)
+          if (staffTop == trebleBottom - _staffHeight ||
+              ink.top > trebleBottom + _s)
+            ink,
+      ];
+      final baseline = ornamentBaseline(
+        kind,
+        x: x,
+        headY: head.dy,
+        noteTop: [
+          for (final ink in own)
+            if (ink.left <= head.dx + .8 * _s && ink.right >= head.dx - .8 * _s)
+              ink.top,
+        ].fold(head.dy, math.min),
+        staffTop: staffTop,
+        around: own,
+        staffSpace: _s,
+      );
+      drawOrnament(canvas, kind, x, baseline, _s, _ink);
+    }
     struckNow.paint(canvas, _s, palette.accent);
     return cursorX;
   }

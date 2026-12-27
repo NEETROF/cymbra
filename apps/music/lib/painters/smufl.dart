@@ -50,6 +50,13 @@ class Smufl {
   /// A small slurred note played just before the next one (`graceNoteAcciacca`).
   static const String graceNoteStemUp = '\u{E562}';
 
+  // Ornament signs. "Short trill" is the mordent that goes up, the plain sign;
+  // "mordent" is the one with a stroke, which goes down.
+  static const String ornamentTrill = '\u{E566}';
+  static const String ornamentTurn = '\u{E567}';
+  static const String ornamentShortTrill = '\u{E56C}';
+  static const String ornamentMordent = '\u{E56D}';
+
   static const String gClef = '\u{E050}';
   static const String fClef = '\u{E062}';
   static const String cClef = '\u{E05C}';

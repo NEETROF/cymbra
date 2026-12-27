@@ -39,7 +39,7 @@ Ornament fSharpOrnament(OrnamentKind kind) => Ornament(
 /// The end of bar 10 of the Prelude in E minor, one second to the quarter: an
 /// ornamented F sharp over a bass F sharp, the small notes the file writes for
 /// the sound and hides, then an E and a printed F sharp.
-ScoreDocument trillDocument([OrnamentKind kind = OrnamentKind.trill]) {
+ScoreDocument trillDocument([OrnamentKind? kind = OrnamentKind.trill]) {
   const time = TimeSignature(beats: 4, beatType: 4);
   final high = _pitch('F', 5, 1);
   final notes = [
@@ -49,7 +49,7 @@ ScoreDocument trillDocument([OrnamentKind kind = OrnamentKind.trill]) {
       dots: 1,
       pitch: high,
       stem: StemDir.up,
-      ornament: fSharpOrnament(kind),
+      ornament: kind == null ? null : fSharpOrnament(kind),
     ),
     noteEvent(
       positionDivisions: 60,

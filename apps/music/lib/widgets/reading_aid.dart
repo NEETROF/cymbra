@@ -64,7 +64,11 @@ Map<int, String> readingAidNames(
   // number has none — "D♯2" for a snare would be a wrong answer, not a hint.
   // The pad strip's expected outline is the drum score's reading aid.
   if (data.isPercussion) return const {};
-  return expectedNoteNames(data, solfege: solfege, frenchRe: frenchRe);
+  return {
+    for (final o in data.optionalNotes)
+      o.note.pitch: o.note.name.label(solfege: solfege, frenchRe: frenchRe),
+    ...expectedNoteNames(data, solfege: solfege, frenchRe: frenchRe),
+  };
 }
 
 /// Whether the app's active language names notes in solfège, and whether it

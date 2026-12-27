@@ -19,12 +19,14 @@ import 'package:flutter/material.dart';
 import '../src/rust/api/musicxml.dart' show HeadClass, TimeSignature;
 import '../state/drum_kit.dart' show isFootNote, spansMultipleVoices;
 import '../state/note_density_core.dart';
+import '../state/note_ornament.dart';
 import '../state/player_data.dart';
 import 'awaited_outline.dart';
 import 'beam_groups.dart';
 import 'drum_staff.dart';
 import 'label_cache.dart';
 import 'notation_palette.dart';
+import 'ornament_sign.dart';
 import 'partition_spacing.dart';
 import 'smufl.dart';
 import 'staff_hit_index.dart';
@@ -754,7 +756,7 @@ class StaffPainter extends CustomPainter {
           : pts.map((p) => p.dy).reduce(math.max) + lineGap * _stemLen;
     }
 
-    List<Rect> inkBetween(num fromMs, num toMs) {
+    List<Rect> inkBetween(num fromMs, num toMs, {int? staff}) {
       final rects = <Rect>[];
       void stem(TimedNote n, double tipY, {double flag = 0}) {
         final x =
@@ -771,6 +773,7 @@ class StaffPainter extends CustomPainter {
       }
 
       for (final n in notesBetween(fromMs, toMs)) {
+        if (staff != null && n.staff != staff) continue;
         final x = inkX(n.startMs);
         final y = noteY(n);
         rects.add(
@@ -810,6 +813,7 @@ class StaffPainter extends CustomPainter {
       for (final group in beamGroups) {
         if (group.first.startMs >= toMs) continue;
         if (group.length < 2 || group.last.startMs < fromMs) continue;
+        if (staff != null && group.every((n) => n.staff != staff)) continue;
         final y = beamYOf(group);
         for (final n in group) {
           stem(n, y);
@@ -870,6 +874,54 @@ class StaffPainter extends CustomPainter {
           0.2 -
           (clefChanges ? _clefWidth * _clefChangeScale : 0);
       return math.min(wanted, math.max(_barGap, room));
+    });
+
+    // The number of the measure of a slot, and its left edge from the downbeat.
+    TextPainter numberOf(int slot) => cachedLabel(
+      '${(slot < writtenMeasureOf.length ? writtenMeasureOf[slot] : slot) + 1}',
+      palette.words,
+      size.width < 900 ? 13 : 17,
+      palette.number,
+    );
+    double numberTop(TextPainter number) =>
+        systemTop - 3.33 * lineGap - number.height * 0.8;
+
+    double numberLeft(int slot) => slot == 0 ? 0 : 5 - barGapOf(slot) * lineGap;
+
+    // Where the sign of an ornamented note leaves ink, in the same abscissas.
+    final signs = <TimedNote, Rect>{};
+    Rect signOf(TimedNote n, OrnamentKind kind) => signs.putIfAbsent(n, () {
+      final x = inkX(n.startMs) + _signShift * lineGap;
+      final near = 2.5 * lineGap / pxPerMs;
+      final slot = _slotOf(n.startMs);
+      final number = palette.crafted && drums == null && slot >= 0
+          ? numberOf(slot)
+          : null;
+      final baseline = ornamentBaseline(
+        kind,
+        x: x,
+        headY: noteY(n),
+        noteTop: inkBetween(
+          n.startMs,
+          n.startMs + 1,
+          staff: n.staff,
+        ).map((ink) => ink.top).reduce(math.min),
+        staffTop:
+            (bassBottom != null && n.staff >= 2 ? bassBottom : trebleBottom) -
+            4 * lineGap,
+        around: [
+          ...inkBetween(n.startMs - near, n.startMs + near, staff: n.staff),
+          if (number != null)
+            Rect.fromLTWH(
+              inkX(measureStartMs[slot]) + numberLeft(slot),
+              numberTop(number),
+              number.width,
+              number.height * .8,
+            ),
+        ],
+        staffSpace: lineGap,
+      );
+      return ornamentInk(kind, x, baseline, lineGap);
     });
 
     // 2) Scrolling measure bars (span the whole system). Drawn at the real
@@ -938,18 +990,10 @@ class StaffPainter extends CustomPainter {
         if (x < headEnd || x > size.width + 5 * lineGap) continue;
         drawBar(measureStartMs[i].toDouble(), gap: barGapOf(i));
         if (palette.crafted && drums == null) {
-          final number = cachedLabel(
-            '${(i < writtenMeasureOf.length ? writtenMeasureOf[i] : i) + 1}',
-            palette.words,
-            size.width < 900 ? 13 : 17,
-            palette.number,
-          );
-          final left = i == 0 ? x : x - barGapOf(i) * lineGap + 5;
+          final number = numberOf(i);
+          final left = x + numberLeft(i);
           if (left >= headEnd) {
-            number.paint(
-              canvas,
-              Offset(left, systemTop - 3.33 * lineGap - number.height * 0.8),
-            );
+            number.paint(canvas, Offset(left, numberTop(number)));
           }
         }
       }
@@ -959,7 +1003,11 @@ class StaffPainter extends CustomPainter {
         record,
         xForTime: xForTime,
         barGapOf: (slot) => barGapOf(slot) * lineGap,
-        inkBetween: inkBetween,
+        inkBetween: (from, to) => [
+          ...inkBetween(from, to),
+          for (final n in notesBetween(from, to))
+            if (n.ornament case final o?) signOf(n, o.kind),
+        ],
         headEnd: headEnd,
         rightEdge: size.width - margin,
         systemTop: systemTop,
@@ -1473,6 +1521,23 @@ class StaffPainter extends CustomPainter {
           beamY + lineGap * (0.6 + (up ? depth : 0)),
         ),
         const SymbolDescriptor.beam(),
+      );
+    }
+
+    // The ornament signs, over all that.
+    for (final n in notes) {
+      final ornament = n.ornament;
+      if (ornament == null) continue;
+      final x = xForTime(n.startMs.toDouble());
+      if (!visible(x)) continue;
+      final ink = signOf(n, ornament.kind).translate(x - inkX(n.startMs), 0);
+      drawOrnament(
+        canvas,
+        ornament.kind,
+        ink.center.dx,
+        ink.top + ornamentHeight(ornament.kind) * lineGap,
+        lineGap,
+        palette.ink,
       );
     }
 
@@ -2116,6 +2181,10 @@ class StaffPainter extends CustomPainter {
     );
   }
 
+  /// An ornament sign stands a hair to the right of its head, over the middle of
+  /// the head and its stem.
+  static const double _signShift = .15;
+
   /// How far (staff spaces) the outermost heads of the piece reach above the
   /// top staff and below the bottom one.
   ({double above, double below}) _reachPastSystem({required bool twoStaff}) {
@@ -2133,7 +2202,23 @@ class StaffPainter extends CustomPainter {
     final outlined =
         palette.crafted && !notes.any((n) => n.clefSign == 'percussion');
     final room = outlined ? awaitedReach : 0.7;
-    return (above: above + room, below: below + room);
+    above += room;
+    for (final n in notes) {
+      final ornament = n.ornament;
+      if (ornament == null || (twoStaff && n.staff >= 2)) continue;
+      final step =
+          (n.diatonic ?? _diatonic(n.pitch)) -
+          _clefBottomDiatonic(n.clefSign, n.clefLine);
+      above = math.max(
+        above,
+        (step - 8) / 2 +
+            ornamentReach(
+              ornament.kind,
+              stem: n.stemUp ?? step < 4 ? _stemLen : null,
+            ),
+      );
+    }
+    return (above: above, below: below + room);
   }
 
   /// Index of the first of the start-sorted [sorted] at or after [ms].

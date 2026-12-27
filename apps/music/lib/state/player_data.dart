@@ -22,6 +22,7 @@ import '../src/rust/api/score.dart';
 import 'drum_kit.dart';
 import 'note_density_core.dart';
 import 'performance_scoring_core.dart' show ScoreClocks, judgmentClock;
+import 'note_ornament.dart';
 import 'tempo_timeline.dart';
 
 export '../painters/keyboard_range.dart'
@@ -157,6 +158,9 @@ class TimedNote {
   /// pitched notes and MIDI-only sources.
   final HeadClass? headClass;
 
+  /// The ornament written over the note, with the notes it asks for.
+  final NoteOrnament? ornament;
+
   /// How many notes share the time of the group this one is in, when the score
   /// says so: 3 in a triplet. Null outside such a group.
   final int? tuplet;
@@ -185,6 +189,7 @@ class TimedNote {
     this.isChord = false,
     this.sustainFromMs,
     this.headClass,
+    this.ornament,
     this.tuplet,
     this.tupletFromMs,
   });
@@ -1087,16 +1092,23 @@ abstract class PlayerData with _$PlayerData {
   bool get hasMultipleStaves => notes.any((n) => n.staff >= 2);
 
   /// Inclusive (low, high) MIDI pitches the on-screen keyboard should show for
-  /// the current [keyboardRange] and loaded [notes]. Feeds the shared
-  /// `PianoLayout` so the keyboard and waterfall stay aligned.
+  /// the current [keyboardRange] and loaded [notes], ornaments included. Feeds
+  /// the shared `PianoLayout` so the keyboard and waterfall stay aligned.
   ({int low, int high}) get keyboardBounds =>
-      computeKeyboardRange(keyboardRange, [for (final n in notes) n.pitch]);
+      computeKeyboardRange(keyboardRange, _keysUsed);
+
+  List<int> get _keysUsed => [
+    for (final n in notes) ...[
+      n.pitch,
+      for (final o in n.ornament?.neighbours ?? const <OrnamentNote>[]) o.pitch,
+    ],
+  ];
 
   /// The fixed-size window the current [keyboardRange] represents (exactly N
   /// keys), or null in auto mode. Keys in [keyboardBounds] outside this are the
   /// extra keys drawn to avoid clipping notes; the keyboard marks that boundary.
   ({int low, int high})? get keyboardChosenWindow =>
-      chosenSizeWindow(keyboardRange, [for (final n in notes) n.pitch]);
+      chosenSizeWindow(keyboardRange, _keysUsed);
 
   /// Notes that should be held at instant [t] (playhead within the window
   /// [start, start+duration]). Acts as the "gate" for Wait Mode. Restricted to
@@ -1250,6 +1262,23 @@ abstract class PlayerData with _$PlayerData {
       if (_isExpectedAt(n, t)) result.add(n.pitch);
     }
     return result;
+  }
+
+  /// The neighbour of each ornamented note that is awaited or being played, which
+  /// the player may play and never has to: shown apart from the [expectedKeys].
+  List<({TimedNote of, OrnamentNote note})> get optionalNotes {
+    final t = expectedTimeMs;
+    final expected = expectedKeys;
+    return [
+      for (final n in visibleNotes)
+        if (n.ornament?.shownNeighbour case final note?
+            when !expected.contains(note.pitch) &&
+                ((t != null && _isExpectedAt(n, t)) ||
+                    (!armed &&
+                        n.startMs <= elapsedMs + 1 &&
+                        elapsedMs < n.startMs + n.durationMs)))
+          (of: n, note: note),
+    ];
   }
 
   /// The score's tempo at the playhead the player hears ([referenceMs]), in

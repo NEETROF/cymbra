@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import '../state/player_data.dart';
 import '../theme/play_palette.dart';
 import 'label_cache.dart';
+import 'ornament_sign.dart';
 import 'piano_layout.dart';
 
 /// Paints the cascade: notes fall towards the keyboard. The bottom of a note
@@ -170,6 +171,14 @@ class SynthesiaPainter extends CustomPainter {
         );
       }
     }
+    for (final b in bars) {
+      _paintNeighbour(
+        canvas,
+        b,
+        hitLineY - (b.n.startMs - elapsedMs) * pxPerMs,
+        b.n.durationMs * pxPerMs,
+      );
+    }
     _paintTails(canvas, bars);
     // Struck together, a black key lies over its white neighbours, as on the
     // keyboard: each keeps a side to write its name on.
@@ -184,7 +193,10 @@ class SynthesiaPainter extends CustomPainter {
       _paintAttack(canvas, b);
     }
     for (final (i, b) in bars.indexed) {
-      if (b.named) _paintName(canvas, b, bars.skip(i + 1), hitLineY);
+      final nameTop = b.named
+          ? _paintName(canvas, b, bars.skip(i + 1), hitLineY)
+          : null;
+      _paintOrnament(canvas, b, nameTop, hitLineY);
     }
 
     // Notes come out of the top of the screen rather than being cut there.
@@ -318,12 +330,72 @@ class SynthesiaPainter extends CustomPainter {
     }
   }
 
+  /// The strip of the note an ornament alternates with: as long as the note it
+  /// goes with, pale and dashed, for nobody has to play it.
+  void _paintNeighbour(Canvas canvas, _Bar b, double bottom, double height) {
+    final pitch = b.n.ornament?.shownNeighbour?.pitch;
+    if (pitch == null || !layout.contains(pitch)) return;
+    final width = layout.whiteWidth * (PianoLayout.isBlack(pitch) ? .84 : .94);
+    final strip = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        layout.centerX(pitch) - width / 2,
+        bottom - height,
+        width,
+        math.max(0, height - 2),
+      ),
+      Radius.circular(math.min(compact ? 4 : 7, height / 2)),
+    );
+    canvas.drawRRect(strip, Paint()..color = b.hand.withValues(alpha: .08));
+    final (dash, gap) = compact ? (4.0, 3.0) : (8.0, 6.0);
+    final outline = Path();
+    for (final metric in (Path()..addRRect(strip)).computeMetrics()) {
+      for (var at = 0.0; at < metric.length; at += dash + gap) {
+        outline.addPath(metric.extractPath(at, at + dash), Offset.zero);
+      }
+    }
+    canvas.drawPath(
+      outline,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 1.4 : 2
+        ..color = b.hand.withValues(alpha: .7),
+    );
+  }
+
+  /// The ornament of [b], inside it and over its name, whose top is [nameTop]
+  /// when it is written.
+  void _paintOrnament(Canvas canvas, _Bar b, double? nameTop, double hitLineY) {
+    final kind = b.n.ornament?.kind;
+    if (kind == null || b.attackTopY >= hitLineY) return;
+    final bottom = math.min(b.bottomY, hitLineY - _lineHeight);
+    final space = math.min(
+      compact ? 4.25 : 8.5,
+      (b.right - b.left - 2) / ornamentWidth(kind),
+    );
+    final height = ornamentHeight(kind) * space;
+    final x = (b.left + b.right) / 2;
+    final highest = math.max(b.attackTopY, 0) + _leastAir;
+    // As drawn; closer to the name in a short note.
+    final least = (nameTop ?? bottom) - 2 * _leastAir;
+    var baseline = math.min(bottom - (compact ? 28.5 : 49.5), least);
+    if (baseline - height < highest) {
+      baseline = math.min(highest + height, least);
+    }
+    if (baseline - height < highest - .01) return;
+    drawOrnament(canvas, kind, x, baseline, space, palette.labelOnLitKey);
+  }
+
   /// Writes the name of [b] inside it, at the bottom of what is seen of it: once
   /// the note goes under the line, its name stays above. [over] are the bars
-  /// painted on top of it.
-  void _paintName(Canvas canvas, _Bar b, Iterable<_Bar> over, double hitLineY) {
+  /// painted on top of it. Returns the top of the name, when there is room for it.
+  double? _paintName(
+    Canvas canvas,
+    _Bar b,
+    Iterable<_Bar> over,
+    double hitLineY,
+  ) {
     final name = nameOf?.call(b.n);
-    if (name == null) return;
+    if (name == null) return null;
     // Under the line, what is left of a tied note is its slim tail: its name
     // is written over it, in the colour of the text.
     final onTail = b.attackTopY >= hitLineY;
@@ -337,7 +409,7 @@ class SynthesiaPainter extends CustomPainter {
     final whole = onTail ? b.attackTopY - b.topY : b.bottomY - b.attackTopY;
     final tallest = whole - _lineHeight - 2 * _leastAir;
     var label = _labelIn(name, Size(right - left, tallest), b, color);
-    if (label == null) return;
+    if (label == null) return null;
     final air = math.min(
       compact ? 4.4 : 8.6,
       (whole - _lineHeight - label.height) / 2,
@@ -358,7 +430,7 @@ class SynthesiaPainter extends CustomPainter {
       }
     }
     if (right - left < b.right - b.left) {
-      if (right <= left) return;
+      if (right <= left) return null;
       label = _labelIn(
         name,
         Size(right - left, label.height),
@@ -366,10 +438,12 @@ class SynthesiaPainter extends CustomPainter {
         color,
         tight: true,
       );
-      if (label == null) return;
+      if (label == null) return null;
     }
     // A name leaves with its note, never cut.
-    if (baseline - label.height - _leastAir < math.max(top, 0) - .01) return;
+    if (baseline - label.height - _leastAir < math.max(top, 0) - .01) {
+      return null;
+    }
     final x = (left + right) / 2;
     final (:letter, :sign, :height) = label;
     if (sign == null) {
@@ -378,6 +452,7 @@ class SynthesiaPainter extends CustomPainter {
       _paintAt(canvas, letter, x, baseline - height + _capOf(letter));
       _paintAt(canvas, sign, x, baseline);
     }
+    return baseline - height;
   }
 
   static void _paintAt(
