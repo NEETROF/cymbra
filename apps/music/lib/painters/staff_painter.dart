@@ -20,6 +20,7 @@ import '../src/rust/api/musicxml.dart' show HeadClass, TimeSignature;
 import '../state/drum_kit.dart' show isFootNote, spansMultipleVoices;
 import '../state/note_density_core.dart';
 import '../state/player_data.dart';
+import 'awaited_outline.dart';
 import 'beam_groups.dart';
 import 'drum_staff.dart';
 import 'label_cache.dart';
@@ -1091,6 +1092,7 @@ class StaffPainter extends CustomPainter {
     // A long note still sounding is not one to play again.
     final reached = _firstFrom(notes, elapsedMs + 0.001);
     final lastOnset = reached == 0 ? 0 : notes[reached - 1].startMs;
+    final struckNow = StruckChords();
     void drawNoteGlyphs(TimedNote n, {Color? mistake, bool struck = true}) {
       var x = xForTime(n.startMs.toDouble());
       if (!visible(x)) return;
@@ -1127,25 +1129,19 @@ class StaffPainter extends CustomPainter {
         color,
         head,
       );
-      // The note to play now is ringed until it is held. A stroke is not held:
+      // The notes to play now are outlined until they are held. A stroke is not held:
       // the band alone shows it.
       if (palette.crafted &&
           !isPercussion &&
           struck &&
           atPlayhead &&
           showPlayhead &&
-          n.startMs >= lastOnset - 2 &&
-          !activeNotes.contains(n.pitch)) {
-        canvas.drawOval(
-          Rect.fromCenter(
-            center: Offset(x, y),
-            width: 2.17 * lineGap,
-            height: 1.83 * lineGap,
-          ),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = math.max(1.6, lineGap * 0.14)
-            ..color = palette.accent,
+          n.startMs >= lastOnset - 2) {
+        struckNow.add(
+          n.staff,
+          Offset(x, y),
+          altered: n.accidental != null,
+          held: activeNotes.contains(n.pitch),
         );
       }
       // The conventional open mark on an open hi-hat stroke (GM 46, the
@@ -1281,6 +1277,7 @@ class StaffPainter extends CustomPainter {
     for (final n in tieContinuations) {
       drawNoteGlyphs(n, struck: false);
     }
+    struckNow.paint(canvas, lineGap, palette.accent);
 
     // 4b) Scrolling rests, routed to their staff and centred on its middle line
     // (two spaces above the bottom line), like the engraved Partition view.
@@ -2121,7 +2118,11 @@ class StaffPainter extends CustomPainter {
       if (!twoStaff || n.staff < 2) above = math.max(above, (step - 8) / 2);
       if (!twoStaff || n.staff >= 2) below = math.max(below, -step / 2);
     }
-    return (above: above + 0.7, below: below + 0.7);
+    // Room for the head, and for the outline of the notes to play.
+    final outlined =
+        palette.crafted && !notes.any((n) => n.clefSign == 'percussion');
+    final room = outlined ? awaitedReach : 0.7;
+    return (above: above + room, below: below + room);
   }
 
   /// Index of the first of the start-sorted [sorted] at or after [ms].

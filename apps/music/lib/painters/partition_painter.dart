@@ -31,6 +31,7 @@ import '../state/notation_playback.dart'
 import '../state/player_data.dart' show Hand, playedMeasureAt;
 import '../state/tempo_timeline.dart';
 import '../state/tuplet_groups.dart';
+import 'awaited_outline.dart';
 import 'beam_groups.dart';
 import 'drum_staff.dart';
 import 'label_cache.dart';
@@ -1350,7 +1351,7 @@ class PartitionPainter extends CustomPainter {
     // The playhead rides the same column mapping as the note heads.
     final cursorX = cursorDiv == null ? null : xForPosition(cursorDiv);
     // A long note still sounding is not one to play again: only the last ones
-    // reached are ringed.
+    // reached are outlined.
     var lastOnset = 0;
     if (cursorDiv != null) {
       for (final n in measure.notes) {
@@ -1450,6 +1451,7 @@ class PartitionPainter extends CustomPainter {
     final stems = <_Stems>[];
     final rests = <NoteEvent>[];
     final occupied = <Rect>[];
+    final struckNow = StruckChords();
     final chords = {
       for (final n in measure.notes)
         if (n.isChord) (n.staff, n.voice, n.positionDivisions),
@@ -1587,18 +1589,12 @@ class PartitionPainter extends CustomPainter {
           isAtPlayhead &&
           note.positionDivisions >= lastOnset &&
           // Held from the note before it, not struck again.
-          !note.tieStop &&
-          !activeNotes.contains(soundId)) {
-        canvas.drawOval(
-          Rect.fromCenter(
-            center: Offset(x, y),
-            width: 2.17 * _s,
-            height: 1.83 * _s,
-          ),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = math.max(1.6, _s * 0.18)
-            ..color = palette.accent,
+          !note.tieStop) {
+        struckNow.add(
+          note.staff,
+          Offset(x, y),
+          altered: note.accidental != null,
+          held: activeNotes.contains(soundId),
         );
       }
       // The conventional open mark on an open hi-hat stroke (GM 46, the
@@ -1770,6 +1766,7 @@ class PartitionPainter extends CustomPainter {
       final staffBottom = n.staff >= 2 && _twoStaff ? bassBottom : trebleBottom;
       return Offset(xForPosition(n.positionDivisions), staffBottom - 2 * _s);
     });
+    struckNow.paint(canvas, _s, palette.accent);
     return cursorX;
   }
 
