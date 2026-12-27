@@ -15,3 +15,13 @@ line entirely visible. It SHALL leave as soon as the piece starts.
 #### Scenario: Full page
 - **WHEN** a piece opens on the full page
 - **THEN** the message stands at the bottom and the first line is entirely visible
+
+### Requirement: The opening message of the piano cascade is an opaque bar
+
+Before a piece starts on the piano cascade, the message saying how to start SHALL be an opaque bar at the
+top of the cascade, over the farthest notes only. No note SHALL show through its text or its actions, and
+the first notes SHALL stay uncovered.
+
+#### Scenario: Piano cascade
+- **WHEN** a piece opens on the piano cascade, with or without a keyboard
+- **THEN** the message stands in an opaque bar at the top, and the first notes above the keys are visible
