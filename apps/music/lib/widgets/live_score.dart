@@ -39,6 +39,9 @@ class LiveScore extends ConsumerStatefulWidget {
 
   final LiveScoreSize size;
 
+  /// How far the line under the figure is drawn above its place.
+  static const double captionLift = 6;
+
   @override
   ConsumerState<LiveScore> createState() => _LiveScoreState();
 }
@@ -129,7 +132,7 @@ class _LiveScoreState extends ConsumerState<LiveScore>
               children: [
                 figure,
                 Transform.translate(
-                  offset: const Offset(2, -6),
+                  offset: const Offset(2, -LiveScore.captionLift),
                   child: Text(
                     caption,
                     maxLines: 1,

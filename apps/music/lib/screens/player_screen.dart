@@ -799,7 +799,12 @@ class _CascadeTop extends ConsumerWidget {
     // A phone has no room for the score there: it is in the bar.
     final hasScore = !compact && !armed;
     final scored = ref.watch(performanceScorerProvider.select((s) => s.active));
-    final gap = compact ? Gaps.sm : 14.0;
+    final above = switch ((armed, hasScore && scored)) {
+      (true, _) => OpeningBar.topReachOf(context) + (compact ? Gaps.sm : 14),
+      // Its second line ends above the foot of its box.
+      (_, true) => 14 - LiveScore.captionLift,
+      _ => compact ? 10.0 : 24.0,
+    };
     return Stack(
       children: [
         Positioned(
@@ -816,9 +821,7 @@ class _CascadeTop extends ConsumerWidget {
                 ),
               if (hands case final hands?)
                 Padding(
-                  padding: EdgeInsets.only(
-                    top: gap + (armed ? OpeningBar.topReachOf(context) : 0),
-                  ),
+                  padding: EdgeInsets.only(top: above),
                   child: hands,
                 ),
             ],

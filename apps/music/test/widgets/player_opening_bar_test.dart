@@ -339,23 +339,51 @@ void main() {
       expect(h.data.isPlaying, isFalse);
       expect(h.container.read(performanceScorerProvider).active, isTrue);
       expect(bar, findsNothing);
-      final top = phone
-          ? cascade.top
-          : t.getRect(find.byType(LiveScore).last).bottom;
-      expect(t.getRect(hands).top - top, closeTo(gap, .01));
+      final score = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is LiveScore && w.size == LiveScoreSize.surface,
+        ),
+        matching: find.byType(Text),
+      );
+      expect(score, phone ? findsNothing : findsNWidgets(2));
+      expect(
+        t.getRect(hands).top -
+            (phone ? cascade.top : t.getRect(score.last).bottom),
+        closeTo(phone ? 10 : 14, .01),
+      );
       expect(t.widget<HandChips>(hands).onSelected, isNull);
       expect(t.getRect(notes), music);
 
       // Stopped without a run and without the bar: near the top edge.
       h.container.read(performanceScorerProvider.notifier).cancelRun();
       await h.settle(2);
-      expect(t.getRect(hands).top - cascade.top, closeTo(gap, .01));
+      expect(t.getRect(hands).top - cascade.top, closeTo(phone ? 10 : 24, .01));
       expect(t.widget<HandChips>(hands).onSelected, isNotNull);
       semantics.dispose();
       await h.close();
       debugDefaultTargetPlatformOverride = null;
     });
   }
+
+  testWidgets('the count before the notes counts as playing', (t) async {
+    final h = await open(
+      t,
+      format: 'phone',
+      document: openingDocument(),
+      mode: RenderMode.synthesia,
+      port: 'Piano',
+    );
+    expect(find.byType(HandChips), findsOneWidget);
+    h.player
+      ..toggleWaitMode()
+      ..startPlayback();
+    expect(h.data.waitMode, isFalse);
+    await h.settle(2);
+    expect(h.data.countdownMs, greaterThan(0));
+    expect(find.byType(HandChips), findsNothing);
+    await h.close();
+    debugDefaultTargetPlatformOverride = null;
+  });
 
   testWidgets('a piece on one staff has no hands to choose', (t) async {
     final h = await open(
