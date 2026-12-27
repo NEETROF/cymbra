@@ -76,7 +76,6 @@
   "scoreTagAccepted": "Accepté",
   "scoreTagRejected": "Refusé",
   "soundfontsTitle": "Hub de sons d’instruments",
-  "soundfontsEntryTooltip": "Hub de sons d’instruments",
   "soundfontsSectionMine": "Mes sons d’instruments",
   "soundfontsSectionCatalog": "Catalogue",
   "soundfontsSearchHint": "Rechercher un son…",
@@ -250,7 +249,6 @@
   "passwordHide": "Masquer le mot de passe",
   "scoreUntitled": "Sans titre",
   "scoreHubTitle": "Hub de partitions",
-  "scoreHubEntryTooltip": "Hub de partitions",
   "scoreHubContributeTooltip": "Contribuer une partition",
   "scoreHubSearchHint": "Titre ou compositeur",
   "scoreHubComposerFilter": "Compositeur",
@@ -565,7 +563,6 @@
   "helpReplayPlayerTour": "Revoir le guide",
   "helpReplayArmed": "Le guide se lancera à la prochaine partition ouverte.",
   "communityTitle": "Communauté",
-  "communityEntryTooltip": "Classements globaux",
   "communitySeasonLabel": "Saison",
   "communitySeasonCurrent": "Saison en cours",
   "communitySeasonPast": "Saison du {date}",
@@ -897,5 +894,10 @@
   "updateErrorNetwork": "Le service de mise à jour est injoignable. Réessayez plus tard.",
   "updateErrorVerification": "Cette mise à jour n’a pas pu être vérifiée : rien n’a été installé.",
   "updateErrorIntegrity": "Le fichier téléchargé ne correspondait pas à la version publiée : il a été supprimé.",
-  "updateErrorStorage": "La mise à jour n’a pas pu être enregistrée sur cet appareil."
+  "updateErrorStorage": "La mise à jour n’a pas pu être enregistrée sur cet appareil.",
+  "navPlay": "Jouer",
+  "navPath": "Parcours",
+  "navCatalogue": "Catalogue",
+  "navSounds": "Sons",
+  "navInstrument": "Instrument : {name}"
 }

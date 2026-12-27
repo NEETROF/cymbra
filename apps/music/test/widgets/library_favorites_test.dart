@@ -20,7 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/courses/course_manifest.dart';
-import 'package:music/screens/library_screen.dart';
+import 'package:music/screens/app_shell.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/catalog_service.dart';
 import 'package:music/services/connectivity_service.dart';
@@ -285,7 +285,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: c,
-      child: localizedApp(const LibraryScreen(), locale: const Locale('en')),
+      child: localizedApp(const AppShell(), locale: const Locale('en')),
     ),
   );
   for (var i = 0; i < 8; i++) {
@@ -351,8 +351,9 @@ void main() {
       withCourses: true,
     );
     // A phone viewport: the courses card alone would leave the favorites a
-    // sliver of screen if each had its own scroll view.
-    await _pump(tester, c, size: const Size(390, 700));
+    // sliver of screen if each had its own scroll view. The rail takes 200 of
+    // the width.
+    await _pump(tester, c, size: const Size(590, 700));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     expect(find.byKey(const Key('courses-continue-card')), findsOneWidget);
 
@@ -503,7 +504,7 @@ void main() {
     // Switching back re-seeds the signed-in home the other way.
     await tester.tap(
       find.descendant(
-        of: find.byKey(const Key('instrument-switcher')),
+        of: find.byKey(const Key('rail-instrument')),
         matching: find.text('Piano'),
       ),
     );

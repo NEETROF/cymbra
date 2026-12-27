@@ -122,7 +122,9 @@ Future<bool> _openInvitation(
   WidgetBuilder builder,
 ) async {
   final container = ProviderScope.containerOf(context, listen: false);
-  await Navigator.of(context).push(
+  // Over the whole window, without the rail, as drawn — and above the areas,
+  // whose navigator goes away while the session is being replaced.
+  await Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: signInInvitationRouteName),
       builder: builder,

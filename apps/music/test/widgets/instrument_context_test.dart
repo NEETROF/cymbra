@@ -17,6 +17,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/screens/app_shell.dart';
 import 'package:music/screens/library_screen.dart';
 import 'package:music/screens/player_screen.dart';
 import 'package:music/services/audio_service.dart';
@@ -78,7 +79,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: localizedApp(const LibraryScreen(), locale: const Locale('en')),
+      child: localizedApp(const AppShell(), locale: const Locale('en')),
     ),
   );
   await _pumpFrames(tester, 8);
@@ -97,7 +98,7 @@ Future<void> _teardown(WidgetTester tester, ProviderContainer container) async {
   container.dispose();
 }
 
-final _switcher = find.byKey(const Key('instrument-switcher'));
+final _switcher = find.byKey(const Key('rail-instrument'));
 final _modal = find.byKey(const Key('instrument-choice-modal'));
 
 void main() {
