@@ -308,6 +308,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(PieceTile), findsWidgets);
+      expect(_key('hub-add'), findsOneWidget);
       expect(_key('hub-pill-level'), findsNothing);
       expect(find.textContaining('down'), findsNothing);
       catalog.error = null;
