@@ -34,10 +34,7 @@ Future<bool> mayEnterArea(
   return _signInTowards(
     ref,
     area,
-    () => inviteSignIn(context, ref, switch (area) {
-      AppArea.catalogue => SignInBenefit.saveLibrary,
-      _ => SignInBenefit.keepProgress,
-    }),
+    () => inviteSignIn(context, ref, SignInBenefit.keepProgress),
   );
 }
 

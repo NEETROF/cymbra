@@ -25,6 +25,7 @@ import '../state/score_preview_playback.dart';
 import '../theme/cymbra_theme.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/catalog_unlock_sheet.dart';
+import '../widgets/score_refusal_window.dart';
 import 'player_screen.dart';
 import 'score_load_message.dart';
 
@@ -41,14 +42,18 @@ const _minSpinnerVisible = Duration(milliseconds: 550);
 /// score loads exactly once (the pushed player re-uses this already-loaded
 /// state) and is disposed when the player is popped.
 ///
+/// A piece that is gone, or refused because too many were opened, is said in a
+/// window; [onBrowse] is what its main button does, to find another piece.
+///
 /// The returned future completes when the player is **left**, so a caller that
 /// has something to do afterwards (the no-account try offering sign-in) can
 /// simply await it; callers that just open a score keep ignoring it.
 Future<void> openScore(
   BuildContext context,
   WidgetRef ref,
-  CatalogEntry entry,
-) async {
+  CatalogEntry entry, {
+  void Function({required bool mine})? onBrowse,
+}) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final rootNavigator = Navigator.of(context, rootNavigator: true);
@@ -144,6 +149,10 @@ Future<void> openScore(
       // Refused by the daily quota (change: add-score-daily-access-rewards):
       // not an error — offer the teaser / the points unlock.
       if (context.mounted) await showCatalogUnlockSheet(context, ref, entry);
+      return;
+    }
+    if (context.mounted && ScoreRefusal.of(failure) != null) {
+      await showScoreRefusal(context, failure, onBrowse: onBrowse);
       return;
     }
     showAppSnackBar(messenger, scoreLoadFailureMessage(l10n, failure));

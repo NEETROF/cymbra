@@ -310,7 +310,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     await watch(tester);
-    await tester.tap(find.byTooltip('Contribute a score'));
+    await tester.tap(find.byKey(const Key('hub-add')));
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

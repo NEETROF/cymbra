@@ -156,6 +156,18 @@ class CatalogEntry {
   /// `OpeningNotes.tryParse`; `null` when none are known.
   final String? openingNotes;
 
+  /// Number of measures (change: extend-music-list-details); `null` when unknown.
+  final int? measureCount;
+
+  /// The collections it is in, newest first (change: extend-music-list-details).
+  /// Empty as well when the server does not send them.
+  final List<String> collectionIds;
+
+  /// What a player must own to play it, and whether the hi-hat opens (change:
+  /// extend-music-catalogue-filters); `null` when unknown or not a drum score.
+  final int? kitPieces;
+  final bool? hasOpenHiHat;
+
   const CatalogEntry({
     required this.id,
     required this.title,
@@ -183,6 +195,10 @@ class CatalogEntry {
     this.contributorCredit,
     this.hasPreview = false,
     this.openingNotes,
+    this.measureCount,
+    this.collectionIds = const [],
+    this.kitPieces,
+    this.hasOpenHiHat,
   });
 
   /// The title in [language], else in English, else the original (may be empty).

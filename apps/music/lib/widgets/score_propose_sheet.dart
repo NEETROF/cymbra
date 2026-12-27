@@ -14,171 +14,159 @@
 
 import 'package:flutter/material.dart';
 
+import '../components/form_window.dart';
+import '../components/message_dialog.dart';
+import '../components/window_blocks.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../theme/cymbra_theme.dart';
+import '../theme/redesign_theme.dart';
 
-/// The predefined licence choices offered in the propose dialog — the same set the
-/// SoundFont propose dialog uses, so the two flows stay consistent.
-const List<String> _scoreProposeLicenses = [
-  'CC0-1.0',
-  'CC-BY 3.0',
-  'CC-BY 4.0',
-  'CC-BY-SA 4.0',
-];
-
-/// What a successful propose dialog returns: the chosen licence, the optional
-/// free-text attribution, and — for a re-proposal of a rejected score — the mandatory
-/// justification (change: add-score-catalog-proposal). The right-to-distribute
-/// attestation is enforced by the dialog (submit disabled until ticked), so a `null`
-/// result = the user cancelled.
+/// What the propose window returns: the licence chosen, the author to credit
+/// and, for a score a moderator refused, what has changed (change:
+/// add-score-catalog-proposal). The right to share is required by the window,
+/// so `null` means the player gave up.
 typedef ScoreProposeResult = ({
   String license,
   String attribution,
   String? justification,
 });
 
-/// Show the propose-a-score dialog. When [rejected] is true, the moderator's
-/// [rejectionReason] is shown and a non-empty justification is required before the
-/// re-propose can be submitted (it reopens the rejected catalog entry).
+/// Proposes a score to everyone. When [rejected], the moderator's
+/// [rejectionReason] is shown and the player must say what has changed.
+///
+/// Drawings: `Refonte-proposer-partition-*`,
+/// `Refonte-proposer-partition-refusee-*`.
 Future<ScoreProposeResult?> showScoreProposeDialog(
   BuildContext context, {
   bool rejected = false,
   String? rejectionReason,
-}) {
-  return showDialog<ScoreProposeResult>(
-    context: context,
-    builder: (_) => _ScoreProposeDialog(
-      rejected: rejected,
-      rejectionReason: rejectionReason,
-    ),
-  );
+}) => showCymbraDialog<ScoreProposeResult>(
+  context,
+  builder: (_) => RedesignTheme(
+    child: _ProposeWindow(rejected: rejected, reason: rejectionReason),
+  ),
+);
+
+/// The licences offered, as the server names them.
+enum _License {
+  free('CC0-1.0', 'CC0'),
+  credit('CC-BY 4.0', 'CC BY'),
+  creditAlike('CC-BY-SA 4.0', 'CC BY-SA');
+
+  const _License(this.id, this.code);
+  final String id;
+  final String code;
+
+  String labelIn(AppLocalizations l10n) => switch (this) {
+    free => l10n.licenseFree,
+    credit => l10n.licenseCredit,
+    creditAlike => l10n.licenseCreditAlike,
+  };
 }
 
-class _ScoreProposeDialog extends StatefulWidget {
-  const _ScoreProposeDialog({required this.rejected, this.rejectionReason});
+class _ProposeWindow extends StatefulWidget {
+  const _ProposeWindow({required this.rejected, this.reason});
 
   final bool rejected;
-  final String? rejectionReason;
+  final String? reason;
 
   @override
-  State<_ScoreProposeDialog> createState() => _ScoreProposeDialogState();
+  State<_ProposeWindow> createState() => _ProposeWindowState();
 }
 
-class _ScoreProposeDialogState extends State<_ScoreProposeDialog> {
-  String _license = _scoreProposeLicenses.first;
-  final _attribution = TextEditingController();
-  final _justification = TextEditingController();
+class _ProposeWindowState extends State<_ProposeWindow> {
+  _License _license = _License.free;
+  final _author = TextEditingController();
+  final _changed = TextEditingController();
   bool _attested = false;
 
   @override
   void dispose() {
-    _attribution.dispose();
-    _justification.dispose();
+    _author.dispose();
+    _changed.dispose();
     super.dispose();
   }
 
-  // A licence is always selected, so submit is gated on the attestation (and, when
-  // re-proposing a rejected score, on a non-empty justification).
-  bool get _canSubmit =>
-      _attested && (!widget.rejected || _justification.text.trim().isNotEmpty);
+  bool get _ready =>
+      _attested && (!widget.rejected || _changed.text.trim().isNotEmpty);
 
-  String _licenseDescription(AppLocalizations l10n) {
-    if (_license.startsWith('CC0')) return l10n.licenseDescCc0;
-    if (_license.startsWith('CC-BY-SA')) return l10n.licenseDescCcbysa;
-    return l10n.licenseDescCcby;
-  }
+  void _choose(_License license) => setState(() => _license = license);
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(l10n.scoreProposeTitle),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.scoreProposeIntro),
-            const SizedBox(height: 12),
-            if (widget.rejected &&
-                (widget.rejectionReason?.isNotEmpty ?? false))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  l10n.scoreProposeRejectedReason(widget.rejectionReason!),
-                  style: TextStyle(
-                    color: CymbraColors.error,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            // Licence combobox (predefined choices) + a short description of the
-            // selection, mirroring the SoundFont propose dialog.
-            DropdownButtonFormField<String>(
-              initialValue: _license,
-              decoration: InputDecoration(labelText: l10n.proposeLicense),
-              items: [
-                for (final l in _scoreProposeLicenses)
-                  DropdownMenuItem<String>(value: l, child: Text(l)),
-              ],
-              onChanged: (v) => setState(() => _license = v ?? _license),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                _licenseDescription(l10n),
-                style: const TextStyle(
-                  color: CymbraColors.onSurfaceVariant,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _attribution,
-              decoration: InputDecoration(labelText: l10n.proposeAttribution),
-            ),
-            if (widget.rejected) ...[
-              const SizedBox(height: 12),
-              TextField(
-                controller: _justification,
-                minLines: 2,
-                maxLines: 4,
-                decoration: InputDecoration(
-                  labelText: l10n.scoreProposeJustification,
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
-            ],
-            const SizedBox(height: 8),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _attested,
-              onChanged: (v) => setState(() => _attested = v ?? false),
-              title: Text(l10n.scoreProposeAttest),
-            ),
-          ],
+    final rejected = widget.rejected;
+    final reason = widget.reason ?? '';
+    return FormWindow(
+      title: rejected ? l10n.scoreProposeAgain : l10n.scoreProposeTitle,
+      text: rejected ? null : l10n.scoreProposeIntro,
+      width: 660,
+      phoneWidth: 732,
+      side: [
+        if (rejected)
+          WindowPicker<_License>(
+            label: l10n.licenseLabel,
+            values: _License.values,
+            selected: _license,
+            labelOf: (l) => '${l.labelIn(l10n)}, ${l.code}',
+            onSelected: _choose,
+          ),
+        WindowField(
+          key: const Key('propose-author'),
+          label: l10n.scoreProposeAuthor,
+          controller: _author,
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.proposeCancel),
-        ),
-        FilledButton(
-          onPressed: _canSubmit
-              ? () => Navigator.of(context).pop((
-                  license: _license,
-                  attribution: _attribution.text.trim(),
-                  justification: widget.rejected
-                      ? _justification.text.trim()
-                      : null,
-                ))
-              : null,
-          child: Text(l10n.proposeSubmit),
+        WindowCheck(
+          key: const Key('propose-attest'),
+          label: l10n.scoreProposeAttest,
+          value: _attested,
+          onChanged: (value) => setState(() => _attested = value),
         ),
       ],
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          key: const Key('propose-submit'),
+          onPressed: _ready
+              ? () => Navigator.of(context).pop((
+                  license: _license.id,
+                  attribution: _author.text.trim(),
+                  justification: rejected ? _changed.text.trim() : null,
+                ))
+              : null,
+          child: Text(rejected ? l10n.scoreProposeAgain : l10n.proposeSubmit),
+        ),
+      ],
+      children: rejected
+          ? [
+              if (reason.isNotEmpty)
+                WindowNote(
+                  icon: Icons.error_outline,
+                  title: l10n.scoreProposeRejectedReason(reason),
+                  text: l10n.scoreProposeModerator,
+                  error: true,
+                ),
+              WindowField(
+                key: const Key('propose-changed'),
+                label: l10n.scoreProposeChanged,
+                controller: _changed,
+                large: true,
+                onChanged: (_) => setState(() {}),
+              ),
+            ]
+          : [
+              WindowChoices<_License>(
+                choices: [
+                  for (final l in _License.values)
+                    (value: l, label: l.labelIn(l10n), detail: l.code),
+                ],
+                selected: _license,
+                onSelected: _choose,
+              ),
+            ],
     );
   }
 }

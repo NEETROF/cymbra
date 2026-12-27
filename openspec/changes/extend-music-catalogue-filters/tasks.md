@@ -15,10 +15,10 @@
 
 ## 3. App
 
-- [ ] 3.1 Kit filters, shown for the drums only
-- [ ] 3.2 Composer page: delay, suggestions, no match, no network, clear, back
-- [ ] 3.3 The player's own scores follow the same filters
-- [ ] 3.4 Copy in the four app languages
+- [x] 3.1 Kit filters, shown for the drums only
+- [x] 3.2 Composer page: delay, suggestions, no match, no network, clear, back
+- [x] 3.3 The player's own scores follow the same filters
+- [x] 3.4 Copy in the four app languages
 
 ## 4. Verification
 
