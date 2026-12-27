@@ -26,20 +26,27 @@ DrumStaff? drumStaffOf(
   bool compact = false,
 }) {
   if (!data.isPercussion) return null;
-  int? heightOf(bool Function(int gm) belongs) {
+  TimedNote? firstOf(bool Function(int gm) belongs) {
     for (final n in data.notes) {
-      if (n.diatonic != null && belongs(n.pitch)) return n.diatonic;
+      if (n.diatonic != null && belongs(n.pitch)) return n;
     }
     return null;
   }
 
+  // The colour of its notes: the pedal of the hi-hat is played by the foot.
+  final multiVoice = spansMultipleVoices(data.notes);
+
   return DrumStaff(
     names: [
       for (final lane in data.drumLanes)
-        if (heightOf(lane.gmNumbers.contains) case final step?)
-          (label: kitPieceLabel(l10n, lane), diatonic: step, foot: false),
-      if (heightOf(kKickGmNumbers.contains) case final step?)
-        (label: l10n.kitPieceKick, diatonic: step, foot: true),
+        if (firstOf(lane.gmNumbers.contains) case final note?)
+          (
+            label: kitPieceLabel(l10n, lane),
+            diatonic: note.diatonic!,
+            foot: isFootNote(note, multiVoice: multiVoice),
+          ),
+      if (firstOf(kKickGmNumbers.contains) case final note?)
+        (label: l10n.kitPieceKick, diatonic: note.diatonic!, foot: true),
     ],
     and: l10n.drumCountAnd,
     beatMs: 60000 / data.bpm,

@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import '../src/rust/api/musicxml.dart';
 import 'player_data.dart';
 import 'tempo_timeline.dart';
+import 'tuplet_groups.dart';
 
 /// Visual playback derived from a parsed [ScoreDocument]: the flattened
 /// time-based notes (for the Synthesia/Staff painters), the song end, and the
@@ -294,6 +295,12 @@ DerivedPlayback notationToTimedNotes(
     writtenMeasureOf.add(slot.writtenIndex);
     measureDecors.add(_decorOf(written.repeats));
     final graceBack = _graceBackOffsets(measure.notes);
+    final tupletOf = Map<NoteEvent, TupletGroup>.identity();
+    for (final group in tupletGroupsOf(measure.notes)) {
+      for (final n in group.members) {
+        tupletOf[n] = group;
+      }
+    }
     for (var noteIndex = 0; noteIndex < measure.notes.length; noteIndex++) {
       final note = measure.notes[noteIndex];
       final startDiv = measureStartDiv + note.positionDivisions;
@@ -364,6 +371,7 @@ DerivedPlayback notationToTimedNotes(
       // The engraved note as a TimedNote — used both by the playable path and
       // by a tie continuation (which keeps its written figure but is routed to
       // the render-only channel with the arc anchor).
+      final tuplet = tupletOf[note];
       TimedNote timed({int? tieFromMs}) {
         final c = clefInForce(
           openingClefs[slot.writtenIndex],
@@ -396,7 +404,10 @@ DerivedPlayback notationToTimedNotes(
           // The engraved head class comes from the bridge (the shared crate
           // derived it beside the GM number) — never re-derived here.
           headClass: pitch != null ? null : note.unpitched!.headClass,
-          tuplet: note.tuplet?.actual,
+          tuplet: tuplet?.actual,
+          tupletFromMs: tuplet == null
+              ? null
+              : timeline.at(measureStartDiv + tuplet.from).round(),
         );
       }
 
@@ -490,6 +501,7 @@ TimedNote _withDuration(TimedNote n, int durationMs, {int? sustainFromMs}) =>
       sustainFromMs: sustainFromMs ?? n.sustainFromMs,
       headClass: n.headClass,
       tuplet: n.tuplet,
+      tupletFromMs: n.tupletFromMs,
     );
 
 /// For each note of a measure, how many grace slots *before its position* it

@@ -17,14 +17,19 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/painters/drum_staff.dart';
 import 'package:music/painters/notation_palette.dart';
 import 'package:music/painters/partition_painter.dart';
 import 'package:music/painters/staff_painter.dart';
-import 'package:music/src/rust/api/musicxml.dart' show System;
+import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/drum_beams.dart';
+import 'package:music/state/drum_kit.dart';
 import 'package:music/state/notation_playback.dart';
+import 'package:music/state/player_data.dart';
+import 'package:music/state/tuplet_groups.dart';
 import 'package:music/theme/cymbra_tokens.dart';
+import 'package:music/widgets/drum_staff_names.dart';
 import 'package:music/widgets/player_page.dart';
 
 import '../support/notation_fakes.dart';
@@ -60,6 +65,58 @@ Future<int> _countOf(CustomPainter painter, Color color, Size size) async {
     255,
   ]).buffer.asUint32List().single;
   return data.where((p) => p == wanted).length;
+}
+
+/// One bar where the snare is written first and a hi-hat with it.
+ScoreDocument _hatInChord(HeadClass hat) {
+  final groove = sampleOpenGrooveDocument();
+  NoteEvent stroke(Unpitched piece, {bool chord = false}) => noteEvent(
+    durationDivisions: 4,
+    isChord: chord,
+    stem: StemDir.up,
+    unpitched: piece,
+  );
+  final bar = groove.measures.first;
+  return ScoreDocument(
+    tempoMap: groove.tempoMap,
+    mainTempo: groove.mainTempo,
+    instruments: groove.instruments,
+    playOrder: const [],
+    meta: groove.meta,
+    staves: groove.staves,
+    attributes: groove.attributes,
+    measures: [
+      NotationMeasure(
+        index: 0,
+        clefs: bar.clefs,
+        keyFifths: 0,
+        time: bar.time,
+        minWidth: bar.minWidth,
+        columns: const [],
+        directions: const [],
+        repeats: noRepeats,
+        notes: [
+          stroke(
+            const Unpitched(
+              displayStep: 'C',
+              displayOctave: 5,
+              gmNumber: 38,
+              headClass: HeadClass.oval,
+            ),
+          ),
+          stroke(
+            Unpitched(
+              displayStep: 'G',
+              displayOctave: 5,
+              gmNumber: 46,
+              headClass: hat,
+            ),
+            chord: true,
+          ),
+        ],
+      ),
+    ],
+  );
 }
 
 void main() {
@@ -162,5 +219,85 @@ void main() {
     expect(named.first.rect.left, greaterThan(bare.first.rect.left + 40));
     expect(named.first.rect.right, bare.first.rect.right);
     expect(named.last.rect.left, bare.last.rect.left);
+  });
+
+  test('an open hi-hat struck with the snare keeps its circle', () async {
+    const size = Size(1300, 600);
+    Future<List<int>> ink(HeadClass hat) async {
+      final document = _hatInChord(hat);
+      final played = notationToTimedNotes(document);
+      return [
+        for (final painter in <CustomPainter>[
+          PartitionPainter(
+            document: document,
+            systems: [
+              System(measures: Uint32List.fromList([0]), staves: 1),
+            ],
+            measureStartMs: played.measureStartMs,
+            songEndMs: played.songEndMs,
+            palette: palette,
+            drums: _drums,
+          ),
+          StaffPainter(
+            notes: played.notes,
+            elapsedMs: 0,
+            activeNotes: const {},
+            bpm: 100,
+            songEndMs: played.songEndMs,
+            measureStartMs: played.measureStartMs,
+            palette: palette,
+            drums: _drums,
+          ),
+        ])
+          await _countOf(painter, palette.ink, size),
+      ];
+    }
+
+    final open = await ink(HeadClass.xOpen), closed = await ink(HeadClass.x);
+    expect(open.first, greaterThan(closed.first), reason: 'page');
+    expect(open.last, greaterThan(closed.last), reason: 'staff');
+  });
+
+  test('a triplet of two pieces struck together is one group of three', () {
+    NoteEvent stroke(int at, {bool chord = false}) => noteEvent(
+      positionDivisions: at,
+      durationDivisions: 4,
+      noteType: 'eighth',
+      isChord: chord,
+      tuplet: const Tuplet(actual: 3, normal: 2),
+    );
+    final groups = tupletGroupsOf([
+      for (final at in [0, 4, 8, 12, 16, 20]) ...[
+        stroke(at),
+        stroke(at, chord: true),
+      ],
+    ]);
+    expect(
+      [for (final g in groups) (g.from, g.members.length)],
+      [(0, 6), (12, 6)],
+    );
+  });
+
+  test('the pedal of the hi-hat is named in the colour of the foot', () {
+    TimedNote stroke(int gm, int height) =>
+        TimedNote(pitch: gm, startMs: 0, durationMs: 1, diatonic: height);
+    final notes = [
+      stroke(42, 39),
+      stroke(38, 35),
+      stroke(44, 29),
+      stroke(36, 31),
+    ];
+    final names = drumStaffOf(
+      lookupAppLocalizations(const Locale('en')),
+      PlayerData(
+        isPercussion: true,
+        notes: notes,
+        drumLanes: deriveDrumLanes(notes),
+      ),
+    )!.names;
+    expect(
+      {for (final n in names) n.diatonic: n.foot},
+      {39: false, 35: false, 29: true, 31: true},
+    );
   });
 }

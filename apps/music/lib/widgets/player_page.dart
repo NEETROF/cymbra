@@ -154,6 +154,8 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Built again when a page above it goes away.
+    final route = ModalRoute.of(context);
     final notation = ref.watch(notationProvider);
     final data = ref.watch(playerProvider);
     final theme = ref.watch(
@@ -221,7 +223,12 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
           // Lines are laid out for the reference staff space; painting them at
           // another one makes glyphs and spacing grow together.
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
+            // Under the choice of a passage: it lays the lines out for itself.
+            final covered = switch (route?.secondaryAnimation?.status) {
+              AnimationStatus.forward || AnimationStatus.completed => true,
+              _ => false,
+            };
+            if (!mounted || covered) return;
             ref
                 .read(notationProvider.notifier)
                 .setAvailableWidth(width * 12 / space);

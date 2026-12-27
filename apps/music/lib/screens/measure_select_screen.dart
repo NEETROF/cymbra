@@ -286,7 +286,10 @@ class _MeasureSelectScreenState extends ConsumerState<MeasureSelectScreen> {
                 final width = constraints.maxWidth - 2 * _inset.dx;
                 final space = 12.0 * scale;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (!mounted) return;
+                  // Closing: the player lays the lines out again for itself.
+                  if (!mounted || !(ModalRoute.isCurrentOf(context) ?? true)) {
+                    return;
+                  }
                   ref
                       .read(notationProvider.notifier)
                       .setAvailableWidth(width / scale);
@@ -540,7 +543,7 @@ class _Footer extends ConsumerWidget {
     PlayerData data,
     ({int start, int end}) range,
   ) {
-    final counted = notesPerMeasure(data, notes: data.visibleNotes);
+    final counted = notesPerMeasure(data, notes: data.selectedNotes);
     final count = counted
         .skip(range.start)
         .take(range.end - range.start + 1)
