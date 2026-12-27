@@ -319,14 +319,6 @@
   "@scoreProposeJustification": {
     "description": "Label for the mandatory justification field when re-proposing a rejected score."
   },
-  "scoreProposeWizardPrompt": "Propose this score to the public catalog?",
-  "@scoreProposeWizardPrompt": {
-    "description": "Prompt at the end of the upload wizard offering the opt-in proposal."
-  },
-  "scoreProposeSkip": "Not now",
-  "@scoreProposeSkip": {
-    "description": "Decline the opt-in proposal step in the upload wizard."
-  },
   "libraryActionFailed": "That didn't work. Please try again.",
   "@libraryActionFailed": {
     "description": "Generic snackbar when a library mutation (favorite, delete, reload) fails; the technical cause is only logged."
@@ -1221,130 +1213,249 @@
   "@libraryEmptyAction": {
     "description": "Home empty-state button that opens the Score Hub."
   },
-  "uploadTitle": "Contribute a score",
-  "@uploadTitle": {
-    "description": "Title of the score-contribution wizard screen."
+  "importTitle": "Add a score",
+  "@importTitle": {
+    "description": "Title of the page that adds a score."
   },
-  "uploadCloseTooltip": "Close",
-  "@uploadCloseTooltip": {
-    "description": "Back-button tooltip on the first wizard step / after success (quits the wizard)."
-  },
-  "uploadPreviousStepTooltip": "Previous step",
-  "@uploadPreviousStepTooltip": {
-    "description": "Back-button tooltip on later wizard steps (goes to the previous step)."
-  },
-  "uploadActionVerify": "Verify",
-  "@uploadActionVerify": {
-    "description": "Forward action on the Import step: go to the Verify step."
-  },
-  "uploadActionContinue": "Continue",
-  "@uploadActionContinue": {
-    "description": "Forward action on the Verify step: go to the Confirm step."
-  },
-  "uploadActionSubmit": "Submit",
-  "@uploadActionSubmit": {
-    "description": "Forward action on the Confirm step: submit the upload."
-  },
-  "uploadStepImport": "Import",
-  "@uploadStepImport": {
-    "description": "Wizard stepper label for step 1 (pick a file)."
-  },
-  "uploadStepVerification": "Verification",
-  "@uploadStepVerification": {
-    "description": "Wizard stepper label for step 2 (preview/verify)."
-  },
-  "uploadStepConfirmation": "Confirmation",
-  "@uploadStepConfirmation": {
-    "description": "Wizard stepper label for step 3 (confirm/submit)."
-  },
-  "uploadRejectTooLarge": "The file is too large.",
-  "@uploadRejectTooLarge": {
-    "description": "Rejection banner: the picked file exceeds the size limit."
-  },
-  "uploadRejectUndecodable": "The .mxl container could not be decoded.",
-  "@uploadRejectUndecodable": {
-    "description": "Rejection banner: the .mxl (zip) container failed to decode."
-  },
-  "uploadRejectUnparseable": "This is not a valid MusicXML file.",
-  "@uploadRejectUnparseable": {
-    "description": "Rejection banner: the file is not valid MusicXML."
-  },
-  "uploadRejectNoNotes": "The score contains no playable notes.",
-  "@uploadRejectNoNotes": {
-    "description": "Rejection banner: the parsed score has no playable notes."
-  },
-  "uploadRejectDrumsNotAvailable": "Drum scores are not available on your account yet.",
-  "@uploadRejectDrumsNotAvailable": {
-    "description": "Refusal banner: uploading a drum (percussion) score requires the drum feature, which is not visible to this account. Shown for the local refusal and the backend's typed refusal alike."
-  },
-  "uploadRejectGeneric": "Invalid file.",
-  "@uploadRejectGeneric": {
-    "description": "Rejection banner: generic fallback for an invalid file."
-  },
-  "uploadPickFile": "Choose a file",
-  "@uploadPickFile": {
-    "description": "Button to pick a score file (no file chosen yet)."
-  },
-  "uploadPickAnotherFile": "Choose another file",
-  "@uploadPickAnotherFile": {
-    "description": "Button to replace the already-chosen score file."
-  },
-  "uploadAcceptedFormats": "Accepted formats: .musicxml, .xml or .mxl (compressed MusicXML).",
-  "@uploadAcceptedFormats": {
-    "description": "Helper text listing the accepted upload file formats."
-  },
-  "uploadFileValid": "“{name}” is valid.",
-  "@uploadFileValid": {
-    "description": "Success banner after a picked file validates; {name} is the file name.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "prelude.mxl"
-      }
-    }
-  },
-  "uploadRightsQuestion": "On what basis are you contributing this content?",
-  "@uploadRightsQuestion": {
-    "description": "Prompt above the rights-basis radio options."
-  },
-  "uploadRightsAuthor": "I am the author",
-  "@uploadRightsAuthor": {
-    "description": "Rights-basis option: the user authored the score."
-  },
-  "uploadRightsPublicDomain": "Public domain / open licence",
-  "@uploadRightsPublicDomain": {
-    "description": "Rights-basis option: public domain or an open licence."
-  },
-  "batchImportTitle": "Import several scores",
-  "@batchImportTitle": {
-    "description": "Title of the batch import screen."
-  },
-  "batchImportSelected": "{count} files selected",
-  "@batchImportSelected": {
-    "description": "Number of files in the batch.",
+  "importTitleMany": "{count, plural, one{Add 1 score} other{Add {count} scores}}",
+  "@importTitleMany": {
+    "description": "Title of the page that adds the chosen files.",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "batchImportLevelQuestion": "Difficulty for every file in this batch",
-  "@batchImportLevelQuestion": {
-    "description": "Batch-level difficulty prompt."
+  "importClose": "Close",
+  "@importClose": {
+    "description": "Tooltip of the button that closes the import."
   },
-  "batchImportRightsNote": "This declaration applies to every file in the batch.",
-  "@batchImportRightsNote": {
-    "description": "Explains the batch-wide attestation."
+  "importPickTitle": "Choose your score",
+  "@importPickTitle": {
+    "description": "Heading of the import on a phone or a tablet."
   },
-  "batchImportStart": "Import",
-  "@batchImportStart": {
-    "description": "Starts the batch import."
+  "importDropTitle": "Drop your score here",
+  "@importDropTitle": {
+    "description": "Heading of the import on a computer, where files can be dropped."
   },
-  "batchImportRunning": "Importing {done} of {total}…",
-  "@batchImportRunning": {
-    "description": "Batch progress.",
+  "importFormats": "MusicXML files: .musicxml, .xml or .mxl. One or several at a time.",
+  "@importFormats": {
+    "description": "Accepted files."
+  },
+  "importPickButton": "Choose a file",
+  "@importPickButton": {
+    "description": "Opens the file picker."
+  },
+  "importOtherFile": "Another file",
+  "@importOtherFile": {
+    "description": "Opens the file picker again after a refused file."
+  },
+  "importTip": "A PDF or a photo does not work yet. In MuseScore: File, Export, MusicXML.",
+  "@importTip": {
+    "description": "Bottom of the import page: which files do not work."
+  },
+  "importTipShort": "A PDF or a photo does not work. MuseScore can export to MusicXML.",
+  "@importTipShort": {
+    "description": "Same as importTip, on a phone."
+  },
+  "importChecking": "Checking the file",
+  "@importChecking": {
+    "description": "Read by a screen reader while the chosen file is being checked."
+  },
+  "importNoNotesTitle": "No notes to play in this file",
+  "@importNoNotesTitle": {
+    "description": "Refused file: it holds no note."
+  },
+  "importNoNotesText": "opens fine, but it contains no notes.",
+  "@importNoNotesText": {
+    "description": "Follows the file name, shown in bold just before."
+  },
+  "importNoNotesTip": "Often, it is an exported picture of a score. Start again from the original software.",
+  "@importNoNotesTip": {
+    "description": "What to do about a file without notes."
+  },
+  "importTooLargeTitle": "This file is too large",
+  "@importTooLargeTitle": {
+    "description": "Refused file: too large."
+  },
+  "importTooLargeText": "is over the accepted size.",
+  "@importTooLargeText": {
+    "description": "Follows the file name, shown in bold just before."
+  },
+  "importUnreadable": "Unreadable file",
+  "@importUnreadable": {
+    "description": "A file that cannot be opened."
+  },
+  "importUnreadableText": "does not open.",
+  "@importUnreadableText": {
+    "description": "Follows the file name, shown in bold just before."
+  },
+  "importCheckFile": "Check the file, or export it again.",
+  "@importCheckFile": {
+    "description": "What to do about an unreadable file."
+  },
+  "importNotScoreTitle": "This is not a MusicXML file",
+  "@importNotScoreTitle": {
+    "description": "Refused file: not MusicXML."
+  },
+  "importNotScoreText": "does not contain a score that Cymbra can read.",
+  "@importNotScoreText": {
+    "description": "Follows the file name, shown in bold just before."
+  },
+  "importDrumsTitle": "Drums are not available yet",
+  "@importDrumsTitle": {
+    "description": "Refused file: drums are not open to this account."
+  },
+  "importDrumsText": "is a drum score. Your account cannot add one yet.",
+  "@importDrumsText": {
+    "description": "Follows the file name, shown in bold just before."
+  },
+  "importListen": "Listen to the score",
+  "@importListen": {
+    "description": "Tooltip: plays the score at its own tempo."
+  },
+  "importPause": "Pause",
+  "@importPause": {
+    "description": "Tooltip: stops the playback."
+  },
+  "importPreviewUnavailable": "Preview unavailable",
+  "@importPreviewUnavailable": {
+    "description": "The score cannot be drawn; it can still be added."
+  },
+  "importFieldTitle": "Title",
+  "@importFieldTitle": {
+    "description": "Field: title of a score whose file has none. Required."
+  },
+  "importTitleRequired": "A title is required.",
+  "@importTitleRequired": {
+    "description": "Error under the title field: the score cannot be added without one."
+  },
+  "importFieldComposer": "Composer (optional)",
+  "@importFieldComposer": {
+    "description": "Field: composer of a score whose file has none."
+  },
+  "importInstrument": "Instrument",
+  "@importInstrument": {
+    "description": "Detected instrument, read-only."
+  },
+  "importMeasures": "Bars",
+  "@importMeasures": {
+    "description": "Number of measures, read-only."
+  },
+  "importTimeSignature": "Time",
+  "@importTimeSignature": {
+    "description": "Time signature, read-only."
+  },
+  "importKeySignature": "Key signature",
+  "@importKeySignature": {
+    "description": "Key signature, read-only. Never a key: the file does not say major or minor."
+  },
+  "importKeyNone": "No sharps or flats",
+  "@importKeyNone": {
+    "description": "A key signature without sharps or flats."
+  },
+  "importKeyNoneShort": "None",
+  "@importKeyNoneShort": {
+    "description": "Same as importKeyNone, on a phone."
+  },
+  "importKeySharps": "{count, plural, one{1 sharp} other{{count} sharps}}",
+  "@importKeySharps": {
+    "description": "Number of sharps in the key signature.",
     "placeholders": {
-      "done": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importKeyFlats": "{count, plural, one{1 flat} other{{count} flats}}",
+  "@importKeyFlats": {
+    "description": "Number of flats in the key signature.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importLevel": "{count, plural, one{Its level} other{Their level}}",
+  "@importLevel": {
+    "description": "Heading above the three levels, for one or several scores.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importOrigin": "{count, plural, one{Where does it come from?} other{Where do they come from?}}",
+  "@importOrigin": {
+    "description": "Heading above the three rights choices, for one or several scores.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importPersonal": "For my personal use",
+  "@importPersonal": {
+    "description": "Rights choice: strictly personal use."
+  },
+  "importPersonalHint": "{count, plural, one{Private forever, never shared.} other{Private forever, never shared.}}",
+  "@importPersonalHint": {
+    "description": "What personal use means: permanent.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importAuthor": "I am the author",
+  "@importAuthor": {
+    "description": "Rights choice: the player wrote it."
+  },
+  "importPublicDomain": "Public domain or free licence",
+  "@importPublicDomain": {
+    "description": "Rights choice: public domain or a free licence."
+  },
+  "importProposable": "{count, plural, one{You can propose it to the catalogue.} other{You can propose them to the catalogue.}}",
+  "@importProposable": {
+    "description": "Under the author and public domain choices.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCertify": "{count, plural, one{I certify that this is accurate and that I have the right to use this score.} other{I certify that this is accurate and that I have the right to use these scores.}}",
+  "@importCertify": {
+    "description": "Box the player must tick. Never ticked in advance.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importAdd": "{count, plural, one{Add to my scores} other{Add the {count} scores}}",
+  "@importAdd": {
+    "description": "Main action of the import, for one or several scores.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importRemove": "Remove {title}",
+  "@importRemove": {
+    "description": "Tooltip: takes a file out of the selection.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "importProgress": "Adding {current} of {total}",
+  "@importProgress": {
+    "description": "While several scores are being added.",
+    "placeholders": {
+      "current": {
         "type": "int"
       },
       "total": {
@@ -1352,53 +1463,79 @@
       }
     }
   },
-  "batchImportQuotaWarning": "You can import {remaining} more files for now: {over} of these files cannot be imported yet.",
-  "@batchImportQuotaWarning": {
-    "description": "Warns before the batch that the selection exceeds the remaining quota.",
+  "importProgressOne": "Adding your score",
+  "@importProgressOne": {
+    "description": "While one score is being added."
+  },
+  "importLimitWarning": "{remaining, plural, =0{You cannot add any more scores for now.} one{You can add 1 more score for now. The others will not be added.} other{You can add {remaining} more scores for now. The others will not be added.}}",
+  "@importLimitWarning": {
+    "description": "More files are chosen than the player may add for now. Said before anything is sent.",
     "placeholders": {
       "remaining": {
         "type": "int"
-      },
-      "over": {
-        "type": "int"
       }
     }
   },
-  "batchImportDone": "{imported} of {total} imported",
-  "@batchImportDone": {
-    "description": "Batch result summary.",
+  "importFailedDuplicate": "You already have this score.",
+  "@importFailedDuplicate": {
+    "description": "The score is already in the player’s scores."
+  },
+  "importFailedLimit": "You have reached the limit for now. Try again later.",
+  "@importFailedLimit": {
+    "description": "The player has added as many scores as allowed for now."
+  },
+  "importFailedInvalid": "This file was not accepted. Check it, or export it again.",
+  "@importFailedInvalid": {
+    "description": "The server refused the content of the file."
+  },
+  "importFailedSession": "Your session has expired. Sign in again, then try again.",
+  "@importFailedSession": {
+    "description": "The player must sign in again."
+  },
+  "importFailedOffline": "Cymbra cannot be reached. Check your connection, then try again.",
+  "@importFailedOffline": {
+    "description": "The server cannot be reached."
+  },
+  "importFailedDrums": "Your account cannot add drum scores yet.",
+  "@importFailedDrums": {
+    "description": "Drum scores are not open to this account."
+  },
+  "importFailedOther": "The score was not added. Try again.",
+  "@importFailedOther": {
+    "description": "Any other failure."
+  },
+  "importDone": "{count, plural, =0{No score added} one{1 score added} other{{count} scores added}}",
+  "@importDone": {
+    "description": "Title of the result page.",
     "placeholders": {
-      "imported": {
-        "type": "int"
-      },
-      "total": {
+      "count": {
         "type": "int"
       }
     }
   },
-  "batchImportOutcomeImported": "Imported",
-  "@batchImportOutcomeImported": {
-    "description": "Per-file outcome: stored."
+  "importSeeMine": "See my scores",
+  "@importSeeMine": {
+    "description": "Closes the import and shows the player’s own scores."
   },
-  "batchImportOutcomeDuplicate": "Already in your library",
-  "@batchImportOutcomeDuplicate": {
-    "description": "Per-file outcome: duplicate content."
+  "importAdded": "Added",
+  "@importAdded": {
+    "description": "Result of one file."
   },
-  "batchImportOutcomeInvalid": "Unreadable score file",
-  "@batchImportOutcomeInvalid": {
-    "description": "Per-file outcome: refused by validation."
+  "importAlready": "You already have it",
+  "@importAlready": {
+    "description": "Result of one file: it was there before."
   },
-  "batchImportOutcomeQuota": "Import quota reached",
-  "@batchImportOutcomeQuota": {
-    "description": "Per-file outcome: quota exhausted."
+  "importLimitReached": "Limit reached",
+  "@importLimitReached": {
+    "description": "Result of one file: over the limit."
   },
-  "batchImportOutcomeFailed": "Could not be imported — try again",
-  "@batchImportOutcomeFailed": {
-    "description": "Per-file outcome: retryable failure."
+  "importNotAdded": "Not added",
+  "@importNotAdded": {
+    "description": "Result of one file: something went wrong."
   },
-  "batchImportClose": "Close",
-  "@batchImportClose": {
-    "description": "Closes the batch screen."
+  "importTryLater": "Try again later.",
+  "@importTryLater": {
+    "description": "What to do about a file that was not added."
   },
   "collectionsAll": "All my scores",
   "@collectionsAll": {
@@ -1468,98 +1605,6 @@
   "commonSave": "Save",
   "@commonSave": {
     "description": "Confirms a dialog."
-  },
-  "uploadRightsPrivateUse": "For my personal use only",
-  "@uploadRightsPrivateUse": {
-    "description": "Rights-basis option: the score is kept for the owner's strictly personal use."
-  },
-  "uploadRightsPrivateUseHint": "This score stays private forever: it can never be shared or proposed to the public catalogue.",
-  "@uploadRightsPrivateUseHint": {
-    "description": "Explains the consequence of the personal-use rights basis."
-  },
-  "uploadRightsAck": "I certify that this declaration is accurate and that I hold the rights necessary to make this score available.",
-  "@uploadRightsAck": {
-    "description": "Legal (terms-of-use) attestation checkbox the user must tick to upload."
-  },
-  "uploadPlayTooltip": "Play (at the score's tempo)",
-  "@uploadPlayTooltip": {
-    "description": "Preview play-button tooltip."
-  },
-  "uploadPauseTooltip": "Pause",
-  "@uploadPauseTooltip": {
-    "description": "Preview pause-button tooltip."
-  },
-  "uploadPlaybackHint": "Playback at the score's tempo, no adjustments.",
-  "@uploadPlaybackHint": {
-    "description": "Helper text next to the preview play control."
-  },
-  "uploadPreviewUnavailable": "Preview unavailable: {error}",
-  "@uploadPreviewUnavailable": {
-    "description": "Shown in the preview area when rendering the score failed; {error} is the error detail.",
-    "placeholders": {
-      "error": {
-        "type": "String",
-        "example": "parse error"
-      }
-    }
-  },
-  "uploadDoneMessage": "Score added to your contributions.",
-  "@uploadDoneMessage": {
-    "description": "Success message after the upload completes."
-  },
-  "uploadDoneButton": "Done",
-  "@uploadDoneButton": {
-    "description": "Button that closes the wizard after a successful upload."
-  },
-  "uploadDifficultyLabel": "Difficulty level",
-  "@uploadDifficultyLabel": {
-    "description": "Label above the difficulty segmented control on the confirm step."
-  },
-  "uploadFallbackTitleLabel": "Title (required — this file has none)",
-  "@uploadFallbackTitleLabel": {
-    "description": "Fallback title input label, shown when the file carries no title."
-  },
-  "uploadFallbackComposerLabel": "Composer (optional)",
-  "@uploadFallbackComposerLabel": {
-    "description": "Fallback composer input label, shown when the file carries no composer."
-  },
-  "uploadDetectedInfo": "Detected information (read-only)",
-  "@uploadDetectedInfo": {
-    "description": "Heading of the read-only detected-metadata card."
-  },
-  "uploadFieldTitle": "Title",
-  "@uploadFieldTitle": {
-    "description": "Metadata card row label: title."
-  },
-  "uploadFieldComposer": "Composer",
-  "@uploadFieldComposer": {
-    "description": "Metadata card row label: composer."
-  },
-  "uploadFieldInstrument": "Instrument",
-  "@uploadFieldInstrument": {
-    "description": "Metadata card row label: the instrument detected by the parse (display only, never a control; omitted when unknown)."
-  },
-  "uploadFieldKey": "Key",
-  "@uploadFieldKey": {
-    "description": "Metadata card row label: key signature."
-  },
-  "uploadKeyValue": "{count} alteration(s)",
-  "@uploadKeyValue": {
-    "description": "Metadata card key-signature value; {count} is the number of sharps/flats.",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "example": "2"
-      }
-    }
-  },
-  "uploadFieldTimeSig": "Time signature",
-  "@uploadFieldTimeSig": {
-    "description": "Metadata card row label: time signature."
-  },
-  "uploadFieldMeasureCount": "Number of measures",
-  "@uploadFieldMeasureCount": {
-    "description": "Metadata card row label: number of measures."
   },
   "postPlayRatingPrompt": "How was this score?",
   "@postPlayRatingPrompt": {
