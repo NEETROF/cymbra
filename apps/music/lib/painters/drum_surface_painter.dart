@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../state/drum_kit.dart';
@@ -261,7 +263,13 @@ abstract class DrumSurfacePainter extends CustomPainter {
       compact ? 12 : 15,
       palette.text,
     );
-    label.paint(canvas, right - Offset(label.width, label.height / 2));
+    // The first measure waits on the hit line, where the surface ends: its name
+    // stands just above.
+    final top = math.min(
+      right.dy - label.height / 2,
+      hitLineY(size) - label.height - 2,
+    );
+    label.paint(canvas, Offset(right.dx - label.width, top));
   }
 
   @override

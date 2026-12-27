@@ -17,6 +17,7 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/tour_step.dart';
 import 'package:music/screens/onboarding/language_step_screen.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/state/app_locale.dart';
@@ -104,45 +105,41 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets(
-    'the spotlight offers Next/Skip as buttons, not only a scrim tap',
-    (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        localizedApp(
-          Scaffold(
-            body: Stack(
-              children: [
-                Positioned.fill(
-                  child: CoachMarkOverlay(
-                    hole: const Rect.fromLTWH(80, 100, 200, 60),
-                    title: 'Choose your piano sound',
-                    body: 'Pick the instrument you hear while playing.',
-                    nextLabel: 'Next',
-                    skipLabel: 'Skip',
-                    onNext: () {},
-                    onSkip: () {},
-                    passThrough: true,
-                  ),
+  testWidgets('the tour offers Next/Skip as buttons, not only a scrim tap', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      localizedApp(
+        Scaffold(
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: TourStep(
+                  target: const Rect.fromLTWH(80, 100, 200, 60),
+                  title: 'Your settings',
+                  text: 'The speed and the sound are here.',
+                  progress: '4 of 5',
+                  next: 'Next',
+                  skip: 'Skip the tour',
+                  onNext: () {},
+                  onSkip: () {},
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      for (final key in const [
-        Key('coach-mark-next'),
-        Key('coach-mark-skip'),
-      ]) {
-        expect(
-          tester.getSemantics(find.byKey(key)).flagsCollection.isButton,
-          isTrue,
-          reason: '\$key is not announced as a button',
-        );
-      }
-      handle.dispose();
-    },
-  );
+    for (final key in const [Key('tour-next'), Key('tour-skip')]) {
+      expect(
+        tester.getSemantics(find.byKey(key)).flagsCollection.isButton,
+        isTrue,
+        reason: '\$key is not announced as a button',
+      );
+    }
+    handle.dispose();
+  });
 }

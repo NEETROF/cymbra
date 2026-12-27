@@ -86,7 +86,10 @@ void main() {
       final h = PlayerHarness(t);
       await h.open(
         document: sampleDrumDocument(),
-        stored: const {'player_setup_piano': 'true'},
+        stored: const {
+          'player_setup_piano': 'true',
+          'coach_player_tour_seen': 'true',
+        },
       );
       expect(find.byKey(const Key('inverted-kit-switch')), findsOneWidget);
       expect(find.byKey(const Key('hands')), findsNothing);

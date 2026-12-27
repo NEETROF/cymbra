@@ -25,16 +25,13 @@ import '../layout/device_class.dart';
 import '../painters/notation_palette.dart';
 import '../painters/partition_painter.dart';
 import '../painters/staff_hit_index.dart';
-import '../screens/score_load_message.dart';
 import '../src/rust/api/musicxml.dart' show System;
-import '../state/coaching_notifier.dart';
 import '../state/notation_notifier.dart';
 import '../state/player_notifier.dart';
 import '../state/player_preferences.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
-import 'coach_mark.dart';
 import 'drum_staff_names.dart';
 import 'notation_help_area.dart';
 
@@ -174,10 +171,9 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
         : notation.systems;
 
     final Widget content;
-    if (notation.failure case final failure?) {
-      content = _Message(scoreLoadFailureMessage(l10n, failure));
-    } else if (!notation.hasDocument) {
-      content = _Message(l10n.playerScoreLoading);
+    // The piece was loaded before this screen opened (see `PieceScreen`).
+    if (!notation.hasDocument) {
+      content = const SizedBox.shrink();
     } else {
       content = LayoutBuilder(
         builder: (context, constraints) {
@@ -327,15 +323,6 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
         child: Stack(
           children: [
             Positioned.fill(child: content),
-            const Positioned(
-              top: 8,
-              left: 12,
-              right: 12,
-              child: CoachHintCallout(
-                hint: CoachHint.notationHelp,
-                icon: Icons.touch_app_outlined,
-              ),
-            ),
             // Only while a first measure waits for the second one.
             if (_pendingStart != null)
               Positioned(
@@ -355,22 +342,4 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
       ),
     );
   }
-}
-
-class _Message extends StatelessWidget {
-  const _Message(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(Gaps.xl),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: context.type.muted(TextSize.s18),
-      ),
-    ),
-  );
 }

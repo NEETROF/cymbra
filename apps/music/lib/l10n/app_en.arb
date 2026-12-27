@@ -997,10 +997,6 @@
       }
     }
   },
-  "playerScoreLoading": "Loading score…",
-  "@playerScoreLoading": {
-    "description": "Shown in the player while the selected score's bytes are being fetched and parsed."
-  },
   "playerScoreLoadError": "Could not load this score.",
   "@playerScoreLoadError": {
     "description": "Generic fallback shown when a score fails to load for an unclassified reason. No technical detail is surfaced to the user."
@@ -2035,11 +2031,11 @@
   "@coachNext": {
     "description": "Action advancing to the next step of a guided coaching sequence."
   },
-  "coachSkip": "Skip",
+  "coachSkip": "Skip the tour",
   "@coachSkip": {
     "description": "Action leaving a guided coaching sequence."
   },
-  "coachDone": "Got it",
+  "coachDone": "Finish",
   "@coachDone": {
     "description": "Action ending the last step of a guided coaching sequence."
   },
@@ -2047,7 +2043,7 @@
   "@coachGotIt": {
     "description": "Action dismissing a one-time coaching hint."
   },
-  "coachStepOf": "{current} / {total}",
+  "coachStepOf": "{current} of {total}",
   "@coachStepOf": {
     "description": "Progress caption of a guided coaching sequence.",
     "placeholders": {
@@ -2079,41 +2075,9 @@
   "@coachPlayerTourTitle": {
     "description": "Title of the guided player sequence, in help."
   },
-  "coachPlayerTourBody": "A short walk-through pointing at the piano sound, the MIDI instrument and the hand selection, one control at a time.",
+  "coachPlayerTourBody": "It shows the play controls at the next piece you open.",
   "@coachPlayerTourBody": {
     "description": "Body describing the guided player sequence, in help."
-  },
-  "coachPlayerSoundTitle": "Choose your piano sound",
-  "@coachPlayerSoundTitle": {
-    "description": "Title of the guided step pointing at the piano-sound selector."
-  },
-  "coachPlayerSoundBody": "Pick the instrument you hear while playing. You can add your own SoundFonts, and unlock more with your points.",
-  "@coachPlayerSoundBody": {
-    "description": "Body of the guided step pointing at the piano-sound selector."
-  },
-  "coachPlayerMidiTitle": "Your connected instrument",
-  "@coachPlayerMidiTitle": {
-    "description": "Title of the guided step pointing at the MIDI device selector."
-  },
-  "coachPlayerMidiBody": "This is where your connected MIDI keyboard appears. Leave it on automatic, or select a device yourself when several are plugged in.",
-  "@coachPlayerMidiBody": {
-    "description": "Body of the guided step pointing at the MIDI device selector."
-  },
-  "coachPlayerHandsTitle": "Right hand, left hand, or both",
-  "@coachPlayerHandsTitle": {
-    "description": "Title of the guided step pointing at the hand selection."
-  },
-  "coachPlayerHandsBody": "Work one hand at a time, then put them together. Only the hand(s) you choose are expected from you.",
-  "@coachPlayerHandsBody": {
-    "description": "Body of the guided step pointing at the hand selection."
-  },
-  "coachPlayerRewindTitle": "Rewind and pick a passage",
-  "@coachPlayerRewindTitle": {
-    "description": "Title of the guided step pointing at the transport measure-rewind button."
-  },
-  "coachPlayerRewindBody": "Tap to go back one bar. Long-press to open the score and pick a passage to practice.",
-  "@coachPlayerRewindBody": {
-    "description": "Body of the guided step pointing at the transport measure-rewind button."
   },
   "helpTitle": "Help & tips",
   "@helpTitle": {
@@ -2220,10 +2184,6 @@
   "globalStandingOpen": "View the global boards",
   "@globalStandingOpen": {
     "description": "Profile: link from the global standing to the Community screen."
-  },
-  "notationHelpHintTitle": "Tap and hold a symbol for help",
-  "@notationHelpHintTitle": {
-    "description": "Title of the one-time hint teaching the long-press-for-help gesture, and of the notation glossary section."
   },
   "notationHelpHintBody": "See a note, a sharp or a clef you don't recognise? Press and hold it on the staff to learn what it means. It works any time.",
   "@notationHelpHintBody": {
@@ -3481,26 +3441,6 @@
   "@notationHelpGlossaryStroke": {
     "description": "Generic kit-piece name used by the glossary, which has no score loaded."
   },
-  "coachPlayerSoundDrumsTitle": "Choose your drum kit",
-  "@coachPlayerSoundDrumsTitle": {
-    "description": "Guided step 1 title on a percussion score (the kit, not a piano)."
-  },
-  "coachPlayerSoundDrumsBody": "Pick the kit you hear while playing. You can import your own SoundFonts, and unlock more with your points.",
-  "@coachPlayerSoundDrumsBody": {
-    "description": "Guided step 1 body on a percussion score."
-  },
-  "coachPlayerMidiDrumsBody": "This is where your connected electronic kit appears. Leave it on automatic, or pick the device yourself if several are plugged in.",
-  "@coachPlayerMidiDrumsBody": {
-    "description": "Guided step 2 body on a percussion score (an e-kit, not a MIDI keyboard)."
-  },
-  "coachPlayerFocusTitle": "Practise piece by piece",
-  "@coachPlayerFocusTitle": {
-    "description": "Guided step 3 title on a percussion score: the per-piece focus control (add-practice-focus-controls)."
-  },
-  "coachPlayerFocusBody": "Uncheck what you are not working on. The kit shows and asks for the rest — and the pieces you unchecked still sound when you hit them.",
-  "@coachPlayerFocusBody": {
-    "description": "Guided step 3 body on a percussion score. States the input rule too: focus never filters what the player hears."
-  },
   "reportAction": "Report",
   "@reportAction": {
     "description": "Label of the action that opens the content-report sheet."
@@ -4232,5 +4172,81 @@
   "drumCountAnd": "&",
   "@drumCountAnd": {
     "description": "Counted between two beats under the drum notation, as in \"1 & 2 & 3 & 4 &\". Very short."
+  },
+  "playerSheetArriving": "The score is on its way",
+  "@playerSheetArriving": {
+    "description": "Shown on the empty sheet while a piece loads."
+  },
+  "playerAbsentTitle": "Not on this device yet",
+  "@playerAbsentTitle": {
+    "description": "A piece that was never opened here, while offline."
+  },
+  "playerAbsentBody": "A connection is needed to open it the first time. After that, it plays anywhere.",
+  "@playerAbsentBody": {
+    "description": "Why the piece cannot be opened now."
+  },
+  "playerAbsentBodyShort": "A connection is needed the first time.\nAfter that, it plays anywhere.",
+  "@playerAbsentBodyShort": {
+    "description": "Same as playerAbsentBody, on a phone: two short lines."
+  },
+  "playerAbsentBack": "Back to the catalogue",
+  "@playerAbsentBack": {
+    "description": "Leaves the piece that cannot be opened."
+  },
+  "playerAbsentBackShort": "Catalogue",
+  "@playerAbsentBackShort": {
+    "description": "Same as playerAbsentBack, on a phone."
+  },
+  "tourWaitBody": "The piece stops at each note and goes on when you play it. Perfect for a first read.",
+  "@tourWaitBody": {
+    "description": "Guided tour of the player."
+  },
+  "tourPassageTitle": "Choose a passage",
+  "@tourPassageTitle": {
+    "description": "Guided tour of the player."
+  },
+  "tourPassageBody": "Slide along the bar to practise only a few measures.",
+  "@tourPassageBody": {
+    "description": "Guided tour of the player."
+  },
+  "tourViewsTitle": "Change the view",
+  "@tourViewsTitle": {
+    "description": "Guided tour of the player."
+  },
+  "tourViewsBody": "The cascade, the staff or the score: the same music, three ways to read it.",
+  "@tourViewsBody": {
+    "description": "Guided tour of the player."
+  },
+  "tourViewsBodyShort": "The cascade or the score: the same music, two ways to read it.",
+  "@tourViewsBodyShort": {
+    "description": "Guided tour of the player."
+  },
+  "tourViewsDrumsBody": "The stage, the cascade, the staff or the score: the same music, four ways to play it.",
+  "@tourViewsDrumsBody": {
+    "description": "Guided tour of the player."
+  },
+  "tourViewsDrumsBodyShort": "The stage, the cascade or the score: the same music, three ways to play it.",
+  "@tourViewsDrumsBodyShort": {
+    "description": "Guided tour of the player."
+  },
+  "tourSettingsTitle": "Your settings",
+  "@tourSettingsTitle": {
+    "description": "Guided tour of the player."
+  },
+  "tourSettingsBody": "One hand only, the speed, the metronome and the sound are here.",
+  "@tourSettingsBody": {
+    "description": "Guided tour of the player."
+  },
+  "tourSettingsDrumsBody": "The pieces to practise, the speed, the metronome and the sound are here.",
+  "@tourSettingsDrumsBody": {
+    "description": "Guided tour of the player."
+  },
+  "tourSignTitle": "A sign you do not know?",
+  "@tourSignTitle": {
+    "description": "Guided tour of the player."
+  },
+  "tourSignBody": "Press and hold it: Cymbra explains it. The piece does not stop.",
+  "@tourSignBody": {
+    "description": "Guided tour of the player."
   }
 }

@@ -19,8 +19,6 @@ import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/notation/notation_help_content.dart';
 import 'package:music/screens/notation_glossary_screen.dart';
 import 'package:music/services/preferences_service.dart';
-import 'package:music/state/coaching_notifier.dart';
-import 'package:music/widgets/coach_mark.dart';
 
 import '../support/prefs_fakes.dart';
 
@@ -47,38 +45,6 @@ Future<void> _pumpApp(
 }
 
 void main() {
-  testWidgets('the notation-help hint shows once, then not again', (
-    tester,
-  ) async {
-    final prefs = FakePreferencesService();
-    await _pumpApp(
-      tester,
-      const Scaffold(body: CoachHintCallout(hint: CoachHint.notationHelp)),
-      prefs,
-    );
-    // Let the coaching "seen" flags restore.
-    await tester.pumpAndSettle();
-
-    expect(find.text('Tap and hold a symbol for help'), findsOneWidget);
-
-    // Dismiss it.
-    await tester.tap(find.byKey(const Key('coach-hint-dismiss-notationHelp')));
-    await tester.pumpAndSettle();
-    expect(find.text('Tap and hold a symbol for help'), findsNothing);
-    expect(prefs.store['coach_notation_help_seen'], 'true');
-  });
-
-  testWidgets('an already-seen hint does not appear', (tester) async {
-    final prefs = FakePreferencesService({'coach_notation_help_seen': 'true'});
-    await _pumpApp(
-      tester,
-      const Scaffold(body: CoachHintCallout(hint: CoachHint.notationHelp)),
-      prefs,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Tap and hold a symbol for help'), findsNothing);
-  });
-
   testWidgets('the glossary lists every symbol kind with its help', (
     tester,
   ) async {

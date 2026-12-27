@@ -23,6 +23,8 @@ import 'package:music/components/opening_message.dart';
 import 'package:music/components/player_controls.dart';
 import 'package:music/components/score_sheet.dart';
 import 'package:music/components/setting_controls.dart';
+import 'package:music/components/sheet_loading.dart';
+import 'package:music/components/tour_step.dart';
 import 'package:music/painters/kit_piece_picture.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
@@ -102,6 +104,28 @@ class PlayComponents extends StatelessWidget {
               child: Text('Modifier les réglages'),
             ),
           ],
+        ),
+        const SizedBox(
+          width: 640,
+          height: 420,
+          child: TickerMode(
+            enabled: false,
+            child: SheetLoading(title: 'La partition arrive'),
+          ),
+        ),
+        const SizedBox(
+          width: 640,
+          height: 340,
+          child: TourStep(
+            target: Rect.fromLTWH(420, 14, 160, 44),
+            title: 'Change de vue',
+            text: 'La même musique, trois façons de la lire.',
+            progress: '3 sur 5',
+            next: 'Suivant',
+            onNext: _nothing,
+            skip: 'Passer la visite',
+            onSkip: _nothing,
+          ),
         ),
         const SizedBox(
           width: 280,

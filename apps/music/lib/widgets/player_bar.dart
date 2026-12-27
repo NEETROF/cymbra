@@ -27,6 +27,7 @@ import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'coach_target.dart';
 import 'live_score.dart';
 
 /// Width under which a window has no room for the words of the bar.
@@ -136,15 +137,18 @@ class PlayerBar extends ConsumerWidget {
                     SizedBox(width: compact ? 10 : 18),
                     const _Speed(),
                     SizedBox(width: compact ? 6 : 10),
-                    BarToggle(
-                      key: const Key('wait-mode'),
-                      icon: waitMode
-                          ? Icons.hourglass_top
-                          : Icons.hourglass_empty,
-                      label: l10n.playerWaitForMe,
-                      showLabel: !iconsOnly,
-                      value: waitMode,
-                      onTap: player.toggleWaitMode,
+                    CoachTarget(
+                      anchor: CoachAnchor.waitMode,
+                      child: BarToggle(
+                        key: const Key('wait-mode'),
+                        icon: waitMode
+                            ? Icons.hourglass_top
+                            : Icons.hourglass_empty,
+                        label: l10n.playerWaitForMe,
+                        showLabel: !iconsOnly,
+                        value: waitMode,
+                        onTap: player.toggleWaitMode,
+                      ),
                     ),
                   ],
                 ),
@@ -161,9 +165,12 @@ class PlayerBar extends ConsumerWidget {
                         padding: EdgeInsets.only(right: 12),
                         child: LiveScore(size: LiveScoreSize.phone),
                       ),
-                    views,
+                    CoachTarget(anchor: CoachAnchor.views, child: views),
                     SizedBox(width: compact ? 2 : 6),
-                    const _SettingsButton(),
+                    const CoachTarget(
+                      anchor: CoachAnchor.settings,
+                      child: _SettingsButton(),
+                    ),
                   ],
                 ),
               ),

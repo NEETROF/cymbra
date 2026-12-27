@@ -337,7 +337,7 @@ void main() {
     expect(find.byKey(const Key('catalog-unlock-sheet')), findsNothing);
     // Exactly one snackbar (and one re-open) despite the two stacked listeners.
     expect(find.text('Unlocked for today!'), findsOneWidget);
-    expect(find.text('Loading score…'), findsOneWidget);
+    expect(find.text('The score is on its way'), findsOneWidget);
     // The state now reflects the paid slot: the piece is open today.
     expect(
       c.read(catalogDailyAccessProvider).valueOrNull!.isOpenToday('x'),

@@ -29,9 +29,6 @@ import '../painters/piano_layout.dart';
 import '../painters/staff_painter.dart';
 import '../painters/synthesia_painter.dart';
 import '../state/drum_kit.dart';
-import '../state/notation_data.dart';
-import '../state/notation_notifier.dart';
-import '../state/score_catalog.dart';
 import '../state/performance_scoring.dart';
 import '../state/play_sync_notifier.dart';
 import '../state/player_data.dart';
@@ -39,11 +36,9 @@ import '../state/player_notifier.dart';
 import '../state/player_preferences.dart';
 import '../state/session_summary.dart';
 import '../state/session_summary_store.dart';
-import '../theme/cymbra_theme.dart';
 import '../theme/play_palette.dart';
 import '../state/coaching_notifier.dart';
 import '../widgets/keep_screen_awake.dart';
-import '../widgets/coach_mark.dart';
 import '../widgets/countdown_overlay.dart';
 import '../widgets/mic_free_run_listener.dart';
 import '../widgets/mistake_replay.dart';
@@ -52,6 +47,7 @@ import '../widgets/play_reward_listeners.dart';
 import '../widgets/player_bar.dart';
 import '../widgets/player_measures.dart';
 import '../widgets/player_page.dart';
+import '../widgets/player_tour.dart';
 import '../widgets/drum_staff_names.dart';
 import '../widgets/drum_surface.dart';
 import '../widgets/hand_chips.dart';
@@ -65,7 +61,6 @@ import '../widgets/score_font_listener.dart';
 import '../widgets/reading_aid.dart';
 import '../widgets/scoring_overlay.dart';
 import '../widgets/session_summary_modal.dart';
-import 'score_load_message.dart';
 
 /// Main screen of the Cymbra player: top bar, rendering area
 /// (Synthesia or Staff), keyboard, and transport bar.
@@ -180,6 +175,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// (satisfying Wait Mode); the near-miss keys play a random nearby wrong note.
   /// Exact, arbitrary notes are played with the on-screen keyboard instead.
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    // Nothing is played while the tour is shown.
+    if (ref.read(coachingProvider).tourRunning) return KeyEventResult.ignored;
     final key = event.logicalKey;
     final bool rightHand;
     final bool nearMiss;
@@ -385,12 +382,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 final Widget renderArea = Consumer(
                   builder: (context, ref, child) {
                     final data = ref.watch(playerProvider);
-                    // Load state of the selected score, surfaced in every
-                    // render mode (not just Partition): a fetch in flight
-                    // shows a spinner, a failure shows an error banner.
-                    final notation = ref.watch(notationProvider);
-                    final hasSelection =
-                        ref.watch(selectedScoreProvider) != null;
                     return LayoutBuilder(
                       builder: (context, constraints) {
                         final bounds = data.keyboardBounds;
@@ -435,8 +426,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                       context,
                                       layout,
                                       data,
-                                      notation,
-                                      hasSelection: hasSelection,
                                       isPhone: context.isPhoneLayout,
                                     ),
                                   ),
@@ -540,6 +529,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           ),
           // Race-game style get-ready countdown, centred over everything.
           const Positioned.fill(child: CountdownOverlay()),
+          const Positioned.fill(child: PlayerTour()),
         ],
       ),
     );
@@ -609,9 +599,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   Widget _buildRenderArea(
     BuildContext context,
     PianoLayout layout,
-    PlayerData data,
-    NotationData notation, {
-    required bool hasSelection,
+    PlayerData data, {
     required bool isPhone,
   }) {
     // The engraved two-stave Partition view needs vertical room the short phone
@@ -621,19 +609,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     // mode was set on a larger screen before switching to a phone layout.
     if (data.isPercussion &&
         (data.mode == RenderMode.stage || data.mode == RenderMode.synthesia)) {
-      return Stack(
-        children: [
-          Positioned.fill(child: _drumSurface(data)),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: _ScoreLoadOverlay(
-                notation: notation,
-                hasSelection: hasSelection,
-              ),
-            ),
-          ),
-        ],
-      );
+      return SizedBox.expand(child: _drumSurface(data));
     }
     if (data.mode == RenderMode.partition && !isPhone) {
       return const PlayerPage();
@@ -679,12 +655,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           // Gamified sync gauge + hit sparks (shown only during a scored run).
           // Synthesia always shows the keyboard, so effects are always anchored.
           Positioned.fill(child: ScoringOverlay(layout: layout)),
-          Positioned.fill(
-            child: _ScoreLoadOverlay(
-              notation: notation,
-              hasSelection: hasSelection,
-            ),
-          ),
         ],
       );
     }
@@ -786,72 +756,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             showEffects: data.keyboardVisible && !data.isPercussion,
           ),
         ),
-        Positioned.fill(
-          child: _ScoreLoadOverlay(
-            notation: notation,
-            hasSelection: hasSelection,
-          ),
-        ),
-        // First-view hint that staff symbols can be long-pressed for help
-        // (change: add-notation-help). One-time, dismissible, non-blocking —
-        // it hides itself once seen.
-        if (notation.hasDocument)
-          const Positioned(
-            top: 8,
-            left: 12,
-            right: 12,
-            child: CoachHintCallout(
-              hint: CoachHint.notationHelp,
-              icon: Icons.touch_app_outlined,
-            ),
-          ),
       ],
     );
-  }
-}
-
-/// Loading / error feedback for the selected score, overlaid on the time-based
-/// render modes (Synthesia, Staff) which otherwise paint a silent blank surface
-/// while a fetch is in flight or after it fails. A load in progress shows a
-/// spinner; a failure shows an error banner; anything else (no selection, or a
-/// loaded document) renders nothing so the painter shows through.
-class _ScoreLoadOverlay extends StatelessWidget {
-  const _ScoreLoadOverlay({required this.notation, required this.hasSelection});
-
-  final NotationData notation;
-  final bool hasSelection;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    if (notation.failure != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            scoreLoadFailureMessage(l10n, notation.failure!),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: CymbraColors.error),
-          ),
-        ),
-      );
-    }
-    // A selected score with neither a document nor an error yet is still loading.
-    if (hasSelection && !notation.hasDocument) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 12),
-            Text(
-              l10n.playerScoreLoading,
-              style: const TextStyle(color: CymbraColors.onSurfaceVariant),
-            ),
-          ],
-        ),
-      );
-    }
-    return const SizedBox.shrink();
   }
 }

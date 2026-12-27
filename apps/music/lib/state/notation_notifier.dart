@@ -61,6 +61,9 @@ class Notation extends _$Notation {
     return const NotationData();
   }
 
+  /// Loads the selected score again, after a failure.
+  void retry() => ref.invalidateSelf();
+
   /// Whether this in-flight load no longer belongs to the current selection.
   /// Post-`await` continuations must consult THIS, never a bare
   /// `ref.read(selectedScoreProvider)`: when the selection changed (e.g. the
