@@ -26,10 +26,11 @@ void main() => runApp(
   ProviderScope(
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
       theme: redesignThemeData(Brightness.light, CymbraMetrics.large),
       darkTheme: redesignThemeData(Brightness.dark, CymbraMetrics.large),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('fr'),
       home: const ComponentCatalogue(),
     ),
   ),
