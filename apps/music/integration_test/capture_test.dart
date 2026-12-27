@@ -228,23 +228,20 @@ void main() {
     await _shot(tester, binding, target, 'courses');
 
     // --- 06 drums / 07 drums_staff -----------------------------------------
-    // Back to the library, then switch the instrument context the way a user
-    // does — through the header switcher — which re-seeds the home on the
-    // bundled drum grooves (change: add-instrument-context).
-    navigator.pop();
+    // Back to the home, then switch the instrument context the way a user does —
+    // in the rail — which re-seeds the home on the bundled drum grooves.
+    await tester.tap(find.byKey(const Key('rail-play')));
     await _settle(tester, frames: 15);
-    final switcher = find.byKey(const Key('instrument-switcher'));
-    await _bringIntoView(tester, switcher, delta: -200);
+    final switcher = find.byKey(const Key('rail-instrument'));
     expect(
       switcher,
       findsOneWidget,
       reason: 'the drum feature is not visible — the capture override is gone',
     );
+    // A phone has one button, which goes to the other instrument; larger
+    // screens have one per instrument, the drums last.
     await tester.tap(
-      find.descendant(
-        of: switcher,
-        matching: find.byIcon(Icons.album_outlined),
-      ),
+      find.descendant(of: switcher, matching: find.byType(InkWell)).last,
     );
     await _settle(tester, frames: 15);
 

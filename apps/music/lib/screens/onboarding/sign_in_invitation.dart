@@ -94,7 +94,8 @@ Future<bool> inviteSignIn(
     ),
   );
   if (accepted != true || !context.mounted) return false;
-  await Navigator.of(context).push(
+  // Over the whole window, without the rail, as drawn.
+  await Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: signInInvitationRouteName),
       builder: (_) => SignInInvitationScreen(benefit: benefit),
