@@ -352,7 +352,7 @@ void main() {
     );
     expect(find.byType(EntryScreen), findsNothing);
 
-    // Close the pre-play setup, then play a scored run to its summary.
+    // Leave the settings of the first time, then play a scored run to its summary.
     await tester.tap(find.byIcon(Icons.close));
     await _frames(tester);
     container.read(performanceScorerProvider.notifier)
@@ -365,7 +365,7 @@ void main() {
       )
       ..finishRun((emission: 1000, heard: 1000), waitMode: false);
     await _frames(tester, 20);
-    // The end-of-session summary is up (the pre-play modal is already closed,
+    // The end-of-session summary is up (the settings are already closed,
     // so this dialog and its close control are the summary's).
     expect(find.text('Overall sync'), findsOneWidget);
 

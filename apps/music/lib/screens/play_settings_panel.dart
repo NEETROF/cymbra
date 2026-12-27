@@ -1,0 +1,212 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../components/buttons.dart';
+import '../components/edge_panel.dart';
+import '../l10n/gen/app_localizations.dart';
+import '../state/audio_routing.dart';
+import '../state/player_notifier.dart';
+import '../state/player_setup.dart';
+import '../theme/app_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/redesign_theme.dart';
+import '../widgets/play_setting_choices.dart';
+import '../widgets/play_setting_tabs.dart';
+import '../widgets/sound_output_listener.dart';
+
+/// What the panel shows: the three tabs, or one page of choices.
+enum PlaySettingsPage { tabs, sound, instrument, output }
+
+/// Opens the play settings beside the piece, which waits meanwhile (change:
+/// open-music-pieces-directly). Every setting applies at once.
+///
+/// [firstTime] is the short version shown before the first piece of an
+/// instrument. Leaving it in any way counts as having been through it.
+Future<void> openPlaySettings(
+  BuildContext context,
+  WidgetRef ref, {
+  bool firstTime = false,
+  PlaySettingsPage page = PlaySettingsPage.tabs,
+}) async {
+  final player = ref.read(playerProvider.notifier);
+  final percussion = ref.read(playerProvider).isPercussion;
+  player.pauseForSettings();
+  final resume = await showGeneralDialog<bool>(
+    context: context,
+    barrierDismissible: !firstTime,
+    barrierLabel: AppLocalizations.of(context).playSettingsClose,
+    barrierColor: Colors.transparent,
+    transitionDuration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 220),
+    pageBuilder: (_, _, _) => RedesignTheme(
+      child: SoundOutputListener(
+        child: PlaySettingsPanel(firstTime: firstTime, page: page),
+      ),
+    ),
+    // The panel moves by itself.
+    transitionBuilder: (_, _, _, child) => child,
+  );
+  if (!context.mounted) return;
+  if (firstTime) {
+    ref
+        .read(playerSetupNotifierProvider.notifier)
+        .markDone(percussion: percussion);
+  }
+  player.leaveSettings(resume: resume ?? false);
+}
+
+/// The play settings: three tabs, and the pages of choices they lead to.
+///
+/// Drawings: `Refonte-reglages-jouer-*`, `Refonte-reglages-affichage-*`,
+/// `Refonte-reglages-son-*`, `Refonte-reglages-premiere-fois-*`, and the same
+/// ones for the drums.
+class PlaySettingsPanel extends ConsumerStatefulWidget {
+  const PlaySettingsPanel({
+    super.key,
+    required this.firstTime,
+    this.page = PlaySettingsPage.tabs,
+  });
+
+  final bool firstTime;
+  final PlaySettingsPage page;
+
+  @override
+  ConsumerState<PlaySettingsPanel> createState() => _PlaySettingsPanelState();
+}
+
+class _PlaySettingsPanelState extends ConsumerState<PlaySettingsPanel>
+    with SingleTickerProviderStateMixin {
+  late final _tabs = TabController(length: 3, vsync: this);
+  late PlaySettingsPage _page = widget.page;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs.addListener(() => setState(() {}));
+    // A desktop does not say when an output appears.
+    unawaited(ref.read(audioRoutingProvider.notifier).refresh());
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  void _show(PlaySettingsPage page) => setState(() => _page = page);
+
+  void _leave({required bool resume}) => Navigator.of(context).pop(resume);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final onTabs = _page == PlaySettingsPage.tabs;
+    return PopScope(
+      canPop: onTabs,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _show(PlaySettingsPage.tabs);
+      },
+      child: switch (_page) {
+        PlaySettingsPage.tabs => _settings(l10n),
+        PlaySettingsPage.sound => _choices(
+          title: ref.watch(playerProvider.select((d) => d.isPercussion))
+              ? l10n.settingsCategoryKit
+              : l10n.settingsCategoryPiano,
+          child: const SoundChoices(),
+        ),
+        PlaySettingsPage.instrument => _choices(
+          title: ref.watch(playerProvider.select((d) => d.isPercussion))
+              ? l10n.inputRowDrums
+              : l10n.inputRowPiano,
+          child: const InstrumentChoices(),
+        ),
+        PlaySettingsPage.output => _choices(
+          title: l10n.soundOutputTitle,
+          child: const OutputChoices(),
+        ),
+      },
+    );
+  }
+
+  Widget _settings(AppLocalizations l10n) {
+    final close = IconButton(
+      key: const Key('play-settings-close'),
+      tooltip: widget.firstTime
+          ? l10n.playSettingsFirstSkip
+          : l10n.playSettingsClose,
+      onPressed: () => _leave(resume: false),
+      icon: const Icon(Icons.close),
+    );
+    return EdgePanel(
+      semanticLabel: l10n.playSettingsLabel,
+      header: widget.firstTime
+          ? EdgePanelTitle(title: l10n.playSettingsFirstTitle, close: close)
+          : EdgePanelTabs(
+              controller: _tabs,
+              labels: [
+                l10n.playSettingsTabPlay,
+                l10n.playSettingsTabDisplay,
+                l10n.playSettingsTabSound,
+              ],
+              close: close,
+            ),
+      footer: ButtonScale(
+        size: context.metrics.compact ? ButtonSize.small : ButtonSize.large,
+        child: FilledButton.icon(
+          key: const Key('play-settings-done'),
+          onPressed: () => _leave(resume: true),
+          icon: const Icon(Icons.play_arrow),
+          label: Text(
+            widget.firstTime
+                ? l10n.playSettingsFirstStart
+                : l10n.playSettingsResume,
+          ),
+        ),
+      ),
+      gap: switch ((context.metrics.compact, widget.firstTime)) {
+        (true, true) => 9,
+        (true, false) => 0,
+        (false, true) => 8,
+        (false, false) => 18,
+      },
+      child: widget.firstTime
+          ? FirstTimeSettings(open: _show)
+          : switch (_tabs.index) {
+              0 => const PlayTab(),
+              1 => const DisplayTab(),
+              _ => SoundTab(open: _show),
+            },
+    );
+  }
+
+  Widget _choices({required String title, required Widget child}) => EdgePanel(
+    semanticLabel: title,
+    header: EdgePanelTitle(
+      title: title,
+      back: IconButton(
+        key: const Key('play-settings-back'),
+        tooltip: AppLocalizations.of(context).playSettingsBack,
+        onPressed: () => _show(PlaySettingsPage.tabs),
+        icon: const Icon(Icons.arrow_back),
+      ),
+    ),
+    child: child,
+  );
+}

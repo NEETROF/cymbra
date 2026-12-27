@@ -53,13 +53,9 @@
       }
     }
   },
-  "midiMonitorOpen": "Open the MIDI monitor",
+  "midiMonitorOpen": "See the notes received, live",
   "@midiMonitorOpen": {
     "description": "Settings action that opens the MIDI monitor."
-  },
-  "midiMonitorOpenHint": "See the note numbers your instrument actually sends.",
-  "@midiMonitorOpenHint": {
-    "description": "Explains what the MIDI monitor is for."
   },
   "nowPlaying": "Now Playing: {title}",
   "@nowPlaying": {
@@ -83,17 +79,9 @@
   "@settingsBack": {
     "description": "Back button in the settings drawer detail view."
   },
-  "settingsCategoryMidiDevice": "MIDI device",
-  "@settingsCategoryMidiDevice": {
-    "description": "Settings category: choose the MIDI input device."
-  },
   "settingsCategoryKeyboardSize": "Keyboard size",
   "@settingsCategoryKeyboardSize": {
     "description": "Settings category: choose the on-screen keyboard range."
-  },
-  "settingsCategoryKeyboardVisibility": "Keyboard display",
-  "@settingsCategoryKeyboardVisibility": {
-    "description": "Settings category (notation modes only): show or hide the on-screen keyboard."
   },
   "settingsCategoryScoreSize": "Score size",
   "@settingsCategoryScoreSize": {
@@ -111,7 +99,7 @@
   "@scoreSizeLarge": {
     "description": "Score-size option: larger notation."
   },
-  "settingsCategoryScoreTheme": "Score theme",
+  "settingsCategoryScoreTheme": "Score background",
   "@settingsCategoryScoreTheme": {
     "description": "Settings category: notation rendering theme for the Partition and staff views."
   },
@@ -131,14 +119,6 @@
       }
     },
     "description": "Accessibility label of the playback progress bar above the keyboard."
-  },
-  "keyboardShown": "Shown",
-  "@keyboardShown": {
-    "description": "Keyboard-display option: the on-screen keyboard is visible."
-  },
-  "keyboardHidden": "Hidden",
-  "@keyboardHidden": {
-    "description": "Keyboard-display option: the on-screen keyboard is hidden."
   },
   "settingsCategoryHand": "Hand",
   "@settingsCategoryHand": {
@@ -428,35 +408,17 @@
   "@settingsAuto": {
     "description": "Short label for an automatic setting value (shown as the current value)."
   },
-  "handLeft": "Left",
+  "handLeft": "Left hand",
   "@handLeft": {
     "description": "Left-hand option."
   },
-  "handRight": "Right",
+  "handRight": "Right hand",
   "@handRight": {
     "description": "Right-hand option."
   },
-  "handBoth": "Both",
+  "handBoth": "Both hands",
   "@handBoth": {
     "description": "Both-hands option."
-  },
-  "keyboardAutoFit": "Auto (fit piece)",
-  "@keyboardAutoFit": {
-    "description": "Keyboard-size option that auto-fits the current piece."
-  },
-  "keyboardKeys": "{keys} keys",
-  "@keyboardKeys": {
-    "description": "Keyboard-size option labelled by its key count, e.g. '88 keys'.",
-    "placeholders": {
-      "keys": {
-        "type": "String",
-        "example": "88"
-      }
-    }
-  },
-  "midiAutoFirstDevice": "Auto (first real device)",
-  "@midiAutoFirstDevice": {
-    "description": "MIDI-device option that auto-picks the first connected device."
   },
   "midiNoDeviceDetected": "No device detected",
   "@midiNoDeviceDetected": {
@@ -1081,43 +1043,23 @@
   "@prePlayHands": {
     "description": "Pre-play setup modal: section header for the hand chooser."
   },
-  "prePlayTempo": "Tempo",
-  "@prePlayTempo": {
-    "description": "Pre-play setup modal: section header for the tempo/speed and metronome controls."
-  },
-  "prePlayStart": "Play",
-  "@prePlayStart": {
-    "description": "Pre-play setup modal: the validate button that applies the settings and starts playing."
-  },
-  "prePlayApply": "Apply",
-  "@prePlayApply": {
-    "description": "Pre-play setup modal reopened in-game (settings surface): the button that applies the changes and closes."
-  },
-  "prePlayKey": "Key",
-  "@prePlayKey": {
-    "description": "Pre-play setup modal: label for the score's key/tonic chip."
-  },
-  "prePlayMeter": "Time",
-  "@prePlayMeter": {
-    "description": "Pre-play setup modal: label for the score's time-signature chip."
-  },
   "readingAidTitle": "Note names",
   "@readingAidTitle": {
     "description": "Pre-play setup modal: section header for the beginner note reading aid."
   },
-  "readingAidSubtitle": "Shown while the score waits for you to play the note.",
+  "readingAidSubtitle": "Shown while the app waits for your note.",
   "@readingAidSubtitle": {
     "description": "Pre-play setup modal: explains when the note reading aid appears."
   },
-  "readingAidOff": "Off",
+  "readingAidOff": "None",
   "@readingAidOff": {
     "description": "Reading aid level: no aid is shown."
   },
-  "readingAidName": "Note name",
+  "readingAidName": "Name",
   "@readingAidName": {
     "description": "Reading aid level: show the awaited note's name only."
   },
-  "readingAidNameAndRhythm": "Name + rhythm",
+  "readingAidNameAndRhythm": "Name and rhythm",
   "@readingAidNameAndRhythm": {
     "description": "Reading aid level: show the awaited note's name and its rhythmic figure."
   },
@@ -2903,7 +2845,7 @@
   "@soundOutputTitle": {
     "description": "Settings section: where the app's audio goes."
   },
-  "soundOutputSystemDefault": "System default",
+  "soundOutputSystemDefault": "Your device’s",
   "@soundOutputSystemDefault": {
     "description": "Output-device option that follows whatever the OS designates as default."
   },
@@ -2928,27 +2870,23 @@
   "@soundOutputSelectionFailed": {
     "description": "Localized failure shown when a chosen output device refuses to open."
   },
-  "soundOutputWirelessWarning": "This wireless output delays the sound. Fine for listening, hard for playing along.",
-  "@soundOutputWirelessWarning": {
-    "description": "Warning shown when the active audio route is Bluetooth."
-  },
-  "instrumentSoundsItselfTitle": "My instrument makes its own sound",
+  "instrumentSoundsItselfTitle": "My piano has its own sound",
   "@instrumentSoundsItselfTitle": {
     "description": "Toggle: stop synthesizing notes the connected MIDI instrument already played."
   },
-  "instrumentSoundsItselfBody": "The app stops doubling the notes you play on it. The on-screen and computer keyboards still sound.",
+  "instrumentSoundsItselfBody": "The app no longer doubles what you play.",
   "@instrumentSoundsItselfBody": {
     "description": "Explains the instrument-sounds-itself toggle."
   },
-  "instrumentSoundsItselfUnavailable": "Connect a MIDI instrument to use this.",
+  "instrumentSoundsItselfUnavailable": "Connect your instrument to use this.",
   "@instrumentSoundsItselfUnavailable": {
     "description": "Reason shown while the instrument-sounds-itself toggle is disabled."
   },
-  "scoreAudioMutedTitle": "Mute the written part",
+  "scoreAudioMutedTitle": "Mute the expected notes",
   "@scoreAudioMutedTitle": {
     "description": "Setting that stops the app sounding the written score."
   },
-  "scoreAudioMutedBody": "The app stops playing the notes it is asking for. The score is still shown, still waited for and still scored, and the metronome still clicks.",
+  "scoreAudioMutedBody": "They are still shown, expected and scored.",
   "@scoreAudioMutedBody": {
     "description": "Explains the written-score mute: only the score audio stops."
   },
@@ -2960,37 +2898,17 @@
   "@scoreAudioUnmuteTooltip": {
     "description": "Transport button that restores the written score audio."
   },
-  "outputOffsetTitle": "Audio delay compensation",
+  "outputOffsetTitle": "Sound delay",
   "@outputOffsetTitle": {
     "description": "Setting that shifts the playhead and scoring to match a delayed output."
   },
-  "outputOffsetHint": "Moves the playhead and the scoring to match the sound you actually hear.",
+  "outputOffsetHint": "Set this if the sound arrives late, with a Bluetooth headset.",
   "@outputOffsetHint": {
     "description": "Explains what the output offset does."
   },
   "outputOffsetValue": "{ms} ms",
   "@outputOffsetValue": {
     "description": "Output offset value in milliseconds.",
-    "placeholders": {
-      "ms": {
-        "type": "int",
-        "example": "200"
-      }
-    }
-  },
-  "outputOffsetSuggestion": "A Bluetooth output usually needs about {ms} ms.",
-  "@outputOffsetSuggestion": {
-    "description": "Suggested starting offset for a wireless route (offered, not applied).",
-    "placeholders": {
-      "ms": {
-        "type": "int",
-        "example": "200"
-      }
-    }
-  },
-  "outputOffsetApplySuggestion": "Use {ms} ms",
-  "@outputOffsetApplySuggestion": {
-    "description": "Action that applies the suggested output offset.",
     "placeholders": {
       "ms": {
         "type": "int",
@@ -3259,15 +3177,11 @@
   "@libraryQuotaFull": {
     "description": "Refusal when the private sound library is full and no plan is offered to raise the limit."
   },
-  "invertedKitTitle": "Kit layout",
-  "@invertedKitTitle": {
-    "description": "Settings section title for the inverted-kit layout (add-drum-kit-view)."
-  },
   "invertedKitLabel": "Inverted kit",
   "@invertedKitLabel": {
     "description": "Switch label: reverses the cascade lanes and the pad strip together. Describes the kit's layout, never handedness."
   },
-  "invertedKitHint": "Hi-hat on the right, as on a mirrored kit. Notation is unaffected.",
+  "invertedKitHint": "Hi-hat on the right, for left-handed playing.",
   "@invertedKitHint": {
     "description": "One-line explanation under the inverted-kit switch."
   },
@@ -3321,11 +3235,11 @@
   "@kitPieceWoodBlock": {
     "description": "Auxiliary pad (GM 76)."
   },
-  "drumFocusTitle": "Pieces practised",
+  "drumFocusTitle": "Pieces to practise",
   "@drumFocusTitle": {
     "description": "Per-piece practice focus section title (add-practice-focus-controls). Replaces the hands/feet selector on percussion."
   },
-  "drumFocusHint": "Unchecked pieces are not drawn, not awaited and not scored — you can still hit them and hear them.",
+  "drumFocusHint": "An unchecked piece is not shown, expected or scored.",
   "@drumFocusHint": {
     "description": "Explains that focus states what is ASKED of the player, never what the player hears from their own kit."
   },
@@ -3333,7 +3247,7 @@
   "@drumFocusAbsentHint": {
     "description": "Shown under the per-piece practice list when at least one piece is greyed out: names WHY those rows are disabled (the player declared them absent during calibration) and how they differ from an unchecked piece, which is not drawn at all."
   },
-  "drumFocusSolo": "Solo",
+  "drumFocusSolo": "Only this",
   "@drumFocusSolo": {
     "description": "Row action isolating one kit piece; soloing a second piece adds it to the selection."
   },
@@ -3348,10 +3262,6 @@
   "calibrationOpen": "Calibrate this kit",
   "@calibrationOpen": {
     "description": "Entry point in the MIDI settings section."
-  },
-  "calibrationOpenHint": "Play each piece this score asks for once, so the app learns what your pads send.",
-  "@calibrationOpenHint": {
-    "description": "Sub-label under the entry point."
   },
   "calibrationPrompt": "Hit your {piece}",
   "@calibrationPrompt": {
@@ -3737,18 +3647,6 @@
   "@inputRouteKindOther": {
     "description": "Capture route kind: unclassified."
   },
-  "inputSourceTitle": "Input",
-  "@inputSourceTitle": {
-    "description": "Title of the player input-source selector (MIDI vs microphone)."
-  },
-  "inputSourceMidi": "MIDI instrument",
-  "@inputSourceMidi": {
-    "description": "Input-source choice: the connected MIDI instrument."
-  },
-  "inputSourceMicrophone": "Microphone (acoustic instrument)",
-  "@inputSourceMicrophone": {
-    "description": "Input-source choice: acoustic detection over the microphone."
-  },
   "micFreeRunNeedsCalibration": "Scored free play needs a microphone calibration first — Wait Mode is on for this run.",
   "@micFreeRunNeedsCalibration": {
     "description": "Shown when starting scored free-run play with the microphone was steered to Wait Mode because no calibration is stored."
@@ -3870,5 +3768,360 @@
   "updateErrorStorage": "The update could not be saved to this device.",
   "@updateErrorStorage": {
     "description": "The update could not be written to disk or the installer could not be started."
+  },
+  "playSettingsLabel": "Play settings",
+  "@playSettingsLabel": {
+    "description": "Play settings panel: its name for a screen reader."
+  },
+  "playSettingsTabPlay": "Play",
+  "@playSettingsTabPlay": {
+    "description": "Play settings panel: tab of what is played and how."
+  },
+  "playSettingsTabDisplay": "Display",
+  "@playSettingsTabDisplay": {
+    "description": "Play settings panel: tab of what is shown."
+  },
+  "playSettingsTabSound": "Sound",
+  "@playSettingsTabSound": {
+    "description": "Play settings panel: tab of the sound and the instrument."
+  },
+  "playSettingsClose": "Close the settings",
+  "@playSettingsClose": {
+    "description": "Play settings panel: label of the cross."
+  },
+  "playSettingsBack": "Back to the settings",
+  "@playSettingsBack": {
+    "description": "Play settings panel: label of the arrow of a page of choices."
+  },
+  "playSettingsResume": "Resume",
+  "@playSettingsResume": {
+    "description": "Play settings panel: main button, goes back to the piece."
+  },
+  "playSettingsFirstTitle": "Before you start",
+  "@playSettingsFirstTitle": {
+    "description": "Play settings shown before the first piece of an instrument: title."
+  },
+  "playSettingsFirstNote": "Only once. After that, pieces open directly.",
+  "@playSettingsFirstNote": {
+    "description": "Play settings shown before the first piece: says they show only once."
+  },
+  "playSettingsFirstStart": "Let’s go",
+  "@playSettingsFirstStart": {
+    "description": "Play settings shown before the first piece: main button."
+  },
+  "playSettingsFirstSkip": "Skip, keep the suggested settings",
+  "@playSettingsFirstSkip": {
+    "description": "Play settings shown before the first piece: label of the cross."
+  },
+  "playSpeedTitle": "Speed",
+  "@playSpeedTitle": {
+    "description": "Play settings: speed of the piece."
+  },
+  "playSpeedBeats": "{bpm} beats per minute",
+  "@playSpeedBeats": {
+    "description": "Play settings: beats per minute at the chosen speed.",
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "playSpeedPercent": "{percent}%",
+  "@playSpeedPercent": {
+    "description": "A speed or a score, as a percentage.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "playSpeedFirstHint": "Start slowly if the piece is new to you.",
+  "@playSpeedFirstHint": {
+    "description": "Play settings shown before the first piece: advice about the speed."
+  },
+  "keyboardShowTitle": "Show the keyboard",
+  "@keyboardShowTitle": {
+    "description": "Play settings: switch that shows the on-screen keyboard under the staff."
+  },
+  "keyboardAutoShort": "Auto",
+  "@keyboardAutoShort": {
+    "description": "Play settings: keyboard size chosen by the app."
+  },
+  "keyboardAutoHint": "Auto fits the piece.",
+  "@keyboardAutoHint": {
+    "description": "Play settings: what the automatic keyboard size does."
+  },
+  "scoreThemeHint": "For the staff and the full score, not for the cascade.",
+  "@scoreThemeHint": {
+    "description": "Play settings: where the paper or dark background applies."
+  },
+  "drumFocusOnly": "Practise only: {piece}",
+  "@drumFocusOnly": {
+    "description": "Label of the button that keeps a single piece of the kit, for a screen reader.",
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "inputRowPiano": "Keyboard",
+  "@inputRowPiano": {
+    "description": "Play settings: row that says which keyboard is listened to; also the title of that choice."
+  },
+  "inputRowDrums": "Drums",
+  "@inputRowDrums": {
+    "description": "Play settings: row that says which drum kit is listened to; also the title of that choice."
+  },
+  "inputPianoAuto": "Connected, automatic choice",
+  "@inputPianoAuto": {
+    "description": "Instrument row: a keyboard is connected and was chosen by the app."
+  },
+  "inputDrumsConnected": "Connected",
+  "@inputDrumsConnected": {
+    "description": "Instrument row: a drum kit is connected."
+  },
+  "inputDrumsCalibrated": "Connected, calibrated",
+  "@inputDrumsCalibrated": {
+    "description": "Instrument row: a drum kit is connected and its pads are known."
+  },
+  "inputPianoNone": "No keyboard connected",
+  "@inputPianoNone": {
+    "description": "No keyboard is connected."
+  },
+  "inputDrumsNone": "No drums connected",
+  "@inputDrumsNone": {
+    "description": "No drum kit is connected."
+  },
+  "inputAutoTitle": "Automatic choice",
+  "@inputAutoTitle": {
+    "description": "Choice of the instrument: the automatic choice."
+  },
+  "inputAutoPiano": "The first keyboard plugged in",
+  "@inputAutoPiano": {
+    "description": "What the automatic choice listens to, for the piano."
+  },
+  "inputAutoDrums": "The first drum kit plugged in",
+  "@inputAutoDrums": {
+    "description": "What the automatic choice listens to, for the drums."
+  },
+  "inputMissingPiano": "Don’t see your keyboard? Unplug it, plug it back in, then switch it on.",
+  "@inputMissingPiano": {
+    "description": "Under the list of keyboards."
+  },
+  "inputMissingDrums": "Don’t see your drums? Plug them back in, then switch the module on.",
+  "@inputMissingDrums": {
+    "description": "Under the list of drum kits."
+  },
+  "outputSystemHint": "Follows your device",
+  "@outputSystemHint": {
+    "description": "Choice of the audio output: what following the device means."
+  },
+  "outputNoDelay": "No delay",
+  "@outputNoDelay": {
+    "description": "Choice of the audio output: a wired or built-in one."
+  },
+  "outputDelayed": "The sound arrives late",
+  "@outputDelayed": {
+    "description": "Choice of the audio output: a wireless one."
+  },
+  "outputWirelessAdvice": "Wireless headphones delay the sound. Set the delay so the picture follows.",
+  "@outputWirelessAdvice": {
+    "description": "Shown when the sound goes out through a wireless device."
+  },
+  "outputSetDelay": "Set the delay to {ms} ms",
+  "@outputSetDelay": {
+    "description": "Button that sets a usual delay for wireless headphones.",
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "instrumentSoundsItselfDrums": "My drums have their own sound",
+  "@instrumentSoundsItselfDrums": {
+    "description": "Switch: the drum kit makes its own sound, the app stays quiet."
+  },
+  "soundLocked": "To unlock in Sounds",
+  "@soundLocked": {
+    "description": "Choice of the sound: one that must be unlocked first."
+  },
+  "inputChoiceTitle": "Your piano",
+  "@inputChoiceTitle": {
+    "description": "Choice between a cable and the microphone: page title."
+  },
+  "inputChoiceQuestion": "How does Cymbra hear you?",
+  "@inputChoiceQuestion": {
+    "description": "Choice between a cable and the microphone: the question."
+  },
+  "inputCableTitle": "By cable",
+  "@inputCableTitle": {
+    "description": "Choice of the input: a cable."
+  },
+  "inputCableKind": "Digital piano or keyboard",
+  "@inputCableKind": {
+    "description": "Choice of the input: which pianos the cable suits."
+  },
+  "inputCableBody": "Connected by USB to this device. Every note you play is recognised.",
+  "@inputCableBody": {
+    "description": "Choice of the input: what the cable does."
+  },
+  "inputCableBodyShort": "Connected by USB.",
+  "@inputCableBodyShort": {
+    "description": "Choice of the input on a phone: what the cable does."
+  },
+  "inputMicTitle": "By microphone",
+  "@inputMicTitle": {
+    "description": "Choice of the input: the microphone."
+  },
+  "inputMicKind": "Acoustic piano",
+  "@inputMicKind": {
+    "description": "Choice of the input: which pianos the microphone suits."
+  },
+  "inputMicBody": "Put the device near the piano. Cymbra listens for the expected notes.",
+  "@inputMicBody": {
+    "description": "Choice of the input: what the microphone does."
+  },
+  "inputMicBodyShort": "Put the device near the piano.",
+  "@inputMicBodyShort": {
+    "description": "Choice of the input on a phone: where to put the device."
+  },
+  "inputMicToMeasure": "Delay to measure, only once",
+  "@inputMicToMeasure": {
+    "description": "Choice of the input: the delay of the microphone was never measured."
+  },
+  "inputMicMeasured": "Delay measured: {ms} ms",
+  "@inputMicMeasured": {
+    "description": "Choice of the input: the delay of the microphone was measured.",
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "inputMicSet": "Set up the microphone",
+  "@inputMicSet": {
+    "description": "Choice of the input: button that goes on to the microphone settings."
+  },
+  "inputCableSet": "Choose the keyboard",
+  "@inputCableSet": {
+    "description": "Choice of the input: button that goes on to the list of keyboards."
+  },
+  "inputMicPermission": "Your device will ask you for access to the microphone.",
+  "@inputMicPermission": {
+    "description": "Choice of the input: the device will ask for a permission."
+  },
+  "openingPlayNote": "Play {notes}",
+  "@openingPlayNote": {
+    "description": "A piece just opened: which notes start it, on the first line of two.",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
+  },
+  "openingPlayNotes": "Play the first notes",
+  "@openingPlayNotes": {
+    "description": "A piece just opened, its first chord has too many notes to name them: first line of two."
+  },
+  "openingToStart": "to start",
+  "@openingToStart": {
+    "description": "A piece just opened: second line, after \"Play C\"."
+  },
+  "openingOrButton": "Or press the play button, at the top.",
+  "@openingOrButton": {
+    "description": "A piece just opened: the other way to start."
+  },
+  "openingOrButtonShort": "Or press the play button.",
+  "@openingOrButtonShort": {
+    "description": "A piece just opened, on a phone: the other way to start."
+  },
+  "openingBestScore": "Your best score",
+  "@openingBestScore": {
+    "description": "A piece just opened: the best score of the player."
+  },
+  "openingSettings": "Change the settings",
+  "@openingSettings": {
+    "description": "A piece just opened: opens the settings."
+  },
+  "openingDrumsTitle": "Strike to start",
+  "@openingDrumsTitle": {
+    "description": "A drum piece just opened: title."
+  },
+  "openingDrumsOne": "{piece}, or press play.",
+  "@openingDrumsOne": {
+    "description": "A drum piece just opened: the only piece of the first beat.",
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "openingDrumsTwo": "{first} and {last} together, or press play.",
+  "@openingDrumsTwo": {
+    "description": "A drum piece just opened: the pieces of the first beat.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "openingUnpluggedPiano": "Plug in your keyboard",
+  "@openingUnpluggedPiano": {
+    "description": "A piano piece just opened, no keyboard connected: title."
+  },
+  "openingUnpluggedDrums": "Plug in your drums",
+  "@openingUnpluggedDrums": {
+    "description": "A drum piece just opened, no drum kit connected: title."
+  },
+  "openingUnpluggedPianoBody": "The piece is ready. It starts on your first note.",
+  "@openingUnpluggedPianoBody": {
+    "description": "A piano piece just opened, no keyboard connected."
+  },
+  "openingUnpluggedDrumsBody": "The piece is ready. It starts on your first stroke.",
+  "@openingUnpluggedDrumsBody": {
+    "description": "A drum piece just opened, no drum kit connected."
+  },
+  "openingOnScreen": "Play on the screen",
+  "@openingOnScreen": {
+    "description": "No instrument connected: play with the on-screen one."
+  },
+  "openingHelp": "Help",
+  "@openingHelp": {
+    "description": "No instrument connected: opens the choice of the instrument."
+  },
+  "inputMicQuestion": "Which microphone does Cymbra listen to?",
+  "@inputMicQuestion": {
+    "description": "Choice of the microphone: the question."
+  },
+  "inputMicNearest": "The closest to the piano is the best.",
+  "@inputMicNearest": {
+    "description": "Choice of the microphone: advice."
+  },
+  "inputMicBuiltin": "Computer microphone",
+  "@inputMicBuiltin": {
+    "description": "Choice of the microphone: the one of the computer."
+  },
+  "inputMicAdvised": "Recommended",
+  "@inputMicAdvised": {
+    "description": "Choice of the microphone: the advised one."
+  },
+  "inputMicUsb": "USB microphone",
+  "@inputMicUsb": {
+    "description": "Choice of the microphone: one plugged in by USB."
+  },
+  "inputMicWireless": "Wireless headphones",
+  "@inputMicWireless": {
+    "description": "Choice of the microphone: the one of wireless headphones."
+  },
+  "inputMicTooSlow": "Too slow to play",
+  "@inputMicTooSlow": {
+    "description": "Choice of the microphone: why a wireless one is refused."
+  },
+  "inputMicMeasure": "Measure this microphone",
+  "@inputMicMeasure": {
+    "description": "Choice of the microphone: button that measures its delay."
   }
 }

@@ -26,15 +26,27 @@ import 'package:music/state/imported_soundfonts.dart';
 import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/state/piano_catalog.dart';
 import 'package:music/state/reward_shop_notifier.dart';
-import 'package:music/widgets/sound_selector_field.dart';
+import 'package:music/state/player_data.dart';
+import 'package:music/state/player_notifier.dart';
+import 'package:music/state/selected_piano.dart';
+import 'package:music/widgets/play_setting_choices.dart';
 
 import '../support/localized.dart';
 import '../support/prefs_fakes.dart';
 import '../support/soundfont_fakes.dart';
 
-// The instrument-sound combobox (SoundSelectorField), used at every play entry
-// point (the pre-play popup and the rating deck). Driven in isolation over the
-// fake catalog/import seams — no player, no backend.
+// The page of the sounds (SoundChoices), driven in isolation over the fake
+// catalog/import seams.
+
+/// A player that only says which instrument the piece is for.
+class _StubPlayer extends Player {
+  _StubPlayer({required this.percussion});
+
+  final bool percussion;
+
+  @override
+  PlayerData build() => PlayerData(isPercussion: percussion);
+}
 
 String _encodeRegistry(List<PianoEntry> entries) =>
     jsonEncode([for (final e in entries) e.toJson()]);
@@ -66,6 +78,7 @@ class _ShopFake implements CuratorRewardsService {
 }
 
 ProviderContainer _container({
+  bool percussion = false,
   FakePreferencesService? prefs,
   FakeSoundFontImporter? importer,
   List<PianoEntry>? serverFonts,
@@ -76,6 +89,7 @@ ProviderContainer _container({
   List<PianoEntry>? catalogOverride,
 }) => ProviderContainer(
   overrides: [
+    playerProvider.overrideWith(() => _StubPlayer(percussion: percussion)),
     if (catalogOverride != null)
       pianoCatalogProvider.overrideWith((ref) => catalogOverride),
     preferencesServiceProvider.overrideWithValue(
@@ -115,24 +129,13 @@ ProviderContainer _container({
 
 Future<void> _pumpField(
   WidgetTester tester,
-  ProviderContainer container, {
-  String value = defaultPianoId,
-  SoundFamily family = SoundFamily.keyboard,
-  required ValueChanged<String> onChanged,
-}) async {
+  ProviderContainer container,
+) async {
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
       child: localizedApp(
-        Scaffold(
-          body: Center(
-            child: SoundSelectorField(
-              value: value,
-              family: family,
-              onChanged: onChanged,
-            ),
-          ),
-        ),
+        const Scaffold(body: SingleChildScrollView(child: SoundChoices())),
       ),
     ),
   );
@@ -142,18 +145,11 @@ Future<void> _pumpField(
   }
 }
 
-Future<void> _openDropdown(WidgetTester tester) async {
-  await tester.tap(find.byType(DropdownButton<String>));
-  await tester.pumpAndSettle();
-}
-
 void main() {
   testWidgets('lists the catalog sounds', (tester) async {
     final container = _container();
     addTearDown(container.dispose);
-    await _pumpField(tester, container, onChanged: (_) {});
-
-    await _openDropdown(tester);
+    await _pumpField(tester, container);
 
     // The menu lists the built-in default + the server grands. (Importing and
     // managing sounds now lives on the dedicated management screen, not here.)
@@ -162,30 +158,23 @@ void main() {
     expect(find.text('Salamander Grand Piano'), findsOneWidget);
   });
 
-  testWidgets('picking a sound reports its id via onChanged', (tester) async {
+  testWidgets('picking a sound makes it the one in use', (tester) async {
     final container = _container();
     addTearDown(container.dispose);
-    String? picked;
-    await _pumpField(tester, container, onChanged: (id) => picked = id);
+    await _pumpField(tester, container);
 
-    await _openDropdown(tester);
     await tester.tap(find.text('YDP Grand Piano').last);
     await tester.pumpAndSettle();
 
-    expect(picked, 'ydp-grand');
+    expect(container.read(selectedPianoProvider), 'ydp-grand');
   });
 
   testWidgets('surfaces the selected sound CC-BY attribution', (tester) async {
     final container = _container();
     addTearDown(container.dispose);
-    await _pumpField(
-      tester,
-      container,
-      value: 'salamander-grand',
-      onChanged: (_) {},
-    );
+    await _pumpField(tester, container);
 
-    // The required CC-BY credit is shown under the combobox for the selection.
+    // The required CC-BY credit is shown under its name.
     expect(find.textContaining('Alexander Holm'), findsOneWidget);
   });
 
@@ -196,14 +185,12 @@ void main() {
     });
     final container = _container(prefs: prefs);
     addTearDown(container.dispose);
-    String? picked;
-    await _pumpField(tester, container, onChanged: (id) => picked = id);
+    await _pumpField(tester, container);
 
-    await _openDropdown(tester);
     await tester.tap(find.text('My Imported Piano').last);
     await tester.pumpAndSettle();
 
-    expect(picked, 'mine');
+    expect(container.read(selectedPianoProvider), 'mine');
   });
 
   // Family scoping (change: add-drum-audio-channel): the picker offers only
@@ -212,6 +199,7 @@ void main() {
   group('family scoping', () {
     testWidgets('a percussion score lists kit fonts only', (tester) async {
       final container = _container(
+        percussion: true,
         serverFonts: [
           fakeDownloadPiano(id: 'ydp-grand', label: 'YDP Grand Piano'),
           fakeDownloadPiano(
@@ -222,15 +210,7 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      await _pumpField(
-        tester,
-        container,
-        value: 'street-kit',
-        family: SoundFamily.percussion,
-        onChanged: (_) {},
-      );
-
-      await _openDropdown(tester);
+      await _pumpField(tester, container);
 
       expect(find.text('Street Kit'), findsWidgets);
       expect(find.text('YDP Grand Piano'), findsNothing);
@@ -249,9 +229,7 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      await _pumpField(tester, container, onChanged: (_) {});
-
-      await _openDropdown(tester);
+      await _pumpField(tester, container);
 
       expect(find.text('Upright Piano KW'), findsWidgets);
       expect(find.text('YDP Grand Piano'), findsOneWidget);
@@ -265,16 +243,12 @@ void main() {
       // has to be forced: narrowing the catalog to the keyboard fonts models
       // a build (or a device) where no kit resolves.
       final container = _container(
+        percussion: true,
         serverFonts: const [],
         catalogOverride: builtInPianos,
       );
       addTearDown(container.dispose);
-      await _pumpField(
-        tester,
-        container,
-        family: SoundFamily.percussion,
-        onChanged: (_) {},
-      );
+      await _pumpField(tester, container);
 
       expect(find.text('No drum kit available'), findsOneWidget);
     });
@@ -303,22 +277,14 @@ void main() {
     addTearDown(container.dispose);
     await container.read(rewardShopProvider.future);
 
-    String? picked;
-    await _pumpField(tester, container, onChanged: (id) => picked = id);
-    await tester.tap(find.byType(DropdownButton<String>));
-    await tester.pumpAndSettle();
+    await _pumpField(tester, container);
 
-    // Listed, but marked with a lock and disabled — a tap must not read as a
-    // choice the app then silently drops.
+    // Listed, but marked with a lock, and a tap must not read as a choice the
+    // app then silently drops.
     expect(find.byIcon(Icons.lock_outline), findsWidgets);
-    final locked = tester
-        .widgetList<DropdownMenuItem<String>>(
-          find.byType(DropdownMenuItem<String>),
-        )
-        .firstWhere((i) => i.value == 'reward-grand');
-    expect(locked.enabled, isFalse);
+    expect(find.text('To unlock in Sounds'), findsOneWidget);
     await tester.tap(find.text('Reward').last);
     await tester.pumpAndSettle();
-    expect(picked, isNull);
+    expect(container.read(selectedPianoProvider), defaultPianoId);
   });
 }

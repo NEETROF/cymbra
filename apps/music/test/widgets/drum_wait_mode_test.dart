@@ -99,7 +99,7 @@ Future<ProviderContainer> _pump(
     ),
   );
   await _frames(tester, count: 12);
-  final validate = find.widgetWithText(FilledButton, 'Play');
+  final validate = find.byKey(const Key('play-settings-done'));
   if (validate.evaluate().isNotEmpty) {
     await tester.tap(validate);
     await _frames(tester, count: 6);

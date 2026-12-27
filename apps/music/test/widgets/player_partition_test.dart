@@ -69,10 +69,10 @@ Future<ProviderContainer> _pumpPlayer(
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 50));
   }
-  // A loaded score now opens the pre-play setup modal — dismiss it (Validate)
+  // A loaded score now opens the settings of the first time — dismiss it (Validate)
   // so the tests below can interact with the player underneath.
   if (select) {
-    final validate = find.widgetWithText(FilledButton, 'Play');
+    final validate = find.byKey(const Key('play-settings-done'));
     if (validate.evaluate().isNotEmpty) {
       await tester.tap(validate);
       // Fixed pumps (not pumpAndSettle — the player ticker never settles).
@@ -143,81 +143,12 @@ void main() {
     await _teardown(tester, container);
   });
 
-  group('hand selector (settings menu)', () {
+  group('hand selection', () {
     T painterOf<T>(WidgetTester tester) => tester
         .widgetList<CustomPaint>(find.byType(CustomPaint))
         .map((w) => w.painter)
         .whereType<T>()
         .first;
-
-    /// Opens the settings surface — the pre-play popup reopened in-game (the gear
-    /// button). The screen's Ticker never settles, so pump explicitly.
-    Future<void> openSettings(WidgetTester tester) async {
-      await tester.tap(find.byIcon(Icons.tune));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-    }
-
-    /// The hands live inline in the popup (a 3-way toggle), so opening the popup
-    /// is enough to reach them.
-    Future<void> openHandCategory(WidgetTester tester) async {
-      await openSettings(tester);
-    }
-
-    /// Dismisses the popup via its Apply button (commits any drafted change).
-    Future<void> closeSettings(WidgetTester tester) async {
-      await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-    }
-
-    testWidgets('shows the current selection and dispatches the setter', (
-      tester,
-    ) async {
-      final container = await _pumpPlayer(tester);
-      // The two-staff sample makes the hands toggle meaningful → it is offered.
-      await openHandCategory(tester);
-      expect(find.text('Both'), findsOneWidget); // current selection is shown
-
-      // The choice is a draft; committing it on Apply dispatches the setter.
-      await tester.tap(find.text('Left'));
-      await tester.pump();
-      await closeSettings(tester);
-
-      expect(container.read(playerProvider).selectedHands, Hand.left);
-      await _teardown(tester, container);
-    });
-
-    testWidgets('is reachable in every render mode', (tester) async {
-      final container = await _pumpPlayer(tester);
-      final notifier = container.read(playerProvider.notifier);
-      for (final mode in RenderMode.values) {
-        notifier.setMode(mode);
-        await tester.pump();
-        await openHandCategory(tester);
-        expect(
-          find.text('Left'),
-          findsOneWidget,
-          reason: 'hand option missing in $mode',
-        );
-        await closeSettings(tester);
-      }
-      await _teardown(tester, container);
-    });
-
-    testWidgets('is hidden for a single-staff piece (the demo)', (
-      tester,
-    ) async {
-      // No score selected → the demo (all staff 1) loads, so there is no hand
-      // to isolate and the hands toggle is not offered.
-      final container = await _pumpPlayer(tester, select: false);
-      expect(container.read(playerProvider).hasMultipleStaves, isFalse);
-      await openSettings(tester);
-      expect(find.text('Left'), findsNothing); // no hands toggle
-      // The other settings are still offered.
-      expect(find.text('Keyboard size'), findsOneWidget);
-      await _teardown(tester, container);
-    });
 
     testWidgets('Staff and Cascade exclude the unselected hand', (
       tester,

@@ -250,8 +250,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    // The pre-play setup modal opens over the player — validate it to start.
-    final startSetup = find.widgetWithText(FilledButton, 'Play');
+    // The settings show before the first piece — leave them.
+    final startSetup = find.byKey(const Key('play-settings-done'));
     expect(startSetup, findsOneWidget);
     await watch(tester);
     await tester.tap(startSetup);

@@ -98,7 +98,7 @@ Future<ProviderContainer> _pumpPlayer(WidgetTester tester) async {
     ),
   );
   await _frames(tester, count: 12);
-  final validate = find.widgetWithText(FilledButton, 'Play');
+  final validate = find.byKey(const Key('play-settings-done'));
   if (validate.evaluate().isNotEmpty) {
     await tester.tap(validate);
     await _frames(tester, count: 6);
@@ -161,7 +161,7 @@ Future<({ProviderContainer container, List<String> calls})> _pumpPlayerWithSync(
     ),
   );
   await _frames(tester, count: 12);
-  final validate = find.widgetWithText(FilledButton, 'Play');
+  final validate = find.byKey(const Key('play-settings-done'));
   if (validate.evaluate().isNotEmpty) {
     await tester.tap(validate);
     await _frames(tester, count: 6);

@@ -41,7 +41,7 @@ const _entry = CatalogEntry(
 );
 
 /// Pumps the player for a **four-measure** score (so a narrower range is really
-/// narrower than the whole piece) and leaves the setup modal open.
+/// narrower than the whole piece) and leaves the settings of the first time open.
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   ScoreDocument? document,
@@ -89,9 +89,9 @@ Future<void> _teardown(WidgetTester tester, ProviderContainer container) async {
 }
 
 void main() {
-  testWidgets('the setup modal carries no practice section', (tester) async {
+  testWidgets('the settings carry no practice section', (tester) async {
     // The deliberate range-selection surface moved in-game (change:
-    // add-in-game-measure-selection): the modal offers no run-type toggle, no
+    // add-in-game-measure-selection): the settings offer no run-type toggle, no
     // steppers, no passage step.
     final container = await _pump(tester);
 
@@ -100,7 +100,7 @@ void main() {
     expect(find.byKey(const Key('practice-from')), findsNothing);
     expect(find.byKey(const Key('practice-score-strip')), findsNothing);
 
-    await tester.tap(find.byKey(const Key('pre-play-primary')));
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _pumpFrames(tester);
 
     final data = container.read(playerProvider);
@@ -109,28 +109,28 @@ void main() {
     await _teardown(tester, container);
   });
 
-  testWidgets('an armed range survives the setup modal', (tester) async {
-    // The modal is range-neutral: opening and dismissing it — Apply or X —
+  testWidgets('an armed range survives the settings', (tester) async {
+    // The settings are range-neutral: opening and leaving them, either way,
     // never sets nor clears the active range.
     final container = await _pump(tester);
-    await tester.tap(find.byKey(const Key('pre-play-primary')));
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _pumpFrames(tester);
 
     container.read(playerProvider.notifier).setPracticeRange(1, 2);
     await _pumpFrames(tester);
 
-    // Reopen in-game (the tune button), then Apply.
-    await tester.tap(find.byIcon(Icons.tune));
+    // Reopen in-game (the tune button), then resume.
+    await tester.tap(find.byTooltip('Settings'));
     await _pumpFrames(tester);
-    await tester.tap(find.byKey(const Key('pre-play-primary')));
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _pumpFrames(tester);
     var data = container.read(playerProvider);
     expect(data.practiceStartMeasure, 1);
     expect(data.practiceEndMeasure, 2);
     expect(data.isSelectiveRun, isTrue);
 
-    // Reopen again, dismiss with the X this time.
-    await tester.tap(find.byIcon(Icons.tune));
+    // Reopen again, leave with the cross this time.
+    await tester.tap(find.byTooltip('Settings'));
     await _pumpFrames(tester);
     await tester.tap(find.byIcon(Icons.close));
     await _pumpFrames(tester);
@@ -174,7 +174,7 @@ void main() {
 
   testWidgets('tapping two bars on the score sets the range', (tester) async {
     final container = await _pump(tester);
-    // Close the setup modal and switch to the engraved Partition view.
+    // Close the settings and switch to the engraved Partition view.
     await tester.tap(find.byIcon(Icons.close));
     await _pumpFrames(tester);
     container.read(playerProvider.notifier).setMode(RenderMode.partition);
