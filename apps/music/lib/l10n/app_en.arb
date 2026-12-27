@@ -1307,6 +1307,10 @@
   "@importFieldTitle": {
     "description": "Field: title of a score whose file has none. Required."
   },
+  "importTitleRequired": "A title is required.",
+  "@importTitleRequired": {
+    "description": "Error under the title field: the score cannot be added without one."
+  },
   "importFieldComposer": "Composer (optional)",
   "@importFieldComposer": {
     "description": "Field: composer of a score whose file has none."

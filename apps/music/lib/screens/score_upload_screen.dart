@@ -98,11 +98,21 @@ class _UploadPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(scoreUploadNotifierProvider);
     if (state.isDone) return _ResultPage(state: state);
-    return ClosablePage(
-      title: l10n.importTitle,
-      closeTooltip: l10n.importClose,
-      onClose: () => Navigator.of(context).maybePop(),
-      child: state.isValidated ? _CheckStep(state: state) : _PickStep(state),
+    // The system back undoes the last step, so that a wrong file can be changed;
+    // the cross always leaves. While the score is sent, back leaves too: there is
+    // no step to undo any more.
+    final backToPick = state.isValidated && !state.submitting;
+    return PopScope(
+      canPop: !backToPick,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) ref.read(scoreUploadNotifierProvider.notifier).reset();
+      },
+      child: ClosablePage(
+        title: l10n.importTitle,
+        closeTooltip: l10n.importClose,
+        onClose: () => Navigator.of(context).pop(),
+        child: state.isValidated ? _CheckStep(state: state) : _PickStep(state),
+      ),
     );
   }
 }

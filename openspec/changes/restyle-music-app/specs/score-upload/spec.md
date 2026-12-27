@@ -24,6 +24,18 @@ injectable state so it can be driven in tests without the native library or a li
 - **WHEN** the picked file does not pass validation
 - **THEN** the page names the file and the reason, and offers to pick another one
 
+### Requirement: Back returns to the file, the cross leaves
+On the check page, the system's back action SHALL return to the first step, so that a wrong file can be
+changed. The close action SHALL leave the import from any step.
+
+#### Scenario: The wrong file was picked
+- **WHEN** the player uses the system's back action on the check page
+- **THEN** the first step is shown again, and nothing declared about the former file is kept
+
+#### Scenario: Leaving
+- **WHEN** the player closes the check page
+- **THEN** the import is left and nothing is sent
+
 ### Requirement: Nothing is declared for the player
 The level, the origin of the score and the certification SHALL start empty, for one file as for several,
 and MUST NOT carry over from one file to the next. Adding MUST stay disabled until the three are given.
@@ -128,6 +140,11 @@ The values MUST come from the parsing seam used for validation, so they match wh
 - **THEN** the user cannot edit those fields and no user-entered metadata is sent
   with the upload
 
+#### Scenario: Only the title is missing
+
+- **WHEN** the file has no title and the level, the origin and the certification are given
+- **THEN** the title field says that a title is required
+
 ### Requirement: Mandatory difficulty selection before confirm
 
 The check page SHALL require the user to choose exactly one difficulty
@@ -144,3 +161,37 @@ chosen level MUST be sent with the upload.
 
 - **WHEN** the user selects a difficulty level and confirms
 - **THEN** the upload is submitted with that level
+
+### Requirement: Mandatory rights attestation before upload
+
+Before a validated file can be submitted, the user MUST declare the **basis** on
+which they may contribute it — that they are its **author**, that it is in the
+**public domain** (or under a free licence permitting its use), or that they
+import it **for their strictly personal use** (`private_use`) — via a distinct
+choice, AND MUST tick a **single confirmation checkbox** that attests the
+declaration is accurate ("Je certifie que c’est exact et que j’ai le droit
+d’utiliser cette partition"), localised per `app-localization`. The `private_use` option MUST make clear, in
+its localised label or helper text, that such a score remains private forever
+and can never be shared or proposed to the public catalog. The confirmation
+MUST NOT restate the basis options (the basis choice already captures which
+applies). The submit action MUST remain disabled until a basis is selected and
+the checkbox is ticked, and both the declared basis and the confirmation MUST be
+sent with the upload.
+
+#### Scenario: Submit blocked without the attestation
+
+- **WHEN** no rights basis is selected or the confirmation checkbox is not ticked
+- **THEN** the upload cannot be submitted
+
+#### Scenario: Attestation enables and accompanies submit
+
+- **WHEN** the user selects a rights basis and ticks the confirmation checkbox
+- **THEN** submit becomes available and both the declared basis and the
+  confirmation are included in the upload request
+
+#### Scenario: Personal-use basis is offered and explained
+
+- **WHEN** the attestation step is shown
+- **THEN** a third "strictly personal use" basis is available alongside author
+  and public domain, with localised copy stating the score can never be shared
+  or proposed to the public catalog

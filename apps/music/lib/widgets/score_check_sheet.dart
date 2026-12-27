@@ -193,6 +193,9 @@ class _ScoreCheckSheetState extends ConsumerState<ScoreCheckSheet>
     final submitting = ref.watch(
       scoreUploadNotifierProvider.select((s) => s.submitting),
     );
+    final titleMissing = ref.watch(
+      scoreUploadNotifierProvider.select((s) => s.titleMissing),
+    );
     final title = _said(summary.title);
     final composer = _said(summary.composer);
 
@@ -209,6 +212,7 @@ class _ScoreCheckSheetState extends ConsumerState<ScoreCheckSheet>
             ? SheetTitle(title)
             : SheetField(
                 label: l10n.importFieldTitle,
+                error: titleMissing ? l10n.importTitleRequired : null,
                 onChanged: submitting ? null : notifier.setFallbackTitle,
               ),
         subtitle: composer != null

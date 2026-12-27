@@ -63,15 +63,20 @@ class ScoreSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
     final subtitle = this.subtitle;
+    // An error under a field must not move it away from its neighbours.
+    final asks = compact && (title is SheetField || subtitle is SheetField);
     return PaperSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
             padding: compact
-                ? const EdgeInsets.fromLTRB(14, 2, 10, 4)
+                ? EdgeInsets.fromLTRB(14, asks ? 8 : 2, 10, 4)
                 : const EdgeInsets.fromLTRB(28, 22, 28, 18),
             child: Row(
+              crossAxisAlignment: asks
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.center,
               spacing: Gaps.md,
               children: [
                 if (compact) ...[
@@ -102,7 +107,8 @@ class ScoreSheet extends StatelessWidget {
               compact ? 14 : 28,
               compact ? 22 : 64,
             ),
-            child: compact ? _line(context) : _table(context),
+            // Its own context: the colours are those of the paper, not of the page.
+            child: Builder(builder: compact ? _line : _table),
           ),
         ],
       ),
@@ -196,11 +202,15 @@ class SheetField extends StatelessWidget {
     super.key,
     required this.label,
     required this.onChanged,
+    this.error,
     this.quiet = false,
   });
 
   final String label;
   final ValueChanged<String>? onChanged;
+
+  /// What is wrong with the field, said under it.
+  final String? error;
 
   /// The composer, smaller than the title.
   final bool quiet;
@@ -236,6 +246,13 @@ class SheetField extends StatelessWidget {
               horizontal: compact ? 12 : 16,
               vertical: compact ? 12 : 9,
             ),
+            errorText: error,
+            errorMaxLines: 2,
+            errorStyle: context.type
+                .text(compact ? TextSize.s13 : TextSize.s14)
+                .copyWith(color: tokens.error),
+            errorBorder: border(tokens.error, 1),
+            focusedErrorBorder: border(tokens.error, 2),
             enabledBorder: border(tokens.mutedText, 1),
             disabledBorder: border(tokens.line, 1),
             focusedBorder: border(tokens.accent, 2),

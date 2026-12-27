@@ -324,6 +324,7 @@
   "importPause": "Pausa",
   "importPreviewUnavailable": "Anteprima non disponibile",
   "importFieldTitle": "Titolo",
+  "importTitleRequired": "Il titolo è obbligatorio.",
   "importFieldComposer": "Compositore (facoltativo)",
   "importInstrument": "Strumento",
   "importMeasures": "Battute",

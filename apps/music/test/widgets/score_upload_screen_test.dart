@@ -16,6 +16,7 @@ import 'dart:typed_data';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/components/form_choices.dart';
@@ -27,6 +28,7 @@ import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/catalog_search_notifier.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/score_font.dart';
+import 'package:music/state/score_upload_notifier.dart';
 
 import '../support/import_harness.dart';
 import '../support/notation_fakes.dart';
@@ -165,6 +167,13 @@ void main() {
       await openAndPick(tester, format: ImportFormat.phone);
       expect(find.text('Key signature'), findsOneWidget);
       expect(find.text('None'), findsOneWidget);
+      // Written in the ink of the paper, whatever the theme of the page.
+      Color? ink(String text) => tester
+          .renderObject<RenderParagraph>(find.text(text))
+          .text
+          .style
+          ?.color;
+      expect(ink('None'), ink('Valse du dimanche'));
     });
   });
 
@@ -179,8 +188,17 @@ void main() {
         ),
       ),
     );
+    const required = 'A title is required.';
+    expect(find.text(required), findsNothing);
     await declare(tester);
     expect(canAdd(tester), isFalse);
+    expect(find.text(required), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Ma valse');
+    await tester.pump();
+    expect(find.text(required), findsNothing);
+    await tester.enterText(find.byType(TextField).first, ' ');
+    await tester.pump();
+    expect(find.text(required), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Ma valse');
     await tester.enterText(find.byType(TextField).last, 'Moi');
     await tester.pump();
@@ -400,6 +418,34 @@ void main() {
     expect(find.byType(ScoreUploadScreen), findsNothing);
   });
 
+  testWidgets('the system back returns to the file, then leaves', (
+    tester,
+  ) async {
+    await openAndPick(tester);
+    await declare(tester);
+    await tester.binding.handlePopRoute();
+    await ImportHarness.settle(tester, 20);
+    expect(find.byType(ScoreUploadScreen), findsOneWidget);
+    expect(find.byType(ChoiceTile), findsNothing);
+
+    // Another file starts with nothing declared.
+    await tester.tap(find.byType(FilledButton));
+    await ImportHarness.settle(tester);
+    expect(
+      tester
+          .widgetList<ChoiceTile>(find.byType(ChoiceTile))
+          .where((tile) => tile.selected),
+      isEmpty,
+    );
+    expect(canAdd(tester), isFalse);
+
+    await tester.binding.handlePopRoute();
+    await ImportHarness.settle(tester, 20);
+    await tester.binding.handlePopRoute();
+    await ImportHarness.settle(tester, 20);
+    expect(find.byType(ScoreUploadScreen), findsNothing);
+  });
+
   group('on a computer', () {
     DropDoneDetails dropped(List<String> names) => DropDoneDetails(
       files: [
@@ -466,6 +512,11 @@ void main() {
             ..padding = FakeViewPadding.zero;
           await harness.open(tester, locale: Locale(locale));
           await tester.tap(find.byType(FilledButton));
+          await ImportHarness.settle(tester);
+          expect(tester.takeException(), isNull);
+          harness.container.read(scoreUploadNotifierProvider.notifier)
+            ..setFallbackTitle('')
+            ..setFallbackComposer('');
           await ImportHarness.settle(tester);
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox());

@@ -119,6 +119,13 @@ abstract class ScoreUploadState with _$ScoreUploadState {
       (summary?.title?.isNotEmpty ?? false) ||
       (fallbackTitle?.trim().isNotEmpty ?? false);
 
+  /// The title is what is left to give: everything else is declared, or the one
+  /// that was typed has been erased. An untouched page is not reproached with it.
+  bool get titleMissing =>
+      isValidated &&
+      !hasTitle &&
+      (fallbackTitle != null || (level != null && hasAttestation));
+
   /// Everything the server needs is there: a validated and titled score, a
   /// level, and the mandatory rights attestation.
   bool get canSubmit =>
@@ -265,6 +272,7 @@ class ScoreUploadNotifier extends _$ScoreUploadNotifier {
     }
   }
 
-  /// Reset the whole flow (e.g. after a successful upload, to contribute again).
+  /// Back to the first step, to pick another file: nothing declared about this one
+  /// carries over.
   void reset() => state = const ScoreUploadState();
 }
