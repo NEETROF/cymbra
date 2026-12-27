@@ -208,6 +208,11 @@ one by one with the product owner.
   (`Refonte-batterie-ouverture-portee-*-mobile`) or over the last line of the page
   (`Refonte-ouverture-partition-*`). When the passage to play starts on the line the bar would cover,
   that line heads the page instead.
+- **Names on the falling notes** (`Refonte-lecteur-mobile`): on a phone, only the notes being played and
+  the next ones are named; larger screens name them all. A note keeps the exact width of its key and its
+  name fits inside with a margin, its accidental under the letter when it must. Once the note goes under
+  the line its name stays above it, and leaves whole when there is no more room. A white note partly
+  under the black one struck with it carries its name on the part that shows.
 - **Piece not on the device, offline**: the page says that a favourite can be played anywhere, since
   favourites are what is kept offline. It then offers up to four
   pieces that open without a network ("Jouables tout de suite", three on a phone): favourites whose

@@ -652,9 +652,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 elapsedMs: data.referenceMs,
                 activeNotes: data.activeNotes,
                 compact: context.isPhoneLayout,
+                openingOnsetMs: data.armed ? data.openingOnsetMs : null,
                 nameStyle: context.type.text(
                   TextSize.s13,
-                  weight: FontWeight.w700,
+                  weight: FontWeight.w800,
                 ),
                 nameOf: data.readingAid == NoteReadingAid.off
                     ? null
