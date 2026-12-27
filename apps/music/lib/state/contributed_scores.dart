@@ -240,6 +240,7 @@ CatalogEntry contributedEntry(ContributedScore s, {String? uploaderHandle}) {
     proposalStatus: s.proposalStatus,
     proposalRejectionReason: s.rejectionReason,
     instrument: s.instrument,
+    openingNotes: s.openingNotes,
   );
 }
 
