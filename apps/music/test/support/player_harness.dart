@@ -41,11 +41,15 @@ const kHarnessPiece = CatalogEntry(
 );
 
 /// The stored answers of a player who has been through the settings of both
-/// instruments and the guided tour: their pieces open directly.
+/// instruments, the guided tour and the ornament signs: their pieces open directly.
 const kSettingsSeen = {
   PlayerSetupNotifier.pianoKey: 'true',
   PlayerSetupNotifier.drumsKey: 'true',
   'coach_player_tour_seen': 'true',
+  'coach_ornament_trill_seen': 'true',
+  'coach_ornament_mordent_seen': 'true',
+  'coach_ornament_lower_mordent_seen': 'true',
+  'coach_ornament_turn_seen': 'true',
 };
 
 /// The real player screen on a real player, over fake seams.

@@ -23,6 +23,7 @@ import '../screens/play_settings_panel.dart';
 import '../state/best_score.dart';
 import '../state/coaching_notifier.dart';
 import '../state/drum_kit.dart';
+import '../state/new_ornaments.dart';
 import '../state/notation_notifier.dart';
 import '../state/player_data.dart';
 import '../state/player_input_source.dart';
@@ -35,9 +36,9 @@ import 'kit_piece_labels.dart';
 import 'reading_aid.dart';
 
 /// Decides, once per opening, how a piece starts (change:
-/// open-music-pieces-directly): on its settings the first time an instrument is
-/// used on this device, on the guided tour the next time, otherwise ready at its
-/// first note.
+/// open-music-pieces-directly). The signs it brings are explained first; then, on
+/// its settings the first time an instrument is used on this device, on the guided
+/// tour the next time, otherwise ready at its first note.
 class PlayerOpeningListener extends ConsumerStatefulWidget {
   const PlayerOpeningListener({super.key, required this.child});
 
@@ -70,9 +71,16 @@ class _PlayerOpeningListenerState extends ConsumerState<PlayerOpeningListener> {
       return;
     }
     _opened = true;
-    if (!setup.isDone(percussion: data.isPercussion)) {
+    ref.read(newOrnamentsProvider.notifier).look();
+    if (ref.read(newOrnamentsProvider).isEmpty) _start();
+  }
+
+  void _start() {
+    if (!mounted) return;
+    final percussion = ref.read(playerProvider).isPercussion;
+    if (!ref.read(playerSetupNotifierProvider).isDone(percussion: percussion)) {
       openPlaySettings(context, ref, firstTime: true);
-    } else if (coaching.tourWaiting) {
+    } else if (ref.read(coachingProvider).tourWaiting) {
       ref.read(coachingProvider.notifier).startPlayerTour();
     } else {
       ref.read(playerProvider.notifier).arm();
@@ -84,6 +92,10 @@ class _PlayerOpeningListenerState extends ConsumerState<PlayerOpeningListener> {
     ref
       ..listen(playerSetupNotifierProvider, (_, _) => _open())
       ..listen(coachingProvider.select((c) => c.loaded), (_, _) => _open())
+      ..listen(newOrnamentsProvider.select((o) => o.isEmpty), (_, none) {
+        // The last new sign was read.
+        if (none && _opened) _start();
+      })
       ..listen(notationProvider.select((n) => n.hasDocument), (_, _) => _open())
       ..listen(
         playerProvider.select((d) => d.measureStartMs.isNotEmpty),

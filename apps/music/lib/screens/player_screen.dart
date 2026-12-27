@@ -46,6 +46,7 @@ import '../widgets/keep_screen_awake.dart';
 import '../widgets/countdown_overlay.dart';
 import '../widgets/mic_free_run_listener.dart';
 import '../widgets/notation_help_area.dart';
+import '../widgets/ornament_help.dart';
 import '../widgets/play_reward_listeners.dart';
 import '../widgets/player_bar.dart';
 import '../widgets/player_measures.dart';
@@ -56,6 +57,7 @@ import '../widgets/drum_surface.dart';
 import '../widgets/hand_chips.dart';
 import '../widgets/live_score.dart';
 import '../state/measure_notes.dart';
+import '../state/new_ornaments.dart';
 import '../state/note_label.dart';
 import '../theme/cymbra_type.dart';
 import '../theme/redesign_theme.dart';
@@ -179,7 +181,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// Exact, arbitrary notes are played with the on-screen keyboard instead.
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     // Nothing is played while the tour is shown.
-    if (ref.read(coachingProvider).tourRunning) return KeyEventResult.ignored;
+    if (ref.read(coachingProvider).tourRunning ||
+        ref.read(newOrnamentsProvider).isNotEmpty) {
+      return KeyEventResult.ignored;
+    }
     final key = event.logicalKey;
     final bool rightHand;
     final bool nearMiss;
@@ -556,6 +561,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           // Race-game style get-ready countdown, centred over everything.
           const Positioned.fill(child: CountdownOverlay()),
           const Positioned.fill(child: PlayerTour()),
+          const Positioned.fill(child: NewOrnamentsWindow()),
         ],
       ),
     );
@@ -710,6 +716,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 children: [
                   Positioned.fill(
                     child: NotationHelpArea(
+                      onOrnament: () =>
+                          ref.read(playerProvider.notifier).setPlaying(false),
                       drumLanes: data.isPercussion
                           ? data.presentedDrumLanes
                           : null,

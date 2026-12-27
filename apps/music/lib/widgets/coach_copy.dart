@@ -35,6 +35,23 @@ CoachCopy coachHintCopy(AppLocalizations l10n, CoachHint hint) =>
         title: l10n.coachPlayerTourTitle,
         body: l10n.coachPlayerTourBody,
       ),
+      // Shown with the notes of the piece, by `NewOrnamentsWindow`.
+      CoachHint.ornamentTrill => (
+        title: l10n.ornamentTrillName,
+        body: l10n.ornamentEasier,
+      ),
+      CoachHint.ornamentMordent => (
+        title: l10n.ornamentMordentName,
+        body: l10n.ornamentEasier,
+      ),
+      CoachHint.ornamentLowerMordent => (
+        title: l10n.ornamentLowerMordentName,
+        body: l10n.ornamentEasier,
+      ),
+      CoachHint.ornamentTurn => (
+        title: l10n.ornamentTurnName,
+        body: l10n.ornamentEasier,
+      ),
     };
 
 /// The copy for one step of the guided tour, in the words of the instrument and

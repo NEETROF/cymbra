@@ -40,7 +40,6 @@ Ornament fSharpOrnament(OrnamentKind kind) => Ornament(
 /// ornamented F sharp over a bass F sharp, the small notes the file writes for
 /// the sound and hides, then an E and a printed F sharp.
 ScoreDocument trillDocument([OrnamentKind? kind = OrnamentKind.trill]) {
-  const time = TimeSignature(beats: 4, beatType: 4);
   final high = _pitch('F', 5, 1);
   final notes = [
     noteEvent(
@@ -81,6 +80,23 @@ ScoreDocument trillDocument([OrnamentKind? kind = OrnamentKind.trill]) {
       pitch: _pitch('F', 3, 1),
     ),
   ];
+  return _document(notes);
+}
+
+/// A quarter each, an F sharp with each of [kinds].
+ScoreDocument ornamentsDocument(List<OrnamentKind> kinds) => _document([
+  for (final (i, kind) in kinds.indexed)
+    noteEvent(
+      positionDivisions: 16 * i,
+      durationDivisions: 16,
+      noteType: 'quarter',
+      pitch: _pitch('F', 5, 1),
+      ornament: fSharpOrnament(kind),
+    ),
+]);
+
+ScoreDocument _document(List<NoteEvent> notes) {
+  const time = TimeSignature(beats: 4, beatType: 4);
   return ScoreDocument(
     tempoMap: const [
       TempoChange(measureIndex: 0, positionDivisions: 0, quarterBpm: 60),

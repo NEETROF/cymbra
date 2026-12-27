@@ -309,6 +309,8 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                             ),
                         ];
                   return NotationHelpArea(
+                    onOrnament: () =>
+                        ref.read(playerProvider.notifier).setPlaying(false),
                     drumLanes: data.isPercussion
                         ? data.presentedDrumLanes
                         : null,

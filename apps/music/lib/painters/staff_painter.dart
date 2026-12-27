@@ -1531,6 +1531,7 @@ class StaffPainter extends CustomPainter {
       final x = xForTime(n.startMs.toDouble());
       if (!visible(x)) continue;
       final ink = signOf(n, ornament.kind).translate(x - inkX(n.startMs), 0);
+      record(ink, SymbolDescriptor.ornament(ornament: ornament));
       drawOrnament(
         canvas,
         ornament.kind,

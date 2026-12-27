@@ -29,6 +29,7 @@ import '../state/notation_playback.dart'
         openingClefsOf,
         openingTimeOf,
         restFillsMeasure;
+import '../state/note_ornament.dart';
 import '../state/player_data.dart' show Hand, playedMeasureAt;
 import '../state/printed_notes.dart';
 import '../state/tempo_timeline.dart';
@@ -1497,7 +1498,7 @@ class PartitionPainter extends CustomPainter {
     final rests = <NoteEvent>[];
     final occupied = <Rect>[];
     // The heads that carry an ornament sign, drawn last, over everything.
-    final ornamented = <({OrnamentKind kind, int staff, Offset head})>[];
+    final ornamented = <({NoteOrnament ornament, int staff, Offset head})>[];
     final struckNow = StruckChords();
     final chords = {
       for (final n in measure.notes)
@@ -1685,9 +1686,9 @@ class PartitionPainter extends CustomPainter {
         ),
       );
 
-      if (note.ornament case final ornament?) {
+      if (NoteOrnament.of(note) case final ornament?) {
         ornamented.add((
-          kind: ornament.kind,
+          ornament: ornament,
           staff: note.staff,
           head: Offset(x, y),
         ));
@@ -1824,7 +1825,8 @@ class PartitionPainter extends CustomPainter {
       final staffBottom = n.staff >= 2 && _twoStaff ? bassBottom : trebleBottom;
       return Offset(restX(n), staffBottom - 2 * _s);
     });
-    for (final (:kind, :staff, :head) in ornamented) {
+    for (final (:ornament, :staff, :head) in ornamented) {
+      final kind = ornament.kind;
       final x = head.dx + .15 * _s;
       final staffTop = staffBottomOf(staff) - _staffHeight;
       // What stands over the staff above belongs to it.
@@ -1848,6 +1850,10 @@ class PartitionPainter extends CustomPainter {
         staffSpace: _s,
       );
       drawOrnament(canvas, kind, x, baseline, _s, _ink);
+      _record(
+        ornamentInk(kind, x, baseline, _s),
+        SymbolDescriptor.ornament(ornament: ornament),
+      );
     }
     struckNow.paint(canvas, _s, palette.accent);
     return cursorX;
