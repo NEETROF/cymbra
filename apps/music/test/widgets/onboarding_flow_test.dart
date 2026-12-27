@@ -41,6 +41,8 @@ import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/session_state.dart';
 
+import 'package:music/widgets/session_summary_modal.dart';
+
 import '../support/auth_fakes.dart';
 import '../support/soundfont_fakes.dart';
 import '../support/auth_harness.dart';
@@ -367,10 +369,10 @@ void main() {
     await _frames(tester, 20);
     // The end-of-session summary is up (the pre-play modal is already closed,
     // so this dialog and its close control are the summary's).
-    expect(find.text('Overall sync'), findsOneWidget);
+    expect(find.byType(SessionSummaryPage), findsOneWidget);
 
     // Leaving the summary quits the player and returns to the welcome.
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byTooltip('Close the summary'));
     await _frames(tester, 30);
 
     // Sign-in is *offered* there, with its benefit named.

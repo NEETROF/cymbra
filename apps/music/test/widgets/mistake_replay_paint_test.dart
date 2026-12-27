@@ -17,7 +17,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/painters/excerpt_painter.dart';
 import 'package:music/services/audio_service.dart';
-import 'package:music/state/performance_scoring_core.dart';
 import 'package:music/state/run_review.dart';
 import 'package:music/state/session_summary.dart';
 import 'package:music/widgets/mistake_replay.dart';

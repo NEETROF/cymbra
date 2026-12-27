@@ -27,6 +27,7 @@ import 'package:music/state/play_reward_cue.dart';
 import 'package:music/state/play_sync_notifier.dart';
 import 'package:music/state/post_play_rating_notifier.dart';
 import 'package:music/state/run_announcements.dart';
+import 'package:music/state/session_notifier.dart';
 import 'package:music/widgets/mistake_replay.dart';
 import 'package:music/widgets/play_reward_listeners.dart';
 import 'package:music/widgets/session_summary_modal.dart';
@@ -86,11 +87,14 @@ void main() {
   late int level;
   late int badges;
   late bool offline;
+  late bool signedIn;
+  late MockAchievementsService achievements;
 
   setUp(() {
     level = 1;
     badges = 0;
     offline = false;
+    signedIn = true;
   });
 
   Future<ProviderContainer> mount(WidgetTester tester, Widget home) async {
@@ -103,7 +107,7 @@ void main() {
       if (offline) throw StateError('offline');
       return _standing(level);
     });
-    final achievements = MockAchievementsService();
+    achievements = MockAchievementsService();
     when(
       achievements.getAchievements(),
     ).thenAnswer((_) async => _ladder(badges));
@@ -116,6 +120,7 @@ void main() {
     ).thenAnswer((_) async => Leaderboard.empty);
     final container = ProviderContainer(
       overrides: [
+        canUseOnlineServicesProvider.overrideWithValue(signedIn),
         curatorRewardsServiceProvider.overrideWithValue(rewards),
         achievementsServiceProvider.overrideWithValue(achievements),
         leaderboardServiceProvider.overrideWithValue(boards),
@@ -197,6 +202,12 @@ void main() {
       await carryOn(tester);
       expect(_level, findsNothing);
       expect(c.read(runAnnouncementsProvider), isEmpty);
+    });
+
+    testWidgets('without an account, no badge is asked for', (tester) async {
+      signedIn = false;
+      await player(tester);
+      verifyNever(achievements.getAchievements());
     });
 
     testWidgets('a badge says what it is for, and the next step', (

@@ -17,6 +17,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../services/achievements_service.dart';
 import 'achievements_notifier.dart';
 import 'curator_profile_notifier.dart';
+import 'session_notifier.dart';
 
 part 'run_announcements.g.dart';
 
@@ -56,6 +57,8 @@ class RunAnnouncements extends _$RunAnnouncements {
       if (before == null || after == null || after.level <= before) return;
       _add(LevelAnnouncement(after.level, points: after.lifetimePoints));
     });
+    // A guest has no badges to ask for.
+    if (!ref.watch(canUseOnlineServicesProvider)) return const [];
     ref.listen(achievementsProvider, (previous, next) {
       final before = previous?.valueOrNull;
       final after = next.valueOrNull;

@@ -658,6 +658,10 @@ class _Ranking extends ConsumerWidget {
     final mode = result.freeSyncPct != null
         ? LeaderboardMode.tempo
         : LeaderboardMode.reaction;
+    // Nothing was scored: no board to compare with.
+    if (result.freeSyncPct == null && result.waitSyncPct == null) {
+      return const SizedBox.shrink();
+    }
     final board = ref
         .watch(leaderboardProvider(result.pieceId, mode))
         .valueOrNull;

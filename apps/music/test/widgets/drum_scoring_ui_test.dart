@@ -30,7 +30,6 @@ import 'package:music/state/drum_kit.dart';
 import 'package:music/state/performance_scoring.dart';
 import 'package:music/state/play_sync_notifier.dart';
 import 'package:music/state/performance_scoring_core.dart';
-import 'package:music/state/player_data.dart';
 import 'package:music/state/player_notifier.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_summary.dart';
