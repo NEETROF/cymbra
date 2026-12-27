@@ -345,9 +345,15 @@ void main() {
       });
     }
 
-    for (final size in const [_phone, Size(1376, 1032), _desktop]) {
+    for (final size in const [
+      _phone,
+      Size(844, 390),
+      Size(700, 900),
+      Size(1376, 1032),
+      _desktop,
+    ]) {
       testWidgets('large text does not overflow at $size', (tester) async {
-        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        tester.platformDispatcher.textScaleFactorTestValue = 1.5;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         for (final run in [
           pianoRun(PianoRun.passage),
@@ -357,9 +363,15 @@ void main() {
           await tester.pumpWidget(const SizedBox());
           await open(tester, run, size: size);
           expect(tester.takeException(), isNull);
-          final listen = size == _phone
+          final listen = size.shortestSide < 500
               ? find.byTooltip('Hear my playing')
               : find.text('Hear my playing');
+          // In a narrow window the card is under the score.
+          if (listen.evaluate().isEmpty) {
+            await tester.drag(find.byType(ListView), const Offset(0, -900));
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          }
           await tester.tap(listen);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);

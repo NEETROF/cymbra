@@ -23,6 +23,7 @@ import '../components/panel.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../screens/profile_screen.dart';
 import '../state/performance_scoring.dart';
+import '../state/player_notifier.dart';
 import '../state/run_announcements.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
@@ -32,7 +33,8 @@ import '../theme/redesign_theme.dart';
 /// (change: add-play-rewards).
 ///
 /// After a scored run the end-of-piece screen does it instead, once the score
-/// has been seen. A session on a few measures has no such screen.
+/// has been seen. A session on a few measures has no such screen. Nothing comes
+/// over a piece that plays or counts down: it waits for the next pause.
 class PlayRewardListeners extends ConsumerWidget {
   const PlayRewardListeners({required this.child, super.key});
 
@@ -40,9 +42,12 @@ class PlayRewardListeners extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => AnnouncementPresenter(
-    ready: ref.watch(
-      performanceScorerProvider.select((s) => s.lastResult == null),
-    ),
+    ready:
+        ref.watch(
+          performanceScorerProvider.select((s) => s.lastResult == null),
+        ) &&
+        // The countdown is part of playing.
+        !ref.watch(playerProvider.select((s) => s.isPlaying)),
     child: child,
   );
 }
@@ -67,6 +72,13 @@ class AnnouncementPresenter extends ConsumerStatefulWidget {
 class _AnnouncementPresenterState extends ConsumerState<AnnouncementPresenter> {
   bool _showing = false;
 
+  /// Also when the page is on top again (see [build]).
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _next();
+  }
+
   @override
   void didUpdateWidget(AnnouncementPresenter oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -82,7 +94,7 @@ class _AnnouncementPresenterState extends ConsumerState<AnnouncementPresenter> {
 
   Future<void> _show() async {
     if (!mounted || _showing || !widget.ready) return;
-    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
     final pending = ref.read(runAnnouncementsProvider);
     if (pending.isEmpty) return;
     _showing = true;
@@ -96,6 +108,7 @@ class _AnnouncementPresenterState extends ConsumerState<AnnouncementPresenter> {
 
   @override
   Widget build(BuildContext context) {
+    ModalRoute.isCurrentOf(context);
     ref.listen(runAnnouncementsProvider, (_, _) => _next());
     return widget.child;
   }

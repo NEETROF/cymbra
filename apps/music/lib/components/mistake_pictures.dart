@@ -20,6 +20,7 @@ import '../painters/timing_painter.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'text_height.dart';
 
 /// How far one note is from its place, on a bar with the good part tinted.
 /// Positions go from 0 to 1.
@@ -82,7 +83,7 @@ class DistanceGauge extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: compact ? 18 : 26,
+          height: heightForText(context, compact ? 18 : 26),
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -162,7 +163,7 @@ class HeldLengths extends StatelessWidget {
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
     final tokens = context.tokens;
-    final height = compact ? 18.0 : 32.0;
+    final height = heightForText(context, compact ? 18 : 32);
     Widget bar(String name, double part, Color color, [String? words]) => Row(
       children: [
         SizedBox(

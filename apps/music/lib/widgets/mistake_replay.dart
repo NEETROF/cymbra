@@ -24,6 +24,7 @@ import '../components/measure_overview.dart';
 import '../components/mistake_pictures.dart';
 import '../components/panel.dart';
 import '../components/segmented_tabs.dart';
+import '../components/text_height.dart';
 import '../painters/excerpt_painter.dart';
 import '../services/audio_service.dart';
 import '../state/drum_kit.dart';
@@ -124,6 +125,11 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
     _show(_mistakes[index].slot);
   }
 
+  /// The mistake to describe when the piece is at [ms]: the last one heard by
+  /// then, or the first one to come.
+  int _lastMistakeAt(double ms) =>
+      math.max(0, _mistakes.lastIndexWhere((m) => m.startMs <= ms));
+
   /// Turns the page only when [slot] is not on it.
   void _show(int slot) {
     if (_slots.contains(slot)) return;
@@ -152,6 +158,7 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
       for (var slot = 0; slot < _score.slotCount; slot++) {
         if (_score.measureOfSlot(slot) != measure) continue;
         _elapsed = _score.slotStart(slot);
+        _index = _lastMistakeAt(_elapsed);
         _onStep = false;
         return _show(slot);
       }
@@ -174,10 +181,9 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
     setState(() {
       _elapsed = next;
       _show(_score.slotOf(next));
-      while (_index + 1 < _mistakes.length &&
-          _mistakes[_index + 1].startMs <= next) {
-        _index++;
-      }
+      // Listening starts with the measure, a little before the mistake that is
+      // described: never back to an earlier one.
+      _index = math.max(_index, _lastMistakeAt(next));
     });
   }
 
@@ -256,15 +262,20 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    height: compact ? 54 : (roomy ? 80 : 76),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: compact ? 54 : (roomy ? 80 : 76),
+                    ),
                     child: _header(context, box.maxWidth),
                   ),
                   if (!compact) const SizedBox(height: 16),
                   Expanded(child: _paper()),
                   gap,
                   SizedBox(
-                    height: compact ? 84 : (roomy ? 160 : 150),
+                    height: heightForText(
+                      context,
+                      compact ? 84 : (roomy ? 160 : 150),
+                    ),
                     child: _panel(context),
                   ),
                   gap,
@@ -342,7 +353,7 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
           child: Align(
             alignment: AlignmentDirectional.centerEnd,
             child: SizedBox(
-              width: compact ? 234 : 290,
+              width: heightForText(context, compact ? 234 : 290),
               child: SegmentedTabs(
                 values: _Source.values,
                 selected: _source,
@@ -481,7 +492,7 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
                     ),
                     Text(
                       texts.place(_score, mistake),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: type.text(
                         compact ? TextSize.s13 : TextSize.s17,

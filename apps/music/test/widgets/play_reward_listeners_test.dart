@@ -24,6 +24,8 @@ import 'package:music/services/leaderboard_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/state/leaderboard.dart';
 import 'package:music/state/play_reward_cue.dart';
+import 'package:music/state/player_data.dart';
+import 'package:music/state/player_notifier.dart';
 import 'package:music/state/play_sync_notifier.dart';
 import 'package:music/state/post_play_rating_notifier.dart';
 import 'package:music/state/run_announcements.dart';
@@ -77,6 +79,22 @@ class _Outbox extends PlaySyncNotifier {
   void deliver() => state = 0;
 }
 
+/// A notifier to override: only whether it plays matters.
+class _Player extends Player {
+  @override
+  PlayerData build() => const PlayerData(
+    notes: [],
+    songEndMs: 4000,
+    bpm: 120,
+    beats: 4,
+    beatType: 4,
+    keyFifths: 0,
+  );
+
+  void put(PlayerData Function(PlayerData data) change) =>
+      state = change(state);
+}
+
 @GenerateNiceMocks([
   MockSpec<CuratorRewardsService>(),
   MockSpec<AchievementsService>(),
@@ -127,6 +145,7 @@ void main() {
         audioServiceProvider.overrideWithValue(MockAudioService()),
         preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
         playSyncNotifierProvider.overrideWith(_Outbox.new),
+        playerProvider.overrideWith(_Player.new),
         postPlayRatingEligibleProvider.overrideWithValue(false),
       ],
     );
@@ -249,6 +268,60 @@ void main() {
       await deliver(tester, c);
       await tester.pumpAndSettle();
       expect(find.byType(Dialog), findsNothing);
+    });
+
+    for (final (name, change) in [
+      ('a piece that plays', (PlayerData d) => d.copyWith(isPlaying: true)),
+      (
+        'the countdown',
+        (PlayerData d) => d.copyWith(isPlaying: true, countdownMs: 3000),
+      ),
+    ]) {
+      testWidgets('$name is not interrupted', (tester) async {
+        final c = await player(tester);
+        final notifier = c.read(playerProvider.notifier) as _Player;
+        notifier.put(change);
+        await deliver(tester, c, toLevel: 2);
+        await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsNothing);
+        // Nothing is lost: it comes at the next pause.
+        notifier.put((d) => d.copyWith(isPlaying: false, countdownMs: 0));
+        await tester.pumpAndSettle();
+        expect(_level, findsOneWidget);
+      });
+    }
+
+    testWidgets('the next one comes back from the page of the badges', (
+      tester,
+    ) async {
+      final c = await player(tester);
+      await deliver(tester, c, toBadges: 1);
+      await deliver(tester, c, toLevel: 2);
+      c.read(playRewardCueProvider.notifier)
+        ..arm('s2')
+        ..report('s2', 1);
+      await tester.pumpAndSettle();
+      expect(_badge, findsOneWidget);
+      await tester.tap(find.text('See my badges'));
+      await tester.pumpAndSettle();
+      expect(_badge, findsNothing);
+      expect(_level, findsNothing);
+      // Nothing but the page on top changes.
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+      expect(_level, findsOneWidget);
+    });
+
+    testWidgets('large text fits in the window', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final c = await player(tester);
+      tester.view.physicalSize = const Size(740, 360);
+      await deliver(tester, c, toBadges: 1);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Continue').hitTestable(), findsOneWidget);
+      expect(find.text('See my badges').hitTestable(), findsOneWidget);
     });
 
     testWidgets('a first load is never mistaken for a level', (tester) async {

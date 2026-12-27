@@ -15,6 +15,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/measure_overview.dart';
+import 'package:music/components/panel.dart';
 import 'package:music/painters/excerpt_painter.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/state/run_review.dart';
@@ -174,6 +176,52 @@ void main() {
       expect(chosen, [null]);
     });
 
+    for (final size in const [
+      Size(740, 360),
+      Size(956, 440),
+      Size(1024, 768),
+      Size(1440, 900),
+    ]) {
+      testWidgets('large text fits, whatever the mistake, at $size', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        for (final (review, kind) in [
+          (pianoRun(PianoRun.passage), MistakeKind.missed),
+          (pianoRunWith(wrongPitch: 76), MistakeKind.wrong),
+          (pianoRun(PianoRun.passage), MistakeKind.late),
+          (pianoRunWith(short: true), MistakeKind.shortHold),
+          (pianoRun(PianoRun.waiting), null),
+          (drumRun(DrumRun.passage), MistakeKind.early),
+          (pianoRun(PianoRun.perfect), null),
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          await open(tester, review, size: size);
+          if (kind != null) {
+            await next(
+              tester,
+              review.mistakes.indexWhere((m) => m.kind == kind),
+            );
+          }
+          expect(tester.takeException(), isNull);
+          // The words are whole inside their panel.
+          if (review.mistakes.isNotEmpty) {
+            final panel = tester.getRect(
+              find.ancestor(
+                of: find.byTooltip('Next mistake'),
+                matching: find.byType(Panel),
+              ),
+            );
+            final words = tester.getRect(
+              find.textContaining(' of ${review.mistakes.length}'),
+            );
+            expect(panel.top <= words.top, isTrue);
+          }
+        }
+      });
+    }
+
     testWidgets('fits a phone', (tester) async {
       await open(
         tester,
@@ -215,6 +263,38 @@ void main() {
       expect(find.text('Mistake 1 of 16'), findsNothing);
       await tester.tap(find.byKey(const Key('review-play')));
       await tester.pump();
+    });
+
+    testWidgets('a measure without a mistake moves the mistake too', (
+      tester,
+    ) async {
+      final review = pianoRun(PianoRun.passage);
+      await open(tester, review);
+      Future<void> toMeasure(int number) async {
+        final bars = tester.getRect(find.byType(MeasureOverview));
+        await tester.tapAt(
+          Offset(
+            bars.left + bars.width * (number - .5) / review.score.measureCount,
+            bars.top + 20,
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await next(tester, review.mistakes.length - 1);
+      expect(find.text('Mistake 16 of 16'), findsOneWidget);
+      // Before any mistake: the first one to come, and it stays while playing.
+      await toMeasure(5);
+      expect(excerpt(tester).slots, contains(4));
+      expect(find.text('Mistake 1 of 16'), findsOneWidget);
+      await play(tester, 600);
+      expect(find.text('Mistake 1 of 16'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('review-play')));
+      await tester.pumpAndSettle();
+      // Past the passage: its last mistake.
+      final past = review.mistakes.where((m) => m.measure < 16).length;
+      await toMeasure(17);
+      expect(find.text('Mistake $past of 16'), findsOneWidget);
     });
 
     testWidgets('stops by itself at the end of the piece', (tester) async {

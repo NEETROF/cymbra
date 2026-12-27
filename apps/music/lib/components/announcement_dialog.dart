@@ -19,6 +19,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'buttons.dart';
+import 'text_height.dart';
 
 /// Good news in a window: a picture on a soft accent, over the words, or beside
 /// them on a phone.
@@ -54,28 +55,33 @@ class AnnouncementDialog extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            lead,
-            style: type.text(
-              compact ? TextSize.s15 : TextSize.s18,
-              weight: FontWeight.w700,
-              color: tokens.accent,
-            ),
-          ),
-          if (!compact) const SizedBox(height: 4),
-          Text(
-            title,
-            style: type.title(compact ? TitleSize.s34 : TitleSize.s46),
-          ),
-          SizedBox(height: compact ? 4 : 6),
           Expanded(
             child: SingleChildScrollView(
-              child: Text(
-                text,
-                style: type.muted(
-                  compact ? TextSize.s15 : TextSize.s18,
-                  height: 1.45,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    lead,
+                    style: type.text(
+                      compact ? TextSize.s15 : TextSize.s18,
+                      weight: FontWeight.w700,
+                      color: tokens.accent,
+                    ),
+                  ),
+                  if (!compact) const SizedBox(height: 4),
+                  Text(
+                    title,
+                    style: type.title(compact ? TitleSize.s34 : TitleSize.s46),
+                  ),
+                  SizedBox(height: compact ? 4 : 6),
+                  Text(
+                    text,
+                    style: type.muted(
+                      compact ? TextSize.s15 : TextSize.s18,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -108,8 +114,14 @@ class AnnouncementDialog extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: compact
-            ? const BoxConstraints(maxWidth: 610, maxHeight: 288)
-            : const BoxConstraints(maxWidth: 580, maxHeight: 560),
+            ? BoxConstraints(
+                maxWidth: 610,
+                maxHeight: heightForText(context, 288),
+              )
+            : BoxConstraints(
+                maxWidth: 580,
+                maxHeight: heightForText(context, 560),
+              ),
         child: compact
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

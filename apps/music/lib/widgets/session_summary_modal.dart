@@ -29,6 +29,7 @@ import '../components/mistake_signs.dart';
 import '../components/panel.dart';
 import '../components/stroke_timing.dart';
 import '../components/verdict_bar.dart';
+import '../components/text_height.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../painters/excerpt_painter.dart';
 import '../state/drum_kit.dart';
@@ -164,13 +165,9 @@ class _SessionSummaryPageState extends ConsumerState<SessionSummaryPage> {
       _review,
       passage: _passage,
     );
-    if (!mounted) return;
-    if (passage != null) {
-      _passage = passage;
-      return _leave(SummaryAction.practise);
-    }
-    // Announcements held back while the review was open may now show.
-    setState(() {});
+    if (!mounted || passage == null) return;
+    _passage = passage;
+    _leave(SummaryAction.practise);
   }
 
   @override
@@ -237,8 +234,10 @@ class _SessionSummaryPageState extends ConsumerState<SessionSummaryPage> {
                             children: [
                               SizedBox(height: compact ? 0 : 16),
                               Expanded(child: card),
-                              SizedBox(
-                                height: compact ? 66 : (wide ? 120 : 136),
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight: compact ? 66 : (wide ? 120 : 136),
+                                ),
                                 child: Padding(
                                   padding: EdgeInsets.only(
                                     bottom: compact ? 8 : (wide ? 0 : 20),
@@ -284,7 +283,10 @@ class _SessionSummaryPageState extends ConsumerState<SessionSummaryPage> {
                 column,
                 const SizedBox(height: Gaps.xl),
                 SizedBox(
-                  height: context.metrics.compact ? 320 : 640,
+                  height: heightForText(
+                    context,
+                    context.metrics.compact ? 320 : 640,
+                  ),
                   child: card,
                 ),
               ],
@@ -321,8 +323,8 @@ class _Header extends ConsumerWidget {
     final compact = context.metrics.compact;
     final wide = MediaQuery.widthOf(context) >= 1400;
     final points = ref.watch(playRewardCueProvider.select((s) => s.points));
-    return SizedBox(
-      height: compact ? 54 : (wide ? 76 : 80),
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: compact ? 54 : (wide ? 76 : 80)),
       child: Padding(
         padding: EdgeInsets.only(
           left: compact ? 0 : 12,
@@ -464,7 +466,7 @@ class _ScoreColumn extends StatelessWidget {
         ),
         SizedBox(height: compact ? 3 : 8),
         SizedBox(
-          height: compact ? 21 : 30,
+          height: heightForText(context, compact ? 21 : 30),
           child: high && missing == null
               ? Text(
                   l10n.summaryMastered,
@@ -485,7 +487,10 @@ class _ScoreColumn extends StatelessWidget {
           const SizedBox(height: 38),
           _partialScores(texts),
           const SizedBox(height: 17),
-          SizedBox(height: 20, child: hint),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 20),
+            child: hint,
+          ),
           const SizedBox(height: 17),
           figureRow,
         ] else ...[
@@ -805,7 +810,9 @@ class _PassageCard extends StatelessWidget {
               perfectMs: ScoringWindows.freePerfectMs,
               goodMs: ScoringWindows.freeGoodMs,
               rangeMs: ScoringWindows.freeBindMs,
-              maxHeight: compact ? height - 98 : height * .365,
+              maxHeight: compact
+                  ? height - heightForText(context, 98)
+                  : height * .365,
             ),
           ),
         if (timing == null || !compact)
@@ -826,12 +833,23 @@ class _PassageCard extends StatelessWidget {
           Padding(
             padding: margin,
             child: SizedBox(
-              height: cells ? 32 : 52,
-              child: Row(
-                children: [
-                  Expanded(child: _measuresHeading(context, l10n, cells)),
-                  if (!cells) ..._chips(texts),
-                ],
+              height: heightForText(context, cells ? 32 : 52),
+              // In a narrow window the chips slide rather than overflow.
+              child: LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  reverse: true,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: box.maxWidth),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _measuresHeading(context, l10n, cells),
+                        if (!cells) Row(children: _chips(texts)),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),

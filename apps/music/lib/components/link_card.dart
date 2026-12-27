@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'text_height.dart';
 
 /// A card that opens a page: what it says on the left, where it goes on the
 /// right.
@@ -49,7 +50,7 @@ class LinkCard extends StatelessWidget {
       child: InkWell(
         onTap: onPressed,
         child: Container(
-          height: compact ? CymbraMetrics.touch : 60,
+          height: heightForText(context, compact ? CymbraMetrics.touch : 60),
           padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 18),
           child: Row(
             spacing: 12,

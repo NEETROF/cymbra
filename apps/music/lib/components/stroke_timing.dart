@@ -21,6 +21,7 @@ import '../painters/timing_painter.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'text_height.dart';
 
 /// One kit piece in a [StrokeTiming].
 typedef StrokeTimingRow = ({
@@ -78,10 +79,11 @@ class StrokeTiming extends StatelessWidget {
     final tokens = context.tokens;
     final names = compact ? 116.0 : 206.0;
     final verdicts = compact ? 108.0 : 176.0;
-    final head = compact ? 20.0 : 32.0;
-    final wanted = compact ? 47.0 : 62.0;
+    final head = heightForText(context, compact ? 20 : 32);
+    final wanted = heightForText(context, compact ? 47 : 62);
+    final least = heightForText(context, compact ? 34 : 44);
     final height = math.max(
-      compact ? 34.0 : 44.0,
+      least,
       math.min(wanted, (maxHeight - head) / math.max(1, rows.length)),
     );
     final small = compact ? TextSize.s12 : TextSize.s15;
@@ -97,126 +99,129 @@ class StrokeTiming extends StatelessWidget {
             color: color ?? tokens.mutedText,
           ),
         );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          height: head,
-          child: Padding(
-            padding: EdgeInsets.only(right: verdicts),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: names,
-                  child: switch (measures) {
-                    final text? => words(text),
-                    null => null,
-                  },
-                ),
-                Expanded(child: words(early)),
-                words(onBeat, color: tokens.success, bold: true),
-                Expanded(child: words(late, align: TextAlign.end)),
-              ],
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: math.max(head + least, maxHeight)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: head,
+            child: Padding(
+              padding: EdgeInsets.only(right: verdicts),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: names,
+                    child: switch (measures) {
+                      final text? => words(text),
+                      null => null,
+                    },
+                  ),
+                  Expanded(child: words(early)),
+                  words(onBeat, color: tokens.success, bold: true),
+                  Expanded(child: words(late, align: TextAlign.end)),
+                ],
+              ),
             ),
           ),
-        ),
-        Flexible(
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                for (final (i, row) in rows.indexed)
-                  MergeSemantics(
-                    child: Container(
-                      height: height,
-                      decoration: i == 0
-                          ? null
-                          : BoxDecoration(
-                              border: Border(
-                                top: BorderSide(
-                                  color: const Color(
-                                    0xFFDDD2BC,
-                                  ).withValues(alpha: .9),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  for (final (i, row) in rows.indexed)
+                    MergeSemantics(
+                      child: Container(
+                        height: height,
+                        decoration: i == 0
+                            ? null
+                            : BoxDecoration(
+                                border: Border(
+                                  top: BorderSide(
+                                    color: const Color(
+                                      0xFFDDD2BC,
+                                    ).withValues(alpha: .9),
+                                  ),
                                 ),
                               ),
-                            ),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: names,
-                            child: Row(
-                              spacing: compact ? 5 : 10,
-                              children: [
-                                CustomPaint(
-                                  size: Size.square(compact ? 27 : 38),
-                                  painter: KitPiecePainter(row.pieceId),
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    row.name,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.type.text(
-                                      compact ? TextSize.s12 : TextSize.s17,
-                                      weight: FontWeight.w700,
-                                      height: 1.15,
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: names,
+                              child: Row(
+                                spacing: compact ? 5 : 10,
+                                children: [
+                                  CustomPaint(
+                                    size: Size.square(compact ? 27 : 38),
+                                    painter: KitPiecePainter(row.pieceId),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      row.name,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.type.text(
+                                        compact ? TextSize.s12 : TextSize.s17,
+                                        weight: FontWeight.w700,
+                                        height: 1.15,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Expanded(
-                            child: CustomPaint(
-                              size: Size.infinite,
-                              painter: StrokesPainter(
-                                offsets: row.offsets,
-                                perfectMs: perfectMs,
-                                goodMs: goodMs,
-                                rangeMs: rangeMs,
-                                stroke: row.feet
-                                    ? tokens.leftHand
-                                    : tokens.rightHand,
-                                off: tokens.error,
-                                onBeat: tokens.success,
-                                strokeWidth: compact ? 2.4 : 3.4,
+                                ],
                               ),
                             ),
-                          ),
-                          SizedBox(
-                            width: verdicts,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                words(
-                                  row.verdict,
-                                  color: row.off
-                                      ? tokens.error
-                                      : tokens.success,
-                                  bold: true,
+                            Expanded(
+                              child: CustomPaint(
+                                size: Size.infinite,
+                                painter: StrokesPainter(
+                                  offsets: row.offsets,
+                                  perfectMs: perfectMs,
+                                  goodMs: goodMs,
+                                  rangeMs: rangeMs,
+                                  stroke: row.feet
+                                      ? tokens.leftHand
+                                      : tokens.rightHand,
+                                  off: tokens.error,
+                                  onBeat: tokens.success,
+                                  strokeWidth: compact ? 2.4 : 3.4,
                                 ),
-                                Text(
-                                  row.detail,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.type.muted(
-                                    compact ? TextSize.s12 : TextSize.s14,
-                                    weight: FontWeight.w500,
-                                    height: 1.2,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
-                        ],
+                            SizedBox(
+                              width: verdicts,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  words(
+                                    row.verdict,
+                                    color: row.off
+                                        ? tokens.error
+                                        : tokens.success,
+                                    bold: true,
+                                  ),
+                                  Text(
+                                    row.detail,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.type.muted(
+                                      compact ? TextSize.s12 : TextSize.s14,
+                                      weight: FontWeight.w500,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
