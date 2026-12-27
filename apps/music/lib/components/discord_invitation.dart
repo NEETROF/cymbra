@@ -99,10 +99,12 @@ class DiscordInvitation extends ConsumerWidget {
       _Place.help => ColoredBox(
         color: context.tokens.raised,
         child: _DiscordLine(
+          stackedUnder: compact ? 300 : 480,
+          gap: compact ? 10 : 16,
           logo: compact ? 34 : 44,
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 12 : 28,
-            vertical: compact ? 7 : 18,
+            vertical: context.byFormat(phone: 7, tablet: 22, desktop: 18),
           ),
           title: Text(
             l10n.discordHelpTitle,
@@ -115,6 +117,7 @@ class DiscordInvitation extends ConsumerWidget {
           textSize: compact ? TextSize.s12 : TextSize.s15,
           action: _JoinButton(
             label: l10n.discordAsk,
+            tight: true,
             semanticLabel: l10n.discordAsk,
             onPressed: open,
           ),
@@ -156,6 +159,8 @@ class _DiscordLine extends StatelessWidget {
     required this.text,
     required this.textSize,
     required this.action,
+    this.stackedUnder,
+    this.gap,
   });
 
   final double logo;
@@ -165,30 +170,54 @@ class _DiscordLine extends StatelessWidget {
   final TextSize textSize;
   final Widget action;
 
+  /// The width, for a text of normal size, below which the button goes under
+  /// the words: a narrow window or a large text. Null when it never does.
+  final double? stackedUnder;
+
+  /// On both sides of the words, when it is not the usual one.
+  final double? gap;
+
   @override
   Widget build(BuildContext context) {
-    final compact = context.metrics.compact;
+    final stackedUnder = this.stackedUnder;
     return Padding(
       padding: padding,
-      child: Row(
-        children: [
-          DiscordLogo(size: logo),
-          SizedBox(width: compact ? 10 : 22),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: compact ? 0 : 5,
-              children: [
-                title,
-                Text(text, style: context.type.muted(textSize)),
-              ],
+      child: stackedUnder == null
+          ? _line(context)
+          : LayoutBuilder(
+              builder: (context, constraints) =>
+                  constraints.maxWidth <
+                      MediaQuery.textScalerOf(context).scale(stackedUnder)
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: Gaps.sm,
+                      children: [_line(context, alone: true), action],
+                    )
+                  : _line(context),
             ),
+    );
+  }
+
+  Widget _line(BuildContext context, {bool alone = false}) {
+    final compact = context.metrics.compact;
+    final gap = this.gap ?? (compact ? 10 : 22);
+    return Row(
+      children: [
+        DiscordLogo(size: logo),
+        SizedBox(width: gap),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: compact ? 0 : 5,
+            children: [
+              title,
+              Text(text, style: context.type.muted(textSize)),
+            ],
           ),
-          SizedBox(width: compact ? 10 : 22),
-          action,
-        ],
-      ),
+        ),
+        if (!alone) ...[SizedBox(width: gap), action],
+      ],
     );
   }
 }
@@ -222,10 +251,14 @@ class _JoinButton extends StatelessWidget {
     required this.label,
     required this.semanticLabel,
     required this.onPressed,
+    this.tight = false,
   });
 
   final String label;
   final String semanticLabel;
+
+  /// A longer label, in a narrower panel.
+  final bool tight;
   final VoidCallback onPressed;
 
   @override
@@ -245,11 +278,21 @@ class _JoinButton extends StatelessWidget {
             foreground: DiscordColors.foreground,
           ).copyWith(
             padding: WidgetStatePropertyAll(
-              EdgeInsets.symmetric(horizontal: compact ? 14 : 26),
+              EdgeInsets.symmetric(
+                horizontal: compact
+                    ? 14
+                    : tight
+                    ? 22
+                    : 26,
+              ),
             ),
             textStyle: WidgetStatePropertyAll(
               context.type.text(
-                compact ? TextSize.s14 : TextSize.s17,
+                compact
+                    ? TextSize.s14
+                    : tight
+                    ? TextSize.s16
+                    : TextSize.s17,
                 weight: FontWeight.w700,
               ),
             ),

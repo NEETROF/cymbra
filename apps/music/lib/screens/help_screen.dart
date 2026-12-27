@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/cards.dart';
+import '../components/discord_invitation.dart';
 import '../components/page_frame.dart';
 import '../components/question_tile.dart';
 import '../components/search_field.dart';
@@ -261,7 +262,6 @@ class _Questions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final compact = context.metrics.compact;
     final percussion =
         ref.watch(effectiveInstrumentContextProvider) == AppInstrument.drums;
     final state = ref.watch(helpQuestionsProvider);
@@ -277,56 +277,74 @@ class _Questions extends ConsumerWidget {
             ]))
           question,
     ];
-    if (questions.isEmpty) {
-      return Card(
-        child: NothingFound(
-          message: l10n.helpSearchNone,
-          clearLabel: l10n.helpSearchClear,
-          onClear: () => ref.read(helpQuestionsProvider.notifier).search(''),
-        ),
-      );
-    }
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: questions.isEmpty
+                ? NothingFound(
+                    message: l10n.helpSearchNone,
+                    clearLabel: l10n.helpSearchClear,
+                    onClear: () =>
+                        ref.read(helpQuestionsProvider.notifier).search(''),
+                  )
+                : _list(context, ref, questions, percussion: percussion),
+          ),
+          const DiscordInvitation.help(),
+        ],
+      ),
+    );
+  }
+
+  Widget _list(
+    BuildContext context,
+    WidgetRef ref,
+    List<HelpQuestion> questions, {
+    required bool percussion,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final state = ref.watch(helpQuestionsProvider);
     final open = state.chosen ? state.open : questions.first;
     final openHeight = context.byFormat(
       phone: 106.0,
       tablet: 206.0,
       desktop: 190.0,
     );
-    return Card(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final closedHeight = compact
-              ? 48.0
-              : ((constraints.maxHeight - openHeight) / _closed).clamp(
-                  76.0,
-                  94.0,
-                );
-          return ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              for (final question in questions)
-                if (_copy(
-                      l10n,
-                      question,
-                      compact: compact,
-                      percussion: percussion,
-                    )
-                    case (final title, final answer))
-                  QuestionTile(
-                    key: ValueKey(question),
-                    question: title,
-                    answer: answer,
-                    open: question == open,
-                    separated: question != questions.first,
-                    height: question == open ? openHeight : closedHeight,
-                    onPressed: () => ref
-                        .read(helpQuestionsProvider.notifier)
-                        .toggle(question, shown: question == open),
-                  ),
-            ],
-          );
-        },
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final closedHeight = compact
+            ? 48.0
+            : ((constraints.maxHeight - openHeight) / _closed).clamp(
+                76.0,
+                94.0,
+              );
+        return ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            for (final question in questions)
+              if (_copy(
+                    l10n,
+                    question,
+                    compact: compact,
+                    percussion: percussion,
+                  )
+                  case (final title, final answer))
+                QuestionTile(
+                  key: ValueKey(question),
+                  question: title,
+                  answer: answer,
+                  open: question == open,
+                  separated: question != questions.first,
+                  height: question == open ? openHeight : closedHeight,
+                  onPressed: () => ref
+                      .read(helpQuestionsProvider.notifier)
+                      .toggle(question, shown: question == open),
+                ),
+          ],
+        );
+      },
     );
   }
 
