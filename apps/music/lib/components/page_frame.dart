@@ -58,7 +58,9 @@ class PageFrame extends StatelessWidget {
       tablet: (120, 28, 24),
       desktop: (112, 32, 32),
     );
-    final back = Navigator.canPop(context);
+    // Not `canPop`: the home stays under the areas of the menu, which are left by
+    // the menu. Their route says it.
+    final back = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
     return Scaffold(
       backgroundColor: context.tokens.background,
       body: SafeArea(

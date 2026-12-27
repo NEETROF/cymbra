@@ -48,7 +48,7 @@ class SettingsSessionListener extends ConsumerWidget {
 }
 
 /// What follows the actions of the settings: the profile read again, the date
-/// of birth asked for, or a failure told.
+/// of birth asked for, or a failure told. The profile page uses it too.
 class AccountActionsListener extends ConsumerStatefulWidget {
   const AccountActionsListener({super.key, required this.child});
 
@@ -64,10 +64,13 @@ class _AccountActionsListenerState
   /// Whether the request under way carries a date of birth.
   bool _dateSent = false;
 
+  /// The settings open over the profile: only the page on screen answers.
+  bool get _onScreen => ModalRoute.of(context)?.isCurrent ?? true;
+
   @override
   Widget build(BuildContext context) {
     ref.listen(profileVisibilityControllerProvider, (_, next) {
-      if (next.isLoading) return;
+      if (next.isLoading || !_onScreen) return;
       final dateSent = _dateSent;
       _dateSent = false;
       next.whenOrNull(
@@ -80,7 +83,7 @@ class _AccountActionsListenerState
       );
     });
     ref.listen(signOutEverywhereProvider, (_, next) {
-      if (next is AsyncError) {
+      if (next is AsyncError && _onScreen) {
         _tell((l10n) => l10n.signOutEverywhereError);
       }
     });

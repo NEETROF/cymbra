@@ -35,7 +35,7 @@ import '../../state/session_notifier.dart';
 import '../../state/update_notifier.dart';
 import '../../state/usage_consent.dart';
 import '../../theme/cymbra_metrics.dart';
-import '../../widgets/desktop_update_tile.dart';
+import '../../widgets/update_prompt.dart';
 import '../account/connected_accounts_screen.dart';
 import '../account/set_password_screen.dart';
 import '../auth/delete_account_screen.dart';

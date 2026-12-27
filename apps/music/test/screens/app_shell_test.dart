@@ -17,6 +17,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/components/area_rail.dart';
@@ -29,6 +30,7 @@ import 'package:music/screens/app_shell.dart';
 import 'package:music/screens/auth/entry_screen.dart';
 import 'package:music/screens/auth/handle_onboarding_screen.dart';
 import 'package:music/screens/auth/session_gate.dart';
+import 'package:music/screens/badges_screen.dart';
 import 'package:music/screens/community_screen.dart';
 import 'package:music/screens/credits_screen.dart';
 import 'package:music/screens/help_screen.dart';
@@ -36,9 +38,11 @@ import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
 import 'package:music/screens/library_screen.dart';
 import 'package:music/screens/onboarding/sign_in_invitation.dart';
+import 'package:music/screens/points_screen.dart';
 import 'package:music/screens/profile_screen.dart';
 import 'package:music/screens/score_hub_screen.dart';
 import 'package:music/screens/score_upload_screen.dart';
+import 'package:music/screens/settings/account_dialogs.dart';
 import 'package:music/screens/settings_screen.dart';
 import 'package:music/screens/soundfonts_screen.dart';
 import 'package:music/services/account_service.dart';
@@ -49,6 +53,7 @@ import 'package:music/services/global_leaderboard_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
 import 'package:music/services/preferences_service.dart';
+import 'package:music/services/profile_service.dart';
 import 'package:music/services/score_upload_service.dart';
 import 'package:music/services/soundfont_catalog_service.dart';
 import 'package:music/services/soundfont_preview_service.dart';
@@ -68,6 +73,7 @@ import '../support/fakes.dart';
 import '../support/localized.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
+import '../support/profile_scope.dart';
 import '../support/soundfont_fakes.dart';
 import 'app_shell_test.mocks.dart';
 
@@ -108,6 +114,7 @@ Future<void> _frames(WidgetTester tester) async {
   MockSpec<CourseCatalogService>(),
   MockSpec<CatalogService>(),
   MockSpec<ScoreUploadService>(),
+  MockSpec<ProfileService>(),
 ])
 void main() {
   late MockCourseCatalogService courses;
@@ -135,6 +142,7 @@ void main() {
     Locale locale = const Locale('en'),
     double textScale = 1,
     GlobalLeaderboardService? rankings,
+    List<Override> overrides = const [],
   }) async {
     tester.view
       ..physicalSize = size
@@ -188,6 +196,7 @@ void main() {
         globalLeaderboardServiceProvider.overrideWithValue(
           rankings ?? serviceWith(null),
         ),
+        ...overrides,
       ],
     );
     alive.add(container);
@@ -251,7 +260,65 @@ void main() {
       expect(current(tester, name), isTrue, reason: name);
       // One leaves an area by the rail, not by a back arrow.
       expect(find.byType(BackButton), findsNothing, reason: name);
+      expect(find.byKey(const Key('page-back')), findsNothing, reason: name);
     }
+    await close(tester);
+  });
+
+  testWidgets('the profile: its pages have an arrow back, its rank leads to '
+      'the community', (tester) async {
+    final container = await pump(
+      tester,
+      overrides: profileOverrides(
+        locale: const Locale('en'),
+        preferences: prefs,
+      ),
+    );
+    await tap(tester, rail('profile'));
+    expect(find.byKey(const Key('profile-streak')), findsOneWidget);
+    expect(find.byKey(const Key('page-back')), findsNothing);
+
+    for (final (key, page) in [
+      ('profile-settings', SettingsScreen),
+      ('profile-points', PointsScreen),
+      ('profile-badges', BadgesScreen),
+    ]) {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tap(tester, find.byKey(Key(key)));
+      expect(find.byType(page), findsOneWidget);
+      expect(find.byType(AreaRail), findsOneWidget, reason: key);
+      await tap(tester, find.byKey(const Key('page-back')));
+      expect(find.byType(page), findsNothing);
+      expect(find.byType(ProfileScreen), findsOneWidget);
+    }
+
+    expect(find.text('34th of 212'), findsOneWidget);
+    await tap(tester, find.byKey(const Key('global-standing-open')));
+    expect(container.read(currentAreaProvider), AppArea.community);
+    expect(find.byType(CommunityScreen), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('a public profile asked from the settings, over the profile, '
+      'asks for the date of birth once', (tester) async {
+    final profile = MockProfileService();
+    when(
+      profile.setProfileVisibility(any, dateOfBirth: anyNamed('dateOfBirth')),
+    ).thenAnswer((_) async => throw const GrpcError.failedPrecondition());
+    await pump(
+      tester,
+      overrides: [
+        ...profileOverrides(locale: const Locale('en'), preferences: prefs),
+        profileServiceProvider.overrideWithValue(profile),
+      ],
+    );
+    await tap(tester, rail('profile'));
+    await tap(tester, find.byKey(const Key('profile-settings')));
+    await tap(tester, find.byKey(const Key('settings-public-profile')));
+    expect(find.byType(BirthDateDialog), findsOneWidget);
+    await tap(tester, find.text('Cancel'));
+    expect(find.byType(BirthDateDialog), findsNothing);
+    verify(profile.setProfileVisibility('public')).called(1);
     await close(tester);
   });
 
