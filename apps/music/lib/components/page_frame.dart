@@ -12,16 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-import '../layout/device_class.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 
 /// A page with its title and, when there is somewhere to go back to, an arrow.
 ///
-/// Drawings: `Refonte-reglages-app-*`, `Refonte-connexions-*`,
+/// Drawings: `Refonte-reglages-app-*`, `Refonte-aide-*`, `Refonte-connexions-*`,
 /// `Refonte-credits-*`, `Refonte-licences-*`.
 class PageFrame extends StatelessWidget {
   const PageFrame({
@@ -29,6 +30,7 @@ class PageFrame extends StatelessWidget {
     required this.title,
     required this.child,
     this.trailing,
+    this.contentTop,
   });
 
   final String title;
@@ -37,19 +39,25 @@ class PageFrame extends StatelessWidget {
   /// A short text at the end of the title line.
   final Widget? trailing;
 
+  /// Where the content starts below the top of the page, when its drawing puts
+  /// it closer to the title than the others.
+  final double? contentTop;
+
+  /// The margin a panel keeps under itself, clear of the system's own bar.
+  static double bottomOf(BuildContext context) => math.max(
+    MediaQuery.paddingOf(context).bottom,
+    context.byFormat(phone: 14, tablet: 32, desktop: 28),
+  );
+
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
     // Header height and side margins of the drawings, per format.
-    final (
-      double header,
-      double left,
-      double right,
-    ) = switch (context.deviceClass) {
-      DeviceClass.phone => (70, 16, 8),
-      DeviceClass.tablet => (120, 28, 24),
-      DeviceClass.desktop => (112, 32, 32),
-    };
+    final (double header, double left, double right) = context.byFormat(
+      phone: (70, 16, 8),
+      tablet: (120, 28, 24),
+      desktop: (112, 32, 32),
+    );
     // Not `canPop`: the home stays under the areas of the menu, which are left by
     // the menu. Their route says it.
     final back = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
@@ -57,29 +65,39 @@ class PageFrame extends StatelessWidget {
       backgroundColor: context.tokens.background,
       body: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: EdgeInsets.only(left: left, right: right),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                height: header,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              // The arrow stands out of the margin, its sign on the edge.
+              padding: EdgeInsets.only(
+                left: back ? left - (compact ? 12 : 8) : left,
+                right: right,
+              ),
+              child: SizedBox(
+                height: contentTop ?? header,
                 child: Align(
-                  alignment: compact
+                  // The title keeps its place whatever starts under it.
+                  alignment: contentTop != null
+                      ? Alignment(-1, compact ? .5 : .1)
+                      : compact
                       ? Alignment.centerLeft
                       : const Alignment(-1, -.05),
                   child: Row(
                     children: [
                       if (back)
-                        Transform.translate(
-                          offset: Offset(compact ? -10 : -6, 0),
-                          child: IconButton(
-                            key: const Key('page-back'),
-                            icon: const Icon(Icons.arrow_back),
-                            tooltip: MaterialLocalizations.of(
-                              context,
-                            ).backButtonTooltip,
-                            onPressed: () => Navigator.maybePop(context),
+                        SizedBox(
+                          width: compact ? 52 : 62,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: IconButton(
+                              key: const Key('page-back'),
+                              icon: const Icon(Icons.arrow_back),
+                              tooltip: MaterialLocalizations.of(
+                                context,
+                              ).backButtonTooltip,
+                              onPressed: () => Navigator.maybePop(context),
+                            ),
                           ),
                         ),
                       Expanded(
@@ -100,9 +118,14 @@ class PageFrame extends StatelessWidget {
                   ),
                 ),
               ),
-              Expanded(child: child),
-            ],
-          ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(left: left, right: right),
+                child: child,
+              ),
+            ),
+          ],
         ),
       ),
     );

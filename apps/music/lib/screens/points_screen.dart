@@ -20,7 +20,6 @@ import '../components/buttons.dart';
 import '../components/fill_column.dart';
 import '../components/page_frame.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../layout/drawn_format.dart';
 import '../services/curator_rewards_service.dart';
 import '../state/curator_profile_notifier.dart';
 import '../state/now_provider.dart';
@@ -87,11 +86,11 @@ class _Points extends StatelessWidget {
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
     final gap = compact ? 12.0 : 20.0;
-    final leftWidth = switch (context.drawnFormat) {
-      DrawnFormat.phone => 276.0,
-      DrawnFormat.tablet => 410.0,
-      DrawnFormat.desktop => 420.0,
-    };
+    final leftWidth = context.byFormat(
+      phone: 276.0,
+      tablet: 410.0,
+      desktop: 420.0,
+    );
     final left = [_Balance(rewards: rewards), if (!compact) const _Uses()];
     final right = [const _HowToEarn(), _Movements(movements: rewards.recent)];
     return Padding(
@@ -167,7 +166,7 @@ class _Balance extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
-    final tablet = context.drawnFormat == DrawnFormat.tablet;
+    final tablet = context.byFormat(phone: false, tablet: true, desktop: false);
     return _Block(
       children: [
         SizedBox(height: compact ? 10 : 12),
@@ -308,11 +307,7 @@ class _Line extends StatelessWidget {
     return MergeSemantics(
       child: Padding(
         padding: EdgeInsets.symmetric(
-          vertical: switch (context.drawnFormat) {
-            DrawnFormat.phone => 7,
-            DrawnFormat.desktop => 14,
-            DrawnFormat.tablet => 20,
-          },
+          vertical: context.byFormat(phone: 7, desktop: 14, tablet: 20),
         ),
         child: Row(
           spacing: compact ? 12 : 18,
@@ -408,11 +403,7 @@ class _Movement extends ConsumerWidget {
     return MergeSemantics(
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: switch (context.drawnFormat) {
-            DrawnFormat.phone => 48,
-            DrawnFormat.desktop => 72,
-            DrawnFormat.tablet => 84,
-          },
+          minHeight: context.byFormat(phone: 48, desktop: 72, tablet: 84),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),

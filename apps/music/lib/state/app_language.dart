@@ -22,18 +22,22 @@ import 'dart:ui' show Locale;
 /// [en] is first so it is the ultimate fallback when the device locale is not
 /// supported (Flutter resolves an unknown locale to the first supported one).
 enum AppLanguage {
-  en('en', '🇬🇧'),
-  fr('fr', '🇫🇷'),
-  it('it', '🇮🇹'),
-  es('es', '🇪🇸');
+  en('en', '🇬🇧', 'English'),
+  fr('fr', '🇫🇷', 'Français'),
+  it('it', '🇮🇹', 'Italiano'),
+  es('es', '🇪🇸', 'Español');
 
-  const AppLanguage(this.code, this.flag);
+  const AppLanguage(this.code, this.flag, this.nativeName);
 
   /// ISO-639 language code, used as the `Locale` language and the persisted key.
   final String code;
 
   /// Flag emoji shown in the picker (regional-indicator pair).
   final String flag;
+
+  /// The language's own name, the same whatever the current language: someone
+  /// lost in the wrong one can still find theirs.
+  final String nativeName;
 
   /// The `Locale` for this language.
   Locale get locale => Locale(code);

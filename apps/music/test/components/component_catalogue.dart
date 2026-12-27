@@ -13,382 +13,112 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
-import 'package:music/components/activity_calendar.dart';
-import 'package:music/components/badge_seal.dart';
-import 'package:music/components/badge_tile.dart';
-import 'package:music/components/big_number.dart';
-import 'package:music/components/buttons.dart';
-import 'package:music/components/cards.dart';
-import 'package:music/components/chips.dart';
-import 'package:music/components/day_strip.dart';
-import 'package:music/components/floating_notices.dart';
-import 'package:music/components/level_bar.dart';
-import 'package:music/components/message_dialog.dart';
-import 'package:music/components/raised_box.dart';
-import 'package:music/components/score_bar.dart';
-import 'package:music/components/segmented_tabs.dart';
-import 'package:music/components/state_panels.dart';
-import 'package:music/components/step_ladder.dart';
-import 'package:music/components/streak_flame.dart';
-import 'package:music/theme/app_theme.dart';
-import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
-import 'package:music/theme/cymbra_type.dart';
+
+import 'catalogue/activity_calendar.dart';
+import 'catalogue/activity_grid.dart';
+import 'catalogue/auth_panels.dart';
+import 'catalogue/badges.dart';
+import 'catalogue/buttons.dart';
+import 'catalogue/catalogue_entry.dart';
+import 'catalogue/chips.dart';
+import 'catalogue/choice_menu.dart';
+import 'catalogue/discord_invitation.dart';
+import 'catalogue/drums_offer_dialog.dart';
+import 'catalogue/first_launch_cards.dart';
+import 'catalogue/floating_notices.dart';
+import 'catalogue/form_choices.dart';
+import 'catalogue/form_dialog.dart';
+import 'catalogue/invitation_card.dart';
+import 'catalogue/kit_picture.dart';
+import 'catalogue/labelled_field.dart';
+import 'catalogue/language_menu.dart';
+import 'catalogue/list_card.dart';
+import 'catalogue/list_detail.dart';
+import 'catalogue/message_dialog.dart';
+import 'catalogue/page_frame.dart';
+import 'catalogue/paper_prompt.dart';
+import 'catalogue/piece_card.dart';
+import 'catalogue/provider_button.dart';
+import 'catalogue/question_tile.dart';
+import 'catalogue/quiet_buttons.dart';
+import 'catalogue/ranking.dart';
+import 'catalogue/score_file_row.dart';
+import 'catalogue/score_sheet.dart';
+import 'catalogue/search_field.dart';
+import 'catalogue/segmented_tabs.dart';
+import 'catalogue/side_panel.dart';
+import 'catalogue/sign_card.dart';
+import 'catalogue/sign_detail.dart';
+import 'catalogue/state_panels.dart';
+import 'catalogue/streak.dart';
+import 'catalogue/success_notice.dart';
+import 'catalogue/surfaces.dart';
+import 'catalogue/switches.dart';
 
 /// Every shared component of the redesign, in its states.
 ///
-/// Look here before drawing an element for a new screen. A new component joins
-/// this page and its golden images. To browse it in a window:
-/// `flutter run -t test/demo/component_catalogue_main.dart -d macos`.
+/// Look here before drawing an element for a new screen. To browse it in a
+/// window: `flutter run -t test/demo/component_catalogue_main.dart -d macos`.
+///
+/// A new component, or a small family, gets a file of its own in `catalogue/`,
+/// one import and one line below, both in alphabetical order. Its golden images
+/// are its own too: refresh them with
+/// `flutter test --tags golden --update-goldens --name "catalogue, <name>," test/components/component_catalogue_golden_test.dart`.
 ///
 /// It lives with the tests, so the app never ships it. The texts are samples
 /// taken from the drawings.
+final componentCatalogue = <CatalogueEntry>[
+  activityCalendarSamples,
+  activityGridSamples,
+  authPanelsSamples,
+  badgesSamples,
+  buttonsSamples,
+  chipsSamples,
+  choiceMenuSamples,
+  discordInvitationSamples,
+  drumsOfferDialogSamples,
+  firstLaunchCardsSamples,
+  floatingNoticesSamples,
+  formChoicesSamples,
+  formDialogSamples,
+  invitationCardSamples,
+  kitPictureSamples,
+  labelledFieldSamples,
+  languageMenuSamples,
+  listCardSamples,
+  listDetailSamples,
+  messageDialogSamples,
+  pageFrameSamples,
+  paperPromptSamples,
+  pieceCardSamples,
+  providerButtonSamples,
+  questionTileSamples,
+  quietButtonsSamples,
+  rankingSamples,
+  scoreFileRowSamples,
+  scoreSheetSamples,
+  searchFieldSamples,
+  segmentedTabsSamples,
+  sidePanelSamples,
+  signCardSamples,
+  signDetailSamples,
+  statePanelsSamples,
+  streakSamples,
+  successNoticeSamples,
+  surfacesSamples,
+  switchesSamples,
+];
+
+/// The whole catalogue on one page.
 class ComponentCatalogue extends StatelessWidget {
   const ComponentCatalogue({super.key});
 
   @override
   Widget build(BuildContext context) => Material(
     color: context.tokens.background,
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(Gaps.xxl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: Gaps.xl,
-        children: [
-          Text('Laque et ivoire', style: context.type.title(TitleSize.s42)),
-          _Section('Buttons, from the theme: main, secondary, neutral, quiet', [
-            FilledButton.icon(
-              onPressed: _nothing,
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Reprendre'),
-            ),
-            const ElevatedButton(onPressed: _nothing, child: Text('Continuer')),
-            const OutlinedButton(
-              onPressed: _nothing,
-              child: Text('Toute la pièce'),
-            ),
-            const TextButton(onPressed: _nothing, child: Text('Tout effacer')),
-            const FilledButton(onPressed: null, child: Text('Indisponible')),
-          ]),
-          const _Section('Button sizes, DangerButton', [
-            ButtonScale(
-              size: ButtonSize.small,
-              child: FilledButton(onPressed: _nothing, child: Text('Petit')),
-            ),
-            ButtonScale(
-              size: ButtonSize.large,
-              child: FilledButton(onPressed: _nothing, child: Text('Grand')),
-            ),
-            DangerButton(label: 'Supprimer', onPressed: _nothing),
-          ]),
-          _Section('SegmentedTabs, on the page and on a card', [
-            SegmentedTabs(
-              values: const ['Tout', 'Mes partitions'],
-              selected: 'Tout',
-              labelOf: (value) => value,
-              onSelected: (_) {},
-            ),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(Gaps.lg),
-                child: SegmentedTabs(
-                  values: const ['Comme l’appareil', 'Clair', 'Sombre'],
-                  selected: 'Clair',
-                  labelOf: (value) => value,
-                  onSelected: (_) {},
-                  onCard: true,
-                ),
-              ),
-            ),
-          ]),
-          const _Section('TabBar, from the theme', [
-            SizedBox(
-              width: 420,
-              child: DefaultTabController(
-                length: 3,
-                child: TabBar(
-                  tabs: [
-                    Tab(text: 'Jouer'),
-                    Tab(text: 'Affichage'),
-                    Tab(text: 'Son'),
-                  ],
-                ),
-              ),
-            ),
-          ]),
-          const _Section('FilterPill, OptionChip, StatusChip', [
-            FilterPill(
-              label: 'Intermédiaire',
-              selected: true,
-              onPressed: _nothing,
-              trailing: Icons.close,
-            ),
-            FilterPill(
-              label: 'Rythme',
-              selected: false,
-              onPressed: _nothing,
-              trailing: Icons.expand_more,
-            ),
-            FilterPill(
-              label: 'Mis de côté',
-              selected: false,
-              onPressed: _nothing,
-              count: 4,
-            ),
-            OptionChip(
-              label: 'Intermédiaire',
-              selected: true,
-              onPressed: _nothing,
-            ),
-            OptionChip(label: 'Avancé', selected: false, onPressed: _nothing),
-            StatusChip(label: 'Hors connexion', icon: Icons.wifi_off),
-            StatusChip(
-              label: 'Piano connecté',
-              icon: Icons.usb,
-              tone: StatusTone.success,
-            ),
-          ]),
-          const _Section('Switch, from the theme', [
-            Switch(value: true, onChanged: _ignore),
-            Switch(value: false, onChanged: _ignore),
-          ]),
-          _Section('Card, PaperSurface, EmptySlot, ScoreBar, progress', [
-            const _Sized(
-              Card(
-                child: Padding(padding: _inside, child: _Bars()),
-              ),
-            ),
-            const _Sized(PaperSurface(padding: _inside, child: _Bars())),
-            const _Sized(EmptySlot(label: 'Place libre')),
-          ]),
-          _Section('StreakFlame, DayStrip, BigNumber, LevelBar, RaisedBox', [
-            const StreakFlame(
-              days: 5,
-              semanticLabel: '5 jours d’affilée',
-              onPressed: _nothing,
-            ),
-            const StreakFlame(
-              days: 0,
-              semanticLabel: 'Pas de série',
-              onPressed: _nothing,
-            ),
-            BigNumber(
-              5,
-              size: context.metrics.compact
-                  ? BigNumberSize.s72
-                  : BigNumberSize.s128,
-            ),
-            const SizedBox(
-              width: 420,
-              child: DayStrip(
-                days: [
-                  StripDay(letter: 'S', semanticLabel: 'samedi'),
-                  StripDay(
-                    letter: 'D',
-                    semanticLabel: 'dimanche',
-                    state: StripDayState.played,
-                  ),
-                  StripDay(
-                    letter: 'J',
-                    semanticLabel: 'jeudi',
-                    state: StripDayState.missed,
-                    caption: 'manqué',
-                  ),
-                  StripDay(
-                    letter: 'V',
-                    semanticLabel: 'vendredi',
-                    isToday: true,
-                    caption: 'aujourd’hui',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 260, child: LevelBar(value: .2)),
-            const RaisedBox(child: Text('Tu as 140 points')),
-          ]),
-          _Section('BadgeTile, BadgeSeal, StepLadder', [
-            for (final (id, name, earned, progress) in [
-              ('regular', 'Régulier I', true, null),
-              ('virtuoso', 'Virtuose I', false, .6),
-              ('podium', 'Podium I', false, null),
-            ])
-              SizedBox(
-                width: 140,
-                child: BadgeTile(
-                  seal: BadgeSeal(
-                    badgeId: id,
-                    size: context.metrics.compact ? 54 : 84,
-                    progress: progress,
-                    locked: !earned && progress == null,
-                  ),
-                  name: name,
-                  status: earned
-                      ? 'Obtenu'
-                      : progress == null
-                      ? '0 sur 1'
-                      : '6 sur 10',
-                  earned: earned,
-                  selected: earned,
-                  tag: id == 'virtuoso' ? 'Nouveau' : null,
-                  onPressed: _nothing,
-                ),
-              ),
-            const SizedBox(
-              width: 260,
-              child: StepLadder(
-                steps: [
-                  LadderStep(
-                    title: '10 jours',
-                    state: LadderStepState.done,
-                    detail: 'Obtenu le 28 octobre',
-                  ),
-                  LadderStep(
-                    title: '50 jours',
-                    state: LadderStepState.current,
-                    detail: 'Encore 19 jours',
-                  ),
-                  LadderStep(title: '200 jours', state: LadderStepState.later),
-                ],
-              ),
-            ),
-          ]),
-          _Section('ActivityCalendar, ReminderPill, FloatingNotice', [
-            SizedBox(
-              width: 260,
-              child: ActivityCalendar(
-                semanticLabel: 'Jours joués',
-                monthLabels: const ['nov.', null, null, null, 'déc.', null],
-                dayLabels: const ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
-                weeks: [
-                  for (var week = 0; week < 6; week++)
-                    [
-                      for (var day = 0; day < 7; day++)
-                        CalendarDay(
-                          sessions: (week * day) % 5,
-                          isToday: week == 5 && day == 3,
-                          isFuture: week == 5 && day > 3,
-                        ),
-                    ],
-                ],
-              ),
-            ),
-            const ReminderPill(
-              icon: Icons.local_fire_department,
-              text: 'Joue aujourd’hui pour garder ta série de 4 jours',
-              actionLabel: 'Jouer',
-              onAction: _nothing,
-              onClose: _nothing,
-            ),
-            const FloatingNotice(
-              icon: Icons.local_fire_department,
-              title: 'Ta série t’attend',
-              text: 'Joue un morceau pour passer à 6 jours.',
-              actionLabel: 'Jouer',
-              onTap: _nothing,
-              onClose: _nothing,
-            ),
-          ]),
-          const NoticeBanner(
-            title: 'Le catalogue ne répond pas',
-            text: 'Le souci vient de chez nous, pas de ta connexion.',
-            icon: Icons.cloud_off,
-            action: ElevatedButton(
-              onPressed: _nothing,
-              child: Text('Réessayer'),
-            ),
-          ),
-          SizedBox(
-            height: context.metrics.compact ? 230 : 420,
-            child: const EmptyState(
-              title: 'Tes partitions s’affichent ici',
-              text:
-                  'Garde un morceau du catalogue avec le cœur, '
-                  'ou ajoute ton propre fichier.',
-              actions: [
-                FilledButton(
-                  onPressed: _nothing,
-                  child: Text('Voir le catalogue'),
-                ),
-                ElevatedButton(
-                  onPressed: _nothing,
-                  child: Text('Ajouter une partition'),
-                ),
-              ],
-            ),
-          ),
-          ColoredBox(
-            color: context.tokens.scrim,
-            child: const Center(
-              child: MessageDialog(
-                title: 'Supprimer ton compte ?',
-                text:
-                    'Tes scores, tes points, tes badges et tes partitions '
-                    'importées seront effacés pour toujours.',
-                note: 'On te demandera de te reconnecter avec Google.',
-                actions: [
-                  OutlinedButton(
-                    onPressed: _nothing,
-                    child: Text('Garder mon compte'),
-                  ),
-                  DangerButton(
-                    label: 'Supprimer mon compte',
-                    onPressed: _nothing,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [for (final entry in componentCatalogue) CatalogueSheet(entry)],
     ),
-  );
-}
-
-const _inside = EdgeInsets.all(Gaps.xl);
-void _nothing() {}
-void _ignore(bool _) {}
-
-class _Section extends StatelessWidget {
-  const _Section(this.title, this.children);
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: Gaps.sm,
-    children: [
-      Text(title, style: context.type.muted(TextSize.s14)),
-      Wrap(
-        spacing: Gaps.md,
-        runSpacing: Gaps.md,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: children,
-      ),
-    ],
-  );
-}
-
-class _Sized extends StatelessWidget {
-  const _Sized(this.child);
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) =>
-      SizedBox(width: 260, height: 110, child: child);
-}
-
-class _Bars extends StatelessWidget {
-  const _Bars();
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-    children: const [
-      ScoreBar(value: .45, steps: [.6, .9], semanticLabel: '45 %'),
-      ScoreBar(value: .94, semanticLabel: '94 %'),
-      LinearProgressIndicator(value: .3, minHeight: 6),
-    ],
   );
 }

@@ -15,10 +15,10 @@
 
 ## 3. App
 
-- [ ] 3.1 Painter for the piano staff and the drum staff, fed by the summary, colours as parameters
-- [ ] 3.2 Plain card when the summary is absent, unreadable or of an unknown version
-- [ ] 3.3 Keep the summary with the offline copy of a piece
-- [ ] 3.4 Spoken label of the card for screen readers
+- [x] 3.1 Painter for the piano staff and the drum staff, fed by the summary, colours as parameters
+- [x] 3.2 Plain card when the summary is absent, unreadable or of an unknown version
+- [x] 3.3 Keep the summary with the offline copy of a piece
+- [x] 3.4 Spoken label of the card for screen readers
 
 ## 4. Verification
 

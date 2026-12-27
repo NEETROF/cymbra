@@ -21,7 +21,6 @@ import '../components/faded_bottom.dart';
 import '../components/page_frame.dart';
 import '../components/step_ladder.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../layout/drawn_format.dart';
 import '../services/achievements_service.dart';
 import '../state/achievements_notifier.dart';
 import '../state/badge_progress.dart';
@@ -118,11 +117,11 @@ class _BadgesState extends ConsumerState<_Badges> {
       onSelected: (id) => setState(() => _chosen = id),
     );
     final panel = _Panel(tile: selected, languageCode: view.languageCode);
-    final panelWidth = switch (context.drawnFormat) {
-      DrawnFormat.phone => 288.0,
-      DrawnFormat.tablet => 372.0,
-      DrawnFormat.desktop => 380.0,
-    };
+    final panelWidth = context.byFormat(
+      phone: 288.0,
+      tablet: 372.0,
+      desktop: 380.0,
+    );
     return LayoutBuilder(
       builder: (context, constraints) {
         // A narrow window has no room for both side by side.
@@ -172,11 +171,7 @@ class _Grid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: switch (context.drawnFormat) {
-      DrawnFormat.phone => 2,
-      DrawnFormat.desktop => 14,
-      DrawnFormat.tablet => 28,
-    },
+    spacing: context.byFormat(phone: 2, desktop: 14, tablet: 28),
     children: [
       for (final row in packFamilies(view, columns: _columns))
         Row(
@@ -239,11 +234,7 @@ class _Grid extends StatelessWidget {
       key: Key('badge-tile-${tile.id}'),
       seal: TileSeal(
         tile,
-        size: switch (context.drawnFormat) {
-          DrawnFormat.phone => 54,
-          DrawnFormat.desktop => 84,
-          DrawnFormat.tablet => 94,
-        },
+        size: context.byFormat(phone: 54, desktop: 84, tablet: 94),
       ),
       name: badge.labelIn(view.languageCode),
       status: tile.earned
@@ -274,11 +265,7 @@ class _Panel extends StatelessWidget {
     final seal = TileSeal(
       tile,
       towardsNext: true,
-      size: switch (context.drawnFormat) {
-        DrawnFormat.phone => 70,
-        DrawnFormat.desktop => 148,
-        DrawnFormat.tablet => 176,
-      },
+      size: context.byFormat(phone: 70, desktop: 148, tablet: 176),
     );
     final heading = Column(
       crossAxisAlignment: compact

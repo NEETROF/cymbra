@@ -21,6 +21,8 @@ import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:music/screens/badges_screen.dart';
 import 'package:music/screens/points_screen.dart';
 import 'package:music/screens/profile_screen.dart';
+import 'package:music/screens/settings/account_dialogs.dart';
+import 'package:music/screens/settings_screen.dart';
 import 'package:music/services/account_service.dart';
 import 'package:music/services/auth_service.dart';
 import 'package:music/services/achievements_service.dart';
@@ -36,7 +38,6 @@ import 'package:music/services/grpc_client.dart';
 import 'package:music/services/oidc_token_source.dart';
 import 'package:music/services/token_store.dart';
 import 'package:music/state/session_notifier.dart';
-import 'package:music/state/usage_consent.dart';
 import 'package:music/widgets/global_standing_section.dart';
 import 'package:music/widgets/play_heatmap.dart';
 import 'package:music/widgets/section_retry.dart';
@@ -87,7 +88,7 @@ class _FakeAchievements implements AchievementsService {
 }
 
 class _FakeProfile implements ProfileService {
-  static final asked = <String>[];
+  final asked = <(String, DateTime?)>[];
 
   @override
   Future<PlayerProfile> getPlayerProfile(String userId) async => drawnProfile;
@@ -97,7 +98,7 @@ class _FakeProfile implements ProfileService {
     String visibility, {
     DateTime? dateOfBirth,
   }) async {
-    asked.add(visibility);
+    asked.add((visibility, dateOfBirth));
     return visibility;
   }
 }
@@ -187,51 +188,16 @@ void main() {
     expect(find.text('Private profile'), findsOneWidget);
   });
 
-  testWidgets('the usage-analytics consent toggle is behind the gear', (
+  testWidgets('the gear opens the settings, which lead back to the profile', (
     tester,
   ) async {
-    final container = ProviderContainer(
-      overrides: [
-        currentUserIdProvider.overrideWithValue('me'),
-        playerProfileProvider('me').overrideWith(
-          (ref) async => const PlayerProfile(
-            userId: 'me',
-            handle: 'me',
-            displayName: null,
-            visibility: 'private',
-          ),
-        ),
-        playActivityProvider('me').overrideWith((ref) async => _activity()),
-        curatorRewardsServiceProvider.overrideWithValue(_FakeCuratorRewards()),
-        achievementsServiceProvider.overrideWithValue(_FakeAchievements()),
-        // Keep the own-profile's global standing (change: add-global-
-        // leaderboard) off the real gRPC channel, like the shared harness does.
-        globalLeaderboardServiceProvider.overrideWithValue(
-          FakeGlobalLeaderboardService(),
-        ),
-        preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
-      ],
-    );
-    addTearDown(container.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: localizedApp(const ProfileScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
+    await pumpProfilePage(tester, const ProfileScreen());
     await tester.tap(find.byKey(const Key('profile-settings')));
     await tester.pumpAndSettle();
-
-    // Collection defaults to opt-out (on).
-    expect(container.read(usageConsentProvider), isTrue);
-    expect(find.byKey(const Key('profile-usage-consent')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('profile-usage-consent')));
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    await tester.tap(find.byKey(const Key('page-back')));
     await tester.pumpAndSettle();
-
-    expect(container.read(usageConsentProvider), isFalse);
+    expect(find.byKey(const Key('profile-visibility')), findsOneWidget);
   });
 
   testWidgets('an unavailable (private/ineligible) profile is refused', (
@@ -252,31 +218,67 @@ void main() {
     expect(find.byType(PlayHeatmap), findsNothing);
   });
 
-  testWidgets('choosing Public opens the neutral age gate', (tester) async {
-    await tester.pumpWidget(
-      _harness(
-        targetId: 'me',
-        screenUserId: null,
-        currentUserId: 'me',
-        profile: const PlayerProfile(
-          userId: 'me',
-          handle: 'me',
-          displayName: null,
-          visibility: 'private',
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+  group('going public', () {
+    Future<_FakeProfile> pump(WidgetTester tester, _FakeProfile service) async {
+      await pumpProfilePage(
+        tester,
+        const ProfileScreen(),
+        overrides: [
+          ...profileOverrides(locale: const Locale('en')),
+          profileServiceProvider.overrideWithValue(service),
+        ],
+      );
+      await tester.tap(find.byKey(const Key('profile-visibility')));
+      await tester.pumpAndSettle();
+      return service;
+    }
 
-    // Tapping the header toggle (currently Private) starts going public.
-    await tester.tap(find.byKey(const Key('profile-visibility')));
-    await tester.pumpAndSettle();
+    testWidgets('asks nothing when the server already knows the age', (
+      tester,
+    ) async {
+      final service = await pump(tester, _FakeProfile());
+      expect(find.byType(BirthDateDialog), findsNothing);
+      expect(service.asked, [('public', null)]);
+    });
 
-    // The neutral age gate (asks a DOB, used once) appears.
-    expect(find.text('Confirm your age'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('age-gate-continue')));
-    await tester.pumpAndSettle();
-    expect(find.byType(DatePickerDialog), findsOneWidget);
+    testWidgets('asks for the date of birth when the server wants it, once', (
+      tester,
+    ) async {
+      final service = await pump(tester, _TooYoungProfile());
+      expect(find.byType(BirthDateDialog), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      for (final (key, value) in [
+        ('birth-day', '3'),
+        ('birth-month', 'March'),
+        ('birth-year', '2000'),
+      ]) {
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text(value).last);
+        await tester.tap(find.text(value).last);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const Key('birth-continue')));
+      await tester.pumpAndSettle();
+      expect(service.asked, [
+        ('public', null),
+        ('public', DateTime(2000, 3, 3)),
+      ]);
+      // Refused again: told, not asked again.
+      expect(find.byType(BirthDateDialog), findsNothing);
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+
+    testWidgets('giving up the date leaves the profile private', (
+      tester,
+    ) async {
+      final service = await pump(tester, _TooYoungProfile());
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(service.asked, [('public', null)]);
+      expect(find.text('Private profile'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+    });
   });
 
   group('as drawn', () {
@@ -407,41 +409,8 @@ void main() {
       expect(find.byKey(const Key('page-back')), findsOneWidget);
     });
 
-    testWidgets('a page above answers for the visibility it changes', (
-      tester,
-    ) async {
-      final container = await pumpProfilePage(
-        tester,
-        const ProfileScreen(),
-        overrides: [
-          ...profileOverrides(locale: const Locale('en')),
-          profileServiceProvider.overrideWithValue(_TooYoungProfile()),
-        ],
-      );
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-      final visibility = container.read(
-        profileVisibilityControllerProvider.notifier,
-      );
-      unawaited(
-        navigator.push(
-          MaterialPageRoute<void>(builder: (_) => const Scaffold()),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await visibility.setVisibility('public');
-      await tester.pumpAndSettle();
-      expect(find.byType(SnackBar), findsNothing);
-
-      navigator.pop();
-      await tester.pumpAndSettle();
-      expect(find.byType(SnackBar), findsNothing);
-      await visibility.setVisibility('public');
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.byType(SnackBar), findsOneWidget);
-    });
-
     testWidgets('a public profile goes private at once', (tester) async {
+      final service = _FakeProfile();
       await pumpProfilePage(
         tester,
         const ProfileScreen(),
@@ -455,14 +424,14 @@ void main() {
               visibility: 'public',
             ),
           ),
-          profileServiceProvider.overrideWithValue(_FakeProfile()),
+          profileServiceProvider.overrideWithValue(service),
         ],
       );
       expect(find.text('Public profile'), findsOneWidget);
       await tester.tap(find.byKey(const Key('profile-visibility')));
       await tester.pumpAndSettle();
-      expect(find.text('Confirm your age'), findsNothing);
-      expect(_FakeProfile.asked, ['private']);
+      expect(find.byType(BirthDateDialog), findsNothing);
+      expect(service.asked, [('private', null)]);
     });
   });
 
@@ -615,7 +584,10 @@ class _TooYoungProfile extends _FakeProfile {
   Future<String> setProfileVisibility(
     String visibility, {
     DateTime? dateOfBirth,
-  }) async => throw const GrpcError.failedPrecondition();
+  }) async {
+    asked.add((visibility, dateOfBirth));
+    throw const GrpcError.failedPrecondition();
+  }
 }
 
 /// Opens at once and shows no arrow, like the areas of `AppShell`.

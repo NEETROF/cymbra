@@ -16,13 +16,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:grpc/grpc.dart';
 
 import '../analytics/usage_actions.dart';
 import '../components/buttons.dart';
-import '../components/message_dialog.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../layout/drawn_format.dart';
 import '../services/curator_rewards_service.dart';
 import '../services/profile_service.dart';
 import '../services/streak_service.dart';
@@ -30,6 +27,7 @@ import '../state/achievements_notifier.dart';
 import '../state/badge_progress.dart';
 import '../state/curator_profile_notifier.dart';
 import '../state/global_leaderboard_notifier.dart';
+import '../state/instrument_context.dart';
 import '../state/leaderboard.dart';
 import '../state/now_provider.dart';
 import '../state/play_activity.dart';
@@ -47,12 +45,13 @@ import '../widgets/badge_texts.dart';
 import '../widgets/global_standing_section.dart';
 import '../widgets/level_progress.dart';
 import '../widgets/play_heatmap.dart';
-import '../widgets/profile_preferences.dart';
 import '../widgets/section_retry.dart';
 import '../widgets/streak_headline.dart';
 import '../widgets/streak_sheet.dart';
 import 'badges_screen.dart';
 import 'points_screen.dart';
+import 'settings/settings_listeners.dart';
+import 'settings_screen.dart';
 
 /// A player's profile (changes: add-play-activity-profile, restyle-music-app).
 /// Without a [userId] it is the signed-in player's own: streak, points, ranking
@@ -136,7 +135,7 @@ class _SettingsButton extends StatelessWidget {
     icon: const Icon(Icons.settings),
     iconSize: context.metrics.compact ? 24 : 28,
     tooltip: AppLocalizations.of(context).profileSettings,
-    onPressed: () => unawaited(showProfilePreferences(context)),
+    onPressed: () => openSettings(context),
   );
 }
 
@@ -223,14 +222,15 @@ class _ProfileBody extends ConsumerWidget {
             if (!isSelf) {
               return _OtherPlayer(header: header, activity: activity);
             }
-            return Stack(
-              children: [
-                context.metrics.compact
-                    ? _PhoneLayout(header: header, activity: activity)
-                    : _LargeLayout(header: header, activity: activity),
-                _VisibilityResultListener(targetId: targetId),
-                const _PointsSeenListener(),
-              ],
+            return AccountActionsListener(
+              child: Stack(
+                children: [
+                  context.metrics.compact
+                      ? _PhoneLayout(header: header, activity: activity)
+                      : _LargeLayout(header: header, activity: activity),
+                  const _PointsSeenListener(),
+                ],
+              ),
             );
           },
         );
@@ -238,11 +238,11 @@ class _ProfileBody extends ConsumerWidget {
 }
 
 /// Margins of the page, per format.
-EdgeInsets _pageMargin(BuildContext context) => switch (context.drawnFormat) {
-  DrawnFormat.phone => const EdgeInsets.fromLTRB(16, 14, 8, 14),
-  DrawnFormat.tablet => const EdgeInsets.fromLTRB(28, 28, 28, 24),
-  DrawnFormat.desktop => const EdgeInsets.fromLTRB(32, 28, 32, 28),
-};
+EdgeInsets _pageMargin(BuildContext context) => context.byFormat(
+  phone: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+  tablet: const EdgeInsets.fromLTRB(28, 28, 28, 24),
+  desktop: const EdgeInsets.fromLTRB(32, 28, 32, 28),
+);
 
 class _OtherPlayer extends StatelessWidget {
   const _OtherPlayer({required this.header, required this.activity});
@@ -333,7 +333,7 @@ class _LargeLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tablet = context.drawnFormat == DrawnFormat.tablet;
+    final tablet = context.byFormat(phone: false, tablet: true, desktop: false);
     final cardHeight = tablet ? 420.0 : 400.0;
     final levelHeight = tablet ? 246.0 : 214.0;
     const gap = 20.0;
@@ -453,8 +453,8 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Says who sees the profile and changes it (change: profile-ux). Going public
-/// goes through the neutral age gate first.
+/// Says who sees the profile and changes it (change: profile-ux). The date of
+/// birth is asked for when the server needs it ([AccountActionsListener]).
 class _VisibilityButton extends ConsumerWidget {
   const _VisibilityButton({required this.current});
 
@@ -464,6 +464,7 @@ class _VisibilityButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final isPublic = current == 'public';
+    final changing = ref.watch(profileVisibilityControllerProvider).isLoading;
     return Tooltip(
       message: isPublic ? l10n.profilePublicHint : l10n.profileGoPublicHint,
       child: ButtonScale(
@@ -480,57 +481,13 @@ class _VisibilityButton extends ConsumerWidget {
                 '${isPublic ? l10n.profilePublicButton : l10n.profilePrivateButton}, '
                 '${l10n.profileVisibilityChange}',
           ),
-          onPressed: () => _change(context, ref, goPublic: !isPublic),
+          onPressed: changing
+              ? null
+              : () => ref
+                    .read(profileVisibilityControllerProvider.notifier)
+                    .setVisibility(isPublic ? 'private' : 'public'),
         ),
       ),
-    );
-  }
-
-  Future<void> _change(
-    BuildContext context,
-    WidgetRef ref, {
-    required bool goPublic,
-  }) async {
-    final controller = ref.read(profileVisibilityControllerProvider.notifier);
-    if (!goPublic) return unawaited(controller.setVisibility('private'));
-    // The date of birth is asked and sent once.
-    final birth = await _ageGate(context);
-    if (birth == null) return; // cancelled
-    unawaited(controller.setVisibility('public', dateOfBirth: birth));
-  }
-
-  /// Explains, then picks a date of birth. Null when either step is cancelled.
-  Future<DateTime?> _ageGate(BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    final proceed = await showCymbraDialog<bool>(
-      context,
-      builder: (dialogContext) => MessageDialog(
-        title: l10n.profileAgeGateTitle,
-        text: l10n.profileGoPublicHint,
-        note: l10n.profileAgeGateBody,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            key: const Key('age-gate-continue'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.profileAgeGateContinue),
-          ),
-        ],
-      ),
-    );
-    if (proceed != true || !context.mounted) return null;
-    final now = DateTime.now();
-    return showDatePicker(
-      context: context,
-      // A neutral adult default — NOT the exact minimum-age boundary, so a
-      // careless confirm doesn't land one day short of eligibility.
-      initialDate: DateTime(now.year - 25, now.month, now.day),
-      firstDate: DateTime(1900),
-      lastDate: now,
-      helpText: l10n.profileAgeGateTitle,
     );
   }
 }
@@ -627,7 +584,13 @@ class _Totals extends ConsumerWidget {
     final distinct = compact ? null : metric('distinct_pieces');
     final rank = isSelf && compact
         ? ref
-              .watch(globalLeaderboardProvider(LeaderboardMode.tempo, ''))
+              .watch(
+                globalLeaderboardProvider(
+                  LeaderboardMode.tempo,
+                  '',
+                  ref.watch(effectiveInstrumentContextProvider),
+                ),
+              )
               .valueOrNull
               ?.own
               ?.rank
@@ -873,11 +836,7 @@ class _NextBadge extends StatelessWidget {
           TileSeal(
             tile,
             towardsNext: true,
-            size: switch (context.drawnFormat) {
-              DrawnFormat.phone => 62,
-              DrawnFormat.desktop => 84,
-              DrawnFormat.tablet => 96,
-            },
+            size: context.byFormat(phone: 62, desktop: 84, tablet: 96),
           ),
           Expanded(
             child: Column(
@@ -1008,7 +967,10 @@ class _LargeBadges extends ConsumerWidget {
   ) => Column(
     spacing: Gaps.sm,
     children: [
-      TileSeal(tile, size: context.drawnFormat == DrawnFormat.tablet ? 92 : 72),
+      TileSeal(
+        tile,
+        size: context.byFormat(phone: 72, tablet: 92, desktop: 72),
+      ),
       Text(
         tile.badge.labelIn(view.languageCode),
         textAlign: TextAlign.center,
@@ -1036,43 +998,6 @@ class _PointsSeenListener extends ConsumerWidget {
         }
       });
     }
-    return const SizedBox.shrink();
-  }
-}
-
-/// Isolates the visibility-action side effects (CLAUDE.md rule): on success it
-/// refreshes the profile; on failure it shows a friendly, localized message —
-/// the raw gRPC error is never surfaced (a `failedPrecondition` means under-age).
-class _VisibilityResultListener extends ConsumerWidget {
-  const _VisibilityResultListener({required this.targetId});
-
-  final String targetId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    ref.listen(profileVisibilityControllerProvider, (_, next) {
-      next.whenOrNull(
-        data: (v) {
-          if (v == null) return; // initial state
-          ref.invalidate(playerProfileProvider(targetId));
-        },
-        error: (error, _) {
-          // A page above, such as the settings, changes the same visibility and
-          // answers for it.
-          if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-          final tooYoung =
-              error is GrpcError && error.code == StatusCode.failedPrecondition;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                tooYoung ? l10n.profileTooYoung : l10n.profileVisibilityError,
-              ),
-            ),
-          );
-        },
-      );
-    });
     return const SizedBox.shrink();
   }
 }
