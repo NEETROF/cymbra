@@ -24,7 +24,10 @@ import 'play_palette.dart';
 enum ButtonSize {
   small(large: (44, TextSize.s15), phone: (44, TextSize.s14)),
   medium(large: (52, TextSize.s17), phone: (44, TextSize.s15)),
-  large(large: (56, TextSize.s18), phone: (48, TextSize.s16));
+  large(large: (56, TextSize.s18), phone: (48, TextSize.s16)),
+
+  /// Under the fields of a form (`Refonte-connexion-email-*`).
+  form(large: (58, TextSize.s18), phone: (52, TextSize.s17));
 
   const ButtonSize({
     required (double, TextSize) large,

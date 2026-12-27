@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -97,4 +98,36 @@ void main() {
     await _container().read(_svc(client, player)).stop();
     expect(player.stopCalls, 1);
   });
+
+  test(
+    'a clip that arrives after another one, or after a stop, stays silent',
+    () async {
+      final player = FakeSoundClipPlayer();
+      final answers = <String, Completer<http.Response>>{};
+      final client = MockClient(
+        (req) => (answers[req.url.pathSegments[1]] = Completer()).future,
+      );
+      final service = _container().read(_svc(client, player));
+      http.Response clip(int byte) =>
+          http.Response.bytes(Uint8List.fromList([byte]), 200);
+
+      final first = service.audition('first');
+      final second = service.audition('second');
+      await pumpEventQueue();
+      answers['second']!.complete(clip(2));
+      await second;
+      answers['first']!.complete(clip(1));
+      await first;
+      expect(player.played, [
+        [2],
+      ]);
+
+      final third = service.audition('third');
+      await pumpEventQueue();
+      await service.stop();
+      answers['third']!.complete(clip(3));
+      await third;
+      expect(player.played.length, 1);
+    },
+  );
 }

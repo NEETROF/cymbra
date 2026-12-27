@@ -17,11 +17,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
-import 'package:music/screens/curator_activity_screen.dart';
 import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/widgets/curator_chip.dart';
-import 'package:music/widgets/curator_rewards_section.dart';
 
 import '../support/localized.dart';
 import '../support/prefs_fakes.dart';
@@ -60,14 +58,6 @@ List<Override> _overrides(CuratorRewardsService service) => [
   preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
 ];
 
-Widget _hostSection(CuratorRewardsService service) => ProviderScope(
-  overrides: _overrides(service),
-  // The section is a Column; host it in a scroll view like the profile does.
-  child: localizedApp(
-    const Scaffold(body: SingleChildScrollView(child: CuratorRewardsSection())),
-  ),
-);
-
 void main() {
   testWidgets('curator standing pill shows the level/points', (tester) async {
     final service = MockCuratorRewardsService();
@@ -86,65 +76,5 @@ void main() {
     // The pill carries the level (2) and lifetime points (200).
     expect(find.textContaining('2'), findsWidgets);
     expect(find.textContaining('200'), findsWidgets);
-  });
-
-  testWidgets('curator rewards section renders level, points, balance, stats', (
-    tester,
-  ) async {
-    final service = MockCuratorRewardsService();
-    when(service.getRewards()).thenAnswer((_) async => _rewards());
-    await tester.pumpWidget(_hostSection(service));
-    await tester.pumpAndSettle();
-
-    // Level + lifetime points (from the standing card).
-    expect(find.textContaining('2'), findsWidgets);
-    expect(find.textContaining('200'), findsWidgets);
-    // Balance CTA into the SoundFont catalog + the stats (alignment 75%).
-    expect(find.byIcon(Icons.library_music_outlined), findsWidgets);
-    expect(find.textContaining('75'), findsWidgets);
-  });
-
-  testWidgets('curator section carries NO badge grid any more', (tester) async {
-    // Badges moved to their own Achievements section (change: add-achievement-
-    // badges): the response still carries the deprecated curation subset, and
-    // this section must ignore it rather than render a second grid.
-    final service = MockCuratorRewardsService();
-    when(service.getRewards()).thenAnswer((_) async => _rewards());
-    await tester.pumpWidget(_hostSection(service));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(GridView), findsNothing);
-    expect(find.byIcon(Icons.military_tech), findsNothing);
-    expect(find.byIcon(Icons.lock_outline), findsNothing);
-  });
-
-  testWidgets('recent-activity entry opens the activity screen on demand', (
-    tester,
-  ) async {
-    final service = MockCuratorRewardsService();
-    when(service.getRewards()).thenAnswer(
-      (_) async => _rewards(
-        recent: [
-          RewardActivityView(
-            kind: 'honesty',
-            amount: 8,
-            source: 'moderator',
-            createdAt: DateTime(2026, 8, 3),
-          ),
-        ],
-      ),
-    );
-    await tester.pumpWidget(_hostSection(service));
-    await tester.pumpAndSettle();
-
-    // The profile only shows an entry row — not the full list inline.
-    expect(find.byKey(const Key('curator-recent-entry')), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('curator-recent-entry')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('curator-recent-entry')));
-    await tester.pumpAndSettle();
-
-    // The full activity list opens on its own screen.
-    expect(find.byType(CuratorActivityScreen), findsOneWidget);
   });
 }

@@ -42,7 +42,21 @@ describe("pinned routes survive the build", () => {
       expect(existsSync(resolve(dist, outputFileFor(path))), path).toBe(false);
     }
     for (const [from, to] of rules) {
+      if (to.startsWith("https://")) continue;
       expect(existsSync(resolve(dist, outputFileFor(to))), `${from} → ${to}`).toBe(true);
+    }
+  });
+
+  it("sends the community address to a Discord invitation, not for good", () => {
+    // Music opens `cymbra.app/discord` and can't be changed once installed. The
+    // invitation can: a 302 keeps browsers from remembering the old one.
+    const rules = readFileSync(resolve(dist, "_redirects"), "utf8")
+      .split("\n")
+      .map((line) => line.split(/\s+/));
+    for (const from of ["/discord", "/discord/"]) {
+      const rule = rules.find(([path]) => path === from);
+      expect(rule?.[1], from).toMatch(/^https:\/\/discord\.gg\/\w+$/);
+      expect(rule?.[2], from).toBe("302");
     }
   });
 

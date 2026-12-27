@@ -19,17 +19,25 @@ import 'package:mockito/mockito.dart';
 import 'package:music/components/choice_card.dart';
 import 'package:music/components/kit_piece_row.dart';
 import 'package:music/components/setting_controls.dart';
+import 'package:music/screens/input_choice_screen.dart';
+import 'package:music/screens/midi_monitor_screen.dart';
 import 'package:music/screens/play_settings_panel.dart';
+import 'package:music/services/audio_capture_service.dart';
 import 'package:music/services/audio_routing_service.dart';
 import 'package:music/services/platform_info.dart';
+import 'package:music/src/rust/api/audio_input.dart' show InputRouteKind;
+import 'package:music/state/acoustic_input_access.dart';
 import 'package:music/state/drum_input_mapping.dart';
 import 'package:music/state/drum_input_mapping_notifier.dart';
 import 'package:music/state/drum_kit.dart';
+import 'package:music/state/input_calibration_notifier.dart';
 import 'package:music/state/player_data.dart';
+import 'package:music/state/player_input_source.dart';
 import 'package:music/state/player_preferences.dart';
 import 'package:music/widgets/play_setting_choices.dart';
 
 import '../state/audio_routing_test.mocks.dart';
+import '../state/input_calibration_notifier_test.mocks.dart';
 import '../support/notation_fakes.dart';
 import '../support/player_harness.dart';
 
@@ -53,6 +61,25 @@ MockAudioRoutingService _routing({
   when(routing.listOutputs()).thenAnswer((_) async => outputs);
   when(routing.activeRoute()).thenAnswer((_) async => active);
   return routing;
+}
+
+/// A built-in microphone that may be used.
+List<Override> _microphone() {
+  final capture = MockAudioCaptureService();
+  when(capture.routeChanges()).thenAnswer((_) => const Stream.empty());
+  when(capture.activeRoute()).thenAnswer(
+    (_) async => const CaptureRoute(
+      name: 'Mic',
+      kind: InputRouteKind.builtin,
+      refusedBluetooth: false,
+    ),
+  );
+  when(capture.beginCapture()).thenAnswer((_) async => true);
+  when(capture.endCapture()).thenAnswer((_) async {});
+  return [
+    acousticInputEnabledProvider.overrideWithValue(true),
+    audioCaptureServiceProvider.overrideWithValue(capture),
+  ];
 }
 
 void main() {
@@ -341,10 +368,10 @@ void main() {
       expect(one<ChoiceCard>('instrument-Synth').selected, isTrue);
       expect(find.byKey(const Key('open-drum-calibration')), findsNothing);
       await h.tap('open-midi-monitor');
-      expect(find.text('MIDI monitor'), findsOneWidget);
+      expect(find.byType(MidiMonitorScreen), findsOneWidget);
       await t.pageBack();
       await h.settle(16);
-      expect(find.text('MIDI monitor'), findsNothing);
+      expect(find.byType(MidiMonitorScreen), findsNothing);
       await h.tap('play-settings-back');
       expect(find.byKey(const Key('instrument')), findsOneWidget);
       await h.close();
@@ -487,6 +514,57 @@ void main() {
         _routing(selectable: false, outputs: const [], active: null),
       );
       expect(find.text('Unknown output'), findsOneWidget);
+      await h.close();
+    });
+  });
+
+  group('the end of the microphone setup starts the piece', () {
+    for (final (ms, waits) in const [(60.0, false), (160.0, true)]) {
+      testWidgets('from the choice of the input, ${ms.round()} ms', (t) async {
+        final h = PlayerHarness(t);
+        await h.open(
+          stored: {
+            ...kSettingsSeen,
+            InputCalibration.prefsKey: '{"Mic": $ms}',
+            StoredInputSource.prefsKey: 'microphone',
+          },
+          overrides: _microphone(),
+        );
+        await h.openSettings('Sound');
+        await h.tap('instrument');
+        await h.settle(12);
+        await h.tap('input-continue');
+        await h.settle(12);
+        await h.tap('outcome-main');
+        await h.settle(12);
+        expect(isOpen(), isFalse);
+        expect(find.byType(InputChoiceScreen), findsNothing);
+        expect(h.data.isPlaying, isTrue);
+        expect(h.data.waitMode, waits);
+        h.player.setPlaying(false);
+        await h.close();
+      });
+    }
+
+    testWidgets('from the live notes', (t) async {
+      final h = PlayerHarness(t);
+      await h.open(
+        port: null,
+        stored: {...kSettingsSeen, InputCalibration.prefsKey: '{"Mic": 60}'},
+        overrides: _microphone(),
+      );
+      await h.tap('opening-help');
+      await h.tap('open-midi-monitor');
+      await h.settle(12);
+      await h.tap('outcome-other');
+      await h.settle(12);
+      await h.tap('outcome-main');
+      await h.settle(12);
+      expect(isOpen(), isFalse);
+      expect(h.data.isPlaying, isTrue);
+      expect(h.data.waitMode, isFalse);
+      expect(h.data.usesMicrophoneInput, isTrue);
+      h.player.setPlaying(false);
       await h.close();
     });
   });

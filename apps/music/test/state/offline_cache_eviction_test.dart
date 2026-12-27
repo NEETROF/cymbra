@@ -19,11 +19,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/catalog_service.dart';
 import 'package:music/services/offline_score_cache.dart';
 import 'package:music/services/score_upload_service.dart';
+import 'package:music/state/score_catalog.dart';
 import 'package:music/state/contributed_scores.dart';
 import 'package:music/state/saved_catalog_scores.dart';
 import 'package:music/state/session_notifier.dart';
 
 class _FakeCatalog extends Fake implements CatalogService {
+  @override
+  Future<List<ComposerSuggestion>> suggestComposers(
+    String text, {
+    ScoreInstrument? instrument,
+  }) async => const [];
+
   @override
   Future<void> remove(String catalogId) async {}
   @override

@@ -15,13 +15,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
+import 'package:music/components/device_row.dart';
 import 'package:music/components/input_card.dart';
 import 'package:music/screens/input_choice_screen.dart';
+import 'package:music/screens/microphone_setup_screen.dart';
 import 'package:music/services/audio_capture_service.dart';
 import 'package:music/src/rust/api/audio_input.dart' show InputRouteKind;
 import 'package:music/state/player_input_source.dart';
 import 'package:music/state/selected_audio_input.dart';
-import 'package:music/widgets/input_calibration_section.dart';
 
 import '../state/input_calibration_notifier_test.mocks.dart';
 import '../support/player_harness.dart';
@@ -37,7 +38,7 @@ void main() {
     WidgetTester t, {
     bool severalMicrophones = false,
     String? port,
-    List<bool>? answers,
+    List<InputChoice?>? answers,
     Size size = const Size(1400, 900),
   }) async {
     final capture = MockAudioCaptureService();
@@ -63,8 +64,8 @@ void main() {
         body: Builder(
           builder: (context) => TextButton(
             onPressed: () async {
-              final cable = await openInputChoice(context);
-              answers?.add(cable);
+              final answer = await openInputChoice(context);
+              answers?.add(answer);
             },
             child: const Text('open'),
           ),
@@ -81,22 +82,22 @@ void main() {
       (find.byKey(Key(key)).evaluate().single.widget as InputCard).selected;
 
   testWidgets('the cable is the first answer, and names the piano', (t) async {
-    final answers = <bool>[];
+    final answers = <InputChoice?>[];
     final h = await open(t, port: 'Digital Piano', answers: answers);
     expect(selected('input-cable'), isTrue);
     expect(find.text('Digital Piano'), findsOneWidget);
     await h.tap('input-continue');
     await h.settle(16);
-    expect(answers, [true]);
+    expect(answers, [InputChoice.cable]);
     expect(find.byType(InputChoiceScreen), findsNothing);
     await h.close();
   });
 
   testWidgets('leaving with the arrow is no answer', (t) async {
-    final answers = <bool>[];
+    final answers = <InputChoice?>[];
     final h = await open(t, answers: answers, size: const Size(956, 440));
-    await h.tap('input-back');
-    expect(answers, [false]);
+    await h.tap('page-back');
+    expect(answers, [null]);
     await h.close();
   });
 
@@ -109,7 +110,7 @@ void main() {
       PlayerInputSource.microphone,
     );
     await h.tap('input-continue');
-    expect(find.byType(InputCalibrationSection), findsOneWidget);
+    expect(find.byType(MicrophoneSetupScreen), findsOneWidget);
     await h.close();
   });
 
@@ -117,9 +118,9 @@ void main() {
     final h = await open(t, severalMicrophones: true);
     await h.tap('input-microphone');
     await h.tap('input-continue');
-    MicrophoneCard card(String name) =>
+    DeviceRow card(String name) =>
         find.byKey(Key('microphone-$name')).evaluate().single.widget
-            as MicrophoneCard;
+            as DeviceRow;
     // Nothing chosen: the built-in one is used. A wireless one is too slow.
     expect(card('Inside').selected, isTrue);
     expect(card('AirPods').onTap, isNull);
@@ -127,7 +128,7 @@ void main() {
     expect(card('Desk').selected, isTrue);
     expect(h.container.read(selectedAudioInputProvider).selected, 'Desk');
     await h.tap('measure-microphone');
-    expect(find.byType(InputCalibrationSection), findsOneWidget);
+    expect(find.byType(MicrophoneSetupScreen), findsOneWidget);
     await h.close();
   });
 }

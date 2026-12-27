@@ -29,9 +29,14 @@ import '../theme/redesign_theme.dart';
 import '../widgets/play_setting_choices.dart';
 import '../widgets/play_setting_tabs.dart';
 import '../widgets/sound_output_listener.dart';
+import 'microphone_setup_screen.dart';
 
 /// What the panel shows: the three tabs, or one page of choices.
 enum PlaySettingsPage { tabs, sound, instrument, output }
+
+/// How the settings were left: to go on with the piece or not, or to play with
+/// the microphone that was just set up.
+typedef _Leaving = ({bool resume, MicrophonePlay? play});
 
 /// Opens the play settings beside the piece, which waits meanwhile (change:
 /// open-music-pieces-directly). Every setting applies at once.
@@ -51,7 +56,7 @@ Future<void> openPlaySettings(
   final piece = ModalRoute.of(context);
   final percussion = ref.read(playerProvider).isPercussion;
   player.pauseForSettings();
-  final resume = await showGeneralDialog<bool>(
+  final leaving = await showGeneralDialog<_Leaving>(
     context: context,
     barrierDismissible: !firstTime,
     barrierLabel: AppLocalizations.of(context).playSettingsClose,
@@ -70,7 +75,10 @@ Future<void> openPlaySettings(
   if (firstTime) setup.markDone(percussion: percussion);
   // The piece itself was left meanwhile: its player is gone with it.
   if (piece != null && !piece.isActive) return;
-  player.leaveSettings(resume: resume ?? false);
+  player.leaveSettings(resume: leaving?.resume ?? false);
+  if (leaving?.play case final play?) {
+    player.playWithMicrophone(waitMode: play == MicrophonePlay.waiting);
+  }
 }
 
 /// The play settings: three tabs, and the pages of choices they lead to.
@@ -113,7 +121,14 @@ class _PlaySettingsPanelState extends ConsumerState<PlaySettingsPanel>
 
   void _show(PlaySettingsPage page) => setState(() => _page = page);
 
-  void _leave({required bool resume}) => Navigator.of(context).pop(resume);
+  void _leave({required bool resume}) =>
+      Navigator.of(context).pop<_Leaving>((resume: resume, play: null));
+
+  /// The setup of the microphone ended on "play": nothing is left to set here.
+  void _play(MicrophonePlay play) {
+    if (!mounted) return;
+    Navigator.of(context).pop<_Leaving>((resume: true, play: play));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -136,7 +151,7 @@ class _PlaySettingsPanelState extends ConsumerState<PlaySettingsPanel>
           title: ref.watch(playerProvider.select((d) => d.isPercussion))
               ? l10n.inputRowDrums
               : l10n.inputRowPiano,
-          child: const InstrumentChoices(),
+          child: InstrumentChoices(onPlay: _play),
         ),
         PlaySettingsPage.output => _choices(
           title: l10n.soundOutputTitle,
@@ -188,11 +203,11 @@ class _PlaySettingsPanelState extends ConsumerState<PlaySettingsPanel>
         (false, false) => 18,
       },
       child: widget.firstTime
-          ? FirstTimeSettings(open: _show)
+          ? FirstTimeSettings(open: _show, onPlay: _play)
           : switch (_tabs.index) {
               0 => const PlayTab(),
               1 => const DisplayTab(),
-              _ => SoundTab(open: _show),
+              _ => SoundTab(open: _show, onPlay: _play),
             },
     );
   }

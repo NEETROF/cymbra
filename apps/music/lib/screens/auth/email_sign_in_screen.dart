@@ -15,9 +15,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../components/buttons.dart';
+import '../../components/labelled_field.dart';
+import '../../components/success_notice.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/auth_service.dart';
 import '../../state/auth_flow.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/cymbra_metrics.dart';
+import '../../theme/cymbra_type.dart';
 import 'auth_messages.dart';
 import 'auth_scaffold.dart';
 import 'email_sign_up_screen.dart';
@@ -27,7 +33,9 @@ import 'otp_verify_screen.dart';
 /// Email sign-in (spec: "Email sign-in"). Distinguishes wrong-credential,
 /// lockout, and unverified — the latter routes to the verification step rather
 /// than failing. On success the [SessionNotifier] takes over (handle onboarding
-/// if needed) and we pop back to the gate.
+/// if needed) and we leave the pages of the sign-in.
+///
+/// Drawings: `Refonte-connexion-email-*`, `Refonte-connexion-oubli-fait-*`.
 class EmailSignInScreen extends ConsumerStatefulWidget {
   const EmailSignInScreen({super.key});
 
@@ -39,6 +47,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
+  bool _passwordChanged = false;
 
   @override
   void dispose() {
@@ -58,7 +67,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
       await ref
           .read(authFlowProvider)
           .signInEmail(email: email, password: password);
-      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+      if (mounted) leaveAuthPages(context);
     } on AuthException catch (e) {
       if (!mounted) return;
       if (e.error == AuthError.failedPrecondition) {
@@ -83,53 +92,110 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
     }
   }
 
-  void _goTo(Widget screen) => Navigator.of(
+  void _create() => Navigator.of(
     context,
-  ).push(MaterialPageRoute<void>(builder: (_) => screen));
+  ).push(MaterialPageRoute<void>(builder: (_) => const EmailSignUpScreen()));
+
+  Future<void> _forgot() async {
+    final email = await Navigator.of(context).push(
+      MaterialPageRoute<String>(builder: (_) => const ForgotPasswordScreen()),
+    );
+    if (email == null || !mounted) return;
+    _email.text = email;
+    _password.clear();
+    setState(() => _passwordChanged = true);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AuthScaffold(
+    final compact = context.metrics.compact;
+    return AuthFormPage(
       title: l10n.signIn,
-      children: [
-        TextField(
-          key: const Key('signin-email'),
+      notice: _passwordChanged ? const _PasswordChanged() : null,
+      fields: [
+        LabelledField(
+          fieldKey: const Key('signin-email'),
+          label: l10n.fieldEmail,
           controller: _email,
           keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-          decoration: InputDecoration(labelText: l10n.fieldEmail),
+          autofillHints: const [AutofillHints.email],
+          textInputAction: TextInputAction.next,
+          minHeight: compact ? 52 : null,
         ),
-        const SizedBox(height: 16),
-        TextField(
-          key: const Key('signin-password'),
+        LabelledField(
+          fieldKey: const Key('signin-password'),
+          label: l10n.fieldPassword,
           controller: _password,
-          obscureText: true,
-          decoration: InputDecoration(labelText: l10n.fieldPassword),
-        ),
-        const SizedBox(height: 24),
-        FilledButton(
-          key: const Key('signin-submit'),
-          onPressed: _busy ? null : _submit,
-          child: _busy
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(l10n.signIn),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          key: const Key('signin-forgot'),
-          onPressed: _busy ? null : () => _goTo(const ForgotPasswordScreen()),
-          child: Text(l10n.signInForgotPassword),
-        ),
-        TextButton(
-          key: const Key('signin-create'),
-          onPressed: _busy ? null : () => _goTo(const EmailSignUpScreen()),
-          child: Text(l10n.signInCreateAccount),
+          obscure: true,
+          autofillHints: const [AutofillHints.password],
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _busy ? null : _submit(),
+          minHeight: compact ? 52 : null,
         ),
       ],
+      underFields: _QuietAction(
+        key: const Key('signin-forgot'),
+        label: l10n.signInForgotPassword,
+        onPressed: _busy ? null : _forgot,
+      ),
+      submit: AuthSubmit(
+        key: const Key('signin-submit'),
+        label: l10n.signIn,
+        busy: _busy,
+        onPressed: _submit,
+      ),
+      secondary: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (!compact) _FirstTime(l10n.signInFirstTime),
+          _QuietAction(
+            key: const Key('signin-create'),
+            label: l10n.signInCreateAccount,
+            onPressed: _busy ? null : _create,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FirstTime extends StatelessWidget {
+  const _FirstTime(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, style: context.type.muted(TextSize.s16));
+}
+
+class _QuietAction extends StatelessWidget {
+  const _QuietAction({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => ButtonScale(
+    size: context.metrics.compact ? ButtonSize.medium : ButtonSize.small,
+    child: TextButton(onPressed: onPressed, child: Text(label)),
+  );
+}
+
+/// Said once, on the way back from choosing a new password.
+///
+/// Drawings: `Refonte-connexion-oubli-fait-*`.
+class _PasswordChanged extends StatelessWidget {
+  const _PasswordChanged();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    return SuccessNotice(
+      title: l10n.resetDoneTitle,
+      text: compact ? l10n.resetDoneTextShort : l10n.resetDoneText,
     );
   }
 }

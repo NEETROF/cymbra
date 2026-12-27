@@ -45,6 +45,11 @@ pub const DRUMS_ENABLED: &str = "drums.enabled";
 /// never requests the microphone permission.
 pub const ACOUSTIC_INPUT_ENABLED: &str = "acoustic_input.enabled";
 
+/// Kill-switch of the invitation to the community Discord server in Cymbra Music
+/// (change: add-discord-notifications). Defaults **on**; flipping it off removes the
+/// invitation from the app without a release, while the server is closed for instance.
+pub const COMMUNITY_INVITE_ENABLED: &str = "community_invite.enabled";
+
 /// Shared cross-app kill-switch: when on, apps show an "under maintenance" state.
 pub const PLATFORM_MAINTENANCE: &str = "platform.maintenance";
 
@@ -385,6 +390,13 @@ pub fn builtin() -> Vec<KeyDef> {
             false,
             false,
             "Acoustic piano input: the microphone input source is visible for the caller.",
+        ),
+        flag(
+            COMMUNITY_INVITE_ENABLED,
+            APP_MUSIC,
+            true,
+            false,
+            "Invitation to the community Discord server in the app: on (default) it is shown to every player, guests included; off removes it without a release.",
         ),
         flag(
             ONBOARDING_ENABLED,
