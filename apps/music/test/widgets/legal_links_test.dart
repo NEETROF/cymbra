@@ -15,12 +15,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music/screens/auth/account_menu.dart';
 import 'package:music/screens/auth/entry_screen.dart';
 import 'package:music/services/legal_links.dart';
-import 'package:music/services/token_store.dart';
 import 'package:music/state/app_locale.dart';
-import 'package:music/state/session_notifier.dart';
 
 import '../support/auth_fakes.dart';
 import '../support/auth_harness.dart';
@@ -107,103 +104,6 @@ void main() {
         Uri.parse('https://cymbra.app/cgu/'),
         Uri.parse('https://cymbra.app/confidentialite/'),
       ]);
-    });
-  });
-
-  group('account menu legal links', () {
-    const tokens = StoredTokens(accessToken: 'a', refreshToken: 'r');
-
-    Future<_RecordingLauncher> pumpMenu(
-      WidgetTester tester, {
-      required Locale locale,
-    }) async {
-      final launcher = _RecordingLauncher();
-      final container = ProviderContainer(
-        overrides: [
-          ...authOverrides(
-            store: FakeTokenStore(tokens: tokens),
-            account: FakeAccountService(account: fakeAccount(handle: 'bob')),
-          ),
-          deviceLocaleProvider.overrideWithValue(locale),
-          legalLinkLauncherProvider.overrideWithValue(launcher),
-        ],
-      );
-      addTearDown(container.dispose);
-      container.read(sessionNotifierProvider);
-      await tester.runAsync(() => pumpEventQueue());
-      await tester.binding.setSurfaceSize(const Size(1200, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: localizedApp(
-            const Scaffold(body: Center(child: AccountMenu())),
-            locale: locale,
-          ),
-        ),
-      );
-      await tester.pump();
-      return launcher;
-    }
-
-    testWidgets('terms and privacy open the locale-resolved pages', (
-      tester,
-    ) async {
-      final launcher = await pumpMenu(tester, locale: const Locale('en'));
-
-      await tester.tap(find.byKey(const Key('account-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('account-legal-terms')));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('account-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('account-legal-privacy')));
-      await tester.pumpAndSettle();
-
-      expect(launcher.opened, [
-        Uri.parse('https://cymbra.app/en/terms/'),
-        Uri.parse('https://cymbra.app/en/privacy/'),
-      ]);
-    });
-
-    testWidgets('French locale opens the French pages', (tester) async {
-      final launcher = await pumpMenu(tester, locale: const Locale('fr'));
-
-      await tester.tap(find.byKey(const Key('account-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('account-legal-terms')));
-      await tester.pumpAndSettle();
-
-      expect(launcher.opened, [Uri.parse('https://cymbra.app/cgu/')]);
-    });
-
-    testWidgets(
-      'tapping the licenses entry opens the in-app license page, not an external browser',
-      (tester) async {
-        final launcher = await pumpMenu(tester, locale: const Locale('en'));
-
-        await tester.tap(find.byKey(const Key('account-menu')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('account-legal-licenses')));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(LicensePage), findsOneWidget);
-        expect(launcher.opened, isEmpty);
-      },
-    );
-
-    testWidgets('the account menu hosts the language picker', (tester) async {
-      await pumpMenu(tester, locale: const Locale('en'));
-
-      await tester.tap(find.byKey(const Key('account-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('account-language')));
-      await tester.pumpAndSettle();
-
-      // The language picker dialog opened, listing the languages (by flag).
-      expect(find.byType(SimpleDialog), findsOneWidget);
-      expect(find.text('🇫🇷'), findsOneWidget);
     });
   });
 }

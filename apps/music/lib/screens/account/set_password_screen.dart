@@ -15,19 +15,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../components/account_form.dart';
+import '../../components/labelled_field.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../services/auth_policy.dart';
 import '../../state/connected_accounts_notifier.dart';
 import '../../state/connected_accounts_state.dart';
-import '../auth/auth_scaffold.dart';
+import '../../theme/redesign_theme.dart';
+import '../../widgets/app_snackbar.dart';
+import '../auth/auth_messages.dart';
 import '../auth/otp_verify_screen.dart';
 
-/// "Set a password" sub-flow (change: add-account-identity-linking): collects an
-/// email + password for the current account. The action runs on
-/// [ConnectedAccountsNotifier]; this screen fires it and, on success, goes
-/// straight to the code-entry screen ([OtpVerifyScreen]) so the user verifies the
-/// email in place — the credential is bound only once the code is confirmed
-/// (change: verify-before-local-credential-link). The user stays signed in via
-/// their existing session. Only offered when the account has no `local` identity yet.
+/// Opens the page that adds a password, then reads the list of the ways to
+/// sign in again: the password counts only once the code is confirmed (change:
+/// verify-before-local-credential-link).
+Future<void> openSetPassword(BuildContext context, WidgetRef ref) async {
+  await Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const SetPasswordScreen()));
+  if (!context.mounted) return;
+  await ref.read(connectedAccountsNotifierProvider.notifier).load();
+}
+
+/// Adds an address and a password to an account that has none (change:
+/// add-account-identity-linking), then asks for the code sent to that address.
+/// The player stays signed in throughout.
+///
+/// Drawings: `Refonte-mot-de-passe-ajouter-*`.
 class SetPasswordScreen extends ConsumerStatefulWidget {
   const SetPasswordScreen({super.key});
 
@@ -38,9 +52,7 @@ class SetPasswordScreen extends ConsumerStatefulWidget {
 class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-
-  /// The `actionSeq` at submit time, so we only react to *our* action completing.
-  int? _pendingSeq;
+  bool _tooShort = false;
 
   @override
   void dispose() {
@@ -52,8 +64,8 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
   void _submit() {
     final email = _email.text.trim();
     final password = _password.text;
-    if (email.isEmpty || password.isEmpty) return;
-    _pendingSeq = ref.read(connectedAccountsNotifierProvider).actionSeq;
+    setState(() => _tooShort = passwordPolicyError(password) != null);
+    if (email.isEmpty || _tooShort) return;
     ref
         .read(connectedAccountsNotifierProvider.notifier)
         .linkEmailPassword(
@@ -63,75 +75,76 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
         );
   }
 
+  /// The code page is pushed over this one, which closes after it: whoever
+  /// waits for this page reads the list once the code is confirmed.
+  void _onDone(int? previous, int next) {
+    final state = ref.read(connectedAccountsNotifierProvider);
+    if (state.lastAction != ConnectedAccountsAction.setPassword) return;
+    if (state.actionError case final error?) {
+      showAppSnackBar(
+        ScaffoldMessenger.of(context),
+        linkErrorMessage(
+          AppLocalizations.of(context),
+          error,
+          ConnectedAccountsAction.setPassword,
+        ),
+      );
+      return;
+    }
+    final navigator = Navigator.of(context);
+    navigator
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => OtpVerifyScreen(email: _email.text.trim()),
+          ),
+        )
+        .then((_) {
+          if (mounted) navigator.pop();
+        });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final busy = ref.watch(
       connectedAccountsNotifierProvider.select((s) => s.busy),
     );
-
-    // React to our action completing: on success, go straight to the code-entry
-    // screen so the user verifies the email in place (the credential binds only on
-    // verification); stay on failure (the parent surfaces the error).
-    ref.listen(connectedAccountsNotifierProvider.select((s) => s.actionSeq), (
-      previous,
-      next,
-    ) {
-      if (_pendingSeq == null || next == _pendingSeq) return;
-      final state = ref.read(connectedAccountsNotifierProvider);
-      if (state.lastAction != ConnectedAccountsAction.setPassword) return;
-      _pendingSeq = null;
-      if (state.actionError == null && mounted) {
-        // Push the code screen (do NOT replace this route): replacing would
-        // complete the parent's `await push(SetPasswordScreen)` immediately, firing
-        // its list-refresh before verification. Instead, wait for the code screen to
-        // return, then pop ourselves — so the parent refreshes only after the
-        // identity is actually bound (at verify time).
-        final email = _email.text.trim();
-        final navigator = Navigator.of(context);
-        navigator
-            .push(
-              MaterialPageRoute<void>(
-                builder: (_) => OtpVerifyScreen(email: email),
-              ),
-            )
-            .then((_) {
-              if (mounted) navigator.pop();
-            });
-      }
-    });
-
-    return AuthScaffold(
-      title: l10n.setPasswordTitle,
-      children: [
-        Text(l10n.setPasswordIntro, textAlign: TextAlign.center),
-        const SizedBox(height: 24),
-        TextField(
-          key: const Key('set-password-email'),
-          controller: _email,
-          keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-          decoration: InputDecoration(labelText: l10n.fieldEmail),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          key: const Key('set-password-password'),
-          controller: _password,
-          obscureText: true,
-          decoration: InputDecoration(labelText: l10n.fieldPassword),
-        ),
-        const SizedBox(height: 24),
-        FilledButton(
+    ref.listen(
+      connectedAccountsNotifierProvider.select((s) => s.actionSeq),
+      _onDone,
+    );
+    final condition = l10n.passwordMinChars(kPasswordMinLength);
+    return RedesignTheme(
+      child: AccountForm(
+        title: l10n.settingsAddPassword,
+        note: l10n.addPasswordIntro,
+        fields: [
+          LabelledField(
+            fieldKey: const Key('set-password-email'),
+            label: l10n.fieldEmail,
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            textInputAction: TextInputAction.next,
+          ),
+          LabelledField(
+            fieldKey: const Key('set-password-password'),
+            label: l10n.fieldPassword,
+            controller: _password,
+            hint: condition,
+            error: _tooShort ? condition : null,
+            obscure: true,
+            autofillHints: const [AutofillHints.newPassword],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
+        action: FilledButton(
           key: const Key('set-password-submit'),
           onPressed: busy ? null : _submit,
-          child: busy
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(l10n.setPasswordButton),
+          child: Text(l10n.addPasswordSubmit),
         ),
-      ],
+      ),
     );
   }
 }

@@ -21,6 +21,7 @@ import 'package:music/components/message_dialog.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/segmented_tabs.dart';
 import 'package:music/components/state_panels.dart';
+import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
 import 'package:music/theme/redesign_theme.dart';
@@ -41,6 +42,8 @@ void main() {
     addTearDown(tester.view.reset);
     return tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: redesignThemeData(
           brightness,
           size.shortestSide < 600 ? CymbraMetrics.phone : CymbraMetrics.large,

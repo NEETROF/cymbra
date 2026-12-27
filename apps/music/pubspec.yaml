@@ -270,6 +270,7 @@ flutter:
     # apps/music/rust's dependencies. See lib/services/license_notices.dart.
     - assets/generated/rust_licenses.json
     # Licences of the text fonts below, shown on the same screen.
+    - assets/fonts/OFL.txt
     - assets/fonts/BricolageGrotesque-OFL.txt
     - assets/fonts/InstrumentSans-OFL.txt
 

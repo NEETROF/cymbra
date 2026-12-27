@@ -13,12 +13,22 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:music/components/account_form.dart';
 import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/form_dialog.dart';
+import 'package:music/components/invitation_card.dart';
+import 'package:music/components/labelled_field.dart';
+import 'package:music/components/list_card.dart';
+import 'package:music/components/list_detail.dart';
 import 'package:music/components/message_dialog.dart';
+import 'package:music/components/page_frame.dart';
+import 'package:music/components/provider_mark.dart';
+import 'package:music/components/quiet_buttons.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/segmented_tabs.dart';
+import 'package:music/components/side_list.dart';
 import 'package:music/components/state_panels.dart';
 import 'package:music/theme/app_theme.dart';
 import 'package:music/theme/cymbra_metrics.dart';
@@ -201,9 +211,165 @@ class ComponentCatalogue extends StatelessWidget {
               ),
             ),
           ),
+          ..._settings(context),
         ],
       ),
     ),
+  );
+
+  /// The settings and account pages.
+  List<Widget> _settings(BuildContext context) => [
+    _Section('ListCard and its rows, ListNote', [
+      SizedBox(
+        width: 600,
+        child: ListCard(
+          title: 'Réglages',
+          children: [
+            ListChoiceRow(
+              label: 'Thème',
+              values: const ['Comme l’appareil', 'Clair', 'Sombre'],
+              selected: 'Clair',
+              labelOf: (value) => value,
+              onSelected: (_) {},
+            ),
+            const ListRow(
+              icon: Icons.link,
+              label: 'Moyens de connexion',
+              value: 'Google',
+              onTap: _nothing,
+            ),
+            const ListSwitchRow(
+              label: 'Profil public',
+              hint: 'Les autres joueurs connectés voient ton nom.',
+              value: true,
+              onChanged: _ignore,
+            ),
+            const ListActionRow(
+              mark: ProviderMark.google(size: 28),
+              name: 'Google',
+              state: 'Relié le 12 mars 2026',
+              action: RowButton(
+                label: 'Retirer',
+                onPressed: _nothing,
+                outlined: true,
+              ),
+            ),
+            const ListActionRow(
+              mark: ProviderMark.icon(Icons.apple, size: 28),
+              name: 'Apple',
+              state: 'Pas relié',
+              action: RowButton(label: 'Relier', onPressed: _nothing),
+            ),
+            const ListCreditRow(
+              name: 'Piano droit Kawai',
+              author: 'FreePats',
+              licence: 'CC0',
+            ),
+          ],
+        ),
+      ),
+      const ListNote('Les autres sons portent leur crédit dans la page Sons.'),
+    ]),
+    const InvitationCard(
+      title: 'Tu joues sans compte',
+      text: 'Avec un compte, tes prochains scores te suivent.',
+      action: FilledButton(onPressed: _nothing, child: Text('Se connecter')),
+    ),
+    const _Section('QuietDangerButton', [
+      QuietDangerButton(
+        label: 'Supprimer mon compte',
+        icon: Icons.delete_outline,
+        onPressed: _nothing,
+      ),
+    ]),
+    SizedBox(
+      height: 240,
+      child: PageFrame(
+        title: 'PageFrame, SideListLayout',
+        child: SideListLayout(
+          values: const ['Apparence', 'Mon compte'],
+          selected: 'Apparence',
+          labelOf: (value) => value,
+          iconOf: (_) => Icons.palette,
+          onSelected: (_) {},
+          child: const ListNote('Le contenu du groupe'),
+        ),
+      ),
+    ),
+    SizedBox(
+      height: 200,
+      child: ListDetail(
+        count: 2,
+        selected: 1,
+        nameOf: (index) => const ['midir', 'Bravura'][index],
+        valueOf: (_) => '1 licence',
+        onSelected: (_) {},
+        title: 'Bravura',
+        texts: const [
+          (heading: 'SIL Open Font License 1.1', body: 'Le texte.'),
+        ],
+      ),
+    ),
+    Container(
+      height: context.metrics.compact ? 380 : 480,
+      color: context.tokens.scrim,
+      child: Center(
+        child: FormDialog(
+          title: 'Ta date de naissance',
+          text: 'Elle sert une seule fois.',
+          content: PickerField(
+            label: 'Mois',
+            values: const ['mars'],
+            selected: 'mars',
+            labelOf: (value) => value,
+            onSelected: (_) {},
+          ),
+          error: 'Le serveur ne répond pas.',
+          actions: const [
+            OutlinedButton(onPressed: _nothing, child: Text('Annuler')),
+            FilledButton(onPressed: _nothing, child: Text('Continuer')),
+          ],
+        ),
+      ),
+    ),
+    const SizedBox(height: 580, child: _Form()),
+  ];
+}
+
+class _Form extends StatefulWidget {
+  const _Form();
+
+  @override
+  State<_Form> createState() => _FormState();
+}
+
+class _FormState extends State<_Form> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AccountForm(
+    title: 'Ajouter un mot de passe',
+    fields: [
+      LabelledField(label: 'E-mail', controller: _controller),
+      LabelledField(
+        label: 'Mot de passe',
+        hint: '12 caractères au moins',
+        error: 'Trop court',
+        controller: _controller,
+        obscure: true,
+      ),
+    ],
+    action: const FilledButton(
+      onPressed: _nothing,
+      child: Text('Recevoir le code'),
+    ),
+    note: 'On t’envoie un code pour vérifier ton adresse.',
   );
 }
 
