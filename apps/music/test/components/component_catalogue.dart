@@ -18,9 +18,14 @@ import 'package:music/theme/cymbra_tokens.dart';
 import 'catalogue/buttons.dart';
 import 'catalogue/catalogue_entry.dart';
 import 'catalogue/chips.dart';
+import 'catalogue/kit_picture.dart';
 import 'catalogue/message_dialog.dart';
 import 'catalogue/piece_card.dart';
+import 'catalogue/question_tile.dart';
+import 'catalogue/search_field.dart';
 import 'catalogue/segmented_tabs.dart';
+import 'catalogue/sign_card.dart';
+import 'catalogue/sign_detail.dart';
 import 'catalogue/state_panels.dart';
 import 'catalogue/surfaces.dart';
 import 'catalogue/switches.dart';
@@ -40,9 +45,14 @@ import 'catalogue/switches.dart';
 final componentCatalogue = <CatalogueEntry>[
   buttonsSamples,
   chipsSamples,
+  kitPictureSamples,
   messageDialogSamples,
   pieceCardSamples,
+  questionTileSamples,
+  searchFieldSamples,
   segmentedTabsSamples,
+  signCardSamples,
+  signDetailSamples,
   statePanelsSamples,
   surfacesSamples,
   switchesSamples,

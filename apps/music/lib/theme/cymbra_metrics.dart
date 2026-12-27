@@ -79,4 +79,13 @@ class CymbraMetrics {
 
 extension CymbraMetricsContext on BuildContext {
   CymbraMetrics get metrics => CymbraMetrics.of(this);
+
+  /// The value for the drawing in force. A large tablet is still a tablet, so
+  /// the platform tells it from a desktop, not the size of the window.
+  T byFormat<T>({required T phone, required T tablet, required T desktop}) =>
+      isPhoneLayout
+      ? phone
+      : isDesktopOrWebPlatform
+      ? desktop
+      : tablet;
 }
