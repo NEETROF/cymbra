@@ -397,7 +397,10 @@ class ColorToggle extends StatelessWidget {
   final Color color;
   final String label;
   final bool value;
-  final VoidCallback onTap;
+
+  /// Null while it only tells the colours apart: it then looks the same, but
+  /// cannot be touched.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -405,6 +408,7 @@ class ColorToggle extends StatelessWidget {
     final compact = context.metrics.compact;
     return Semantics(
       button: true,
+      enabled: onTap != null,
       toggled: value,
       child: Material(
         // It lies on the notes, which are on white in the light theme.
