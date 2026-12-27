@@ -97,7 +97,7 @@ Future<ProviderContainer> _pumpPlayer(WidgetTester tester) async {
     ),
   );
   await _frames(tester, count: 12);
-  final validate = find.widgetWithText(FilledButton, 'Play');
+  final validate = find.byKey(const Key('play-settings-done'));
   if (validate.evaluate().isNotEmpty) {
     await tester.tap(validate);
     await _frames(tester, count: 6);
@@ -160,7 +160,7 @@ Future<({ProviderContainer container, List<String> calls})> _pumpPlayerWithSync(
     ),
   );
   await _frames(tester, count: 12);
-  final validate = find.widgetWithText(FilledButton, 'Play');
+  final validate = find.byKey(const Key('play-settings-done'));
   if (validate.evaluate().isNotEmpty) {
     await tester.tap(validate);
     await _frames(tester, count: 6);
@@ -447,13 +447,13 @@ void main() {
       return r.container;
     }
 
-    testWidgets('practises the passage at once', (tester) async {
+    testWidgets('practises the passage from its first note', (tester) async {
       final c = await finish(tester);
       await tester.tap(find.byKey(const Key('summary-practise')));
       await _frames(tester, count: 12);
       expect(find.byType(SessionSummaryPage), findsNothing);
       expect(c.read(playerProvider).practiceStartMeasure, 0);
-      expect(c.read(playerProvider).isPlaying, isTrue);
+      expect(c.read(playerProvider).armed, isTrue);
       expect(c.read(performanceScorerProvider).lastResult, isNull);
       await _teardown(tester, c);
     });

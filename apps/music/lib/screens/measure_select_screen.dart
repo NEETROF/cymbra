@@ -36,10 +36,17 @@ import '../theme/cymbra_theme.dart';
 void openMeasureSelect(BuildContext context, WidgetRef ref) {
   if (!ref.read(notationProvider).hasDocument) return;
   if (ref.read(playerProvider).measureStartMs.isEmpty) return;
-  ref.read(playerProvider.notifier).setPlaying(false);
-  Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const MeasureSelectScreen()));
+  // Paused first: leaving this screen never starts the piece by itself.
+  final player = ref.read(playerProvider.notifier)
+    ..setPlaying(false)
+    ..pauseForSettings();
+  unawaited(
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute<void>(builder: (_) => const MeasureSelectScreen()),
+        )
+        .then((_) => player.leaveSettings(resume: false)),
+  );
 }
 
 /// Full-screen measure-selection mode (change: add-in-game-measure-selection):

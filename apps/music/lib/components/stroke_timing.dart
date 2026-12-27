@@ -25,7 +25,7 @@ import 'text_height.dart';
 
 /// One kit piece in a [StrokeTiming].
 typedef StrokeTimingRow = ({
-  String pieceId,
+  KitPieceShape shape,
   String name,
 
   /// Signed distance of each stroke to its beat, in milliseconds.
@@ -152,7 +152,7 @@ class StrokeTiming extends StatelessWidget {
                                 children: [
                                   CustomPaint(
                                     size: Size.square(compact ? 27 : 38),
-                                    painter: KitPiecePainter(row.pieceId),
+                                    painter: KitPiecePainter(row.shape),
                                   ),
                                   Expanded(
                                     child: Text(

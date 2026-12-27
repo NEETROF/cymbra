@@ -36,24 +36,6 @@ class Panel extends StatelessWidget {
   );
 }
 
-/// The neutral buttons placed straight on the page: on a panel they are a step
-/// lighter, on the page they have the ground of the panels.
-class PageButtons extends StatelessWidget {
-  const PageButtons({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => OutlinedButtonTheme(
-    data: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        backgroundColor: context.tokens.surface,
-      ).merge(OutlinedButtonTheme.of(context).style),
-    ),
-    child: child,
-  );
-}
-
 /// A button at least as wide as in the drawing, whatever its word.
 class WideButton extends StatelessWidget {
   const WideButton({super.key, required this.width, required this.child});
@@ -68,20 +50,20 @@ class WideButton extends StatelessWidget {
   );
 }
 
-/// A round button: the main action when [filled], a neutral one otherwise.
-class RoundButton extends StatelessWidget {
-  const RoundButton({
+/// The round button of an arrow, to the previous or the next one.
+///
+/// Drawings: `Refonte-revoir-*`.
+class StepButton extends StatelessWidget {
+  const StepButton({
     super.key,
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.filled = false,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
-  final bool filled;
 
   @override
   Widget build(BuildContext context) {
@@ -90,11 +72,11 @@ class RoundButton extends StatelessWidget {
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
-      iconSize: filled ? (compact ? 26 : 32) : (compact ? 22 : 26),
+      iconSize: compact ? 22 : 26,
       style: IconButton.styleFrom(
         fixedSize: Size.square(compact ? CymbraMetrics.touch : 56),
-        backgroundColor: filled ? tokens.accent : tokens.raised,
-        foregroundColor: filled ? tokens.onAccent : tokens.text,
+        backgroundColor: tokens.raised,
+        foregroundColor: tokens.text,
         disabledBackgroundColor: tokens.raised.withValues(alpha: .4),
         disabledForegroundColor: tokens.mutedText.withValues(alpha: .6),
       ),

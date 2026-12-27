@@ -153,8 +153,8 @@ void main() {
     // Navigation + asset load + the real bridge parse/layout.
     await _settle(tester, frames: 30);
 
-    // The pre-play setup modal opens over the player; start the session.
-    await tester.tap(find.byKey(const Key('pre-play-primary')));
+    // The settings show the first time an instrument is used.
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _settle(tester, frames: 10);
 
     expect(
@@ -228,23 +228,20 @@ void main() {
     await _shot(tester, binding, target, 'courses');
 
     // --- 06 drums / 07 drums_staff -----------------------------------------
-    // Back to the library, then switch the instrument context the way a user
-    // does — through the header switcher — which re-seeds the home on the
-    // bundled drum grooves (change: add-instrument-context).
-    navigator.pop();
+    // Back to the home, then switch the instrument context the way a user does —
+    // in the rail — which re-seeds the home on the bundled drum grooves.
+    await tester.tap(find.byKey(const Key('rail-play')));
     await _settle(tester, frames: 15);
-    final switcher = find.byKey(const Key('instrument-switcher'));
-    await _bringIntoView(tester, switcher, delta: -200);
+    final switcher = find.byKey(const Key('rail-instrument'));
     expect(
       switcher,
       findsOneWidget,
       reason: 'the drum feature is not visible — the capture override is gone',
     );
+    // A phone has one button, which goes to the other instrument; larger
+    // screens have one per instrument, the drums last.
     await tester.tap(
-      find.descendant(
-        of: switcher,
-        matching: find.byIcon(Icons.album_outlined),
-      ),
+      find.descendant(of: switcher, matching: find.byType(InkWell)).last,
     );
     await _settle(tester, frames: 15);
 
@@ -260,7 +257,7 @@ void main() {
     await tester.tap(drumCard);
     await _settle(tester, frames: 30);
 
-    await tester.tap(find.byKey(const Key('pre-play-primary')));
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _settle(tester, frames: 10);
     expect(
       container.read(playerProvider).isPercussion,
@@ -352,7 +349,7 @@ Future<void> _bringIntoView(
   }
   // Built is not the same as visible. A wider viewport builds cards far below
   // the fold, so returning early on "already in the tree" handed `tap()` an
-  // off-screen centre: the tap landed on nothing and the pre-play modal never
+  // off-screen centre: the tap landed on nothing and the settings never
   // opened. That is exactly what broke the tablet targets — the only device
   // class where the library shows enough columns for the drum card to exist
   // yet stay out of view. `ensureVisible` is a no-op when it already is.

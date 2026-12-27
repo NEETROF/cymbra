@@ -2,7 +2,7 @@
 
 ## Context
 
-Design source: four private design documents: "Cymbra Music, écrans et refonte" (piano and shared screens), "Cymbra Music, refonte batterie" (drums), "Cymbra Music, refonte, suite des écrans" (piano and drums, screens numbered 178 to 306, one page per theme) and "Cymbra Music, refonte, thème clair" (light version of 137 screens, same numbers). A document holds 512 files at most, hence the split. "Drums N" below is column N of the second one.
+Design source: four private design documents: "Cymbra Music, écrans et refonte" (piano and shared screens), "Cymbra Music, refonte batterie" (drums), "Cymbra Music, refonte, suite des écrans" (piano and drums, screens numbered 178 to 322, one page per theme) and "Cymbra Music, refonte, thème clair" (light version of 137 screens, same numbers). A document holds 512 files at most, hence the split. "Drums N" below is column N of the second one.
 
 Colours are static constants in `apps/music/lib/theme/cymbra_theme.dart`, always dark, and
 about 90 Dart files use them or raw colours. No font is bundled for text. The app is locked in
@@ -40,6 +40,12 @@ landscape, which the drawings assume.
    for sheet music already exists and is not overridden by the app theme.
 4. **The rail follows existing visibility rules**: drums hidden when their flag is off,
    signed-in destinations offer sign-in to a guest instead of disappearing.
+   The areas have their own navigator beside the rail: a page opened from one of them (help,
+   profile, licences) keeps the rail, as drawn. What is drawn without it covers the window: the
+   player, lessons, adding a score, sign-in and adding a password. The system's back button returns
+   to Play. Until the redrawn home and profile lead to the settings (task 3.4a), the home keeps an
+   account menu reduced to signing in, the profile and the settings, and the guest's settings button
+   drawn in the rail is left out.
 5. **Migrate by screen on a long branch, `final/music-redesign`, without a switch.** The branch
    alone keeps the unfinished redesign out of the releases, which would otherwise show two looks
    side by side; it reaches `main` in one pull request, once everything is validated. Inside the
@@ -61,9 +67,17 @@ landscape, which the drawings assume.
 
 `make-music-free` is independent and can ship at any step. Between steps 2 and 3 the home has no
 places: that temporary home is drawn and approved (drawings 186 to 189, and 291 to 306 for the first day,
-with and without an account, and offline).
+with and without an account, and offline; 307 to 322 for the first pieces and unconnected drums).
 
-Until the places ship, drawings 81, 83, 159 and 200, which name them, are not the reference for the home.
+Until the places ship:
+
+- Drawings 81, 83, 159 and 200, which name them, are not the reference for the home.
+- **One to four pieces played**: the last one in the big card, the first lesson (or the kit) and the week
+  beside it, and below the other pieces played, completed with included pieces marked "À découvrir".
+  The full home starts at five pieces; an empty slot is completed the same way.
+- **No "Tous" button**: it opens "Mes scores", which comes with the places.
+- **A piece without a score on the whole piece** says "Pas encore de score", without a percentage or bar.
+- **Drums not connected**: the kit card says so and its button opens the answer of the help.
 
 ## Community and Discord
 
@@ -170,6 +184,17 @@ one by one with the product owner.
 - **Name of a sound**: its picture model gives the title in the player's language, its own name comes
   below. Until step 4 gives a model to the catalogue sounds, the title is the sound's own name.
 - **Proposed sounds**: waiting, refused with the reason, accepted. The app already receives these states.
+- **Level**: the app shows the server's level plus one everywhere, so a new player is at level 1
+  (product decision, 2026-12-27).
+- **Collections** hold the player's own scores only, as today (product decision, 2026-12-27). The
+  drawings show only such scores.
+- **Certification of a proposal**: the player certifies the right to distribute the score or the sound, as
+  today (product decision, 2026-12-27).
+- **Paper background**: at the update, every player gets it once, whatever they had chosen; they can then
+  change it (product decision, 2026-12-27).
+- **Kit settings on a phone** also lead to the page that shows the strokes live.
+- **Piece not on the device, offline**: the page says that a favourite can be played anywhere, since
+  favourites are what is kept offline.
 - **Rating details**: ratings given, first ratings and agreement come from what the profile already
   reads.
 - **Favourites** stay a mark on a piece. They keep it offline and list it under "Mes partitions"; they
@@ -221,12 +246,13 @@ accepts new names without a change.
 
 ## Screens without a drawing
 
-None left on the audit's list (2026-12-26). The last ones, drawings 186 to 306, are approved and copied to
+None left on the audit's list (2026-12-26). The last ones, drawings 186 to 322, are approved and copied to
 `design/music`:
 
 | Theme | Drawings |
 |---|---|
 | Temporary home: first day with an account, as a guest, offline; pieces played, offline | 291 to 306 |
+| Temporary home: one piece without a score, three pieces; drums not connected | 307 to 322 |
 | With and without an account: temporary home, invitation, sign-in, guest catalogue, notification, drums offered to a pianist, name | 186 to 197, 287 to 290 |
 | Scores and points: offline, empty, one try, many tries, points detail | 198 to 201, 255 to 262 |
 | Community rankings: drums, start of a season, past seasons | 206 to 209 |

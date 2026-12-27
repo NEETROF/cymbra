@@ -55,13 +55,14 @@ import '../widgets/mic_free_run_listener.dart';
 import '../widgets/notation_help_area.dart';
 import '../widgets/play_reward_listeners.dart';
 import '../widgets/playback_progress_bar.dart';
+import '../widgets/player_opening.dart';
 import '../widgets/score_font_listener.dart';
 import '../widgets/reading_aid.dart';
 import '../widgets/score_chip.dart';
 import '../widgets/scoring_overlay.dart';
 import '../widgets/session_summary_modal.dart';
 import 'measure_select_screen.dart';
-import 'pre_play_setup_modal.dart';
+import 'play_settings_panel.dart';
 import 'score_load_message.dart';
 
 /// Main screen of the Cymbra player: top bar, rendering area
@@ -88,10 +89,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// playback — the non-intrusive wait indicator (no banner over the play
   /// surface). Runs only while the gate is blocked.
   late final AnimationController _waitPulse;
-
-  /// Whether the pre-play setup modal has been shown for this opening (one per
-  /// pushed `PlayerScreen`, so it re-appears on every open).
-  bool _setupShown = false;
 
   /// Active on-screen-keyboard pointers → the pitch each is holding, so a finger
   /// release note-offs only its own pitch (independent multi-touch). Same-pitch
@@ -265,7 +262,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     // and it aims.
     if (data.isPercussion) return const {};
     final expected = data.expectedNotesForHand(
-      data.elapsedMs,
+      data.armed ? data.openingOnsetMs ?? data.elapsedMs : data.elapsedMs,
       rightHand: rightHand,
     );
     if (expected.isEmpty) return const {};
@@ -356,17 +353,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _onScoredRunFinished(next);
       }
     });
-    // Show the pre-play setup modal once, as soon as the score has loaded. The
-    // openScore guard usually pre-loads before this screen mounts, so the
-    // build-body call catches the already-loaded case; the listener covers a
-    // load that resolves after mount.
-    ref.listen(notationProvider.select((n) => n.hasDocument), (_, hasDoc) {
-      if (hasDoc) _maybeShowSetup();
-    });
-    // Breathe the expected-key highlight only while the Wait Mode gate holds
-    // playback; back to the steady highlight the moment it releases.
-    ref.listen(playerProvider.select((d) => d.blocked), (_, blocked) {
-      if (blocked) {
+    // Breathe the expected-key highlight only while a note is awaited with
+    // the playhead still; back to the steady highlight the moment it releases.
+    ref.listen(playerProvider.select((d) => d.awaitsNote), (_, waiting) {
+      if (waiting) {
         _waitPulse.repeat();
       } else {
         _waitPulse
@@ -381,7 +371,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     ref.listen(playerProvider.select((d) => d.struckSurfacesMs), (_, _) {
       _padFlash.forward(from: 0);
     });
-    _maybeShowSetup();
     // The play surface par excellence: the player reads it with both hands on
     // the instrument, so the OS sees no touches and would dim mid-piece — and
     // Wait Mode makes it worse by holding the playhead exactly while the player
@@ -401,7 +390,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             playerProvider.select((PlayerData d) => d.isPercussion),
           ),
           child: MicFreeRunListener(
-            child: PlayRewardListeners(child: _buildPlayer(context)),
+            child: PlayRewardListeners(
+              child: PlayerOpeningListener(child: _buildPlayer(context)),
+            ),
           ),
         ),
       ),
@@ -410,8 +401,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   Widget _buildPlayer(BuildContext context) {
     return Scaffold(
-      // Settings open as the pre-play popup (the gear button), so there is no
-      // end drawer here — it is the same modal shown at the start of the game.
       // On a phone the bottom safe-area inset (home-indicator zone) wastes
       // scarce landscape height below the transport bar, so we let the bar
       // extend into it (its own small margin keeps a hair of clearance, and
@@ -488,6 +477,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                   // the score, only while the gate holds — so
                                   // it costs the render area no height at all.
                                   const ReadingAidOverlay(),
+                                  const Positioned.fill(
+                                    child: PlayerOpeningOverlay(),
+                                  ),
                                 ],
                               ),
                             ),
@@ -519,7 +511,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                           expectedSurfaces:
                                               data.expectedDrumSurfaces,
                                           playable: data.playableDrumSurfaces,
-                                          waitPulse: data.blocked
+                                          waitPulse: data.awaitsNote
                                               ? 0.5 -
                                                     0.5 *
                                                         math.cos(
@@ -672,17 +664,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// Shows the pre-play setup modal once per opening, after the score has loaded.
-  /// Safe to call from build: it never shows synchronously — it schedules the
-  /// dialog on the next frame and is guarded so it fires at most once.
-  void _maybeShowSetup() {
-    if (_setupShown || !ref.read(notationProvider).hasDocument) return;
-    _setupShown = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showPrePlaySetup(context);
-    });
-  }
-
   /// Persists the finished run and presents the summary modal, then clears the
   /// result and applies the player's chosen action.
   Future<void> _onScoredRunFinished(SessionResult result) async {
@@ -722,13 +703,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         // Written measures, with the hands and kit pieces of the run.
         player
           ..setPracticeRange(passage.first, passage.last)
-          ..startPlayback();
+          ..arm();
       case (action: SummaryAction.retryAtFullSpeed, passage: _):
         player
           ..setSpeed(1)
           ..restartFromTop();
       case (action: SummaryAction.retry, passage: _):
-        // Fresh start from the top → replays the get-ready countdown.
+        // Back to the top, waiting for the first note.
         player.restartFromTop();
       default:
         // Quit: leave play mode and return to the previous screen (library).
@@ -768,7 +749,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         kickLabel: l10n.kitPieceKick,
         labelStyle: const TextStyle(fontSize: 13),
         expectedSurfaces: data.expectedDrumSurfaces,
-        waitPulse: data.blocked ? _waitPulse.value : 0,
+        waitPulse: data.awaitsNote ? _waitPulse.value : 0,
         hasKick: data.hasKickPedal,
         measureStartMs: data.measureStartMs,
         writtenMeasureOf: data.writtenMeasureOf,
@@ -845,7 +826,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         struckMs: data.struckSurfacesMs,
         nowMs: nowMs,
         expectedSurfaces: data.expectedDrumSurfaces,
-        waitPulse: data.blocked ? _waitPulse.value : 0,
+        waitPulse: data.awaitsNote ? _waitPulse.value : 0,
         hasKick: data.hasKickPedal,
         laneLabels: [
           for (final lane in data.presentedDrumLanes) kitPieceLabel(l10n, lane),
@@ -1210,10 +1191,7 @@ class _ScoreMuteButton extends ConsumerWidget {
   }
 }
 
-/// Gear button that reopens the **pre-play setup popup** as the in-game settings
-/// surface — the same modal shown at the start of the game, for consistency (no
-/// separate drawer / language menu). It pauses the session while open and
-/// restores the prior play/pause state when it closes.
+/// Opens the play settings, which hold the session while they are open.
 class _SettingsMenu extends ConsumerWidget {
   const _SettingsMenu();
 
@@ -1222,13 +1200,7 @@ class _SettingsMenu extends ConsumerWidget {
     return IconButton(
       icon: const Icon(Icons.tune, color: CymbraColors.onSurface),
       tooltip: AppLocalizations.of(context).settings,
-      onPressed: () async {
-        final notifier = ref.read(playerProvider.notifier);
-        final wasPlaying = ref.read(playerProvider).isPlaying;
-        if (wasPlaying) notifier.setPlaying(false);
-        await showPrePlaySetup(context, inGame: true);
-        if (wasPlaying) notifier.setPlaying(true);
-      },
+      onPressed: () => openPlaySettings(context, ref),
     );
   }
 }
@@ -2111,15 +2083,12 @@ class _TopBarLead extends ConsumerWidget {
 class _StopPracticeLoopButton extends ConsumerWidget {
   const _StopPracticeLoopButton();
 
-  /// Ends the loop: stop playing, drop back to a full run, and reopen the setup
-  /// panel on its whole-piece / passage choice — stopping is a return to where
-  /// the player came from, not a dead end.
-  static Future<void> _stop(BuildContext context, WidgetRef ref) async {
-    final notifier = ref.read(playerProvider.notifier);
-    notifier.setPlaying(false);
-    notifier.clearPracticeRange();
-    if (!context.mounted) return;
-    await showPrePlaySetup(context);
+  /// Ends the loop: the whole piece again, waiting for its first note.
+  static void _stop(WidgetRef ref) {
+    ref.read(playerProvider.notifier)
+      ..setPlaying(false)
+      ..clearPracticeRange()
+      ..arm();
   }
 
   @override
@@ -2150,7 +2119,7 @@ class _StopPracticeLoopButton extends ConsumerWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-          onPressed: () => unawaited(_stop(context, ref)),
+          onPressed: () => _stop(ref),
           icon: const Icon(Icons.stop_rounded, size: 18),
           // The button IS the passage indicator: which bars are looping and how
           // to get out of them, in one place instead of two competing chips.

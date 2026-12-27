@@ -11,15 +11,15 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/services/auth_service.dart';
 import 'package:music/services/score_upload_service.dart';
-import 'package:music/state/score_catalog.dart';
+import 'package:music/state/collection_changes.dart';
 import 'package:music/state/score_collections.dart';
+import 'package:music/state/session_notifier.dart';
 
 @GenerateNiceMocks([MockSpec<ScoreUploadService>()])
 import 'score_collections_test.mocks.dart';
@@ -27,139 +27,98 @@ import 'score_collections_test.mocks.dart';
 ScoreCollection _collection(String id, String name) =>
     ScoreCollection(id: id, name: name, createdAt: DateTime.utc(2026));
 
-ContributedScore _score(String id) => ContributedScore(
-  id: id,
-  level: PracticeLevel.beginner,
-  createdAt: DateTime.utc(2026),
-  measureCount: 4,
-  timeSig: '4/4',
-  keyFifths: 0,
-  title: id,
-);
-
 ProviderContainer _make(MockScoreUploadService service) {
   final c = ProviderContainer(
-    overrides: [scoreUploadServiceProvider.overrideWithValue(service)],
+    overrides: [
+      scoreUploadServiceProvider.overrideWithValue(service),
+      canUseOnlineServicesProvider.overrideWithValue(true),
+    ],
   );
   addTearDown(c.dispose);
   return c;
 }
 
 void main() {
-  test(
-    'the list is read from the server and re-read after a mutation',
-    () async {
-      final service = MockScoreUploadService();
-      var listCalls = 0;
-      when(service.listCollections()).thenAnswer((_) async {
-        listCalls++;
-        return [_collection('c1', 'Chopin')];
-      });
-      when(
-        service.createCollection(any),
-      ).thenAnswer((_) async => _collection('c2', 'Etudes'));
-      final c = _make(service);
-
-      expect(await c.read(scoreCollectionsProvider.future), hasLength(1));
-      expect(listCalls, 1);
-
-      final err = await c
-          .read(scoreCollectionsProvider.notifier)
-          .create('Etudes');
-      expect(err, isNull);
-      // The server is the source of truth, so the list is read again — that is
-      // what makes another device's change show up here.
-      await c.read(scoreCollectionsProvider.future);
-      expect(listCalls, 2);
-    },
-  );
-
-  test(
-    'a name collision surfaces as a typed reason, not an exception',
-    () async {
-      final service = MockScoreUploadService();
-      when(service.listCollections()).thenAnswer((_) async => const []);
-      when(
-        service.createCollection(any),
-      ).thenThrow(AuthException(AuthError.alreadyExists));
-      final c = _make(service);
-      await c.read(scoreCollectionsProvider.future);
-
-      final err = await c
-          .read(scoreCollectionsProvider.notifier)
-          .create('Chopin');
-      expect(err, CollectionError.nameTaken);
-    },
-  );
-
-  test(
-    'an empty name surfaces as invalidName, anything else as failed',
-    () async {
-      final service = MockScoreUploadService();
-      when(service.listCollections()).thenAnswer((_) async => const []);
-      when(
-        service.createCollection('  '),
-      ).thenThrow(AuthException(AuthError.invalidArgument));
-      when(service.createCollection('boom')).thenThrow(StateError('offline'));
-      final c = _make(service);
-      await c.read(scoreCollectionsProvider.future);
-      final n = c.read(scoreCollectionsProvider.notifier);
-
-      expect(await n.create('  '), CollectionError.invalidName);
-      expect(await n.create('boom'), CollectionError.failed);
-    },
-  );
-
-  test('membership changes go through and refresh the list', () async {
-    final service = MockScoreUploadService();
+  late MockScoreUploadService service;
+  setUp(() {
+    service = MockScoreUploadService();
     when(service.listCollections()).thenAnswer((_) async => const []);
-    final c = _make(service);
-    await c.read(scoreCollectionsProvider.future);
-    final n = c.read(scoreCollectionsProvider.notifier);
+  });
 
-    expect(await n.addScore('c1', 's1'), isNull);
-    expect(await n.removeScore('c1', 's1'), isNull);
-    expect(await n.remove('c1'), isNull);
+  test('the list is read again after a change', () async {
+    when(
+      service.createCollection(any),
+    ).thenAnswer((_) async => _collection('c2', 'Etudes'));
+    final c = _make(service);
+    addTearDown(c.listen(scoreCollectionsProvider, (_, _) {}).close);
+    await c.read(scoreCollectionsProvider.future);
+    verify(service.listCollections()).called(1);
+
+    await c.read(collectionChangesProvider.notifier).create('Etudes');
+    await c.read(scoreCollectionsProvider.future);
+    verify(service.listCollections()).called(1);
+    final state = c.read(collectionChangesProvider);
+    expect(state.done, isA<CollectionCreated>());
+    expect(state.doneSeq, 1);
+    expect(state.busy, isFalse);
+  });
+
+  test('each failure has its reason, forgotten on request', () async {
+    final c = _make(service);
+    final changes = c.read(collectionChangesProvider.notifier);
+    for (final (error, reason) in [
+      (AuthException(AuthError.alreadyExists), CollectionError.nameTaken),
+      (AuthException(AuthError.invalidArgument), CollectionError.invalidName),
+      (StateError('offline'), CollectionError.failed),
+    ]) {
+      when(service.createCollection(any)).thenThrow(error);
+      await changes.create('x');
+      expect(c.read(collectionChangesProvider).error, reason);
+      expect(c.read(collectionChangesProvider).doneSeq, 0);
+    }
+    changes.forgetError();
+    expect(c.read(collectionChangesProvider).error, isNull);
+  });
+
+  test('a score is filed, and the change taken back', () async {
+    final c = _make(service);
+    final changes = c.read(collectionChangesProvider.notifier);
+    await changes.file(
+      's1',
+      added: [_collection('c1', 'A')],
+      removed: [_collection('c2', 'B')],
+    );
     verify(service.addToCollection('c1', 's1')).called(1);
+    verify(service.removeFromCollection('c2', 's1')).called(1);
+
+    final done = c.read(collectionChangesProvider).done! as CollectionFiled;
+    expect(done.undo, isFalse);
+    await changes.takeBack(done);
+    verify(service.addToCollection('c2', 's1')).called(1);
     verify(service.removeFromCollection('c1', 's1')).called(1);
+    expect(
+      (c.read(collectionChangesProvider).done! as CollectionFiled).undo,
+      isTrue,
+    );
+  });
+
+  test('renaming and deleting go through', () async {
+    final c = _make(service);
+    final changes = c.read(collectionChangesProvider.notifier);
+    await changes.rename('c1', 'Nocturnes');
+    expect(c.read(collectionChangesProvider).done, isA<CollectionRenamed>());
+    await changes.delete('c1');
+    expect(c.read(collectionChangesProvider).done, isA<CollectionDeleted>());
+    verify(service.renameCollection('c1', 'Nocturnes')).called(1);
     verify(service.deleteCollection('c1')).called(1);
   });
 
-  group('the filter', () {
-    test(
-      'no filter fetches nothing; selecting one fetches that collection',
-      () async {
-        final service = MockScoreUploadService();
-        when(service.listCollections()).thenAnswer((_) async => const []);
-        when(
-          service.listMyScoresInCollection('c1'),
-        ).thenAnswer((_) async => [_score('s1')]);
-        final c = _make(service);
-
-        expect(await c.read(scoresInCollectionProvider.future), isEmpty);
-        verifyNever(service.listMyScoresInCollection(any));
-
-        c.read(collectionFilterProvider.notifier).select('c1');
-        expect(
-          (await c.read(scoresInCollectionProvider.future)).map((s) => s.id),
-          ['s1'],
-        );
-      },
-    );
-
-    test('clearing the filter returns to the whole library', () async {
-      final service = MockScoreUploadService();
-      when(service.listCollections()).thenAnswer((_) async => const []);
-      when(
-        service.listMyScoresInCollection('c1'),
-      ).thenAnswer((_) async => [_score('s1')]);
-      final c = _make(service);
-      c.read(collectionFilterProvider.notifier).select('c1');
-      await c.read(scoresInCollectionProvider.future);
-
-      c.read(collectionFilterProvider.notifier).select(null);
-      expect(c.read(collectionFilterProvider), isNull);
-      expect(await c.read(scoresInCollectionProvider.future), isEmpty);
-    });
+  test('the scores of a collection come from the server', () async {
+    when(
+      service.listMyScoresInCollection('c1'),
+    ).thenAnswer((_) async => const []);
+    final c = _make(service);
+    expect(await c.read(scoresInCollectionProvider('c1').future), isEmpty);
+    verify(service.listMyScoresInCollection('c1')).called(1);
   });
 }

@@ -18,10 +18,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/announcement_dialog.dart';
+import '../components/badge_seal.dart';
 import '../components/hero_figure.dart';
 import '../components/panel.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../screens/profile_screen.dart';
+import '../screens/badges_screen.dart';
+import '../screens/points_screen.dart';
 import '../state/performance_scoring.dart';
 import '../state/player_notifier.dart';
 import '../state/run_announcements.dart';
@@ -46,8 +48,9 @@ class PlayRewardListeners extends ConsumerWidget {
         ref.watch(
           performanceScorerProvider.select((s) => s.lastResult == null),
         ) &&
-        // The countdown is part of playing.
-        !ref.watch(playerProvider.select((s) => s.isPlaying)),
+        // The countdown is part of playing, and the next note starts an armed
+        // piece.
+        !ref.watch(playerProvider.select((s) => s.isPlaying || s.armed)),
     child: child,
   );
 }
@@ -135,13 +138,12 @@ class _AnnouncementWindow extends StatelessWidget {
     final language = Localizations.localeOf(context).languageCode;
     final compact = context.metrics.compact;
     final tokens = context.tokens;
-    final (key, picture, lead, title, text, see) = switch (announcement) {
+    final (key, picture, lead, title, text, see, page) = switch (announcement) {
       BadgeAnnouncement(:final badge, :final next) => (
         'badge-announcement',
-        Icon(
-          Icons.workspace_premium_rounded,
+        BadgeSeal(
+          badgeId: badge.isTracked ? badge.track : badge.key,
           size: compact ? 150 : 196,
-          color: tokens.accent,
         ),
         l10n.announceBadge,
         badge.labelIn(language),
@@ -150,6 +152,7 @@ class _AnnouncementWindow extends StatelessWidget {
           if (next != null) l10n.announceNextTier(next.threshold),
         ].join(' '),
         l10n.announceSeeBadges,
+        const BadgesScreen() as Widget,
       ),
       LevelAnnouncement(:final level, :final points) => (
         'level-announcement',
@@ -162,6 +165,7 @@ class _AnnouncementWindow extends StatelessWidget {
         l10n.announceLevelName(level),
         l10n.announceLevelText(points),
         l10n.announceSeePoints,
+        const PointsScreen(),
       ),
     };
     return AnnouncementDialog(
@@ -172,9 +176,9 @@ class _AnnouncementWindow extends StatelessWidget {
       text: text,
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pushReplacement(
-            MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
-          ),
+          onPressed: () => Navigator.of(
+            context,
+          ).pushReplacement(MaterialPageRoute<void>(builder: (_) => page)),
           child: Text(see),
         ),
         WideButton(

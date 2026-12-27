@@ -14,78 +14,92 @@
 
 import 'package:flutter/material.dart';
 
-import '../state/drum_kit.dart';
+/// How a small picture of a kit piece looks.
+enum KitPieceShape { kick, snare, tom, hiHat, cymbal }
 
-const Color _brass = Color(0xFFD8B45E);
-const Color _brassShade = Color(0xFF8A6F35);
-const Color _shell = Color(0xFF7A2333);
-const Color _head = Color(0xFFF3EAD6);
-
-/// A small picture of one kit piece: two cymbals for the hi-hat, one for the
-/// others, a drum seen from the front for the kick and from above for the rest.
-///
-/// Drawings: `Refonte-batterie-bilan-*`, `Refonte-batterie-revoir-manque-*`.
+/// A small picture of one piece, for a list (`pic` in
+/// `design/music/generator/new.mjs`). Drawn 36 units wide, whatever the size.
 class KitPiecePainter extends CustomPainter {
-  const KitPiecePainter(this.pieceId);
+  const KitPiecePainter(this.shape);
 
-  final String pieceId;
+  final KitPieceShape shape;
 
-  static const _cymbals = {
-    'kitPieceRide',
-    'kitPieceCrash',
-    'kitPieceCrash2',
-    'kitPieceSplash',
-    'kitPieceChina',
-  };
+  static const _shell = Color(0xFF7A2333);
+  static const _skin = Color(0xFFF3EAD6);
+  static const _brass = Color(0xFFD8B45E);
+  static const _brassEdge = Color(0xFF8A6F35);
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Drawn 36 wide and scaled to the space.
-    final q = size.shortestSide / 36;
     canvas
+      ..save()
       ..translate(size.width / 2, size.height / 2)
-      ..scale(q);
-    void oval(double y, double rx, double ry, Color color, [double? stroke]) =>
+      ..scale(size.width / 36);
+    switch (shape) {
+      case KitPieceShape.kick:
+        canvas
+          ..drawCircle(Offset.zero, 15, Paint()..color = _shell)
+          ..drawCircle(Offset.zero, 12.6, Paint()..color = _skin)
+          ..drawCircle(Offset.zero, 3.4, Paint()..color = _shell);
+      case KitPieceShape.snare:
+        _drum(canvas, rx: 16, ry: 4.4, top: -5, height: 11);
         canvas.drawOval(
-          Rect.fromCenter(center: Offset(0, y), width: rx * 2, height: ry * 2),
+          _oval(const Offset(0, -5), 16, 4.4),
           Paint()
-            ..color = color
-            ..style = stroke == null ? PaintingStyle.fill : PaintingStyle.stroke
-            ..strokeWidth = stroke ?? 0,
+            ..color = const Color(0xFFA79F92)
+            ..style = PaintingStyle.stroke,
         );
-    final hiHat = pieceId == 'kitPieceHiHat';
-    if (hiHat || _cymbals.contains(pieceId)) {
-      if (hiHat) canvas.translate(0, -3);
-      oval(2, 17, 4.6, _brassShade);
-      oval(0, 17, 4.6, _brass);
-      oval(-.6, 3.4, 1.5, const Color(0xFFA8842F));
-      if (hiHat) {
-        oval(7, 17, 4.2, _brass);
-        oval(7, 17, 4.2, _brassShade, .8);
-      }
-    } else if (pieceId == kKickPieceId) {
-      oval(0, 15, 15, _shell);
-      oval(0, 12.6, 12.6, _head);
-      oval(0, 3.4, 3.4, _shell);
-    } else {
-      canvas.drawPath(
-        Path()
-          ..moveTo(-16, -5)
-          ..lineTo(-16, 6)
-          ..arcToPoint(
-            const Offset(16, 6),
-            radius: const Radius.elliptical(16, 4.4),
-            clockwise: false,
-          )
-          ..lineTo(16, -5)
-          ..close(),
-        Paint()..color = _shell,
-      );
-      oval(-5, 16, 4.4, _head);
-      oval(-5, 16, 4.4, const Color(0xFFA79F92), 1);
+      case KitPieceShape.tom:
+        _drum(canvas, rx: 15, ry: 4.6, top: -6, height: 14);
+      case KitPieceShape.hiHat:
+        _cymbal(canvas);
+        final lower = _oval(const Offset(0, 7), 17, 4.2);
+        canvas
+          ..drawOval(lower, Paint()..color = _brass)
+          ..drawOval(
+            lower,
+            Paint()
+              ..color = _brassEdge
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = .8,
+          );
+      case KitPieceShape.cymbal:
+        _cymbal(canvas);
     }
+    canvas.restore();
+  }
+
+  static Rect _oval(Offset center, double rx, double ry) =>
+      Rect.fromCenter(center: center, width: rx * 2, height: ry * 2);
+
+  void _drum(
+    Canvas canvas, {
+    required double rx,
+    required double ry,
+    required double top,
+    required double height,
+  }) {
+    final head = Offset(0, top);
+    final shell = Paint()..color = _shell;
+    canvas
+      ..drawOval(_oval(head + Offset(0, height), rx, ry), shell)
+      ..drawRect(Rect.fromLTRB(-rx, top, rx, top + height), shell)
+      ..drawOval(_oval(head, rx, ry), Paint()..color = _skin);
+  }
+
+  void _cymbal(Canvas canvas) {
+    canvas
+      ..drawOval(
+        _oval(const Offset(0, 2), 17, 4.6),
+        Paint()..color = _brassEdge,
+      )
+      ..drawOval(_oval(Offset.zero, 17, 4.6), Paint()..color = _brass)
+      ..drawOval(
+        _oval(const Offset(0, -.6), 3.4, 1.5),
+        Paint()..color = const Color(0xFFA8842F),
+      );
   }
 
   @override
-  bool shouldRepaint(KitPiecePainter old) => old.pieceId != pieceId;
+  bool shouldRepaint(KitPiecePainter old) => old.shape != shape;
 }

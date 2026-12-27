@@ -75,6 +75,13 @@ class CatalogHit {
   /// when the server recorded it as `unknown` (nothing is then shown).
   final ScoreInstrument? instrument;
 
+  /// The first notes as text (change: add-music-opening-notes), read by
+  /// `OpeningNotes.tryParse`; `null` when the server knows none.
+  final String? openingNotes;
+
+  /// Number of measures (change: extend-music-list-details); `null` when unknown.
+  final int? measureCount;
+
   const CatalogHit({
     required this.id,
     required this.license,
@@ -94,6 +101,8 @@ class CatalogHit {
     this.contributorCredit,
     this.hasPreview = false,
     this.instrument,
+    this.openingNotes,
+    this.measureCount,
   });
 }
 
@@ -129,6 +138,9 @@ class CatalogFilters {
     this.maxAmbitusSemitones,
     this.minBpm,
     this.maxBpm,
+    this.minKitPieces,
+    this.maxKitPieces,
+    this.hasOpenHiHat,
   });
 
   /// Instrument-family filter (change: add-drums-access): `null` = no
@@ -141,6 +153,24 @@ class CatalogFilters {
   final int? maxAmbitusSemitones;
   final int? minBpm;
   final int? maxBpm;
+
+  /// Pieces of the drum kit a score needs, both ends included, and whether its
+  /// hi-hat opens (change: extend-music-catalogue-filters).
+  final int? minKitPieces;
+  final int? maxKitPieces;
+  final bool? hasOpenHiHat;
+}
+
+/// One composer proposed while typing, whatever the spellings of the name
+/// (change: extend-music-catalogue-filters).
+class ComposerSuggestion {
+  const ComposerSuggestion({required this.name, required this.author});
+
+  /// The most frequent spelling, to show.
+  final String name;
+
+  /// What to search by, to find every spelling.
+  final String author;
 }
 
 abstract class CatalogService {
@@ -154,6 +184,13 @@ abstract class CatalogService {
     CatalogFilters filters,
     int limit,
     int offset,
+  });
+
+  /// At most five composers of [instrument]'s scores with a word beginning with
+  /// [text], the ones with the most scores first.
+  Future<List<ComposerSuggestion>> suggestComposers(
+    String text, {
+    ScoreInstrument? instrument,
   });
 
   /// Save a catalog score to the caller's library (idempotent).
@@ -256,6 +293,10 @@ class GrpcCatalogService implements CatalogService {
     instrument: scoreInstrumentFromWire(
       h.hasInstrument() ? h.instrument : null,
     ),
+    openingNotes: h.hasOpeningNotes() ? h.openingNotes : null,
+    measureCount: h.hasMeasureCount() && h.measureCount > 0
+        ? h.measureCount
+        : null,
   );
 
   @override
@@ -282,6 +323,9 @@ class GrpcCatalogService implements CatalogService {
         maxAmbitusSemitones: filters.maxAmbitusSemitones,
         minBpm: filters.minBpm,
         maxBpm: filters.maxBpm,
+        minKitPieces: filters.minKitPieces,
+        maxKitPieces: filters.maxKitPieces,
+        hasOpenHiHat: filters.hasOpenHiHat,
         limit: limit,
         offset: offset,
       ),
@@ -292,6 +336,21 @@ class GrpcCatalogService implements CatalogService {
       nextOffset: resp.nextOffset,
       total: resp.total,
     );
+  });
+
+  @override
+  Future<List<ComposerSuggestion>> suggestComposers(
+    String text, {
+    ScoreInstrument? instrument,
+  }) => _authed((bearer) async {
+    final resp = await _client.suggestComposers(
+      score.SuggestComposersRequest(text: text, instrument: instrument?.name),
+      options: bearerOptions(bearer),
+    );
+    return [
+      for (final c in resp.composers)
+        ComposerSuggestion(name: c.name, author: c.author),
+    ];
   });
 
   @override

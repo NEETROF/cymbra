@@ -41,8 +41,8 @@ const _entry = CatalogEntry(
   level: PracticeLevel.beginner,
 );
 
-/// Pumps the player over the four-measure fixture and closes the auto-opened
-/// setup modal, leaving the transport bar reachable.
+/// Pumps the player over the four-measure fixture and leaves the settings of the
+/// first time, leaving the transport bar reachable.
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   FakePreferencesService? prefs,

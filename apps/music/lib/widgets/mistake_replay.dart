@@ -23,6 +23,7 @@ import '../components/cards.dart';
 import '../components/measure_overview.dart';
 import '../components/mistake_pictures.dart';
 import '../components/panel.dart';
+import '../components/score_sheet.dart' show ListenButton;
 import '../components/segmented_tabs.dart';
 import '../components/text_height.dart';
 import '../painters/excerpt_painter.dart';
@@ -37,6 +38,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import '../theme/redesign_theme.dart';
+import 'kit_parts.dart';
 import 'run_texts.dart';
 
 /// Opens the review of a run, on the mistakes of [passage] first. Returns the
@@ -340,10 +342,9 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
             ],
           ),
         ),
-        RoundButton(
+        ListenButton(
           key: const Key('review-play'),
-          filled: true,
-          icon: _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+          playing: _playing,
           tooltip: _playing ? l10n.reviewPause : l10n.reviewPlay,
           onPressed: _togglePlay,
         ),
@@ -446,13 +447,13 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
       child: LayoutBuilder(
         builder: (context, box) => Row(
           children: [
-            RoundButton(
+            StepButton(
               icon: Icons.arrow_back,
               tooltip: l10n.reviewPrevious,
               onPressed: _index == 0 ? null : () => _step(-1),
             ),
             SizedBox(width: compact ? 6 : 10),
-            RoundButton(
+            StepButton(
               icon: Icons.arrow_forward,
               tooltip: l10n.reviewNext,
               onPressed: _index + 1 == _mistakes.length ? null : () => _step(1),
@@ -580,7 +581,7 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
           final pitch =
               (m.expected.isEmpty ? m.played! : m.expected.first).pitch;
           return KitPiecePicture(
-            pieceId: drumPieceIdOf(pitch),
+            shape: kitPieceShapeOf(drumPieceIdOf(pitch)),
             missed: m.kind == MistakeKind.missed,
           );
         }

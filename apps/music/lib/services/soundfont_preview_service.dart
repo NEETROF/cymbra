@@ -44,6 +44,9 @@ abstract class SoundFontPreviewService {
   /// Fetch + play [fontId]'s preview clip. Returns `true` when a preview exists and
   /// playback started, `false` when none exists yet (404) — the caller greys the play
   /// control. Throws [SoundFontPreviewException] on any other failure.
+  ///
+  /// A clip that arrives after a later [audition] or [stop] is not played: it
+  /// would take the place of the one asked for since.
   Future<bool> audition(String fontId);
 
   /// Stop any current preview playback.
@@ -60,8 +63,12 @@ class SoundFontPreviewServiceImpl implements SoundFontPreviewService {
   final SoundClipPlayer _player;
   final http.Client _client;
 
+  /// Goes up at every [audition] and [stop].
+  int _request = 0;
+
   @override
   Future<bool> audition(String fontId) async {
+    final request = ++_request;
     final ep = _ref.read(cymbraEndpointProvider);
     final uri = Uri.parse(
       '${soundFontDeliveryOrigin(ep)}/soundfonts/$fontId/preview',
@@ -92,12 +99,15 @@ class SoundFontPreviewServiceImpl implements SoundFontPreviewService {
         'preview $fontId: HTTP ${resp.statusCode}',
       );
     }
-    await _player.play(resp.bodyBytes);
+    if (request == _request) await _player.play(resp.bodyBytes);
     return true;
   }
 
   @override
-  Future<void> stop() => _player.stop();
+  Future<void> stop() {
+    _request++;
+    return _player.stop();
+  }
 }
 
 /// Production preview-service provider. Override in tests with a fake.

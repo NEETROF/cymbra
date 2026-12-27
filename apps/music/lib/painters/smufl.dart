@@ -47,6 +47,9 @@ class Smufl {
   static const String note16thUp = '\u{E1D9}';
   static const String note32ndUp = '\u{E1DB}';
 
+  /// A small slurred note played just before the next one (`graceNoteAcciacca`).
+  static const String graceNoteStemUp = '\u{E562}';
+
   static const String gClef = '\u{E050}';
   static const String fClef = '\u{E062}';
   static const String cClef = '\u{E05C}';

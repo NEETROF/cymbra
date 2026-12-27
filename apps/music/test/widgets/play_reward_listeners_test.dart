@@ -17,6 +17,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:music/screens/badges_screen.dart';
+import 'package:music/screens/points_screen.dart';
 import 'package:music/services/achievements_service.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/curator_rewards_service.dart';
@@ -223,6 +225,15 @@ void main() {
       expect(c.read(runAnnouncementsProvider), isEmpty);
     });
 
+    testWidgets('a level leads to the page of the points', (tester) async {
+      final c = await player(tester);
+      await deliver(tester, c, toLevel: 2);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('See my points'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PointsScreen), findsOneWidget);
+    });
+
     testWidgets('without an account, no badge is asked for', (tester) async {
       signedIn = false;
       await player(tester);
@@ -276,6 +287,10 @@ void main() {
         'the countdown',
         (PlayerData d) => d.copyWith(isPlaying: true, countdownMs: 3000),
       ),
+      (
+        'a piece that waits for its first note',
+        (PlayerData d) => d.copyWith(armed: true),
+      ),
     ]) {
       testWidgets('$name is not interrupted', (tester) async {
         final c = await player(tester);
@@ -285,7 +300,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(Dialog), findsNothing);
         // Nothing is lost: it comes at the next pause.
-        notifier.put((d) => d.copyWith(isPlaying: false, countdownMs: 0));
+        notifier.put(
+          (d) => d.copyWith(isPlaying: false, armed: false, countdownMs: 0),
+        );
         await tester.pumpAndSettle();
         expect(_level, findsOneWidget);
       });
@@ -304,6 +321,7 @@ void main() {
       expect(_badge, findsOneWidget);
       await tester.tap(find.text('See my badges'));
       await tester.pumpAndSettle();
+      expect(find.byType(BadgesScreen), findsOneWidget);
       expect(_badge, findsNothing);
       expect(_level, findsNothing);
       // Nothing but the page on top changes.

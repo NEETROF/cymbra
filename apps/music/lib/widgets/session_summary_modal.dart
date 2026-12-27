@@ -18,7 +18,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../components/accent_pill.dart';
 import '../components/buttons.dart';
 import '../components/cards.dart';
 import '../components/hero_figure.dart';
@@ -26,7 +25,9 @@ import '../components/link_card.dart';
 import '../components/measure_overview.dart';
 import '../components/meter_row.dart';
 import '../components/mistake_signs.dart';
+import '../components/page_button.dart';
 import '../components/panel.dart';
+import '../components/points.dart';
 import '../components/stroke_timing.dart';
 import '../components/verdict_bar.dart';
 import '../components/text_height.dart';
@@ -45,6 +46,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import '../theme/redesign_theme.dart';
+import 'kit_parts.dart';
 import 'kit_piece_labels.dart';
 import 'leaderboard_view.dart';
 import 'mistake_replay.dart';
@@ -375,10 +377,10 @@ class _Header extends ConsumerWidget {
               ),
             ),
             if (points > 0)
-              AccentPill(
+              PointsPill(
                 key: const Key('summary-points-cue'),
-                icon: Icons.stars_rounded,
                 label: l10n.playPointsCue(points),
+                won: true,
               ),
           ],
         ),
@@ -1050,7 +1052,7 @@ class _PassageCard extends StatelessWidget {
     return [
       for (final piece in pieces)
         (
-          pieceId: piece.pieceId,
+          shape: kitPieceShapeOf(piece.pieceId),
           name: kitPieceLabelOf(l10n, piece.pieceId),
           offsets: piece.offsets,
           off: piece.isOff || piece.offsets.isEmpty,
@@ -1093,13 +1095,12 @@ class _BottomBar extends StatelessWidget {
     final slow = review.result.speed < .995;
     final buttons = [
       if (chosen != null) ...[
-        OutlinedButton.icon(
+        PageButton(
           key: const Key('summary-retry'),
           onPressed: () => onAction(SummaryAction.retry),
-          icon: const Icon(Icons.replay_rounded),
-          label: Text(
-            compact ? l10n.summaryReplayShort : l10n.summaryReplayAll,
-          ),
+          icon: Icons.replay_rounded,
+          size: compact ? ButtonSize.medium : ButtonSize.large,
+          label: compact ? l10n.summaryReplayShort : l10n.summaryReplayAll,
         ),
         WideButton(
           width: compact ? 186 : 250,
@@ -1149,37 +1150,35 @@ class _BottomBar extends StatelessWidget {
     }
     return ButtonScale(
       size: compact ? ButtonSize.medium : ButtonSize.large,
-      child: PageButtons(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            if (box.maxWidth < 480) {
-              return OverflowBar(
-                alignment: MainAxisAlignment.end,
-                overflowAlignment: OverflowBarAlignment.end,
-                spacing: Gaps.md,
-                overflowSpacing: Gaps.sm,
-                children: buttons,
-              );
-            }
-            return Row(
-              children: [
-                SizedBox(width: compact ? 2 : 5),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: legend,
-                  ),
-                ),
-                for (final button in buttons)
-                  Padding(
-                    padding: EdgeInsets.only(left: compact ? 10 : 14),
-                    child: button,
-                  ),
-              ],
+      child: LayoutBuilder(
+        builder: (context, box) {
+          if (box.maxWidth < 480) {
+            return OverflowBar(
+              alignment: MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: Gaps.md,
+              overflowSpacing: Gaps.sm,
+              children: buttons,
             );
-          },
-        ),
+          }
+          return Row(
+            children: [
+              SizedBox(width: compact ? 2 : 5),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: legend,
+                ),
+              ),
+              for (final button in buttons)
+                Padding(
+                  padding: EdgeInsets.only(left: compact ? 10 : 14),
+                  child: button,
+                ),
+            ],
+          );
+        },
       ),
     );
   }

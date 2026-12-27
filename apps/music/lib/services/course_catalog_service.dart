@@ -181,6 +181,17 @@ Future<List<CourseListing>> courses(Ref ref) async {
   }
 }
 
+/// The course listing stored on the device, from the last answer of the server.
+/// Null when none was ever received. Never throws.
+@riverpod
+Future<List<CourseListing>?> storedCourses(Ref ref) async {
+  final stored = await _readCache(
+    ref.watch(preferencesServiceProvider),
+    _kCoursesCacheKey,
+  );
+  return stored == null ? null : _supported(_decodeListings(stored));
+}
+
 /// A single course's parsed manifest, reconciled with an offline cache: fetches
 /// the raw blob and refreshes the cache, or falls back to the last cached blob.
 /// Null when the course is unknown or its `schemaVersion` is unsupported.

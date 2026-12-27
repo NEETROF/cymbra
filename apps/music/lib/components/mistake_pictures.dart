@@ -241,13 +241,9 @@ class HeldLengths extends StatelessWidget {
 ///
 /// Drawings: `Refonte-batterie-revoir-manque-*`.
 class KitPiecePicture extends StatelessWidget {
-  const KitPiecePicture({
-    super.key,
-    required this.pieceId,
-    required this.missed,
-  });
+  const KitPiecePicture({super.key, required this.shape, required this.missed});
 
-  final String pieceId;
+  final KitPieceShape shape;
   final bool missed;
 
   @override
@@ -265,7 +261,7 @@ class KitPiecePicture extends StatelessWidget {
           padding: EdgeInsets.all(compact ? 11 : 22),
           child: CustomPaint(
             size: Size.square(compact ? 48 : 84),
-            painter: KitPiecePainter(pieceId),
+            painter: KitPiecePainter(shape),
           ),
         ),
       ),

@@ -13,11 +13,12 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/brand_panel.dart';
 import 'package:music/screens/auth/email_sign_in_screen.dart';
 import 'package:music/screens/auth/email_sign_up_screen.dart';
-import 'package:music/screens/auth/forgot_password_screen.dart';
 import 'package:music/screens/auth/otp_verify_screen.dart';
 import 'package:music/services/auth_service.dart';
 
@@ -53,7 +54,7 @@ void main() {
       await tester.pump();
 
       expect(auth.calls, isEmpty); // never reached the backend
-      expect(find.textContaining('at least'), findsWidgets);
+      expect(find.textContaining('least 12'), findsWidgets);
     });
 
     testWidgets('an existing email shows an in-use message', (tester) async {
@@ -86,6 +87,37 @@ void main() {
 
       expect(find.byType(OtpVerifyScreen), findsOneWidget);
     });
+  });
+
+  testWidgets('the keyboard of a small tablet does not squeeze the panel', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.binding.setSurfaceSize(const Size(1024, 600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: authContainer(auth: FakeAuthService()),
+        child: localizedApp(
+          const EmailSignInScreen(),
+          locale: const Locale('fr'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final before = tester.getRect(find.byType(BrandPanel));
+
+    final password = find.byKey(const Key('signin-password'));
+    await tester.tap(password);
+    await tester.pump();
+    // 260 are left above it.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 340);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.byType(BrandPanel)), before);
+    // The field being typed in is above the keyboard.
+    expect(tester.getRect(password).bottom, lessThanOrEqualTo(260));
   });
 
   group('Localization', () {
@@ -192,29 +224,128 @@ void main() {
     });
   });
 
+  group('Pasting the code', () {
+    const code = '3f9c1a7e-58d2-4b06-9e41-c27ab0d6f135';
+
+    void copy(WidgetTester tester, String? text) {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async => call.method == 'Clipboard.getData' && text != null
+            ? {'text': text}
+            : null,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+    }
+
+    testWidgets('keeps only the code of what was copied', (tester) async {
+      final auth = FakeAuthService();
+      copy(tester, 'Your code: $code\n');
+      await _pump(tester, const OtpVerifyScreen(email: 'a@x.dev'), auth: auth);
+
+      await tester.tap(find.byKey(const Key('code-paste')));
+      await tester.pump();
+      expect(find.text(code), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('otp-verify')));
+      await tester.pump();
+      expect(auth.calls, contains('verifyEmail:$code'));
+    });
+
+    testWidgets('changes nothing when nothing was copied', (tester) async {
+      copy(tester, null);
+      await _pump(tester, const OtpVerifyScreen(email: 'a@x.dev'));
+
+      await tester.enterText(find.byKey(const Key('otp-code')), 'typed');
+      await tester.tap(find.byKey(const Key('code-paste')));
+      await tester.pump();
+      expect(find.text('typed'), findsOneWidget);
+    });
+  });
+
+  group('On a phone', () {
+    // A phone on its side, with the keyboard open: 209 points are left.
+    testWidgets(
+      'the form stays above the keyboard',
+      (tester) async {
+        tester.view
+          ..physicalSize = const Size(956, 440)
+          ..devicePixelRatio = 1
+          ..viewInsets = const FakeViewPadding(bottom: 209);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: authContainer(),
+            child: localizedApp(const EmailSignInScreen()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        for (final key in [
+          'signin-email',
+          'signin-password',
+          'signin-submit',
+        ]) {
+          expect(
+            tester.getBottomLeft(find.byKey(Key(key))).dy,
+            lessThanOrEqualTo(440 - 209),
+            reason: key,
+          );
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  });
+
   group('Forgot password (task 5.4)', () {
-    testWidgets('request then reset completes and informs of sign-out', (
+    testWidgets('a new password leads back to a sign-in ready to use', (
       tester,
     ) async {
       final auth = FakeAuthService();
-      await _pump(tester, const ForgotPasswordScreen(), auth: auth);
+      await _pump(tester, const EmailSignInScreen(), auth: auth);
+      await tester.tap(find.byKey(const Key('signin-forgot')));
+      await tester.pumpAndSettle();
 
       await tester.enterText(find.byKey(const Key('forgot-email')), 'a@x.dev');
       await tester.tap(find.byKey(const Key('forgot-request')));
-      await tester.pump();
-      await tester.pump();
-      expect(find.textContaining('on its way'), findsOneWidget);
+      await tester.pumpAndSettle();
+      // Whether or not the account exists, the words are the same.
+      expect(
+        find.textContaining('If a@x.dev has an account', findRichText: true),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('forgot-resend')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('on its way'), findsWidgets);
 
       await tester.enterText(find.byKey(const Key('forgot-code')), '123456');
+      await tester.enterText(
+        find.byKey(const Key('forgot-new-password')),
+        'short',
+      );
+      await tester.tap(find.byKey(const Key('forgot-reset')));
+      await tester.pump();
+      expect(auth.calls, isNot(contains('resetPassword:123456')));
+
       await tester.enterText(
         find.byKey(const Key('forgot-new-password')),
         _goodPassword,
       );
       await tester.tap(find.byKey(const Key('forgot-reset')));
-      await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(auth.calls, contains('resetPassword:123456'));
+      expect(find.byType(EmailSignInScreen), findsOneWidget);
+      expect(
+        find.textContaining('Password changed.', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('a@x.dev'), findsOneWidget);
     });
   });
 }
