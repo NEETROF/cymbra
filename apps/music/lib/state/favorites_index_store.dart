@@ -92,6 +92,12 @@ class FavoritesIndexStore {
     if (e.catalogId != null) 'catalogId': e.catalogId,
     if (e.contributedId != null) 'contributedId': e.contributedId,
     if (e.uploaderHandle != null) 'uploaderHandle': e.uploaderHandle,
+    // What the card draws, so it is the same offline (change:
+    // add-music-opening-notes).
+    if (e.openingNotes != null) 'openingNotes': e.openingNotes,
+    if (e.timeSig != null) 'timeSig': e.timeSig,
+    if (e.tempoBpm != null) 'tempoBpm': e.tempoBpm,
+    if (e.instrument != null) 'instrument': e.instrument!.name,
   };
 
   CatalogEntry _fromJson(Map<String, dynamic> j) => CatalogEntry(
@@ -115,5 +121,10 @@ class FavoritesIndexStore {
     catalogId: j['catalogId'] as String?,
     contributedId: j['contributedId'] as String?,
     uploaderHandle: j['uploaderHandle'] as String?,
+    // Absent from the files written before the cards drew notes.
+    openingNotes: j['openingNotes'] as String?,
+    timeSig: j['timeSig'] as String?,
+    tempoBpm: j['tempoBpm'] as int?,
+    instrument: scoreInstrumentFromWire(j['instrument'] as String?),
   );
 }
