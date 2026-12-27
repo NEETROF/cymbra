@@ -151,6 +151,7 @@ class StaffPainter extends CustomPainter {
     this.timeOriginFraction = 0.25,
     this.headColor,
     this.drums,
+    this.foot = 0,
   });
 
   /// Colour of the clef, the key and the time signature at the head of the
@@ -180,6 +181,9 @@ class StaffPainter extends CustomPainter {
   /// Whether the playback line is drawn. The range picker is not playing
   /// anything, so it turns the line off rather than implying a playhead.
   final bool showPlayhead;
+
+  /// Height kept free of music at the bottom, for what is written there.
+  final double foot;
 
   /// Colour set (dark surface or paper) the staff is drawn with.
   final NotationPalette palette;
@@ -255,6 +259,7 @@ class StaffPainter extends CustomPainter {
     double spacesAbove = 0,
     double spacesBelow = 0,
     bool filling = false,
+    double foot = 0,
   }) {
     if (filling) {
       final above = math.max(spacesAbove, _drawnTop);
@@ -266,9 +271,12 @@ class StaffPainter extends CustomPainter {
           ) *
           noteScale;
       final tightest = (twoStaff ? 8 + _minOutwardAir : 4) + above + below;
+      final fitting = (height - foot) / tightest;
+      // Above a foot the staff shrinks as much as it must: nothing may go under
+      // what is written there.
       return math.min(
         drawn,
-        math.max(height / tightest, drawn * _widestShrink),
+        foot > 0 ? fitting : math.max(fitting, drawn * _widestShrink),
       );
     }
     final proportional = (height * (twoStaff ? 0.055 : 0.10)).clamp(
@@ -385,6 +393,7 @@ class StaffPainter extends CustomPainter {
             spacesAbove: reach.above,
             spacesBelow: reach.below,
             filling: palette.crafted,
+            foot: foot,
           );
     final stepGap = lineGap / 2;
 
@@ -445,7 +454,9 @@ class StaffPainter extends CustomPainter {
           16 * lineGap +
           math.max(_stemClearance, reach.below) * lineGap;
       final layout = grandStaffLayout(
-        height: palette.crafted ? math.min(wanted, size.height) : size.height,
+        height: palette.crafted
+            ? math.min(wanted, size.height - foot)
+            : size.height,
         lineGap: lineGap,
         stemClearance: stemClearance,
         aboveNeeded: palette.crafted
@@ -466,7 +477,7 @@ class StaffPainter extends CustomPainter {
       final lowest =
           math.max(stemClearance, reach.above * lineGap) + 4 * lineGap;
       final highest =
-          size.height - math.max(stemClearance, reach.below * lineGap);
+          size.height - foot - math.max(stemClearance, reach.below * lineGap);
       final centred = size.height / 2 + 2 * lineGap;
       trebleBottom = highest > lowest
           ? centred.clamp(lowest, highest)
@@ -2330,5 +2341,6 @@ class StaffPainter extends CustomPainter {
       old.practiceRange != practiceRange ||
       old.showPlayhead != showPlayhead ||
       old.drums != drums ||
+      old.foot != foot ||
       old.timeOriginFraction != timeOriginFraction;
 }

@@ -176,7 +176,10 @@ String figureProse(AppLocalizations l10n, FigureToken token) {
 /// to obscure — so it costs the score no layout space at all. The note *names*
 /// need no card; they are drawn on the keys themselves.
 class ReadingAidOverlay extends ConsumerWidget {
-  const ReadingAidOverlay({super.key});
+  const ReadingAidOverlay({super.key, this.foot = 0});
+
+  /// Height taken by what is written at the foot of the score.
+  final double foot;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -198,7 +201,7 @@ class ReadingAidOverlay extends ConsumerWidget {
       child: Align(
         alignment: Alignment.bottomCenter,
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: EdgeInsets.only(bottom: 8 + foot),
           child: DecoratedBox(
             key: const Key('reading-aid-figure'),
             decoration: BoxDecoration(

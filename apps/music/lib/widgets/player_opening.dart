@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/opening_message.dart';
+import '../components/opening_strip.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../screens/play_settings_panel.dart';
 import '../state/best_score.dart';
@@ -27,6 +28,7 @@ import '../state/player_input_source.dart';
 import '../state/player_notifier.dart';
 import '../state/player_preferences.dart';
 import '../state/player_setup.dart';
+import '../state/playing_on_screen.dart';
 import '../state/score_catalog.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/redesign_theme.dart';
@@ -92,35 +94,40 @@ class _PlayerOpeningListenerState extends ConsumerState<PlayerOpeningListener> {
   }
 }
 
+/// Where the message of a waiting piece is written.
+enum OpeningPlace {
+  /// Over the music.
+  over,
+
+  /// On the row at the foot of the sheet, where it covers no note.
+  foot,
+}
+
+OpeningPlace openingPlaceOf(PlayerData data) =>
+    data.mode == RenderMode.staff && !data.isPercussion
+    ? OpeningPlace.foot
+    : OpeningPlace.over;
+
 /// What starts the piece, over it while it waits: the first notes, or the
 /// instrument to plug in.
 ///
 /// Drawings: `Refonte-ouverture-*`, `Refonte-ouverture-sans-clavier-*`,
 /// `Refonte-batterie-ouverture-*`.
-class PlayerOpeningOverlay extends ConsumerStatefulWidget {
+class PlayerOpeningOverlay extends ConsumerWidget {
   const PlayerOpeningOverlay({super.key});
 
   @override
-  ConsumerState<PlayerOpeningOverlay> createState() =>
-      _PlayerOpeningOverlayState();
-}
-
-class _PlayerOpeningOverlayState extends ConsumerState<PlayerOpeningOverlay> {
-  /// The player chose to play on the screen, without an instrument.
-  bool _onScreen = false;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(playerProvider);
-    if (!data.armed) return const SizedBox.shrink();
+    // Listened to on every view, so that the choice lasts as long as the screen.
+    final onScreen = ref.watch(playingOnScreenProvider);
+    if (!data.armed || openingPlaceOf(data) != OpeningPlace.over) {
+      return const SizedBox.shrink();
+    }
     final compact = context.metrics.compact;
     final alignment = data.isPercussion
         ? Alignment.topCenter
         : Alignment.topLeft;
-    final unplugged =
-        !_onScreen &&
-        !data.midiConnected &&
-        ref.watch(effectivePlayerInputSourceProvider) == PlayerInputSource.midi;
     // The message lies on the notes, so it takes their background: a score has
     // its own, which does not follow the app.
     final brightness = switch (data.mode) {
@@ -149,7 +156,9 @@ class _PlayerOpeningOverlayState extends ConsumerState<PlayerOpeningOverlay> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: alignment,
-              child: unplugged ? _unplugged(data) : _ready(context, data),
+              child: _isUnplugged(ref, data, onScreen: onScreen)
+                  ? _unplugged(context, ref, data)
+                  : _ready(context, ref, data),
             ),
           ),
         ),
@@ -157,7 +166,7 @@ class _PlayerOpeningOverlayState extends ConsumerState<PlayerOpeningOverlay> {
     );
   }
 
-  Widget _unplugged(PlayerData data) {
+  Widget _unplugged(BuildContext context, WidgetRef ref, PlayerData data) {
     final l10n = AppLocalizations.of(context);
     final percussion = data.isPercussion;
     return OpeningMessage(
@@ -169,34 +178,18 @@ class _PlayerOpeningOverlayState extends ConsumerState<PlayerOpeningOverlay> {
           ? l10n.openingUnpluggedDrumsBody
           : l10n.openingUnpluggedPianoBody,
       onCard: percussion,
-      actions: [
-        FilledButton.icon(
-          key: const Key('opening-on-screen'),
-          onPressed: _playOnScreen,
-          icon: const Icon(Icons.piano),
-          label: Text(l10n.openingOnScreen),
-        ),
-        ElevatedButton.icon(
-          key: const Key('opening-help'),
-          onPressed: () =>
-              openPlaySettings(context, ref, page: PlaySettingsPage.instrument),
-          icon: const Icon(Icons.usb),
-          label: Text(l10n.openingHelp),
-        ),
-      ],
+      actions: _unpluggedActions(context, ref, l10n),
     );
   }
 
-  Widget _ready(BuildContext context, PlayerData data) {
+  Widget _ready(BuildContext context, WidgetRef ref, PlayerData data) {
     final l10n = AppLocalizations.of(context);
     final percussion = data.isPercussion;
-    final id = ref.watch(selectedScoreProvider)?.catalogId;
-    final best = id == null
-        ? null
-        : ref.watch(bestScoreProvider(id)).valueOrNull;
+    final best = _bestScore(ref);
+    final (first, then) = _notes(context, l10n, data);
     return OpeningMessage(
       key: const Key('opening-ready'),
-      title: percussion ? l10n.openingDrumsTitle : _notes(l10n, data),
+      title: percussion ? l10n.openingDrumsTitle : '$first\n$then',
       text: percussion
           ? _pieces(l10n, data)
           : context.metrics.compact
@@ -210,33 +203,8 @@ class _PlayerOpeningOverlayState extends ConsumerState<PlayerOpeningOverlay> {
               fraction: best / 100,
             ),
       onCard: percussion,
-      actions: [
-        ElevatedButton.icon(
-          key: const Key('opening-settings'),
-          onPressed: () => openPlaySettings(context, ref),
-          icon: const Icon(Icons.tune),
-          label: Text(l10n.openingSettings),
-        ),
-      ],
+      actions: _readyActions(context, ref, l10n),
     );
-  }
-
-  /// "Play C / to start", as long as the chord can be read at a glance. The
-  /// title font has no sharp sign of its own.
-  String _notes(AppLocalizations l10n, PlayerData data) {
-    final naming = namingConventionOf(context);
-    final names = expectedNoteNames(
-      data,
-      solfege: naming.solfege,
-      frenchRe: naming.frenchRe,
-    );
-    final low = (names.keys.toList()..sort())
-        .map((p) => names[p]!.replaceAll('♯', '#'))
-        .toSet();
-    final first = low.isEmpty || low.length > 3
-        ? l10n.openingPlayNotes
-        : l10n.openingPlayNote(low.join(', '));
-    return '$first\n${l10n.openingToStart}';
   }
 
   String _pieces(AppLocalizations l10n, PlayerData data) {
@@ -255,15 +223,151 @@ class _PlayerOpeningOverlayState extends ConsumerState<PlayerOpeningOverlay> {
       ),
     };
   }
+}
 
-  /// The full score has nothing to press: the staff has a keyboard under it.
-  void _playOnScreen() {
-    final player = ref.read(playerProvider.notifier);
-    final data = ref.read(playerProvider);
-    if (!data.isPercussion) {
-      if (data.mode == RenderMode.partition) player.setMode(RenderMode.staff);
-      player.setKeyboardVisible(true);
-    }
-    setState(() => _onScreen = true);
+/// The row at the foot of the sheet of a staff: the [hands], and what starts the
+/// piece while it waits. The staff keeps `OpeningStrip.heightOf` free for it, on
+/// every bar: the music does not move when the piece starts.
+///
+/// Drawings: `Refonte-ouverture-portee-*`.
+class PlayerSheetFoot extends ConsumerWidget {
+  const PlayerSheetFoot({super.key, this.hands});
+
+  final Widget? hands;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(playerProvider);
+    final compact = context.metrics.compact;
+    return SizedBox(
+      height: OpeningStrip.heightOf(context),
+      child: Padding(
+        padding: compact
+            ? const EdgeInsets.only(left: 12, right: 10)
+            : const EdgeInsets.only(left: 24, right: 20),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              if (hands case final hands?) ...[
+                // Very large text: the hands leave half of the row.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * (data.armed ? .48 : 1),
+                  ),
+                  child: FittedBox(fit: BoxFit.scaleDown, child: hands),
+                ),
+                SizedBox(width: compact ? Gaps.xl : 36),
+              ],
+              if (data.armed) Expanded(child: _message(context, ref, data)),
+            ],
+          ),
+        ),
+      ),
+    );
   }
+
+  Widget _message(BuildContext context, WidgetRef ref, PlayerData data) {
+    final l10n = AppLocalizations.of(context);
+    if (_isUnplugged(ref, data, onScreen: ref.watch(playingOnScreenProvider))) {
+      return OpeningStrip(
+        key: const Key('opening-unplugged'),
+        title: l10n.openingUnpluggedPiano,
+        sentences: [
+          l10n.openingUnpluggedStrip,
+          l10n.openingUnpluggedStripShort,
+        ],
+        actions: _unpluggedActions(context, ref, l10n),
+      );
+    }
+    final best = _bestScore(ref);
+    final (first, then) = _notes(context, l10n, data);
+    return OpeningStrip(
+      key: const Key('opening-ready'),
+      title: '$first $then',
+      sentences: best == null
+          ? [l10n.openingOrButton, l10n.openingOrButtonShort]
+          : [l10n.openingBestScoreLine(l10n.playSpeedPercent(best.round()))],
+      actions: _readyActions(context, ref, l10n),
+    );
+  }
+}
+
+bool _isUnplugged(WidgetRef ref, PlayerData data, {required bool onScreen}) =>
+    !onScreen &&
+    !data.midiConnected &&
+    ref.watch(effectivePlayerInputSourceProvider) == PlayerInputSource.midi;
+
+/// The best score of the piece, from 0 to 100, when there is one.
+double? _bestScore(WidgetRef ref) {
+  final id = ref.watch(selectedScoreProvider)?.catalogId;
+  return id == null ? null : ref.watch(bestScoreProvider(id)).valueOrNull;
+}
+
+/// "Play C" and "to start", as long as the chord can be read at a glance. The
+/// title font has no sharp sign of its own.
+(String, String) _notes(
+  BuildContext context,
+  AppLocalizations l10n,
+  PlayerData data,
+) {
+  final naming = namingConventionOf(context);
+  final names = expectedNoteNames(
+    data,
+    solfege: naming.solfege,
+    frenchRe: naming.frenchRe,
+  );
+  final low = (names.keys.toList()..sort())
+      .map((p) => names[p]!.replaceAll('♯', '#'))
+      .toSet();
+  return (
+    low.isEmpty || low.length > 3
+        ? l10n.openingPlayNotes
+        : l10n.openingPlayNote(low.join(', ')),
+    l10n.openingToStart,
+  );
+}
+
+List<OpeningAction> _unpluggedActions(
+  BuildContext context,
+  WidgetRef ref,
+  AppLocalizations l10n,
+) => [
+  OpeningAction(
+    key: const Key('opening-on-screen'),
+    icon: Icons.piano,
+    label: l10n.openingOnScreen,
+    onPressed: () => _playOnScreen(ref),
+    main: true,
+  ),
+  OpeningAction(
+    key: const Key('opening-help'),
+    icon: Icons.usb,
+    label: l10n.openingHelp,
+    onPressed: () =>
+        openPlaySettings(context, ref, page: PlaySettingsPage.instrument),
+  ),
+];
+
+List<OpeningAction> _readyActions(
+  BuildContext context,
+  WidgetRef ref,
+  AppLocalizations l10n,
+) => [
+  OpeningAction(
+    key: const Key('opening-settings'),
+    icon: Icons.tune,
+    label: l10n.openingSettings,
+    onPressed: () => openPlaySettings(context, ref),
+  ),
+];
+
+/// The full score has nothing to press: the staff has a keyboard under it.
+void _playOnScreen(WidgetRef ref) {
+  final player = ref.read(playerProvider.notifier);
+  final data = ref.read(playerProvider);
+  if (!data.isPercussion) {
+    if (data.mode == RenderMode.partition) player.setMode(RenderMode.staff);
+    player.setKeyboardVisible(true);
+  }
+  ref.read(playingOnScreenProvider.notifier).choose();
 }

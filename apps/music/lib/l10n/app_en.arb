@@ -7031,6 +7031,16 @@
   "@openingUnpluggedPianoBody": {
     "description": "A piano piece just opened, no keyboard connected."
   },
+  "openingUnpluggedStrip": "The piece starts on your first note.",
+  "openingUnpluggedStripShort": "Then play your first note.",
+  "openingBestScoreLine": "Your best score: {score}",
+  "@openingBestScoreLine": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
   "openingUnpluggedDrumsBody": "The piece is ready. It starts on your first stroke.",
   "@openingUnpluggedDrumsBody": {
     "description": "A drum piece just opened, no drum kit connected."

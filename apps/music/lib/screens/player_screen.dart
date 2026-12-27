@@ -21,6 +21,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/notation_sheet.dart';
+import '../components/opening_strip.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
 import '../painters/drum_kit_art.dart';
@@ -37,6 +38,7 @@ import '../state/player_notifier.dart';
 import '../state/player_preferences.dart';
 import '../state/session_summary.dart';
 import '../state/session_summary_store.dart';
+import '../theme/cymbra_metrics.dart';
 import '../theme/play_palette.dart';
 import '../state/coaching_notifier.dart';
 import '../widgets/keep_screen_awake.dart';
@@ -432,7 +434,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                   // The rhythm card floats over the bottom of
                                   // the score, only while the gate holds — so
                                   // it costs the render area no height at all.
-                                  const ReadingAidOverlay(),
+                                  ReadingAidOverlay(
+                                    foot:
+                                        data.armed &&
+                                            openingPlaceOf(data) ==
+                                                OpeningPlace.foot
+                                        ? OpeningStrip.heightOf(context) +
+                                              (context.isPhoneLayout ? 10 : 18)
+                                        : 0,
+                                  ),
                                   const Positioned.fill(
                                     child: PlayerOpeningOverlay(),
                                   ),
@@ -723,6 +733,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                   : drums.beatsAhead * drums.beatMs) /
                               noteScale,
                           drums: drums,
+                          foot: data.isPercussion
+                              ? 0
+                              : OpeningStrip.heightOf(context) + Gaps.xs,
                           onsetGapMs: data.onsetGapMs,
                           measureMs: data.measureMs,
                           palette: palette,
@@ -733,7 +746,18 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                       ),
                     ),
                   ),
-                  if (data.hasMultipleStaves)
+                  if (!data.isPercussion)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: PlayerSheetFoot(
+                        hands: data.hasMultipleStaves
+                            ? _Hands(selected: data.selectedHands)
+                            : null,
+                      ),
+                    )
+                  else if (data.hasMultipleStaves)
                     Positioned(
                       left: isPhone ? 12 : 24,
                       bottom: isPhone ? 8 : 16,

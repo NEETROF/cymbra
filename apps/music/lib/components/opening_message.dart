@@ -21,6 +21,50 @@ import '../theme/cymbra_type.dart';
 import 'buttons.dart';
 import 'score_bar.dart';
 
+/// Something to do about a piece that waits for its first note.
+class OpeningAction {
+  const OpeningAction({
+    this.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.main = false,
+  });
+
+  final Key? key;
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  /// The one that starts the piece.
+  final bool main;
+
+  /// Its button; with [bare], only the icon at that size, where the words do not
+  /// fit.
+  Widget button({Size? bare}) {
+    if (bare != null) {
+      return Tooltip(
+        message: label,
+        child: (main ? FilledButton.new : ElevatedButton.new)(
+          key: key,
+          onPressed: onPressed,
+          style: ButtonStyle(
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            fixedSize: WidgetStatePropertyAll(bare),
+          ),
+          child: Icon(icon),
+        ),
+      );
+    }
+    return (main ? FilledButton.icon : ElevatedButton.icon)(
+      key: key,
+      onPressed: onPressed,
+      icon: Icon(icon),
+      label: Text(label),
+    );
+  }
+}
+
 /// What to do now that a piece is ready, written over it, with a few actions.
 ///
 /// Drawings: `Refonte-ouverture-*`, `Refonte-ouverture-sans-clavier-*`, and
@@ -41,7 +85,7 @@ class OpeningMessage extends StatelessWidget {
 
   /// The best score so far: its name, its value in words, and from 0 to 1.
   final ({String label, String value, double fraction})? best;
-  final List<Widget> actions;
+  final List<OpeningAction> actions;
 
   /// On its own card, where what is behind would make it hard to read.
   final bool onCard;
@@ -105,7 +149,7 @@ class OpeningMessage extends StatelessWidget {
           child: Wrap(
             spacing: compact ? 10 : 12,
             runSpacing: Gaps.sm,
-            children: actions,
+            children: [for (final action in actions) action.button()],
           ),
         ),
       ],

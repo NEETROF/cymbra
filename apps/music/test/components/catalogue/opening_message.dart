@@ -14,6 +14,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:music/components/opening_message.dart';
+import 'package:music/components/opening_strip.dart';
 
 import 'catalogue_entry.dart';
 
@@ -26,9 +27,10 @@ final openingMessageSamples = CatalogueEntry(
         text: 'Ou touche le bouton lecture, en haut.',
         best: (label: 'Ton meilleur score', value: '45 %', fraction: .45),
         actions: [
-          ElevatedButton(
+          OpeningAction(
+            icon: Icons.tune,
+            label: 'Modifier les réglages',
             onPressed: nothing,
-            child: Text('Modifier les réglages'),
           ),
         ],
       ),
@@ -37,12 +39,36 @@ final openingMessageSamples = CatalogueEntry(
         text: 'Crash et grosse caisse ensemble, ou touche lecture.',
         onCard: true,
         actions: [
-          ElevatedButton(
+          OpeningAction(
+            icon: Icons.tune,
+            label: 'Modifier les réglages',
             onPressed: nothing,
-            child: Text('Modifier les réglages'),
           ),
         ],
       ),
+    ]),
+    CatalogueSection('OpeningStrip, at the foot of a sheet', [
+      for (final width in [880.0, 520.0, 380.0])
+        SizedBox(
+          width: width,
+          height: OpeningStrip.heightOf(context),
+          child: const OpeningStrip(
+            title: 'Branche ton clavier',
+            sentences: [
+              'Le morceau démarre à ta première note.',
+              'Puis joue ta première note.',
+            ],
+            actions: [
+              OpeningAction(
+                icon: Icons.piano,
+                label: 'Jouer sur l’écran',
+                onPressed: nothing,
+                main: true,
+              ),
+              OpeningAction(icon: Icons.usb, label: 'Aide', onPressed: nothing),
+            ],
+          ),
+        ),
     ]),
   ],
 );
