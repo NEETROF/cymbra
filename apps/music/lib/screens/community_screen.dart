@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,6 +26,7 @@ import '../components/segmented_tabs.dart';
 import '../components/state_panels.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
+import '../state/app_area.dart';
 import '../state/community_invite.dart';
 import '../state/global_leaderboard.dart';
 import '../state/global_leaderboard_notifier.dart';
@@ -38,6 +42,7 @@ import '../theme/redesign_theme.dart';
 import '../widgets/leaderboard_text.dart';
 import '../widgets/player_profile_panel.dart';
 import 'onboarding/sign_in_invitation.dart';
+import 'open_area.dart';
 
 /// The Community **area** (changes: add-global-leaderboard,
 /// split-music-season-leaderboards, add-discord-notifications): the ranking of
@@ -49,17 +54,9 @@ import 'onboarding/sign_in_invitation.dart';
 /// place. A guest is invited to sign in; the invitation to the server needs no
 /// account.
 class CommunityScreen extends ConsumerStatefulWidget {
-  const CommunityScreen({
-    super.key,
-    this.initialMode = LeaderboardMode.tempo,
-    this.onChoosePiece,
-  });
+  const CommunityScreen({super.key, this.initialMode = LeaderboardMode.tempo});
 
   final LeaderboardMode initialMode;
-
-  /// Leads to the catalogue, from a season nobody has played yet. By default:
-  /// back to where the player came from.
-  final VoidCallback? onChoosePiece;
 
   @override
   ConsumerState<CommunityScreen> createState() => _CommunityScreenState();
@@ -89,15 +86,24 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 (_, true) => const EdgeInsets.fromLTRB(32, 25, 32, 28),
                 _ => const EdgeInsets.fromLTRB(28, 25, 24, 32),
               },
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _header(context, signedIn: signedIn),
-                  SizedBox(height: compact ? 12 : 28),
-                  Expanded(
-                    child: signedIn ? _season(context) : _guest(context),
-                  ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // Beside the rail of a small desktop window, neither the
+                  // pills beside the title nor two columns have room.
+                  final narrow = !compact && constraints.maxWidth < 800;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _header(context, signedIn: signedIn, narrow: narrow),
+                      SizedBox(height: compact ? 12 : (narrow ? 20 : 28)),
+                      Expanded(
+                        child: signedIn
+                            ? _season(context, narrow: narrow)
+                            : _guest(context, narrow: narrow),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -106,42 +112,52 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     ),
   );
 
-  Widget _header(BuildContext context, {required bool signedIn}) {
+  Widget _header(
+    BuildContext context, {
+    required bool signedIn,
+    required bool narrow,
+  }) {
     final text = LeaderboardText.of(context);
     final compact = context.metrics.compact;
+    final title = Text(
+      text.l10n.communityTitle,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: context.type.title(compact ? TitleSize.s26 : TitleSize.s42),
+    );
+    final mode = SegmentedTabs(
+      key: const Key('community-mode'),
+      values: LeaderboardMode.values,
+      selected: _mode,
+      labelOf: text.mode,
+      onSelected: (mode) => setState(() => _mode = mode),
+      expand: true,
+      height: compact ? 44 : 52,
+      textSize: compact ? TextSize.s14 : TextSize.s16,
+    );
+    if (narrow && signedIn) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          title,
+          Row(
+            spacing: 12,
+            children: [
+              Expanded(child: mode),
+              _seasonMenu(text),
+            ],
+          ),
+        ],
+      );
+    }
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: compact ? 44 : 52),
       child: Row(
         children: [
-          if (ModalRoute.of(context)?.impliesAppBarDismissal ?? false)
-            const Padding(
-              padding: EdgeInsets.only(right: Gaps.sm),
-              child: BackButton(),
-            ),
-          Expanded(
-            child: Text(
-              text.l10n.communityTitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.type.title(
-                compact ? TitleSize.s26 : TitleSize.s42,
-              ),
-            ),
-          ),
+          Expanded(child: title),
           if (signedIn) ...[
-            SizedBox(
-              width: compact ? 210 : 270,
-              child: SegmentedTabs(
-                key: const Key('community-mode'),
-                values: LeaderboardMode.values,
-                selected: _mode,
-                labelOf: text.mode,
-                onSelected: (mode) => setState(() => _mode = mode),
-                expand: true,
-                height: compact ? 44 : 52,
-                textSize: compact ? TextSize.s14 : TextSize.s16,
-              ),
-            ),
+            SizedBox(width: compact ? 210 : 270, child: mode),
             SizedBox(width: compact ? 8 : 12),
             _seasonMenu(text),
           ],
@@ -182,9 +198,10 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     );
   }
 
-  Widget _guest(BuildContext context) {
+  Widget _guest(BuildContext context, {required bool narrow}) {
     final l10n = AppLocalizations.of(context);
     return _WithInvitation(
+      narrow: narrow,
       child: EmptyState(
         title: l10n.communityGuestTitle,
         text: l10n.communityGuestText,
@@ -207,7 +224,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     );
   }
 
-  Widget _season(BuildContext context) {
+  Widget _season(BuildContext context, {required bool narrow}) {
     final l10n = AppLocalizations.of(context);
     final instrument = ref.watch(effectiveInstrumentContextProvider);
     final provider = globalLeaderboardProvider(_mode, _seasonId, instrument);
@@ -215,10 +232,12 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     return ref
         .watch(provider)
         .when(
-          loading: () => const _WithInvitation(
-            child: Center(child: CircularProgressIndicator()),
+          loading: () => _WithInvitation(
+            narrow: narrow,
+            child: const Center(child: CircularProgressIndicator()),
           ),
           error: (_, _) => _WithInvitation(
+            narrow: narrow,
             child: Align(
               alignment: Alignment.topCenter,
               child: NoticeBanner(
@@ -237,6 +256,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
           ),
           data: (board) => board.entries.isEmpty && board.own == null
               ? _WithInvitation(
+                  narrow: narrow,
                   child: past
                       ? EmptyState(
                           title: l10n.communityEmptyPastTitle,
@@ -252,14 +272,14 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                               key: const Key('community-choose-piece'),
                               icon: const Icon(Icons.search),
                               label: Text(l10n.communityChoosePiece),
-                              onPressed:
-                                  widget.onChoosePiece ??
-                                  () => Navigator.of(context).maybePop(),
+                              onPressed: () => unawaited(
+                                goToArea(context, ref, AppArea.catalogue),
+                              ),
                             ),
                           ],
                         ),
                 )
-              : _Standings(board: board, past: past),
+              : _Standings(board: board, past: past, narrow: narrow),
         );
   }
 }
@@ -267,16 +287,21 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
 /// The invitation to the community server next to [child], which takes the rest
 /// of the page: above it, or below on a phone.
 class _WithInvitation extends ConsumerWidget {
-  const _WithInvitation({required this.child});
+  const _WithInvitation({required this.child, this.narrow = false});
 
   final Widget child;
+
+  /// No room for the words of the band: the short card takes its place.
+  final bool narrow;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final compact = context.metrics.compact;
     final parts = [
       if (ref.watch(communityInviteEnabledProvider))
-        const DiscordInvitation.community(),
+        narrow
+            ? const DiscordInvitation.communityCard()
+            : const DiscordInvitation.community(),
       Expanded(child: child),
     ];
     return Column(
@@ -289,21 +314,52 @@ class _WithInvitation extends ConsumerWidget {
 
 /// The podium and the player's place, beside everybody who follows.
 class _Standings extends ConsumerWidget {
-  const _Standings({required this.board, required this.past});
+  const _Standings({
+    required this.board,
+    required this.past,
+    required this.narrow,
+  });
 
   final GlobalLeaderboard board;
   final bool past;
 
+  /// No room for two columns: everything follows in one, which scrolls.
+  final bool narrow;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (narrow) {
+      return SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 20,
+          children: [
+            if (ref.watch(communityInviteEnabledProvider))
+              const DiscordInvitation.communityCard(),
+            SizedBox(height: 320, child: _podium(context, ref)),
+            _OwnPlace(board: board, past: past),
+            _list(context, ref),
+          ],
+        ),
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          _columns(context, ref, constraints.maxWidth),
+    );
+  }
+
+  Widget _columns(BuildContext context, WidgetRef ref, double width) {
     final compact = context.metrics.compact;
     final gap = compact ? 12.0 : 20.0;
+    final drawn = isDesktopOrWebPlatform ? 480.0 : 460.0;
     final columns = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: gap,
       children: [
         SizedBox(
-          width: compact ? 300 : (isDesktopOrWebPlatform ? 480 : 460),
+          // Narrower than drawn: both columns shrink.
+          width: compact ? 300 : math.min(drawn, width * .48),
           child: LayoutBuilder(
             // Large text or a low window: the column scrolls rather than
             // squeezing the podium away.
@@ -394,30 +450,42 @@ class _Standings extends ConsumerWidget {
                 ),
               ),
             )
+          : narrow
+          ? Column(
+              children: [
+                for (final entry in entries) _row(context, ref, entry),
+              ],
+            )
           : ListView.builder(
               padding: EdgeInsets.symmetric(vertical: compact ? 4 : 0),
               itemCount: entries.length,
-              itemBuilder: (context, index) {
-                final entry = entries[index];
-                final isPlayer = _isPlayer(ref, entry);
-                final name = text.name(entry.label, isPlayer: isPlayer);
-                return RankRow(
-                  rank: entry.rank,
-                  name: name,
-                  initialOf: entry.label,
-                  detail: text.l10n.globalLeaderboardPieces(
-                    entry.contributingPieces,
-                  ),
-                  value: compact
-                      ? text.points(entry.score)
-                      : text.pointsWithUnit(entry.score),
-                  minHeight: compact ? 52 : (isDesktopOrWebPlatform ? 69 : 71),
-                  isPlayer: isPlayer,
-                  tapHint: text.l10n.leaderboardSeeProfile(name),
-                  onTap: _profileOf(context, ref, entry),
-                );
-              },
+              itemBuilder: (context, index) =>
+                  _row(context, ref, entries[index]),
             ),
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    WidgetRef ref,
+    GlobalLeaderboardEntry entry,
+  ) {
+    final text = LeaderboardText.of(context);
+    final compact = context.metrics.compact;
+    final isPlayer = _isPlayer(ref, entry);
+    final name = text.name(entry.label, isPlayer: isPlayer);
+    return RankRow(
+      rank: entry.rank,
+      name: name,
+      initialOf: entry.label,
+      detail: text.l10n.globalLeaderboardPieces(entry.contributingPieces),
+      value: compact
+          ? text.points(entry.score)
+          : text.pointsWithUnit(entry.score),
+      minHeight: compact ? 52 : (isDesktopOrWebPlatform ? 69 : 71),
+      isPlayer: isPlayer,
+      tapHint: text.l10n.leaderboardSeeProfile(name),
+      onTap: _profileOf(context, ref, entry),
     );
   }
 }

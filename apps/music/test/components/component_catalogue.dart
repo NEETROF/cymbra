@@ -22,6 +22,8 @@ import 'package:music/components/choice_menu.dart';
 import 'package:music/components/discord_invitation.dart';
 import 'package:music/components/message_dialog.dart';
 import 'package:music/components/ranking.dart';
+import 'package:music/components/opening_staff.dart';
+import 'package:music/components/piece_card.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/segmented_tabs.dart';
 import 'package:music/components/side_panel.dart';
@@ -253,6 +255,43 @@ class ComponentCatalogue extends StatelessWidget {
             height: 160,
             child: SidePanel(title: 'Profil', child: Text('SidePanel')),
           ),
+          _Section('PieceCard with a DiscButton, OpeningStaff', [
+            for (final (drums, notes) in const [
+              (false, '1 G2 1 3/4 D5/4 G4/8 A4/8 B4/8 C5/8 | D5/4 G4/4 G4/4'),
+              (
+                true,
+                '1 P 0 4/4 G5x/8 G5x/8 C5+G5x/8 G5x/8 G5x/8 G5x/8 C5+G5x/8 '
+                    'G5o/8 & F4/4 r/4 F4/4 r/4',
+              ),
+            ])
+              SizedBox(
+                width: context.metrics.compact ? 368 : 247,
+                height: PieceCard.heightOf(context),
+                child: PieceCard(
+                  openingNotes: notes,
+                  drums: drums,
+                  title: drums ? 'Rock basique' : 'Menuet en sol',
+                  subtitle: drums ? 'Cymbra' : 'Christian Petzold',
+                  level: drums ? 1 : 2,
+                  levelLabel: drums ? 'Débutant' : 'Intermédiaire',
+                  selected: drums,
+                  onPressed: _nothing,
+                  corner: DiscButton(
+                    icon: Icons.play_arrow,
+                    label: 'Écouter un extrait',
+                    onPressed: _nothing,
+                    behind: drums ? context.tokens.raised : null,
+                  ),
+                ),
+              ),
+            const _Sized(
+              OpeningStaff(
+                openingNotes: null,
+                drums: false,
+                timeSignature: '4/4',
+              ),
+            ),
+          ]),
           const NoticeBanner(
             title: 'Le catalogue ne répond pas',
             text: 'Le souci vient de chez nous, pas de ta connexion.',

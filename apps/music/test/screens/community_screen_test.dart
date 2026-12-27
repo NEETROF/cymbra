@@ -21,6 +21,7 @@ import 'package:music/components/state_panels.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/community_screen.dart';
 import 'package:music/screens/onboarding/sign_in_invitation.dart';
+import 'package:music/state/app_area.dart';
 import 'package:music/state/global_leaderboard.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/leaderboard.dart';
@@ -271,38 +272,14 @@ void main() {
 
   group('an empty season', () {
     testWidgets('leads to the catalogue', (tester) async {
-      var asked = 0;
-      await _show(
-        tester,
-        communityContainer(serviceWith(null)),
-        screen: CommunityScreen(onChoosePiece: () => asked++),
-      );
+      final container = communityContainer(serviceWith(null));
+      final area = container.listen(currentAreaProvider, (_, _) {});
+      await _show(tester, container);
       expect(find.text('The season begins'), findsOneWidget);
       expect(find.byType(DiscordInvitation), findsOneWidget);
       await tester.tap(find.byKey(const Key('community-choose-piece')));
-      expect(asked, 1);
-    });
-
-    testWidgets('goes back by default', (tester) async {
-      final container = communityContainer(serviceWith(null));
-      await _show(
-        tester,
-        container,
-        screen: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const CommunityScreen()),
-            ),
-            child: const Text('open'),
-          ),
-        ),
-      );
-      await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      expect(find.byType(BackButton), findsOneWidget);
-      await tester.tap(find.byKey(const Key('community-choose-piece')));
-      await tester.pumpAndSettle();
-      expect(find.byType(CommunityScreen), findsNothing);
+      expect(area.read(), AppArea.catalogue);
     });
 
     testWidgets('speaks of the drums to a drummer', (tester) async {

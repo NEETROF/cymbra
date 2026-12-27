@@ -29,6 +29,7 @@ import 'package:music/state/profile_notifier.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/widgets/player_profile_panel.dart';
 
+import '../support/community_samples.dart';
 import '../support/global_leaderboard_fakes.dart';
 import '../support/localized.dart';
 
@@ -88,6 +89,7 @@ void main() {
   testWidgets('tapping another player opens the profile panel in place', (
     tester,
   ) async {
+    DrawnFormat.tablet.applyTo(tester);
     await tester.pumpWidget(_community(currentUserId: 'me'));
     await tester.pumpAndSettle();
 
@@ -103,6 +105,7 @@ void main() {
   });
 
   testWidgets('the panel is read-only — no owner controls', (tester) async {
+    DrawnFormat.tablet.applyTo(tester);
     await tester.pumpWidget(_community(currentUserId: 'me'));
     await tester.pumpAndSettle();
     await tester.tap(_ada);
@@ -115,6 +118,7 @@ void main() {
   });
 
   testWidgets('closing the panel returns to the board', (tester) async {
+    DrawnFormat.tablet.applyTo(tester);
     await tester.pumpWidget(_community(currentUserId: 'me'));
     await tester.pumpAndSettle();
     await tester.tap(_ada);
@@ -129,6 +133,7 @@ void main() {
   });
 
   testWidgets('your own pseudo does not open a panel', (tester) async {
+    DrawnFormat.tablet.applyTo(tester);
     await tester.pumpWidget(_community(currentUserId: 'me'));
     await tester.pumpAndSettle();
 
@@ -154,6 +159,7 @@ void main() {
           ),
         },
       );
+      DrawnFormat.tablet.applyTo(tester);
       await tester.pumpWidget(
         _scope([
           globalLeaderboardServiceProvider.overrideWithValue(service),
@@ -176,6 +182,7 @@ void main() {
   );
 
   testWidgets('a name of the podium opens the same panel', (tester) async {
+    DrawnFormat.tablet.applyTo(tester);
     await tester.pumpWidget(_community(currentUserId: 'me'));
     await tester.pumpAndSettle();
     await tester.tap(

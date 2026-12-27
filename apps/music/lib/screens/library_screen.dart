@@ -18,8 +18,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import '../state/app_area.dart';
 import '../state/contributed_scores.dart';
-import '../state/drums_access.dart';
 import '../state/instrument_context.dart';
 import '../state/favorite_scores.dart';
 import '../state/player_preferences.dart';
@@ -34,12 +34,9 @@ import '../widgets/library_listeners.dart';
 import '../services/connectivity_service.dart';
 import '../widgets/score_card.dart';
 import 'auth/account_menu.dart';
-import 'community_screen.dart';
 import 'help_screen.dart';
-import 'onboarding/sign_in_invitation.dart';
+import 'open_area.dart';
 import 'open_score.dart';
-import 'score_hub_screen.dart';
-import 'soundfonts_screen.dart';
 
 /// Localized name for a [PracticeLevel] section header.
 String _levelLabel(AppLocalizations l10n, PracticeLevel level) =>
@@ -66,10 +63,6 @@ class LibraryScreen extends ConsumerWidget {
     ref.listen(playerPreferencesProvider, (_, _) {});
     final l10n = AppLocalizations.of(context);
     final signedIn = ref.watch(canUseOnlineServicesProvider);
-    // The context switcher rides the home header, only while drums are
-    // visible (change: add-instrument-context); everyone else gets today's
-    // header untouched.
-    final drumsVisible = ref.watch(drumsEnabledProvider);
 
     return LibraryListeners(
       child: Scaffold(
@@ -77,48 +70,7 @@ class LibraryScreen extends ConsumerWidget {
         appBar: AppBar(
           title: Text(l10n.libraryTitle),
           backgroundColor: CymbraColors.surfaceContainerLowest,
-          bottom: drumsVisible
-              ? const PreferredSize(
-                  preferredSize: Size.fromHeight(54),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: InstrumentSwitcher(),
-                  ),
-                )
-              : null,
           actions: [
-            // Shown to everyone: reaching them signed out is what triggers the
-            // contextual sign-in invitation (change: add-welcome-onboarding, D3)
-            // — the benefit is named, declining keeps the user here, and
-            // accepting resumes the action they were after.
-            IconButton(
-              key: const Key('library-hub'),
-              icon: const Icon(Icons.search),
-              tooltip: l10n.scoreHubEntryTooltip,
-              onPressed: () =>
-                  _openGated(context, ref, SignInBenefit.saveLibrary, _openHub),
-            ),
-            // The Community destination — the global, seasonal boards (change:
-            // add-global-leaderboard). Gated like its neighbours: reading a board
-            // needs an identity (the RPC is authenticated), so a signed-out tap
-            // names the benefit and resumes here after signing in.
-            IconButton(
-              key: const Key('community-entry'),
-              icon: const Icon(Icons.leaderboard_outlined),
-              tooltip: l10n.communityEntryTooltip,
-              onPressed: () => _openGated(
-                context,
-                ref,
-                SignInBenefit.leaderboards,
-                _openCommunity,
-              ),
-            ),
-            if (signedIn)
-              IconButton(
-                icon: const Icon(Icons.library_music_outlined),
-                tooltip: l10n.soundfontsEntryTooltip,
-                onPressed: () => _openSoundFonts(context),
-              ),
             // Help & tips: signed in, it's redundant with the account menu's
             // own "Aide et astuces" entry, so it only shows for a signed-out
             // session (change: add-welcome-onboarding, D5) — the account menu
@@ -162,8 +114,7 @@ class LibraryScreen extends ConsumerWidget {
     ];
     if (shown.isEmpty && wantsDrums) {
       return DrumsEmptyInvitation(
-        onBrowseCatalog: () =>
-            _openGated(context, ref, SignInBenefit.saveLibrary, _openHub),
+        onBrowseCatalog: () => goToArea(context, ref, AppArea.catalogue),
       );
     }
     return ListView(
@@ -180,33 +131,6 @@ class LibraryScreen extends ConsumerWidget {
   static void _open(BuildContext context, WidgetRef ref, CatalogEntry entry) {
     unawaited(openScore(context, ref, entry));
   }
-
-  /// Runs an account-gated entry point: signed in, it opens straight away;
-  /// signed out, it invites sign-in with [benefit] and — only if the user
-  /// accepts and completes it — **resumes** by opening the screen. Declining
-  /// returns the user to the library, never a dead end.
-  static Future<void> _openGated(
-    BuildContext context,
-    WidgetRef ref,
-    SignInBenefit benefit,
-    void Function(BuildContext) open,
-  ) async {
-    if (!await inviteSignIn(context, ref, benefit)) return;
-    if (!context.mounted) return;
-    open(context);
-  }
-
-  static void _openHub(BuildContext context) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const ScoreHubScreen()));
-
-  static void _openSoundFonts(BuildContext context) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const SoundFontsScreen()));
-
-  static void _openCommunity(BuildContext context) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const CommunityScreen()));
 }
 
 /// Groups [entries] into per-level card grids (only non-empty levels), in
@@ -312,12 +236,8 @@ class _SignedInBody extends ConsumerWidget {
           AsyncData(:final value) when byContext(value).isEmpty => _fill(
             wantsDrums
                 ? DrumsEmptyInvitation(
-                    onBrowseCatalog: () => LibraryScreen._openGated(
-                      context,
-                      ref,
-                      SignInBenefit.saveLibrary,
-                      LibraryScreen._openHub,
-                    ),
+                    onBrowseCatalog: () =>
+                        goToArea(context, ref, AppArea.catalogue),
                   )
                 : _Empty(l10n: l10n),
           ),
@@ -338,12 +258,8 @@ class _SignedInBody extends ConsumerWidget {
           AsyncError() => _fill(
             wantsDrums
                 ? DrumsEmptyInvitation(
-                    onBrowseCatalog: () => LibraryScreen._openGated(
-                      context,
-                      ref,
-                      SignInBenefit.saveLibrary,
-                      LibraryScreen._openHub,
-                    ),
+                    onBrowseCatalog: () =>
+                        goToArea(context, ref, AppArea.catalogue),
                   )
                 : _Empty(l10n: l10n),
           ),
@@ -392,13 +308,13 @@ class _FavoriteHeart extends StatelessWidget {
 }
 
 /// Empty-favorites state: a centered call-to-action linking to the Score Hub.
-class _Empty extends StatelessWidget {
+class _Empty extends ConsumerWidget {
   const _Empty({required this.l10n});
 
   final AppLocalizations l10n;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -430,7 +346,7 @@ class _Empty extends StatelessWidget {
             FilledButton.icon(
               icon: const Icon(Icons.search),
               label: Text(l10n.libraryEmptyAction),
-              onPressed: () => LibraryScreen._openHub(context),
+              onPressed: () => goToArea(context, ref, AppArea.catalogue),
             ),
           ],
         ),

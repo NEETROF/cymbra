@@ -13,8 +13,9 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music/screens/community_screen.dart';
+import 'package:music/state/app_area.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/leaderboard.dart';
 import 'package:music/widgets/global_standing_section.dart';
@@ -65,9 +66,14 @@ void main() {
 
   testWidgets('leads to the Community area', (tester) async {
     await _show(tester, serviceWith(drawnSeason));
+    final area = ProviderScope.containerOf(
+      tester.element(find.byType(GlobalStandingSection)),
+    ).listen(currentAreaProvider, (_, _) {});
     await tester.tap(find.byKey(const Key('global-standing-open')));
     await tester.pumpAndSettle();
-    expect(find.byType(CommunityScreen), findsOneWidget);
+    expect(area.read(), AppArea.community);
+    // The area itself, not a second one over the profile.
+    expect(find.byType(GlobalStandingSection), findsOneWidget);
   });
 
   testWidgets('a failed read leaves the profile quiet', (tester) async {

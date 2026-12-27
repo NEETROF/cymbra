@@ -43,7 +43,7 @@
     "lib/widgets/difficulty_badge.dart": 5,
     "lib/widgets/ear_choice_view.dart": 6,
     "lib/widgets/foreground_notification_banner.dart": 6,
-    "lib/widgets/instrument_context_widgets.dart": 7,
+    "lib/widgets/instrument_context_widgets.dart": 6,
     "lib/widgets/language_selector.dart": 4,
     "lib/widgets/legal_link.dart": 2,
     "lib/widgets/lesson_celebration.dart": 9,

@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/ranking.dart';
-import '../screens/community_screen.dart';
+import '../state/app_area.dart';
 import '../state/global_leaderboard_notifier.dart';
 import '../state/instrument_context.dart';
 import '../state/leaderboard.dart';
@@ -56,9 +56,8 @@ class GlobalStandingSection extends ConsumerWidget {
         ),
         subtitle: text.l10n.globalStandingTitle,
         hint: text.l10n.globalStandingOpen,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const CommunityScreen()),
-        ),
+        onTap: () =>
+            ref.read(currentAreaProvider.notifier).select(AppArea.community),
       ),
     );
   }
