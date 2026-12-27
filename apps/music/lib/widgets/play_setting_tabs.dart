@@ -20,7 +20,6 @@ import '../components/kit_piece_row.dart';
 import '../components/setting_controls.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../painters/kit_piece_picture.dart';
-import '../painters/notation_palette.dart';
 import '../screens/input_choice_screen.dart';
 import '../screens/play_settings_panel.dart';
 import '../state/acoustic_input_access.dart';

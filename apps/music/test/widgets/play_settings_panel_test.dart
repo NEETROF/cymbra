@@ -19,7 +19,6 @@ import 'package:mockito/mockito.dart';
 import 'package:music/components/choice_card.dart';
 import 'package:music/components/kit_piece_row.dart';
 import 'package:music/components/setting_controls.dart';
-import 'package:music/painters/notation_palette.dart';
 import 'package:music/screens/play_settings_panel.dart';
 import 'package:music/services/audio_routing_service.dart';
 import 'package:music/services/platform_info.dart';

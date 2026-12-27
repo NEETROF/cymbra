@@ -40,12 +40,12 @@ import '../support/soundfont_fakes.dart';
 
 /// A player that only says which instrument the piece is for.
 class _StubPlayer extends Player {
-  _StubPlayer({required this.percussion});
+  _StubPlayer(this._percussion);
 
-  final bool percussion;
+  final bool _percussion;
 
   @override
-  PlayerData build() => PlayerData(isPercussion: percussion);
+  PlayerData build() => PlayerData(isPercussion: _percussion);
 }
 
 String _encodeRegistry(List<PianoEntry> entries) =>
@@ -89,7 +89,7 @@ ProviderContainer _container({
   List<PianoEntry>? catalogOverride,
 }) => ProviderContainer(
   overrides: [
-    playerProvider.overrideWith(() => _StubPlayer(percussion: percussion)),
+    playerProvider.overrideWith(() => _StubPlayer(percussion)),
     if (catalogOverride != null)
       pianoCatalogProvider.overrideWith((ref) => catalogOverride),
     preferencesServiceProvider.overrideWithValue(

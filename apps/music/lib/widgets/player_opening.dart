@@ -17,7 +17,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/opening_message.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../painters/notation_palette.dart';
 import '../screens/play_settings_panel.dart';
 import '../state/best_score.dart';
 import '../state/drum_kit.dart';

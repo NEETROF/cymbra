@@ -129,8 +129,9 @@ class _MicrophoneChoiceScreenState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted)
+      if (mounted) {
         ref.read(selectedAudioInputProvider.notifier).refreshInputs();
+      }
     });
   }
 
