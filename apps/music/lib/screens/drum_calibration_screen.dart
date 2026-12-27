@@ -194,6 +194,7 @@ class _Pass extends ConsumerWidget {
     final mine = PageButton(
       key: const Key('calibration-reassign'),
       label: l10n.kitSetupIsMine(asked.gender, asked.name),
+      size: ButtonSize.pageOther,
       onPressed: notifier.reassign,
     );
     final then = taken == null
@@ -228,7 +229,7 @@ class _Pass extends ConsumerWidget {
           StepBar(done: pass.step, total: pass.total, semanticLabel: step),
           Expanded(
             child: ButtonScale(
-              size: ButtonSize.large,
+              size: taken == null ? ButtonSize.large : ButtonSize.page,
               child: compact
                   ? Row(
                       children: [
@@ -539,7 +540,7 @@ class _Kit extends ConsumerWidget {
                 if (missing.isNotEmpty) ...[
                   SizedBox(height: gap),
                   ButtonScale(
-                    size: ButtonSize.large,
+                    size: ButtonSize.page,
                     child: untouched
                         ? FilledButton(
                             key: const Key('calibration-start'),

@@ -40,7 +40,7 @@ void main() {
     'tablet': (
       Size(1176, 1032),
       TargetPlatform.iOS,
-      FakeViewPadding(top: 24, bottom: 20),
+      FakeViewPadding(top: 32, bottom: 20),
     ),
     'desktop': (Size(1224, 900), TargetPlatform.macOS, FakeViewPadding.zero),
   };

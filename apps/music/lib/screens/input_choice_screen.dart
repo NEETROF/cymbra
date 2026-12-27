@@ -297,6 +297,7 @@ class _QuestionPage extends StatelessWidget {
                 Positioned(bottom: -25, child: note),
               ],
             ),
+            SizedBox(height: FullPage.footOf(context)),
           ],
         ],
       ),

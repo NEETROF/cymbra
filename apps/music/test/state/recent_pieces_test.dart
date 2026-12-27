@@ -103,6 +103,20 @@ void main() {
     expect((await pieces(c)).single.best, 52);
   });
 
+  test('best scores are given by piece, without the unfinished ones', () async {
+    final c = container();
+    c.listen(bestScoresProvider, (_, _) {});
+    final notifier = c.read(recentPiecesProvider.notifier);
+    await notifier.markPlayed(_piece('a'), isPercussion: false);
+    await notifier.recordScore(
+      _piece('b'),
+      isPercussion: false,
+      score: 44.6,
+      wholePiece: true,
+    );
+    expect(c.read(bestScoresProvider), {'catalog-b': 45});
+  });
+
   test('the list survives a restart, with its names', () async {
     await container()
         .read(recentPiecesProvider.notifier)

@@ -58,9 +58,12 @@ Future<void> openScore(
   );
   if (failure == null) return;
   if (failure == ScoreLoadFailure.locked) {
+    // Another piece may have been chosen there, when this one needed a network.
     // Refused by the daily quota (change: add-score-daily-access-rewards): not
     // an error — offer the teaser / the points unlock.
-    if (context.mounted) await showCatalogUnlockSheet(context, ref, entry);
+    if (!context.mounted) return;
+    final piece = ref.read(selectedScoreProvider) ?? entry;
+    await showCatalogUnlockSheet(context, ref, piece);
     return;
   }
   if (context.mounted && ScoreRefusal.of(failure) != null) {

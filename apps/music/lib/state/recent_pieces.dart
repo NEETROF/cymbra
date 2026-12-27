@@ -154,6 +154,15 @@ class RecentPieces extends _$RecentPieces {
   }
 }
 
+/// The best score of each piece on this device, from 0 to 100, by piece id. A piece
+/// never finished as a whole has none.
+@riverpod
+Map<String, int> bestScores(Ref ref) => {
+  for (final PlayedPiece(:entry, :best)
+      in ref.watch(recentPiecesProvider).valueOrNull ?? const <PlayedPiece>[])
+    if (best != null) entry.id: best.round(),
+};
+
 /// The pieces played on the current instrument, latest first.
 @riverpod
 Future<List<PlayedPiece>> recentPiecesOfInstrument(Ref ref) async {

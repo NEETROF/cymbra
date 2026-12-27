@@ -101,8 +101,7 @@ class _SignListPage extends ConsumerWidget {
 
     return PageFrame(
       title: percussion ? l10n.signsTitleDrums : l10n.signsTitle,
-      // 126 from the top of a tablet, whose status bar takes the rest.
-      contentTop: compact ? 62 : 102,
+      contentTop: context.byFormat(phone: 62, tablet: 94, desktop: 102),
       trailing: _Search(open: shown.searching, query: shown.query),
       child: LayoutBuilder(
         builder: (context, constraints) {

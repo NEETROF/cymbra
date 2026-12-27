@@ -67,7 +67,7 @@ class _HelpPage extends ConsumerWidget {
     final query = ref.watch(helpQuestionsProvider.select((s) => s.query));
     return PageFrame(
       title: l10n.helpTitle,
-      contentTop: context.byFormat(phone: 66, tablet: 116, desktop: 112),
+      contentTop: context.byFormat(phone: 66, tablet: 108, desktop: 112),
       trailing: SizedBox(
         width: compact ? 300 : 440,
         child: SearchField(

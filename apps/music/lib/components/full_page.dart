@@ -77,6 +77,11 @@ class FullPage extends StatelessWidget {
       ? 296
       : math.min(420, MediaQuery.sizeOf(context).width * .38);
 
+  /// What a page about the microphone keeps under its buttons, besides the
+  /// margin of every page.
+  static double footOf(BuildContext context) =>
+      context.byFormat(phone: 0, tablet: Gaps.md, desktop: 0);
+
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;

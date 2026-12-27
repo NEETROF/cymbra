@@ -197,7 +197,12 @@ one by one with the product owner.
   change it (product decision, 2026-12-27).
 - **Kit settings on a phone** also lead to the page that shows the strokes live.
 - **Piece not on the device, offline**: the page says that a favourite can be played anywhere, since
-  favourites are what is kept offline.
+  favourites are what is kept offline. It then offers up to four
+  pieces that open without a network ("Jouables tout de suite", three on a phone): favourites whose
+  copy can be read, then the pieces included in the app. The line under a
+  title is its best score on this device: "À reprendre à 45 %" below 60 %, the percentage alone from
+  there and on a phone. A piece without a score shows its composer, and without any such piece the
+  message stands alone; neither case is drawn.
 - **Rating details**: ratings given, first ratings and agreement come from what the profile already
   reads.
 - **Favourites** stay a mark on a piece. They keep it offline and list it under "Mes partitions"; they

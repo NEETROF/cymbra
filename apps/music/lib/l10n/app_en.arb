@@ -7244,6 +7244,19 @@
   "@playerAbsentBackShort": {
     "description": "Same as playerAbsentBack, on a phone."
   },
+  "playerPlayableNow": "Playable right now",
+  "@playerPlayableNow": {
+    "description": "Heading of the pieces that open without a network, under one that does not."
+  },
+  "playerPlayableResumeAt": "Resume at {score}%",
+  "@playerPlayableResumeAt": {
+    "description": "Under a piece already started whose best score is low: that score, from 0 to 100.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
   "tourWaitBody": "The piece stops at each note and goes on when you play it. Perfect for a first read.",
   "@tourWaitBody": {
     "description": "Guided tour of the player."
