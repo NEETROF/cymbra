@@ -53,7 +53,7 @@ final ornamentExplanationSamples = CatalogueEntry('ornament_explanation', (
   OrnamentCopy copy(NoteOrnament ornament) =>
       ornamentCopy(l10n, ornament, solfege: true, frenchRe: true);
   String name(OrnamentNote note) =>
-      note.name.label(solfege: true, frenchRe: true);
+      ornamentNoteName(note, solfege: true, frenchRe: true);
   final words = (
     easier: l10n.ornamentEasier,
     understood: l10n.ornamentUnderstood,

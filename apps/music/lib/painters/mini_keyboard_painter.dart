@@ -15,6 +15,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../state/note_label.dart';
 import '../theme/cymbra_type.dart';
 
 /// A key to show on the keyboard, with its name, white unless [nameColor] says
@@ -129,7 +130,7 @@ class MiniKeyboardPainter extends CustomPainter {
     void name(ShownKey key, Offset bottom, double size) {
       final text = TextPainter(
         text: TextSpan(
-          text: key.name,
+          text: inTextFont(key.name),
           style: TextStyle(
             fontFamily: kTextFamily,
             fontSize: size,

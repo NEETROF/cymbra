@@ -128,6 +128,11 @@ class NoteName {
   String toString() => 'NoteName($degree, $alter)';
 }
 
+/// [name] in the characters of the text fonts: they have neither ♯ nor ♭, and the
+/// music font draws both at another scale.
+String inTextFont(String name) =>
+    name.replaceAll('♯', '#').replaceAll('♭', 'b');
+
 /// The name of a sounding [pitch], spelled from its written degree when the
 /// notation carries one.
 ///

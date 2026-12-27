@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import '../l10n/gen/app_localizations.dart';
+import '../state/note_label.dart';
 import '../state/note_ornament.dart';
 
 /// What is said of an ornament, with its real notes. In [text] the notes to play
@@ -26,14 +27,12 @@ typedef OrnamentCopy = ({
   String keys,
 });
 
-/// The name of [note] in a sentence, with the sharp of the text fonts: they have
-/// no ♯.
+/// The name of [note], in a sentence or on a key.
 String ornamentNoteName(
   OrnamentNote note, {
   required bool solfege,
   required bool frenchRe,
-}) =>
-    note.name.label(solfege: solfege, frenchRe: frenchRe).replaceAll('♯', '#');
+}) => inTextFont(note.name.label(solfege: solfege, frenchRe: frenchRe));
 
 OrnamentCopy ornamentCopy(
   AppLocalizations l10n,

@@ -521,10 +521,8 @@ class SynthesiaPainter extends CustomPainter {
     }
 
     final cut = name.indexOf(RegExp('[♯♭]'));
-    // The text fonts have no ♭, and the music font draws it too small to read.
-    String written(String text) => text.replaceAll('♭', 'b');
     final line = fitting(
-      written(name),
+      name,
       math.min(wanted, space.height / _capital),
       cut > 0 ? _comfortableName : _smallestName,
     );
@@ -538,7 +536,7 @@ class SynthesiaPainter extends CustomPainter {
     if (letter == null) return null;
     final size = letter.text!.style!.fontSize!;
     final sign = fitting(
-      written(name.substring(cut)),
+      name.substring(cut),
       math.min(
         math.min(size * 1.15, wanted * .82),
         (space.height - size * _capital) / _signLine,

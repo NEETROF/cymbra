@@ -25,6 +25,7 @@ import '../state/coaching_notifier.dart';
 import '../state/drum_kit.dart';
 import '../state/new_ornaments.dart';
 import '../state/notation_notifier.dart';
+import '../state/note_label.dart';
 import '../state/player_data.dart';
 import '../state/player_input_source.dart';
 import '../state/player_notifier.dart';
@@ -344,7 +345,7 @@ String _notesToStart(
     frenchRe: naming.frenchRe,
   );
   final low = (names.keys.toList()..sort())
-      .map((p) => names[p]!.replaceAll('♯', '#'))
+      .map((p) => inTextFont(names[p]!))
       .toSet();
   final play = low.isEmpty || low.length > 3
       ? l10n.openingPlayNotes
