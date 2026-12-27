@@ -3,7 +3,7 @@
     "piano": {
       "id": "94332e6a-c1ba-4500-bc95-1d731d3154c5",
       "title": "Cymbra Music, écrans et refonte",
-      "version": "1798397086-4cf7"
+      "version": "1798406716-a775"
     },
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
@@ -13,12 +13,12 @@
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
       "title": "Cymbra Music, refonte, suite des écrans",
-      "version": "1798397092-aa6d"
+      "version": "1798406764-7db2"
     },
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798397099-2fb5"
+      "version": "1798406767-e099"
     }
   },
   "approved_on": "2026-12-27",
@@ -5830,7 +5830,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "725166dca5303e873c6a198847c180103a0d5b945181a7fb88cf8b0ec3dbca0b",
+      "sha256": "64778dc9208c7545302d79cda1e550a5786c973efbfe969cbdcd86a626e82d88",
       "document": "piano"
     },
     {
@@ -5841,7 +5841,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "93613f1ae97d77afc5b549c7c9acf870127c45a168cb022ffbea75dd8628f482",
+      "sha256": "305fc502fd84c5838484ed8d623bd693c0a98a6864ae18a8325c4250ab4cec68",
       "document": "piano"
     },
     {
@@ -5863,7 +5863,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "9bee8e435c7cc25ddec4988b7291a2a4d60a06fc34c93774d3eac05fe1ca0438",
+      "sha256": "eacf0c5f9b8d49e26d72a441702eecc2daedf88893eb0cf5d458dff027308c1d",
       "document": "piano"
     },
     {
@@ -5874,7 +5874,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "b8c76bcba6e09ffb34250c3898daa791c03a374fe08718570d5cced980e5acd1",
+      "sha256": "5d7f804f70a79afa21078452633872ada5d0fdf529b0ac2ab09f51e520f965f3",
       "document": "piano"
     },
     {
@@ -17140,6 +17140,336 @@
       "h": 1032,
       "sha256": "eb528ff07ff924daa7f61dd89e2efe1044dfc6b7f40ccc559b200731c050343b",
       "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-portee-ordinateur.dc.html",
+      "title": "Trille sur la portée · Ordinateur",
+      "page": "jeu",
+      "x": 44080,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "7206a7ac124b70877f2e1de1bec2dce2b3588d686955723c03e0c2bbde9f9499",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-portee-tablette.dc.html",
+      "title": "Trille sur la portée · Tablette",
+      "page": "jeu",
+      "x": 44080,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "6abf68a2aa001acf9a4489eb9d8db7b7de913ca882602266839c6276fad3eea4",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-portee-mobile.dc.html",
+      "title": "Trille sur la portée · Mobile",
+      "page": "jeu",
+      "x": 44080,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "ffcbee20eb65994ff9ad92005b3949c251331e651d9b0d9065a761d2cda24124",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-cascade-ordinateur.dc.html",
+      "title": "Trille dans la cascade · Ordinateur",
+      "page": "jeu",
+      "x": 45600,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "3724b11cdcc01b0b9e2f71412510c485b3bab112c05646e21ffc28f2c43f5d48",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-cascade-tablette.dc.html",
+      "title": "Trille dans la cascade · Tablette",
+      "page": "jeu",
+      "x": 45600,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "522429cffc987c61800efe9a0377884d591a72d556765fcf60014f144bf82daf",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-cascade-mobile.dc.html",
+      "title": "Trille dans la cascade · Mobile",
+      "page": "jeu",
+      "x": 45600,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "3447645f4865ec441b9403312a0729537166aafdd615024e838bdb1a57f2764d",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-signe-ordinateur.dc.html",
+      "title": "Appui long sur un trille pendant le jeu · Ordinateur",
+      "page": "jeu",
+      "x": 47120,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "311ebd2e9460ca283d64e5e31ca4f3f18d28b02e54cd4f2899711b2d5db41492",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-signe-tablette.dc.html",
+      "title": "Appui long sur un trille pendant le jeu · Tablette",
+      "page": "jeu",
+      "x": 47120,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "da21df11b86d6377c1006914b679abb96469165ad0858f96791120713b533cfe",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-signe-mobile.dc.html",
+      "title": "Appui long sur un trille pendant le jeu · Mobile",
+      "page": "jeu",
+      "x": 47120,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "0b687949d26fcc8eba2bf123ab1f3a6ace096d2777d143d91769453f15503b1f",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-nouveau-ordinateur.dc.html",
+      "title": "Deux nouveaux signes, avant de jouer · Ordinateur",
+      "page": "jeu",
+      "x": 48640,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "3973b652148940a4ed6ad15eb076877a414df885f0505ad28ff50bd4859d3a91",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-nouveau-tablette.dc.html",
+      "title": "Deux nouveaux signes, avant de jouer · Tablette",
+      "page": "jeu",
+      "x": 48640,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "b393badd744e13a98dd7acd04a4f475a89b97d84e8f158781585e59bdcd7c4ad",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-nouveau-mobile.dc.html",
+      "title": "Deux nouveaux signes, avant de jouer · Mobile",
+      "page": "jeu",
+      "x": 48640,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "96bb35dbc9b838c3af2438cfd286dc4d40c6f921a8a10c59540c5b45f8dff023",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-nouveau-seul-ordinateur.dc.html",
+      "title": "Un nouveau signe, avant de jouer · Ordinateur",
+      "page": "jeu",
+      "x": 50160,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "fd51febaefbdacda2dd233d10b3f3411f32f7ab8a2ecf7b2120a172f2ae8fa3c",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-nouveau-seul-tablette.dc.html",
+      "title": "Un nouveau signe, avant de jouer · Tablette",
+      "page": "jeu",
+      "x": 50160,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "c755c8239d263e17521a24c449cb6df81525a102cb02d8690ad81c87541ed0e8",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-nouveau-seul-mobile.dc.html",
+      "title": "Un nouveau signe, avant de jouer · Mobile",
+      "page": "jeu",
+      "x": 50160,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "514224786ca153b51c09c75f01b56c3d4713934dfdb2d0b97ec428cdafaad8db",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-ornement-portee-clair-ordinateur.dc.html",
+      "title": "Trille sur la portée, thème clair · Ordinateur",
+      "page": "jeu",
+      "x": 51680,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "6ccd5f9e61436edebdb4c0a040d63f99b715ff9cc00c8d96559d893dcd7e5670",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-portee-clair-tablette.dc.html",
+      "title": "Trille sur la portée, thème clair · Tablette",
+      "page": "jeu",
+      "x": 51680,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "6a056b798e42fe30fc53018eecedada068af943ebd1038a1247b0108fe947bb3",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-portee-clair-mobile.dc.html",
+      "title": "Trille sur la portée, thème clair · Mobile",
+      "page": "jeu",
+      "x": 51680,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "e37e281af055c64288057623423a8a761b919740a5c55960af6228e7a8f3f8e9",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-cascade-clair-ordinateur.dc.html",
+      "title": "Trille dans la cascade, thème clair · Ordinateur",
+      "page": "jeu",
+      "x": 53200,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "dcf5c98a687d559180522f5b5bec6236350796d00ed19b163c5062abddef12a4",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-cascade-clair-tablette.dc.html",
+      "title": "Trille dans la cascade, thème clair · Tablette",
+      "page": "jeu",
+      "x": 53200,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "5829f8558685141bc31c3cd6beb4f570cb849f89c81373d34895e73a1e96da5d",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-cascade-clair-mobile.dc.html",
+      "title": "Trille dans la cascade, thème clair · Mobile",
+      "page": "jeu",
+      "x": 53200,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "ea73ac33b3a00a0fa721195359444b8b0983500dab84790127a6d68c82669da3",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-signe-clair-ordinateur.dc.html",
+      "title": "Appui long sur un trille pendant le jeu, thème clair · Ordinateur",
+      "page": "jeu",
+      "x": 54720,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "63345e3b58185784ed29c9fed9477dc2370e82b39f4b28ea8f4e72ddbe5d66a2",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-signe-clair-tablette.dc.html",
+      "title": "Appui long sur un trille pendant le jeu, thème clair · Tablette",
+      "page": "jeu",
+      "x": 54720,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "696afc1c98cf369d67b6e7e04de86cc6a8431ab5da5d60433964aa0ca5bf4563",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-signe-clair-mobile.dc.html",
+      "title": "Appui long sur un trille pendant le jeu, thème clair · Mobile",
+      "page": "jeu",
+      "x": 54720,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "dbb9a4850ac9237a4aefaaed222f0d075ec4958c75b1e3f53831d72f96cec813",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-nouveau-clair-ordinateur.dc.html",
+      "title": "Deux nouveaux signes, avant de jouer, thème clair · Ordinateur",
+      "page": "jeu",
+      "x": 56240,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "4a8caf42bc2cdc3b244ce2e007f0fd4f90700d06e48a6c91433711757c02bdd2",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-nouveau-clair-tablette.dc.html",
+      "title": "Deux nouveaux signes, avant de jouer, thème clair · Tablette",
+      "page": "jeu",
+      "x": 56240,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "2743852b2e46420788789a34a848f78d32583665120eb51a3ae0763b28fa69fc",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-nouveau-clair-mobile.dc.html",
+      "title": "Deux nouveaux signes, avant de jouer, thème clair · Mobile",
+      "page": "jeu",
+      "x": 56240,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "68381d94aef523a294cb15ee2d663e02acb9caf2758b267d99eb18c2af47de3c",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-nouveau-seul-clair-ordinateur.dc.html",
+      "title": "Un nouveau signe, avant de jouer, thème clair · Ordinateur",
+      "page": "jeu",
+      "x": 57760,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "d3ee0fba8842afa3cface65683ca42b8becedc58acfca13023485d8104859397",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-nouveau-seul-clair-tablette.dc.html",
+      "title": "Un nouveau signe, avant de jouer, thème clair · Tablette",
+      "page": "jeu",
+      "x": 57760,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "7f3cd538fc38be20f6a38537bf21a163aa3e2f0109b5642a9bc720d91cbc020c",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-ornement-nouveau-seul-clair-mobile.dc.html",
+      "title": "Un nouveau signe, avant de jouer, thème clair · Mobile",
+      "page": "jeu",
+      "x": 57760,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "973c9fc256cb33674e405ab212dff109a6d09877ee2b2288a726fafab68d63cd",
+      "document": "light"
     }
   ]
 }
