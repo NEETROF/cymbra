@@ -157,7 +157,8 @@ void main() {
     await watch(tester);
     await tester.tap(find.byKey(const Key('first-piece-ode-to-joy')));
     await settle(25);
-    final play = find.widgetWithText(FilledButton, 'Play');
+    // The settings show before the first piece.
+    final play = find.byKey(const Key('play-settings-done'));
     expect(play, findsOneWidget);
     await watch(tester);
     await tester.tap(play);
