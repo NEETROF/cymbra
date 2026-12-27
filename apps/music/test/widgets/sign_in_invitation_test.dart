@@ -190,11 +190,16 @@ void main() {
 
     // The catalog entry points stay visible signed out — reaching one is what
     // triggers the contextual invitation.
-    await tester.tap(find.byKey(const Key('rail-community')));
+    await tester.tap(find.byKey(const Key('rail-catalogue')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('sign-in-invitation')), findsOneWidget);
-    expect(find.text('Sign in to appear on the leaderboards.'), findsOneWidget);
+    expect(
+      find.text(
+        'Sign in to save scores to your library and find them on all your devices.',
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('sign-in-invitation-decline')));
     await tester.pumpAndSettle();
