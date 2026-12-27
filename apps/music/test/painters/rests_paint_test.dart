@@ -360,18 +360,65 @@ void main() {
     });
   }
 
-  test('a short rest keeps its dot past its sign', () {
-    final index = StaffHitIndex();
-    _staff(hits: index).paint(Canvas(ui.PictureRecorder()), _size);
-    Rect zone(SymbolKind kind, int i) => index.entries
-        .where((e) => e.descriptor.kind == kind)
-        .elementAt(i)
-        .region;
-    final rest = zone(SymbolKind.rest, 3);
-    final space = zone(SymbolKind.rest, 1).width / 1.6;
-    final dot = zone(SymbolKind.augmentationDot, 0);
-    expect(dot.left, closeTo(rest.center.dx + .73 * space, .5));
+  test('the dots of a rest stand past its sign, in a space', () {
+    const origin = Offset(100, 100);
+    for (final type in ['whole', 'half', ..._types]) {
+      final sign = restGlyphOf(type);
+      final bare = restInk(sign, origin, 10);
+      Rect zone(int dots) => drawRestDots(
+        Canvas(ui.PictureRecorder()),
+        sign,
+        origin,
+        10,
+        dots,
+        Colors.black,
+      )!;
+      expect(zone(1).left + 3, greaterThanOrEqualTo(bare.right));
+      // The rest stands on a line: half a space away is a space.
+      expect(
+        zone(1).top + 6,
+        closeTo(type == 'whole' ? 105 : 95, .01),
+        reason: type,
+      );
+      expect(zone(2).width - zone(1).width, closeTo(5, .01));
+      // What another voice has to avoid.
+      final one = restInk(sign, origin, 10, dots: 1);
+      final two = restInk(sign, origin, 10, dots: 2);
+      expect(one.right, greaterThan(bare.right));
+      expect(two.right - one.right, closeTo(5, .01));
+      expect(one.left, bare.left);
+    }
+    expect(
+      drawRestDots(
+        Canvas(ui.PictureRecorder()),
+        Smufl.restHalf,
+        origin,
+        10,
+        0,
+        Colors.black,
+      ),
+      isNull,
+    );
   });
+
+  for (final (name, paint) in [
+    ('staff', (StaffHitIndex i) => _staff(hits: i)),
+    ('page', (StaffHitIndex i) => _page(hits: i)),
+    ('drum page', (StaffHitIndex i) => _page(drums: true, hits: i)),
+  ]) {
+    test('$name: a short rest keeps its dot past its sign', () {
+      final index = StaffHitIndex();
+      paint(index).paint(Canvas(ui.PictureRecorder()), _size);
+      Rect zone(SymbolKind kind, int i) => index.entries
+          .where((e) => e.descriptor.kind == kind)
+          .elementAt(i)
+          .region;
+      final rest = zone(SymbolKind.rest, 3);
+      final space = zone(SymbolKind.rest, 1).width / 1.6;
+      final dot = zone(SymbolKind.augmentationDot, 0);
+      expect(dot.left, closeTo(rest.center.dx + .73 * space, .5));
+    });
+  }
 
   test('a home card makes room for the rests that leave the staff', () {
     OpeningLayout layOut(String rest) => layOutOpening(

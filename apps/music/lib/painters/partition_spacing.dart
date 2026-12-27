@@ -13,7 +13,7 @@
 // limitations under the License.
 
 import 'dart:math' as math;
-import 'dart:ui' show Offset, Rect;
+import 'dart:ui' show Canvas, Color, Offset, Rect;
 
 import '../src/rust/api/musicxml.dart' show OnsetColumn;
 import 'beam_groups.dart' show beamCountOf;
@@ -170,14 +170,66 @@ String restGlyphOf(
 /// the whole rest hangs from the fourth line.
 double restStand(String glyph) => glyph == Smufl.restWhole ? -1 : 0;
 
-/// Ink of the rest [glyph] drawn at [origin].
-Rect restInk(String glyph, Offset origin, double staffSpace) {
+/// Ink of the rest [glyph] drawn at [origin], with its [dots].
+Rect restInk(String glyph, Offset origin, double staffSpace, {int dots = 0}) {
   final (:top, :bottom, :halfWidth) = restExtent(glyph);
-  return Rect.fromLTRB(
+  final sign = Rect.fromLTRB(
     origin.dx - halfWidth * staffSpace,
     origin.dy - top * staffSpace,
     origin.dx + halfWidth * staffSpace,
     origin.dy + bottom * staffSpace,
+  );
+  return dots == 0
+      ? sign
+      : sign.expandToInclude(
+          Rect.fromCircle(
+            center: _restDot(glyph, origin, staffSpace, dots - 1),
+            radius: 0.2 * staffSpace,
+          ),
+        );
+}
+
+/// Middle of the dot [i] of the rest [glyph] drawn at [origin]: past the sign,
+/// in the space a whole rest hangs into, or above the line of any other.
+Offset _restDot(String glyph, Offset origin, double staffSpace, int i) =>
+    origin.translate(
+      // No sign is narrower than a head there.
+      (math.max(Smufl.noteheadWidth / 2, restExtent(glyph).halfWidth) +
+              0.5 +
+              i * 0.5) *
+          staffSpace,
+      (glyph == Smufl.restWhole ? 0.5 : -0.5) * staffSpace,
+    );
+
+/// Draws the [dots] of the rest [glyph] drawn at [origin], and returns where a
+/// press names them; null without a dot.
+Rect? drawRestDots(
+  Canvas canvas,
+  String glyph,
+  Offset origin,
+  double staffSpace,
+  int dots,
+  Color color,
+) {
+  if (dots == 0) return null;
+  for (var i = 0; i < dots; i++) {
+    final at = _restDot(glyph, origin, staffSpace, i);
+    Smufl.draw(
+      canvas,
+      Smufl.augmentationDot,
+      at.dx,
+      at.dy,
+      staffSpace,
+      color,
+      centerX: true,
+    );
+  }
+  final first = _restDot(glyph, origin, staffSpace, 0);
+  return Rect.fromLTWH(
+    first.dx - 0.5 * staffSpace,
+    first.dy - 0.6 * staffSpace,
+    (0.4 + dots * 0.5) * staffSpace,
+    1.2 * staffSpace,
   );
 }
 

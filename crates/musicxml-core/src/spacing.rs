@@ -77,18 +77,19 @@ fn is_flagged(note: &NoteEvent) -> bool {
 fn extent_of(notes: &[&NoteEvent]) -> Extent {
     let mut e = Extent::default();
     for n in notes.iter().filter(|n| !n.is_grace) {
+        let dots = if n.dots > 0 {
+            0.2 + 0.5 * f64::from(n.dots)
+        } else {
+            0.0
+        };
         if n.is_rest {
             e.left = e.left.max(REST);
-            e.right = e.right.max(REST);
+            // The dots of a rest that is not engraved take no room.
+            e.right = e.right.max(REST + if n.is_hidden { 0.0 } else { dots });
             continue;
         }
         let accidental = if n.accidental.is_some() {
             ACCIDENTAL
-        } else {
-            0.0
-        };
-        let dots = if n.dots > 0 {
-            0.2 + 0.5 * f64::from(n.dots)
         } else {
             0.0
         };
@@ -365,6 +366,21 @@ mod tests {
         ))[0];
         assert!(dotted > plain);
         assert!(flagged >= 2.0 * HEAD + FLAG);
+    }
+
+    #[test]
+    fn the_dots_of_a_rest_reserve_room_too() {
+        let gap = |print: &str, dots: &str| {
+            gaps(&format!(
+                "<note{print}><rest/><duration>3</duration><voice>1</voice><type>eighth</type>{dots}<staff>1</staff></note>{}",
+                note(1, 1, "<type>16th</type><stem>down</stem>")
+            ))[0]
+        };
+        assert!(gap("", "<dot/>") >= REST + 0.7 + HEAD);
+        assert!(gap("", "<dot/><dot/>") >= REST + 1.2 + HEAD);
+        // One that is not printed takes the room it always did.
+        let hidden = " print-object=\"no\"";
+        assert_eq!(gap(hidden, "<dot/>"), gap("", ""));
     }
 
     #[test]

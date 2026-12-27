@@ -1794,6 +1794,8 @@ class PartitionPainter extends CustomPainter {
       restPressZone(sign, Offset(x, y), _s),
       SymbolDescriptor.rest(noteType: rest.noteType),
     );
+    final dots = drawRestDots(canvas, sign, Offset(x, y), _s, rest.dots, _ink);
+    if (dots != null) _record(dots, const SymbolDescriptor.augmentationDot());
   }
 
   /// Draws the [rests] of a measure, each in the [middleOf] its staff unless
@@ -1831,7 +1833,7 @@ class PartitionPainter extends CustomPainter {
       );
       final sign = _restGlyph(rest, measure);
       final place = middleOf(rest).translate(0, restStand(sign) * _s);
-      final glyph = restInk(sign, place, _s);
+      final glyph = restInk(sign, place, _s, dots: rest.dots);
       final offset = shared
           ? clearRestOffset(
               glyph: glyph,

@@ -1335,7 +1335,12 @@ class StaffPainter extends CustomPainter {
           for (final n in notesBetween(slotStart, slotEnd))
             if (n.staff == r.staff && !n.isGrace) n,
         ];
-        final glyph = restInk(sign, Offset(inkX(r.startMs), y), lineGap);
+        final glyph = restInk(
+          sign,
+          Offset(inkX(r.startMs), y),
+          lineGap,
+          dots: r.dots,
+        );
         var offset = 0;
         if (onStaff.any(
           (n) =>
@@ -1381,29 +1386,15 @@ class StaffPainter extends CustomPainter {
         restPressZone(sign, Offset(x, y), lineGap),
         SymbolDescriptor.rest(noteType: r.noteType),
       );
-      if (r.dots > 0) {
-        // Past the sign, the short rests being wider than a head.
-        final right = math.max(
-          Smufl.noteheadWidth / 2,
-          restExtent(sign).halfWidth,
-        );
-        _drawDots(
-          canvas,
-          Offset(x + (right - Smufl.noteheadWidth / 2) * lineGap, y),
-          lineGap,
-          r.dots,
-          restColor,
-        );
-        record(
-          Rect.fromLTWH(
-            x + lineGap * right,
-            y - lineGap * 0.6,
-            lineGap * (0.4 + r.dots * 0.5),
-            lineGap * 1.2,
-          ),
-          const SymbolDescriptor.augmentationDot(),
-        );
-      }
+      final dots = drawRestDots(
+        canvas,
+        sign,
+        Offset(x, y),
+        lineGap,
+        r.dots,
+        restColor,
+      );
+      if (dots != null) record(dots, const SymbolDescriptor.augmentationDot());
     }
 
     // 5) Beams over (or under) their groups — one straight beam each, on the
@@ -2051,7 +2042,7 @@ class StaffPainter extends CustomPainter {
   static int _mostBeams(List<TimedNote> group) =>
       group.map(_flagsOf).reduce(math.max);
 
-  /// Augmentation dots to the right of a note head or rest.
+  /// Augmentation dots to the right of a note head.
   void _drawDots(
     Canvas canvas,
     Offset center,

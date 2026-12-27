@@ -22,7 +22,8 @@ import '../state/run_review.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'beam_groups.dart';
-import 'partition_spacing.dart' show restExtent, restGlyphOf, restStand;
+import 'partition_spacing.dart'
+    show drawRestDots, restExtent, restGlyphOf, restStand;
 import 'smufl.dart';
 
 /// Bar lines and stems on paper, between the staff lines and the ink.
@@ -343,18 +344,15 @@ class ExcerptPainter extends CustomPainter {
     for (final (:rest, :sign, :line) in _placedRests()) {
       if (!g.staves.contains(rest.staff)) continue;
       final i = slots.indexOf(score.slotOf(rest.startMs));
-      Smufl.draw(
-        canvas,
-        sign,
+      final at = Offset(
         // A whole rest is in the middle of its measure.
         sign == Smufl.restWhole
             ? (g.barX(i) + g.barX(i + 1)) / 2
             : g.xAt(rest.startMs.toDouble()),
         g.topOf(rest.staff) + line * g.sp,
-        g.sp,
-        tokens.text,
-        centerX: true,
       );
+      Smufl.draw(canvas, sign, at.dx, at.dy, g.sp, tokens.text, centerX: true);
+      drawRestDots(canvas, sign, at, g.sp, rest.dots, tokens.text);
     }
   }
 
