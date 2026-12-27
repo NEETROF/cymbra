@@ -5,7 +5,6 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/services/content_report_service.dart';
-import 'package:music/widgets/app_snackbar.dart';
 import 'package:music/widgets/report_content_sheet.dart';
 
 import '../support/localized.dart';
@@ -56,8 +55,9 @@ void main() {
     final service = MockContentReportService();
     await _pumpOpener(tester, service);
 
-    // The sheet defaults to the rights-infringement reason; pick another one.
-    await tester.tap(find.byKey(const Key('report-reason-inappropriate')));
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    // The window defaults to the rights-infringement reason; pick another one.
+    await tester.tap(find.text(l10n.reportReasonInappropriate));
     await tester.pump();
     await tester.enterText(find.byKey(const Key('report-note')), '  rude  ');
     await tester.tap(find.byKey(const Key('report-submit')));
@@ -74,13 +74,10 @@ void main() {
     // The listener pops the sheet on success…
     expect(find.byKey(const Key('report-submit')), findsNothing);
     // …and acknowledges over the route that replaced it.
-    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
     expect(find.text(l10n.reportSent), findsOneWidget);
 
-    // The toast holds a dismissal Timer; the binding verifies no timer is pending
-    // at the END of the body, so tearDown would be too late.
-    dismissAppToast();
-    await tester.pump();
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a failure keeps the sheet open and shows a localized message', (
@@ -103,11 +100,11 @@ void main() {
     // Still open, so the reporter can retry without re-typing.
     expect(find.byKey(const Key('report-submit')), findsOneWidget);
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-    expect(find.text(l10n.reportFailed), findsOneWidget);
+    expect(find.text(l10n.reportFailedTitle), findsOneWidget);
     // The raw transport string never reaches the UI.
     expect(find.textContaining('UNAVAILABLE'), findsNothing);
 
-    dismissAppToast();
-    await tester.pump();
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
   });
 }

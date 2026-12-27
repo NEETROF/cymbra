@@ -85,6 +85,32 @@ void main() {
     expect(entry.localizedNames['es']!.composer, 'L. v. Beethoven');
   });
 
+  test('keeps what the card draws for offline use', () async {
+    final store = FavoritesIndexStore(_FakePrefs());
+    await store.write('u1', [
+      const CatalogEntry(
+        id: 'catalog-a',
+        title: 'Rock basique',
+        composer: 'Cymbra',
+        level: PracticeLevel.beginner,
+        catalogId: 'a',
+        openingNotes: '1 P 0 4/4 G5x/8 G5x/8 & F4/4',
+        timeSig: '4/4',
+        tempoBpm: 92,
+        instrument: ScoreInstrument.percussion,
+      ),
+      _catalog('b'),
+    ]);
+
+    final [drums, plain] = await store.read('u1');
+    expect(drums.openingNotes, '1 P 0 4/4 G5x/8 G5x/8 & F4/4');
+    expect(drums.timeSig, '4/4');
+    expect(drums.tempoBpm, 92);
+    expect(drums.instrument, ScoreInstrument.percussion);
+    expect(plain.openingNotes, isNull);
+    expect(plain.instrument, isNull);
+  });
+
   test('reads a snapshot written before names were translated', () async {
     final prefs = _FakePrefs();
     await prefs.setString(

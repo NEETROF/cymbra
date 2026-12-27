@@ -20,21 +20,16 @@ import '../theme/cymbra_tokens.dart';
 /// Fades the bottom of a scrolling [child] into the page, to show that the list
 /// goes on.
 class FadingEdge extends StatelessWidget {
-  const FadingEdge({super.key, required this.child, this.card = false});
+  const FadingEdge({super.key, required this.child});
 
   final Widget child;
-
-  /// Fades into a card instead of the page.
-  final bool card;
 
   static double heightOf(BuildContext context) =>
       context.metrics.compact ? 28 : 56;
 
   @override
   Widget build(BuildContext context) {
-    final background = card
-        ? context.tokens.surface
-        : context.tokens.background;
+    final background = context.tokens.background;
     return Stack(
       children: [
         Positioned.fill(child: child),

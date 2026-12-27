@@ -57,15 +57,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final terms = find.byKey(const Key('invite-legal-terms'));
-    final privacy = find.byKey(const Key('invite-legal-privacy'));
-    expect(terms, findsOneWidget);
-    expect(privacy, findsOneWidget);
-
-    await tester.ensureVisible(terms);
-    await tester.tap(terms);
-    await tester.ensureVisible(privacy);
-    await tester.tap(privacy);
+    await tester.tapOnText(find.textRange.ofSubstring('terms of service'));
+    await tester.tapOnText(find.textRange.ofSubstring('privacy policy'));
 
     expect(launcher.opened, hasLength(2));
     expect(launcher.opened.first.path, endsWith('terms/'));

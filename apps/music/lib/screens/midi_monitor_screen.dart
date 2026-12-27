@@ -44,6 +44,7 @@ import '../widgets/plug_advice.dart';
 import '../widgets/reading_aid.dart' show namingConventionOf;
 import 'drum_calibration_screen.dart';
 import 'microphone_setup_screen.dart';
+import 'open_area.dart';
 
 /// Opens the live notes (change: add-drum-input-calibration). [drums] says that
 /// the player comes from their kit, whatever the loaded score. [onPlay] is
@@ -55,11 +56,7 @@ Future<void> openMidiMonitor(
   BuildContext context, {
   bool drums = false,
   ValueChanged<MicrophonePlay>? onPlay,
-}) => Navigator.of(context).push(
-  MaterialPageRoute<void>(
-    builder: (_) => MidiMonitorScreen(drums: drums, onPlay: onPlay),
-  ),
-);
+}) => pushFullScreen(context, MidiMonitorScreen(drums: drums, onPlay: onPlay));
 
 /// What the app receives from the instrument, and what it makes of it.
 ///

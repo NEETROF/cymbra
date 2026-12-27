@@ -28,6 +28,7 @@ class FilterPill extends StatelessWidget {
     required this.selected,
     required this.onPressed,
     this.count,
+    this.leading,
     this.trailing,
   });
 
@@ -37,6 +38,9 @@ class FilterPill extends StatelessWidget {
 
   /// Number of items behind the filter, in the quieter colour.
   final int? count;
+
+  /// For a pill that opens something rather than filters.
+  final IconData? leading;
 
   /// Usually an arrow while the filter is not set, and a cross once it is.
   final IconData? trailing;
@@ -57,6 +61,7 @@ class FilterPill extends StatelessWidget {
       ),
       gap: count == null ? Gaps.xs : Gaps.sm,
       children: [
+        if (leading case final icon?) Icon(icon, size: 18, color: quiet),
         Text(
           label,
           style: context.type.text(

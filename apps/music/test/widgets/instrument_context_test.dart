@@ -17,6 +17,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/screens/app_shell.dart';
 import 'package:music/screens/library_screen.dart';
 import 'package:music/screens/player_screen.dart';
 import 'package:music/services/audio_service.dart';
@@ -28,6 +29,7 @@ import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/drums_access.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/widgets/catalogue_guest.dart';
 
 import '../support/fakes.dart';
 import '../support/localized.dart';
@@ -78,7 +80,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: localizedApp(const LibraryScreen(), locale: const Locale('en')),
+      child: localizedApp(const AppShell(), locale: const Locale('en')),
     ),
   );
   await _pumpFrames(tester, 8);
@@ -97,8 +99,8 @@ Future<void> _teardown(WidgetTester tester, ProviderContainer container) async {
   container.dispose();
 }
 
-final _switcher = find.byKey(const Key('instrument-switcher'));
-final _modal = find.byKey(const Key('instrument-choice-modal'));
+final _switcher = find.byKey(const Key('rail-instrument'));
+final _modal = find.byKey(const Key('drums-offer'));
 
 void main() {
   testWidgets('while drums are invisible the home is untouched: no switcher, '
@@ -109,13 +111,13 @@ void main() {
     expect(_switcher, findsNothing);
     expect(_modal, findsNothing);
     // The bundled grooves ship in the binary but appear in no listing.
-    expect(find.text('Rock basique'), findsNothing);
+    expect(find.text('Basic Rock'), findsNothing);
     expect(find.text('Ode to Joy (theme)'), findsOneWidget);
     await _teardown(tester, container);
   });
 
-  testWidgets('visibility brings the switcher and the one-time choice; '
-      'choosing drums seeds the drum home', (tester) async {
+  testWidgets('visibility brings the switcher and the one-time offer; '
+      'accepting it seeds the drum home', (tester) async {
     final prefs = FakePreferencesService();
     final container = _container(prefs: prefs, drumsVisible: true);
     await _pump(tester, container);
@@ -123,12 +125,12 @@ void main() {
     expect(_switcher, findsOneWidget);
     expect(_modal, findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('instrument-choice-drums')));
+    await tester.tap(find.byKey(const Key('drums-offer-try')));
     await _pumpFrames(tester);
     expect(_modal, findsNothing);
     // The home now seeds drums: grooves by level, the piano repertoire away.
-    expect(find.text('Rock basique'), findsOneWidget);
-    expect(find.text('Premiers pas'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
+    expect(find.text('First Steps'), findsOneWidget);
     expect(find.text('Ode to Joy (theme)'), findsNothing);
     // Both the choice and the offered marker were persisted.
     expect(prefs.store[InstrumentContext.prefsKey], contains('drums'));
@@ -142,8 +144,8 @@ void main() {
     final container = _container(prefs: prefs, drumsVisible: true);
     await _pump(tester, container);
     expect(_modal, findsOneWidget);
-    // Answering keyboard (≈ dismissing) still consumes the one offer.
-    await tester.tap(find.byKey(const Key('instrument-choice-keyboard')));
+    // Declining still consumes the one offer.
+    await tester.tap(find.byKey(const Key('drums-offer-later')));
     await _pumpFrames(tester);
     expect(_modal, findsNothing);
     expect(find.text('Ode to Joy (theme)'), findsOneWidget);
@@ -190,7 +192,7 @@ void main() {
     });
     final container = _container(prefs: prefs, drumsVisible: true);
     await _pump(tester, container);
-    expect(find.text('Rock basique'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
 
     // → keyboard: the piano repertoire returns, grooves leave.
     await tester.tap(
@@ -198,14 +200,14 @@ void main() {
     );
     await _pumpFrames(tester);
     expect(find.text('Ode to Joy (theme)'), findsOneWidget);
-    expect(find.text('Rock basique'), findsNothing);
+    expect(find.text('Basic Rock'), findsNothing);
 
     // → drums again.
     await tester.tap(
       find.descendant(of: _switcher, matching: find.text('Drums')),
     );
     await _pumpFrames(tester);
-    expect(find.text('Rock basique'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
     expect(find.text('Ode to Joy (theme)'), findsNothing);
     await _teardown(tester, container);
   });
@@ -217,21 +219,21 @@ void main() {
     });
     final container = _container(prefs: prefs, drumsVisible: true);
     await _pump(tester, container);
-    expect(find.text('Rock basique'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
 
     // The campaign closes: today's home, no switcher — and no rewrite.
     container.read(_visible.notifier).state = false;
     await _pumpFrames(tester);
     expect(_switcher, findsNothing);
     expect(find.text('Ode to Joy (theme)'), findsOneWidget);
-    expect(find.text('Rock basique'), findsNothing);
+    expect(find.text('Basic Rock'), findsNothing);
     expect(prefs.store[InstrumentContext.prefsKey], contains('drums'));
 
     // It reopens: the drum home is back with no user action, and no re-offer
     // (the marker was already set).
     container.read(_visible.notifier).state = true;
     await _pumpFrames(tester);
-    expect(find.text('Rock basique'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
     expect(_modal, findsNothing);
     await _teardown(tester, container);
   });
@@ -267,9 +269,7 @@ void main() {
   });
 
   testWidgets('the invitation also leads FORWARD, and signed out the catalog '
-      'is reached through the sign-in offer — never a dead end', (
-    tester,
-  ) async {
+      'opens on its page for guests — never a dead end', (tester) async {
     final prefs = FakePreferencesService({
       InstrumentContext.prefsKey: _stored(AppInstrument.drums),
     });
@@ -290,13 +290,13 @@ void main() {
 
     await tester.tap(find.byKey(const Key('drums-empty-browse')));
     await _pumpFrames(tester);
-    // The catalog is account-gated, so signed out the button names the benefit
-    // instead of pushing a locked screen.
-    expect(find.byKey(const Key('sign-in-invitation')), findsOneWidget);
+    // Signed out, the catalogue has a page of its own: no question first.
+    expect(find.byKey(const Key('sign-in-invitation')), findsNothing);
+    expect(find.byType(CatalogueGuest), findsOneWidget);
 
-    // Declining returns the reader to the drum home, still on drums: the way
+    // Going back returns the reader to the drum home, still on drums: the way
     // forward was offered, not forced, and refusing it costs nothing.
-    await tester.tap(find.byKey(const Key('sign-in-invitation-decline')));
+    await tester.binding.handlePopRoute();
     await _pumpFrames(tester);
     expect(find.text('No drum scores here yet'), findsOneWidget);
     expect(prefs.store[InstrumentContext.prefsKey], contains('drums'));
@@ -310,10 +310,10 @@ void main() {
       await _pump(tester, container, size: size);
       // The modal renders within the viewport (an overflow fails the frame).
       expect(_modal, findsOneWidget);
-      await tester.tap(find.byKey(const Key('instrument-choice-drums')));
+      await tester.tap(find.byKey(const Key('drums-offer-try')));
       await _pumpFrames(tester);
       expect(_switcher, findsOneWidget);
-      expect(find.text('Rock basique'), findsOneWidget);
+      expect(find.text('Basic Rock'), findsOneWidget);
       await _teardown(tester, container);
     }
   });
@@ -330,7 +330,7 @@ void main() {
     );
     await _pump(tester, container);
 
-    await tester.tap(find.text('Premiers pas'));
+    await tester.tap(find.text('First Steps'));
     await _pumpFrames(tester, 12);
     // Through the pre-play setup (hands/feet, inverted kit) to the player.
     await tester.tap(find.widgetWithText(FilledButton, 'Play'));

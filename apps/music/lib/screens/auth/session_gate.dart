@@ -18,7 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../state/session_notifier.dart';
 import '../../state/session_state.dart';
 import '../../theme/cymbra_theme.dart';
-import '../library_screen.dart';
+import '../app_shell.dart';
 import 'entry_screen.dart';
 import 'handle_onboarding_screen.dart';
 
@@ -34,11 +34,9 @@ class SessionGate extends ConsumerWidget {
     return switch (session) {
       SessionUnknown() => const SplashLoader(),
       SessionUnauthenticated() => const EntryScreen(),
-      SessionGuest() => const LibraryScreen(),
+      SessionGuest() => const AppShell(),
       SessionAuthenticated() =>
-        session.needsHandle
-            ? const HandleOnboardingScreen()
-            : const LibraryScreen(),
+        session.needsHandle ? const HandleOnboardingScreen() : const AppShell(),
     };
   }
 }

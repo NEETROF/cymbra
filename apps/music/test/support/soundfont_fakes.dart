@@ -62,8 +62,17 @@ class FakeSoundFontImporter implements SoundFontImporter {
   /// What [pick] returns (a chosen file), or `null` for a cancel.
   PickedSoundFont? picked;
 
+  /// When set, [pick] ends with it: a file that takes long to read.
+  Future<PickedSoundFont?>? picking;
+
   /// When true, [importSoundFont]/[pick] throw [SoundFontImportException].
   bool throwInvalid;
+
+  /// The instrument the next [save] finds in the file.
+  SoundFamily family = SoundFamily.keyboard;
+
+  /// Name of the file an invalid [pick] reports.
+  String? invalidName;
 
   int importCalls = 0;
   int pickCalls = 0;
@@ -73,8 +82,8 @@ class FakeSoundFontImporter implements SoundFontImporter {
   @override
   Future<PickedSoundFont?> pick() async {
     pickCalls++;
-    if (throwInvalid) throw const SoundFontImportException();
-    return picked;
+    if (throwInvalid) throw SoundFontImportException(invalidName);
+    return picking ?? picked;
   }
 
   @override
@@ -85,6 +94,7 @@ class FakeSoundFontImporter implements SoundFontImporter {
       label: label,
       kind: PianoKind.user,
       source: '/saved/${saved.length}.sf2',
+      family: family,
     );
   }
 

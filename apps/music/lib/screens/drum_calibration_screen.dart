@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/buttons.dart';
-import '../components/fading_edge.dart';
+import '../components/faded_bottom.dart';
 import '../components/full_page.dart';
 import '../components/kit_picture.dart';
 import '../components/kit_piece_icon.dart';
@@ -41,16 +41,15 @@ import '../widgets/kit_parts.dart';
 import '../widgets/kit_piece_labels.dart';
 import '../widgets/plug_advice.dart';
 import 'midi_monitor_screen.dart';
+import 'open_area.dart';
 
 /// Opens the kit setup over the whole window (change:
 /// add-drum-input-calibration).
 ///
 /// A page of its own rather than a section of the settings: the settings pause
 /// the session, and this needs the strokes to keep sounding.
-Future<void> openDrumCalibration(BuildContext context) => Navigator.of(
-  context,
-  rootNavigator: true,
-).push(MaterialPageRoute<void>(builder: (_) => const DrumCalibrationScreen()));
+Future<void> openDrumCalibration(BuildContext context) =>
+    pushFullScreen(context, const DrumCalibrationScreen());
 
 /// Teaches the app which pad is which piece, then shows what is set.
 ///
@@ -512,8 +511,8 @@ class _Kit extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(
-                          child: FadingEdge(
-                            card: true,
+                          child: FadedBottom(
+                            height: _Rows.fadeOf(context),
                             child: _Rows(rows: rows, mapping: mapping),
                           ),
                         ),
@@ -637,6 +636,10 @@ class _Rows extends ConsumerWidget {
   final List<String> rows;
   final DrumInputMapping mapping;
 
+  /// How far the bottom of the list fades: its last row stops above it.
+  static double fadeOf(BuildContext context) =>
+      context.metrics.compact ? 28 : 56;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -646,7 +649,7 @@ class _Rows extends ConsumerWidget {
       key: const Key('calibration-mapping-list'),
       padding: EdgeInsets.only(
         top: compact ? 0 : Gaps.sm,
-        bottom: FadingEdge.heightOf(context),
+        bottom: fadeOf(context),
       ),
       itemCount: rows.length,
       separatorBuilder: (_, _) => const Divider(),
