@@ -13,8 +13,9 @@
 // limitations under the License.
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/material.dart';
 
 import '../src/rust/api/musicxml.dart';
@@ -29,6 +30,7 @@ import '../state/notation_playback.dart'
 import '../state/player_data.dart' show Hand, playedMeasureAt;
 import '../state/tempo_timeline.dart';
 import 'beam_groups.dart';
+import 'label_cache.dart';
 import 'notation_palette.dart';
 import 'partition_spacing.dart';
 import 'smufl.dart';
@@ -48,12 +50,72 @@ int? measureAtPosition(List<MeasureHit> rects, Offset position) {
   return null;
 }
 
+/// The measure nearest to [position], for a finger that drags past the edge of
+/// a line. Null when nothing is drawn.
+int? measureNearest(List<MeasureHit> rects, Offset position) {
+  MeasureHit? best;
+  var least = double.infinity;
+  for (final hit in rects) {
+    final rect = hit.rect;
+    final dx = math.max(rect.left - position.dx, position.dx - rect.right);
+    final dy = math.max(rect.top - position.dy, position.dy - rect.bottom);
+    // The line counts before the place on it.
+    final distance = math.max(0.0, dy) * 8 + math.max(0.0, dx);
+    if (distance < least) {
+      least = distance;
+      best = hit;
+    }
+  }
+  return best?.measure;
+}
+
+/// Where the two handles of [range] stand among the drawn measures: at the
+/// left of the first, at the right of the last. Null for one out of view.
+({Offset? start, Offset? end}) handlesOf(
+  List<MeasureHit> rects,
+  ({int start, int end}) range,
+) {
+  Rect? of(int measure) {
+    for (final hit in rects) {
+      if (hit.measure == measure) return hit.rect;
+    }
+    return null;
+  }
+
+  return (start: of(range.start)?.centerLeft, end: of(range.end)?.centerRight);
+}
+
 /// Draws engraved notation ("Partition" mode) from a parsed [ScoreDocument] and
 /// its laid-out [System]s, using SMuFL/Bravura glyphs for note heads, clefs,
 /// flags, accidentals, rests and dynamics. Stems, beams, staff and ledger lines
 /// are stroked at Bravura's engraving thicknesses; stem attachment uses the
 /// font's note-head anchors. During playback it also draws a playhead cursor and
 /// highlights the notes at the playhead (see [elapsedMs]/[measureStartMs]).
+/// One line of the page shown while playing: which [system], from where, and
+/// whether it already took the place of a played one.
+typedef PageLine = ({int system, double top, double height, bool coming});
+
+/// The systems on a page of [rows] lines while [current] is played. Lines never
+/// move: a played one gives its place to the one that comes [rows] lines later.
+/// At the end of the piece there is nothing to come, and it stays.
+List<({int system, bool coming})> pageOf({
+  required int current,
+  required int rows,
+  required int count,
+}) {
+  if (count <= rows) {
+    return [for (var i = 0; i < count; i++) (system: i, coming: false)];
+  }
+  final first = current - current % rows;
+  return [
+    for (var i = first; i < first + rows; i++)
+      if (i < current && i + rows < count)
+        (system: i + rows, coming: true)
+      else
+        (system: i < count ? i : i - rows, coming: false),
+  ];
+}
+
 class PartitionPainter extends CustomPainter {
   final ScoreDocument document;
   final List<System> systems;
@@ -140,7 +202,20 @@ class PartitionPainter extends CustomPainter {
     this.hitIndex,
     this.practiceRange,
     this.hitRects,
+    this.page,
+    this.nextLabel = '',
+    this.handles = false,
   });
+
+  /// Draws a handle at each end of [practiceRange], to be dragged.
+  final bool handles;
+
+  /// The lines of the page shown while playing, in place of the whole score
+  /// from top to bottom. Null lays every system under the previous one.
+  final List<PageLine>? page;
+
+  /// The word on the first line that was replaced by a coming one.
+  final String nextLabel;
 
   /// Font family for the engraved *words* (tempo marks, lyrics, fingerings) —
   /// the music glyphs come from [Smufl] regardless. Null keeps the platform
@@ -247,6 +322,8 @@ class PartitionPainter extends CustomPainter {
   Color _playheadHeadColor(int soundId, Color handColor) =>
       activeNotes.contains(soundId)
       ? palette.correct
+      : palette.crafted
+      ? handColor
       : Color.lerp(handColor, palette.emphasisTint, 0.55)!;
 
   /// Stem direction: the score's own when it declares one; otherwise the voice
@@ -356,6 +433,9 @@ class PartitionPainter extends CustomPainter {
   /// that must be on screen for a line to be fully readable.
   double get systemHeight => _systemHeight;
 
+  /// Whether each system has the staves of both hands.
+  bool get hasTwoStaves => _twoStaff;
+
   /// Padding above a system's first staff line (words/dynamics lane) — the
   /// part the auto-scroll may sacrifice before cutting actual staves.
   double get systemTopPad => _topPad;
@@ -401,6 +481,19 @@ class PartitionPainter extends CustomPainter {
     // Systems before the one holding the playhead render dimmed; without a
     // playhead (stopped/untimed) every line keeps full opacity.
     final cursorSystem = cursor == null ? null : _systemIndexOf(cursor.index);
+    if (page case final lines?) {
+      var labelled = false;
+      for (final line in lines) {
+        final top =
+            line.top + (line.height - systemStride) / 2 + _systemGap / 2;
+        if (line.coming) {
+          _paintComing(canvas, line, size.width, labelled ? '' : nextLabel);
+          labelled = true;
+        }
+        _paintLine(canvas, line.system, size.width, top, clefAt, cursor);
+      }
+      return;
+    }
     // Cull to the visible window when one is supplied, keeping one extra system
     // of margin on each side so scrolling never reveals an unpainted line.
     final vt = viewTop, vb = viewBottom;
@@ -411,7 +504,8 @@ class PartitionPainter extends CustomPainter {
       final onScreen =
           !cull || (y + _systemHeight >= vt - margin && y <= vb + margin);
       if (onScreen) {
-        final dimmed = cursorSystem != null && i < cursorSystem;
+        final dimmed =
+            !palette.crafted && cursorSystem != null && i < cursorSystem;
         if (dimmed) {
           // The layer's paint alpha fades the whole engraved line at once.
           canvas.saveLayer(
@@ -420,11 +514,99 @@ class PartitionPainter extends CustomPainter {
               ..color = const Color(0xFFFFFFFF).withValues(alpha: _playedDim),
           );
         }
-        _paintSystem(canvas, systems[i], size.width, y, i == 0, clefAt, cursor);
+        _paintLine(canvas, i, size.width, y, clefAt, cursor);
         if (dimmed) canvas.restore();
       }
       y += _systemHeight + _systemGap;
     }
+  }
+
+  /// How far the tint of a passage reaches past the staves, in staff spaces.
+  static const double _passageReach = 4.3;
+
+  void _paintHandle(Canvas canvas, double x, double top, double bottom) {
+    final centre = Offset(x, (top + bottom) / 2);
+    final line = Paint()
+      ..color = palette.handRight
+      ..strokeWidth = 3;
+    final grip = Paint()
+      ..color = palette.background
+      ..strokeWidth = 1.6;
+    canvas
+      ..drawLine(Offset(x, top), Offset(x, bottom), line)
+      ..drawCircle(centre, 11, line)
+      ..drawLine(
+        centre + const Offset(-3, -4),
+        centre + const Offset(-3, 4),
+        grip,
+      )
+      ..drawLine(
+        centre + const Offset(3, -4),
+        centre + const Offset(3, 4),
+        grip,
+      );
+  }
+
+  /// The tint of a line that took the place of a played one.
+  void _paintComing(Canvas canvas, PageLine line, double width, String label) {
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        -12,
+        line.top + 3,
+        width + 12,
+        line.top + line.height - 3,
+        const Radius.circular(14),
+      ),
+      Paint()..color = palette.accent.withValues(alpha: 0.055),
+    );
+    if (label.isEmpty) return;
+    final word = cachedLabel(label, palette.words, 15, palette.accent);
+    word.paint(canvas, Offset(width - 2 - word.width, line.top + 10));
+  }
+
+  /// One system, with the drawn band under the music being played. The band is
+  /// behind the notes but its place is known only once they are laid out, hence
+  /// the recording.
+  void _paintLine(
+    Canvas canvas,
+    int index,
+    double width,
+    double top,
+    List<Map<int, Clef>> clefAt,
+    ({int index, double fraction})? cursor,
+  ) {
+    final system = systems[index];
+    if (!palette.crafted ||
+        cursor == null ||
+        !system.measures.contains(cursor.index)) {
+      _paintSystem(canvas, system, width, top, index == 0, clefAt, cursor);
+      return;
+    }
+    final recorder = ui.PictureRecorder();
+    final x = _paintSystem(
+      Canvas(recorder),
+      system,
+      width,
+      top,
+      index == 0,
+      clefAt,
+      cursor,
+    );
+    final music = recorder.endRecording();
+    if (x != null) {
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          x - 1.2 * _s,
+          top + _topPad - 3.8 * _s,
+          x + 1.2 * _s,
+          top + _systemHeight - _bottomPad + 2.5 * _s,
+          const Radius.circular(8),
+        ),
+        Paint()..color = palette.accent.withValues(alpha: 0.2),
+      );
+    }
+    canvas.drawPicture(music);
+    music.dispose();
   }
 
   Clef _clefFor(
@@ -438,7 +620,8 @@ class PartitionPainter extends CustomPainter {
       // treble default below would silently draw a G clef on a drum staff.
       _defaultClefFor(staff);
 
-  void _paintSystem(
+  /// Draws one system and gives the abscissa of the playhead on it, if any.
+  double? _paintSystem(
     Canvas canvas,
     System system,
     double width,
@@ -455,11 +638,13 @@ class PartitionPainter extends CustomPainter {
     final arcs = _Arcs();
 
     final linePaint = Paint()
-      ..color = palette.staffLine.withValues(alpha: 0.7)
+      ..color = palette.crafted
+          ? palette.staffLine
+          : palette.staffLine.withValues(alpha: 0.7)
       ..strokeWidth = Smufl.staffLineThickness * _s;
     final barPaint = Paint()
-      ..color = _ink.withValues(alpha: 0.7)
-      ..strokeWidth = Smufl.thinBarlineThickness * _s;
+      ..color = palette.crafted ? palette.barLine : _ink.withValues(alpha: 0.7)
+      ..strokeWidth = palette.crafted ? 1.6 : Smufl.thinBarlineThickness * _s;
 
     _drawStaffLines(canvas, trebleBottom, width, linePaint);
     if (_twoStaff) _drawStaffLines(canvas, bassBottom, width, linePaint);
@@ -470,11 +655,22 @@ class PartitionPainter extends CustomPainter {
     canvas.drawLine(
       Offset(1.2, systemTop),
       Offset(1.2, systemBottom),
-      Paint()
-        ..color = _ink.withValues(alpha: 0.8)
-        ..strokeWidth = _s * 0.35
-        ..strokeCap = StrokeCap.round,
+      palette.crafted
+          ? barPaint
+          : (Paint()
+              ..color = _ink.withValues(alpha: 0.8)
+              ..strokeWidth = _s * 0.35
+              ..strokeCap = StrokeCap.round),
     );
+    if (palette.crafted) {
+      final number = cachedLabel(
+        '${system.measures.first + 1}',
+        palette.words,
+        16,
+        palette.number,
+      );
+      number.paint(canvas, Offset(0, systemTop - 2 * _s - number.height * 0.8));
+    }
     if (_twoStaff) {
       _record(
         Rect.fromLTRB(0, systemTop, _s * 0.8, systemBottom),
@@ -591,6 +787,7 @@ class PartitionPainter extends CustomPainter {
       width - headerX,
     );
 
+    final ends = <({double x, double top, double bottom})>[];
     var x = headerX;
     double? cursorX; // set when the active measure is in this system
     for (var k = 0; k < indices.length; k++) {
@@ -603,7 +800,25 @@ class PartitionPainter extends CustomPainter {
       // visible on the score itself.
       final range = practiceRange;
       if (range != null && idx >= range.start && idx <= range.end) {
-        canvas.drawRect(bounds, Paint()..color = palette.practiceWash);
+        canvas.drawRect(
+          palette.crafted
+              ? Rect.fromLTRB(
+                  bounds.left,
+                  systemTop - _passageReach * _s,
+                  bounds.right,
+                  systemBottom + _passageReach * _s,
+                )
+              : bounds,
+          Paint()..color = palette.practiceWash,
+        );
+        if (handles) {
+          final top = systemTop - _passageReach * _s;
+          final bottom = systemBottom + _passageReach * _s;
+          if (idx == range.start) ends.add((x: x, top: top, bottom: bottom));
+          if (idx == range.end) {
+            ends.add((x: x + mWidth, top: top, bottom: bottom));
+          }
+        }
       }
       canvas.drawLine(
         Offset(x + mWidth, systemTop),
@@ -633,10 +848,23 @@ class PartitionPainter extends CustomPainter {
       // Subtle wash behind the active measure (current-measure highlight): over
       // the staff lines but under the glyphs, and only while a playhead exists.
       if (isCursorMeasure) {
-        canvas.drawRect(
-          Rect.fromLTRB(x, systemTop - _s, x + mWidth, systemBottom + _s),
-          Paint()..color = palette.accent.withValues(alpha: 0.08),
-        );
+        if (palette.crafted) {
+          canvas.drawRRect(
+            RRect.fromLTRBR(
+              x,
+              systemTop - 3.8 * _s,
+              x + mWidth,
+              systemBottom + 2.5 * _s,
+              const Radius.circular(10),
+            ),
+            Paint()..color = palette.accent.withValues(alpha: 0.09),
+          );
+        } else {
+          canvas.drawRect(
+            Rect.fromLTRB(x, systemTop - _s, x + mWidth, systemBottom + _s),
+            Paint()..color = palette.accent.withValues(alpha: 0.08),
+          );
+        }
       }
       // The cursor x comes back from _paintMeasure, which is the only place
       // that knows the measure's note columns — a clef/key change shifts them,
@@ -662,8 +890,12 @@ class PartitionPainter extends CustomPainter {
       x += mWidth;
     }
 
+    for (final end in ends) {
+      _paintHandle(canvas, end.x, end.top, end.bottom);
+    }
+
     // Playhead cursor, drawn over the system's staves.
-    if (cursorX != null) {
+    if (cursorX != null && !palette.crafted) {
       canvas.drawLine(
         Offset(cursorX, systemTop),
         Offset(cursorX, systemBottom),
@@ -673,6 +905,7 @@ class PartitionPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round,
       );
     }
+    return cursorX;
   }
 
   /// Jump instructions engraved as words (D.C./D.S./Fine/To Coda), matched
@@ -1036,6 +1269,19 @@ class PartitionPainter extends CustomPainter {
 
     // The playhead rides the same column mapping as the note heads.
     final cursorX = cursorDiv == null ? null : xForPosition(cursorDiv);
+    // A long note still sounding is not one to play again: only the last ones
+    // reached are ringed.
+    var lastOnset = 0;
+    if (cursorDiv != null) {
+      for (final n in measure.notes) {
+        if (!n.isRest &&
+            n.positionDivisions <= cursorDiv &&
+            n.positionDivisions > lastOnset &&
+            _showsStaff(n.staff)) {
+          lastOnset = n.positionDivisions;
+        }
+      }
+    }
 
     for (final dir in measure.directions) {
       final x = xForPosition(dir.positionDivisions);
@@ -1045,7 +1291,7 @@ class PartitionPainter extends CustomPainter {
           final w = _textWidth(field0, _s * 1.05, italic: true);
           final baseY = trebleBottom - _staffHeight - _s * 1.8;
           final y = words.yFor(x, w + _s * 0.6, baseY);
-          _text(canvas, field0, x, y, italic: true, color: palette.staffLine);
+          _text(canvas, field0, x, y, italic: true, color: palette.number);
           // Jump instructions (D.C./D.S./Fine/To Coda) get a help entry: a
           // beginner meeting "D.C. al Fine" deserves an explanation.
           if (_jumpWords.hasMatch(field0)) {
@@ -1062,7 +1308,7 @@ class PartitionPainter extends CustomPainter {
             x,
             trebleBottom + _s * 2.2,
             _s * 0.78,
-            palette.accent,
+            palette.crafted ? _ink : palette.accent,
           );
           _record(
             Rect.fromLTWH(
@@ -1233,6 +1479,22 @@ class PartitionPainter extends CustomPainter {
         _s * glyphScale,
         headColor,
       );
+      if (palette.crafted &&
+          isAtPlayhead &&
+          note.positionDivisions >= lastOnset &&
+          !activeNotes.contains(soundId)) {
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(x, y),
+            width: 2.17 * _s,
+            height: 1.83 * _s,
+          ),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1.6, _s * 0.18)
+            ..color = palette.accent,
+        );
+      }
       // The conventional open mark on an open hi-hat stroke (GM 46, the
       // bridged xOpen class): a small circle above the x head, keeping the
       // open/closed distinction readable as it is in the cascade.
@@ -1492,12 +1754,15 @@ class PartitionPainter extends CustomPainter {
   /// Draws a tuplet's number (e.g. "3") centred over/under its note group, with
   /// a bracket when the group is not beamed (the beam already implies grouping).
   /// A beam running between the staves carries the number at [kneeY].
+  /// How far under a beam its number stands, clear of the beam as drawn.
+  double get _tupletBelow => palette.crafted ? 1.9 : 0.8;
+
   void _drawTuplet(Canvas canvas, _TupletAcc acc, {double? kneeY}) {
     if (acc.xs.isEmpty) return;
     final cx = (acc.xs.first + acc.xs.last) / 2;
     final double y;
     if (kneeY != null) {
-      y = kneeY + (acc.up ? -1.6 : 0.8) * _s;
+      y = kneeY + (acc.up ? -1.6 : _tupletBelow) * _s;
     } else if (acc.up) {
       var top = acc.ys.first;
       for (final v in acc.ys) {
@@ -1509,7 +1774,7 @@ class PartitionPainter extends CustomPainter {
       for (final v in acc.ys) {
         if (v > bot) bot = v;
       }
-      y = bot + (_stemLen + 0.8) * _s;
+      y = bot + (_stemLen + _tupletBelow) * _s;
     }
     // Tuplet numbers are drawn smaller than note heads (≈ 0.6 staff spaces).
     Smufl.draw(
@@ -1542,7 +1807,7 @@ class PartitionPainter extends CustomPainter {
   }
 
   Paint get _arcPaint => Paint()
-    ..color = _ink
+    ..color = palette.crafted ? palette.slur : _ink
     ..style = PaintingStyle.stroke
     ..strokeWidth = _s * 0.13
     ..strokeCap = StrokeCap.round;
@@ -1606,8 +1871,11 @@ class PartitionPainter extends CustomPainter {
     return refOnLine - (clef.line - 1) * 2;
   }
 
+  /// Stems, flags and beams.
+  Color get _stemInk => palette.crafted ? palette.stem : _ink;
+
   Paint get _stemPaint => Paint()
-    ..color = _ink
+    ..color = _stemInk
     ..strokeWidth = Smufl.stemThickness * _s
     ..strokeCap = StrokeCap.round;
 
@@ -1758,7 +2026,7 @@ class PartitionPainter extends CustomPainter {
       canvas.drawLine(anchor, Offset(anchor.dx, beamY), _stemPaint);
       final flag = _flagGlyph(n.note, n.up);
       if (flag != null) {
-        Smufl.draw(canvas, flag, anchor.dx, beamY, _s * n.scale, _ink);
+        Smufl.draw(canvas, flag, anchor.dx, beamY, _s * n.scale, _stemInk);
       }
       return;
     }
@@ -1776,7 +2044,7 @@ class PartitionPainter extends CustomPainter {
       );
     }
     final beamPaint = Paint()
-      ..color = _ink
+      ..color = _stemInk
       ..strokeWidth = Smufl.beamThickness * _s
       ..strokeCap = StrokeCap.butt;
     canvas.drawLine(
@@ -1795,7 +2063,7 @@ class PartitionPainter extends CustomPainter {
     );
     // Secondary beam for consecutive 16th-or-shorter notes.
     final thin = Paint()
-      ..color = _ink
+      ..color = _stemInk
       ..strokeWidth = Smufl.beamThickness * _s;
     for (var i = 0; i < group.length - 1; i++) {
       if (_flagCount(group[i].note) >= 2 &&
@@ -1827,7 +2095,9 @@ class PartitionPainter extends CustomPainter {
     final ext = Smufl.legerLineExtension * _s;
     final half = Smufl.noteheadWidth * _s / 2 + ext;
     final paint = Paint()
-      ..color = palette.staffLine.withValues(alpha: 0.8)
+      ..color = palette.crafted
+          ? palette.barLine
+          : palette.staffLine.withValues(alpha: 0.8)
       ..strokeWidth = Smufl.legerLineThickness * _s;
     for (var ly = bottomLineY + _s; ly <= y + 0.5; ly += _s) {
       canvas.drawLine(Offset(x - half, ly), Offset(x + half, ly), paint);
@@ -1906,7 +2176,7 @@ class PartitionPainter extends CustomPainter {
         text: TextSpan(
           text: text,
           style: TextStyle(
-            fontFamily: textFontFamily,
+            fontFamily: textFontFamily ?? palette.words.fontFamily,
             color: color,
             fontSize: size,
             fontStyle: italic ? FontStyle.italic : FontStyle.normal,
@@ -1923,7 +2193,7 @@ class PartitionPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
-          fontFamily: textFontFamily,
+          fontFamily: textFontFamily ?? palette.words.fontFamily,
           fontSize: size,
           fontStyle: italic ? FontStyle.italic : FontStyle.normal,
         ),
@@ -1946,7 +2216,10 @@ class PartitionPainter extends CustomPainter {
       old.textFontFamily != textFontFamily ||
       old.staffSpace != staffSpace ||
       old.palette != palette ||
-      old.practiceRange != practiceRange;
+      old.practiceRange != practiceRange ||
+      !listEquals(old.page, page) ||
+      old.nextLabel != nextLabel ||
+      old.handles != handles;
 }
 
 /// A note's drawn geometry (head centre + stem direction), used for beaming.

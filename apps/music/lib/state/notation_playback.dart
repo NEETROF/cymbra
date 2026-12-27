@@ -396,6 +396,7 @@ DerivedPlayback notationToTimedNotes(
           // The engraved head class comes from the bridge (the shared crate
           // derived it beside the GM number) — never re-derived here.
           headClass: pitch != null ? null : note.unpitched!.headClass,
+          tuplet: note.tuplet?.actual,
         );
       }
 
@@ -488,6 +489,7 @@ TimedNote _withDuration(TimedNote n, int durationMs, {int? sustainFromMs}) =>
       isChord: n.isChord,
       sustainFromMs: sustainFromMs ?? n.sustainFromMs,
       headClass: n.headClass,
+      tuplet: n.tuplet,
     );
 
 /// For each note of a measure, how many grace slots *before its position* it

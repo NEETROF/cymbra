@@ -185,16 +185,13 @@ void main() {
 
     final canvas = find.byKey(const Key('partition-canvas'));
     expect(canvas, findsOneWidget);
-    // The tap hint is offered while paused with no range chosen.
-    expect(find.byKey(const Key('partition-tap-hint')), findsOneWidget);
 
     // The fixture lays out one measure per system, so bar N sits on line N.
     final box = tester.getRect(canvas);
     Offset barCentre(int index) {
-      final painter = PartitionPainter(
-        document: sampleFourMeasureDocument(),
-        systems: const [],
-      );
+      // Four lines fit on the page, one under the other.
+      final painter =
+          tester.widget<CustomPaint>(canvas).painter! as PartitionPainter;
       final y = painter.systemTopY(index) + painter.systemStride / 2;
       // Right of the header (clef/key/time), inside the measure.
       return box.topLeft + Offset(box.width * 0.7, y);
@@ -203,6 +200,7 @@ void main() {
     await tester.tapAt(barCentre(1));
     await _pumpFrames(tester);
     // First tap only arms the selection — no range yet.
+    expect(find.byKey(const Key('partition-tap-hint')), findsOneWidget);
     expect(container.read(playerProvider).hasPracticeRange, isFalse);
 
     await tester.tapAt(barCentre(2));

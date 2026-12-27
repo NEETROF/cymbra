@@ -73,7 +73,7 @@ abstract class PlayerPrefs with _$PlayerPrefs {
 
     /// Notation rendering theme (dark surface or paper) for both notation
     /// views.
-    @Default(NotationTheme.dark) NotationTheme notationTheme,
+    @Default(NotationTheme.paper) NotationTheme notationTheme,
 
     /// Preferred MIDI input port name; null = auto (first real device).
     String? midiPort,
@@ -261,7 +261,7 @@ class PlayerPreferences extends _$PlayerPreferences {
         scoreSize: ScoreSize.values.asNameMap()[m['scoreSize'] as String?],
         notationTheme:
             NotationTheme.values.asNameMap()[m['notationTheme'] as String?] ??
-            NotationTheme.dark,
+            NotationTheme.paper,
         midiPort: m['midiPort'] as String?,
         instrumentSoundsItself: m['instrumentSoundsItself'] as bool? ?? false,
         scoreAudioMuted: m['scoreAudioMuted'] as bool? ?? false,

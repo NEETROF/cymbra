@@ -112,8 +112,8 @@ void main() {
     await h.settle();
 
     expect(
-      tester.widget<Text>(find.byKey(const Key('measure-select-title'))).data,
-      'Bars 2–3',
+      tester.widget<Text>(find.byKey(const Key('measure-select-range'))).data,
+      'Bars 2 and 3',
     );
     expect(h.data.hasPracticeRange, isFalse, reason: 'only proposed');
     await h.tap('measure-select-confirm');
@@ -136,6 +136,9 @@ void main() {
     expect(h.data.selectedHands, Hand.both);
 
     h.player.setMode(RenderMode.staff);
+    await h.settle();
+    expect(find.byType(HandChips), findsOneWidget);
+    h.player.setMode(RenderMode.partition);
     await h.settle();
     expect(find.byType(HandChips), findsNothing);
     await h.close();

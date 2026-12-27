@@ -157,6 +157,10 @@ class TimedNote {
   /// pitched notes and MIDI-only sources.
   final HeadClass? headClass;
 
+  /// How many notes share the time of the group this one is in, when the score
+  /// says so: 3 in a triplet. Null outside such a group.
+  final int? tuplet;
+
   const TimedNote({
     required this.pitch,
     required this.startMs,
@@ -177,6 +181,7 @@ class TimedNote {
     this.isChord = false,
     this.sustainFromMs,
     this.headClass,
+    this.tuplet,
   });
 }
 

@@ -2737,17 +2737,7 @@
   "@measureSelectTitle": {
     "description": "Title of the measure-selection screen before any bar is tapped."
   },
-  "measureSelectPending": "Bar {from} → …",
-  "@measureSelectPending": {
-    "description": "Title of the measure-selection screen after the first tap, awaiting the last bar (1-based).",
-    "placeholders": {
-      "from": {
-        "type": "int",
-        "example": "5"
-      }
-    }
-  },
-  "measureSelectRange": "Bars {from}–{to}",
+  "measureSelectRange": "Bars {from} to {to}",
   "@measureSelectRange": {
     "description": "Title of the measure-selection screen with a complete draft range (1-based bar numbers).",
     "placeholders": {
@@ -2810,10 +2800,6 @@
   "practiceSpeedRampOff": "Off",
   "@practiceSpeedRampOff": {
     "description": "Tempo-ramp value meaning: no speed increase between laps."
-  },
-  "practiceTapHint": "Tap a bar on the score to set the range",
-  "@practiceTapHint": {
-    "description": "Hint for the tap-to-select range picker on the engraved Partition view."
   },
   "practicePickStartBar": "Tap the first bar of the passage on the score",
   "@practicePickStartBar": {
@@ -4170,6 +4156,64 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "playerNextLines": "Coming up",
+  "@playerNextLines": {
+    "description": "Mark on the first line of the page that was replaced by one of the coming lines"
+  },
+  "measureSelectHint": "Touch a bar, then drag the handles",
+  "@measureSelectHint": {
+    "description": "Hint of the passage screen"
+  },
+  "measureSelectHintShort": "Drag the handles",
+  "@measureSelectHintShort": {
+    "description": "Hint of the passage screen on a phone, once a bar is chosen"
+  },
+  "measureSelectOne": "Bar {bar}",
+  "@measureSelectOne": {
+    "description": "A passage of one bar",
+    "placeholders": {
+      "bar": {
+        "type": "int"
+      }
+    }
+  },
+  "measureSelectTwo": "Bars {from} and {to}",
+  "@measureSelectTwo": {
+    "description": "A passage of two bars",
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "measureSelectConfirmLong": "Work on this passage",
+  "@measureSelectConfirmLong": {
+    "description": "Confirm action of the passage screen, where there is room"
+  },
+  "measureSelectNotes": "{count, plural, =1{1 note} other{{count} notes}}",
+  "@measureSelectNotes": {
+    "description": "Number of notes in the passage",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "measureSelectNotesHands": "{notes}, {hands, select, right{right hand} left{left hand} other{both hands}}",
+  "@measureSelectNotesHands": {
+    "description": "Notes in the passage, and with which hands it is played",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      },
+      "hands": {
+        "type": "String"
       }
     }
   }

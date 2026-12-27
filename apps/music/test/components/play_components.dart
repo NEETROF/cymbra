@@ -21,6 +21,7 @@ import 'package:music/components/kit_piece_row.dart';
 import 'package:music/components/measure_bar.dart';
 import 'package:music/components/opening_message.dart';
 import 'package:music/components/player_controls.dart';
+import 'package:music/components/score_sheet.dart';
 import 'package:music/components/setting_controls.dart';
 import 'package:music/painters/kit_piece_picture.dart';
 import 'package:music/theme/cymbra_metrics.dart';
@@ -327,6 +328,14 @@ class _PlayerBarParts extends StatelessWidget {
             onRange: _pass,
             label: 'Mesures',
           ),
+          for (final dark in [false, true])
+            SizedBox(
+              height: 72,
+              child: ScoreSheet(
+                dark: dark,
+                child: const Center(child: Text('La partition')),
+              ),
+            ),
           const MeasureBar(
             notes: [1, 1, 1, 1, 1, 1, 1, 1],
             numbered: true,

@@ -40,7 +40,7 @@ void main() {
     expect(p.keyboardRange, KeyboardRangeMode.auto);
     expect(p.readingAid, NoteReadingAid.name);
     expect(p.scoreSize, isNull); // resolved per form factor at use sites
-    expect(p.notationTheme, NotationTheme.dark);
+    expect(p.notationTheme, NotationTheme.paper);
     expect(p.midiPort, isNull);
   });
 

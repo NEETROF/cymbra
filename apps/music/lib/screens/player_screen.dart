@@ -20,18 +20,16 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/score_sheet.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
 import '../painters/drum_cascade_painter.dart';
 import '../painters/drum_highway_painter.dart';
 import '../painters/drum_kit_art.dart';
-import '../painters/notation_palette.dart';
-import '../painters/partition_painter.dart';
 import '../painters/piano_keyboard_painter.dart';
 import '../painters/piano_layout.dart';
 import '../painters/staff_painter.dart';
 import '../painters/synthesia_painter.dart';
-import '../src/rust/api/musicxml.dart' show System;
 import '../state/drum_kit.dart';
 import '../state/notation_data.dart';
 import '../state/notation_notifier.dart';
@@ -56,6 +54,7 @@ import '../widgets/notation_help_area.dart';
 import '../widgets/play_reward_listeners.dart';
 import '../widgets/player_bar.dart';
 import '../widgets/player_measures.dart';
+import '../widgets/player_page.dart';
 import '../widgets/hand_chips.dart';
 import '../widgets/live_score.dart';
 import '../state/measure_notes.dart';
@@ -878,7 +877,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       );
     }
     if (data.mode == RenderMode.partition && !isPhone) {
-      return const _PartitionView();
+      return const PlayerPage();
     }
     if (data.mode == RenderMode.synthesia) {
       final naming = namingConventionOf(context);
@@ -939,41 +938,71 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       ref.watch(playerPreferencesProvider.select((p) => p.scoreSize)),
       isPhone: context.isPhoneLayout,
     ).factor;
-    final palette = NotationPalette.of(
-      ref.watch(playerPreferencesProvider.select((p) => p.notationTheme)),
+    // The sheet is drawn at the usual size of the device, small on a phone.
+    final noteScale =
+        sizeFactor / resolveScoreSize(null, isPhone: isPhone).factor;
+    final theme = ref.watch(
+      playerPreferencesProvider.select((p) => p.notationTheme),
     );
+    final palette = notationPaletteOf(context, theme);
     return Stack(
       children: [
         Positioned.fill(
-          child: Container(
-            color: palette.background,
-            child: NotationHelpArea(
-              drumLanes: data.isPercussion ? data.presentedDrumLanes : null,
-              builder: (context, hitIndex) => CustomPaint(
-                painter: StaffPainter(
-                  notes: data.visibleNotes,
-                  rests: data.visibleRests,
-                  tieContinuations: data.visibleTieContinuations,
-                  measureDecors: data.measureDecors,
-                  writtenMeasureOf: data.writtenMeasureOf,
-                  elapsedMs: data.referenceMs,
-                  activeNotes: data.activeNotes,
-                  bpm: data.bpm,
-                  songEndMs: data.songEndMs,
-                  keyFifths: data.keyFifths,
-                  measureKeyFifths: data.measureKeyFifths,
-                  measureTimes: data.measureTimes,
-                  beats: data.beats,
-                  beatType: data.beatType,
-                  measureStartMs: data.measureStartMs,
-                  noteScale: sizeFactor,
-                  lookAheadMs: StaffPainter.defaultLookAheadMs / sizeFactor,
-                  onsetGapMs: data.onsetGapMs,
-                  measureMs: data.measureMs,
-                  palette: palette,
-                  hitIndex: hitIndex,
-                ),
-                size: Size.infinite,
+          child: Padding(
+            padding: isPhone
+                ? const EdgeInsets.fromLTRB(0, 2, 0, 10)
+                : const EdgeInsets.fromLTRB(16, 6, 16, 18),
+            child: ScoreSheet(
+              dark: theme == NotationTheme.dark,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: NotationHelpArea(
+                      drumLanes: data.isPercussion
+                          ? data.presentedDrumLanes
+                          : null,
+                      builder: (context, hitIndex) => CustomPaint(
+                        painter: StaffPainter(
+                          notes: data.visibleNotes,
+                          rests: data.visibleRests,
+                          tieContinuations: data.visibleTieContinuations,
+                          measureDecors: data.measureDecors,
+                          writtenMeasureOf: data.writtenMeasureOf,
+                          elapsedMs: data.referenceMs,
+                          activeNotes: data.activeNotes,
+                          bpm: data.bpm,
+                          songEndMs: data.songEndMs,
+                          keyFifths: data.keyFifths,
+                          measureKeyFifths: data.measureKeyFifths,
+                          measureTimes: data.measureTimes,
+                          beats: data.beats,
+                          beatType: data.beatType,
+                          measureStartMs: data.measureStartMs,
+                          noteScale: noteScale,
+                          lookAheadMs:
+                              StaffPainter.sheetLookAheadMs / noteScale,
+                          onsetGapMs: data.onsetGapMs,
+                          measureMs: data.measureMs,
+                          palette: palette,
+                          hitIndex: hitIndex,
+                          timeOriginFraction: 0.22,
+                        ),
+                        size: Size.infinite,
+                      ),
+                    ),
+                  ),
+                  if (data.hasMultipleStaves)
+                    Positioned(
+                      left: isPhone ? 12 : 24,
+                      bottom: isPhone ? 8 : 16,
+                      child: HandChips(
+                        selected: data.selectedHands,
+                        onSelected: ref
+                            .read(playerProvider.notifier)
+                            .setSelectedHands,
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -1056,336 +1085,5 @@ class _ScoreLoadOverlay extends StatelessWidget {
       );
     }
     return const SizedBox.shrink();
-  }
-}
-
-/// Engraved-notation (Partition) render mode: draws the laid-out MusicXML of the
-/// loaded score and re-lays it out as the available width changes. Shows a
-/// loading/empty state when no score notation is available (e.g. the demo).
-class _PartitionView extends ConsumerStatefulWidget {
-  const _PartitionView();
-
-  @override
-  ConsumerState<_PartitionView> createState() => _PartitionViewState();
-}
-
-class _PartitionViewState extends ConsumerState<_PartitionView> {
-  final ScrollController _scroll = ScrollController();
-
-  /// The last scroll target we animated to, so we only scroll when the cursor
-  /// moves to a new line (not every frame, which would restart the animation).
-  double? _lastScrollTarget;
-
-  /// Per-measure hit rectangles, refilled by the painter on every frame, so a
-  /// tap maps to the measure actually engraved under it (change: add-measure-
-  /// range-practice, D5).
-  final List<MeasureHit> _hits = [];
-
-  /// The first measure of an in-progress tap selection: the next tap closes the
-  /// range (order-normalized). Null when no selection is under way.
-  int? _pendingStart;
-
-  /// Tap-to-select: the first tap picks the range's start, the second its end;
-  /// tapping again starts a fresh selection from the tapped measure. A tap that
-  /// misses every measure (header, gutter) is ignored.
-  void _onScoreTap(TapUpDetails details) {
-    final measure = measureAtPosition(_hits, details.localPosition);
-    if (measure == null) return;
-    final start = _pendingStart;
-    if (start == null) {
-      setState(() => _pendingStart = measure);
-      return;
-    }
-    setState(() => _pendingStart = null);
-    // setPracticeRange normalizes the order, so tapping right-to-left works.
-    ref.read(playerProvider.notifier).setPracticeRange(start, measure);
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  /// Index of the system containing [measureIndex], or null if not found.
-  int? _systemOf(int measureIndex, List<System> systems) {
-    for (var i = 0; i < systems.length; i++) {
-      if (systems[i].measures.contains(measureIndex)) return i;
-    }
-    return null;
-  }
-
-  /// Auto-scroll **per staff line (system)**, not per measure: the vertical
-  /// target depends only on which system the cursor is in, so the view advances
-  /// once when the playhead moves to a new line and stays put while it crosses
-  /// measures within the same line (no back-and-forth jitter). The scroll
-  /// budget goes to the **current + next** pair: the pair is centred when the
-  /// viewport is tall enough, and on shorter viewports the current line hugs
-  /// the top so the next line — the notes the player must read in a moment —
-  /// stays fully visible below. The already-played line above earns no space
-  /// (it is dimmed anyway); look-ahead is the scroll position, not an overlay.
-  /// Only while playing, so manual scrolling is undisturbed when paused.
-  void _followCursor(
-    PlayerData data,
-    List<System> systems,
-    PartitionPainter painter,
-  ) {
-    if (!data.isPlaying) return;
-    final cursor = data.measureAt(data.referenceMs);
-    if (cursor == null) return;
-    // The cursor index is a played slot; the engraved systems hold WRITTEN
-    // measures — map through so a repeat pass scrolls back to its line.
-    final sysIndex = _systemOf(data.writtenMeasureAt(cursor.index), systems);
-    if (sysIndex == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scroll.hasClients) return;
-      final max = _scroll.position.maxScrollExtent;
-      if (max <= 0) return; // everything fits — no scrolling
-      final viewport = _scroll.position.viewportDimension;
-      final lead = ((viewport - painter.systemStride * 2) / 2).clamp(
-        0.0,
-        viewport * 0.30,
-      );
-      var target = (painter.systemTopY(sysIndex) - lead).clamp(0.0, max);
-      // Guarantee the NEXT line's bass staff: if the pair overflows the
-      // viewport, scroll further — sacrificing up to the current line's top
-      // padding (never its staves) — so the upcoming notes stay readable
-      // down to the bass clef.
-      if (sysIndex + 1 < systems.length) {
-        final nextBottom =
-            painter.systemTopY(sysIndex + 1) + painter.systemHeight;
-        final needed = nextBottom - viewport; // min offset for a full next line
-        if (needed > target) {
-          final cap = painter.systemTopY(sysIndex) + painter.systemTopPad;
-          target = math.min(needed, cap).clamp(0.0, max);
-        }
-      }
-      // Only scroll when the line changes — re-issuing every frame would restart
-      // (and stall) the animation.
-      if (_lastScrollTarget != null &&
-          (target - _lastScrollTarget!).abs() < 4) {
-        return;
-      }
-      _lastScrollTarget = target;
-      _scroll.animateTo(
-        target,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final notation = ref.watch(notationProvider);
-    final data = ref.watch(playerProvider);
-
-    if (notation.failure != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            scoreLoadFailureMessage(
-              AppLocalizations.of(context),
-              notation.failure!,
-            ),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: CymbraColors.error),
-          ),
-        ),
-      );
-    }
-    if (!notation.hasDocument) {
-      return const Center(
-        child: Text(
-          'No partition loaded — pick a score from the library.',
-          style: TextStyle(color: CymbraColors.onSurfaceVariant),
-        ),
-      );
-    }
-
-    final sizeFactor = resolveScoreSize(
-      ref.watch(playerPreferencesProvider.select((p) => p.scoreSize)),
-      isPhone: context.isPhoneLayout,
-    ).factor;
-    final palette = NotationPalette.of(
-      ref.watch(playerPreferencesProvider.select((p) => p.notationTheme)),
-    );
-    return Container(
-      color: palette.background,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // The scoring HUD lives in the top bar (nothing floats over the
-          // engraving), so the full width is available. Systems are laid out
-          // against the width divided by the score-size factor; painting at the
-          // real width with a scaled staff space then restores exact size, so
-          // glyphs and spacing grow together and lines re-wrap.
-          final engraveWidth = constraints.maxWidth;
-          final staffSpace = 12.0 * sizeFactor;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            ref
-                .read(notationProvider.notifier)
-                .setAvailableWidth(engraveWidth / sizeFactor);
-          });
-          final painter = PartitionPainter(
-            document: notation.document!,
-            systems: notation.systems,
-            elapsedMs: data.referenceMs,
-            measureStartMs: data.measureStartMs,
-            writtenMeasureOf: data.writtenMeasureOf,
-            songEndMs: data.songEndMs,
-            tempo: data.tempo,
-            activeNotes: data.activeNotes,
-            selectedHands: data.selectedHands,
-            mutedDrumPieces: data.mutedDrumPieces,
-            staffSpace: staffSpace,
-            palette: palette,
-          );
-          _followCursor(data, notation.systems, painter);
-          return Stack(
-            children: [
-              SingleChildScrollView(
-                controller: _scroll,
-                // Rebuild the canvas as the view scrolls so the painter can cull
-                // to the visible systems (only ~2–3 lines are engraved per frame
-                // instead of the whole score — the fix for large-score lag).
-                child: ListenableBuilder(
-                  listenable: _scroll,
-                  builder: (context, _) {
-                    // The position isn't fully attached on the first build(s):
-                    // guard pixels/viewport before reading them, falling back to
-                    // the layout height (paints from the top — offset 0).
-                    final pos = _scroll.hasClients ? _scroll.position : null;
-                    final viewTop = pos != null && pos.hasPixels
-                        ? pos.pixels
-                        : 0.0;
-                    final viewHeight = pos != null && pos.hasViewportDimension
-                        ? pos.viewportDimension
-                        : constraints.maxHeight;
-                    // While a selection is in progress the first tapped measure
-                    // is shown alone, so the pick reads back immediately.
-                    final pending = _pendingStart;
-                    final range = pending != null
-                        ? (start: pending, end: pending)
-                        : (data.practiceStartMeasure != null &&
-                              data.practiceEndMeasure != null)
-                        ? (
-                            start: data.practiceStartMeasure!,
-                            end: data.practiceEndMeasure!,
-                          )
-                        : null;
-                    // The help area (long-press → symbol help) stays outermost
-                    // since it owns the hit index the painter fills; the tap
-                    // detector wraps the canvas itself. Tap and long-press are
-                    // distinct gestures, so the arena resolves them apart.
-                    return NotationHelpArea(
-                      drumLanes: data.isPercussion
-                          ? data.presentedDrumLanes
-                          : null,
-                      builder: (context, hitIndex) => GestureDetector(
-                        // Tap-to-select the practice range directly on the score.
-                        behavior: HitTestBehavior.opaque,
-                        onTapUp: _onScoreTap,
-                        child: CustomPaint(
-                          key: const Key('partition-canvas'),
-                          painter: PartitionPainter(
-                            document: notation.document!,
-                            systems: notation.systems,
-                            elapsedMs: data.referenceMs,
-                            measureStartMs: data.measureStartMs,
-                            writtenMeasureOf: data.writtenMeasureOf,
-                            songEndMs: data.songEndMs,
-                            tempo: data.tempo,
-                            activeNotes: data.activeNotes,
-                            selectedHands: data.selectedHands,
-                            mutedDrumPieces: data.mutedDrumPieces,
-                            viewTop: viewTop,
-                            viewBottom: viewTop + viewHeight,
-                            staffSpace: staffSpace,
-                            palette: palette,
-                            hitIndex: hitIndex,
-                            practiceRange: range,
-                            hitRects: _hits,
-                          ),
-                          size: Size(
-                            engraveWidth,
-                            painter.heightFor(engraveWidth),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              // First-view "long-press for help" hint (change: add-notation-help),
-              // shared with the staff view; hides itself once seen. (The next-line
-              // peek + sync gauge were removed from the Partition view upstream.)
-              const Positioned(
-                top: 8,
-                left: 12,
-                right: 12,
-                child: CoachHintCallout(
-                  hint: CoachHint.notationHelp,
-                  icon: Icons.touch_app_outlined,
-                ),
-              ),
-              // Discoverability for the tap-on-score range picker: shown only
-              // while paused with no range chosen, so it never clutters play.
-              // Bottom-left, clear of the help hint pinned along the top.
-              if (!data.isPlaying && !data.hasPracticeRange)
-                Positioned(
-                  left: 8,
-                  bottom: 8,
-                  child: _PartitionTapHint(pending: _pendingStart != null),
-                ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// Hint that the engraved score itself is a range picker (change: add-measure-
-/// range-practice, D5). Shown only while paused with no range chosen; once the
-/// first measure has been tapped it reads as the "now pick the end" step.
-class _PartitionTapHint extends StatelessWidget {
-  const _PartitionTapHint({required this.pending});
-
-  /// Whether a first measure has already been tapped.
-  final bool pending;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Container(
-      key: const Key('partition-tap-hint'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: CymbraColors.surfaceContainerHigh.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: pending ? CymbraColors.tertiary : CymbraColors.outlineVariant,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.touch_app_outlined,
-            size: 14,
-            color: CymbraColors.onSurfaceVariant,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            pending ? l10n.practiceToBar : l10n.practiceTapHint,
-            style: const TextStyle(
-              color: CymbraColors.onSurfaceVariant,
-              fontSize: 11,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

@@ -647,8 +647,7 @@
   "notationHelpDynamicsBody": "Quanto forte suonare: p è piano, f è forte, m sta nel mezzo (mf = mezzo forte).",
   "notationHelpClose": "Chiudi",
   "measureSelectTitle": "Scegli un passaggio",
-  "measureSelectPending": "Battuta {from} → …",
-  "measureSelectRange": "Battute {from}–{to}",
+  "measureSelectRange": "Battute da {from} a {to}",
   "measureSelectConfirm": "Esercitati",
   "measureSelectWholePiece": "Tutto il brano",
   "practiceToBar": "Alla battuta",
@@ -659,7 +658,6 @@
   "practiceRepeatsInfinite": "∞",
   "practiceSpeedRamp": "Accelerazione a ogni giro",
   "practiceSpeedRampOff": "No",
-  "practiceTapHint": "Tocca una battuta sulla partitura per impostare il passaggio",
   "practicePickStartBar": "Tocca la prima battuta del passaggio sulla partitura",
   "practicePickEndBar": "Ora tocca l'ultima battuta",
   "practiceStopLoop": "Ferma il ciclo",
@@ -938,5 +936,13 @@
   "liveScoreNotes": "di note giuste",
   "liveScoreNotesStreak": "di note giuste, {count} di fila",
   "liveScoreHits": "di colpi giusti",
-  "liveScoreHitsStreak": "{count} colpi di fila"
+  "liveScoreHitsStreak": "{count} colpi di fila",
+  "playerNextLines": "Il seguito",
+  "measureSelectHint": "Tocca una battuta, poi trascina le maniglie",
+  "measureSelectHintShort": "Trascina le maniglie",
+  "measureSelectOne": "Battuta {bar}",
+  "measureSelectTwo": "Battute {from} e {to}",
+  "measureSelectConfirmLong": "Studia questo passaggio",
+  "measureSelectNotes": "{count, plural, =1{1 nota} other{{count} note}}",
+  "measureSelectNotesHands": "{notes}, {hands, select, right{mano destra} left{mano sinistra} other{le due mani}}"
 }
