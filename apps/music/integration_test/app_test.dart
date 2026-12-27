@@ -321,10 +321,10 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
 
-    // Open the Score Hub from the library AppBar, then the upload wizard from
-    // the hub AppBar (the contribute action now lives in the hub). Tooltips are
+    // Open the catalogue from the rail, then the upload wizard from its bar
+    // (the contribute action lives there). Tooltips are
     // localized and the app is pinned to English here, so match the EN strings.
-    await tester.tap(find.byTooltip('Score Hub'));
+    await tester.tap(find.byKey(const Key('rail-catalogue')));
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

@@ -51,7 +51,6 @@ Future<void> openScore(
 ) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final navigator = Navigator.of(context);
   final rootNavigator = Navigator.of(context, rootNavigator: true);
 
   // Opening a piece silences any teaser audition (change:
@@ -133,7 +132,7 @@ Future<void> openScore(
     return;
   }
   if (loaded) {
-    await navigator
+    await rootNavigator
         .push(MaterialPageRoute<void>(builder: (_) => const PlayerScreen()))
         .whenComplete(sub.close);
   } else {

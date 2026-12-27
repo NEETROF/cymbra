@@ -17,11 +17,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
-import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/preferences_service.dart';
+import 'package:music/state/app_area.dart';
 import 'package:music/widgets/courses_section.dart';
 
 import '../support/fakes.dart';
@@ -177,13 +177,14 @@ void main() {
     expect(find.byType(LessonPlayerScreen), findsOneWidget);
   });
 
-  testWidgets('the header link opens the learning path', (tester) async {
+  testWidgets('the header link leads to the Path area', (tester) async {
     await _pump(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(CoursesSection)),
+    );
+    final area = container.listen(currentAreaProvider, (_, _) {});
     await tester.tap(find.byKey(const Key('courses-see-path')));
-    // The path's next-up node pulses forever, so settle with bounded pumps.
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(LearningPathScreen), findsOneWidget);
+    expect(area.read(), AppArea.path);
   });
 
   testWidgets('a v3 course never renders a dead tile', (tester) async {

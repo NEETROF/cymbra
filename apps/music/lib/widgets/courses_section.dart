@@ -17,9 +17,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../courses/course_manifest.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../screens/learning_path_screen.dart';
 import '../screens/lesson_player_screen.dart';
 import '../services/course_catalog_service.dart';
+import '../state/app_area.dart';
 import '../state/course_completion_notifier.dart';
 import '../theme/cymbra_theme.dart';
 
@@ -77,7 +77,8 @@ class CoursesSection extends ConsumerWidget {
               const Spacer(),
               TextButton(
                 key: const Key('courses-see-path'),
-                onPressed: () => openLearningPath(context),
+                onPressed: () =>
+                    ref.read(currentAreaProvider.notifier).select(AppArea.path),
                 child: Text(
                   l10n.coursesSeeAll,
                   style: const TextStyle(color: CymbraColors.secondary),

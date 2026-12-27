@@ -22,6 +22,7 @@ import '../../state/connected_accounts_notifier.dart';
 import '../../state/connected_accounts_state.dart';
 import '../../widgets/app_snackbar.dart';
 import '../auth/auth_messages.dart';
+import '../open_area.dart';
 import 'set_password_screen.dart';
 
 /// Connected accounts (change: add-account-identity-linking): lists the sign-in
@@ -156,11 +157,7 @@ class _Content extends ConsumerWidget {
             onPressed: busy
                 ? null
                 : () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SetPasswordScreen(),
-                      ),
-                    );
+                    await pushFullScreen(context, const SetPasswordScreen());
                     // The set-password → verify flow binds the `local` identity at
                     // verify time (change: verify-before-local-credential-link), so
                     // reload on return to surface the newly linked identity.

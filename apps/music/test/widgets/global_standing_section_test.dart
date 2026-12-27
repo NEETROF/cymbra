@@ -15,8 +15,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music/screens/community_screen.dart';
 import 'package:music/services/global_leaderboard_service.dart';
+import 'package:music/state/app_area.dart';
 import 'package:music/state/global_leaderboard.dart';
 import 'package:music/state/leaderboard.dart';
 import 'package:music/widgets/global_standing_section.dart';
@@ -117,7 +117,7 @@ void main() {
     );
   });
 
-  testWidgets('the standing links into the Community screen', (tester) async {
+  testWidgets('the standing leads to the Community area', (tester) async {
     final service = FakeGlobalLeaderboardService(
       boards: {
         FakeGlobalLeaderboardService.key(LeaderboardMode.tempo, ''):
@@ -128,11 +128,15 @@ void main() {
       _scope(service, localizedApp(const GlobalStandingSection())),
     );
     await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(GlobalStandingSection)),
+    );
+    final area = container.listen(currentAreaProvider, (_, _) {});
 
     await tester.tap(find.byKey(const Key('global-standing-open')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(CommunityScreen), findsOneWidget);
+    expect(area.read(), AppArea.community);
   });
 
   testWidgets('a failed read leaves the profile section quiet', (tester) async {
