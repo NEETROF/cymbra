@@ -25,7 +25,10 @@ import '../state/selected_audio_input.dart';
 /// The microphone in the settings (change: add-acoustic-piano-input): which one
 /// is used, its measured delay, and the way to the setup that measures it.
 class InputCalibrationSection extends ConsumerWidget {
-  const InputCalibrationSection({super.key, this.title});
+  const InputCalibrationSection({super.key, this.title, this.onPlay});
+
+  /// Called when the player chooses to play at the end of the setup.
+  final ValueChanged<MicrophonePlay>? onPlay;
 
   /// Section heading builder used by the host so the section matches the ones
   /// around it. Falls back to a plain label.
@@ -101,7 +104,10 @@ class InputCalibrationSection extends ConsumerWidget {
             ),
             FilledButton(
               key: const Key('open-microphone-setup'),
-              onPressed: () => openMicrophoneSetup(context),
+              onPressed: () async {
+                final play = await openMicrophoneSetup(context);
+                if (play != null) onPlay?.call(play);
+              },
               child: Text(l10n.micSetUp),
             ),
           ],

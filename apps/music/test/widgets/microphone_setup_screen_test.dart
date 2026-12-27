@@ -55,7 +55,7 @@ void main() {
 
   Future<void> pump(
     WidgetTester tester, {
-    CaptureRoute route = builtin,
+    CaptureRoute? route = builtin,
     double? stored,
     Future<CalibrationMeasurement?> Function()? measure,
     InputPermissionStatus permission = InputPermissionStatus.granted,
@@ -142,15 +142,12 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('beyond, only Wait Mode is, and the button turns it on', (
-    tester,
-  ) async {
+  testWidgets('beyond, only Wait Mode is offered', (tester) async {
     await pump(tester, stored: 115);
-    waitMode(false);
     expect(find.byKey(const Key('mic-slow')), findsOneWidget);
+    expect(find.byKey(const Key('mic-ready')), findsNothing);
     await tap(tester, 'outcome-main');
     expect(find.byType(MicrophoneSetupScreen), findsNothing);
-    expect(container.read(playerProvider).waitMode, isTrue);
     await close(tester);
   });
 
@@ -184,6 +181,20 @@ void main() {
       container.read(inputCalibrationProvider).status,
       CalibrationStatus.idle,
     );
+    await close(tester);
+  });
+
+  testWidgets('a microphone without a name is measured all the same', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      route: null,
+      measure: () async => const CalibrationMeasurement(latencyMs: 70),
+    );
+    expect(find.byKey(const Key('mic-ready')), findsOneWidget);
+    expect(find.text('70 ms'), findsOneWidget);
+    expect(container.read(micFreeRunGateProvider), MicFreeRunGate.ok);
     await close(tester);
   });
 

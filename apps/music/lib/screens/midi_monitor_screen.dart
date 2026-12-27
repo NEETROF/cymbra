@@ -46,14 +46,20 @@ import 'drum_calibration_screen.dart';
 import 'microphone_setup_screen.dart';
 
 /// Opens the live notes (change: add-drum-input-calibration). [drums] says that
-/// the player comes from their kit, whatever the loaded score.
+/// the player comes from their kit, whatever the loaded score. [onPlay] is
+/// called when the microphone was set up from here and the player chose to play.
 ///
 /// A page of its own rather than a section of the settings: the settings pause
 /// the session, and this page is there to watch what arrives.
-Future<void> openMidiMonitor(BuildContext context, {bool drums = false}) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => MidiMonitorScreen(drums: drums)),
-    );
+Future<void> openMidiMonitor(
+  BuildContext context, {
+  bool drums = false,
+  ValueChanged<MicrophonePlay>? onPlay,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => MidiMonitorScreen(drums: drums, onPlay: onPlay),
+  ),
+);
 
 /// What the app receives from the instrument, and what it makes of it.
 ///
@@ -62,9 +68,10 @@ Future<void> openMidiMonitor(BuildContext context, {bool drums = false}) =>
 ///
 /// Drawings: `Refonte-direct-*`, `Refonte-batterie-direct-*`.
 class MidiMonitorScreen extends ConsumerWidget {
-  const MidiMonitorScreen({super.key, this.drums = false});
+  const MidiMonitorScreen({super.key, this.drums = false, this.onPlay});
 
   final bool drums;
+  final ValueChanged<MicrophonePlay>? onPlay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,17 +81,18 @@ class MidiMonitorScreen extends ConsumerWidget {
     // keep-play-surfaces-awake).
     return KeepScreenAwake(
       child: RedesignTheme(
-        child: _Live(drums: asDrums, fromKit: drums),
+        child: _Live(drums: asDrums, fromKit: drums, onPlay: onPlay),
       ),
     );
   }
 }
 
 class _Live extends ConsumerWidget {
-  const _Live({required this.drums, required this.fromKit});
+  const _Live({required this.drums, required this.fromKit, this.onPlay});
 
   final bool drums;
   final bool fromKit;
+  final ValueChanged<MicrophonePlay>? onPlay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -92,7 +100,7 @@ class _Live extends ConsumerWidget {
     final connected = ref.watch(playerProvider.select((p) => p.midiConnected));
     final notes = playedNotes(ref.watch(midiMonitorProvider(drums: drums)));
     final compact = context.metrics.compact;
-    if (!connected) return _NoInstrument(drums: drums);
+    if (!connected) return _NoInstrument(drums: drums, onPlay: onPlay);
 
     return FullPage(
       title: drums ? l10n.liveStrokesTitle : l10n.liveNotesTitle,
@@ -165,9 +173,10 @@ class _Status extends StatelessWidget {
 }
 
 class _NoInstrument extends ConsumerWidget {
-  const _NoInstrument({required this.drums});
+  const _NoInstrument({required this.drums, this.onPlay});
 
   final bool drums;
+  final ValueChanged<MicrophonePlay>? onPlay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -188,11 +197,15 @@ class _NoInstrument extends ConsumerWidget {
         other: mic
             ? (
                 label: l10n.liveUseMic,
-                onPressed: () {
+                onPressed: () async {
                   ref
                       .read(storedInputSourceProvider.notifier)
                       .select(PlayerInputSource.microphone);
-                  openMicrophoneSetup(context, replace: true);
+                  final play = await openMicrophoneSetup(
+                    context,
+                    replace: true,
+                  );
+                  if (play != null) onPlay?.call(play);
                 },
               )
             : null,

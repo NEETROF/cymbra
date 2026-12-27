@@ -27,7 +27,6 @@ import '../components/page_button.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../state/input_calibration_notifier.dart';
 import '../state/player_input_source.dart';
-import '../state/player_notifier.dart';
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
@@ -40,7 +39,8 @@ enum MicrophonePlay { free, waiting }
 
 /// Opens the microphone setup over the whole window (change:
 /// add-acoustic-piano-input). Null when the player left without choosing to
-/// play.
+/// play; otherwise the caller goes back to the piece and starts it
+/// (`Player.playWithMicrophone`).
 Future<MicrophonePlay?> openMicrophoneSetup(
   BuildContext context, {
   bool replace = false,
@@ -121,12 +121,7 @@ class _Setup extends ConsumerWidget {
     final notifier = ref.read(inputCalibrationProvider.notifier);
 
     void leave(MicrophonePlay? play) => Navigator.of(context).pop(play);
-    void playWaiting() {
-      if (!ref.read(playerProvider).waitMode) {
-        ref.read(playerProvider.notifier).toggleWaitMode();
-      }
-      leave(MicrophonePlay.waiting);
-    }
+    void playWaiting() => leave(MicrophonePlay.waiting);
 
     final notHeard = OutcomePage(
       key: const Key('mic-not-heard'),
@@ -167,7 +162,6 @@ class _Setup extends ConsumerWidget {
             if (ms == null) Navigator.of(context).maybePop();
           },
         ),
-        // Measured, on a device that names no microphone to remember it by.
         CalibrationStatus.done || CalibrationStatus.notDetected => notHeard,
         CalibrationStatus.permissionDenied => OutcomePage(
           key: const Key('mic-refused'),

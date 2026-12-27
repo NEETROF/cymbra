@@ -87,10 +87,7 @@ class MicFreeRunListener extends ConsumerWidget {
     final play = await openMicrophoneSetup(context);
     if (play == null || !context.mounted) return;
     // The run began as free play: that is what the player gets back.
-    if (play == MicrophonePlay.free && ref.read(playerProvider).waitMode) {
-      player.toggleWaitMode();
-    }
-    player.setPlaying(true);
+    player.playWithMicrophone(waitMode: play == MicrophonePlay.waiting);
   }
 }
 

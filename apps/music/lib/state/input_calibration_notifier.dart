@@ -66,6 +66,10 @@ abstract class InputCalibrationState with _$InputCalibrationState {
     /// construction, because the new route has no stored value).
     @Default(<String, double>{}) Map<String, double> stored,
 
+    /// The last measure on a device that names no microphone to remember it
+    /// by: it holds until the app is closed.
+    double? unnamedMs,
+
     @Default(CalibrationStatus.idle) CalibrationStatus status,
 
     /// Runtime-only: whether the persisted store has been read back.
@@ -75,7 +79,7 @@ abstract class InputCalibrationState with _$InputCalibrationState {
   const InputCalibrationState._();
 
   /// The measured round trip for the active route, or null when uncalibrated.
-  double? get measuredMs => route == null ? null : stored[route!.name];
+  double? get measuredMs => route == null ? unnamedMs : stored[route!.name];
 }
 
 /// Owns the calibration flow and the per-route measurement store (spec:
@@ -264,7 +268,11 @@ class InputCalibration extends _$InputCalibration {
     // The capture itself may have named the microphone.
     final measured = route ?? state.route;
     if (measured != null) stored[measured.name] = measurement.latencyMs;
-    state = state.copyWith(stored: stored, status: CalibrationStatus.done);
+    state = state.copyWith(
+      stored: stored,
+      unnamedMs: measured == null ? measurement.latencyMs : state.unnamedMs,
+      status: CalibrationStatus.done,
+    );
     _persist(stored, measured);
     _ship(_latencyBand(measurement.latencyMs));
   }

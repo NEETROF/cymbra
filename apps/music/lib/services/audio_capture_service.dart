@@ -16,7 +16,8 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart' show MethodCall, MethodChannel;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -96,12 +97,20 @@ AudioCaptureService audioCaptureService(Ref ref) {
   return service;
 }
 
+bool _startCapture() {
+  try {
+    return input_api.audioInputStartCapture();
+  } catch (_) {
+    return false;
+  }
+}
+
 AudioCaptureService _resolveCaptureService() {
   if (kIsWeb) return const UnavailableAudioCaptureService();
   if (Platform.isIOS || Platform.isAndroid) {
     return PlatformAudioCaptureService();
   }
-  return const EngineAudioCaptureService();
+  return EngineAudioCaptureService();
 }
 
 /// Seam over microphone acquisition: permission, the active capture route and
@@ -234,7 +243,8 @@ class UnavailableAudioCaptureService implements AudioCaptureService {
 /// as granted and a refusal simply surfaces as a failed capture/calibration
 /// with guidance.
 class EngineAudioCaptureService implements AudioCaptureService {
-  const EngineAudioCaptureService();
+  /// Whether a caller holds the capture open, besides a measure.
+  bool _held = false;
 
   @override
   Future<InputPermissionStatus> permissionStatus() async =>
@@ -271,15 +281,13 @@ class EngineAudioCaptureService implements AudioCaptureService {
 
   @override
   Future<bool> beginCapture() async {
-    try {
-      return input_api.audioInputStartCapture();
-    } catch (_) {
-      return false;
-    }
+    _held = true;
+    return _held = _startCapture();
   }
 
   @override
   Future<void> endCapture() async {
+    _held = false;
     try {
       input_api.audioInputStopCapture();
     } catch (_) {}
@@ -294,6 +302,10 @@ class EngineAudioCaptureService implements AudioCaptureService {
       return CalibrationMeasurement(latencyMs: latency);
     } catch (_) {
       return null;
+    } finally {
+      // The engine closes what its measure opened, even when a caller asked
+      // for the capture meanwhile.
+      if (_held) _startCapture();
     }
   }
 
@@ -356,6 +368,11 @@ class PlatformAudioCaptureService implements AudioCaptureService {
   final StreamController<CaptureRoute?> _routes =
       StreamController<CaptureRoute?>.broadcast();
 
+  /// Whether a caller holds the capture open, besides a measure. Set before
+  /// the capture runs: opening it takes a moment, and a measure ending in
+  /// between must not close it.
+  bool _held = false;
+
   @override
   Future<InputPermissionStatus> permissionStatus() async {
     try {
@@ -402,23 +419,39 @@ class PlatformAudioCaptureService implements AudioCaptureService {
 
   @override
   Future<bool> beginCapture() async {
+    _held = true;
     try {
+      // Opened without the permission, the stream stays mute or dies while the
+      // engine reports it running.
+      if (!await _allowed()) return _held = false;
       final session =
           await _channel.invokeMethod<bool>('beginCaptureSession') ?? false;
-      if (!session) return false;
+      if (!session) return _held = false;
       // The session flip fires an iOS route change moments later, which
       // invalidates whatever stream is open at that instant — including the
       // one we are about to create. Let the route settle first; the engine's
       // rebuild-on-invalidation covers whatever still slips through.
       await Future<void>.delayed(const Duration(milliseconds: 300));
-      return input_api.audioInputStartCapture();
+      // Given up meanwhile: opening now would leave the microphone on.
+      if (!_held) return false;
+      return _held = _startCapture();
     } catch (_) {
-      return false;
+      return _held = false;
     }
   }
 
+  /// iOS asks by itself when a capture opens; asking first keeps that. Android
+  /// never did: the setup page asks there.
+  Future<bool> _allowed() async => switch (await permissionStatus()) {
+    InputPermissionStatus.granted => true,
+    InputPermissionStatus.denied => false,
+    InputPermissionStatus.undetermined =>
+      defaultTargetPlatform == TargetPlatform.iOS && await requestPermission(),
+  };
+
   @override
   Future<void> endCapture() async {
+    _held = false;
     try {
       input_api.audioInputStopCapture();
     } catch (_) {}
@@ -429,16 +462,6 @@ class PlatformAudioCaptureService implements AudioCaptureService {
 
   @override
   Future<CalibrationMeasurement?> runCalibration() async {
-    // Leave capture as we found it: a play session may already hold it open
-    // (the player's own capture), and tearing that down on the way out is
-    // exactly how "calibrate, then play" went silent on device — the engine
-    // keeps a pre-existing capture alive, so the wrapper must too.
-    bool wasCapturing;
-    try {
-      wasCapturing = input_api.audioInputIsCapturing();
-    } catch (_) {
-      wasCapturing = false;
-    }
     // The session flip must surround the engine run: `.measurement` is what
     // keeps the voice-processing chain away from the reference click too.
     try {
@@ -459,9 +482,15 @@ class PlatformAudioCaptureService implements AudioCaptureService {
     } catch (_) {
       return null;
     } finally {
-      // Only close what this run opened: with a session capture live, both
-      // the engine capture AND the `.measurement` session shape stay.
-      if (!wasCapturing) await endCapture();
+      // A caller may hold the capture (the player's own), or have asked for it
+      // during the measure: closing it here is how "calibrate, then play" went
+      // silent. The engine only knows what was open when its measure began, so
+      // the capture is started again if it closed it.
+      if (_held) {
+        _startCapture();
+      } else {
+        await endCapture();
+      }
     }
   }
 
