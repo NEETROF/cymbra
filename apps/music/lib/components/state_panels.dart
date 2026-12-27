@@ -34,6 +34,7 @@ class EmptyState extends StatelessWidget {
     required this.text,
     this.actions = const [],
     this.small = false,
+    this.staffAt = .3,
   });
 
   final String title;
@@ -43,13 +44,16 @@ class EmptyState extends StatelessWidget {
   /// For a panel that shares the screen with something else.
   final bool small;
 
+  /// Where the staff is on the sheet, from 0 at the top to 1.
+  final double staffAt;
+
   @override
   Widget build(BuildContext context) => PaperSurface(
     child: LayoutBuilder(
       builder: (context, constraints) {
         final compact = context.metrics.compact;
         final space = compact ? 5.0 : 10.0;
-        final staffCentre = constraints.maxHeight * .3;
+        final staffCentre = constraints.maxHeight * staffAt;
         return SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

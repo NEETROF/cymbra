@@ -1523,6 +1523,7 @@
   "playerAbsentBodyShort": "Il faut du réseau pour l’ouvrir.\nEn favori, il se jouera partout.",
   "playerAbsentBack": "Retour au catalogue",
   "playerAbsentBackShort": "Catalogue",
+  "playerPlayableNow": "Jouables tout de suite",
   "tourWaitBody": "Le morceau s’arrête à chaque note et repart quand tu la joues. Parfait pour découvrir.",
   "tourPassageTitle": "Choisis un passage",
   "tourPassageBody": "Glisse sur la barre pour ne travailler que quelques mesures.",

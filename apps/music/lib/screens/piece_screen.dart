@@ -23,9 +23,11 @@ import '../components/state_panels.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../state/notation_data.dart';
 import '../state/notation_notifier.dart';
+import '../state/playable_now.dart';
 import '../state/score_catalog.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/redesign_theme.dart';
+import '../widgets/playable_now_list.dart';
 import 'player_screen.dart';
 
 /// How long the sheet "on its way" stays at least, so that a fast load does not
@@ -35,8 +37,9 @@ const Duration kSheetLoadingMinimum = Duration(milliseconds: 550);
 /// A piece being opened: its sheet on the way, then the player.
 ///
 /// It keeps the notation alive, so the score loads once. A piece that needs the
-/// network says so here and can be tried again; any other failure closes the
-/// screen and is handed to whoever opened it.
+/// network says so here, can be tried again, and leaves its place to one that
+/// plays without; any other failure closes the screen and is handed to whoever
+/// opened it.
 class PieceScreen extends ConsumerStatefulWidget {
   const PieceScreen({super.key, required this.entry});
 
@@ -47,6 +50,7 @@ class PieceScreen extends ConsumerStatefulWidget {
 }
 
 class _PieceScreenState extends ConsumerState<PieceScreen> {
+  late CatalogEntry _entry = widget.entry;
   Timer? _minimum;
   bool _waited = false;
   bool _playing = false;
@@ -92,6 +96,12 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
     setState(() {});
   }
 
+  void _open(CatalogEntry entry) {
+    ref.read(selectedScoreProvider.notifier).select(entry);
+    _wait();
+    setState(() => _entry = entry);
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(notationProvider, (_, next) => _settle(next));
@@ -111,30 +121,39 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
       child: RedesignTheme(
         child: Builder(
           builder: (context) => _Frame(
-            entry: widget.entry,
+            entry: _entry,
+            bottom: absent
+                ? context.byFormat(phone: 18, tablet: 25, desktop: 33)
+                : null,
             child: absent
-                ? EmptyState(
-                    title: l10n.playerAbsentTitle,
-                    text: context.metrics.compact
-                        ? l10n.playerAbsentBodyShort
-                        : l10n.playerAbsentBody,
-                    actions: [
-                      FilledButton.icon(
-                        key: const Key('piece-retry'),
-                        onPressed: _retry,
-                        icon: const Icon(Icons.refresh),
-                        label: Text(l10n.retry),
-                      ),
-                      ElevatedButton(
-                        key: const Key('piece-back'),
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        child: Text(
-                          context.metrics.compact
-                              ? l10n.playerAbsentBackShort
-                              : l10n.playerAbsentBack,
+                ? WithPlayableNow(
+                    entries:
+                        ref.watch(playableNowProvider).valueOrNull ?? const [],
+                    onOpen: _open,
+                    child: EmptyState(
+                      staffAt: context.metrics.compact ? .167 : .268,
+                      title: l10n.playerAbsentTitle,
+                      text: context.metrics.compact
+                          ? l10n.playerAbsentBodyShort
+                          : l10n.playerAbsentBody,
+                      actions: [
+                        FilledButton.icon(
+                          key: const Key('piece-retry'),
+                          onPressed: _retry,
+                          icon: const Icon(Icons.refresh),
+                          label: Text(l10n.retry),
                         ),
-                      ),
-                    ],
+                        ElevatedButton(
+                          key: const Key('piece-back'),
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          child: Text(
+                            context.metrics.compact
+                                ? l10n.playerAbsentBackShort
+                                : l10n.playerAbsentBack,
+                          ),
+                        ),
+                      ],
+                    ),
                   )
                 : SheetLoading(title: l10n.playerSheetArriving),
           ),
@@ -146,9 +165,12 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
 
 /// The way back, the name of the piece, and one sheet under them.
 class _Frame extends StatelessWidget {
-  const _Frame({required this.entry, required this.child});
+  const _Frame({required this.entry, required this.child, this.bottom});
 
   final CatalogEntry entry;
+
+  /// The margin under [child], when its drawing has another one.
+  final double? bottom;
   final Widget child;
 
   @override
@@ -185,7 +207,12 @@ class _Frame extends StatelessWidget {
             ),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(side, 0, side, compact ? 18 : 36),
+                padding: EdgeInsets.fromLTRB(
+                  side,
+                  0,
+                  side,
+                  bottom ?? (compact ? 18 : 36),
+                ),
                 child: child,
               ),
             ),
