@@ -517,7 +517,7 @@ class _Stroke extends ConsumerWidget {
     );
 
     final setUp = ButtonScale(
-      size: ButtonSize.large,
+      size: ButtonSize.page,
       child: FilledButton.icon(
         key: const Key('midi-monitor-set-up'),
         onPressed: () => fromKit

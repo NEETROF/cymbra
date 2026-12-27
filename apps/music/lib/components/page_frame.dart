@@ -55,8 +55,15 @@ class PageFrame extends StatelessWidget {
     // Header height and side margins of the drawings, per format.
     final (double header, double left, double right) = context.byFormat(
       phone: (70, 16, 8),
-      tablet: (120, 28, 24),
+      tablet: (112, 28, 24),
       desktop: (112, 32, 32),
+    );
+    // Every drawing puts the title there; on a tablet, 78 from the top of the
+    // window, 32 of them being the status bar.
+    final titleCentre = context.byFormat<double>(
+      phone: 36,
+      tablet: 46,
+      desktop: 54,
     );
     // Not `canPop`: the home stays under the areas of the menu, which are left by
     // the menu. Their route says it.
@@ -76,13 +83,11 @@ class PageFrame extends StatelessWidget {
               ),
               child: SizedBox(
                 height: contentTop ?? header,
-                child: Align(
+                child: OverflowBox(
                   // The title keeps its place whatever starts under it.
-                  alignment: contentTop != null
-                      ? Alignment(-1, compact ? .5 : .1)
-                      : compact
-                      ? Alignment.centerLeft
-                      : const Alignment(-1, -.05),
+                  alignment: Alignment.topLeft,
+                  minHeight: titleCentre * 2,
+                  maxHeight: titleCentre * 2,
                   child: Row(
                     children: [
                       if (back)

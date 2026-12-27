@@ -19,6 +19,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'buttons.dart';
+import 'full_page.dart';
 import 'page_button.dart';
 
 /// An action at the bottom of an [OutcomePage].
@@ -89,6 +90,7 @@ class OutcomePage extends StatelessWidget {
         if (main != null || other != null) ...[
           SizedBox(height: compact ? Gaps.sm : Gaps.xl),
           ButtonScale(size: ButtonSize.page, child: _actions(compact)),
+          SizedBox(height: FullPage.footOf(context)),
         ],
       ],
     );

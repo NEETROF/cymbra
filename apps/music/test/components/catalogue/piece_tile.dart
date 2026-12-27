@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:music/components/piece_row.dart';
 import 'package:music/components/piece_tile.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 
@@ -32,6 +33,36 @@ final pieceTileSamples = CatalogueEntry(
           drums: false,
           title: 'Menuet en sol',
           subtitle: 'Intermédiaire',
+          playLabel: 'Jouer Menuet en sol',
+          onPlay: nothing,
+        ),
+      ),
+    ]),
+    CatalogueSection('PieceTile, in a row of four', [
+      SizedBox(
+        width: context.metrics.compact ? 242 : 315,
+        height:
+            (context.metrics.compact ? 76 : 222) +
+            PieceTile.wordsHeight(context),
+        child: const PieceTile(
+          small: true,
+          openingNotes: _notes,
+          drums: false,
+          title: 'Menuet en sol',
+          subtitle: 'Bach',
+          playLabel: 'Jouer Menuet en sol',
+          onPlay: nothing,
+        ),
+      ),
+    ]),
+    CatalogueSection('PieceRow', [
+      const SizedBox(
+        width: 300,
+        child: PieceRow(
+          openingNotes: _notes,
+          drums: false,
+          title: 'Menuet en sol',
+          subtitle: 'Bach',
           playLabel: 'Jouer Menuet en sol',
           onPlay: nothing,
         ),

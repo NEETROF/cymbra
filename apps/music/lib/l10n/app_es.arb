@@ -1531,6 +1531,7 @@
   "playerAbsentBodyShort": "Hace falta conexión para abrirla.\nEn favoritos, se podrá tocar en cualquier lugar.",
   "playerAbsentBack": "Volver al catálogo",
   "playerAbsentBackShort": "Catálogo",
+  "playerPlayableNow": "Para tocar ahora mismo",
   "tourWaitBody": "La pieza se detiene en cada nota y sigue cuando la tocas. Perfecto para descubrir.",
   "tourPassageTitle": "Elige un pasaje",
   "tourPassageBody": "Desliza sobre la barra para practicar solo unos compases.",

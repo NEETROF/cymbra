@@ -20,6 +20,7 @@ import 'package:music/screens/open_score.dart';
 import 'package:music/screens/player_screen.dart';
 import 'package:music/state/notation_data.dart';
 import 'package:music/state/notation_notifier.dart';
+import 'package:music/state/playable_now.dart';
 import 'package:music/state/score_catalog.dart';
 
 import '../support/player_harness.dart';
@@ -47,6 +48,14 @@ class _Launcher extends ConsumerWidget {
   );
 }
 
+CatalogEntry _other(int i) => CatalogEntry(
+  id: 'other-$i',
+  title: 'Other $i',
+  composer: 'Someone',
+  assetPath: 'assets/scores/beginner/sample.musicxml',
+  level: PracticeLevel.beginner,
+);
+
 const _offline = NotationData(failure: ScoreLoadFailure.offlineUnavailable);
 
 void main() {
@@ -54,12 +63,16 @@ void main() {
     WidgetTester t,
     List<NotationData> answers, {
     Size size = const Size(1400, 900),
+    List<CatalogEntry> playable = const [],
   }) async {
     final h = PlayerHarness(t);
     await h.open(
       size: size,
       screen: const _Launcher(),
-      overrides: [notationProvider.overrideWith(() => _Tries(answers))],
+      overrides: [
+        notationProvider.overrideWith(() => _Tries(answers)),
+        playableNowProvider.overrideWith((_) async => playable),
+      ],
     );
     await h.tap(find.text('open'));
     return h;
@@ -94,6 +107,46 @@ void main() {
       await h.close();
     });
   }
+
+  for (final (size, shown) in const [
+    (Size(1400, 900), 4),
+    (Size(667, 375), 3),
+    (Size(844, 390), 3),
+  ]) {
+    testWidgets('offline, another piece can be played at once ($size)', (
+      t,
+    ) async {
+      final h = await open(
+        t,
+        [_offline, const NotationData()],
+        size: size,
+        playable: [for (var i = 0; i < 4; i++) _other(i)],
+      );
+      await h.settle();
+      expect(find.text('Playable right now'), findsOneWidget);
+      expect(find.text('Other ${shown - 1}'), findsOneWidget);
+      expect(find.text('Other $shown'), findsNothing);
+      expect(t.takeException(), isNull);
+
+      await h.tap(find.byTooltip('Play Other 0'));
+      expect(h.container.read(selectedScoreProvider)?.id, 'other-0');
+      expect(find.byType(SheetLoading), findsOneWidget);
+      // The page now bears its name.
+      expect(find.text('Other 0'), findsOneWidget);
+      expect(find.text('Sample Piece'), findsNothing);
+      await h.close();
+    });
+  }
+
+  testWidgets('offline with nothing else to play, only the message is there', (
+    t,
+  ) async {
+    final h = await open(t, [_offline]);
+    await h.settle();
+    expect(find.text('Not on this device yet'), findsOneWidget);
+    expect(find.text('Playable right now'), findsNothing);
+    await h.close();
+  });
 
   testWidgets('offline, the way back leaves the piece', (t) async {
     final h = await open(t, [_offline]);

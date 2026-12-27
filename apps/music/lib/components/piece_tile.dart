@@ -35,6 +35,7 @@ class PieceTile extends StatelessWidget {
     required this.playLabel,
     required this.onPlay,
     this.timeSignature,
+    this.small = false,
   });
 
   final String? openingNotes;
@@ -46,6 +47,9 @@ class PieceTile extends StatelessWidget {
   /// Read aloud for the button.
   final String playLabel;
   final VoidCallback onPlay;
+
+  /// In a row of four rather than three (`Refonte-etat-lecteur-absent-*`).
+  final bool small;
 
   /// Height of the words under the paper.
   static double wordsHeight(BuildContext context) =>
@@ -60,7 +64,7 @@ class PieceTile extends StatelessWidget {
       drums: drums,
       timeSignature: timeSignature,
       space: compact ? 4.7 : 9,
-      radius: compact ? 12 : 20,
+      radius: compact ? 12 : (small ? 18 : 20),
     );
     return GestureDetector(
       onTap: onPlay,
@@ -94,13 +98,13 @@ class PieceTile extends StatelessWidget {
                 else ...[
                   staff,
                   Positioned(
-                    right: 8,
-                    bottom: -20,
+                    right: small ? 4 : 8,
+                    bottom: small ? -24 : -20,
                     child: DiscButton(
                       icon: Icons.play_arrow,
                       label: playLabel,
                       onPressed: onPlay,
-                      size: 56,
+                      size: small ? 48 : 56,
                     ),
                   ),
                 ],
@@ -110,7 +114,11 @@ class PieceTile extends StatelessWidget {
           SizedBox(
             height: wordsHeight(context),
             child: Padding(
-              padding: EdgeInsets.only(left: 2, top: compact ? 2 : 6, right: 2),
+              padding: EdgeInsets.only(
+                left: 2,
+                top: compact ? 2 : (small ? 11 : 6),
+                right: 2,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -123,7 +131,11 @@ class PieceTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: context.type
                           .title(
-                            compact ? TitleSize.s14 : TitleSize.s20,
+                            compact
+                                ? TitleSize.s14
+                                : small
+                                ? TitleSize.s18
+                                : TitleSize.s20,
                             weight: FontWeight.w700,
                           )
                           .copyWith(height: 1.25),
@@ -134,7 +146,11 @@ class PieceTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.type.muted(
-                      compact ? TextSize.s12 : TextSize.s15,
+                      compact
+                          ? TextSize.s12
+                          : small
+                          ? TextSize.s14
+                          : TextSize.s15,
                       height: 1.25,
                     ),
                   ),
