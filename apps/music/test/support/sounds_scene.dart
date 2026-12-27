@@ -16,6 +16,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music/services/audio_service.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/services/music_data_service.dart';
 import 'package:music/services/preferences_service.dart';
@@ -280,12 +281,14 @@ class SoundsScene {
   });
 
   List<Override> get overrides => [
+    connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
+    musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
     preferencesServiceProvider.overrideWithValue(prefs),
     drumsEnabledProvider.overrideWithValue(drums),
     effectiveInstrumentContextProvider.overrideWithValue(instrument),
     soundFontImporterProvider.overrideWithValue(importer),
     privateSoundFontServiceProvider.overrideWithValue(private),
-    musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
+
     currentUserIdProvider.overrideWithValue('u1'),
     soundFontSourceProvider.overrideWithValue(fonts),
     soundFontPreviewServiceProvider.overrideWithValue(clips),

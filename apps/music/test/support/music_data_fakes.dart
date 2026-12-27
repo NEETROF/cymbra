@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/music_data_service.dart';
 
 /// A server that remembers its erasure, so that a test can erase on one device
@@ -38,4 +39,18 @@ class FakeMusicDataService implements MusicDataService {
     if (error case final error?) throw error;
     return mark;
   }
+}
+
+/// A network that never changes: the plugin has no answer in a test.
+class SteadyNetwork implements ConnectivityService {
+  const SteadyNetwork();
+
+  @override
+  Future<bool> isOnline() async => true;
+  @override
+  Future<bool> isDefinitelyOffline() async => false;
+  @override
+  Stream<void> get onOnline => const Stream.empty();
+  @override
+  Stream<bool> get onlineStatus => const Stream.empty();
 }
