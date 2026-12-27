@@ -751,7 +751,7 @@ class _Staff extends StatelessWidget {
     drums: notes.drums,
     timeSignature: notes.timeSignature,
     space: switch ((context.metrics.compact, big)) {
-      (true, false) => 5,
+      (true, false) => notes.drums ? 5 : 4.4,
       (true, true) => 11,
       (false, false) => 8.2,
       // Drums as drawn. The drawn piano piece has two staves, the notes sent
@@ -759,6 +759,8 @@ class _Staff extends StatelessWidget {
       (false, true) => notes.drums ? 23.5 : 18,
     },
     radius: 0,
+    // The small papers of a phone, as drawn.
+    atMost: context.metrics.compact && !big ? 3 : null,
   );
 }
 

@@ -153,15 +153,23 @@ extension OpeningStaffGeometry on OpeningNotes {
 ///
 /// Whole bars are kept while the notes stay legible; a first bar too long for the
 /// paper is cut at a beat. What is left out is never squeezed in.
-OpeningLayout layOutOpening(OpeningNotes opening, Size size, double space) {
+///
+/// With [atMost], a melody shows at most that many, well apart: a rest, a note, the
+/// notes under one beam and a bar line count for one each. A drum bar stays whole.
+OpeningLayout layOutOpening(
+  OpeningNotes opening,
+  Size size,
+  double space, {
+  int? atMost,
+}) {
   var s = opening.isDrums ? space * .81 : space;
-  var layout = _layOut(opening, size, s);
+  var layout = _layOut(opening, size, s, atMost);
   final (above, below) = _extent(layout);
   // One space of margin above and below the signs.
   final height = below - above + 2;
   if (height * s > size.height) {
     s = size.height / height;
-    layout = _layOut(opening, size, s);
+    layout = _layOut(opening, size, s, atMost);
   }
   final (high, low) = _extent(layout);
   final highestTop = (1 - high) * s;
@@ -207,7 +215,7 @@ OpeningLayout layOutOpening(OpeningNotes opening, Size size, double space) {
   return (high, low);
 }
 
-OpeningLayout _layOut(OpeningNotes opening, Size size, double s) {
+OpeningLayout _layOut(OpeningNotes opening, Size size, double s, int? atMost) {
   final drums = opening.isDrums;
   final pad = drums ? math.min(12.0, s * 1.8) : s * 1.3;
   final right = size.width - pad;
@@ -222,7 +230,9 @@ OpeningLayout _layOut(OpeningNotes opening, Size size, double s) {
   if (opening.beatType > 0) x += s * (wide ? 3.7 : 2.9);
 
   final placed = opening.hasNotes
-      ? (drums ? _drums : _melody)(opening, x, right, s)
+      ? (drums
+            ? _drums(opening, x, right, s)
+            : _melody(opening, x, right, s, atMost))
       : (voices: <PlacedVoice>[], barlines: <double>[]);
   return OpeningLayout._(
     space: s,
@@ -271,8 +281,18 @@ List<double>? shareWidth(
 
 // ---------------------------------------------------------------- one melody
 
-_Placed _melody(OpeningNotes opening, double from, double to, double s) {
+_Placed _melody(
+  OpeningNotes opening,
+  double from,
+  double to,
+  double s,
+  int? atMost,
+) {
   final bars = opening.voices.single;
+  if (atMost != null) {
+    final placed = _firstSigns(opening, from, to, s, atMost);
+    if (placed != null) return placed;
+  }
   for (var kept = bars.length; kept > 0; kept--) {
     final placed = _placeBars(
       opening,
@@ -306,6 +326,60 @@ _Placed _melody(OpeningNotes opening, double from, double to, double s) {
     }
   }
   return (voices: const [], barlines: const []);
+}
+
+/// The first [atMost] of a melody, fewer when they would not stand well apart; `null`
+/// when not even one note does.
+_Placed? _firstSigns(
+  OpeningNotes opening,
+  double from,
+  double to,
+  double s,
+  int atMost,
+) {
+  final bars = opening.voices.single;
+  // Where the melody may stop: that many notes of that bar, closed or not.
+  final stops = <({int bar, int notes, bool closed})>[];
+  for (final (b, bar) in bars.indexed) {
+    if (stops.length >= atMost) break;
+    final onsets = _onsets(opening, bar, isFirst: b == 0);
+    final groups = beamGroups(opening, bar, onsets);
+    final beamed = {for (final g in groups) ...g.take(g.length - 1)};
+    for (var i = 0; i < bar.length; i++) {
+      // Never inside a beam.
+      if (!beamed.contains(i)) {
+        stops.add((bar: b, notes: i + 1, closed: false));
+      }
+    }
+    if (b + 1 < bars.length) {
+      stops.add((bar: b, notes: bar.length, closed: true));
+    }
+  }
+  final first = bars.first;
+  final onset = _onsets(opening, first, isFirst: true).first;
+  for (final stop in [
+    ...stops.take(atMost).toList().reversed,
+    // A first beam too long for the paper is cut at a note.
+    for (var n = first.length; n > 0; n--) (bar: 0, notes: n, closed: false),
+  ]) {
+    final kept = [
+      ...bars.take(stop.bar),
+      bars[stop.bar].take(stop.notes).toList(),
+    ];
+    if (kept.every((bar) => bar.every((e) => e.isRest))) continue;
+    final placed = _placeBars(
+      opening,
+      kept,
+      from,
+      to,
+      s,
+      closed: stop.closed,
+      firstOnset: onset,
+      apart: 2.2,
+    );
+    if (placed != null) return placed;
+  }
+  return null;
 }
 
 bool _isBeat(OpeningNotes opening, double onset) {
@@ -342,6 +416,9 @@ _Placed? _placeBars(
   double s, {
   required bool closed,
   double? firstOnset,
+
+  /// Least width of a note, in staff spaces.
+  double apart = 1.3,
 }) {
   final cells = <({double weight, double min})>[];
   final cellOf = <(int, int), int>{};
@@ -353,7 +430,12 @@ _Placed? _placeBars(
       barCells.add(cells.length);
       cells.add((weight: .5, min: s * .8));
     }
-    final onsets = _onsets(opening, bar, isFirst: b == 0, first: firstOnset);
+    final onsets = _onsets(
+      opening,
+      bar,
+      isFirst: b == 0,
+      first: b == 0 ? firstOnset : null,
+    );
     final groups = beamGroups(opening, bar, onsets);
     onsetsOf.add(onsets);
     groupsOf.add(groups);
@@ -374,7 +456,7 @@ _Placed? _placeBars(
         weight: beamed.contains(i)
             ? (lasts.contains(i) ? .86 : .74)
             : _weight(event),
-        min: s * (1.3 + event.dots * .5),
+        min: s * (apart + event.dots * .5),
       ));
     }
   }

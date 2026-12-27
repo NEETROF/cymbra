@@ -44,9 +44,13 @@ class OpeningNotesPainter extends CustomPainter {
     required this.opening,
     required this.space,
     required this.colors,
+    this.atMost,
   });
 
   final OpeningNotes opening;
+
+  /// At most this many signs of a melody, see [layOutOpening].
+  final int? atMost;
 
   /// Wished distance between two staff lines; smaller when the notes would leave
   /// the paper.
@@ -56,13 +60,16 @@ class OpeningNotesPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final layout = layOutOpening(opening, size, space);
+    final layout = layOutOpening(opening, size, space, atMost: atMost);
     _Engraver(canvas, size, opening, layout, colors).draw();
   }
 
   @override
   bool shouldRepaint(OpeningNotesPainter old) =>
-      old.opening != opening || old.space != space || old.colors != colors;
+      old.opening != opening ||
+      old.space != space ||
+      old.atMost != atMost ||
+      old.colors != colors;
 }
 
 class _Engraver {
