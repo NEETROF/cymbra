@@ -23,6 +23,7 @@ import 'package:music/components/ranking.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/segmented_tabs.dart';
 import 'package:music/components/state_panels.dart';
+import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/painters/podium_painter.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
@@ -48,6 +49,9 @@ void main() {
           brightness,
           size.shortestSide < 600 ? CymbraMetrics.phone : CymbraMetrics.large,
         ),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('fr'),
         home: MediaQuery(
           data: MediaQueryData(
             size: size,
