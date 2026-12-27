@@ -32,7 +32,10 @@ class HandChips extends StatelessWidget {
   });
 
   final Hand selected;
-  final ValueChanged<Hand> onSelected;
+
+  /// Null when the hands cannot be changed now: the chips then only name the
+  /// colours.
+  final ValueChanged<Hand>? onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -50,12 +53,15 @@ class HandChips extends StatelessWidget {
             color: color,
             label: label,
             value: selected != other,
-            onTap: () {
-              if (selected == Hand.both) {
-                onSelected(other);
-              } else if (selected == other) {
-                onSelected(Hand.both);
-              }
+            onTap: switch (onSelected) {
+              null => null,
+              final select => () {
+                if (selected == Hand.both) {
+                  select(other);
+                } else if (selected == other) {
+                  select(Hand.both);
+                }
+              },
             },
           ),
       ],

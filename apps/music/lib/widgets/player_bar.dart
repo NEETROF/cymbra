@@ -32,6 +32,9 @@ import 'live_score.dart';
 /// Width under which a window has no room for the words of the bar.
 const double _kWordsWidth = 1000;
 
+/// What a full score ("100 %") and its margin take in the bar of a phone.
+const double _kPhoneScoreWidth = 72;
+
 /// The bar of the player: the piece, what drives it, the view and the settings.
 ///
 /// Each part watches its own slice, so the frames of the piece never rebuild
@@ -76,7 +79,9 @@ class PlayerBar extends ConsumerWidget {
               : iconsOnly
               ? 310.0
               : 402.0;
-          final rightWidth = viewsWidth + (compact ? 46 : 60);
+          // On a phone the score stands beside the views.
+          final rightWidth =
+              viewsWidth + (compact ? 46 + _kPhoneScoreWidth : 60);
           final wanted = compact
               ? (percussion ? 178.0 : 188.0)
               : box.maxWidth / 2 - (percussion ? 220 : 192);
@@ -109,9 +114,15 @@ class PlayerBar extends ConsumerWidget {
                     SizedBox(width: compact ? 4 : 10),
                     const Expanded(child: _Lead()),
                     if (scoreHere && !compact)
-                      const Padding(
-                        padding: EdgeInsets.only(left: 12, right: 40),
-                        child: LiveScore(size: LiveScoreSize.bar),
+                      Padding(
+                        padding: iconsOnly
+                            ? const EdgeInsets.only(left: 8, right: 12)
+                            : const EdgeInsets.only(left: 12, right: 40),
+                        child: LiveScore(
+                          size: iconsOnly
+                              ? LiveScoreSize.phone
+                              : LiveScoreSize.bar,
+                        ),
                       ),
                   ],
                 ),
