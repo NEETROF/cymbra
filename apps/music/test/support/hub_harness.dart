@@ -43,7 +43,7 @@ class FakeHubCatalog implements CatalogService {
 
   final List<CatalogHit> rows;
 
-  /// Thrown by every search while set.
+  /// Thrown by every search, and by the favourites, while set.
   Object? error;
   Object? fetchError;
   int? total;
@@ -101,10 +101,13 @@ class FakeHubCatalog implements CatalogService {
   Future<void> remove(String catalogId) async => saved.remove(catalogId);
 
   @override
-  Future<List<CatalogHit>> listSaved() async => [
-    for (final h in rows)
-      if (saved.contains(h.id)) h,
-  ];
+  Future<List<CatalogHit>> listSaved() async {
+    if (error case final error?) throw error;
+    return [
+      for (final h in rows)
+        if (saved.contains(h.id)) h,
+    ];
+  }
 
   @override
   Future<ScoreBytesResult> fetchScoreBytes(
@@ -268,6 +271,8 @@ ProviderContainer hubContainer({
   AppInstrument? instrument,
   bool offline = false,
   ScoreDocument? document,
+  OfflineScoreCache? cache,
+  PreferencesService? preferences,
   List<Override> overrides = const [],
 }) {
   final c = ProviderContainer(
@@ -278,9 +283,13 @@ ProviderContainer hubContainer({
       scoreUploadServiceProvider.overrideWithValue(uploads ?? FakeHubUploads()),
       canUseOnlineServicesProvider.overrideWithValue(signedIn),
       connectivityServiceProvider.overrideWithValue(_Network(offline: offline)),
-      preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
+      preferencesServiceProvider.overrideWithValue(
+        preferences ?? FakePreferencesService(),
+      ),
       // The real one waits for the disk, which a test of a screen never sees.
-      offlineScoreCacheProvider.overrideWithValue(InMemoryOfflineScoreCache()),
+      offlineScoreCacheProvider.overrideWithValue(
+        cache ?? InMemoryOfflineScoreCache(),
+      ),
       drumsEnabledProvider.overrideWithValue(instrument != null),
       if (instrument != null)
         effectiveInstrumentContextProvider.overrideWithValue(instrument),

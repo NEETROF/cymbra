@@ -11,7 +11,10 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/filter_panel.dart';
 import 'package:music/components/piece_card.dart';
@@ -23,13 +26,16 @@ import 'package:music/screens/player_screen.dart';
 import 'package:music/screens/score_upload_screen.dart';
 import 'package:music/services/auth_service.dart';
 import 'package:music/services/catalog_service.dart';
+import 'package:music/services/offline_score_cache.dart';
 import 'package:music/services/score_upload_service.dart';
 import 'package:music/state/catalog_search_notifier.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/state/session_notifier.dart';
 
 import '../support/hub_harness.dart';
 import '../support/notation_fakes.dart';
+import '../support/prefs_fakes.dart';
 
 CatalogHit _hit(
   String id,
@@ -310,6 +316,115 @@ void main() {
     });
   }
 
+  // The only place that lists the favourites and gives them up.
+  group('favourites', () {
+    late FakeHubCatalog catalog;
+    late FakeHubUploads uploads;
+    late InMemoryOfflineScoreCache cache;
+    late ProviderContainer container;
+    late FakePreferencesService preferences;
+
+    /// The app as it starts, with what the device kept.
+    ProviderContainer start({bool offline = false}) => hubContainer(
+      catalog: catalog,
+      uploads: uploads,
+      cache: cache,
+      preferences: preferences,
+      offline: offline,
+      document: sampleFourMeasureDocument(),
+      overrides: [currentUserIdProvider.overrideWithValue('me')],
+    );
+
+    setUp(() async {
+      catalog = FakeHubCatalog([
+        _hit('c1', 'Clair de Lune'),
+        _hit('c2', 'Prelude'),
+        _hit('c3', 'Not kept'),
+      ])..saved.addAll(['c1', 'c2']);
+      uploads = FakeHubUploads(mine: [_upload()]);
+      cache = InMemoryOfflineScoreCache();
+      await cache.write('catalog:c1', Uint8List(1), etag: 'a');
+      preferences = FakePreferencesService();
+      container = start();
+    });
+
+    Future<void> openFavorites(WidgetTester tester) async {
+      await pumpHub(tester, container);
+      await _tap(tester, find.text(l10n.scoreHubMyScores));
+      await _tap(tester, _key('hub-shelf-favorites'));
+    }
+
+    testWidgets('all are listed, from the catalogue and from the player', (
+      tester,
+    ) async {
+      await openFavorites(tester);
+      expect(find.byType(PieceCard), findsNWidgets(3));
+      for (final title in ['My Upload', 'Clair de Lune', 'Prelude']) {
+        expect(find.text(title), findsWidgets);
+      }
+    });
+
+    testWidgets('one is opened', (tester) async {
+      await openFavorites(tester);
+      await _tap(tester, find.text('Prelude'));
+      await _tap(tester, _key('hub-play'));
+      await settleHub(tester);
+      expect(container.read(selectedScoreProvider)?.catalogId, 'c2');
+      expect(find.byType(PlayerScreen), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      // The timers of the player end with the container.
+      container.dispose();
+    });
+
+    testWidgets('one given up leaves the list, with its offline copy', (
+      tester,
+    ) async {
+      await openFavorites(tester);
+      await _tap(tester, find.text('Clair de Lune'));
+      await _tap(tester, _key('hub-heart'));
+      expect(catalog.saved, {'c2'});
+      expect(find.text('Clair de Lune'), findsNothing);
+      expect(await cache.has('catalog:c1'), isFalse);
+    });
+
+    Future<ProviderContainer> startOffline(WidgetTester tester) async {
+      await pumpHub(tester, container);
+      await tester.pumpWidget(const SizedBox());
+      catalog.error = Exception('down');
+      final offline = start(offline: true);
+      await pumpHub(tester, offline);
+      return offline;
+    }
+
+    testWidgets('without a network, those kept on the device are listed and '
+        'open', (tester) async {
+      final offline = await startOffline(tester);
+      expect(find.widgetWithText(PieceTile, 'Clair de Lune'), findsOneWidget);
+      expect(find.text('Prelude'), findsNothing);
+      await _tap(
+        tester,
+        find.byTooltip(l10n.cataloguePlayTitle('Clair de Lune')),
+      );
+      await settleHub(tester);
+      expect(offline.read(selectedScoreProvider)?.catalogId, 'c1');
+      expect(find.byType(PlayerScreen), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      offline.dispose();
+    });
+
+    testWidgets('back online after such a start, all are there again', (
+      tester,
+    ) async {
+      await startOffline(tester);
+      catalog.error = null;
+      await _tap(tester, _key('hub-retry'));
+      expect(find.byType(PieceTile), findsNothing);
+      await _tap(tester, find.text(l10n.scoreHubMyScores));
+      await _tap(tester, _key('hub-shelf-favorites'));
+      expect(find.byType(PieceCard), findsNWidgets(3));
+    });
+  });
+
   testWidgets('an empty shelf leads to the catalogue or to the import', (
     tester,
   ) async {
@@ -336,6 +451,20 @@ void main() {
     await settleHub(tester);
     await _tap(tester, _key('hub-sign-in'));
     expect(find.byType(SignInInvitationScreen), findsOneWidget);
+  });
+
+  testWidgets('without an account, an included piece opens', (tester) async {
+    final c = hubContainer(
+      signedIn: false,
+      document: sampleFourMeasureDocument(),
+    );
+    await pumpHub(tester, c);
+    final tile = tester.widget<PieceTile>(find.byType(PieceTile).first);
+    await _tap(tester, find.byTooltip(tile.playLabel));
+    await settleHub(tester);
+    expect(find.byType(PlayerScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
   });
 
   testWidgets('a piece that does not load says so, without the error', (

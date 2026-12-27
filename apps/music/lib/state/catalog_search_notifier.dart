@@ -24,6 +24,7 @@ import '../services/connectivity_service.dart';
 import 'catalog_criteria.dart';
 import 'contributed_scores.dart';
 import 'drums_access.dart';
+import 'favorite_scores.dart';
 import 'instrument_context.dart';
 import 'saved_catalog_scores.dart';
 import 'score_catalog.dart';
@@ -131,6 +132,9 @@ class CatalogSearch extends _$CatalogSearch {
         if (state.myScoresOnly) unawaited(_reload(quiet: true));
       }
     });
+    // Kept alive: it writes the list of favourites read back without a network,
+    // and drops the offline copy of the ones given up.
+    ref.listen(favoriteScoresProvider, (_, _) {});
     // A collection deleted while it is shown.
     ref.listen(scoreCollectionsProvider, (_, next) {
       final id = state.collectionId;
@@ -193,7 +197,17 @@ class CatalogSearch extends _$CatalogSearch {
   void select(CatalogEntry entry) =>
       state = state.copyWith(selectedId: entry.id);
 
-  Future<void> refresh() => _reload();
+  /// Asks everything again. The player's lists keep their failure until they
+  /// are read anew, and the catalogue needs them.
+  Future<void> refresh() async {
+    if (ref.read(savedCatalogScoresProvider).hasError) {
+      ref.read(libraryRevisionProvider.notifier).bump();
+    }
+    if (ref.read(myUploadsProvider).hasError) {
+      await ref.read(myUploadsProvider.notifier).refresh();
+    }
+    await _reload();
+  }
 
   /// Loads the first page. [quiet] keeps what is shown until the answer.
   Future<void> _reload({bool quiet = false}) async {
