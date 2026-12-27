@@ -152,6 +152,10 @@ class CatalogEntry {
   /// unlock flow without a probe. `false` for bundled/upload entries.
   final bool hasPreview;
 
+  /// The first notes as text (change: add-music-opening-notes), read by
+  /// `OpeningNotes.tryParse`; `null` when none are known.
+  final String? openingNotes;
+
   const CatalogEntry({
     required this.id,
     required this.title,
@@ -178,6 +182,7 @@ class CatalogEntry {
     this.proposalRejectionReason,
     this.contributorCredit,
     this.hasPreview = false,
+    this.openingNotes,
   });
 
   /// The title in [language], else in English, else the original (may be empty).
