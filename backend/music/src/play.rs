@@ -94,7 +94,21 @@ pub struct PlayActivity {
     pub total_practices: u32,
 }
 
+/// A piece a player has played and can still open (change: add-music-played-pieces).
+/// Both `catalog_id` and `own_score_id` are set when their upload was accepted into
+/// the catalogue; `included_id` is the id of a piece shipped in the app.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PlayedPieceRef {
+    pub catalog_id: Option<String>,
+    pub own_score_id: Option<String>,
+    pub included_id: Option<String>,
+    pub last_played_at_ms: i64,
+    /// Best percentage of the runs not known to be partial.
+    pub best_sync_pct: Option<f32>,
+}
+
 /// Storage surface for play sessions.
+#[cfg_attr(test, mockall::automock)]
 #[async_trait]
 pub trait PlayRepo: Send + Sync {
     /// Persist a session, **idempotently** by `session_id` (`ON CONFLICT DO
@@ -110,6 +124,15 @@ pub trait PlayRepo: Send + Sync {
 
     /// A user's practice points, for the per-day practice count.
     async fn practice_points(&self, user_id: &str) -> Result<Vec<PracticePoint>>;
+
+    /// The last `limit` pieces a user has played, latest first, among those they can
+    /// open now. Percussion pieces only when `eligible_for_percussion`.
+    async fn played_pieces(
+        &self,
+        user_id: &str,
+        eligible_for_percussion: bool,
+        limit: i64,
+    ) -> Result<Vec<PlayedPieceRef>>;
 }
 
 // --- In-memory fake (tests) -------------------------------------------------
@@ -163,6 +186,11 @@ impl PlayRepo for FakePlayRepo {
                 tz_offset_minutes: e.tz_offset_minutes,
             })
             .collect())
+    }
+
+    /// Which pieces can be opened is known by the database alone: none here.
+    async fn played_pieces(&self, _: &str, _: bool, _: i64) -> Result<Vec<PlayedPieceRef>> {
+        Ok(Vec::new())
     }
 }
 

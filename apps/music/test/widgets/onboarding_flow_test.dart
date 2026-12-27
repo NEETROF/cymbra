@@ -35,6 +35,8 @@ import 'package:music/services/preferences_service.dart';
 import 'package:music/services/score_asset_source.dart';
 import 'package:music/services/soundfont_catalog_service.dart';
 import 'package:music/services/token_store.dart';
+import 'package:music/services/music_data_service.dart';
+import 'package:music/services/play_sync_service.dart';
 import 'package:music/state/app_locale.dart';
 import 'package:music/state/drums_access.dart';
 import 'package:music/state/instrument_context.dart';
@@ -64,6 +66,8 @@ ProviderContainer _container({
   final container = ProviderContainer(
     overrides: [
       preferencesServiceProvider.overrideWithValue(prefs),
+      musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
+      playSyncServiceProvider.overrideWithValue(NothingPlayed()),
       deviceLocaleProvider.overrideWithValue(device),
       tokenStoreProvider.overrideWithValue(store ?? FakeTokenStore()),
       authServiceProvider.overrideWithValue(FakeAuthService()),

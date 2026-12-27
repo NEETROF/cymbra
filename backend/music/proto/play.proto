@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package cymbra.music.v1;
 
+import "score.proto";
+
 // PlayService — reliable ingestion of end-of-session play stats + the per-day
 // activity read that drives the profile heatmap (change: add-play-activity-
 // profile). The caller's identity comes from the internal access token (request
@@ -113,10 +115,48 @@ message RecoverStreakResponse {
   int64 new_balance = 2;       // the caller's spendable points after the debit
 }
 
+// --- Played pieces (change: add-music-played-pieces) -------------------------
+
+// The caller's played pieces, latest first. No parameter: the subject is the
+// token's user.
+message ListPlayedPiecesRequest {}
+
+message ListPlayedPiecesResponse {
+  repeated PlayedPiece pieces = 1; // at most 200
+}
+
+// A piece the caller can still open. A run may name it by either id when the
+// caller's own score was accepted into the catalogue: both are then set.
+message PlayedPiece {
+  optional string catalog_id = 1;
+  optional string own_score_id = 2; // the caller's own upload
+  // A piece shipped in the app, which knows its name and notes: no card. An id
+  // the app does not know is to be ignored.
+  optional string included_id = 3;
+  int64 last_played_at_ms = 4;
+  // Best overall percentage on the whole piece (0..100). Unset while every run was
+  // of one hand, of part of the kit, or a practice.
+  optional float best_sync_pct = 5;
+  PlayedPieceCard card = 6;
+}
+
+// What a card shows. `title` and `composer` are the originals, as in `CatalogHit`.
+message PlayedPieceCard {
+  optional string title = 1;
+  optional string composer = 2;
+  repeated CatalogLocalizedName localized_names = 3;
+  optional string level = 4; // beginner | intermediate | advanced
+  string instrument = 5;     // keyboard | percussion | unknown
+  optional string opening_notes = 6;
+  string time_sig = 7;       // "" when unknown
+  optional int32 tempo_bpm = 8;
+}
+
 service PlayService {
   rpc RecordPlaySession(RecordPlaySessionRequest) returns (RecordPlaySessionResponse);
   rpc RecordPractice(RecordPracticeRequest) returns (RecordPracticeResponse);
   rpc GetPlayActivity(GetPlayActivityRequest) returns (GetPlayActivityResponse);
+  rpc ListPlayedPieces(ListPlayedPiecesRequest) returns (ListPlayedPiecesResponse);
 
   // Practice streak (change: add-practice-streak). Both owner-scoped: the caller
   // is the subject, taken from the access token, never from the body.

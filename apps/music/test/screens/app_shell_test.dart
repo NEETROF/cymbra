@@ -59,6 +59,8 @@ import 'package:music/services/soundfont_catalog_service.dart';
 import 'package:music/services/soundfont_preview_service.dart';
 import 'package:music/services/soundfont_source.dart';
 import 'package:music/services/token_store.dart';
+import 'package:music/services/music_data_service.dart';
+import 'package:music/services/play_sync_service.dart';
 import 'package:music/state/app_area.dart';
 import 'package:music/state/community_invite.dart';
 import 'package:music/state/drums_access.dart';
@@ -73,6 +75,7 @@ import '../support/community_samples.dart';
 import '../support/fakes.dart';
 import '../support/localized.dart';
 import '../support/notation_fakes.dart';
+import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
 import '../support/profile_scope.dart';
 import '../support/soundfont_fakes.dart';
@@ -183,6 +186,8 @@ void main() {
               FakeAccountService(account: fakeAccount(handle: 'ada')),
         ),
         preferencesServiceProvider.overrideWithValue(prefs),
+        musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
+        playSyncServiceProvider.overrideWithValue(NothingPlayed()),
         drumsEnabledProvider.overrideWith((ref) => ref.watch(_drumsOn)),
         courseCatalogServiceProvider.overrideWithValue(courses),
         catalogServiceProvider.overrideWithValue(catalog),

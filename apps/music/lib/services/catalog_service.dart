@@ -245,6 +245,17 @@ CatalogAccessState accessStateFromWire(score.CatalogAccessState a) =>
 /// Wire form of a [PracticeLevel] for the backend's `level` filter.
 String? _levelWire(PracticeLevel? level) => level?.name;
 
+/// The names of a piece in the app's languages, by language.
+Map<String, LocalizedName> localizedNamesFromWire(
+  Iterable<score.CatalogLocalizedName> names,
+) => {
+  for (final n in names)
+    n.lang: LocalizedName(
+      title: n.hasTitle() ? n.title : null,
+      composer: n.hasComposer() ? n.composer : null,
+    ),
+};
+
 /// Production [CatalogService] over the generated `ScoreServiceClient`. Protected
 /// calls run through [authedCall] so a stale access token is refreshed once and
 /// the call retried transparently (mirrors [GrpcScoreUploadService]).
@@ -259,21 +270,11 @@ class GrpcCatalogService implements CatalogService {
   final score.ScoreServiceClient _client;
   final AuthedRunner _authed;
 
-  Map<String, LocalizedName> _toNames(
-    Iterable<score.CatalogLocalizedName> names,
-  ) => {
-    for (final n in names)
-      n.lang: LocalizedName(
-        title: n.hasTitle() ? n.title : null,
-        composer: n.hasComposer() ? n.composer : null,
-      ),
-  };
-
   CatalogHit _toHit(score.CatalogHit h) => CatalogHit(
     id: h.id,
     title: h.hasTitle() ? h.title : null,
     composer: h.hasComposer() ? h.composer : null,
-    localizedNames: _toNames(h.localizedNames),
+    localizedNames: localizedNamesFromWire(h.localizedNames),
     level: h.hasLevel() ? practiceLevelFromWire(h.level) : null,
     license: h.license,
     source: h.source,

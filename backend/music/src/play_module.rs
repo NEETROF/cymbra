@@ -24,18 +24,76 @@
 //! modified client calling the activity read directly still can't see a private
 //! user's heatmap.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use chrono::NaiveDate;
 use cymbra_platform::{AppError, Result};
 use cymbra_user_port::UserPort;
 
+use crate::catalog_names::LocalizedName;
+use crate::catalog_search::{CatalogHit, CatalogSearchRepo};
 use crate::leaderboard::LeaderboardSink;
-use crate::play::{PlayActivity, PlayRepo, PlaySession, PracticeSession};
+use crate::play::{PlayActivity, PlayRepo, PlaySession, PlayedPieceRef, PracticeSession};
 use crate::play_core;
+use crate::repo::Instrument;
+use crate::user_scores::{UserScore, UserScoreRepo};
 
 /// Max plausible client UTC offset (±14h) — anything larger is a bad client.
 const MAX_TZ_OFFSET_MINUTES: i32 = 14 * 60;
+
+/// How many played pieces are listed: what a device keeps.
+const MAX_PLAYED_PIECES: i64 = 200;
+
+/// A played piece with what its card shows (change: add-music-played-pieces).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlayedPiece {
+    pub piece: PlayedPieceRef,
+    /// `None` for a piece shipped in the app, which has its own.
+    pub card: Option<PieceCard>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PieceCard {
+    pub title: Option<String>,
+    pub composer: Option<String>,
+    pub names: Vec<LocalizedName>,
+    pub level: Option<String>,
+    pub instrument: Instrument,
+    pub opening_notes: Option<String>,
+    pub time_sig: String,
+    pub tempo_bpm: Option<i32>,
+}
+
+impl From<CatalogHit> for PieceCard {
+    fn from(h: CatalogHit) -> Self {
+        Self {
+            title: h.title,
+            composer: h.composer,
+            names: h.names,
+            level: h.level,
+            instrument: h.instrument,
+            opening_notes: h.opening_notes,
+            time_sig: h.time_sig,
+            tempo_bpm: h.tempo_bpm,
+        }
+    }
+}
+
+impl From<UserScore> for PieceCard {
+    fn from(s: UserScore) -> Self {
+        Self {
+            title: s.meta.title,
+            composer: s.meta.composer,
+            names: Vec::new(),
+            level: Some(s.level),
+            instrument: s.meta.instrument,
+            opening_notes: s.meta.facets.opening_notes,
+            time_sig: s.meta.time_sig,
+            tempo_bpm: s.meta.facets.tempo_bpm.map(i32::from),
+        }
+    }
+}
 
 /// The caller-supplied fields of a session to record. `user_id` is NOT here — it
 /// is always the authenticated caller, set by the module (a client cannot record
@@ -71,6 +129,8 @@ pub struct PlayModule {
     /// Maintains the leaderboard bests from each persisted session. `None` where
     /// leaderboards are not wired (then ingest is unchanged from #5).
     leaderboard: Option<Arc<dyn LeaderboardSink>>,
+    /// Where the card of a played piece comes from: the catalogue, and the uploads.
+    pieces: Option<(Arc<dyn CatalogSearchRepo>, Arc<dyn UserScoreRepo>)>,
 }
 
 impl PlayModule {
@@ -79,7 +139,19 @@ impl PlayModule {
             repo,
             user,
             leaderboard: None,
+            pieces: None,
         }
+    }
+
+    /// Wire what names the played pieces (change: add-music-played-pieces). Without
+    /// it, only the pieces shipped in the app are listed.
+    pub fn with_pieces(
+        mut self,
+        catalog: Arc<dyn CatalogSearchRepo>,
+        own: Arc<dyn UserScoreRepo>,
+    ) -> Self {
+        self.pieces = Some((catalog, own));
+        self
     }
 
     /// Attach the leaderboard maintenance hook, run after each session is
@@ -155,6 +227,46 @@ impl PlayModule {
             .await
     }
 
+    /// The pieces `user_id` has played and can open now, latest first (change:
+    /// add-music-played-pieces). One without a card, such as a piece removed since the
+    /// first read, is left out rather than returned nameless.
+    pub async fn played_pieces(
+        &self,
+        user_id: &str,
+        eligible_for_percussion: bool,
+    ) -> Result<Vec<PlayedPiece>> {
+        let played = self
+            .repo
+            .played_pieces(user_id, eligible_for_percussion, MAX_PLAYED_PIECES)
+            .await?;
+        let mut cards: HashMap<String, PieceCard> = HashMap::new();
+        if let Some((catalog, own)) = &self.pieces {
+            if played
+                .iter()
+                .any(|p| p.catalog_id.is_none() && p.own_score_id.is_some())
+            {
+                let scores = own.list_by_owner(user_id).await?;
+                cards.extend(scores.into_iter().map(|s| (s.id.clone(), s.into())));
+            }
+            let ids: Vec<String> = played.iter().filter_map(|p| p.catalog_id.clone()).collect();
+            let hits = catalog.hits_by_ids(&ids).await?;
+            cards.extend(
+                hits.into_iter()
+                    .filter(|h| h.moderation_status.as_deref() == Some("accepted"))
+                    .map(|h| (h.id.clone(), h.into())),
+            );
+        }
+        Ok(played
+            .into_iter()
+            .filter_map(|piece| {
+                let id = piece.catalog_id.as_ref().or(piece.own_score_id.as_ref());
+                let card = id.and_then(|id| cards.remove(id));
+                (card.is_some() || piece.included_id.is_some())
+                    .then_some(PlayedPiece { piece, card })
+            })
+            .collect())
+    }
+
     /// Read `target_id`'s per-day activity as seen by `viewer_id`. Fail-closed: if
     /// the viewer may not see the target's activity (private / not age-eligible,
     /// and not the owner), this is `NotFound` — never revealing a private heatmap.
@@ -181,8 +293,118 @@ impl PlayModule {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::play::FakePlayRepo;
+    use crate::catalog_search::{FakeCatalogRow, FakeCatalogSearchRepo};
+    use crate::play::{FakePlayRepo, MockPlayRepo};
+    use crate::repo::ScoreMeta;
+    use crate::user_scores::FakeUserScoreRepo;
     use cymbra_user_port::MockUserPort;
+
+    fn catalogue(id: &str) -> PlayedPieceRef {
+        PlayedPieceRef {
+            catalog_id: Some(id.into()),
+            last_played_at_ms: 1,
+            best_sync_pct: Some(72.0),
+            ..Default::default()
+        }
+    }
+
+    fn own(id: &str) -> PlayedPieceRef {
+        PlayedPieceRef {
+            own_score_id: Some(id.into()),
+            ..Default::default()
+        }
+    }
+
+    /// A module whose player has played `played`, over `rows` of the catalogue and one
+    /// upload, `mine`, of `u1`.
+    async fn played_module(
+        eligible: bool,
+        played: Vec<PlayedPieceRef>,
+        rows: Vec<FakeCatalogRow>,
+    ) -> PlayModule {
+        let mut repo = MockPlayRepo::new();
+        repo.expect_played_pieces()
+            .withf(move |user, e, limit| user == "u1" && *e == eligible && *limit == 200)
+            .return_once(|_, _, _| Ok(played));
+        let uploads = FakeUserScoreRepo::default();
+        uploads
+            .insert(&UserScore {
+                id: "mine".into(),
+                owner_id: "u1".into(),
+                level: "advanced".into(),
+                rights_basis: "own_work".into(),
+                rights_ack: true,
+                sha256: "s".into(),
+                size_bytes: 1,
+                object_key: "k".into(),
+                created_at: 0,
+                favorite: true,
+                proposed_catalog_id: None,
+                meta: ScoreMeta {
+                    title: Some("My tune".into()),
+                    time_sig: "3/4".into(),
+                    instrument: Instrument::Keyboard,
+                    ..Default::default()
+                },
+            })
+            .await
+            .unwrap();
+        PlayModule::new(Arc::new(repo), Arc::new(MockUserPort::new())).with_pieces(
+            Arc::new(FakeCatalogSearchRepo::with(rows)),
+            Arc::new(uploads),
+        )
+    }
+
+    #[tokio::test]
+    async fn played_pieces_carry_their_card_in_the_order_played() {
+        let included = PlayedPieceRef {
+            included_id: Some("ode-to-joy".into()),
+            ..Default::default()
+        };
+        let row = FakeCatalogRow::new("c1", "Song", "Someone", Some("beginner")).named(
+            "fr",
+            Some("Chanson"),
+            None,
+        );
+        let played = vec![own("mine"), included, catalogue("c1")];
+        let m = played_module(true, played.clone(), vec![row]).await;
+        let listed = m.played_pieces("u1", true).await.unwrap();
+
+        let refs: Vec<_> = listed.iter().map(|p| p.piece.clone()).collect();
+        assert_eq!(refs, played);
+        let mine = listed[0].card.as_ref().unwrap();
+        assert_eq!(mine.title.as_deref(), Some("My tune"));
+        assert_eq!(mine.level.as_deref(), Some("advanced"));
+        assert_eq!(mine.time_sig, "3/4");
+        assert!(listed[1].card.is_none(), "the app has it");
+        let song = listed[2].card.as_ref().unwrap();
+        assert_eq!(song.title.as_deref(), Some("Song"));
+        assert_eq!(song.names[0].title.as_deref(), Some("Chanson"));
+    }
+
+    #[tokio::test]
+    async fn a_piece_gone_or_withdrawn_since_is_left_out() {
+        let mut withdrawn = FakeCatalogRow::new("c1", "Secret", "Someone", None);
+        withdrawn.moderation_status = "rejected".into();
+        let played = vec![catalogue("c1"), catalogue("gone"), own("not-mine")];
+        let m = played_module(false, played, vec![withdrawn]).await;
+        assert_eq!(m.played_pieces("u1", false).await.unwrap(), vec![]);
+    }
+
+    #[tokio::test]
+    async fn an_accepted_upload_shows_its_catalogue_card() {
+        let both = PlayedPieceRef {
+            own_score_id: Some("mine".into()),
+            ..catalogue("c1")
+        };
+        let row = FakeCatalogRow::new("c1", "Published", "Someone", None);
+        let m = played_module(true, vec![both.clone()], vec![row]).await;
+        let listed = m.played_pieces("u1", true).await.unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].piece, both);
+        let card = listed[0].card.as_ref().unwrap();
+        assert_eq!(card.title.as_deref(), Some("Published"));
+    }
 
     fn today() -> NaiveDate {
         NaiveDate::from_ymd_opt(2026, 7, 28).unwrap()
