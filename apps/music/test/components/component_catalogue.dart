@@ -13,13 +13,22 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:music/components/action_menu.dart';
 import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/form_window.dart';
 import 'package:music/components/message_dialog.dart';
+import 'package:music/components/picture_window.dart';
+import 'package:music/components/points.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/segmented_tabs.dart';
+import 'package:music/components/sound_card.dart';
+import 'package:music/components/sound_hero.dart';
 import 'package:music/components/state_panels.dart';
+import 'package:music/components/window_blocks.dart';
+import 'package:music/painters/kit_stage_painter.dart';
+import 'package:music/painters/sound_picture_painter.dart';
 import 'package:music/theme/app_theme.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
@@ -201,6 +210,8 @@ class ComponentCatalogue extends StatelessWidget {
               ),
             ),
           ),
+          const _Sounds(),
+          const _Windows(),
         ],
       ),
     ),
@@ -254,4 +265,260 @@ class _Bars extends StatelessWidget {
       LinearProgressIndicator(value: .3, minHeight: 6),
     ],
   );
+}
+
+/// The pieces of the Sounds screen.
+class _Sounds extends StatelessWidget {
+  const _Sounds();
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    Widget card({
+      required SoundModel model,
+      required Widget footer,
+      bool selected = false,
+    }) => SizedBox(
+      width: compact ? 164 : 260,
+      height: compact ? 208 : 232,
+      child: SoundCard(
+        picture: soundPicturePainter(model, octaves: compact ? 1 : 2),
+        name: 'Piano feutré',
+        detail: 'Ajouté par toi',
+        selected: selected,
+        listen: ListenButton(
+          label: 'Écouter',
+          playing: selected,
+          onPressed: _nothing,
+        ),
+        footer: footer,
+      ),
+    );
+    const menu = ActionMenuButton(label: 'Autres actions', actions: []);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Gaps.xl,
+      children: [
+        _Section('SoundHero with KeyboardStage, then KitStage', [
+          SoundHero(
+            caption: 'Tu joues avec',
+            name: 'Piano droit',
+            detail: 'Upright Piano KW · CC0',
+            listenLabel: 'Écouter',
+            playing: false,
+            onListen: _nothing,
+            hint: 'Touche le clavier pour l’essayer',
+            stage: KeyboardStage(
+              model: SoundModel.upright,
+              label: 'Clavier',
+              sounding: const {60, 64, 67},
+              onPress: (_) {},
+              onRelease: (_) {},
+            ),
+          ),
+          SoundHero(
+            caption: 'Tu joues avec',
+            name: 'Kit standard',
+            detail: 'Standard Kit · MIT',
+            listenLabel: 'Arrêter',
+            playing: true,
+            onListen: _nothing,
+            hint: 'Touche une pièce pour l’essayer',
+            stage: KitStage(
+              names: const {
+                StagePiece.hiHat: 'Charley',
+                StagePiece.crash: 'Crash',
+                StagePiece.kick: 'Grosse caisse',
+                StagePiece.snare: 'Caisse claire',
+              },
+              hitLabel: (name) => name,
+              sounding: const {38},
+              onPress: (_) {},
+              onRelease: (_) {},
+            ),
+          ),
+        ]),
+        _Section(
+          'SoundCard with SoundChoice, UnlockButton, MissingPoints; '
+          'AddSoundTile',
+          [
+            card(
+              model: SoundModel.felt,
+              selected: true,
+              footer: const SoundChoice(
+                selected: true,
+                label: 'Choisi',
+                semanticLabel: '',
+                onChoose: _nothing,
+                menu: ActionMenuButton(
+                  label: 'Autres actions',
+                  actions: [],
+                  filled: false,
+                ),
+              ),
+            ),
+            card(
+              model: SoundModel.jazzKit,
+              footer: const SoundChoice(
+                selected: false,
+                label: 'Choisir',
+                semanticLabel: 'Choisir',
+                onChoose: _nothing,
+                menu: menu,
+              ),
+            ),
+            card(
+              model: SoundModel.harpsichord,
+              footer: const UnlockButton(
+                label: '80 points',
+                semanticLabel: '80 points',
+                onPressed: _nothing,
+              ),
+            ),
+            card(
+              model: SoundModel.organ,
+              footer: const MissingPoints(
+                label: 'Encore 60 points',
+                progress: .7,
+              ),
+            ),
+            SizedBox(
+              width: compact ? 164 : 260,
+              height: 208,
+              child: const AddSoundTile(
+                label: 'Ajouter un son',
+                detail: 'Un fichier .sf2 à toi',
+                onPressed: _nothing,
+              ),
+            ),
+          ],
+        ),
+        _Section('Pictures of sounds', [
+          for (final model in SoundModel.values)
+            CustomPaint(
+              size: const Size(150, 70),
+              painter: soundPicturePainter(model),
+            ),
+        ]),
+        const _Section('PointsPill, TitleAction', [
+          PointsPill(label: '140 points'),
+          TitleAction(
+            label: 'Comment gagner des points',
+            icon: Icons.chevron_right,
+            iconAfter: true,
+            onPressed: _nothing,
+          ),
+        ]),
+      ],
+    );
+  }
+}
+
+/// The windows one fills in.
+class _Windows extends StatefulWidget {
+  const _Windows();
+
+  @override
+  State<_Windows> createState() => _WindowsState();
+}
+
+class _WindowsState extends State<_Windows> {
+  final _text = TextEditingController(text: 'Piano du salon');
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const actions = [
+      OutlinedButton(onPressed: _nothing, child: Text('Annuler')),
+      FilledButton(onPressed: _nothing, child: Text('Proposer')),
+    ];
+    return _Section(
+      'PictureWindow with PriceBox and QuietAction; FormWindow '
+      'with WindowNote, WindowField, WindowChoices, WindowPicker, '
+      'WindowCheck, WindowList',
+      [
+        SizedBox(
+          width: 692,
+          height: context.metrics.compact ? 332 : 544,
+          child: PictureWindow(
+            picture: soundPicturePainter(SoundModel.grand),
+            title: 'Débloquer le piano à queue ?',
+            text: 'Alexander Holm · CC-BY 3.0',
+            leading: context.metrics.compact
+                ? null
+                : const QuietAction(
+                    icon: Icons.play_arrow_rounded,
+                    label: 'Écouter',
+                    onPressed: _nothing,
+                  ),
+            actions: actions,
+            children: const [
+              PriceBox(
+                price: '120 points',
+                balance: 'Tu as 140 points',
+                left: 'Il t’en restera 20',
+              ),
+            ],
+          ),
+        ),
+        FormWindow(
+          title: 'Proposer ce son à tous',
+          text: 'Un modérateur le vérifie avant qu’il apparaisse dans Sons.',
+          width: 660,
+          phoneWidth: 732,
+          actions: actions,
+          side: [
+            WindowField(label: 'Son nom', controller: _text),
+            WindowPicker(
+              label: 'Licence',
+              values: const ['En citant l’auteur, CC BY'],
+              selected: 'En citant l’auteur, CC BY',
+              labelOf: (value) => value,
+              onSelected: (_) {},
+            ),
+            const WindowCheck(
+              label: 'J’ai le droit de partager ce son.',
+              value: true,
+              onChanged: _ignore,
+            ),
+          ],
+          children: [
+            const WindowNote(
+              icon: Icons.error_outline,
+              title: 'Refusé : licence non précisée',
+              text: 'Avis du modérateur',
+              error: true,
+            ),
+            WindowChoices(
+              choices: const [
+                (value: 0, label: 'Sans condition', detail: 'CC0'),
+                (value: 1, label: 'En citant l’auteur', detail: 'CC BY'),
+              ],
+              selected: 1,
+              onSelected: (_) {},
+            ),
+            const WindowList(
+              lines: [
+                (
+                  icon: Icons.schedule,
+                  title: 'Piano du salon',
+                  text: 'En attente d’un modérateur',
+                ),
+                (
+                  icon: Icons.check_circle,
+                  title: 'Clavecin de Lyon',
+                  text: 'Accepté, disponible pour tous',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }

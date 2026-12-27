@@ -27,7 +27,6 @@
     "lib/screens/pre_play_setup_modal.dart": 60,
     "lib/screens/score_hub_screen.dart": 26,
     "lib/screens/score_upload_screen.dart": 19,
-    "lib/screens/soundfonts_screen.dart": 35,
     "lib/screens/update_required_screen.dart": 1,
     "lib/widgets/achievements_section.dart": 32,
     "lib/widgets/app_snackbar.dart": 4,
@@ -79,7 +78,6 @@
     "lib/widgets/streak_sheet.dart": 8
   },
   "repeated_structure": {
-    "AlertDialog:6:bff0ac11e3": 2,
     "AlertDialog:7:5628d80038": 4,
     "AlertDialog:7:92e6b15359": 3,
     "Center:6:aa07443dc9": 2,

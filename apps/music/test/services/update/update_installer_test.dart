@@ -118,32 +118,28 @@ void main() {
       expect(await installer.canSelfInstall(), isFalse);
     });
 
-    test(
-      'a read-only directory is notify-only — it never escalates',
-      () async {
-        final readOnly = Directory('${temp.path}/opt')..createSync();
-        final running = File('${readOnly.path}/Cymbra.AppImage')
-          ..writeAsStringSync('old');
-        // 0555: the probe write fails, which is exactly what a root-owned /opt
-        // looks like to a normal user.
-        Process.runSync('chmod', ['0555', readOnly.path]);
-        addTearDown(() => Process.runSync('chmod', ['0755', readOnly.path]));
+    test('a read-only directory is notify-only — it never escalates', () async {
+      final readOnly = Directory('${temp.path}/opt')..createSync();
+      final running = File('${readOnly.path}/Cymbra.AppImage')
+        ..writeAsStringSync('old');
+      // 0555: the probe write fails, which is exactly what a root-owned /opt
+      // looks like to a normal user.
+      Process.runSync('chmod', ['0555', readOnly.path]);
+      addTearDown(() => Process.runSync('chmod', ['0755', readOnly.path]));
 
-        final installer = LinuxUpdateInstaller(
-          runner,
-          environment: {'APPIMAGE': running.path},
-        );
-        expect(await installer.canSelfInstall(), isFalse);
-        expect(
-          await installer.install(artifact('downloaded.AppImage')),
-          isA<InstallNotSelfInstallable>(),
-        );
-        expect(runner.started, isEmpty);
-        expect(runner.quits, 0);
-        // POSIX modes only; the Linux installer never runs on Windows anyway.
-      },
-      skip: Platform.isWindows ? 'POSIX permissions' : null,
-    );
+      final installer = LinuxUpdateInstaller(
+        runner,
+        environment: {'APPIMAGE': running.path},
+      );
+      expect(await installer.canSelfInstall(), isFalse);
+      expect(
+        await installer.install(artifact('downloaded.AppImage')),
+        isA<InstallNotSelfInstallable>(),
+      );
+      expect(runner.started, isEmpty);
+      expect(runner.quits, 0);
+      // POSIX modes only; the Linux installer never runs on Windows anyway.
+    }, skip: Platform.isWindows ? 'POSIX permissions' : null);
 
     test(
       'a failed chmod aborts before the rename, leaving the old file',

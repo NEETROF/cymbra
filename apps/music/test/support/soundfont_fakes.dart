@@ -65,6 +65,9 @@ class FakeSoundFontImporter implements SoundFontImporter {
   /// When true, [importSoundFont]/[pick] throw [SoundFontImportException].
   bool throwInvalid;
 
+  /// Name of the file an invalid [pick] reports.
+  String? invalidName;
+
   int importCalls = 0;
   int pickCalls = 0;
   final List<({Uint8List bytes, String label})> saved = [];
@@ -73,7 +76,7 @@ class FakeSoundFontImporter implements SoundFontImporter {
   @override
   Future<PickedSoundFont?> pick() async {
     pickCalls++;
-    if (throwInvalid) throw const SoundFontImportException();
+    if (throwInvalid) throw SoundFontImportException(invalidName);
     return picked;
   }
 
