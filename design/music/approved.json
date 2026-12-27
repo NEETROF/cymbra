@@ -3,7 +3,7 @@
     "piano": {
       "id": "94332e6a-c1ba-4500-bc95-1d731d3154c5",
       "title": "Cymbra Music, écrans et refonte",
-      "version": "1798364238-1017"
+      "version": "1798366959-3c66"
     },
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
@@ -13,12 +13,12 @@
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
       "title": "Cymbra Music, refonte, suite des écrans",
-      "version": "1798364233-8e1f"
+      "version": "1798366965-a011"
     },
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798364235-d7c1"
+      "version": "1798366961-7420"
     }
   },
   "approved_on": "2026-12-27",
@@ -6512,7 +6512,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "048c9fcb02d5fd5f0776d6b40b890809e71f873fae4300d744c0c0a83903ae40",
+      "sha256": "2c1074913db5373817c816777d362927610733abcb4ac9befaf51391e057f1ca",
       "document": "piano"
     },
     {
@@ -6523,7 +6523,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "43ea54212237777785471c0992badbc4e2988c0e6b0d8d67241d65d438e3fda2",
+      "sha256": "d9517b7aa8a82b1dfc69e2dc0e10f848394adf889674e646981ddd6d5f82c024",
       "document": "piano"
     },
     {
@@ -6545,7 +6545,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "d4e2b8af6204aedcf0c1e70b62f758c0755ca0cb1e4bf1117b96535a92e6d2a6",
+      "sha256": "d3d464a514f15759bb9650fcddd6d1b584c4a861c078a439d46ad75feffc34be",
       "document": "piano"
     },
     {
@@ -6556,7 +6556,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "2925fd14b96c4c9408703e8502ff9f7dd4033c8192ddf464943a34aa787dd315",
+      "sha256": "48969355527ec231ae77be0a0d5542f789f24d09e0d64b678d0e14875f5a913e",
       "document": "piano"
     },
     {
@@ -6578,7 +6578,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "ebc4d3d787bb76ebc2760ca85689488232d5fc8882b903c827a749aa978e9947",
+      "sha256": "e170ba4b563f8f9c5e5c50db8c3af4eb505a7b1fb9225d530227df660216a3fa",
       "document": "piano"
     },
     {
@@ -6589,7 +6589,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "1d166b45897288b01e7a1207c53ce44221802f67d6693f22fa5b1f2c7e692bc0",
+      "sha256": "7ae97e7fbd2216aaf5c7828ebf4f47f7a74824210aaee21596c14c2981b91b85",
       "document": "piano"
     },
     {
@@ -6776,7 +6776,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "17b8a9c0c8d4e61c9c690d19e582fb1edef050d1757e18082ebc1ebc7db10a2b",
+      "sha256": "7d3024509fe85dec366eb67193abe94dc690463dbd63b913a0176ac34d0f3d91",
       "document": "piano"
     },
     {
@@ -6787,7 +6787,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "0f082af2c061b0ec7f042665e4a924472efb15860ef8829bc8dc03d1f7215937",
+      "sha256": "bf75cae171ecafc2868c9576a73de2f2310a617445fd499bb1f9560b99f15332",
       "document": "piano"
     },
     {
@@ -6809,7 +6809,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "e9519849ae1e0ab6737a9413abbddb22645031eaf3e12231f21fa1f31b2807b1",
+      "sha256": "365546eb0b61ee3d7b6ae9c8f75c5a7ef8e108adb44ea416fe9f5d56d819ea40",
       "document": "piano"
     },
     {
@@ -6820,7 +6820,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "6770027fc0214c97c524d0df0620639589cce1e0920e1292f8a8dfa86c4c5408",
+      "sha256": "796e1e23ec280057a9247cf3d82aa56f09d990aa4f856c88badc24ba8bfef557",
       "document": "piano"
     },
     {
@@ -6842,7 +6842,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "9274834755087a6454abf53c168201d3192bf83a4919a6011d3857cca8623f53",
+      "sha256": "e6fc66a796be9cbf16da0d8d08c1630b764e10acfa4d86938b266c80941c83d8",
       "document": "piano"
     },
     {
@@ -6853,7 +6853,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "d656b34c776a6dc7e0eaa16d1bc706262566ebfa3108a487357e8ce0b998189f",
+      "sha256": "8d7c85b443802ffb56460b0777f4f344982c072ab9b542fc7f6006e9cb8e138c",
       "document": "piano"
     },
     {
@@ -6864,7 +6864,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "0933aee9c274c326afd9e247c22e4e43f80e068a63aaf39de97cc561f6771eb0",
+      "sha256": "72f15ce610b9189b00e7efd6b28905af83c105b8a939fc3f17b75ffa636455e3",
       "document": "piano"
     },
     {
@@ -6875,7 +6875,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "d269f2b20800eae7d014a12f44681b0c0b13c081bab03ac4d7384f3040a17e5a",
+      "sha256": "1eeaafbbd997a1ff739f8d7d932143ef65fa041f77e73521cb7fab26a5eeb94d",
       "document": "piano"
     },
     {
@@ -6886,7 +6886,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "4f3496bdca4020bd4a58816caef3c56a77c3c1f76f38740d2ad1eb51b6dc7fc5",
+      "sha256": "6f556baebd3c05c34764cff0b156e3cf3d5c2de73c902792a491c17fcd39dc7d",
       "document": "piano"
     },
     {
@@ -6897,7 +6897,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "d1ea48bfd95a6e7a64d6ca87ef1f8218cb72a54eda13c6b66eaf6e94b221baa7",
+      "sha256": "ca214984c7e3360751f1b45246476ea773e558660a167cf5af4dd9a9e9e629b3",
       "document": "piano"
     },
     {
@@ -6908,7 +6908,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "ffd018e1b88a02021812329625018cffb5802b09bc6219bcbf81cbf404daa176",
+      "sha256": "469784732570ff7e5b3519dbaea126198f7a805e283f8c50a8f8fa057b668709",
       "document": "piano"
     },
     {
@@ -6919,7 +6919,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "e4af16f955d979e4ea0b645db02165d56c8a8b887a1e71dd5ccdb1d51f7efba9",
+      "sha256": "eefa8029faffa130a6ea44374b017f3ac2f610cfbbf133e8d2882a259e6dc2b2",
       "document": "piano"
     },
     {
@@ -6930,7 +6930,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "bbf9e88516d6725f57abffd579cace7b139154562412761ddc0fbcd66e66c279",
+      "sha256": "935e3cdac05aad1a2619e0a5de5f5fc7e211faa01410f9345901234a5244b727",
       "document": "piano"
     },
     {
@@ -6941,7 +6941,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "b163ca966d279f1fa7c5f11aa7a47994904f354f37f74c226ef29c909fbe09d1",
+      "sha256": "a207858efa58926702bb91ef3ba11b279572298a446a329fcf09c4a2f5953fa1",
       "document": "piano"
     },
     {
@@ -6952,7 +6952,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "8026904a90e273f542dd920ee71565431eca53caec834e6405884718b9e957ed",
+      "sha256": "46c30e13ba0c54ce61db9d19ca12e9b952a3c91e30943fb24eca15ba2503a1ac",
       "document": "piano"
     },
     {
@@ -6963,7 +6963,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "c76e829ef9b494ac7d5485987961775e71269d8310225a4e8b10fb0dcb3867fa",
+      "sha256": "d99cb20d2be0f2cbc1d007f1afe4498cb1de165a60edf3069c304a4ea45e410c",
       "document": "piano"
     },
     {
@@ -6974,7 +6974,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "dc4b68d5fbda9e72c3e5f671ce1a8c10d7ffb326b199b63afb5f279532cb22ac",
+      "sha256": "e7e41d102efb69cab185045452a5af4185e56b4ec708db5cb13cedf5f6481324",
       "document": "piano"
     },
     {
@@ -6985,7 +6985,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "01a917d0677770d964b2cfccd1d7172a7c33556799138b208ee7021841383069",
+      "sha256": "70eda5c9a4d5b6d3755f35a8d14848798c624d60fb5968af3cd6b94d2e7206ea",
       "document": "piano"
     },
     {
@@ -6996,7 +6996,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "f58ead9a0743347d5e9691cbed8a4435e632ed8fa353b615749f9580799fc5c8",
+      "sha256": "aef4a8470e924cf090107718a2796302b18596f32d678ac274f3b7830d6d6502",
       "document": "piano"
     },
     {
@@ -15290,7 +15290,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "651966a352a33b585103b102a9b6ee57c1eff8e567bf44b9dd8928288bfed194",
+      "sha256": "5c86af007f42635a9ea4ecd1f984a3d705598a0c56ea240aed5176c102c4897c",
       "document": "light"
     },
     {
@@ -15301,7 +15301,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "03a59580b3e3add6c65a7beb0e1f9236a692f280959adf66472a55e6b9f85b5e",
+      "sha256": "7a1c2cd86053879af8874bf823ef8a450ed6153176d4eeb74d7217f3768b2083",
       "document": "light"
     },
     {
@@ -15312,7 +15312,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "73ee88fb728aa39c255d7567a2c51e1f60cb2350d979f63220e854e0edef4d59",
+      "sha256": "ae13bafdcd7238af0b4c4e83f6206d3b0db33befc43e2e016760e01b0364b466",
       "document": "light"
     },
     {
@@ -16435,6 +16435,270 @@
       "w": 956,
       "h": 440,
       "sha256": "8abf418cc41d78a982092fdba17a412d8eb493061834dc54f8515aec300e53a8",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-effacer-donnees-ordinateur.dc.html",
+      "title": "323. Effacer ses données Music · Ordinateur",
+      "page": "compte",
+      "x": 24320,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "0c991bf53dc5ad315aa659ea7749141c200566a417bfc4fc7ed97e32ae166687",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-effacer-donnees-tablette.dc.html",
+      "title": "323. Effacer ses données Music · Tablette",
+      "page": "compte",
+      "x": 24320,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "e2cf9cd77e4a8d8a6b3940c8814254aa4ef4d8c30eceb4b7dac6f0153273599f",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-effacer-donnees-mobile.dc.html",
+      "title": "323. Effacer ses données Music · Mobile",
+      "page": "compte",
+      "x": 24320,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "874f61a62af6dc5336779978acca2c5bd1e8f26d1a1ed6581376be0f6e1accd1",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-effacer-donnees-clair-ordinateur.dc.html",
+      "title": "324. Effacer ses données Music, thème clair · Ordinateur",
+      "page": "compte",
+      "x": 25840,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "24bf8a63ccc8a23897bb26222c7ba1e0c19358c08f7b5e49339b37e13f248647",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-effacer-donnees-clair-tablette.dc.html",
+      "title": "324. Effacer ses données Music, thème clair · Tablette",
+      "page": "compte",
+      "x": 25840,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "d9f6a1598c819eb72a082127b2b267f883d3ee69d6e8397e40e968bb711b82b7",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-effacer-donnees-clair-mobile.dc.html",
+      "title": "324. Effacer ses données Music, thème clair · Mobile",
+      "page": "compte",
+      "x": 25840,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "3b43834a377c68c287dff0667a28959d36a824182e62b48f315b8ea0a969d48c",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-donnees-effacees-ordinateur.dc.html",
+      "title": "329. Données Music effacées · Ordinateur",
+      "page": "compte",
+      "x": 27360,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "7ecafc0a359bee849972dc8c734d96bb5d263f303a4f3d3933433ee5274408fd",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-donnees-effacees-tablette.dc.html",
+      "title": "329. Données Music effacées · Tablette",
+      "page": "compte",
+      "x": 27360,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "9129d9f26dfef480b8f0b836549e0115c7ef8c71efe5230210f59bccace2dc7a",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-donnees-effacees-mobile.dc.html",
+      "title": "329. Données Music effacées · Mobile",
+      "page": "compte",
+      "x": 27360,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "525bc4bcf7ccb1bbe75b77e133829b955c7a2accab5ae0fe6dffc5d0d33f1514",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-donnees-effacees-clair-ordinateur.dc.html",
+      "title": "330. Données Music effacées, thème clair · Ordinateur",
+      "page": "compte",
+      "x": 28880,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "fc928346bfd96d5dbeebe25fb2d22cd3d0d20a45107291b6f8acf0dd8a75a605",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-donnees-effacees-clair-tablette.dc.html",
+      "title": "330. Données Music effacées, thème clair · Tablette",
+      "page": "compte",
+      "x": 28880,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "21b620a680df271c5b6c6c43de185a63bf9cd16a9da328bc0150a16c868ee5c0",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-donnees-effacees-clair-mobile.dc.html",
+      "title": "330. Données Music effacées, thème clair · Mobile",
+      "page": "compte",
+      "x": 28880,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "9884af47a6fded63e0a3e58def531d0dc9d337625a34140e2ed75ee19d6b2432",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-autre-moyen-ordinateur.dc.html",
+      "title": "325. Supprimer son compte, vérifier autrement · Ordinateur",
+      "page": "compte",
+      "x": 30400,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "ba66db2b46612cd734f579f7e9cf9a5aedf1c872cec8ad084dca3fe36784ec5b",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-autre-moyen-tablette.dc.html",
+      "title": "325. Supprimer son compte, vérifier autrement · Tablette",
+      "page": "compte",
+      "x": 30400,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "0c3add0719153da6169eceedd2556e92e25f6f0ff6d9d6ac06cd08f156abfbf6",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-autre-moyen-mobile.dc.html",
+      "title": "325. Supprimer son compte, vérifier autrement · Mobile",
+      "page": "compte",
+      "x": 30400,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "c49b92a9e50ace8a7f492aa831196458a00c7f078c7ead3a71c53812258e56bc",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-autre-moyen-clair-ordinateur.dc.html",
+      "title": "326. Supprimer son compte, vérifier autrement, thème clair · Ordinateur",
+      "page": "compte",
+      "x": 31920,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "6c2d6c0a95c4e64b8ef0d03a9df83812b34c5faae9e3a92c140b95c7278503c9",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-autre-moyen-clair-tablette.dc.html",
+      "title": "326. Supprimer son compte, vérifier autrement, thème clair · Tablette",
+      "page": "compte",
+      "x": 31920,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "1d3074f9bfc9dc0fd063d72360f629590c2ac94642dd73f3b82396bb4f387354",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-autre-moyen-clair-mobile.dc.html",
+      "title": "326. Supprimer son compte, vérifier autrement, thème clair · Mobile",
+      "page": "compte",
+      "x": 31920,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "e7cb4916a9bd949d6565428198f8ae49270cc52093c2d308fb745b3eac8c7ab3",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-ailleurs-ordinateur.dc.html",
+      "title": "327. Supprimer son compte, moyen absent de l’appareil · Ordinateur",
+      "page": "compte",
+      "x": 33440,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "39323f2355826157404b690c3cc967a1ea20b0328f023435b68e4b9558a40a20",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-ailleurs-tablette.dc.html",
+      "title": "327. Supprimer son compte, moyen absent de l’appareil · Tablette",
+      "page": "compte",
+      "x": 33440,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "15592e12637848affa38460ce48c124efe3c04b47d850f56455f9d988b67c02e",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-ailleurs-mobile.dc.html",
+      "title": "327. Supprimer son compte, moyen absent de l’appareil · Mobile",
+      "page": "compte",
+      "x": 33440,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "23f25fef48e81a24c83a564c0d7c1805f249ae92b86f1c0cd58a5b535feed52d",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-ailleurs-clair-ordinateur.dc.html",
+      "title": "328. Supprimer son compte, moyen absent de l’appareil, thème clair · Ordinateur",
+      "page": "compte",
+      "x": 34960,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "296d88049594e60f2d10df82a46830a5981c0f98b0884609cadc3b9333e20e28",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-ailleurs-clair-tablette.dc.html",
+      "title": "328. Supprimer son compte, moyen absent de l’appareil, thème clair · Tablette",
+      "page": "compte",
+      "x": 34960,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "1ba953d3d673e1d771280d16c5b2f53583530b63c0bfdae59caaf6d6001c112c",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-supprimer-compte-ailleurs-clair-mobile.dc.html",
+      "title": "328. Supprimer son compte, moyen absent de l’appareil, thème clair · Mobile",
+      "page": "compte",
+      "x": 34960,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "7a342a8391b6898eef4431f064edca6b6063178675b7548583ea07491ae8efa1",
       "document": "more"
     }
   ]
