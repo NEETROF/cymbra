@@ -13,15 +13,23 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:music/components/brand_panel.dart';
 import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/code_field.dart';
+import 'package:music/components/first_score_panel.dart';
+import 'package:music/components/labelled_field.dart';
+import 'package:music/components/language_menu.dart';
 import 'package:music/components/message_dialog.dart';
 import 'package:music/components/opening_staff.dart';
 import 'package:music/components/piece_card.dart';
+import 'package:music/components/provider_button.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/segmented_tabs.dart';
 import 'package:music/components/state_panels.dart';
+import 'package:music/components/success_notice.dart';
+import 'package:music/state/app_language.dart';
 import 'package:music/theme/app_theme.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
@@ -218,6 +226,53 @@ class ComponentCatalogue extends StatelessWidget {
               ],
             ),
           ),
+          _Section('ProviderButton, LanguageMenu, SuccessNotice', [
+            for (final provider in SignInProvider.values)
+              ProviderButton(
+                provider: provider,
+                label: 'Continuer avec ${provider.name}',
+                onPressed: _nothing,
+              ),
+            LanguageMenu(current: AppLanguage.fr, onSelected: (_) {}),
+            const SizedBox(
+              width: 440,
+              child: SuccessNotice(
+                title: 'Mot de passe changé.',
+                text: 'Reconnecte-toi, ici et sur tes autres appareils.',
+              ),
+            ),
+          ]),
+          _Section('LabelledField, CodeField', [
+            SizedBox(
+              width: 280,
+              child: LabelledField(label: 'E-mail', controller: _email),
+            ),
+            SizedBox(
+              width: 280,
+              child: LabelledField(
+                label: 'Mot de passe',
+                hint: '12 caractères au moins',
+                error: '12 caractères au moins',
+                obscure: true,
+                controller: _password,
+              ),
+            ),
+            SizedBox(
+              width: 420,
+              child: CodeField(controller: _code, alone: true),
+            ),
+          ]),
+          const _Section('BrandPanel, FirstScorePanel', [
+            _Panel(BrandPanel()),
+            _Panel(
+              FirstScorePanel(
+                title: 'Ode à la joie',
+                score: 72,
+                drums: false,
+                openingNotes: '1 G2 0 4/4 E4/4 E4/4 F4/4 G4/4',
+              ),
+            ),
+          ]),
           ColoredBox(
             color: context.tokens.scrim,
             child: const Center(
@@ -247,6 +302,11 @@ class ComponentCatalogue extends StatelessWidget {
 }
 
 const _inside = EdgeInsets.all(Gaps.xl);
+final _email = TextEditingController(text: 'camille@exemple.fr');
+final _password = TextEditingController(text: 'secret');
+final _code = TextEditingController(
+  text: '3f9c1a7e-58d2-4b06-9e41-c27ab0d6f135',
+);
 void _nothing() {}
 void _ignore(bool _) {}
 
@@ -279,6 +339,17 @@ class _Sized extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       SizedBox(width: 260, height: 110, child: child);
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel(this.child);
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.fromSize(
+    size: context.metrics.compact ? const Size(410, 412) : const Size(672, 760),
+    child: child,
+  );
 }
 
 class _Bars extends StatelessWidget {

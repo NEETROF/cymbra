@@ -15,10 +15,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../components/code_field.dart';
+import '../../components/labelled_field.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/auth_policy.dart';
 import '../../services/auth_service.dart';
 import '../../state/auth_flow.dart';
+import '../../theme/cymbra_metrics.dart';
 import '../../widgets/app_snackbar.dart';
 import 'auth_messages.dart';
 import 'auth_scaffold.dart';
@@ -26,7 +29,9 @@ import 'auth_scaffold.dart';
 /// Forgot-password flow (spec: "Forgot password reset by code"). Step 1 requests
 /// a reset for an email with identical UX whether or not the account exists (no
 /// enumeration). Step 2 takes the emailed code + a new password and calls
-/// `ResetPassword`, then informs the user all sessions were signed out.
+/// `ResetPassword`; the sign-in page then says that all sessions were signed out.
+///
+/// Drawings: `Refonte-connexion-oubli-*`, `Refonte-connexion-oubli-code-*`.
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
 
@@ -39,7 +44,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _email = TextEditingController();
   final _code = TextEditingController();
   final _newPassword = TextEditingController();
-  String? _passwordError;
+  bool _passwordTooShort = false;
   bool _requested = false;
   bool _busy = false;
 
@@ -55,6 +60,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     final email = _email.text.trim();
     if (email.isEmpty) return;
     final l10n = AppLocalizations.of(context);
+    final again = _requested;
     setState(() => _busy = true);
     try {
       await ref
@@ -63,7 +69,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       // No-enumeration: the same confirmation regardless of whether it exists.
       if (mounted) {
         setState(() => _requested = true);
-        showAppSnackBar(ScaffoldMessenger.of(context), l10n.resetSentSnack);
+        if (again) {
+          showAppSnackBar(ScaffoldMessenger.of(context), l10n.resetSentSnack);
+        }
       }
     } on AuthException catch (e) {
       if (mounted) showAuthError(context, e);
@@ -72,12 +80,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     }
   }
 
+  /// On success, goes back to the sign-in page with the e-mail: that page says
+  /// that the password changed and waits for the new one.
   Future<void> _reset() async {
     final code = _code.text.trim();
     final newPassword = _newPassword.text;
-    final policyError = passwordPolicyError(newPassword);
-    setState(() => _passwordError = policyError);
-    if (code.isEmpty || policyError != null) return;
+    final tooShort = passwordPolicyError(newPassword) != null;
+    setState(() => _passwordTooShort = tooShort);
+    if (code.isEmpty || tooShort) return;
 
     final l10n = AppLocalizations.of(context);
     setState(() => _busy = true);
@@ -85,10 +95,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       await ref
           .read(authFlowProvider)
           .resetPassword(code: code, newPassword: newPassword);
-      if (mounted) {
-        showAppSnackBar(ScaffoldMessenger.of(context), l10n.resetDoneSnack);
-        Navigator.of(context).pop();
-      }
+      if (mounted) Navigator.of(context).pop(_email.text.trim());
     } on AuthException catch (e) {
       if (mounted) {
         showAuthError(context, e, fallback: l10n.resetInvalidCodeFallback);
@@ -99,56 +106,75 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      _requested ? _choosePassword(context) : _askEmail(context);
+
+  Widget _askEmail(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AuthScaffold(
+    final compact = context.metrics.compact;
+    return AuthFormPage(
+      key: const ValueKey('forgot-ask'),
       title: l10n.resetTitle,
-      children: [
-        TextField(
-          key: const Key('forgot-email'),
+      intro: Text(compact ? l10n.resetIntroShort : l10n.resetIntro),
+      fields: [
+        LabelledField(
+          fieldKey: const Key('forgot-email'),
+          label: l10n.fieldEmail,
           controller: _email,
-          enabled: !_requested,
           keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-          decoration: InputDecoration(labelText: l10n.fieldEmail),
+          autofillHints: const [AutofillHints.email],
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _busy ? null : _request(),
+          minHeight: compact ? 52 : null,
         ),
-        const SizedBox(height: 16),
-        if (!_requested)
-          FilledButton(
-            key: const Key('forgot-request'),
-            onPressed: _busy ? null : _request,
-            child: Text(l10n.resetSendCode),
-          )
-        else ...[
-          TextField(
-            key: const Key('forgot-code'),
-            controller: _code,
-            // Same shape as the verification code: a UUID, not digits.
-            keyboardType: TextInputType.text,
-            autocorrect: false,
-            enableSuggestions: false,
-            textCapitalization: TextCapitalization.none,
-            decoration: InputDecoration(labelText: l10n.fieldResetCode),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            key: const Key('forgot-new-password'),
-            controller: _newPassword,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: l10n.fieldNewPassword,
-              helperText: l10n.passwordMinChars(kPasswordMinLength),
-              errorText: _passwordError,
-            ),
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            key: const Key('forgot-reset'),
-            onPressed: _busy ? null : _reset,
-            child: Text(l10n.resetSetNewPassword),
-          ),
-        ],
       ],
+      submit: AuthSubmit(
+        key: const Key('forgot-request'),
+        label: l10n.resetSendCode,
+        busy: _busy,
+        onPressed: _request,
+      ),
+    );
+  }
+
+  Widget _choosePassword(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final email = _email.text.trim();
+    final sent = l10n.resetSentTo(email);
+    final condition = l10n.passwordMinChars(kPasswordMinLength);
+    return AuthFormPage(
+      key: const ValueKey('forgot-choose'),
+      title: l10n.fieldNewPassword,
+      intro: EmphasisText(
+        compact ? sent : '$sent ${l10n.codeCopyHint}',
+        strong: email,
+      ),
+      fields: [
+        CodeField(fieldKey: const Key('forgot-code'), controller: _code),
+        LabelledField(
+          fieldKey: const Key('forgot-new-password'),
+          label: l10n.fieldNewPassword,
+          hint: condition,
+          error: _passwordTooShort ? condition : null,
+          controller: _newPassword,
+          obscure: true,
+          autofillHints: const [AutofillHints.newPassword],
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _busy ? null : _reset(),
+          minHeight: compact ? 52 : null,
+        ),
+      ],
+      submit: AuthSubmit(
+        key: const Key('forgot-reset'),
+        label: l10n.resetSetNewPassword,
+        busy: _busy,
+        onPressed: _reset,
+      ),
+      secondary: ResendButton(
+        key: const Key('forgot-resend'),
+        onPressed: _busy ? null : _request,
+      ),
     );
   }
 }

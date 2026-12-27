@@ -140,6 +140,71 @@ void main() {
     expect(host.resumed, ['go']);
   });
 
+  testWidgets('an email sign-in resumes the action too', (tester) async {
+    final host = await _pumpHost(tester);
+
+    await tester.tap(find.byKey(const Key('gated-action')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sign-in-invitation-accept')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('invite-email')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('signin-email')), 'a@x.dev');
+    await tester.enterText(
+      find.byKey(const Key('signin-password')),
+      'longenoughpassword',
+    );
+    await tester.tap(find.byKey(const Key('signin-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('gated-action')), findsOneWidget);
+    expect(host.resumed, ['go']);
+  });
+
+  testWidgets('the cross and "later" leave without signing in', (tester) async {
+    final host = await _pumpHost(tester);
+    for (final key in ['invite-close', 'invite-guest']) {
+      await tester.tap(find.byKey(const Key('gated-action')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sign-in-invitation-accept')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('gated-action')), findsOneWidget);
+    }
+    expect(host.resumed, isEmpty);
+  });
+
+  group('after the first run', () {
+    Future<void> pump(WidgetTester tester, double score) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: authContainer(),
+          child: localizedApp(
+            FirstRunInvitationScreen(entry: _entry, score: score),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows the score, and says that it stays here', (tester) async {
+      await pump(tester, 71.6);
+      expect(find.text('72%'), findsOneWidget);
+      expect(find.text('Sample Piece'), findsOneWidget);
+      expect(find.textContaining('you can go on'), findsOneWidget);
+      expect(find.text('This first score stays on this device.'), findsOne);
+    });
+
+    testWidgets('does not call a low score passed', (tester) async {
+      await pump(tester, 41);
+      expect(find.text('41%'), findsOneWidget);
+      expect(find.textContaining('you can go on'), findsNothing);
+    });
+  });
+
   testWidgets(
     'a native sign-in SDK failure keeps the invitation usable and says so',
     (tester) async {

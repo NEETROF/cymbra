@@ -93,12 +93,14 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     ref.read(onboardingProvider.notifier).clearTryRun();
     await openScore(context, ref, entry);
     if (!mounted) return;
-    if (!ref.read(onboardingProvider).tryRunFinished) return;
+    final score = ref.read(onboardingProvider).tryRunScore;
+    if (score == null) return;
     ref.read(onboardingProvider.notifier).clearTryRun();
-    final signedIn = await inviteSignIn(
+    final signedIn = await inviteAfterFirstRun(
       context,
       ref,
-      SignInBenefit.keepProgress,
+      entry: entry,
+      score: score,
     );
     // Signing in ends the first run; declining leaves the user on the welcome,
     // free to try again, sign in later, or continue without an account.
@@ -265,7 +267,9 @@ class _TryRunListener extends ConsumerWidget {
       next,
     ) {
       if (next != null && !identical(next, previous)) {
-        ref.read(onboardingProvider.notifier).markTryRunFinished();
+        ref
+            .read(onboardingProvider.notifier)
+            .markTryRunFinished(next.overallSyncPct);
       }
     });
     return child;
