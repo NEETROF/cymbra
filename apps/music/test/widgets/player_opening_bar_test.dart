@@ -21,9 +21,13 @@ import 'package:music/components/opening_strip.dart';
 import 'package:music/components/player_controls.dart';
 import 'package:music/painters/partition_painter.dart';
 import 'package:music/painters/staff_painter.dart';
+import 'package:music/painters/synthesia_painter.dart';
 import 'package:music/src/rust/api/musicxml.dart' show ScoreDocument;
+import 'package:music/state/performance_scoring.dart';
 import 'package:music/state/player_data.dart';
 import 'package:music/widgets/drum_surface.dart';
+import 'package:music/widgets/hand_chips.dart';
+import 'package:music/widgets/live_score.dart';
 import 'package:music/widgets/player_opening.dart';
 
 import '../support/notation_fakes.dart';
@@ -271,6 +275,99 @@ void main() {
     }
     await h.settle(2);
     expect(bar, findsNothing);
+    await h.close();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  for (final format in _formats.keys) {
+    final phone = format.contains('phone');
+    testWidgets('$format: the hands are at the top, and only while waiting', (
+      t,
+    ) async {
+      final semantics = t.ensureSemantics();
+      final h = await open(
+        t,
+        format: format,
+        document: openingDocument(),
+        mode: RenderMode.synthesia,
+        port: 'Piano',
+      );
+      final hands = find.byType(HandChips);
+      final cascade = t.getRect(find.byKey(const Key('render-area')));
+      final notes = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is SynthesiaPainter,
+      );
+      final music = t.getRect(notes);
+      final gap = phone ? 8 : 14;
+      void expectNone() {
+        expect(hands, findsNothing);
+        expect(find.bySemanticsLabel('Left hand'), findsNothing);
+        expect(t.getRect(notes), music, reason: 'the music does not move');
+      }
+
+      // Waiting: under the bar.
+      expect(h.data.armed, isTrue);
+      final card = t.getRect(
+        find.descendant(of: bar, matching: find.byType(Material)).first,
+      );
+      expect(t.getRect(hands).left - cascade.left, phone ? 10 : 28);
+      expect(t.getRect(hands).top - card.bottom, closeTo(gap, .01));
+      expect(
+        t.getRect(hands).bottom,
+        lessThan(cascade.bottom - (phone ? 60 : 150)),
+      );
+      expect(find.bySemanticsLabel('Left hand'), findsOneWidget);
+
+      // Playing, then held by Wait Mode on a note.
+      for (final key in h.data.expectedKeys) {
+        h.player.noteOn(key);
+      }
+      await h.settle(2);
+      expect(h.data.isPlaying, isTrue);
+      expect(h.container.read(performanceScorerProvider).active, isTrue);
+      expectNone();
+      for (var i = 0; i < 200 && !h.data.blocked; i++) {
+        await h.settle(1);
+      }
+      expect(h.data.blocked, isTrue);
+      expectNone();
+
+      // Paused during a scored run: under the score, which a phone has in its
+      // bar, and not to be touched.
+      h.player.togglePlay();
+      await h.settle(2);
+      expect(h.data.isPlaying, isFalse);
+      expect(h.container.read(performanceScorerProvider).active, isTrue);
+      expect(bar, findsNothing);
+      final top = phone
+          ? cascade.top
+          : t.getRect(find.byType(LiveScore).last).bottom;
+      expect(t.getRect(hands).top - top, closeTo(gap, .01));
+      expect(t.widget<HandChips>(hands).onSelected, isNull);
+      expect(t.getRect(notes), music);
+
+      // Stopped without a run and without the bar: near the top edge.
+      h.container.read(performanceScorerProvider.notifier).cancelRun();
+      await h.settle(2);
+      expect(t.getRect(hands).top - cascade.top, closeTo(gap, .01));
+      expect(t.widget<HandChips>(hands).onSelected, isNotNull);
+      semantics.dispose();
+      await h.close();
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  testWidgets('a piece on one staff has no hands to choose', (t) async {
+    final h = await open(
+      t,
+      format: 'phone',
+      document: sampleManyMeasureDocument(),
+      mode: RenderMode.synthesia,
+      port: 'Piano',
+    );
+    expect(h.data.hasMultipleStaves, isFalse);
+    expect(bar, findsOneWidget);
+    expect(find.byType(HandChips), findsNothing);
     await h.close();
     debugDefaultTargetPlatformOverride = null;
   });

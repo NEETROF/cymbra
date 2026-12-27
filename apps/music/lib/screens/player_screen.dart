@@ -21,6 +21,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/notation_sheet.dart';
+import '../components/opening_bar.dart';
 import '../components/opening_strip.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
@@ -434,6 +435,23 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                   const Positioned.fill(
                                     child: PlayerOpeningOverlay(),
                                   ),
+                                  if (data.mode == RenderMode.synthesia &&
+                                      !data.isPercussion)
+                                    // Over the soft shadow of the bar.
+                                    Positioned.fill(
+                                      child: ClipRect(
+                                        child: _CascadeTop(
+                                          armed: data.armed,
+                                          hands:
+                                              data.hasMultipleStaves &&
+                                                  !data.isPlaying
+                                              ? _Hands(
+                                                  selected: data.selectedHands,
+                                                )
+                                              : null,
+                                        ),
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),
@@ -595,13 +613,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     onUp: _onPadPointerUp,
   );
 
-  /// The score over the notes. A phone has no room there: it is in the bar.
-  static const Widget _surfaceScore = Positioned(
-    left: 28,
-    top: 9,
-    child: LiveScore(size: LiveScoreSize.surface),
-  );
-
   Widget _buildRenderArea(
     BuildContext context,
     PianoLayout layout,
@@ -649,13 +660,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               ),
             ),
           ),
-          if (!context.isPhoneLayout && !data.armed) _surfaceScore,
-          if (data.hasMultipleStaves)
-            Positioned(
-              left: context.isPhoneLayout ? 10 : 28,
-              bottom: context.isPhoneLayout ? 10 : 18,
-              child: _Hands(selected: data.selectedHands),
-            ),
           // Gamified sync gauge + hit sparks (shown only during a scored run).
           // Synthesia always shows the keyboard, so effects are always anchored.
           Positioned.fill(child: ScoringOverlay(layout: layout)),
@@ -771,6 +775,53 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           child: ScoringOverlay(
             layout: layout,
             showEffects: data.keyboardVisible && !data.isPercussion,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// What stands at the top left of the falling notes, far from those to play: the
+/// score, and the [hands] while the piece does not run.
+///
+/// Drawings: `Refonte-ouverture-*`, `Refonte-lecteur-*`.
+class _CascadeTop extends ConsumerWidget {
+  const _CascadeTop({required this.armed, required this.hands});
+
+  /// The bar that starts the piece is there: the hands go under it.
+  final bool armed;
+  final Widget? hands;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final compact = context.isPhoneLayout;
+    // A phone has no room for the score there: it is in the bar.
+    final hasScore = !compact && !armed;
+    final scored = ref.watch(performanceScorerProvider.select((s) => s.active));
+    final gap = compact ? Gaps.sm : 14.0;
+    return Stack(
+      children: [
+        Positioned(
+          left: compact ? 10 : 28,
+          top: 0,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (hasScore)
+                Padding(
+                  padding: EdgeInsets.only(top: scored ? 9 : 0),
+                  child: const LiveScore(size: LiveScoreSize.surface),
+                ),
+              if (hands case final hands?)
+                Padding(
+                  padding: EdgeInsets.only(
+                    top: gap + (armed ? OpeningBar.topReachOf(context) : 0),
+                  ),
+                  child: hands,
+                ),
+            ],
           ),
         ),
       ],

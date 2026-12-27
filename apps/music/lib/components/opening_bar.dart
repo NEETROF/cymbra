@@ -45,6 +45,13 @@ class OpeningBar extends StatelessWidget {
   static double reachOf(BuildContext context) =>
       _heightOf(context) + _marginOf(context);
 
+  /// From the top of the view to the bottom of a bar [atTop].
+  static double topReachOf(BuildContext context) =>
+      _topMarginOf(context) + _heightOf(context, atTop: true);
+
+  static double _topMarginOf(BuildContext context) =>
+      context.metrics.compact ? 6 : Gaps.md;
+
   /// On a phone the bar lies in the zone of the home indicator, as the rest of
   /// the player does: the height is scarce.
   static double _marginOf(BuildContext context) => context.metrics.compact
@@ -67,7 +74,7 @@ class OpeningBar extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             Gaps.lg,
-            atTop ? (compact ? 6 : Gaps.md) : 0,
+            atTop ? _topMarginOf(context) : 0,
             Gaps.lg,
             atTop ? 0 : _marginOf(context),
           ),
