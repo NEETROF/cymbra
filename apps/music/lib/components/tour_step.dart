@@ -60,7 +60,11 @@ class TourStep extends StatelessWidget {
     return BlockSemantics(
       child: LayoutBuilder(
         builder: (context, box) {
-          final width = math.min(compact ? 330.0 : 430.0, box.maxWidth - 32);
+          // Wider for an enlarged text: a phone held sideways has the room.
+          final width = math.min(
+            MediaQuery.textScalerOf(context).scale(compact ? 330 : 430),
+            box.maxWidth - 32,
+          );
           return Stack(
             children: [
               Positioned.fill(
@@ -107,7 +111,10 @@ class TourStep extends StatelessWidget {
         elevation: 12,
         shadowColor: context.tokens.shadow,
         borderRadius: BorderRadius.circular(compact ? 18 : 24),
-        child: Padding(
+        clipBehavior: Clip.antiAlias,
+        // Whole: with an enlarged text the title and the buttons alone can be
+        // taller than the room beside the control.
+        child: SingleChildScrollView(
           padding: compact
               ? const EdgeInsets.fromLTRB(16, 14, 16, 14)
               : const EdgeInsets.fromLTRB(26, 22, 26, 22),
@@ -139,15 +146,9 @@ class TourStep extends StatelessWidget {
                 ],
               ),
               SizedBox(height: compact ? 6 : 10),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Text(
-                    text,
-                    style: context.type.text(
-                      compact ? TextSize.s15 : TextSize.s18,
-                    ),
-                  ),
-                ),
+              Text(
+                text,
+                style: context.type.text(compact ? TextSize.s15 : TextSize.s18),
               ),
               SizedBox(height: compact ? 14 : 24),
               ButtonScale(

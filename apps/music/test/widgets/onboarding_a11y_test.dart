@@ -22,6 +22,7 @@ import 'package:music/screens/onboarding/language_step_screen.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/state/app_locale.dart';
 import 'package:music/state/coaching_notifier.dart';
+import 'package:music/theme/redesign_theme.dart';
 import 'package:music/widgets/coach_mark.dart';
 
 import '../support/localized.dart';
@@ -142,4 +143,64 @@ void main() {
     }
     handle.dispose();
   });
+
+  for (final scale in [1.0, 1.5, 2.0]) {
+    testWidgets('the tour fits a phone held sideways, text x$scale', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(844, 390));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      var next = 0, skipped = 0;
+      for (final target in const [
+        null,
+        Rect.fromLTWH(360, 8, 120, 40),
+        Rect.fromLTWH(16, 56, 812, 24),
+        Rect.fromLTWH(60, 160, 200, 60),
+        Rect.fromLTWH(780, 330, 48, 48),
+      ]) {
+        await tester.pumpWidget(
+          ProviderScope(
+            child: localizedApp(
+              Builder(
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    size: const Size(844, 390),
+                    textScaler: TextScaler.linear(scale),
+                  ),
+                  child: RedesignTheme(
+                    child: Scaffold(
+                      body: TourStep(
+                        target: target,
+                        title: 'Choisir un passage',
+                        text:
+                            'Touchez deux mesures pour ne travailler que ce '
+                            'passage, aussi souvent que vous le voulez.',
+                        progress: '2 sur 5',
+                        next: 'Suivant',
+                        skip: 'Passer la visite',
+                        onNext: () => next++,
+                        onSkip: () => skipped++,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$target');
+        // Whole on the screen, and every button can be reached.
+        final card = tester.getRect(find.byType(SingleChildScrollView));
+        expect(card.top, greaterThanOrEqualTo(0));
+        expect(card.bottom, lessThanOrEqualTo(390));
+        for (final key in const [Key('tour-skip'), Key('tour-next')]) {
+          await tester.ensureVisible(find.byKey(key));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(key));
+        }
+      }
+      expect((next, skipped), (5, 5));
+    });
+  }
 }
