@@ -23,6 +23,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,6 +43,7 @@ import 'package:music/state/app_locale.dart';
 import 'package:music/state/coaching_notifier.dart';
 import 'package:music/state/contributed_scores.dart';
 import 'package:music/state/drums_access.dart';
+import 'package:music/state/course_completion_notifier.dart';
 import 'package:music/state/favorite_scores.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/onboarding_notifier.dart';
@@ -156,6 +158,12 @@ class CapturePrefs implements PreferencesService {
         // way a user reaches them (change: add-instrument-context).
         InstrumentContext.prefsKey:
             '{"context":"keyboard","choiceOffered":true}',
+        // The lessons done, already on the device: a run has no account, so
+        // nothing comes from the server.
+        CourseCompletion.prefsKey: jsonEncode([
+          for (final course in kCaptureCourses.take(kCaptureCompletedLessons))
+            course.id,
+        ]),
       };
 
   final Map<String, String> _store;
