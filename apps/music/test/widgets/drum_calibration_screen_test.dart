@@ -15,6 +15,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/kit_picture.dart';
+import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/drum_calibration_screen.dart';
 import 'package:music/screens/midi_monitor_screen.dart';
 import 'package:music/services/audio_service.dart';
@@ -27,6 +29,7 @@ import 'package:music/state/drum_calibration_notifier.dart';
 import 'package:music/state/drum_input_mapping_notifier.dart';
 import 'package:music/state/drum_kit.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/state/struck_piece.dart';
 import 'package:music/widgets/keep_screen_awake.dart';
 import 'package:music/src/rust/api/midi.dart' show MidiEvent, MidiEventKind;
 
@@ -59,6 +62,7 @@ void main() {
     String? connected = 'Drum kit',
     Map<String, String>? storedPrefs,
     ScoreDocument? document,
+    Locale? locale,
   }) async {
     stamp = 0;
     audio = RecordingAudioService();
@@ -95,7 +99,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: localizedApp(const DrumCalibrationScreen()),
+        child: localizedApp(const DrumCalibrationScreen(), locale: locale),
       ),
     );
     await tester.pump();
@@ -143,12 +147,12 @@ void main() {
     await teardown(tester);
   });
 
-  testWidgets('an uncalibrated kit opens on the empty table', (tester) async {
+  testWidgets('a kit never set up lists its pieces to set', (tester) async {
     await pump(tester);
-    expect(find.byKey(const Key('calibration-mapping-empty')), findsOneWidget);
-    expect(find.byKey(const Key('calibration-start')), findsOneWidget);
-    // Nothing to clear when there is nothing stored.
-    expect(find.byKey(const Key('calibration-clear-all')), findsNothing);
+    // The eight drawn pieces, all to set, and one way to begin.
+    expect(find.text('To set', skipOffstage: false), findsWidgets);
+    expect(find.text('Set up my kit'), findsOneWidget);
+    expect(find.byKey(const Key('calibration-start-missing')), findsNothing);
     await teardown(tester);
   });
 
@@ -172,17 +176,15 @@ void main() {
         .read(drumInputMappingStoreProvider.notifier)
         .forPort('Drum kit');
     expect(stored.byPiece, {kKickPieceId: 12, 'kitPieceSnare': 31});
-    expect(find.byKey(const Key('calibration-finished')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-prompt')), findsNothing);
     expect(find.byKey(Key('calibration-row-$kKickPieceId')), findsOneWidget);
     expect(
       find.byKey(const Key('calibration-row-kitPieceSnare')),
       findsOneWidget,
     );
-    // The skipped piece has no row — nothing was invented for it.
-    expect(
-      find.byKey(const Key('calibration-row-kitPieceHiHat')),
-      findsNothing,
-    );
+    // The skipped pieces are said to be absent, not left to set.
+    expect(find.text("You don’t have it"), findsWidgets);
+    expect(find.text('To set'), findsNothing);
     await teardown(tester);
   });
 
@@ -250,8 +252,8 @@ void main() {
     await teardown(tester);
   });
 
-  testWidgets('the table lists this score\'s kit, calibrated or not, and counts '
-      'what was learned elsewhere (design D12)', (tester) async {
+  testWidgets('the table lists this score\'s kit, set or not, and '
+      'nothing of another score (design D12)', (tester) async {
     // The screenshot that started this: four learned pads listed on a groove
     // that needs nine, and no word about the five missing — which are the ones
     // the player came here for.
@@ -271,26 +273,14 @@ void main() {
       find.byKey(const Key('calibration-row-kitPieceHiHat')),
       findsOneWidget,
     );
-    // …and the two with no entry say so, where the mapping line would be.
-    expect(
-      find.byKey(const Key('calibration-row-missing-kitPieceSnare')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('calibration-row-missing-kitPieceHiHat')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(Key('calibration-row-missing-$kKickPieceId')),
-      findsNothing,
-    );
-    // The crash belongs to no piece of this score: counted, not listed — so
-    // "clear this kit's calibration" never removes something invisible.
+    // …and the two with no entry say so.
+    expect(find.text('To set'), findsNWidgets(2));
+    expect(find.text('Set'), findsOneWidget);
+    // The crash belongs to no piece of this score: not listed.
     expect(
       find.byKey(const Key('calibration-row-kitPieceCrash')),
       findsNothing,
     );
-    expect(find.byKey(const Key('calibration-elsewhere')), findsOneWidget);
     await teardown(tester);
   });
 
@@ -369,7 +359,7 @@ void main() {
     await strike(tester, 31);
     await strike(tester, 22);
     // Three strokes end it — nothing to skip through, nothing to finish early.
-    expect(find.byKey(const Key('calibration-finished')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-prompt')), findsNothing);
     expect(
       container
           .read(drumInputMappingStoreProvider.notifier)
@@ -452,7 +442,7 @@ void main() {
 
     await tap(tester, 'calibration-finish');
     // Completed, not abandoned: the table is shown and the stroke was kept.
-    expect(find.byKey(const Key('calibration-finished')), findsOneWidget);
+    expect(find.byKey(const Key('calibration-prompt')), findsNothing);
     expect(
       container
           .read(drumInputMappingStoreProvider.notifier)
@@ -476,53 +466,6 @@ void main() {
       greaterThan(before),
       reason: 'a stroke during the pass must still reach the audio seam',
     );
-    await teardown(tester);
-  });
-
-  testWidgets('one entry is cleared without re-running the pass', (
-    tester,
-  ) async {
-    await pump(tester);
-    final store = container.read(drumInputMappingStoreProvider.notifier)
-      ..setPiece('Drum kit', 'kitPieceSnare', 31)
-      ..setPiece('Drum kit', kKickPieceId, 12);
-    await tester.pump();
-    expect(
-      find.byKey(const Key('calibration-row-kitPieceSnare')),
-      findsOneWidget,
-    );
-
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('calibration-row-kitPieceSnare')),
-        matching: find.byType(TextButton),
-      ),
-    );
-    await tester.pump();
-    // Only that entry went.
-    expect(store.forPort('Drum kit').byPiece, {kKickPieceId: 12});
-    expect(
-      find.byKey(const Key('calibration-row-kitPieceSnare')),
-      findsNothing,
-    );
-    expect(find.byKey(Key('calibration-row-$kKickPieceId')), findsOneWidget);
-    await teardown(tester);
-  });
-
-  testWidgets('clearing the kit returns it to uncalibrated behaviour', (
-    tester,
-  ) async {
-    await pump(tester);
-    final store = container.read(drumInputMappingStoreProvider.notifier)
-      ..setPiece('Drum kit', 'kitPieceSnare', 31);
-    await tester.pump();
-
-    await tap(tester, 'calibration-clear-all');
-    expect(store.forPort('Drum kit').isEmpty, isTrue);
-    // Uncalibrated means the identity — asserted on the translation, not on the
-    // absence of a row.
-    expect(store.forPort('Drum kit').translate(31), 31);
-    expect(find.byKey(const Key('calibration-mapping-empty')), findsOneWidget);
     await teardown(tester);
   });
 
@@ -558,6 +501,142 @@ void main() {
     expect(store.forPort('Practice pad').translate(40), 38);
     await teardown(tester);
   });
+
+  testWidgets('a tap on a row learns that piece alone', (tester) async {
+    await pump(tester);
+    final store = container.read(drumInputMappingStoreProvider.notifier)
+      ..setPiece('Drum kit', 'kitPieceSnare', 31)
+      ..setPiece('Drum kit', kKickPieceId, 12);
+    await tester.pump();
+
+    await tap(tester, 'calibration-row-kitPieceSnare');
+    expect(container.read(drumCalibrationProvider).pieces, ['kitPieceSnare']);
+    await strike(tester, 40);
+    expect(store.forPort('Drum kit').byPiece, {
+      'kitPieceSnare': 40,
+      kKickPieceId: 12,
+    });
+    await teardown(tester);
+  });
+
+  testWidgets('without a score, the missing button asks for the missing rows', (
+    tester,
+  ) async {
+    await pump(tester);
+    container
+        .read(drumInputMappingStoreProvider.notifier)
+        .setPiece('Drum kit', kKickPieceId, 12);
+    await tester.pump();
+    await tap(tester, 'calibration-start-missing');
+    expect(container.read(drumCalibrationProvider).pieces, hasLength(7));
+    expect(
+      container.read(drumCalibrationProvider).pieces,
+      isNot(contains(kKickPieceId)),
+    );
+    await teardown(tester);
+  });
+
+  testWidgets('once every piece is known there is nothing left to press', (
+    tester,
+  ) async {
+    await pump(tester, document: sampleDrumDocument());
+    container.read(drumInputMappingStoreProvider.notifier)
+      ..setPiece('Drum kit', kKickPieceId, 12)
+      ..setPiece('Drum kit', 'kitPieceSnare', 31)
+      ..setPiece('Drum kit', 'kitPieceHiHat', 22);
+    await tester.pump();
+    expect(find.byKey(const Key('calibration-start-missing')), findsNothing);
+    expect(find.text('Start again'), findsOneWidget);
+    await teardown(tester);
+  });
+
+  testWidgets('a stroke lights its piece, then the light goes', (tester) async {
+    await pump(tester);
+    container
+        .read(drumInputMappingStoreProvider.notifier)
+        .setPiece('Drum kit', 'kitPieceSnare', 31);
+    await tester.pump();
+    KitPicture kit() => tester.widget(find.byType(KitPicture));
+    expect(kit().marks[KitPart.snare], KitMark.plain);
+    expect(kit().checked, {KitPart.snare});
+
+    await strike(tester, 31);
+    expect(kit().marks[KitPart.snare], KitMark.lit);
+    await tester.pump(kStruckPieceLit);
+    await tester.pump();
+    expect(kit().marks[KitPart.snare], KitMark.plain);
+
+    // A ride is not on the picture: lighting a neighbour would mislead.
+    await strike(tester, 51);
+    expect(kit().marks.values, isNot(contains(KitMark.lit)));
+    await tester.pump(kStruckPieceLit);
+    await teardown(tester);
+  });
+
+  testWidgets('the picture follows the pass, and shows the wrong pad', (
+    tester,
+  ) async {
+    await pump(tester, document: sampleDrumDocument());
+    KitPicture kit() => tester.widget(find.byType(KitPicture));
+    await tap(tester, 'calibration-start');
+    expect(find.text('Hit the kick'), findsOneWidget);
+    expect(kit().marks[KitPart.kick], KitMark.lit);
+    expect(kit().marks[KitPart.snare], KitMark.waiting);
+    // Not asked for by this score.
+    expect(kit().marks[KitPart.crash], KitMark.plain);
+
+    await strike(tester, 12);
+    expect(kit().checked, {KitPart.kick});
+    await strike(tester, 12);
+    expect(find.text('That’s already your kick'), findsOneWidget);
+    expect(kit().marks[KitPart.kick], KitMark.wrong);
+    expect(kit().checked, isEmpty);
+    await tap(tester, 'calibration-strike-again');
+    await tap(tester, 'calibration-skip');
+    expect(kit().marks[KitPart.snare], KitMark.absent);
+    await tap(tester, 'calibration-back');
+    expect(kit().marks[KitPart.snare], KitMark.lit);
+    await teardown(tester);
+  });
+
+  testWidgets('the cross leaves without changing anything', (tester) async {
+    await pump(tester);
+    await tap(tester, 'calibration-start');
+    await strike(tester, 12);
+    await tap(tester, 'page-back');
+    expect(container.read(drumCalibrationProvider).isRunning, isFalse);
+    expect(
+      container
+          .read(drumInputMappingStoreProvider.notifier)
+          .forPort('Drum kit')
+          .isEmpty,
+      isTrue,
+    );
+    await teardown(tester);
+  });
+
+  for (final (name, size) in const [
+    ('phone', Size(844, 390)),
+    ('tablet', Size(1376, 1032)),
+  ]) {
+    testWidgets('every step fits a $name, in every language', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.reset);
+      for (final locale in AppLocalizations.supportedLocales) {
+        await pump(tester, locale: locale);
+        await tap(tester, 'calibration-start');
+        await strike(tester, 12);
+        await strike(tester, 12);
+        expect(find.byKey(const Key('calibration-conflict')), findsOneWidget);
+        await tap(tester, 'calibration-strike-again');
+        await tap(tester, 'calibration-finish');
+        expect(find.byType(KitPicture), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await teardown(tester);
+      }
+    });
+  }
 
   testWidgets('calibration holds the screen awake', (tester) async {
     await pump(tester);

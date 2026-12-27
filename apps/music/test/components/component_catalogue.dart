@@ -16,10 +16,21 @@ import 'package:flutter/material.dart';
 import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/delay_gauge.dart';
+import 'package:music/components/device_row.dart';
+import 'package:music/components/fading_edge.dart';
+import 'package:music/components/kit_piece_icon.dart';
+import 'package:music/components/listening_rings.dart';
 import 'package:music/components/message_dialog.dart';
+import 'package:music/components/note_views.dart';
+import 'package:music/components/outcome_page.dart';
+import 'package:music/components/outlined_panel.dart';
+import 'package:music/components/page_button.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/segmented_tabs.dart';
 import 'package:music/components/state_panels.dart';
+import 'package:music/components/step_bar.dart';
+import 'package:music/components/strength_bar.dart';
 import 'package:music/theme/app_theme.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
@@ -201,6 +212,101 @@ class ComponentCatalogue extends StatelessWidget {
               ),
             ),
           ),
+          _Section('PageButton, KitPieceIcon, OutlinedPanel, FadingEdge', [
+            const PageButton(label: 'Revenir', onPressed: _nothing),
+            for (final shape in KitPieceShape.values) KitPieceIcon(shape),
+            const _Sized(
+              OutlinedPanel(child: Center(child: Text('Rien reçu'))),
+            ),
+            _Sized(
+              FadingEdge(
+                child: ListView(
+                  children: [for (var i = 1; i < 9; i++) Text('Ligne $i')],
+                ),
+              ),
+            ),
+          ]),
+          _Section('StepBar, StrengthBar, DelayGauge', [
+            const _Sized(
+              Center(child: StepBar(done: 3, total: 8, semanticLabel: '4 / 8')),
+            ),
+            _Sized(
+              Center(
+                child: StrengthBar(
+                  velocity: 96,
+                  color: context.tokens.rightHand,
+                ),
+              ),
+            ),
+            for (final ms in const [64.0, 162.0])
+              SizedBox(
+                width: 400,
+                child: DelayGauge(
+                  ms: ms,
+                  limitMs: 114,
+                  withinLabel: 'Jeu libre et M’attendre',
+                  beyondLabel: 'M’attendre seulement',
+                  semanticLabel: '$ms ms',
+                ),
+              ),
+          ]),
+          const _Section('ListeningRings, DeviceRow, AdviceCards', [
+            SizedBox.square(dimension: 200, child: ListeningRings()),
+            SizedBox(
+              width: 400,
+              child: Column(
+                spacing: Gaps.sm,
+                children: [
+                  DeviceRow(
+                    icon: Icons.mic,
+                    name: 'Micro de l’appareil',
+                    note: 'Conseillé',
+                    selected: true,
+                  ),
+                  DeviceRow(
+                    icon: Icons.usb,
+                    name: 'Micro branché en USB',
+                    note: 'Aucun micro branché',
+                  ),
+                ],
+              ),
+            ),
+            AdviceCards([
+              (
+                icon: Icons.piano,
+                title: 'Allume-le',
+                text:
+                    'Beaucoup de claviers ne sont reconnus qu’une fois allumés.',
+              ),
+              (
+                icon: Icons.cable,
+                title: 'Vérifie le câble',
+                text: 'Certains câbles USB servent seulement à recharger.',
+              ),
+            ]),
+          ]),
+          _Section('GrandStaff, on paper, and FullKeyboard', [
+            for (final (step, alter) in const [(33, 0), (30, 1), (56, 0)])
+              SizedBox(
+                width: 200,
+                height: 230,
+                child: PaperSurface(
+                  child: GrandStaff(
+                    note: (step: step, alter: alter),
+                    semanticLabel: '$step',
+                  ),
+                ),
+              ),
+            SizedBox(
+              height: 100,
+              child: FullKeyboard(
+                held: const {69},
+                recent: const {62, 65},
+                labels: {for (var i = 1; i < 9; i++) 12 + 12 * i: '$i'},
+                semanticLabel: 'La 4',
+              ),
+            ),
+          ]),
         ],
       ),
     ),

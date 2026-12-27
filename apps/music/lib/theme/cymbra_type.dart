@@ -44,7 +44,13 @@ enum TitleSize {
   s38(38, -1.1),
   s42(42, -1.2),
   s46(46, -1),
-  s56(56, -2);
+  s56(56, -2),
+  s60(60, -2.2),
+  s68(68, -2.2),
+  s72(72, -2.8),
+  s80(80, -2.8),
+  s96(96, -4),
+  s200(200, -9);
 
   const TitleSize(this.size, this.letterSpacing);
   final double size;
@@ -82,10 +88,11 @@ class CymbraType {
     TitleSize size, {
     FontWeight weight = FontWeight.w800,
     Color? color,
+    double height = 1.4,
   }) => TextStyle(
     fontFamily: kTitleFamily,
     fontSize: size.size,
-    height: 1.4,
+    height: height,
     letterSpacing: size.letterSpacing,
     fontWeight: weight,
     fontVariations: [

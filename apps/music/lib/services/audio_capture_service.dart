@@ -114,6 +114,10 @@ abstract class AudioCaptureService {
   /// Triggers the OS permission prompt; resolves to whether it was granted.
   Future<bool> requestPermission();
 
+  /// Opens this app's page in the system settings, the only way left to allow
+  /// the microphone once it was refused. Does nothing where there is no page.
+  Future<void> openSystemSettings();
+
   /// The input capture would use right now, or null when the platform lists
   /// none (no microphone hardware).
   Future<CaptureRoute?> activeRoute();
@@ -183,6 +187,9 @@ class UnavailableAudioCaptureService implements AudioCaptureService {
   Future<bool> requestPermission() async => false;
 
   @override
+  Future<void> openSystemSettings() async {}
+
+  @override
   Future<CaptureRoute?> activeRoute() async => null;
 
   @override
@@ -235,6 +242,9 @@ class EngineAudioCaptureService implements AudioCaptureService {
 
   @override
   Future<bool> requestPermission() async => true;
+
+  @override
+  Future<void> openSystemSettings() async {}
 
   @override
   Future<CaptureRoute?> activeRoute() async {
@@ -363,6 +373,15 @@ class PlatformAudioCaptureService implements AudioCaptureService {
       return await _channel.invokeMethod<bool>('requestPermission') ?? false;
     } catch (_) {
       return false;
+    }
+  }
+
+  @override
+  Future<void> openSystemSettings() async {
+    try {
+      await _channel.invokeMethod<void>('openSystemSettings');
+    } catch (_) {
+      // The page explains the way by hand.
     }
   }
 

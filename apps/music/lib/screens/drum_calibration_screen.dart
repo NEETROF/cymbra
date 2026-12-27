@@ -15,516 +15,545 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/buttons.dart';
+import '../components/fading_edge.dart';
+import '../components/full_page.dart';
+import '../components/kit_picture.dart';
+import '../components/kit_piece_icon.dart';
+import '../components/outcome_page.dart';
+import '../components/page_button.dart';
+import '../components/step_bar.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../state/drum_calibration.dart';
 import '../state/drum_calibration_notifier.dart';
+import '../state/drum_input_mapping.dart';
 import '../state/drum_input_mapping_notifier.dart';
 import '../state/drum_kit.dart';
-import '../state/midi_status_notifier.dart';
 import '../state/player_notifier.dart';
-import '../theme/cymbra_theme.dart';
+import '../state/struck_piece.dart';
+import '../theme/app_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/cymbra_type.dart';
+import '../theme/redesign_theme.dart';
 import '../widgets/keep_screen_awake.dart';
+import '../widgets/kit_parts.dart';
 import '../widgets/kit_piece_labels.dart';
+import '../widgets/plug_advice.dart';
 import 'midi_monitor_screen.dart';
 
-/// Opens the kit calibration surface (change: add-drum-input-calibration).
+/// Opens the kit setup over the whole window (change:
+/// add-drum-input-calibration).
 ///
-/// Its **own** route, like the monitor and for the same reason: the settings
-/// modal pauses the session while it is open, and this is a surface a player
-/// plays into.
+/// A page of its own rather than a section of the settings: the settings pause
+/// the session, and this needs the strokes to keep sounding.
 Future<void> openDrumCalibration(BuildContext context) => Navigator.of(
   context,
+  rootNavigator: true,
 ).push(MaterialPageRoute<void>(builder: (_) => const DrumCalibrationScreen()));
 
-/// One destination for "what my kit sends": the stored mapping as a table, and
-/// the guided pass that fills it in.
+/// Teaches the app which pad is which piece, then shows what is set.
 ///
-/// Both live here because they are two views of one thing — a player who opens
-/// this to check an entry is one tap from re-learning it, and a player who
-/// finishes a pass lands on the table that proves what it learned.
-class DrumCalibrationScreen extends ConsumerWidget {
+/// Drawings: `Refonte-batterie-regler-*`.
+class DrumCalibrationScreen extends StatelessWidget {
   const DrumCalibrationScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final port = ref.watch(midiStatusProvider.select((s) => s.connected));
-    final pass = ref.watch(drumCalibrationProvider);
+  Widget build(BuildContext context) =>
+      // The pass is played on the kit, never on the device (change:
+      // keep-play-surfaces-awake).
+      const KeepScreenAwake(child: RedesignTheme(child: _KitSetup()));
+}
 
-    // A play surface: the whole pass is the player striking pads on their kit,
-    // never the device (change: keep-play-surfaces-awake).
-    return KeepScreenAwake(
-      child: Scaffold(
-        backgroundColor: CymbraColors.background,
-        appBar: AppBar(
-          backgroundColor: CymbraColors.surfaceContainerLowest,
-          title: Text(l10n.calibrationTitle),
-        ),
-        body: switch (port) {
-          // Nothing to store a mapping against, and nothing to play into.
-          null => _NoDevice(message: l10n.calibrationNoDevice),
-          _ when pass.isRunning => _Pass(state: pass),
-          _ => _MappingTable(port: port, justFinished: pass.outcome),
-        },
+class _KitSetup extends ConsumerWidget {
+  const _KitSetup();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final connected = ref.watch(
+      playerProvider.select(
+        (p) => p.midiConnected && p.connectedDevice != null,
+      ),
+    );
+    final pass = ref.watch(drumCalibrationProvider);
+    if (!connected) return const _NoKit();
+    return pass.isRunning ? _Pass(pass) : const _Kit();
+  }
+}
+
+class _NoKit extends StatelessWidget {
+  const _NoKit();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return FullPage(
+      title: l10n.kitTitle,
+      child: OutcomePage(
+        key: const Key('calibration-no-device'),
+        title: l10n.livePlugKit,
+        text: l10n.kitPlugText,
+        child: AdviceCards(plugAdvice(l10n, drums: true)),
       ),
     );
   }
 }
 
-/// The guided pass: one piece at a time, named, with the ways out that matter —
-/// a kit that lacks a piece skips it, a wrong pad steps back.
+/// One piece at a time: the kit shows where it is.
 class _Pass extends ConsumerWidget {
-  const _Pass({required this.state});
+  const _Pass(this.pass);
 
-  final CalibrationState state;
+  final CalibrationState pass;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final notifier = ref.read(drumCalibrationProvider.notifier);
-    final piece = state.currentPiece;
+    final compact = context.metrics.compact;
+    final piece = pass.currentPiece;
     if (piece == null) return const SizedBox.shrink();
-    final conflict = state.conflict;
+    final step = l10n.kitSetupStep(pass.step + 1, pass.total);
+    final asked = kitPieceInSentence(l10n, piece);
+    final conflict = pass.conflict;
+    final taken = conflict == null
+        ? null
+        : kitPieceInSentence(l10n, conflict.heldBy);
 
-    return Padding(
-      padding: const EdgeInsets.all(24),
+    final title = Semantics(
+      header: true,
+      liveRegion: true,
+      child: Text(
+        taken == null
+            ? l10n.kitSetupHit(asked.gender, asked.name)
+            : l10n.kitSetupTaken(taken.gender, taken.name),
+        key: Key(taken == null ? 'calibration-prompt' : 'calibration-conflict'),
+        textAlign: compact ? TextAlign.start : TextAlign.center,
+        style: context.type.title(
+          context.byFormat(
+            phone: taken == null ? TitleSize.s36 : TitleSize.s30,
+            tablet: TitleSize.s68,
+            desktop: TitleSize.s60,
+          ),
+          color: taken == null ? null : context.tokens.error,
+          height: 1.15,
+        ),
+      ),
+    );
+    final text = Text(
+      taken != null
+          ? l10n.kitSetupTakenText
+          : kCalibrationAuxPieceOrder.contains(piece)
+          ? l10n.kitSetupExtraPads
+          : l10n.kitSetupOnce,
+      key: Key(
+        taken == null && kCalibrationAuxPieceOrder.contains(piece)
+            ? 'calibration-aux-hint'
+            : 'calibration-waiting',
+      ),
+      textAlign: compact ? TextAlign.start : TextAlign.center,
+      style: context.type.muted(compact ? TextSize.s16 : TextSize.s20),
+    );
+    final picture = KitPicture(
+      semanticLabel: l10n.kitPicture,
+      marks: _marks(piece),
+      checked: {
+        for (final MapEntry(:key, :value) in kDrawnKitPieces.entries)
+          if (_isSet(value) &&
+              value != conflict?.heldBy &&
+              kitPartOf(piece) != key)
+            key,
+      },
+      labels: compact ? const {} : kitPartNames(l10n),
+    );
+
+    final none = PageButton(
+      key: const Key('calibration-skip'),
+      label: l10n.kitSetupNone,
+      onPressed: notifier.skip,
+    );
+    final back = PageButton(
+      key: const Key('calibration-back'),
+      label: l10n.kitSetupBack,
+      onPressed: pass.step == 0 ? null : notifier.back,
+    );
+    // Only once there is something to keep: before that it would only stop.
+    final finish = pass.recorded.isEmpty
+        ? null
+        : PageButton(
+            key: const Key('calibration-finish'),
+            label: l10n.kitSetupFinish,
+            onPressed: notifier.finish,
+          );
+    final again = FilledButton(
+      key: const Key('calibration-strike-again'),
+      onPressed: notifier.strikeAgain,
+      child: Text(
+        l10n.kitSetupHitAgain(asked.gender, asked.name),
+        textAlign: TextAlign.center,
+      ),
+    );
+    final mine = PageButton(
+      key: const Key('calibration-reassign'),
+      label: l10n.kitSetupIsMine(asked.gender, asked.name),
+      onPressed: notifier.reassign,
+    );
+    final then = taken == null
+        ? null
+        : Text(
+            l10n.kitSetupThenAgain(taken.gender, taken.name),
+            textAlign: compact ? TextAlign.start : TextAlign.center,
+            style: context.type.muted(compact ? TextSize.s14 : TextSize.s16),
+          );
+
+    return FullPage(
+      title: l10n.kitSetupTitle,
+      quietTitle: true,
+      closes: true,
+      leaveLabel: l10n.kitSetupLeave,
+      onLeave: () {
+        notifier.abandon();
+        Navigator.of(context).maybePop();
+      },
+      actions: [
+        Text(
+          step,
+          style: context.type.muted(
+            compact ? TextSize.s14 : TextSize.s17,
+            weight: FontWeight.w600,
+          ),
+        ),
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LinearProgressIndicator(
-            value: state.total == 0 ? 0 : state.step / state.total,
-            backgroundColor: CymbraColors.surfaceContainerHigh,
-            color: CymbraColors.tertiary,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.calibrationStepOf(state.step + 1, state.total),
-            style: const TextStyle(
-              color: CymbraColors.onSurfaceVariant,
-              fontSize: 12,
+          StepBar(done: pass.step, total: pass.total, semanticLabel: step),
+          Expanded(
+            child: ButtonScale(
+              size: ButtonSize.large,
+              child: compact
+                  ? Row(
+                      children: [
+                        SizedBox(
+                          width: 330,
+                          child: _PhoneSide(
+                            title: title,
+                            text: text,
+                            roomy: taken == null,
+                            actions: taken == null
+                                ? [
+                                    none,
+                                    Row(
+                                      spacing: Gaps.md,
+                                      children: [
+                                        Expanded(child: back),
+                                        Expanded(
+                                          child: finish ?? const SizedBox(),
+                                        ),
+                                      ],
+                                    ),
+                                  ]
+                                : [again, mine, ?then],
+                          ),
+                        ),
+                        const SizedBox(width: Gaps.lg),
+                        Expanded(child: _KitFrame(child: picture)),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          height: context.byFormat(
+                            phone: 0,
+                            tablet: 64,
+                            desktop: 40,
+                          ),
+                        ),
+                        FittedBox(fit: BoxFit.scaleDown, child: title),
+                        const SizedBox(height: Gaps.sm),
+                        text,
+                        Expanded(child: _KitFrame(child: picture)),
+                        const SizedBox(height: Gaps.md),
+                        if (taken == null)
+                          _ThreeActions(left: back, middle: none, right: finish)
+                        else
+                          _TwoActions(main: again, other: mine, note: then!),
+                      ],
+                    ),
             ),
           ),
-          const Spacer(),
-          Text(
-            key: const Key('calibration-prompt'),
-            l10n.calibrationPrompt(kitPieceLabelOf(l10n, piece)),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: CymbraColors.onSurface,
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          // The pass has left the kit itself and is asking for auxiliary pads —
-          // the part most kits answer "none" to. Said once, where "finish here"
-          // stops being an escape hatch and becomes the ordinary answer.
-          if (kCalibrationAuxPieceOrder.contains(piece)) ...[
-            const SizedBox(height: 8),
-            Text(
-              key: const Key('calibration-aux-hint'),
-              l10n.calibrationAuxHint,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: CymbraColors.onSurfaceVariant,
-                fontSize: 13,
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          if (conflict != null)
-            _Conflict(
-              conflict: conflict,
-              onStrikeAgain: notifier.strikeAgain,
-              onReassign: notifier.reassign,
-            )
-          else
-            Text(
-              key: const Key('calibration-waiting'),
-              l10n.calibrationWaiting,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: CymbraColors.onSurfaceVariant,
-                fontSize: 14,
-              ),
-            ),
-          const Spacer(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              TextButton(
-                key: const Key('calibration-back'),
-                onPressed: state.step == 0 ? null : notifier.back,
-                child: Text(l10n.calibrationBack),
-              ),
-              TextButton(
-                key: const Key('calibration-abandon'),
-                onPressed: () {
-                  notifier.abandon();
-                  Navigator.of(context).maybePop();
-                },
-                child: Text(l10n.calibrationAbandon),
-              ),
-              FilledButton(
-                key: const Key('calibration-skip'),
-                onPressed: notifier.skip,
-                child: Text(l10n.calibrationSkip),
-              ),
-            ],
-          ),
-          // Keeps what the pass has learned so far. Offered only once there is
-          // something to keep: with nothing recorded it would be "Stop" under
-          // another name, and two buttons doing one thing is a question the
-          // player has to answer for no reason.
-          if (state.recorded.isNotEmpty)
-            TextButton(
-              key: const Key('calibration-finish'),
-              onPressed: notifier.finish,
-              child: Text(l10n.calibrationFinish),
-            ),
         ],
       ),
     );
   }
-}
 
-/// A number another piece already holds. Reported, never resolved silently: on
-/// a real kit this usually means the wrong pad was struck, and a quiet
-/// reassignment would leave the mapping wrong in two places at once.
-class _Conflict extends StatelessWidget {
-  const _Conflict({
-    required this.conflict,
-    required this.onStrikeAgain,
-    required this.onReassign,
-  });
+  bool _isSet(String id) {
+    final at = pass.pieces.indexOf(id);
+    // A piece still to come in this pass is to set, whatever was known of it.
+    if (at >= pass.index) return false;
+    return pass.mapping.byPiece.containsKey(id);
+  }
 
-  final CalibrationConflict conflict;
-  final VoidCallback onStrikeAgain;
-  final VoidCallback onReassign;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Column(
-      key: const Key('calibration-conflict'),
-      children: [
-        Text(
-          l10n.calibrationConflict(kitPieceLabelOf(l10n, conflict.heldBy)),
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: CymbraColors.error, fontSize: 14),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TextButton(
-              key: const Key('calibration-strike-again'),
-              onPressed: onStrikeAgain,
-              child: Text(l10n.calibrationStrikeAgain),
-            ),
-            const SizedBox(width: 8),
-            TextButton(
-              key: const Key('calibration-reassign'),
-              onPressed: onReassign,
-              child: Text(l10n.calibrationReassign),
-            ),
-          ],
-        ),
-      ],
-    );
+  Map<KitPart, KitMark> _marks(String piece) {
+    final asked = kitPartOf(piece);
+    final conflict = pass.conflict;
+    final wrong = conflict == null ? null : kitPartOf(conflict.heldBy);
+    return {
+      for (final MapEntry(:key, :value) in kDrawnKitPieces.entries)
+        key: key == wrong
+            ? KitMark.wrong
+            : key == asked && conflict == null
+            ? KitMark.lit
+            : _isSet(value)
+            ? KitMark.plain
+            : pass.absent.contains(value) &&
+                  pass.pieces.indexOf(value) < pass.index
+            ? KitMark.absent
+            : pass.pieces.contains(value)
+            ? KitMark.waiting
+            : KitMark.plain,
+    };
   }
 }
 
-/// **This score's kit**, piece by piece: what each pad sends, what that number
-/// would otherwise have meant — so an entry recorded from the wrong pad is
-/// visible rather than merely wrong — and, just as loudly, the pieces with no
-/// entry at all.
-///
-/// Listing only what was already learned (design D12) answered the question
-/// nobody asks. A player arrives here because something did not respond, and a
-/// table of four learned pads on a groove that needs nine says nothing about
-/// the five that are missing — which are exactly the ones they came for.
-class _MappingTable extends ConsumerWidget {
-  const _MappingTable({required this.port, required this.justFinished});
+/// The kit at its drawn proportions, as large as the place allows.
+class _KitFrame extends StatelessWidget {
+  const _KitFrame({required this.child});
 
-  final String port;
-  final CalibrationOutcome justFinished;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: context.metrics.compact
+        ? Alignment.center
+        : Alignment.bottomCenter,
+    child: AspectRatio(
+      aspectRatio: context.metrics.compact ? 470 / 300 : 880 / 512,
+      child: child,
+    ),
+  );
+}
+
+class _PhoneSide extends StatelessWidget {
+  const _PhoneSide({
+    required this.title,
+    required this.text,
+    required this.actions,
+    required this.roomy,
+  });
+
+  /// Sets the actions apart, when the title is short.
+  final bool roomy;
+  final Widget title;
+  final Widget text;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: box.maxHeight),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            title,
+            const SizedBox(height: Gaps.sm),
+            text,
+            SizedBox(height: roomy ? 44 : Gaps.xl),
+            for (final action in actions) ...[
+              action,
+              const SizedBox(height: Gaps.md),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _ThreeActions extends StatelessWidget {
+  const _ThreeActions({required this.left, required this.middle, this.right});
+
+  final Widget left;
+  final Widget middle;
+  final Widget? right;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(width: 200, child: left),
+        ),
+      ),
+      SizedBox(width: 300, child: middle),
+      Expanded(
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: SizedBox(width: 200, child: right),
+        ),
+      ),
+    ],
+  );
+}
+
+class _TwoActions extends StatelessWidget {
+  const _TwoActions({
+    required this.main,
+    required this.other,
+    required this.note,
+  });
+
+  final Widget main;
+  final Widget other;
+  final Widget note;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 32,
+    children: [
+      Flexible(child: SizedBox(width: 380, child: main)),
+      Flexible(
+        child: SizedBox(
+          width: 380,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Gaps.md,
+            children: [other, note],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// What is set: the picture answers the strokes, the list learns a piece again.
+class _Kit extends ConsumerWidget {
+  const _Kit();
+
+  /// The pieces the loaded score is played on. Without one, the drawn kit and
+  /// whatever else this device was taught.
+  static List<String> rowsOf(List<String> asked, DrumInputMapping mapping) {
+    if (asked.isNotEmpty) return asked;
+    final known = {...mapping.byPiece.keys, ...mapping.absent};
+    return [
+      for (final id in kCalibrationPieceOrder)
+        if (kDrawnKitPieces.containsValue(id) || known.contains(id)) id,
+      for (final id in known)
+        if (!kCalibrationPieceOrder.contains(id)) id,
+    ];
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
     final mapping = ref.watch(activeDrumMappingProvider);
-    final store = ref.read(drumInputMappingStoreProvider.notifier);
     final calibration = ref.read(drumCalibrationProvider.notifier);
-    // `read`: this route sits on top of the player, so the loaded score cannot
-    // change underneath it — and watching a derived List would rebuild this
-    // list on every player tick, since two equal lists are never identical.
-    final targets = ref.read(playerProvider).calibrationTargets;
-    // With no percussion score to read a kit from, fall back to what the device
-    // has been taught, in the pass's own order — a standard-kit wall of "not
-    // calibrated yet" would be noise rather than an answer. Any entry from a
-    // build that knew more pieces still shows, at the end, rather than
-    // disappearing.
-    final rows = targets.isNotEmpty
-        ? targets
-        : [
-            for (final id in kCalibrationPieceOrder)
-              if (mapping.byPiece.containsKey(id)) id,
-            for (final id in mapping.byPiece.keys)
-              if (!kCalibrationPieceOrder.contains(id)) id,
-          ];
-    // "Not calibrated" and "this kit has none" are different answers: only the
-    // first is a gap to fill (design D13).
+    // `read`: this page covers the player, so its score cannot change below.
+    final asked = ref.read(playerProvider).calibrationTargets;
+    final rows = rowsOf(asked, mapping);
     final missing = [
       for (final id in rows)
         if (!mapping.byPiece.containsKey(id) && !mapping.absent.contains(id))
           id,
     ];
-    // Learned from another score's kit. Counted rather than listed — the
-    // question on this screen is this score — but never silent, because
-    // "clear this kit's calibration" would otherwise remove things nothing on
-    // screen ever mentioned.
-    final elsewhere = mapping.byPiece.keys
-        .where((id) => !rows.contains(id))
-        .length;
-    // Offered only when it differs from starting over: with nothing learned yet
-    // the two passes are the same pass under two names.
-    final canFillGaps = missing.isNotEmpty && missing.length < rows.length;
+    final done = rows.where(mapping.byPiece.containsKey).length;
+    final untouched = missing.length == rows.length;
+    final gap = compact ? 10.0 : 16.0;
 
-    return ListView(
-      key: const Key('calibration-mapping-list'),
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (justFinished == CalibrationOutcome.completed)
-          _Finished(count: mapping.byPiece.length),
-        Text(
-          targets.isEmpty
-              ? l10n.calibrationMappingTitle
-              : l10n.calibrationScoreKitTitle,
-          style: const TextStyle(
-            color: CymbraColors.onSurfaceVariant,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.4,
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (rows.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(
-              key: const Key('calibration-mapping-empty'),
-              l10n.calibrationMappingEmpty,
-              style: const TextStyle(
-                color: CymbraColors.onSurfaceVariant,
-                fontSize: 14,
-              ),
-            ),
-          )
-        else
-          for (final id in rows)
-            _MappingRow(
-              key: Key('calibration-row-$id'),
-              pieceId: id,
-              number: mapping.byPiece[id],
-              absent: mapping.absent.contains(id),
-              onClear: () => store.clearPiece(port, id),
-            ),
-        if (elsewhere > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              key: const Key('calibration-elsewhere'),
-              l10n.calibrationLearnedElsewhere(elsewhere),
-              style: const TextStyle(
-                color: CymbraColors.onSurfaceVariant,
-                fontSize: 12,
-              ),
+    return FullPage(
+      title: l10n.kitTitle,
+      info: l10n.kitCount(done, rows.length),
+      actions: [
+        if (!untouched)
+          ButtonScale(
+            size: ButtonSize.medium,
+            child: TextButton(
+              key: const Key('calibration-start'),
+              onPressed: calibration.start,
+              child: Text(l10n.kitRestart),
             ),
           ),
-        const SizedBox(height: 24),
-        if (canFillGaps) ...[
-          FilledButton(
-            key: const Key('calibration-start-missing'),
-            onPressed: calibration.startMissing,
-            child: Text(l10n.calibrationStartMissing(missing.length)),
-          ),
-          const SizedBox(height: 8),
-          TextButton(
-            key: const Key('calibration-start'),
-            onPressed: calibration.start,
-            child: Text(l10n.calibrationRestart),
-          ),
-        ] else
-          FilledButton(
-            key: const Key('calibration-start'),
-            onPressed: calibration.start,
-            child: Text(
-              missing.length == rows.length
-                  ? l10n.calibrationOpen
-                  : l10n.calibrationRestart,
-            ),
-          ),
-        if (mapping.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          TextButton(
-            key: const Key('calibration-clear-all'),
-            onPressed: () => store.clear(port),
-            child: Text(l10n.calibrationClearAll),
-          ),
-        ],
-        const Divider(height: 32, color: CymbraColors.outlineVariant),
-        // The raw read-out, one level below the guided pass (design D11).
-        //
-        // Here rather than in the settings because this is where a drummer has
-        // already been sent, and because what it answers is what the pass
-        // cannot: a pad learned on the wrong number, a rim that fires its head
-        // too — the pass records the first stroke and moves on, so a double
-        // trigger passes through it invisibly — and a velocity, a channel or a
-        // missing note-off no piece list ever shows.
-        ListTile(
-          key: const Key('calibration-open-monitor'),
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(
-            Icons.graphic_eq,
-            color: CymbraColors.onSurfaceVariant,
-          ),
-          title: Text(
-            l10n.calibrationOpenMonitor,
-            style: const TextStyle(color: CymbraColors.onSurface),
-          ),
-          subtitle: Text(
-            l10n.calibrationOpenMonitorHint,
-            style: const TextStyle(
-              color: CymbraColors.onSurfaceVariant,
-              fontSize: 12,
-            ),
-          ),
-          trailing: const Icon(
-            Icons.chevron_right,
-            color: CymbraColors.onSurfaceVariant,
-          ),
-          onTap: () => openMidiMonitor(context),
-        ),
       ],
-    );
-  }
-}
-
-class _MappingRow extends StatelessWidget {
-  const _MappingRow({
-    required this.pieceId,
-    required this.number,
-    required this.absent,
-    required this.onClear,
-    super.key,
-  });
-
-  final String pieceId;
-
-  /// What this device sends for the piece, or **null** when it has never been
-  /// read on it — the row the player came here for (design D12).
-  final int? number;
-
-  /// The player answered "this kit has none" for this piece: a state of its own,
-  /// not a gap — and the reason its onsets are no longer awaited (design D13).
-  final bool absent;
-
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final learned = number;
-    final standard = canonicalGmOfPiece(pieceId);
-    // What the sent number means on the standard map — the line that makes a
-    // mis-recorded entry legible ("your snare sends 31, which normally means
-    // Sticks") instead of merely wrong.
-    final wouldMean = learned == null ? null : gmPercussionName(learned);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(
-        kitPieceLabelOf(l10n, pieceId),
-        style: const TextStyle(color: CymbraColors.onSurface, fontSize: 15),
-      ),
-      subtitle: learned == null
-          // Two silences, told apart: a piece nobody has been asked about yet —
-          // named in the accent, because it is the row with something to do —
-          // and one the player has answered for, which is settled and quiet.
-          ? Text(
-              key: Key(
-                absent
-                    ? 'calibration-row-absent-$pieceId'
-                    : 'calibration-row-missing-$pieceId',
-              ),
-              absent ? l10n.calibrationSkip : l10n.calibrationRowMissing,
-              style: TextStyle(
-                color: absent
-                    ? CymbraColors.onSurfaceVariant
-                    : CymbraColors.tertiary,
-                fontSize: 12,
-              ),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  l10n.calibrationMappingRow(learned, standard ?? learned),
-                  style: const TextStyle(
-                    color: CymbraColors.onSurfaceVariant,
-                    fontSize: 12,
-                  ),
-                ),
-                if (wouldMean != null)
-                  Text(
-                    l10n.calibrationMappingWouldMean(learned, wouldMean),
-                    style: const TextStyle(
-                      color: CymbraColors.onSurfaceVariant,
-                      fontSize: 11,
+                Expanded(
+                  child: Align(
+                    child: AspectRatio(
+                      aspectRatio: 1.68,
+                      child: _AnsweringKit(rows: rows, mapping: mapping),
                     ),
                   ),
+                ),
+                SizedBox(height: gap),
+                _TryHint(compact ? l10n.kitTryHintShort : l10n.kitTryHint),
               ],
             ),
-      // Nothing to clear on a piece that was never read — but "this kit has
-      // none" IS an answer, and taking it back is how a player who buys the
-      // china puts it back in play.
-      trailing: learned == null && !absent
-          ? null
-          : TextButton(
-              onPressed: onClear,
-              child: Text(l10n.calibrationClearPiece),
-            ),
-    );
-  }
-}
-
-class _Finished extends StatelessWidget {
-  const _Finished({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      key: const Key('calibration-finished'),
-      padding: const EdgeInsets.only(bottom: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.calibrationDoneTitle,
-            style: const TextStyle(
-              color: CymbraColors.onSurface,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-            ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.calibrationDoneBody(count),
-            style: const TextStyle(
-              color: CymbraColors.onSurfaceVariant,
-              fontSize: 14,
+          SizedBox(width: compact ? 20 : 36),
+          SizedBox(
+            width: compact ? 350 : FullPage.sideOf(context),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Card(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: FadingEdge(
+                            card: true,
+                            child: _Rows(rows: rows, mapping: mapping),
+                          ),
+                        ),
+                        if (!compact)
+                          Padding(
+                            padding: const EdgeInsets.all(Gaps.md),
+                            child: ButtonScale(
+                              size: ButtonSize.medium,
+                              child: TextButton(
+                                key: const Key('calibration-open-monitor'),
+                                onPressed: () =>
+                                    openMidiMonitor(context, drums: true),
+                                child: Text(l10n.kitSeeStrokes),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (missing.isNotEmpty) ...[
+                  SizedBox(height: gap),
+                  ButtonScale(
+                    size: ButtonSize.large,
+                    child: untouched
+                        ? FilledButton(
+                            key: const Key('calibration-start'),
+                            onPressed: calibration.start,
+                            child: Text(l10n.kitSetUp),
+                          )
+                        : FilledButton(
+                            key: const Key('calibration-start-missing'),
+                            onPressed: () => asked.isEmpty
+                                ? calibration.learn(missing)
+                                : calibration.startMissing(),
+                            child: Text(l10n.kitSetMissing(missing.length)),
+                          ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
@@ -533,24 +562,148 @@ class _Finished extends StatelessWidget {
   }
 }
 
-class _NoDevice extends StatelessWidget {
-  const _NoDevice({required this.message});
+class _TryHint extends StatelessWidget {
+  const _TryHint(this.text);
 
-  final String message;
+  final String text;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Text(
-        key: const Key('calibration-no-device'),
-        message,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: CymbraColors.onSurfaceVariant,
-          fontSize: 14,
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    return Material(
+      color: context.tokens.surface,
+      shape: const StadiumBorder(),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: Gaps.xl,
+          vertical: compact ? 10 : 16,
+        ),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: context.type.text(
+            compact ? TextSize.s14 : TextSize.s18,
+            weight: FontWeight.w600,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+/// The picture of the kit, whose pieces light up when they are struck.
+class _AnsweringKit extends ConsumerWidget {
+  const _AnsweringKit({required this.rows, required this.mapping});
+
+  final List<String> rows;
+  final DrumInputMapping mapping;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final struck = ref.watch(struckPieceProvider);
+    final lit = struck == null ? null : kitPartOf(struck);
+    return KitPicture(
+      semanticLabel: struck == null
+          ? l10n.kitPicture
+          : l10n.kitPictureLit(kitPieceLabelOf(l10n, struck)),
+      labels: context.metrics.compact ? const {} : kitPartNames(l10n),
+      checked: {
+        for (final MapEntry(:key, :value) in kDrawnKitPieces.entries)
+          if (mapping.byPiece.containsKey(value)) key,
+      },
+      marks: {
+        for (final MapEntry(:key, :value) in kDrawnKitPieces.entries)
+          key: key == lit
+              ? KitMark.lit
+              : mapping.byPiece.containsKey(value)
+              ? KitMark.plain
+              : mapping.absent.contains(value)
+              ? KitMark.absent
+              : rows.contains(value)
+              ? KitMark.waiting
+              : KitMark.plain,
+      },
+    );
+  }
+}
+
+class _Rows extends ConsumerWidget {
+  const _Rows({required this.rows, required this.mapping});
+
+  final List<String> rows;
+  final DrumInputMapping mapping;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final tokens = context.tokens;
+    return ListView.separated(
+      key: const Key('calibration-mapping-list'),
+      padding: EdgeInsets.only(
+        top: compact ? 0 : Gaps.sm,
+        bottom: FadingEdge.heightOf(context),
+      ),
+      itemCount: rows.length,
+      separatorBuilder: (_, _) => const Divider(),
+      itemBuilder: (context, i) {
+        final id = rows[i];
+        final name = kitPieceLabelOf(l10n, id);
+        final (state, color) = mapping.byPiece.containsKey(id)
+            ? (
+                l10n.kitPieceSet(kitPieceInSentence(l10n, id).gender),
+                tokens.success,
+              )
+            : mapping.absent.contains(id)
+            ? (l10n.kitPieceAbsent, tokens.mutedText)
+            : (l10n.kitPieceToSet, tokens.accent);
+        return Semantics(
+          button: true,
+          label: l10n.kitPieceAgain(name, state),
+          excludeSemantics: true,
+          onTap: () => ref.read(drumCalibrationProvider.notifier).learn([id]),
+          child: InkWell(
+            key: Key('calibration-row-$id'),
+            onTap: () => ref.read(drumCalibrationProvider.notifier).learn([id]),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: context.byFormat(phone: 48, tablet: 70, desktop: 62),
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
+                child: Row(
+                  children: [
+                    KitPieceIcon(kitPieceShapeOf(id)),
+                    SizedBox(width: compact ? 17 : 26),
+                    Expanded(
+                      child: Text(
+                        name,
+                        style: context.type.text(
+                          compact ? TextSize.s15 : TextSize.s18,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: Gaps.sm),
+                    Text(
+                      state,
+                      style: context.type.text(
+                        compact ? TextSize.s13 : TextSize.s16,
+                        weight: color == tokens.accent
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: color,
+                      ),
+                    ),
+                    const SizedBox(width: Gaps.sm),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

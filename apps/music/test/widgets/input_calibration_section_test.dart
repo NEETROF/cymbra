@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
+import 'package:music/screens/microphone_setup_screen.dart';
 import 'package:music/services/audio_capture_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/src/rust/api/audio_input.dart' show InputRouteKind;
@@ -35,11 +36,6 @@ void main() {
     name: 'Built-in Microphone',
     kind: InputRouteKind.builtin,
     refusedBluetooth: false,
-  );
-  const bluetooth = CaptureRoute(
-    name: 'AirPods',
-    kind: InputRouteKind.bluetooth,
-    refusedBluetooth: true,
   );
 
   late MockAudioCaptureService service;
@@ -112,50 +108,6 @@ void main() {
     expect(find.text('Not calibrated yet'), findsOneWidget);
   });
 
-  testWidgets('the run button drives a calibration to done', (tester) async {
-    when(
-      service.runCalibration(),
-    ).thenAnswer((_) async => const CalibrationMeasurement(latencyMs: 90.4));
-    await pumpSection(tester);
-    when(
-      service.runCalibration(),
-    ).thenAnswer((_) async => const CalibrationMeasurement(latencyMs: 90.4));
-
-    await tester.tap(find.text('Calibrate'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Measured delay: 90 ms'), findsOneWidget);
-  });
-
-  testWidgets('a Bluetooth microphone shows the refusal copy', (tester) async {
-    await pumpSection(tester, route: bluetooth);
-    await tester.tap(find.text('Calibrate'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.textContaining('Bluetooth microphones cannot be used'),
-      findsOneWidget,
-    );
-    verifyNever(service.runCalibration());
-  });
-
-  testWidgets('a denied permission points to the system settings', (
-    tester,
-  ) async {
-    await pumpSection(tester);
-    when(
-      service.permissionStatus(),
-    ).thenAnswer((_) async => InputPermissionStatus.denied);
-
-    await tester.tap(find.text('Calibrate'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.textContaining('Allow it in your system settings'),
-      findsOneWidget,
-    );
-  });
-
   testWidgets('desktop shows the device picker and applies a choice', (
     tester,
   ) async {
@@ -178,15 +130,17 @@ void main() {
     expect(find.byKey(const Key('input-device')), findsNothing);
   });
 
-  testWidgets('an undetected run shows the environment guidance', (
-    tester,
-  ) async {
-    await pumpSection(tester);
-    when(service.runCalibration()).thenAnswer((_) async => null);
-
-    await tester.tap(find.text('Calibrate'));
+  testWidgets('its button opens the setup', (tester) async {
+    await pumpSection(
+      tester,
+      seeded: {
+        InputCalibration.prefsKey: jsonEncode({'Built-in Microphone': 85.0}),
+      },
+    );
+    await tester.tap(find.byKey(const Key('open-microphone-setup')));
     await tester.pumpAndSettle();
-
-    expect(find.textContaining('The sound was not detected'), findsOneWidget);
+    expect(find.byType(MicrophoneSetupScreen), findsOneWidget);
+    // Measured already: nothing is measured again behind the player's back.
+    verifyNever(service.runCalibration());
   });
 }

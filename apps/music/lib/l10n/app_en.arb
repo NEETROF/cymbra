@@ -1,58 +1,5 @@
 {
   "@@locale": "en",
-  "midiMonitorTitle": "MIDI monitor",
-  "@midiMonitorTitle": {
-    "description": "Title of the live MIDI input read-out."
-  },
-  "midiMonitorHint": "Play something. Each stroke shows the note number your instrument sent, and what the app made of it.",
-  "@midiMonitorHint": {
-    "description": "One line telling the player what the monitor shows."
-  },
-  "midiMonitorClear": "Clear",
-  "@midiMonitorClear": {
-    "description": "Empties the monitor so the next stroke is the only entry."
-  },
-  "midiMonitorWaiting": "Waiting for your first note…",
-  "@midiMonitorWaiting": {
-    "description": "Shown while a device is connected but nothing has been played."
-  },
-  "midiMonitorNoDevice": "No MIDI device is connected. Plug your instrument in and it will appear here.",
-  "@midiMonitorNoDevice": {
-    "description": "Shown when no MIDI device is connected."
-  },
-  "midiMonitorEventDetail": "Velocity {velocity} · Channel {channel}",
-  "@midiMonitorEventDetail": {
-    "description": "Secondary line of a monitor row: velocity and 1-based channel.",
-    "placeholders": {
-      "velocity": {
-        "type": "int"
-      },
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
-  "midiMonitorOutsideKit": "{name} — not in this score",
-  "@midiMonitorOutsideKit": {
-    "description": "A known percussion instrument the loaded score does not use.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "midiMonitorOutsideMap": "Unknown to the app (outside {low}–{high})",
-  "@midiMonitorOutsideMap": {
-    "description": "A number outside the General MIDI percussion map.",
-    "placeholders": {
-      "low": {
-        "type": "int"
-      },
-      "high": {
-        "type": "int"
-      }
-    }
-  },
   "midiMonitorOpen": "Open the MIDI monitor",
   "@midiMonitorOpen": {
     "description": "Settings action that opens the MIDI monitor."
@@ -3341,30 +3288,22 @@
   "@drumFocusAll": {
     "description": "Clears the focus selection and puts every piece back in focus."
   },
-  "calibrationTitle": "Calibrate your kit",
-  "@calibrationTitle": {
-    "description": "Guided pass that learns which note number each pad of an electronic kit sends (add-drum-input-calibration)."
-  },
-  "calibrationOpen": "Calibrate this kit",
-  "@calibrationOpen": {
-    "description": "Entry point in the MIDI settings section."
-  },
-  "calibrationOpenHint": "Play each piece this score asks for once, so the app learns what your pads send.",
-  "@calibrationOpenHint": {
-    "description": "Sub-label under the entry point."
-  },
-  "calibrationPrompt": "Hit your {piece}",
-  "@calibrationPrompt": {
-    "description": "The instruction for the current step. {piece} is a localised kit piece name, capitalised as a standalone label — so languages whose possessive agrees in gender (fr, it) use a neutral construction rather than \"your\".",
+  "kitPieceGender": "{piece, select, other{m}}",
+  "@kitPieceGender": {
+    "description": "Not shown. The grammatical class of a kit piece, so that sentences agree with it: f feminine, p feminine plural, m masculine; Italian also has v (article l’) and s (article lo). Languages without gender answer m.",
     "placeholders": {
       "piece": {
         "type": "String"
       }
     }
   },
-  "calibrationStepOf": "Piece {step} of {total}",
-  "@calibrationStepOf": {
-    "description": "Progress within the pass.",
+  "kitSetupTitle": "Set up your kit",
+  "@kitSetupTitle": {
+    "description": "Title while the player teaches the app their drum kit, one piece at a time."
+  },
+  "kitSetupStep": "Piece {step} of {total}",
+  "@kitSetupStep": {
+    "description": "Progress of the kit setup.",
     "placeholders": {
       "step": {
         "type": "int"
@@ -3374,154 +3313,614 @@
       }
     }
   },
-  "calibrationWaiting": "Waiting for a stroke…",
-  "@calibrationWaiting": {
-    "description": "Shown while a step is armed and no fresh stroke has arrived."
+  "kitSetupLeave": "Stop without changing anything",
+  "@kitSetupLeave": {
+    "description": "Screen-reader label of the cross that leaves the kit setup."
   },
-  "calibrationRecorded": "Recorded note {number}",
-  "@calibrationRecorded": {
-    "description": "Confirmation that the previous step learned a number.",
+  "kitSetupHit": "Hit the {piece}",
+  "@kitSetupHit": {
+    "description": "The kit setup asks for one piece. {piece} is its name in lower case.",
     "placeholders": {
-      "number": {
+      "gender": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "kitSetupOnce": "One hit is enough.",
+  "@kitSetupOnce": {
+    "description": "Under the piece the kit setup asks for."
+  },
+  "kitSetupNone": "My kit has none",
+  "@kitSetupNone": {
+    "description": "Button: the player’s kit has no such piece."
+  },
+  "kitSetupBack": "Go back",
+  "@kitSetupBack": {
+    "description": "Button: back to the previous piece."
+  },
+  "kitSetupFinish": "Finish here",
+  "@kitSetupFinish": {
+    "description": "Button: end the setup now and keep what was learnt."
+  },
+  "kitSetupExtraPads": "Extra pads. Finish here if your kit has none.",
+  "@kitSetupExtraPads": {
+    "description": "Under the piece, when the setup reaches the extra pads."
+  },
+  "kitSetupTaken": "That’s already your {piece}",
+  "@kitSetupTaken": {
+    "description": "The pad just hit already stands for another piece.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "kitSetupTakenText": "You just hit a pad that is already set.",
+  "@kitSetupTakenText": {
+    "description": "Under the message that a pad already stands for another piece."
+  },
+  "kitSetupHitAgain": "I’ll hit the {piece} again",
+  "@kitSetupHitAgain": {
+    "description": "Button: the player hits the right pad again.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "kitSetupIsMine": "This pad is my {piece}",
+  "@kitSetupIsMine": {
+    "description": "Button: the pad really is the piece asked for.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "kitSetupThenAgain": "The {piece} will then need setting up again.",
+  "@kitSetupThenAgain": {
+    "description": "What happens to the other piece when its pad is taken.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "kitTitle": "Your kit",
+  "@kitTitle": {
+    "description": "Title of the page that shows which pieces of the kit are set."
+  },
+  "kitCount": "{done, plural, =1{1 piece set out of {total}} other{{done} pieces set out of {total}}}",
+  "@kitCount": {
+    "description": "How many pieces of the kit are set.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
         "type": "int"
       }
     }
   },
-  "calibrationSkip": "This kit has none",
-  "@calibrationSkip": {
-    "description": "Skips the current piece. A kit without that drum must be able to pass rather than invent one."
+  "kitRestart": "Start again",
+  "@kitRestart": {
+    "description": "Button: set up the whole kit again."
   },
-  "calibrationBack": "Back",
-  "@calibrationBack": {
-    "description": "Returns to the previous piece and forgets what it had learned."
+  "kitPieceSet": "Set",
+  "@kitPieceSet": {
+    "description": "State of a piece of the kit, agreeing with it.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
   },
-  "calibrationAbandon": "Stop",
-  "@calibrationAbandon": {
-    "description": "Leaves the pass. Nothing is stored — the previous mapping stands."
+  "kitPieceToSet": "To set",
+  "@kitPieceToSet": {
+    "description": "State of a piece of the kit not set yet."
   },
-  "calibrationFinish": "Finish here",
-  "@calibrationFinish": {
-    "description": "Ends the pass and keeps what it has learned so far — the counterpart of Stop, which keeps nothing."
+  "kitPieceAbsent": "You don’t have it",
+  "@kitPieceAbsent": {
+    "description": "State of a piece the player’s kit does not have."
   },
-  "calibrationAuxHint": "Extra pads. Finish here if your kit has none.",
-  "@calibrationAuxHint": {
-    "description": "Shown once the pass leaves the kit itself and starts asking for auxiliary pads."
+  "kitPieceAgain": "{piece}, {state}. Set it up",
+  "@kitPieceAgain": {
+    "description": "Screen-reader label of a row: the piece, its state, and what a tap does.",
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
   },
-  "calibrationConflict": "That is already your {piece}",
-  "@calibrationConflict": {
-    "description": "A number the pass already recorded for another piece. Surfaced, never resolved silently: on a real kit it usually means the wrong pad was struck.",
+  "kitSeeStrokes": "See your strokes live",
+  "@kitSeeStrokes": {
+    "description": "Button: open the live strokes."
+  },
+  "kitSetMissing": "{count, plural, =1{Set up the missing piece} other{Set up the {count} missing pieces}}",
+  "@kitSetMissing": {
+    "description": "Button: set up only the pieces that are missing.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kitSetUp": "Set up my kit",
+  "@kitSetUp": {
+    "description": "Button: set up the drum kit."
+  },
+  "kitTryHint": "Hit to check: the piece you touch lights up.",
+  "@kitTryHint": {
+    "description": "Under the picture of the kit."
+  },
+  "kitTryHintShort": "Hit: the piece lights up.",
+  "@kitTryHintShort": {
+    "description": "Under the picture of the kit, on a phone."
+  },
+  "kitPicture": "Picture of your drum kit",
+  "@kitPicture": {
+    "description": "What the picture of the kit shows, for a screen reader."
+  },
+  "kitPictureLit": "Your drum kit, {piece} lit",
+  "@kitPictureLit": {
+    "description": "What the picture of the kit shows when a piece is lit, for a screen reader.",
     "placeholders": {
       "piece": {
         "type": "String"
       }
     }
   },
-  "calibrationStrikeAgain": "Hit again",
-  "@calibrationStrikeAgain": {
-    "description": "Dismisses a conflict and waits for another stroke — the common answer."
+  "liveNotesTitle": "Your notes live",
+  "@liveNotesTitle": {
+    "description": "Title of the page that shows the notes the app receives."
   },
-  "calibrationReassign": "Use it here instead",
-  "@calibrationReassign": {
-    "description": "Resolves a conflict by moving the number to the current piece; the piece that held it loses its entry."
+  "liveStrokesTitle": "Your strokes live",
+  "@liveStrokesTitle": {
+    "description": "Title of the page that shows the drum strokes the app receives."
   },
-  "calibrationDoneTitle": "Kit calibrated",
-  "@calibrationDoneTitle": {
-    "description": "Shown when the pass completes — the only outcome that is stored."
+  "liveClear": "Clear",
+  "@liveClear": {
+    "description": "Button: empty the list of received notes."
   },
-  "calibrationDoneBody": "{count, plural, =0{No pads were recorded, so this kit is left uncalibrated.} =1{One pad learned. Your kit now sounds and scores the way you play it.} other{{count} pads learned. Your kit now sounds and scores the way you play it.}}",
-  "@calibrationDoneBody": {
-    "description": "Result summary.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
+  "liveKeyboardOn": "Keyboard connected",
+  "@liveKeyboardOn": {
+    "description": "A keyboard is plugged in."
   },
-  "calibrationDoneClose": "Done",
-  "@calibrationDoneClose": {
-    "description": "Closes the finished pass."
+  "liveKeyboardOff": "No keyboard connected",
+  "@liveKeyboardOff": {
+    "description": "No keyboard is plugged in."
   },
-  "calibrationRestart": "Start over",
-  "@calibrationRestart": {
-    "description": "Runs the pass again from the first piece."
+  "liveKitOn": "Drum kit connected",
+  "@liveKitOn": {
+    "description": "A drum kit is plugged in."
   },
-  "calibrationNoDevice": "Connect your kit first — there is nothing to calibrate without it.",
-  "@calibrationNoDevice": {
-    "description": "The pass needs a connected device to store a mapping against."
+  "liveKitOff": "No drum kit connected",
+  "@liveKitOff": {
+    "description": "No drum kit is plugged in."
   },
-  "calibrationMappingTitle": "What your pads send",
-  "@calibrationMappingTitle": {
-    "description": "The review table of the stored mapping."
+  "liveLatestNotes": "Latest notes",
+  "@liveLatestNotes": {
+    "description": "Heading of the list of received notes."
   },
-  "calibrationScoreKitTitle": "This score's kit",
-  "@calibrationScoreKitTitle": {
-    "description": "Header of the calibration table when a percussion score is loaded: the rows are that score’s pieces, learned or not."
+  "liveLatestStrokes": "Latest strokes",
+  "@liveLatestStrokes": {
+    "description": "Heading of the list of received strokes."
   },
-  "calibrationRowMissing": "Not calibrated yet",
-  "@calibrationRowMissing": {
-    "description": "Row subtitle for a piece of this score the connected device has no entry for."
+  "liveHeld": "Held",
+  "@liveHeld": {
+    "description": "State of a key still held."
   },
-  "calibrationStartMissing": "{count, plural, =1{Calibrate the missing one} other{Calibrate the {count} missing}}",
-  "@calibrationStartMissing": {
-    "description": "Primary action when some of the score’s pieces are calibrated and others are not: a pass over the missing ones only.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
+  "liveVerySoft": "Soft",
+  "@liveVerySoft": {
+    "description": "Strength of a note, the weakest."
   },
-  "calibrationLearnedElsewhere": "{count, plural, =1{1 more piece learned on this kit, outside this score.} other{{count} more pieces learned on this kit, outside this score.}}",
-  "@calibrationLearnedElsewhere": {
-    "description": "Counts entries stored for this device that belong to no piece of the loaded score, so clearing the kit never removes something the screen never showed.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
+  "liveMedium": "Medium",
+  "@liveMedium": {
+    "description": "Strength of a note."
   },
-  "calibrationMappingEmpty": "This kit is not calibrated. Every note is read exactly as it arrives.",
-  "@calibrationMappingEmpty": {
-    "description": "Empty state of the review table — which is also the uncalibrated behaviour."
+  "liveStrong": "Strong",
+  "@liveStrong": {
+    "description": "Strength of a note."
   },
-  "calibrationMappingRow": "sends {number}, read as {standard}",
-  "@calibrationMappingRow": {
-    "description": "One row of the review table: the number the device sends and the General MIDI number it is read as.",
+  "liveVeryStrong": "Very strong",
+  "@liveVeryStrong": {
+    "description": "Strength of a note, the strongest."
+  },
+  "liveNoteDetail": "Note {number} · strength {force} · channel {channel}",
+  "@liveNoteDetail": {
+    "description": "Small line for support: raw number, strength and channel of a note.",
     "placeholders": {
       "number": {
         "type": "int"
       },
-      "standard": {
+      "force": {
+        "type": "int"
+      },
+      "channel": {
         "type": "int"
       }
     }
   },
-  "calibrationMappingWouldMean": "{number} normally means {name}",
-  "@calibrationMappingWouldMean": {
-    "description": "What the sent number would have meant on the standard map, so a wrong entry is visible.",
+  "livePadDetail": "Pad {number} · strength {force} · channel {channel}",
+  "@livePadDetail": {
+    "description": "Small line for support: raw number, strength and channel of a drum stroke.",
     "placeholders": {
       "number": {
         "type": "int"
       },
-      "name": {
+      "force": {
+        "type": "int"
+      },
+      "channel": {
+        "type": "int"
+      }
+    }
+  },
+  "livePad": "Pad {number}",
+  "@livePad": {
+    "description": "Under a stroke of the list: its raw number.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "livePadYours": "Pad {number}, set by you",
+  "@livePadYours": {
+    "description": "Under a stroke of the list: its raw number, translated by the player’s own setup.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "liveNotInPiece": "Not in this piece",
+  "@liveNotInPiece": {
+    "description": "Under a stroke of the list: the piece being played never uses it."
+  },
+  "liveUnknownPad": "Unknown pad",
+  "@liveUnknownPad": {
+    "description": "A stroke the app cannot place."
+  },
+  "liveUnknownPadText": "Cymbra received your hit, but doesn’t know which piece it belongs to. It doesn’t count in your score.",
+  "@liveUnknownPadText": {
+    "description": "Explains a stroke the app cannot place."
+  },
+  "livePlayANote": "Play a note",
+  "@livePlayANote": {
+    "description": "Shown until the first note arrives."
+  },
+  "livePlayANoteText": "It will show here.",
+  "@livePlayANoteText": {
+    "description": "Under the invitation to play a note."
+  },
+  "liveHitAPad": "Hit a pad",
+  "@liveHitAPad": {
+    "description": "Shown until the first drum stroke arrives."
+  },
+  "liveHitAPadText": "It will show here.",
+  "@liveHitAPadText": {
+    "description": "Under the invitation to hit a pad."
+  },
+  "liveNothing": "Nothing received",
+  "@liveNothing": {
+    "description": "Nothing was received yet."
+  },
+  "liveNothingText": "You’re playing, and nothing shows?",
+  "@liveNothingText": {
+    "description": "Question to a player who plays without seeing anything."
+  },
+  "liveWhatToCheck": "See what to check",
+  "@liveWhatToCheck": {
+    "description": "Button: what to check when nothing arrives."
+  },
+  "livePlugKeyboard": "Plug in your keyboard",
+  "@livePlugKeyboard": {
+    "description": "Title when no keyboard is plugged in."
+  },
+  "livePlugKeyboardText": "As soon as it’s connected, your notes show here.",
+  "@livePlugKeyboardText": {
+    "description": "Under the title when no keyboard is plugged in."
+  },
+  "livePlugKit": "Plug in your drum kit",
+  "@livePlugKit": {
+    "description": "Title when no drum kit is plugged in."
+  },
+  "livePlugKitText": "As soon as it’s connected, your strokes show here.",
+  "@livePlugKitText": {
+    "description": "Under the title when no drum kit is plugged in, on the live strokes."
+  },
+  "kitPlugText": "As soon as it’s connected, you can set it up here.",
+  "@kitPlugText": {
+    "description": "Under the title when no drum kit is plugged in, on the kit setup."
+  },
+  "plugTurnOn": "Turn it on",
+  "@plugTurnOn": {
+    "description": "Advice: turn the instrument on."
+  },
+  "plugTurnOnKeyboard": "Many keyboards are only recognised once they’re on.",
+  "@plugTurnOnKeyboard": {
+    "description": "Advice about turning a keyboard on."
+  },
+  "plugTurnOnKit": "Turn it on",
+  "@plugTurnOnKit": {
+    "description": "Advice: turn the drum kit on."
+  },
+  "plugTurnOnKitText": "Many kits are only recognised once they’re on.",
+  "@plugTurnOnKitText": {
+    "description": "Advice about turning a drum kit on."
+  },
+  "plugCable": "Check the cable",
+  "@plugCable": {
+    "description": "Advice: check the cable."
+  },
+  "plugCableText": "Some USB cables only charge.",
+  "@plugCableText": {
+    "description": "Advice about the cable."
+  },
+  "plugAndroid": "On Android",
+  "@plugAndroid": {
+    "description": "Advice for Android devices."
+  },
+  "plugAndroidText": "Turn on “USB OTG” in the settings of the phone or tablet.",
+  "@plugAndroidText": {
+    "description": "Advice for Android devices."
+  },
+  "livePlayOnScreen": "Play on the screen",
+  "@livePlayOnScreen": {
+    "description": "Button: play on the keys of the screen."
+  },
+  "liveUseMic": "Use the microphone",
+  "@liveUseMic": {
+    "description": "Button: use the microphone instead of a cable."
+  },
+  "micSetupTitle": "Your piano",
+  "@micSetupTitle": {
+    "description": "Title of the microphone setup."
+  },
+  "micListening": "Shh, Cymbra is listening",
+  "@micListening": {
+    "description": "Title during the measure of the microphone’s delay."
+  },
+  "micListeningText": "A short sound leaves the device and comes back to the microphone. Cymbra measures how long it takes.",
+  "@micListeningText": {
+    "description": "Explains the measure of the microphone’s delay."
+  },
+  "micCancel": "Cancel",
+  "@micCancel": {
+    "description": "Button: stop the measure."
+  },
+  "micReady": "The microphone is set",
+  "@micReady": {
+    "description": "Title: the delay allows every way of playing."
+  },
+  "micReadyText": "You can play freely or with Wait for me.",
+  "@micReadyText": {
+    "description": "Under the title when the delay allows every way of playing."
+  },
+  "micSlow": "This microphone answers a little late",
+  "@micSlow": {
+    "description": "Title: the delay is too long for free play."
+  },
+  "micSlowText": "You can play with Wait for me. Free play would judge your rhythm wrongly.",
+  "@micSlowText": {
+    "description": "Under the title when the delay is too long for free play."
+  },
+  "micDelay": "Microphone delay",
+  "@micDelay": {
+    "description": "Label of the measured delay."
+  },
+  "micDelayValue": "{ms} ms",
+  "@micDelayValue": {
+    "description": "The measured delay.",
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "micZoneBoth": "Free play and Wait for me",
+  "@micZoneBoth": {
+    "description": "Zone of the gauge where every way of playing works."
+  },
+  "micZoneBothUpTo": "Free play and Wait for me, up to {ms} ms",
+  "@micZoneBothUpTo": {
+    "description": "Zone of the gauge where every way of playing works, with its limit.",
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "micZoneWait": "Wait for me only",
+  "@micZoneWait": {
+    "description": "Zone of the gauge where only Wait Mode works."
+  },
+  "micGauge": "{ms} milliseconds: {zone}",
+  "@micGauge": {
+    "description": "What the gauge shows, for a screen reader.",
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      },
+      "zone": {
         "type": "String"
       }
     }
   },
-  "calibrationClearPiece": "Clear",
-  "@calibrationClearPiece": {
-    "description": "Removes one piece's entry without re-running the pass."
+  "micOnceNote": "Only do this again if you change microphones.",
+  "@micOnceNote": {
+    "description": "Under the gauge when the delay is short."
   },
-  "calibrationClearAll": "Clear this kit's calibration",
-  "@calibrationClearAll": {
-    "description": "Returns the device to uncalibrated behaviour."
+  "micSlowNote": "A USB microphone often answers faster. A cable to a digital piano, faster still.",
+  "@micSlowNote": {
+    "description": "Under the gauge when the delay is long."
   },
-  "calibrationOpenMonitor": "Watch strokes live",
-  "@calibrationOpenMonitor": {
-    "description": "Opens the MIDI monitor from the calibration surface — the raw read-out sits one level below the guided pass (design D11)."
+  "micSlowNoteShort": "A USB microphone often answers faster.",
+  "@micSlowNoteShort": {
+    "description": "Under the gauge when the delay is long, on a phone."
   },
-  "calibrationOpenMonitorHint": "When a pad is learned wrong, or fires two at once.",
-  "@calibrationOpenMonitorHint": {
-    "description": "Names what the pass cannot show: an entry learned on the wrong number, and a pad that triggers a second one (the pass records the first stroke and moves on)."
+  "micMeasureAgain": "Measure again",
+  "@micMeasureAgain": {
+    "description": "Button: measure the delay again."
+  },
+  "micStartPlaying": "Start playing",
+  "@micStartPlaying": {
+    "description": "Button: start playing."
+  },
+  "micPlayWaiting": "Play with Wait for me",
+  "@micPlayWaiting": {
+    "description": "Button: play in Wait Mode."
+  },
+  "micNotHeard": "Cymbra didn’t hear the sound",
+  "@micNotHeard": {
+    "description": "Title: the microphone did not hear the sound."
+  },
+  "micNotHeardText": "Three things to check, then we try again.",
+  "@micNotHeardText": {
+    "description": "Under the title when the sound was not heard."
+  },
+  "micHeadphones": "Take your headphones off",
+  "@micHeadphones": {
+    "description": "Advice: take the headphones off."
+  },
+  "micHeadphonesText": "The sound must leave the device to come back to the microphone.",
+  "@micHeadphonesText": {
+    "description": "Why the headphones must go."
+  },
+  "micVolume": "Turn the volume up",
+  "@micVolume": {
+    "description": "Advice: turn the volume up."
+  },
+  "micVolumeText": "The sound is short. It must be heard clearly.",
+  "@micVolumeText": {
+    "description": "Why the volume matters."
+  },
+  "micQuiet": "Keep quiet",
+  "@micQuiet": {
+    "description": "Advice: be quiet."
+  },
+  "micQuietText": "A few seconds are enough, without playing.",
+  "@micQuietText": {
+    "description": "How long to be quiet."
+  },
+  "micRetry": "Try again",
+  "@micRetry": {
+    "description": "Button: measure again after a failure."
+  },
+  "micRefused": "Cymbra can’t use the microphone",
+  "@micRefused": {
+    "description": "Title: the app may not use the microphone."
+  },
+  "micRefusedText": "Three steps to allow it.",
+  "@micRefusedText": {
+    "description": "Under the title when access is refused."
+  },
+  "micOpenSettings": "Open the settings",
+  "@micOpenSettings": {
+    "description": "Advice: open the settings."
+  },
+  "micOpenSettingsText": "The button takes you straight to Cymbra’s page.",
+  "@micOpenSettingsText": {
+    "description": "Where the button leads."
+  },
+  "micAllow": "Allow the microphone",
+  "@micAllow": {
+    "description": "Advice: allow the microphone."
+  },
+  "micAllowText": "It is only used to hear your notes.",
+  "@micAllowText": {
+    "description": "What the microphone is for."
+  },
+  "micComeBack": "Come back here",
+  "@micComeBack": {
+    "description": "Advice: come back to the app."
+  },
+  "micComeBackText": "Cymbra picks up right where you were.",
+  "@micComeBackText": {
+    "description": "What happens when the player comes back."
+  },
+  "micOpenSettingsAction": "Open the settings",
+  "@micOpenSettingsAction": {
+    "description": "Button: open the settings of the system."
+  },
+  "micPlayWithCable": "Play with a cable",
+  "@micPlayWithCable": {
+    "description": "Button: use a keyboard on a cable instead."
+  },
+  "micWireless": "A wireless microphone arrives too late",
+  "@micWireless": {
+    "description": "Title: a wireless microphone is refused."
+  },
+  "micWirelessText": "Bluetooth takes too long to carry the sound. Choose another microphone.",
+  "@micWirelessText": {
+    "description": "Why a wireless microphone is refused."
+  },
+  "micDevice": "The device’s microphone",
+  "@micDevice": {
+    "description": "The microphone of the phone or tablet."
+  },
+  "micAdvised": "Recommended",
+  "@micAdvised": {
+    "description": "The microphone to prefer."
+  },
+  "micUsb": "USB microphone",
+  "@micUsb": {
+    "description": "A microphone on a USB cable."
+  },
+  "micUsbNone": "No microphone plugged in",
+  "@micUsbNone": {
+    "description": "No USB microphone is plugged in."
+  },
+  "micHeadset": "Wireless headset",
+  "@micHeadset": {
+    "description": "A wireless headset."
+  },
+  "micHeadsetSlow": "Too slow to play",
+  "@micHeadsetSlow": {
+    "description": "Why the wireless headset cannot be chosen."
+  },
+  "micMeasureThis": "Measure this microphone",
+  "@micMeasureThis": {
+    "description": "Button: measure the chosen microphone."
+  },
+  "micFirstTitle": "Set up the microphone first",
+  "@micFirstTitle": {
+    "description": "Title of the question before free play with a microphone never measured."
+  },
+  "micFirstText": "Sound takes a little time to arrive. Cymbra must know this delay to judge your rhythm in free play. It takes a few seconds.",
+  "@micFirstText": {
+    "description": "Why the microphone must be measured before free play."
+  },
+  "micSetUp": "Set up the microphone",
+  "@micSetUp": {
+    "description": "Button: set up the microphone."
+  },
+  "calibrationOpen": "Calibrate this kit",
+  "@calibrationOpen": {
+    "description": "Entry point in the MIDI settings section."
+  },
+  "calibrationOpenHint": "Play each piece this score asks for once, so the app learns what your pads send.",
+  "@calibrationOpenHint": {
+    "description": "Sub-label under the entry point."
   },
   "calibrationScoreMissing": "Not calibrated yet for this piece: {pieces}",
   "@calibrationScoreMissing": {
@@ -3544,18 +3943,6 @@
   "calibrationScoreComplete": "Every kit piece for this score is calibrated.",
   "@calibrationScoreComplete": {
     "description": "The positive counterpart: every piece this score asks for has been learned on the connected device."
-  },
-  "midiMonitorTranslated": "your {raw} → read as {mapped}",
-  "@midiMonitorTranslated": {
-    "description": "Shown when this device's calibration changed a stroke's meaning, so a wrong mapping is as visible as a missing one (add-drum-input-calibration).",
-    "placeholders": {
-      "raw": {
-        "type": "int"
-      },
-      "mapped": {
-        "type": "int"
-      }
-    }
   },
   "instrumentChoiceTitle": "What would you like to start with?",
   "@instrumentChoiceTitle": {
@@ -3697,26 +4084,6 @@
   "@inputCalibrationNotMeasured": {
     "description": "Shown when the active microphone route has no stored measurement."
   },
-  "inputCalibrationRun": "Calibrate",
-  "@inputCalibrationRun": {
-    "description": "Button starting a calibration run."
-  },
-  "inputCalibrationRunning": "Listening for the calibration sound…",
-  "@inputCalibrationRunning": {
-    "description": "Shown while a calibration run is in progress."
-  },
-  "inputCalibrationNotDetected": "The sound was not detected. Raise the volume, bring the device closer, or reduce background noise, then try again.",
-  "@inputCalibrationNotDetected": {
-    "description": "Guidance when the calibration click was never heard."
-  },
-  "inputCalibrationPermissionDenied": "Microphone access is turned off. Allow it in your system settings to use the microphone.",
-  "@inputCalibrationPermissionDenied": {
-    "description": "Guidance when the microphone permission is denied, pointing to the system settings."
-  },
-  "inputCalibrationBluetoothRefused": "Bluetooth microphones cannot be used: their delay is too unstable for playing. Use the built-in microphone or a USB one.",
-  "@inputCalibrationBluetoothRefused": {
-    "description": "Explains why a Bluetooth microphone route is refused for acquisition."
-  },
   "inputRouteKindBuiltin": "Built-in microphone",
   "@inputRouteKindBuiltin": {
     "description": "Capture route kind: the device's own microphone."
@@ -3748,10 +4115,6 @@
   "inputSourceMicrophone": "Microphone (acoustic instrument)",
   "@inputSourceMicrophone": {
     "description": "Input-source choice: acoustic detection over the microphone."
-  },
-  "micFreeRunNeedsCalibration": "Scored free play needs a microphone calibration first — Wait Mode is on for this run.",
-  "@micFreeRunNeedsCalibration": {
-    "description": "Shown when starting scored free-run play with the microphone was steered to Wait Mode because no calibration is stored."
   },
   "micFreeRunLatencyTooHigh": "This microphone's delay is too high for scored free play — Wait Mode is on for this run.",
   "@micFreeRunLatencyTooHigh": {
