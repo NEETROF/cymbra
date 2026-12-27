@@ -75,6 +75,7 @@ enum TextSize {
   s16(16),
   s17(17),
   s18(18),
+  s19(19),
   s20(20);
 
   const TextSize(this.size);

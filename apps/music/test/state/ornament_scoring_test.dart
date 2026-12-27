@@ -41,10 +41,10 @@ class _Clock implements Clock {
 }
 
 class _FixedNotation extends Notation {
-  _FixedNotation(this.kind);
-  final OrnamentKind kind;
+  _FixedNotation(this._kind);
+  final OrnamentKind _kind;
   @override
-  NotationData build() => NotationData(document: trillDocument(kind));
+  NotationData build() => NotationData(document: trillDocument(_kind));
 }
 
 ScoreClocks _at(num ms) => (emission: ms.toDouble(), heard: ms.toDouble());

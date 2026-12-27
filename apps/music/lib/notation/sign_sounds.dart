@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import '../state/note_ornament.dart';
 import 'music_signs.dart';
 
 /// One sound of the example of a sign: a note, a stroke, or a beat of the
@@ -31,6 +32,25 @@ List<SignSound> signSounds(MusicSign sign, {required bool percussion}) {
   final example = _Example(percussion: percussion);
   _write(sign, example, percussion: percussion);
   return example.sounds..sort((a, b) => a.atMs.compareTo(b.atMs));
+}
+
+/// The notes of [ornament] as they are played: a trill goes on, the others end
+/// on the written note, held.
+List<SignSound> ornamentSounds(NoteOrnament ornament) {
+  final keys = ornament.played;
+  final trill = ornament.kind == OrnamentKind.trill;
+  final count = trill ? 14 : keys.length;
+  const quick = 95;
+  return [
+    for (var i = 0; i < count; i++)
+      (
+        atMs: i * quick,
+        ms: i == count - 1 ? (trill ? 300 : 900) : quick - 8,
+        pitch: keys[i % keys.length].pitch,
+        velocity: _medium,
+        accent: false,
+      ),
+  ];
 }
 
 class _Example {
@@ -146,6 +166,11 @@ void _write(MusicSign sign, _Example e, {required bool percussion}) {
       e
         ..note(71, .1)
         ..note(a, 1.9);
+    case MusicSign.trill ||
+        MusicSign.mordent ||
+        MusicSign.lowerMordent ||
+        MusicSign.turn:
+      e.sounds.addAll(ornamentSounds(sign.ornament!));
     case MusicSign.sharp:
       e
         ..note(65)

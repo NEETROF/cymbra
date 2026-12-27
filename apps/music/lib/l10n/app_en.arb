@@ -3043,6 +3043,131 @@
   "@signGraceHint": {
     "description": "In a few words, under the name of the sign."
   },
+  "ornamentTrillName": "Trill",
+  "@ornamentTrillName": {
+    "description": "Name of the ornament sign \"tr\"."
+  },
+  "ornamentTrillHint": "with the note above",
+  "@ornamentTrillHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "ornamentMordentName": "Mordent",
+  "@ornamentMordentName": {
+    "description": "Name of the ornament sign that touches the note above."
+  },
+  "ornamentMordentHint": "note, above, note",
+  "@ornamentMordentHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "ornamentLowerMordentName": "Lower mordent",
+  "@ornamentLowerMordentName": {
+    "description": "Name of the ornament sign with a stroke, that touches the note below."
+  },
+  "ornamentLowerMordentHint": "note, below, note",
+  "@ornamentLowerMordentHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "ornamentTurnName": "Turn",
+  "@ornamentTurnName": {
+    "description": "Name of the ornament sign that goes round the note."
+  },
+  "ornamentTurnHint": "around the note",
+  "@ornamentTurnHint": {
+    "description": "In a few words, under the name of the sign."
+  },
+  "ornamentAlternate": "Quickly alternate {written} and {other} for the whole note.",
+  "@ornamentAlternate": {
+    "description": "How to play a trill, with its two notes.",
+    "placeholders": {
+      "written": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "ornamentThenHold": "Quickly play {notes}, then hold {written}.",
+  "@ornamentThenHold": {
+    "description": "How to play a mordent or a turn: its notes in order, and the written note.",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      },
+      "written": {
+        "type": "String"
+      }
+    }
+  },
+  "ornamentListenTrill": "Hear the trill",
+  "@ornamentListenTrill": {
+    "description": "Button that plays the ornament."
+  },
+  "ornamentListenMordent": "Hear the mordent",
+  "@ornamentListenMordent": {
+    "description": "Button that plays the ornament."
+  },
+  "ornamentListenTurn": "Hear the turn",
+  "@ornamentListenTurn": {
+    "description": "Button that plays the ornament."
+  },
+  "ornamentKeys": "Keyboard: {notes}",
+  "@ornamentKeys": {
+    "description": "What a screen reader says of the keys shown.",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
+  },
+  "ornamentTwoNotes": "{first} and {second}",
+  "@ornamentTwoNotes": {
+    "description": "Two note names.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "ornamentThreeNotes": "{first}, {second} and {third}",
+  "@ornamentThreeNotes": {
+    "description": "Three note names.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "third": {
+        "type": "String"
+      }
+    }
+  },
+  "ornamentEasier": "Too hard? Play only the written note: it counts as right.",
+  "@ornamentEasier": {
+    "description": "Under the explanation of an ornament."
+  },
+  "ornamentAllSigns": "All the signs",
+  "@ornamentAllSigns": {
+    "description": "Opens the list of the signs."
+  },
+  "ornamentUnderstood": "Got it",
+  "@ornamentUnderstood": {
+    "description": "Closes the explanation of the new signs."
+  },
+  "ornamentNewSigns": "{count, plural, =1{A new sign in this piece} =2{Two new signs in this piece} other{{count} new signs in this piece}}",
+  "@ornamentNewSigns": {
+    "description": "Title over the ornaments the player meets for the first time.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "signSharpName": "Sharp",
   "@signSharpName": {
     "description": "Name of a sign in the sign list."

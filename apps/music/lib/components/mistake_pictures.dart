@@ -287,9 +287,19 @@ class KeysPicture extends StatelessWidget {
     final painter = MiniKeyboardPainter(
       keys: [
         for (final key in expected)
-          (pitch: key.pitch, color: paper.accent, name: key.name),
+          (
+            pitch: key.pitch,
+            color: paper.accent,
+            name: key.name,
+            nameColor: null,
+          ),
         if (played case final key?)
-          (pitch: key.pitch, color: paper.error, name: key.name),
+          (
+            pitch: key.pitch,
+            color: paper.error,
+            name: key.name,
+            nameColor: null,
+          ),
       ],
       textSize: compact ? 13 : 19,
     );

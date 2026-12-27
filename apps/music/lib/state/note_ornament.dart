@@ -51,6 +51,7 @@ class NoteOrnament {
     required this.note,
     this.above,
     this.below,
+    this.leftHand = false,
   });
 
   /// The ornament [written] carries, if any.
@@ -63,6 +64,7 @@ class NoteOrnament {
       note: OrnamentNote.of(pitch),
       above: above == null ? null : OrnamentNote.of(above),
       below: below == null ? null : OrnamentNote.of(below),
+      leftHand: written.staff >= 2,
     );
   }
 
@@ -72,6 +74,9 @@ class NoteOrnament {
   final OrnamentNote note;
   final OrnamentNote? above;
   final OrnamentNote? below;
+
+  /// Whether the left hand plays it, which gives its keys their colour.
+  final bool leftHand;
 
   /// The notes played besides the written one.
   Iterable<OrnamentNote> get neighbours => [?above, ?below];
@@ -99,8 +104,9 @@ class NoteOrnament {
       other.kind == kind &&
       other.note == note &&
       other.above == above &&
-      other.below == below;
+      other.below == below &&
+      other.leftHand == leftHand;
 
   @override
-  int get hashCode => Object.hash(kind, note, above, below);
+  int get hashCode => Object.hash(kind, note, above, below, leftHand);
 }
