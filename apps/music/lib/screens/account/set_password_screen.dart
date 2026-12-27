@@ -15,15 +15,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../components/account_form.dart';
 import '../../components/labelled_field.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/auth_policy.dart';
 import '../../state/connected_accounts_notifier.dart';
 import '../../state/connected_accounts_state.dart';
-import '../../theme/redesign_theme.dart';
+import '../../theme/cymbra_metrics.dart';
+import '../../theme/cymbra_type.dart';
 import '../../widgets/app_snackbar.dart';
 import '../auth/auth_messages.dart';
+import '../auth/auth_scaffold.dart';
 import '../auth/otp_verify_screen.dart';
 import '../open_area.dart';
 
@@ -113,37 +114,53 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
       _onDone,
     );
     final condition = l10n.passwordMinChars(kPasswordMinLength);
-    return RedesignTheme(
-      child: AccountForm(
-        title: l10n.settingsAddPassword,
-        note: l10n.addPasswordIntro,
-        fields: [
-          LabelledField(
-            fieldKey: const Key('set-password-email'),
-            label: l10n.fieldEmail,
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
-            textInputAction: TextInputAction.next,
-          ),
-          LabelledField(
-            fieldKey: const Key('set-password-password'),
-            label: l10n.fieldPassword,
-            controller: _password,
-            hint: condition,
-            error: _tooShort ? condition : null,
-            obscure: true,
-            autofillHints: const [AutofillHints.newPassword],
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _submit(),
-          ),
-        ],
-        action: FilledButton(
-          key: const Key('set-password-submit'),
-          onPressed: busy ? null : _submit,
-          child: Text(l10n.addPasswordSubmit),
+    final minHeight = context.metrics.compact ? 52.0 : null;
+    return AuthFormPage(
+      title: l10n.settingsAddPassword,
+      fields: [
+        LabelledField(
+          fieldKey: const Key('set-password-email'),
+          label: l10n.fieldEmail,
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
+          textInputAction: TextInputAction.next,
+          minHeight: minHeight,
         ),
+        LabelledField(
+          fieldKey: const Key('set-password-password'),
+          label: l10n.fieldPassword,
+          controller: _password,
+          hint: condition,
+          error: _tooShort ? condition : null,
+          obscure: true,
+          autofillHints: const [AutofillHints.newPassword],
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => busy ? null : _submit(),
+          minHeight: minHeight,
+        ),
+      ],
+      submit: AuthSubmit(
+        key: const Key('set-password-submit'),
+        label: l10n.addPasswordSubmit,
+        busy: busy,
+        onPressed: _submit,
       ),
+      secondary: const _Note(),
     );
   }
+}
+
+/// What the button does, in the theme of the page.
+class _Note extends StatelessWidget {
+  const _Note();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    AppLocalizations.of(context).addPasswordIntro,
+    textAlign: TextAlign.center,
+    style: context.type.muted(
+      context.metrics.compact ? TextSize.s13 : TextSize.s14,
+    ),
+  );
 }

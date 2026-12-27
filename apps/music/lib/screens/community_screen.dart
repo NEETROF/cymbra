@@ -210,13 +210,11 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
             key: const Key('community-sign-in'),
             icon: const Icon(Icons.login),
             label: Text(l10n.signIn),
-            onPressed: () => Navigator.of(context, rootNavigator: true).push(
-              MaterialPageRoute<void>(
-                settings: const RouteSettings(name: signInInvitationRouteName),
-                builder: (_) => const SignInInvitationScreen(
-                  benefit: SignInBenefit.leaderboards,
-                ),
-              ),
+            onPressed: () => signInFromArea(
+              context,
+              ref,
+              AppArea.community,
+              SignInBenefit.leaderboards,
             ),
           ),
         ],

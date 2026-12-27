@@ -21,6 +21,7 @@ import 'package:music/screens/auth/entry_screen.dart';
 import 'package:music/screens/library_screen.dart';
 import 'package:music/screens/onboarding/language_step_screen.dart';
 import 'package:music/screens/onboarding/onboarding_gate.dart';
+import 'package:music/screens/onboarding/sign_in_invitation.dart';
 import 'package:music/screens/onboarding/welcome_screen.dart';
 import 'package:music/screens/player_screen.dart';
 import 'package:music/services/audio_service.dart';
@@ -374,14 +375,11 @@ void main() {
     await _frames(tester, 30);
 
     // Sign-in is *offered* there, with its benefit named.
-    expect(find.byKey(const Key('sign-in-invitation')), findsOneWidget);
-    expect(
-      find.text('Sign in to keep your progress and build your library.'),
-      findsOneWidget,
-    );
+    expect(find.byType(FirstRunInvitationScreen), findsOneWidget);
+    expect(find.text('Keep your next scores'), findsOneWidget);
 
     // Declining returns to the welcome — no dead end, still no account.
-    await tester.tap(find.byKey(const Key('sign-in-invitation-decline')));
+    await tester.tap(find.byKey(const Key('invite-guest')));
     await tester.pumpAndSettle();
     expect(find.byType(WelcomeScreen), findsOneWidget);
     expect(

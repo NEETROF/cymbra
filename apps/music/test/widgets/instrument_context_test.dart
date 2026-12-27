@@ -110,7 +110,7 @@ void main() {
     expect(_switcher, findsNothing);
     expect(_modal, findsNothing);
     // The bundled grooves ship in the binary but appear in no listing.
-    expect(find.text('Rock basique'), findsNothing);
+    expect(find.text('Basic Rock'), findsNothing);
     expect(find.text('Ode to Joy (theme)'), findsOneWidget);
     await _teardown(tester, container);
   });
@@ -128,8 +128,8 @@ void main() {
     await _pumpFrames(tester);
     expect(_modal, findsNothing);
     // The home now seeds drums: grooves by level, the piano repertoire away.
-    expect(find.text('Rock basique'), findsOneWidget);
-    expect(find.text('Premiers pas'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
+    expect(find.text('First Steps'), findsOneWidget);
     expect(find.text('Ode to Joy (theme)'), findsNothing);
     // Both the choice and the offered marker were persisted.
     expect(prefs.store[InstrumentContext.prefsKey], contains('drums'));
@@ -191,7 +191,7 @@ void main() {
     });
     final container = _container(prefs: prefs, drumsVisible: true);
     await _pump(tester, container);
-    expect(find.text('Rock basique'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
 
     // → keyboard: the piano repertoire returns, grooves leave.
     await tester.tap(
@@ -199,14 +199,14 @@ void main() {
     );
     await _pumpFrames(tester);
     expect(find.text('Ode to Joy (theme)'), findsOneWidget);
-    expect(find.text('Rock basique'), findsNothing);
+    expect(find.text('Basic Rock'), findsNothing);
 
     // → drums again.
     await tester.tap(
       find.descendant(of: _switcher, matching: find.text('Drums')),
     );
     await _pumpFrames(tester);
-    expect(find.text('Rock basique'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
     expect(find.text('Ode to Joy (theme)'), findsNothing);
     await _teardown(tester, container);
   });
@@ -218,21 +218,21 @@ void main() {
     });
     final container = _container(prefs: prefs, drumsVisible: true);
     await _pump(tester, container);
-    expect(find.text('Rock basique'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
 
     // The campaign closes: today's home, no switcher — and no rewrite.
     container.read(_visible.notifier).state = false;
     await _pumpFrames(tester);
     expect(_switcher, findsNothing);
     expect(find.text('Ode to Joy (theme)'), findsOneWidget);
-    expect(find.text('Rock basique'), findsNothing);
+    expect(find.text('Basic Rock'), findsNothing);
     expect(prefs.store[InstrumentContext.prefsKey], contains('drums'));
 
     // It reopens: the drum home is back with no user action, and no re-offer
     // (the marker was already set).
     container.read(_visible.notifier).state = true;
     await _pumpFrames(tester);
-    expect(find.text('Rock basique'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
     expect(_modal, findsNothing);
     await _teardown(tester, container);
   });
@@ -314,7 +314,7 @@ void main() {
       await tester.tap(find.byKey(const Key('instrument-choice-drums')));
       await _pumpFrames(tester);
       expect(_switcher, findsOneWidget);
-      expect(find.text('Rock basique'), findsOneWidget);
+      expect(find.text('Basic Rock'), findsOneWidget);
       await _teardown(tester, container);
     }
   });
@@ -331,7 +331,7 @@ void main() {
     );
     await _pump(tester, container);
 
-    await tester.tap(find.text('Premiers pas'));
+    await tester.tap(find.text('First Steps'));
     await _pumpFrames(tester, 12);
     // Through the pre-play setup (hands/feet, inverted kit) to the player.
     await tester.tap(find.widgetWithText(FilledButton, 'Play'));

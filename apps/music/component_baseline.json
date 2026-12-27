@@ -2,7 +2,6 @@
   "about": "Findings older than the component checks. It can only shrink: dart run cymbra_lints:component_check --update",
   "direct_styling": {
     "lib/screens/auth/auth_scaffold.dart": 2,
-    "lib/screens/auth/entry_screen.dart": 5,
     "lib/screens/auth/handle_onboarding_screen.dart": 5,
     "lib/screens/auth/session_gate.dart": 1,
     "lib/screens/curator_activity_screen.dart": 9,
@@ -13,7 +12,6 @@
     "lib/screens/measure_select_screen.dart": 3,
     "lib/screens/midi_monitor_screen.dart": 13,
     "lib/screens/onboarding/language_step_screen.dart": 7,
-    "lib/screens/onboarding/sign_in_invitation.dart": 2,
     "lib/screens/onboarding/welcome_screen.dart": 8,
     "lib/screens/open_score.dart": 3,
     "lib/screens/player_screen.dart": 47,
@@ -38,7 +36,6 @@
     "lib/widgets/foreground_notification_banner.dart": 6,
     "lib/widgets/instrument_context_widgets.dart": 6,
     "lib/widgets/language_selector.dart": 4,
-    "lib/widgets/legal_link.dart": 2,
     "lib/widgets/lesson_celebration.dart": 9,
     "lib/widgets/lesson_midi_chip.dart": 6,
     "lib/widgets/lesson_staff.dart": 4,
@@ -69,7 +66,7 @@
   },
   "repeated_structure": {
     "AlertDialog:6:bff0ac11e3": 2,
-    "AlertDialog:7:5628d80038": 3,
+    "AlertDialog:7:5628d80038": 2,
     "Container:8:c35bd1609f": 3,
     "Container:8:e761506ea0": 2,
     "DropdownButtonHideUnderline:6:798851f02b": 4,

@@ -18,6 +18,7 @@ import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
 import 'package:music/components/choice_menu.dart';
+import 'package:music/components/labelled_field.dart';
 import 'package:music/components/message_dialog.dart';
 import 'package:music/components/ranking.dart';
 import 'package:music/components/score_bar.dart';
@@ -92,6 +93,31 @@ void main() {
         expect(element.size!.height, greaterThanOrEqualTo(44), reason: '$type');
       }
     }
+  });
+
+  testWidgets('a field keeps its height in the dense theme of a computer', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await show(
+      tester,
+      Builder(
+        builder: (context) => Theme(
+          data: Theme.of(
+            context,
+          ).copyWith(visualDensity: VisualDensity.compact),
+          child: Center(
+            child: LabelledField(label: 'E-mail', controller: controller),
+          ),
+        ),
+      ),
+    );
+    final text = tester.getRect(find.byType(EditableText));
+    final field = tester.getRect(find.byType(TextField));
+    expect(field.height, 58);
+    // The frame fills it: the text is in the middle, not above it.
+    expect(text.center.dy, moreOrLessEquals(field.center.dy, epsilon: .5));
   });
 
   testWidgets('SegmentedTabs tells which one is taken', (tester) async {

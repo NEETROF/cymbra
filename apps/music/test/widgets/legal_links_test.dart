@@ -76,15 +76,15 @@ void main() {
 
     testWidgets('renders the two tappable references', (tester) async {
       await pumpEntry(tester, locale: const Locale('en'));
-      expect(find.byKey(const Key('entry-legal-terms')), findsOneWidget);
-      expect(find.byKey(const Key('entry-legal-privacy')), findsOneWidget);
+      expect(find.textRange.ofSubstring('terms of service'), findsOne);
+      expect(find.textRange.ofSubstring('privacy policy'), findsOne);
     });
 
     testWidgets('tapping a reference opens the English page', (tester) async {
       final launcher = await pumpEntry(tester, locale: const Locale('en'));
 
-      await tester.tap(find.byKey(const Key('entry-legal-terms')));
-      await tester.tap(find.byKey(const Key('entry-legal-privacy')));
+      await tester.tapOnText(find.textRange.ofSubstring('terms of service'));
+      await tester.tapOnText(find.textRange.ofSubstring('privacy policy'));
       await tester.pump();
 
       expect(launcher.opened, [
@@ -96,8 +96,12 @@ void main() {
     testWidgets('French locale opens the French pages', (tester) async {
       final launcher = await pumpEntry(tester, locale: const Locale('fr'));
 
-      await tester.tap(find.byKey(const Key('entry-legal-terms')));
-      await tester.tap(find.byKey(const Key('entry-legal-privacy')));
+      await tester.tapOnText(
+        find.textRange.ofSubstring('conditions d’utilisation'),
+      );
+      await tester.tapOnText(
+        find.textRange.ofSubstring('politique de confidentialité'),
+      );
       await tester.pump();
 
       expect(launcher.opened, [

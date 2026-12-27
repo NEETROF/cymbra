@@ -51,6 +51,7 @@
 - [ ] 4.3c Mistake review one at a time, with the score as a second listening choice
 - [x] 4.3d Help: questions, search, answers of the design in the four languages, each shown only with the feature it describes
 - [ ] 4.4 Lessons, community and rankings (done), first launch, account
+- [x] 4.4a Sign-in, account creation, emailed codes, forgotten password, invitation
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 
 ## 5. Verification

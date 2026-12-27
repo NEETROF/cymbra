@@ -15,10 +15,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../components/labelled_field.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/auth_policy.dart';
 import '../../services/auth_service.dart';
 import '../../state/auth_flow.dart';
+import '../../theme/cymbra_metrics.dart';
+import '../../widgets/legal_link.dart';
 import 'auth_messages.dart';
 import 'auth_scaffold.dart';
 import 'otp_verify_screen.dart';
@@ -26,6 +29,8 @@ import 'otp_verify_screen.dart';
 /// Email sign-up (spec: "Email sign-up"). Validates the password against the
 /// backend policy before submitting, calls `SignUpLocal`, and advances to OTP
 /// verification. `ALREADY_EXISTS` becomes an "email already in use" message.
+///
+/// Drawings: `Refonte-connexion-compte-*`.
 class EmailSignUpScreen extends ConsumerStatefulWidget {
   const EmailSignUpScreen({super.key});
 
@@ -36,7 +41,7 @@ class EmailSignUpScreen extends ConsumerStatefulWidget {
 class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  String? _passwordError;
+  bool _passwordTooShort = false;
   bool _busy = false;
 
   @override
@@ -49,9 +54,9 @@ class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
   Future<void> _submit() async {
     final email = _email.text.trim();
     final password = _password.text;
-    final policyError = passwordPolicyError(password);
-    setState(() => _passwordError = policyError);
-    if (email.isEmpty || policyError != null) return;
+    final tooShort = passwordPolicyError(password) != null;
+    setState(() => _passwordTooShort = tooShort);
+    if (email.isEmpty || tooShort) return;
 
     final l10n = AppLocalizations.of(context);
     setState(() => _busy = true);
@@ -78,39 +83,40 @@ class _EmailSignUpScreenState extends ConsumerState<EmailSignUpScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AuthScaffold(
+    final compact = context.metrics.compact;
+    final condition = l10n.passwordMinChars(kPasswordMinLength);
+    return AuthFormPage(
       title: l10n.signUpTitle,
-      children: [
-        TextField(
-          key: const Key('signup-email'),
+      fields: [
+        LabelledField(
+          fieldKey: const Key('signup-email'),
+          label: l10n.fieldEmail,
           controller: _email,
           keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-          decoration: InputDecoration(labelText: l10n.fieldEmail),
+          autofillHints: const [AutofillHints.email],
+          textInputAction: TextInputAction.next,
+          minHeight: compact ? 52 : null,
         ),
-        const SizedBox(height: 16),
-        TextField(
-          key: const Key('signup-password'),
+        LabelledField(
+          fieldKey: const Key('signup-password'),
+          label: l10n.fieldPassword,
+          hint: condition,
+          error: _passwordTooShort ? condition : null,
           controller: _password,
-          obscureText: true,
-          decoration: InputDecoration(
-            labelText: l10n.fieldPassword,
-            helperText: l10n.passwordMinChars(kPasswordMinLength),
-            errorText: _passwordError,
-          ),
-        ),
-        const SizedBox(height: 24),
-        FilledButton(
-          key: const Key('signup-submit'),
-          onPressed: _busy ? null : _submit,
-          child: _busy
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(l10n.signUpButton),
+          obscure: true,
+          autofillHints: const [AutofillHints.newPassword],
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _busy ? null : _submit(),
+          minHeight: compact ? 52 : null,
         ),
       ],
+      submit: AuthSubmit(
+        key: const Key('signup-submit'),
+        label: l10n.signUpButton,
+        busy: _busy,
+        onPressed: _submit,
+      ),
+      secondary: const LegalConsent(),
     );
   }
 }

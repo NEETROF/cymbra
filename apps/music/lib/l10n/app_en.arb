@@ -520,10 +520,6 @@
   "@languageSpanish": {
     "description": "Accessible label for the Spanish (🇪🇸) flag in the language picker."
   },
-  "entrySubtitle": "Sign in to sync and share, or jump straight in.",
-  "@entrySubtitle": {
-    "description": "Tagline under the brand on the launch/login screen."
-  },
   "entryContinueGoogle": "Continue with Google",
   "@entryContinueGoogle": {
     "description": "Login button: sign in with Google."
@@ -536,7 +532,7 @@
   "@entryContinueEmail": {
     "description": "Login button: sign in with email."
   },
-  "entryContinueGuest": "Continue without an account",
+  "entryContinueGuest": "Play without an account",
   "@entryContinueGuest": {
     "description": "Login option: use the app as a guest, no account."
   },
@@ -570,18 +566,16 @@
   "accountSignOut": "Sign out",
   "signInForgotPassword": "Forgot password?",
   "signInCreateAccount": "Create an account",
-  "signInRateLimitedFallback": "Too many attempts — please try again later.",
+  "signInRateLimitedFallback": "Too many attempts. Try again later.",
   "signUpTitle": "Create your account",
-  "signUpButton": "Create account",
+  "signUpButton": "Create my account",
   "signUpFallback": "Could not create the account. Please try again.",
-  "resetTitle": "Reset password",
+  "resetTitle": "Forgotten password",
   "resetSentSnack": "If that email is registered, a code is on its way.",
-  "resetDoneSnack": "Password reset. All sessions were signed out — please sign in.",
-  "resetInvalidCodeFallback": "That code is invalid or expired — request a new one.",
-  "resetSendCode": "Send reset code",
-  "fieldResetCode": "Reset code",
+  "resetInvalidCodeFallback": "That code is wrong or too old. Ask for a new one.",
+  "resetSendCode": "Send the code",
   "fieldNewPassword": "New password",
-  "resetSetNewPassword": "Set new password",
+  "resetSetNewPassword": "Change the password",
   "delete": "Delete",
   "providerGoogle": "Google",
   "providerApple": "Apple",
@@ -604,8 +598,8 @@
   "handleTakenFallback": "That handle was just taken — please pick another.",
   "continueLabel": "Continue",
   "useDifferentAccount": "Use a different account",
-  "otpTitle": "Verify your email",
-  "otpIntro": "Enter the code we sent to {email}.",
+  "otpTitle": "Check your email",
+  "otpIntro": "The code was sent to {email}.",
   "@otpIntro": {
     "description": "Instruction on the OTP verification screen.",
     "placeholders": {
@@ -615,10 +609,9 @@
       }
     }
   },
-  "fieldVerificationCode": "Verification code",
   "otpVerify": "Verify",
-  "otpResend": "Resend code",
-  "otpVerifiedSnack": "Email verified — please sign in.",
+  "otpResend": "Send the code again",
+  "otpVerifiedSnack": "Email verified. You can sign in.",
   "otpInvalidFallback": "That code is invalid or expired.",
   "otpResentSnack": "A new code was sent to your email.",
   "libraryTitle": "Cymbra — Score Library",
@@ -844,6 +837,7 @@
   "@legalPrivacy": {
     "description": "Label/link opening the Privacy Policy page."
   },
+  "entryLegalPrefix": "By continuing, you accept the ",
   "settingsTitle": "Settings",
   "settingsAppearance": "Appearance",
   "settingsAccount": "My account",
@@ -929,17 +923,120 @@
   "licensesCount": "{count, plural, =1{1 license} other{{count} licenses}}",
   "@licensesCount": {"placeholders": {"count": {"type": "int"}}},
   "licensesError": "The licenses can’t be shown.",
-  "entryLegalPrefix": "By continuing, you accept our ",
   "@entryLegalPrefix": {
     "description": "Lead-in of the account-entry consent notice, followed by the Terms link."
   },
-  "entryLegalSeparator": " and ",
+  "entryLegalSeparator": " and the ",
   "@entryLegalSeparator": {
     "description": "Connector between the Terms and Privacy links in the consent notice."
   },
   "entryLegalSuffix": ".",
   "@entryLegalSuffix": {
     "description": "Trailing punctuation after the Privacy link in the consent notice."
+  },
+  "legalTermsInline": "terms of service",
+  "@legalTermsInline": {
+    "description": "The Terms link inside the consent sentence."
+  },
+  "legalPrivacyInline": "privacy policy",
+  "@legalPrivacyInline": {
+    "description": "The Privacy link inside the consent sentence."
+  },
+  "authSlogan": "Your piano and your drums, score in view.",
+  "@authSlogan": {
+    "description": "Slogan on the ivory panel of the sign-in screens."
+  },
+  "entryTitle": "Find your pieces everywhere",
+  "@entryTitle": {
+    "description": "Title of the sign-in entry."
+  },
+  "entryText": "What you play with your account follows you to all your devices.",
+  "@entryText": {
+    "description": "Under the title of the sign-in entry."
+  },
+  "entryTextShort": "What you play with your account follows you.",
+  "@entryTextShort": {
+    "description": "Short form of entryText, for phones."
+  },
+  "entryGuestNote": "What you play without an account stays on this device.",
+  "@entryGuestNote": {
+    "description": "Under the \"play without an account\" button."
+  },
+  "signInFirstTime": "First time here?",
+  "@signInFirstTime": {
+    "description": "Before the link that creates an account."
+  },
+  "fieldReceivedCode": "Code received",
+  "@fieldReceivedCode": {
+    "description": "Name of the field for the emailed code."
+  },
+  "codePaste": "Paste",
+  "@codePaste": {
+    "description": "Button that pastes the emailed code."
+  },
+  "codeCopyHint": "Copy it, then paste it here.",
+  "@codeCopyHint": {
+    "description": "What to do with the emailed code."
+  },
+  "resetIntro": "Enter your email: we will send you a code to choose a new one.",
+  "@resetIntro": {
+    "description": "Under the title of the forgotten-password page."
+  },
+  "resetIntroShort": "We will send you a code to choose a new one.",
+  "@resetIntroShort": {
+    "description": "Short form of resetIntro, for phones."
+  },
+  "resetSentTo": "If {email} has an account, the code is on its way.",
+  "@resetSentTo": {
+    "description": "After asking for a reset code. Never says whether the account exists.",
+    "placeholders": {
+      "email": {
+        "type": "String",
+        "example": "you@example.com"
+      }
+    }
+  },
+  "resetDoneTitle": "Password changed.",
+  "@resetDoneTitle": {
+    "description": "Notice on the sign-in page after a password reset."
+  },
+  "resetDoneText": "Sign in again, here and on your other devices.",
+  "@resetDoneText": {
+    "description": "After resetDoneTitle."
+  },
+  "resetDoneTextShort": "Sign in again everywhere.",
+  "@resetDoneTextShort": {
+    "description": "Short form of resetDoneText, for phones."
+  },
+  "firstRunInviteTitle": "Keep your next scores",
+  "@firstRunInviteTitle": {
+    "description": "Title of the invitation shown after the first finished run."
+  },
+  "firstRunInviteText": "With an account, they follow you to all your devices.",
+  "@firstRunInviteText": {
+    "description": "Under firstRunInviteTitle."
+  },
+  "firstRunInviteNote": "This first score stays on this device.",
+  "@firstRunInviteNote": {
+    "description": "Under the \"later\" button of the invitation."
+  },
+  "firstRunPiece": "Your first piece",
+  "@firstRunPiece": {
+    "description": "Under the title of the piece just played."
+  },
+  "firstRunPassed": "Over 60%: you can go on to the next one.",
+  "@firstRunPassed": {
+    "description": "Under the score of the first run, when it is at least 60%."
+  },
+  "firstRunPassedShort": "60% passed: the next one awaits you.",
+  "@firstRunPassedShort": {
+    "description": "Short form of firstRunPassed, for phones."
+  },
+  "@passwordShow": {
+    "description": "Spoken name of the button that shows the password."
+  },
+  "@passwordHide": {
+    "description": "Spoken name of the button that hides the password."
   },
   "scoreUntitled": "Untitled",
   "@scoreUntitled": {
@@ -2193,7 +2290,7 @@
   "@signInInviteBenefitPublic": {
     "description": "Benefit line for the public-profile gated action."
   },
-  "signInInviteBenefitProgress": "Sign in to keep your progress and build your library.",
+  "signInInviteBenefitProgress": "With an account, your next scores follow you to all your devices.",
   "@signInInviteBenefitProgress": {
     "description": "Benefit line offered after the no-account try."
   },

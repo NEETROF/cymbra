@@ -39,6 +39,9 @@ class LabelledField extends StatefulWidget {
     this.textInputAction,
     this.onChanged,
     this.onSubmitted,
+    this.trailing,
+    this.minHeight,
+    this.textSize,
   });
 
   final String label;
@@ -62,6 +65,15 @@ class LabelledField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
+  /// An action at the end of the field, such as "paste".
+  final Widget? trailing;
+
+  /// Height of the box, when the drawing gives another than the usual one.
+  final double? minHeight;
+
+  /// Size of what is typed, smaller for a long code.
+  final TextSize? textSize;
+
   @override
   State<LabelledField> createState() => _LabelledFieldState();
 }
@@ -74,6 +86,8 @@ class _LabelledFieldState extends State<LabelledField> {
     final tokens = context.tokens;
     final compact = context.metrics.compact;
     final l10n = AppLocalizations.of(context);
+    final minHeight = widget.minHeight ?? (compact ? 48 : 58);
+    final textSize = widget.textSize ?? (compact ? TextSize.s16 : TextSize.s18);
     OutlineInputBorder border(Color color, [double width = 1]) =>
         OutlineInputBorder(
           borderRadius: BorderRadius.circular(CymbraMetrics.entry),
@@ -99,15 +113,17 @@ class _LabelledFieldState extends State<LabelledField> {
             textInputAction: widget.textInputAction,
             onChanged: widget.onChanged,
             onSubmitted: widget.onSubmitted,
-            style: context.type.text(compact ? TextSize.s16 : TextSize.s18),
+            style: context.type.text(textSize),
             decoration: InputDecoration(
               isDense: true,
+              // Otherwise a computer takes 8 off the height.
+              visualDensity: VisualDensity.standard,
               filled: true,
               fillColor: tokens.surface,
-              constraints: BoxConstraints(minHeight: compact ? 48 : 58),
+              constraints: BoxConstraints(minHeight: minHeight),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16,
-                vertical: compact ? 13 : 17,
+                vertical: (minHeight - textSize.size * 1.4) / 2,
               ),
               border: border(tokens.mutedText),
               enabledBorder: border(tokens.mutedText),
@@ -134,7 +150,7 @@ class _LabelledFieldState extends State<LabelledField> {
                       tooltip: _hidden ? l10n.passwordShow : l10n.passwordHide,
                       onPressed: () => setState(() => _hidden = !_hidden),
                     )
-                  : null,
+                  : widget.trailing,
             ),
           ),
         ),
@@ -156,8 +172,8 @@ class FieldLabel extends StatelessWidget {
     return ExcludeSemantics(
       excluding: hint == null,
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         spacing: Gaps.sm,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Flexible(
             child: Text(

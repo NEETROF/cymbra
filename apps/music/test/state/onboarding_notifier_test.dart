@@ -109,13 +109,13 @@ void main() {
   test('the try-run marker is set and cleared by the welcome', () async {
     final c = _container(FakePreferencesService());
     await _flush();
-    expect(c.read(onboardingProvider).tryRunFinished, isFalse);
+    expect(c.read(onboardingProvider).tryRunScore, isNull);
 
-    c.read(onboardingProvider.notifier).markTryRunFinished();
-    expect(c.read(onboardingProvider).tryRunFinished, isTrue);
+    c.read(onboardingProvider.notifier).markTryRunFinished(72);
+    expect(c.read(onboardingProvider).tryRunScore, 72);
 
     c.read(onboardingProvider.notifier).clearTryRun();
-    expect(c.read(onboardingProvider).tryRunFinished, isFalse);
+    expect(c.read(onboardingProvider).tryRunScore, isNull);
   });
 
   test('unusable storage never traps the user in the first-run flow', () async {

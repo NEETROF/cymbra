@@ -29,8 +29,8 @@ part 'onboarding_notifier.g.dart';
 /// The two steps are independent one-time flags: [languageChosen] (the language
 /// step, shown first) and [welcomeSeen] (the welcome, shown next).
 ///
-/// [tryRunFinished] records that the no-account try produced an end-of-session
-/// summary, so the welcome offers sign-in only after a *real* run. It is
+/// [tryRunScore] is the score, from 0 to 100, of the no-account try once it
+/// produced an end-of-session summary, so the welcome offers sign-in only after a *real* run. It is
 /// session-scoped — deliberately not persisted.
 @freezed
 sealed class OnboardingState with _$OnboardingState {
@@ -40,7 +40,7 @@ sealed class OnboardingState with _$OnboardingState {
     @Default(false) bool loaded,
     @Default(false) bool languageChosen,
     @Default(false) bool welcomeSeen,
-    @Default(false) bool tryRunFinished,
+    double? tryRunScore,
   }) = _OnboardingState;
 
   /// Whether the language step is the surface to show now.
@@ -120,10 +120,11 @@ class Onboarding extends _$Onboarding {
 
   /// Records that the no-account try finished a scored run (its summary was
   /// produced), so the welcome can offer sign-in when the player is left.
-  void markTryRunFinished() => state = state.copyWith(tryRunFinished: true);
+  void markTryRunFinished(double score) =>
+      state = state.copyWith(tryRunScore: score);
 
   /// Clears the try marker once the welcome has acted on it.
-  void clearTryRun() => state = state.copyWith(tryRunFinished: false);
+  void clearTryRun() => state = state.copyWith(tryRunScore: null);
 
   /// Best-effort write: the in-memory flag already advanced the flow, so a
   /// storage failure costs at most one extra showing on the next launch.

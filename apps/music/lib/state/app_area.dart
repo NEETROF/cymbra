@@ -18,6 +18,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../services/course_catalog_service.dart';
 import 'instrument_context.dart';
 import 'session_notifier.dart';
+import 'session_state.dart';
 
 part 'app_area.g.dart';
 
@@ -65,8 +66,30 @@ bool pathVisible(Ref ref) => ref
     .watch(instrumentsWithLessonsProvider)
     .contains(ref.watch(effectiveInstrumentContextProvider));
 
-/// The area on screen. Lives as long as the rail does: the app opens on Play,
-/// and so does the next session after a sign-out.
+/// The area a guest was reaching when asked to sign in. Outlives the rail, which
+/// goes away while the session is replaced and while a new account picks its
+/// name; [CurrentArea] then starts there, once.
+@Riverpod(keepAlive: true)
+class WantedArea extends _$WantedArea {
+  @override
+  AppArea? build() {
+    // Giving up on the way (or signing out) leaves nothing to go on to.
+    ref.listen(sessionNotifierProvider, (_, session) {
+      if (session is SessionUnauthenticated || session is SessionGuest) {
+        forget();
+      }
+    });
+    return null;
+  }
+
+  void want(AppArea area) => state = area;
+
+  void forget() => state = null;
+}
+
+/// The area on screen. Lives as long as the rail does: the app opens on Play
+/// (or on the [WantedArea] of a guest who just signed in), and so does the next
+/// session after a sign-out.
 @riverpod
 class CurrentArea extends _$CurrentArea {
   @override
@@ -74,7 +97,10 @@ class CurrentArea extends _$CurrentArea {
     ref.listen(pathVisibleProvider, (_, visible) {
       if (!visible && state == AppArea.path) state = AppArea.play;
     });
-    return AppArea.play;
+    final wanted = ref.read(wantedAreaProvider);
+    return wanted != null && ref.read(canUseOnlineServicesProvider)
+        ? wanted
+        : AppArea.play;
   }
 
   void select(AppArea area) => state = area;
