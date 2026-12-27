@@ -29,6 +29,7 @@ import '../state/notation_playback.dart'
         openingTimeOf,
         restFillsMeasure;
 import '../state/player_data.dart' show Hand, playedMeasureAt;
+import '../state/printed_notes.dart';
 import '../state/tempo_timeline.dart';
 import '../state/tuplet_groups.dart';
 import 'awaited_outline.dart';
@@ -195,7 +196,7 @@ class PartitionPainter extends CustomPainter {
   final List<MeasureHit>? hitRects;
 
   PartitionPainter({
-    required this.document,
+    required ScoreDocument document,
     required this.systems,
     this.elapsedMs = 0,
     this.measureStartMs = const [],
@@ -217,7 +218,7 @@ class PartitionPainter extends CustomPainter {
     this.nextLabel = '',
     this.handles = false,
     this.drums,
-  });
+  }) : document = printedOnly(document);
 
   /// The names and the count of a drum part, on the page of the player. The
   /// page is then laid out as drawn for the drums.

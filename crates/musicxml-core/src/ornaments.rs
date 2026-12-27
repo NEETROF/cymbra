@@ -321,6 +321,33 @@ mod tests {
     }
 
     #[test]
+    fn a_chord_is_led_by_a_note_that_is_printed() {
+        let first = note("C", 0, 5, "<trill-mark/>")
+            .replace("<note>", "<note print-object=\"no\">")
+            .replace(
+                "</voice>",
+                "</voice><stem>down</stem><beam number=\"1\">begin</beam>",
+            );
+        let doc = parse(
+            format!(
+                "<score-partwise><part-list><score-part id=\"P1\"/></part-list><part id=\"P1\">\
+                 <measure number=\"1\">{first}{}</measure></part></score-partwise>",
+                note("E", 0, 5, "").replace("<note>", "<note><chord/>")
+            )
+            .as_bytes(),
+        )
+        .expect("valid score");
+        let [lead, hidden] = &doc.measures[0].notes[..] else {
+            panic!("two notes");
+        };
+        assert!(!lead.is_chord && !lead.is_hidden);
+        assert_eq!(lead.stem, Some(crate::StemDir::Down));
+        assert_eq!(lead.beams, [crate::BeamState::Begin]);
+        assert!(lead.ornament.is_some());
+        assert!(hidden.is_chord && hidden.is_hidden);
+    }
+
+    #[test]
     fn a_hidden_note_carries_no_ornament() {
         let hidden =
             note("E", 0, 5, "<trill-mark/>").replace("<note>", "<note print-object=\"no\">");

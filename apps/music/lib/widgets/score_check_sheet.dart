@@ -84,7 +84,7 @@ class _ScoreCheckSheetState extends ConsumerState<ScoreCheckSheet>
       setState(() {
         _doc = doc;
         _playback = playback;
-        _sorted = [...playback.notes]
+        _sorted = [...playback.notes, ...playback.hiddenNotes]
           ..sort((a, b) => a.startMs.compareTo(b.startMs));
       });
     } catch (e) {

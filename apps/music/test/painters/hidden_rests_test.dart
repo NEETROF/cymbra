@@ -24,6 +24,7 @@ import 'package:music/painters/staff_hit_index.dart';
 import 'package:music/painters/staff_painter.dart';
 import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/notation_playback.dart';
+import 'package:music/state/player_data.dart';
 import 'package:music/state/run_review.dart';
 import 'package:music/theme/cymbra_tokens.dart';
 
@@ -209,6 +210,101 @@ void main() {
       expect(a.rests, hasLength(8));
     });
   }
+
+  // The small notes of a trill, written out for the sound over a printed note.
+  for (final drums in [false, true]) {
+    final on = drums ? 'drums' : 'piano';
+    List<NoteEvent> small({required bool hidden}) => [
+      for (var i = 0; i < 8; i++)
+        noteEvent(
+          isHidden: hidden,
+          voice: 2,
+          noteType: 'eighth',
+          tuplet: const Tuplet(actual: 3, normal: 2),
+          positionDivisions: 8 + i,
+          durationDivisions: 1,
+          pitch: drums
+              ? null
+              : Pitch(step: i.isEven ? 'D' : 'C', octave: 5, alter: 0),
+          unpitched: drums
+              ? const Unpitched(
+                  displayStep: 'G',
+                  displayOctave: 5,
+                  gmNumber: 42,
+                  headClass: HeadClass.x,
+                )
+              : null,
+        ),
+    ];
+    final none = _document(const [], drums: drums);
+    final hidden = _document(small(hidden: true), drums: drums);
+
+    for (final (view, build) in [
+      ('staff', _staff),
+      ('page', _page),
+      if (!drums) ('excerpt', _excerpt),
+    ]) {
+      test('$on, $view: notes that are not printed are not drawn', () async {
+        final painted = await _pixels(build(hidden, StaffHitIndex()));
+        expect(painted, await _pixels(build(none, StaffHitIndex())));
+        expect(
+          painted,
+          isNot(
+            await _pixels(
+              build(
+                _document(small(hidden: false), drums: drums),
+                StaffHitIndex(),
+              ),
+            ),
+          ),
+        );
+      });
+    }
+
+    test('$on: they are kept apart, for the sound', () {
+      final a = notationToTimedNotes(none);
+      final b = notationToTimedNotes(hidden);
+      expect(b.notes, hasLength(a.notes.length));
+      expect(a.hiddenNotes, isEmpty);
+      expect(b.hiddenNotes, hasLength(16));
+      expect(b.songEndMs, a.songEndMs);
+    });
+  }
+
+  test('a tie to a note that is not printed only prolongs the sound', () {
+    NoteEvent held(int position, {required bool hidden, bool start = false}) =>
+        noteEvent(
+          isHidden: hidden,
+          voice: 2,
+          positionDivisions: position,
+          pitch: const Pitch(step: 'E', octave: 4, alter: 0),
+          tieStart: start,
+          tieStop: !start,
+        );
+    DerivedPlayback of(NoteEvent a, NoteEvent b) =>
+        notationToTimedNotes(_document([a, b]));
+    bool isE(TimedNote n) => n.pitch == 64;
+
+    final shown = of(
+      held(0, hidden: false, start: true),
+      held(4, hidden: true),
+    );
+    final note = shown.notes.firstWhere(isE);
+    expect(note.durationMs, closeTo(2 * shown.notes.first.durationMs, 1));
+    expect(shown.tieContinuations, isEmpty);
+    expect(shown.hiddenNotes, isEmpty);
+
+    final after = of(
+      held(0, hidden: true, start: true),
+      held(4, hidden: false),
+    );
+    expect(after.notes.where(isE), hasLength(2), reason: 'one in each bar');
+    expect(after.hiddenNotes, hasLength(2));
+
+    final both = of(held(0, hidden: true, start: true), held(4, hidden: true));
+    expect(both.hiddenNotes, hasLength(2));
+    expect(both.hiddenNotes.first.durationMs, note.durationMs);
+  });
 
   test('a hidden silence at the end keeps the piece as long', () {
     ScoreDocument end({required bool hidden}) {

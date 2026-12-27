@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import '../src/rust/api/musicxml.dart';
 import 'player_data.dart';
 import 'tempo_timeline.dart';
+import 'printed_notes.dart';
 import 'tuplet_groups.dart';
 
 /// Visual playback derived from a parsed [ScoreDocument]: the flattened
@@ -36,6 +37,11 @@ class DerivedPlayback {
   /// written note and its tie arc while the gate/scorer/waterfall see a single
   /// merged attack.
   final List<TimedNote> tieContinuations;
+
+  /// The notes the file does not print, on a channel of their own: heard when
+  /// the app plays, and neither shown, awaited nor judged. Most often the small
+  /// notes of an ornament, written out for the sound.
+  final List<TimedNote> hiddenNotes;
 
   final double songEndMs;
 
@@ -80,6 +86,7 @@ class DerivedPlayback {
     required this.notes,
     this.rests = const [],
     this.tieContinuations = const [],
+    this.hiddenNotes = const [],
     required this.songEndMs,
     required this.bpm,
     this.tempo = TempoTimeline.none,
@@ -250,6 +257,7 @@ DerivedPlayback notationToTimedNotes(
   final notes = <TimedNote>[];
   final rests = <TimedRest>[];
   final tieContinuations = <TimedNote>[];
+  final hiddenNotes = <TimedNote>[];
   final measureStartMs = <int>[];
   final measureKeyFifths = <int>[];
   final measureTimes = <TimeSignature>[];
@@ -269,13 +277,14 @@ DerivedPlayback notationToTimedNotes(
             PlayedMeasure(writtenIndex: i, pass: 1),
         ];
 
-  // Open tie chains, keyed by staff/voice/MIDI pitch: the index (into [notes])
-  // of the chain's first note, where the chain currently ends (in absolute
+  // Open tie chains, keyed by staff/voice/MIDI pitch: the index of the chain's
+  // first note (into [hiddenNotes] when it is hidden, else into [notes]), where the chain currently ends (in absolute
   // divisions), and the onset (ms) of the chain's latest engraved note — the
   // arc anchor for the next continuation. Junctions are matched exactly in
   // divisions (integers accumulated across measures), so cross-barline ties
   // merge and anything that does not abut falls back to a normal playable note.
-  final openTies = <String, ({int index, int endDiv, int lastStartMs})>{};
+  final openTies =
+      <String, ({bool hidden, int index, int endDiv, int lastStartMs})>{};
 
   final openingClefs = openingClefsOf(document);
 
@@ -305,7 +314,11 @@ DerivedPlayback notationToTimedNotes(
     measureDecors.add(_decorOf(written.repeats));
     final graceBack = _graceBackOffsets(measure.notes);
     final tupletOf = Map<NoteEvent, TupletGroup>.identity();
-    for (final group in tupletGroupsOf(measure.notes)) {
+    final printed = [
+      for (final n in measure.notes)
+        if (!isHiddenNote(n)) n,
+    ];
+    for (final group in tupletGroupsOf(printed)) {
       for (final n in group.members) {
         tupletOf[n] = group;
       }
@@ -426,12 +439,16 @@ DerivedPlayback notationToTimedNotes(
 
       if (note.tieStop) {
         final open = openTies.remove(tieKey);
-        if (open != null && open.endDiv == startDiv) {
+        // A printed note is played, even after one that is not.
+        if (open != null &&
+            open.endDiv == startDiv &&
+            (note.isHidden || !open.hidden)) {
           // A continuation: extend the chain's first note to this note's end
           // (end-aligned in ms, so rounding never drifts across a long chain).
-          final first = notes[open.index];
+          final channel = open.hidden ? hiddenNotes : notes;
+          final first = channel[open.index];
           final endMs = timeline.at(endDiv);
-          notes[open.index] = _withDuration(
+          channel[open.index] = _withDuration(
             first,
             endMs.round() - first.startMs,
             // The first continuation marks where the written attack ends and
@@ -440,10 +457,13 @@ DerivedPlayback notationToTimedNotes(
           );
           // Keep the engraved figure for the notation painters, anchored to the
           // chain's previous engraved note so the tie arc can be drawn.
-          tieContinuations.add(timed(tieFromMs: open.lastStartMs));
+          if (!note.isHidden) {
+            tieContinuations.add(timed(tieFromMs: open.lastStartMs));
+          }
           // A stop that also starts is the middle of a chain: keep it open.
           if (note.tieStart) {
             openTies[tieKey] = (
+              hidden: open.hidden,
               index: open.index,
               endDiv: endDiv,
               lastStartMs: startMs.round(),
@@ -455,10 +475,12 @@ DerivedPlayback notationToTimedNotes(
         // A dangling stop (no abutting chain) stays a normal playable note.
       }
 
-      notes.add(timed());
+      final channel = note.isHidden ? hiddenNotes : notes;
+      channel.add(timed());
       if (note.tieStart) {
         openTies[tieKey] = (
-          index: notes.length - 1,
+          hidden: note.isHidden,
+          index: channel.length - 1,
           endDiv: endDiv,
           lastStartMs: startMs.round(),
         );
@@ -474,10 +496,12 @@ DerivedPlayback notationToTimedNotes(
   notes.sort((a, b) => a.startMs.compareTo(b.startMs));
   rests.sort((a, b) => a.startMs.compareTo(b.startMs));
   tieContinuations.sort((a, b) => a.startMs.compareTo(b.startMs));
+  hiddenNotes.sort((a, b) => a.startMs.compareTo(b.startMs));
   return DerivedPlayback(
     notes: notes,
     rests: rests,
     tieContinuations: tieContinuations,
+    hiddenNotes: hiddenNotes,
     songEndMs: songEndMs,
     bpm: document.mainTempo ?? kDefaultBpm,
     tempo: timeline.build(),

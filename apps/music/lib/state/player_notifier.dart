@@ -441,7 +441,7 @@ class Player extends _$Player {
       // untouched here, so no phantom release accumulates either.
       if (ref.read(scoreFontProvider) != KitFontStatus.ready) return;
       final edges = scoreNoteEdges(
-        visible: s.visibleNotes,
+        visible: s.soundingNotes,
         from: from,
         to: to,
         sounding: _sounding,
@@ -462,7 +462,7 @@ class Player extends _$Player {
       return;
     }
     final edges = scoreNoteEdges(
-      visible: s.visibleNotes,
+      visible: s.soundingNotes,
       from: from,
       to: to,
       sounding: _sounding,
@@ -526,6 +526,7 @@ class Player extends _$Player {
       notes: derived.notes,
       rests: derived.rests,
       tieContinuations: derived.tieContinuations,
+      hiddenNotes: derived.hiddenNotes,
       songEndMs: derived.songEndMs,
       measureStartMs: derived.measureStartMs,
       measureKeyFifths: derived.measureKeyFifths,
@@ -617,6 +618,7 @@ class Player extends _$Player {
       notes: all,
       rests: const [], // the demo score has no rests; clear any prior score's
       tieContinuations: const [], // nor ties
+      hiddenNotes: const [],
       writtenMeasureOf: const [],
       measureDecors: const [],
       writtenMeasureCount: 0,
@@ -1332,6 +1334,7 @@ class Player extends _$Player {
       notes: derived.notes,
       rests: derived.rests,
       tieContinuations: derived.tieContinuations,
+      hiddenNotes: derived.hiddenNotes,
       songEndMs: derived.songEndMs,
       tempo: derived.tempo,
       measureStartMs: derived.measureStartMs,

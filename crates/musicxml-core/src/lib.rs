@@ -423,6 +423,30 @@ pub fn layout_systems(doc: &ScoreDocument, available_width: f64) -> Vec<System> 
     systems
 }
 
+/// A chord whose first note is not printed hands its stem and beams to the first
+/// one that is, which then leads it.
+fn lead_chords_with_printed_notes(notes: &mut [NoteEvent]) {
+    for lead in 0..notes.len() {
+        if notes[lead].is_chord || !notes[lead].is_hidden {
+            continue;
+        }
+        let printed = (lead + 1..notes.len())
+            .take_while(|&i| notes[i].is_chord)
+            .find(|&i| !notes[i].is_hidden);
+        let Some(printed) = printed else { continue };
+        notes.swap(lead, printed);
+        notes[lead].is_chord = false;
+        notes[printed].is_chord = true;
+        let beams = std::mem::take(&mut notes[printed].beams);
+        if notes[lead].beams.is_empty() {
+            notes[lead].beams = beams;
+        }
+        if notes[lead].stem.is_none() {
+            notes[lead].stem = notes[printed].stem.clone();
+        }
+    }
+}
+
 // --- Streaming parser ----------------------------------------------------
 
 /// Parses an uncompressed MusicXML document into a [`ScoreDocument`], filling
@@ -1250,7 +1274,8 @@ impl Parser {
     /// Finalizes the current measure (first part only), computing its geometry
     /// and resetting the per-measure cursor.
     fn finish_measure(&mut self) {
-        let notes = std::mem::take(&mut self.notes);
+        let mut notes = std::mem::take(&mut self.notes);
+        lead_chords_with_printed_notes(&mut notes);
         let directions = std::mem::take(&mut self.directions);
         let mut clefs = std::mem::take(&mut self.measure_clefs);
         // A `<backup>` lets a file write a later change first.

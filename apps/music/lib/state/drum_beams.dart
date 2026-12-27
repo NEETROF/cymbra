@@ -57,7 +57,12 @@ NotationMeasure _beamed(NotationMeasure measure, int divisions) {
   for (final voice in voices) {
     final heads = [
       for (final n in measure.notes)
-        if (n.voice == voice && !n.isRest && !n.isChord && !n.isGrace) n,
+        if (n.voice == voice &&
+            !n.isRest &&
+            !n.isHidden &&
+            !n.isChord &&
+            !n.isGrace)
+          n,
     ];
     int spanAt(NoteEvent n) {
       if (compound) return 3 * beat;
@@ -115,7 +120,7 @@ NotationMeasure _beamed(NotationMeasure measure, int divisions) {
     notes: [
       for (final n in measure.notes)
         if (columns[(n.voice, n.positionDivisions)] case final state?
-            when !n.isRest && !n.isGrace)
+            when !n.isRest && !n.isHidden && !n.isGrace)
           _withBeam(n, state)
         else
           n,
@@ -154,4 +159,5 @@ NoteEvent _withBeam(NoteEvent n, BeamState state) => NoteEvent(
   instrumentId: n.instrumentId,
   isHidden: n.isHidden,
   isMeasureRest: n.isMeasureRest,
+  ornament: n.ornament,
 );

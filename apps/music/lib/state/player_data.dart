@@ -433,6 +433,10 @@ abstract class PlayerData with _$PlayerData {
     /// the Wait-Mode gate nor scored.
     @Default(<TimedNote>[]) List<TimedNote> tieContinuations,
 
+    /// The notes the file does not print, sorted by start: heard when the app
+    /// plays, and never shown, awaited nor judged. Read through [soundingNotes].
+    @Default(<TimedNote>[]) List<TimedNote> hiddenNotes,
+
     /// End of the song (ms).
     @Default(0.0) double songEndMs,
 
@@ -902,6 +906,16 @@ abstract class PlayerData with _$PlayerData {
   List<TimedNote> get visibleNotes => notes
       .where((n) => _showsNote(n) && _withinRun(n.startMs.toDouble()))
       .toList();
+
+  /// What the app sounds when it plays: [visibleNotes] and, in the same hands,
+  /// the notes the file does not print.
+  List<TimedNote> get soundingNotes => hiddenNotes.isEmpty
+      ? visibleNotes
+      : [
+          ...visibleNotes,
+          for (final n in hiddenNotes)
+            if (_showsNote(n) && _withinRun(n.startMs.toDouble())) n,
+        ];
 
   /// The notes of the hands or pieces chosen, over the whole piece: what a
   /// passage would hold, whichever one is being practised now.
