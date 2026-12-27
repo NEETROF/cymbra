@@ -16,8 +16,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/buttons.dart';
+import '../components/device_row.dart';
+import '../components/full_page.dart';
 import '../components/input_card.dart';
-import '../components/message_dialog.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/audio_capture_service.dart';
 import '../src/rust/api/audio_input.dart' show InputRouteKind;
@@ -29,17 +30,20 @@ import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
 import '../theme/redesign_theme.dart';
-import '../widgets/input_calibration_section.dart';
+import 'microphone_setup_screen.dart';
 
-/// Opens the choice between a cable and the microphone. The answer applies at
-/// once; the result says whether the player goes on to the list of keyboards.
-Future<bool> openInputChoice(BuildContext context) async =>
-    await Navigator.of(context).push<bool>(
+/// What follows the choice of an input: the list of keyboards, or playing at
+/// once with the microphone that was just set up.
+enum InputChoice { cable, playFree, playWaiting }
+
+/// Opens the choice between a cable and the microphone. The input applies at
+/// once; null when the player only came back.
+Future<InputChoice?> openInputChoice(BuildContext context) =>
+    Navigator.of(context, rootNavigator: true).push<InputChoice>(
       MaterialPageRoute(
         builder: (_) => const RedesignTheme(child: InputChoiceScreen()),
       ),
-    ) ??
-    false;
+    );
 
 /// How the app hears a piano: by a cable, or by the microphone.
 ///
@@ -86,7 +90,7 @@ class InputChoiceScreen extends ConsumerWidget {
         key: const Key('input-continue'),
         onPressed: () => microphone
             ? _setUpMicrophone(context, ref)
-            : Navigator.of(context).pop(true),
+            : Navigator.of(context).pop(InputChoice.cable),
         child: Text(microphone ? l10n.inputMicSet : l10n.inputCableSet),
       ),
       note: microphone ? l10n.inputMicPermission : null,
@@ -99,16 +103,21 @@ class InputChoiceScreen extends ConsumerWidget {
   }
 
   /// A computer has several microphones to choose from first.
-  void _setUpMicrophone(BuildContext context, WidgetRef ref) {
-    if (ref.read(selectedAudioInputProvider).supportsSelection) {
-      Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => const RedesignTheme(child: MicrophoneChoiceScreen()),
-        ),
-      );
-    } else {
-      showMicrophoneMeasure(context);
-    }
+  Future<void> _setUpMicrophone(BuildContext context, WidgetRef ref) async {
+    final several = ref.read(selectedAudioInputProvider).supportsSelection;
+    final play = await (several
+        ? Navigator.of(context).push<MicrophonePlay>(
+            MaterialPageRoute(
+              builder: (_) =>
+                  const RedesignTheme(child: MicrophoneChoiceScreen()),
+            ),
+          )
+        : openMicrophoneSetup(context));
+    if (play == null || !context.mounted) return;
+    Navigator.of(context).pop(switch (play) {
+      MicrophonePlay.free => InputChoice.playFree,
+      MicrophonePlay.waiting => InputChoice.playWaiting,
+    });
   }
 }
 
@@ -152,7 +161,7 @@ class _MicrophoneChoiceScreenState
       text: l10n.inputMicNearest,
       action: FilledButton(
         key: const Key('measure-microphone'),
-        onPressed: () => showMicrophoneMeasure(context),
+        onPressed: _measure,
         child: Text(l10n.inputMicMeasure),
       ),
       child: Center(
@@ -166,6 +175,11 @@ class _MicrophoneChoiceScreenState
         ),
       ),
     );
+  }
+
+  Future<void> _measure() async {
+    final play = await openMicrophoneSetup(context);
+    if (play != null && mounted) Navigator.of(context).pop(play);
   }
 
   Widget _card(AppLocalizations l10n, CaptureRoute input, String? inUse) {
@@ -189,11 +203,11 @@ class _MicrophoneChoiceScreenState
       ),
       _ => (Icons.mic_rounded, l10n.inputRouteKindOther, input.name),
     };
-    return MicrophoneCard(
+    return DeviceRow(
       key: Key('microphone-${input.name}'),
       icon: icon,
-      title: title,
-      detail: detail,
+      name: title,
+      note: detail,
       selected: input.name == inUse,
       onTap: wireless
           ? null
@@ -203,24 +217,6 @@ class _MicrophoneChoiceScreenState
     );
   }
 }
-
-/// Measures the delay of the microphone. Shows today's section until the drawn
-/// screens replace it (change: restyle-music-app, microphone screens).
-Future<void> showMicrophoneMeasure(BuildContext context) =>
-    showCymbraDialog<void>(
-      context,
-      builder: (_) => RedesignTheme(
-        child: Dialog(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: const SingleChildScrollView(
-              padding: EdgeInsets.all(Gaps.xxl),
-              child: InputCalibrationSection(),
-            ),
-          ),
-        ),
-      ),
-    );
 
 /// A page that asks one question, with the way on under the answers.
 class _QuestionPage extends StatelessWidget {
@@ -247,86 +243,62 @@ class _QuestionPage extends StatelessWidget {
       child: Text(
         question,
         textAlign: compact ? TextAlign.start : TextAlign.center,
-        style: context.type.title(compact ? TitleSize.s30 : TitleSize.s60),
+        style: context.type.title(
+          compact
+              ? TitleSize.s30
+              : text == null
+              ? TitleSize.s60
+              : TitleSize.s56,
+        ),
       ),
     );
     final note = switch (this.note) {
       final note? => Text(note, style: context.type.muted(TextSize.s15)),
       null => const SizedBox.shrink(),
     };
-    final big = ButtonScale(size: ButtonSize.large, child: action);
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+    final big = ButtonScale(size: ButtonSize.page, child: action);
+    return FullPage(
+      title: l10n.inputChoiceTitle,
+      quietTitle: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(height: compact ? 4 : 30),
+          title,
+          if (text case final text?)
             Padding(
-              padding: EdgeInsets.fromLTRB(
-                compact ? 2 : 34,
-                compact ? 6 : 20,
-                34,
-                0,
+              padding: const EdgeInsets.only(top: Gaps.sm),
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: context.type.muted(TextSize.s20),
               ),
+            ),
+          SizedBox(height: compact ? 9 : 32),
+          Expanded(child: child),
+          if (compact)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
               child: Row(
-                spacing: compact ? 6 : 18,
                 children: [
-                  IconButton(
-                    key: const Key('input-back'),
-                    tooltip: l10n.playSettingsBack,
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.arrow_back),
-                  ),
-                  Text(
-                    l10n.inputChoiceTitle,
-                    style: context.type.title(
-                      compact ? TitleSize.s16 : TitleSize.s20,
-                      weight: FontWeight.w700,
-                    ),
-                  ),
+                  Expanded(child: note),
+                  SizedBox(width: 300, child: big),
                 ],
               ),
+            )
+          else ...[
+            const SizedBox(height: 32),
+            // The note is drawn in the margin of the page.
+            Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                SizedBox(width: text == null ? 380 : 340, child: big),
+                Positioned(bottom: -25, child: note),
+              ],
             ),
-            SizedBox(height: compact ? 8 : 52),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 48),
-              child: title,
-            ),
-            if (text case final text?)
-              Padding(
-                padding: const EdgeInsets.only(top: Gaps.sm),
-                child: Text(
-                  text,
-                  textAlign: TextAlign.center,
-                  style: context.type.muted(TextSize.s20),
-                ),
-              ),
-            SizedBox(height: compact ? 9 : 32),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 48),
-                child: child,
-              ),
-            ),
-            if (compact)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 8, 14),
-                child: Row(
-                  children: [
-                    Expanded(child: note),
-                    SizedBox(width: 300, child: big),
-                  ],
-                ),
-              )
-            else ...[
-              const SizedBox(height: 32),
-              Center(child: SizedBox(width: 380, child: big)),
-              Padding(
-                padding: const EdgeInsets.only(top: 4, bottom: 12),
-                child: Center(child: SizedBox(height: 21, child: note)),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
