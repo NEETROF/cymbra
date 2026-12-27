@@ -4221,11 +4221,11 @@
   "@playerAbsentTitle": {
     "description": "A piece that was never opened here, while offline."
   },
-  "playerAbsentBody": "A connection is needed to open it the first time. After that, it plays anywhere.",
+  "playerAbsentBody": "A connection is needed to open it. Add it to your favorites and it will play anywhere.",
   "@playerAbsentBody": {
     "description": "Why the piece cannot be opened now."
   },
-  "playerAbsentBodyShort": "A connection is needed the first time.\nAfter that, it plays anywhere.",
+  "playerAbsentBodyShort": "A connection is needed to open it.\nAs a favorite, it will play anywhere.",
   "@playerAbsentBodyShort": {
     "description": "Same as playerAbsentBody, on a phone: two short lines."
   },
