@@ -25,8 +25,8 @@ import 'component_catalogue.dart';
 /// `flutter test --tags golden --update-goldens test/components`.
 void main() {
   const formats = {
-    'phone': (Size(956, 2620), CymbraMetrics.phone, TargetPlatform.iOS),
-    'large': (Size(1440, 3340), CymbraMetrics.large, TargetPlatform.macOS),
+    'phone': (Size(956, 4000), CymbraMetrics.phone, TargetPlatform.iOS),
+    'large': (Size(1440, 5900), CymbraMetrics.large, TargetPlatform.macOS),
   };
   for (final brightness in Brightness.values) {
     for (final MapEntry(key: name, value: format) in formats.entries) {

@@ -18,6 +18,8 @@ import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
 import 'package:music/components/code_field.dart';
+import 'package:music/components/drums_offer_dialog.dart';
+import 'package:music/components/first_launch_cards.dart';
 import 'package:music/components/first_score_panel.dart';
 import 'package:music/components/labelled_field.dart';
 import 'package:music/components/language_menu.dart';
@@ -273,26 +275,59 @@ class ComponentCatalogue extends StatelessWidget {
               ),
             ),
           ]),
+          const _Section('InstrumentCard, FirstPieceCard, QuietButton', [
+            _Panel(
+              InstrumentCard(
+                label: 'Piano',
+                openingNotes:
+                    '1 G2 0 4/4 E4/4 E4/4 F4/4 G4/4 | G4/4 F4/4 E4/4 D4/4',
+                drums: false,
+                onPressed: _nothing,
+              ),
+            ),
+            _Panel(
+              InstrumentCard(
+                label: 'Batterie',
+                openingNotes: null,
+                drums: true,
+                onPressed: _nothing,
+              ),
+            ),
+            _Panel(
+              FirstPieceCard(
+                openingNotes: '1 G2 0 4/4 E4/4 E4/4 F4/4 G4/4',
+                drums: false,
+                title: 'Ode à la joie',
+                level: 'Débutant',
+                length: '16 mesures',
+                onPressed: _nothing,
+              ),
+            ),
+            QuietButton(label: 'Passer et explorer l’app', onPressed: _nothing),
+          ]),
           ColoredBox(
             color: context.tokens.scrim,
-            child: const Center(
-              child: MessageDialog(
-                title: 'Supprimer ton compte ?',
-                text:
-                    'Tes scores, tes points, tes badges et tes partitions '
-                    'importées seront effacés pour toujours.',
-                note: 'On te demandera de te reconnecter avec Google.',
-                actions: [
-                  OutlinedButton(
-                    onPressed: _nothing,
-                    child: Text('Garder mon compte'),
-                  ),
-                  DangerButton(
-                    label: 'Supprimer mon compte',
-                    onPressed: _nothing,
-                  ),
-                ],
-              ),
+            child: const Column(
+              children: [
+                DrumsOfferDialog(),
+                MessageDialog(
+                  title: 'Supprimer ton compte ?',
+                  text:
+                      'Tes scores, tes points, tes badges et tes partitions '
+                      'importées seront effacés pour toujours.',
+                  note: 'On te demandera de te reconnecter avec Google.',
+                  actions: [
+                    OutlinedButton(
+                      onPressed: _nothing,
+                      child: Text('Garder mon compte'),
+                    ),
+                    DangerButton(
+                      label: 'Supprimer mon compte',
+                      onPressed: _nothing,
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],

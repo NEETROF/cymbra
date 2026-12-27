@@ -19,10 +19,9 @@ import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/main.dart';
 import 'package:music/screens/auth/entry_screen.dart';
 import 'package:music/screens/library_screen.dart';
-import 'package:music/screens/onboarding/language_step_screen.dart';
+import 'package:music/screens/onboarding/first_launch_screen.dart';
 import 'package:music/screens/onboarding/onboarding_gate.dart';
 import 'package:music/screens/onboarding/sign_in_invitation.dart';
-import 'package:music/screens/onboarding/welcome_screen.dart';
 import 'package:music/screens/player_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/curator_rewards_service.dart';
@@ -35,10 +34,11 @@ import 'package:music/services/score_asset_source.dart';
 import 'package:music/services/soundfont_catalog_service.dart';
 import 'package:music/services/token_store.dart';
 import 'package:music/state/app_locale.dart';
+import 'package:music/state/drums_access.dart';
+import 'package:music/state/instrument_context.dart';
 import 'package:music/state/onboarding_notifier.dart';
 import 'package:music/state/performance_scoring.dart';
 import 'package:music/state/player_data.dart';
-import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/session_state.dart';
 
@@ -49,13 +49,7 @@ import '../support/fakes.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
 
-const _entry = CatalogEntry(
-  id: 'sample',
-  title: 'Sample Piece',
-  composer: 'Tester',
-  assetPath: 'assets/scores/beginner/sample.musicxml',
-  level: PracticeLevel.beginner,
-);
+final _visible = StateProvider<bool>((_) => true);
 
 ProviderContainer _container({
   required FakePreferencesService prefs,
@@ -82,7 +76,7 @@ ProviderContainer _container({
       ),
       // The no-account try plays a bundled score through the real player, with
       // the native seams faked.
-      scoreCatalogProvider.overrideWithValue(const [_entry]),
+      drumsEnabledProvider.overrideWith((ref) => ref.watch(_visible)),
       scoreAssetSourceProvider.overrideWithValue(FakeScoreAssetSource()),
       notationEngineProvider.overrideWithValue(FakeNotationEngine()),
       midiServiceProvider.overrideWithValue(FakeMidiService()),
@@ -108,9 +102,15 @@ class _App extends ConsumerWidget {
   );
 }
 
-Future<void> _pump(WidgetTester tester, ProviderContainer container) async {
-  await tester.binding.setSurfaceSize(const Size(1400, 900));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
+Future<void> _pump(
+  WidgetTester tester,
+  ProviderContainer container, {
+  Size size = const Size(1400, 900),
+}) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const _App()),
   );
@@ -125,16 +125,57 @@ Future<void> _frames(WidgetTester tester, [int count = 10]) async {
   }
 }
 
-/// Walks the welcome to its last page, where the first action lives.
-Future<void> _toLastWelcomePage(WidgetTester tester) async {
-  for (var i = 0; i < 2; i++) {
-    await tester.tap(find.byKey(const Key('welcome-next')));
-    await tester.pumpAndSettle();
-  }
+/// Taps the element whose key is [key], then lets the page settle.
+Future<void> _tap(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
 }
 
+/// The library warms providers that own timers, cancelled on container dispose —
+/// which the binding checks before tear-downs run.
+Future<void> _leave(WidgetTester tester, ProviderContainer container) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump();
+  container.dispose();
+}
+
+/// Opens Ode to Joy and plays a finished run, down to the closed summary.
+Future<void> _finishRun(
+  WidgetTester tester,
+  ProviderContainer container,
+) async {
+  await tester.tap(find.byKey(const Key('first-piece-ode-to-joy')));
+  // The player runs a ticker, so the tree never "settles" — pump frames.
+  await _frames(tester, 20);
+  expect(find.byType(PlayerScreen), findsOneWidget);
+  expect(
+    container.read(sessionNotifierProvider),
+    isA<SessionUnauthenticated>(),
+  );
+
+  // Close the pre-play setup, then play a scored run to its summary.
+  await tester.tap(find.byIcon(Icons.close));
+  await _frames(tester);
+  container.read(performanceScorerProvider.notifier)
+    ..startRun(
+      pieceId: 'ode-to-joy',
+      title: 'Ode to Joy',
+      hands: 'both',
+      speed: 1,
+      notes: const <TimedNote>[],
+    )
+    ..finishRun((emission: 1000, heard: 1000), waitMode: false);
+  await _frames(tester, 20);
+  expect(find.text('Overall sync'), findsOneWidget);
+  await tester.tap(find.byIcon(Icons.close));
+  await _frames(tester, 30);
+}
+
+const _question = 'What do you want to play?';
+const _pieces = 'Choose your first piece';
+
 void main() {
-  testWidgets('the language step comes first, defaulted to the device locale', (
+  testWidgets('the first page speaks the language of the device', (
     tester,
   ) async {
     final container = _container(
@@ -143,104 +184,124 @@ void main() {
     );
     await _pump(tester, container);
 
-    // First surface of a first launch — before the welcome and any sign-in.
-    expect(find.byType(LanguageStepScreen), findsOneWidget);
-    expect(find.byType(WelcomeScreen), findsNothing);
+    expect(find.byType(FirstLaunchScreen), findsOneWidget);
     expect(find.byType(EntryScreen), findsNothing);
-    // The device language is pre-applied, so the step itself is already in it.
-    expect(container.read(appLocaleProvider), const Locale('fr'));
-    expect(find.text('Choisissez votre langue'), findsOneWidget);
+    expect(find.text('Que veux-tu jouer ?'), findsOneWidget);
   });
 
-  testWidgets('choosing a language leads to the welcome, with no account', (
+  testWidgets('another language applies at once, here and on the next page', (
     tester,
   ) async {
     final prefs = FakePreferencesService();
     final container = _container(prefs: prefs);
     await _pump(tester, container);
 
-    // Pick a different language than the default, then continue.
-    await tester.tap(find.byKey(const Key('onboarding-language-it')));
+    await tester.tap(find.text('Italiano'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('onboarding-language-continue')));
-    await tester.pumpAndSettle();
+    expect(find.text('Cosa vuoi suonare?'), findsOneWidget);
+    expect(prefs.store[AppLocale.prefsKey], 'it');
 
-    expect(container.read(appLocaleProvider), const Locale('it'));
-    expect(find.byType(WelcomeScreen), findsOneWidget);
-    // No account was needed to get here, and none is being asked for.
+    await _tap(tester, 'first-launch-piano');
+    expect(find.text('Scegli il tuo primo brano'), findsOneWidget);
+  });
+
+  testWidgets('piano or drums: three pieces each, and the home will not ask '
+      'again', (tester) async {
+    final container = _container(prefs: FakePreferencesService());
+    await _pump(tester, container);
+
+    await _tap(tester, 'first-launch-drums');
+    for (final id in [
+      'premiers-pas-batterie',
+      'rock-basique',
+      'groove-ouvert',
+    ]) {
+      expect(find.byKey(Key('first-piece-$id')), findsOneWidget);
+    }
+    expect(find.text('8 bars, open hi-hat'), findsOneWidget);
     expect(
-      container.read(sessionNotifierProvider),
-      isA<SessionUnauthenticated>(),
+      container.read(instrumentContextProvider),
+      isA<InstrumentContextState>()
+          .having((s) => s.context, 'context', AppInstrument.drums)
+          .having((s) => s.choiceOffered, 'choiceOffered', isTrue),
     );
-    expect(find.byType(EntryScreen), findsNothing);
+
+    // Back to the question, with the arrow or with the system gesture.
+    await _tap(tester, 'first-launch-back');
+    expect(find.text(_question), findsOneWidget);
+    await _tap(tester, 'first-launch-piano');
+    for (final id in ['ode-to-joy', 'twinkle', 'minuet-in-g']) {
+      expect(find.byKey(Key('first-piece-$id')), findsOneWidget);
+    }
+    expect(
+      container.read(instrumentContextProvider).context,
+      AppInstrument.keyboard,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(_question), findsOneWidget);
   });
 
-  testWidgets('the welcome is skippable and never forces sign-up', (
-    tester,
-  ) async {
-    final prefs = FakePreferencesService({Onboarding.languagePrefsKey: 'true'});
-    final container = _container(prefs: prefs);
+  testWidgets('without drums the piano pieces come first, and stay when drums '
+      'appear', (tester) async {
+    final container = _container(prefs: FakePreferencesService());
+    container.read(_visible.notifier).state = false;
     await _pump(tester, container);
-    expect(find.byType(WelcomeScreen), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('welcome-skip')));
+    expect(find.text(_pieces), findsOneWidget);
+    expect(find.byKey(const Key('first-launch-back')), findsNothing);
+    // The first page keeps the language and the way to an existing account.
+    expect(find.text('English'), findsOneWidget);
+    expect(find.byKey(const Key('first-launch-sign-in')), findsOneWidget);
+
+    container.read(_visible.notifier).state = true;
     await tester.pumpAndSettle();
-
-    // Skipping enters guest mode and opens the app, with no account entry
-    // screen in between (change: open-app-without-sign-in-wall).
-    expect(find.byType(WelcomeScreen), findsNothing);
-    expect(find.byType(EntryScreen), findsNothing);
-    expect(container.read(sessionNotifierProvider), isA<SessionGuest>());
-    expect(find.byType(LibraryScreen), findsOneWidget);
-    expect(prefs.store[Onboarding.welcomePrefsKey], 'true');
-
-    // Unmount here: the library warms providers that own timers, cancelled on
-    // container dispose — which the binding checks before tear-downs run.
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump();
-    container.dispose();
+    expect(find.text(_pieces), findsOneWidget);
+    expect(find.text(_question), findsNothing);
+    // Nothing was asked, so the home may still tell about the drums.
+    await _tap(tester, 'first-launch-skip');
+    expect(find.byKey(const Key('drums-offer')), findsOneWidget);
+    await _leave(tester, container);
   });
 
-  testWidgets('continuing without an account enters guest mode, not the wall', (
+  for (final piecesPage in [false, true]) {
+    testWidgets('skipping from the ${piecesPage ? 'second' : 'first'} page '
+        'opens the app as a guest', (tester) async {
+      final prefs = FakePreferencesService();
+      final container = _container(prefs: prefs);
+      await _pump(tester, container);
+      if (piecesPage) await _tap(tester, 'first-launch-piano');
+
+      await _tap(tester, 'first-launch-skip');
+
+      expect(find.byType(FirstLaunchScreen), findsNothing);
+      expect(find.byType(EntryScreen), findsNothing);
+      expect(container.read(sessionNotifierProvider), isA<SessionGuest>());
+      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect(prefs.store[Onboarding.welcomePrefsKey], 'true');
+      // The question was asked once, here: the home does not ask again.
+      expect(find.byKey(const Key('drums-offer')), findsNothing);
+      expect(
+        container.read(instrumentContextProvider).context,
+        AppInstrument.keyboard,
+      );
+      await _leave(tester, container);
+    });
+  }
+
+  testWidgets('leaving sign-in returns to the page it was opened from', (
     tester,
   ) async {
-    final prefs = FakePreferencesService({Onboarding.languagePrefsKey: 'true'});
+    final prefs = FakePreferencesService();
     final container = _container(prefs: prefs);
     await _pump(tester, container);
-    await _toLastWelcomePage(tester);
 
-    await tester.tap(find.byKey(const Key('welcome-continue')));
-    await tester.pumpAndSettle();
+    await _tap(tester, 'first-launch-sign-in');
+    expect(find.byType(SignInInvitationScreen), findsOneWidget);
+    expect(find.text('Find your pieces everywhere'), findsOneWidget);
+    await _tap(tester, 'invite-close');
 
-    // The button says "without an account", and that is what it now does.
-    expect(find.byType(EntryScreen), findsNothing);
-    expect(container.read(sessionNotifierProvider), isA<SessionGuest>());
-    expect(find.byType(LibraryScreen), findsOneWidget);
-    expect(prefs.store[Onboarding.welcomePrefsKey], 'true');
-
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump();
-    container.dispose();
-  });
-
-  testWidgets('leaving sign-in from the welcome returns to the welcome', (
-    tester,
-  ) async {
-    final prefs = FakePreferencesService({Onboarding.languagePrefsKey: 'true'});
-    final container = _container(prefs: prefs);
-    await _pump(tester, container);
-    await _toLastWelcomePage(tester);
-
-    await tester.tap(find.byKey(const Key('welcome-sign-in')));
-    await tester.pumpAndSettle();
-    // The contextual invitation opens over the welcome — not the entry screen.
-    expect(find.byKey(const Key('sign-in-invitation')), findsOneWidget);
-    expect(find.byType(EntryScreen), findsNothing);
-
-    await tester.tap(find.byKey(const Key('sign-in-invitation-decline')));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.text(_question), findsOneWidget);
     expect(
       container.read(sessionNotifierProvider),
       isA<SessionUnauthenticated>(),
@@ -248,25 +309,21 @@ void main() {
     expect(prefs.store[Onboarding.welcomePrefsKey], isNull);
   });
 
-  testWidgets('signing in from the welcome ends it', (tester) async {
-    final prefs = FakePreferencesService({Onboarding.languagePrefsKey: 'true'});
+  testWidgets('signing in ends the first launch', (tester) async {
+    final prefs = FakePreferencesService();
     final container = _container(
       prefs: prefs,
-      // A brand-new account: the handle gate follows, not the welcome again.
+      // A brand-new account: the handle gate follows, not the first launch.
       account: FakeAccountService(account: fakeAccount(handle: null)),
     );
     await _pump(tester, container);
-    await _toLastWelcomePage(tester);
 
-    await tester.tap(find.byKey(const Key('welcome-sign-in')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('sign-in-invitation-accept')));
-    await tester.pumpAndSettle();
+    await _tap(tester, 'first-launch-sign-in');
     await tester.tap(find.byKey(const Key('invite-google')));
     await _frames(tester, 20);
 
     expect(container.read(canUseOnlineServicesProvider), isTrue);
-    expect(find.byType(WelcomeScreen), findsNothing);
+    expect(find.byType(FirstLaunchScreen), findsNothing);
     expect(find.byType(EntryScreen), findsNothing);
     expect(prefs.store[Onboarding.welcomePrefsKey], 'true');
 
@@ -274,117 +331,127 @@ void main() {
     // arm timers; let them run out before unmounting, or the binding reports
     // them as pending once the tree is gone.
     await tester.pump(const Duration(minutes: 1));
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump();
-    container.dispose();
+    await _leave(tester, container);
   });
 
-  testWidgets('the shipped CymbraApp opens on the first-run step', (
+  testWidgets('the shipped CymbraApp opens on the first launch', (
     tester,
   ) async {
     // Guards what the (slow, CI-only) integration test drives: the *shipped*
-    // root widget — gate, coach layer and all — not the gate in isolation. A
-    // resumed guest session does not skip the language step, which is why the
-    // integration test has to walk it.
-    await tester.binding.setSurfaceSize(const Size(1400, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final container = _container(
-      prefs: FakePreferencesService(),
-      store: FakeTokenStore(guest: true),
-    );
+    // root widget — gate, coach layer and all — not the gate in isolation.
+    tester.view
+      ..physicalSize = const Size(1400, 900)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = _container(prefs: FakePreferencesService());
 
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const CymbraApp()),
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(LanguageStepScreen), findsOneWidget);
+    expect(find.byType(FirstLaunchScreen), findsOneWidget);
     expect(find.byType(LibraryScreen), findsNothing);
-
-    // Continuing hands over to the session routing: a guest skips the welcome.
-    await tester.tap(find.byKey(const Key('onboarding-language-continue')));
-    await tester.pumpAndSettle();
-    expect(find.byType(WelcomeScreen), findsNothing);
-    expect(find.byType(LibraryScreen), findsOneWidget);
-
-    // Unmount here: the library warms providers that own timers, cancelled on
-    // container dispose — which the binding checks before tear-downs run.
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump();
-    container.dispose();
   });
 
-  testWidgets('a returning user sees neither first-run step', (tester) async {
-    final container = _container(
-      prefs: FakePreferencesService({
-        Onboarding.languagePrefsKey: 'true',
-        Onboarding.welcomePrefsKey: 'true',
-      }),
-      store: FakeTokenStore(guest: true),
-    );
+  for (final (who, prefs) in [
+    ('a player who finished the former welcome', 'true'),
+    ('a guest from before', null),
+  ]) {
+    testWidgets('$who does not see the first launch', (tester) async {
+      final container = _container(
+        prefs: FakePreferencesService({Onboarding.welcomePrefsKey: ?prefs}),
+        store: FakeTokenStore(guest: true),
+      );
+      await _pump(tester, container);
+
+      expect(find.byType(FirstLaunchScreen), findsNothing);
+      expect(find.byType(LibraryScreen), findsOneWidget);
+      await _leave(tester, container);
+    });
+  }
+
+  testWidgets('leaving a piece before its end asks for nothing', (
+    tester,
+  ) async {
+    final container = _container(prefs: FakePreferencesService());
     await _pump(tester, container);
+    await _tap(tester, 'first-launch-piano');
 
-    expect(find.byType(LanguageStepScreen), findsNothing);
-    expect(find.byType(WelcomeScreen), findsNothing);
-    expect(find.byType(LibraryScreen), findsOneWidget);
-  });
-
-  testWidgets('the try plays a bundled score without signing in, then offers '
-      'sign-in after the summary', (tester) async {
-    final container = _container(
-      prefs: FakePreferencesService({Onboarding.languagePrefsKey: 'true'}),
-    );
-    await _pump(tester, container);
-    await _toLastWelcomePage(tester);
-
-    // Pick one of the included scores.
-    await tester.tap(find.byKey(const Key('welcome-try')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('welcome-try-picker')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('welcome-try-sample')));
-    // The player runs a ticker, so the tree never "settles" — pump frames.
+    await tester.tap(find.byKey(const Key('first-piece-ode-to-joy')));
     await _frames(tester, 20);
-
-    // The real player opened, with no account in sight.
-    expect(find.byType(PlayerScreen), findsOneWidget);
-    expect(
-      container.read(sessionNotifierProvider),
-      isA<SessionUnauthenticated>(),
-    );
-    expect(find.byType(EntryScreen), findsNothing);
-
-    // Close the pre-play setup, then play a scored run to its summary.
     await tester.tap(find.byIcon(Icons.close));
     await _frames(tester);
-    container.read(performanceScorerProvider.notifier)
-      ..startRun(
-        pieceId: _entry.id,
-        title: _entry.title,
-        hands: 'both',
-        speed: 1,
-        notes: const <TimedNote>[],
-      )
-      ..finishRun((emission: 1000, heard: 1000), waitMode: false);
+    await tester.tap(find.byTooltip('Back to library'));
     await _frames(tester, 20);
-    // The end-of-session summary is up (the pre-play modal is already closed,
-    // so this dialog and its close control are the summary's).
-    expect(find.text('Overall sync'), findsOneWidget);
 
-    // Leaving the summary quits the player and returns to the welcome.
-    await tester.tap(find.byIcon(Icons.close));
-    await _frames(tester, 30);
+    expect(find.byType(FirstRunInvitationScreen), findsNothing);
+    expect(find.text(_pieces), findsOneWidget);
+  });
 
-    // Sign-in is *offered* there, with its benefit named.
+  testWidgets('after the first finished run an account is offered once; later '
+      'opens the app as a guest', (tester) async {
+    final prefs = FakePreferencesService();
+    final container = _container(prefs: prefs);
+    await _pump(tester, container);
+    await _tap(tester, 'first-launch-piano');
+    await _finishRun(tester, container);
+
     expect(find.byType(FirstRunInvitationScreen), findsOneWidget);
     expect(find.text('Keep your next scores'), findsOneWidget);
 
-    // Declining returns to the welcome — no dead end, still no account.
     await tester.tap(find.byKey(const Key('invite-guest')));
     await tester.pumpAndSettle();
-    expect(find.byType(WelcomeScreen), findsOneWidget);
-    expect(
-      container.read(sessionNotifierProvider),
-      isA<SessionUnauthenticated>(),
-    );
+    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(container.read(sessionNotifierProvider), isA<SessionGuest>());
+    expect(prefs.store[Onboarding.welcomePrefsKey], 'true');
+    await _leave(tester, container);
   });
+
+  testWidgets('accepting the account ends the first launch', (tester) async {
+    final prefs = FakePreferencesService();
+    final container = _container(
+      prefs: prefs,
+      account: FakeAccountService(account: fakeAccount(handle: null)),
+    );
+    await _pump(tester, container);
+    await _tap(tester, 'first-launch-piano');
+    await _finishRun(tester, container);
+
+    await tester.tap(find.byKey(const Key('invite-google')));
+    await _frames(tester, 20);
+    expect(find.byType(FirstLaunchScreen), findsNothing);
+    expect(prefs.store[Onboarding.welcomePrefsKey], 'true');
+    await tester.pump(const Duration(minutes: 1));
+    await _leave(tester, container);
+  });
+
+  // Small phone, drawn phone, small tablet, a low desktop window.
+  for (final size in const [
+    Size(667, 375),
+    Size(956, 440),
+    Size(1024, 768),
+    Size(1100, 600),
+  ]) {
+    for (final language in ['en', 'fr', 'es', 'it']) {
+      testWidgets('nothing overflows: $size, $language, large text', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        for (final drums in [true, false]) {
+          final container = _container(
+            prefs: FakePreferencesService(),
+            device: Locale(language),
+          );
+          container.read(_visible.notifier).state = drums;
+          await _pump(tester, container, size: size);
+          expect(tester.takeException(), isNull);
+          if (drums) await _tap(tester, 'first-launch-drums');
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+    }
+  }
 }
