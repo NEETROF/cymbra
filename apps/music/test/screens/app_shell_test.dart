@@ -24,16 +24,18 @@ import 'package:music/components/discord_invitation.dart';
 import 'package:music/components/ranking.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/screens/account/set_password_screen.dart';
 import 'package:music/screens/app_shell.dart';
 import 'package:music/screens/community_screen.dart';
+import 'package:music/screens/credits_screen.dart';
 import 'package:music/screens/help_screen.dart';
 import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
 import 'package:music/screens/library_screen.dart';
-import 'package:music/screens/licenses_screen.dart';
 import 'package:music/screens/profile_screen.dart';
 import 'package:music/screens/score_hub_screen.dart';
 import 'package:music/screens/score_upload_screen.dart';
+import 'package:music/screens/settings_screen.dart';
 import 'package:music/screens/soundfonts_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/catalog_service.dart';
@@ -243,6 +245,26 @@ void main() {
     await close(tester);
   });
 
+  for (final (from, path) in [
+    ('the settings', ['settings-password']),
+    ('the ways to sign in', ['settings-connections', 'link-local']),
+  ]) {
+    testWidgets('the settings keep the rail; adding a password, from $from, '
+        'covers it', (tester) async {
+      await pump(tester);
+      await tap(tester, find.byKey(const Key('account-menu')));
+      await tap(tester, find.byKey(const Key('account-settings')));
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      for (final key in path) {
+        expect(find.byType(AreaRail), findsOneWidget);
+        await tap(tester, find.byKey(Key(key)));
+      }
+      expect(find.byType(SetPasswordScreen), findsOneWidget);
+      expect(find.byType(AreaRail), findsNothing);
+      await close(tester);
+    });
+  }
+
   testWidgets('without drums there is no instrument switch', (tester) async {
     await pump(tester, drums: false);
     expect(rail('instrument'), findsNothing);
@@ -408,57 +430,43 @@ void main() {
       await tap(tester, find.byKey(Key(entry)));
     }
 
-    testWidgets('help and licences keep the rail, which leaves them', (
-      tester,
-    ) async {
+    testWidgets('help and credits, in the settings, keep the rail, which '
+        'leaves them', (tester) async {
       await pump(tester);
-      await menu(tester, 'account-help');
-      expect(find.byType(HelpScreen), findsOneWidget);
-      expect(find.byType(AreaRail), findsOneWidget);
-      // The entry of the current area goes back to its start.
-      await tap(tester, rail('play'));
-      expect(find.byType(HelpScreen), findsNothing);
-
-      await menu(tester, 'account-legal-licenses');
-      expect(find.byType(LicensesScreen), findsOneWidget);
-      expect(find.byType(AreaRail), findsOneWidget);
-      await tap(tester, rail('catalogue'));
-      await tap(tester, rail('play'));
-      expect(find.byType(LicensesScreen), findsNothing);
+      for (final (entry, page) in [
+        ('settings-help', HelpScreen),
+        ('settings-credits', CreditsScreen),
+      ]) {
+        await menu(tester, 'account-settings');
+        await tap(tester, find.byKey(Key(entry)));
+        expect(find.byType(page), findsOneWidget);
+        expect(find.byType(AreaRail), findsOneWidget);
+        // The entry of the current area goes back to its start.
+        await tap(tester, rail('play'));
+        expect(find.byType(page), findsNothing);
+        expect(find.byType(SettingsScreen), findsNothing);
+      }
       await close(tester);
     });
 
-    testWidgets('the account menu still leads to the profile, language, '
-        'sign-in methods and legal pages', (tester) async {
+    testWidgets('the account menu opens the profile area, not a page over it', (
+      tester,
+    ) async {
       await pump(tester);
-      await tap(tester, find.byKey(const Key('account-menu')));
-      for (final entry in [
-        'account-connected',
-        'account-help',
-        'account-language',
-        'account-signout-all',
-        'account-legal-terms',
-        'account-legal-privacy',
-        'account-legal-licenses',
-      ]) {
-        expect(find.byKey(Key(entry)), findsOneWidget, reason: entry);
-      }
-      await tap(tester, find.byKey(const Key('account-profile')));
+      await menu(tester, 'account-profile');
       expect(find.byType(ProfileScreen), findsOneWidget);
       expect(current(tester, 'profile'), isTrue);
       await close(tester);
     });
 
-    testWidgets('a guest reaches the help, language and legal pages', (
-      tester,
-    ) async {
+    testWidgets('a guest reaches the help and the settings', (tester) async {
       await pump(tester, guest: true);
       await tap(tester, find.byKey(const Key('library-help')));
       expect(find.byType(HelpScreen), findsOneWidget);
       await tap(tester, rail('play'));
-      await tap(tester, find.byKey(const Key('account-guest-menu')));
-      expect(find.byKey(const Key('account-language')), findsOneWidget);
-      expect(find.byKey(const Key('account-legal-licenses')), findsOneWidget);
+      await tap(tester, find.byKey(const Key('account-settings')));
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.byKey(const Key('settings-language')), findsOneWidget);
       await close(tester);
     });
 

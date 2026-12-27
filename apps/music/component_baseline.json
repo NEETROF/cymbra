@@ -1,9 +1,7 @@
 {
   "about": "Findings older than the component checks. It can only shrink: dart run cymbra_lints:component_check --update",
   "direct_styling": {
-    "lib/screens/auth/account_menu.dart": 1,
     "lib/screens/auth/auth_scaffold.dart": 2,
-    "lib/screens/auth/delete_account_screen.dart": 2,
     "lib/screens/auth/entry_screen.dart": 5,
     "lib/screens/auth/handle_onboarding_screen.dart": 5,
     "lib/screens/auth/session_gate.dart": 1,
@@ -12,7 +10,6 @@
     "lib/screens/learning_path_screen.dart": 18,
     "lib/screens/lesson_player_screen.dart": 18,
     "lib/screens/library_screen.dart": 8,
-    "lib/screens/licenses_screen.dart": 1,
     "lib/screens/measure_select_screen.dart": 3,
     "lib/screens/midi_monitor_screen.dart": 13,
     "lib/screens/onboarding/language_step_screen.dart": 7,
@@ -72,8 +69,7 @@
   },
   "repeated_structure": {
     "AlertDialog:6:bff0ac11e3": 2,
-    "AlertDialog:7:5628d80038": 4,
-    "AlertDialog:7:92e6b15359": 3,
+    "AlertDialog:7:5628d80038": 3,
     "Container:8:c35bd1609f": 3,
     "Container:8:e761506ea0": 2,
     "DropdownButtonHideUnderline:6:798851f02b": 4,

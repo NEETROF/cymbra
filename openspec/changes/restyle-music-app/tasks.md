@@ -36,7 +36,8 @@
 - [ ] 3.2 Map every former entry point to its new place; test each one
 - [ ] 3.3 Guest states of the signed-in areas; the first lessons shipped in the app
 
-- [ ] 3.4 Settings page: four groups, guest version, public profile switch with the date of birth, sign-out everywhere, deletion confirmed then re-authenticated; the account menu is removed
+- [x] 3.4 Settings page: four groups, guest version, public profile switch with the date of birth, sign-out everywhere, deletion confirmed then re-authenticated
+- [ ] 3.4a The account menu is removed, once the home, the profile and, for a guest, the rail lead to the settings
 
 ## 4. Screens
 

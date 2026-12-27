@@ -22,7 +22,7 @@ import '../theme/cymbra_type.dart';
 
 /// A page with its title and, when there is somewhere to go back to, an arrow.
 ///
-/// Drawings: `Refonte-reglages-app-*`, `Refonte-connexions-*`,
+/// Drawings: `Refonte-reglages-app-*`, `Refonte-aide-*`, `Refonte-connexions-*`,
 /// `Refonte-credits-*`, `Refonte-licences-*`.
 class PageFrame extends StatelessWidget {
   const PageFrame({
@@ -63,12 +63,16 @@ class PageFrame extends StatelessWidget {
       backgroundColor: context.tokens.background,
       body: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: EdgeInsets.only(left: left, right: right),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              // The arrow stands out of the margin, its sign on the edge.
+              padding: EdgeInsets.only(
+                left: back ? left - (compact ? 12 : 8) : left,
+                right: right,
+              ),
+              child: SizedBox(
                 height: contentTop ?? header,
                 child: Align(
                   // The title keeps its place whatever starts under it.
@@ -80,15 +84,18 @@ class PageFrame extends StatelessWidget {
                   child: Row(
                     children: [
                       if (back)
-                        Transform.translate(
-                          offset: Offset(compact ? -10 : -6, 0),
-                          child: IconButton(
-                            key: const Key('page-back'),
-                            icon: const Icon(Icons.arrow_back),
-                            tooltip: MaterialLocalizations.of(
-                              context,
-                            ).backButtonTooltip,
-                            onPressed: () => Navigator.maybePop(context),
+                        SizedBox(
+                          width: compact ? 52 : 62,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: IconButton(
+                              key: const Key('page-back'),
+                              icon: const Icon(Icons.arrow_back),
+                              tooltip: MaterialLocalizations.of(
+                                context,
+                              ).backButtonTooltip,
+                              onPressed: () => Navigator.maybePop(context),
+                            ),
                           ),
                         ),
                       Expanded(
@@ -109,9 +116,14 @@ class PageFrame extends StatelessWidget {
                   ),
                 ),
               ),
-              Expanded(child: child),
-            ],
-          ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(left: left, right: right),
+                child: child,
+              ),
+            ),
+          ],
         ),
       ),
     );

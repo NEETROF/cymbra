@@ -45,12 +45,12 @@ void main() {
     addTearDown(tester.view.reset);
     return tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: redesignThemeData(
           brightness,
           size.shortestSide < 600 ? CymbraMetrics.phone : CymbraMetrics.large,
         ),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('fr'),
         home: MediaQuery(
           data: MediaQueryData(

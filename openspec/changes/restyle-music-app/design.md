@@ -43,8 +43,9 @@ landscape, which the drawings assume.
    The areas have their own navigator beside the rail: a page opened from one of them (help,
    profile, licences) keeps the rail, as drawn. What is drawn without it covers the window: the
    player, lessons, adding a score, sign-in and adding a password. The system's back button returns
-   to Play. Until the settings page exists (task 3.4), the home keeps the account menu, which holds
-   what that page will take over, and the guest's settings button drawn in the rail is left out.
+   to Play. Until the redrawn home and profile lead to the settings (task 3.4a), the home keeps an
+   account menu reduced to signing in, the profile and the settings, and the guest's settings button
+   drawn in the rail is left out.
 5. **Migrate by screen on a long branch, `final/music-redesign`, without a switch.** The branch
    alone keeps the unfinished redesign out of the releases, which would otherwise show two looks
    side by side; it reaches `main` in one pull request, once everything is validated. Inside the

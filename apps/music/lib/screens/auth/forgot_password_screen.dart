@@ -28,7 +28,11 @@ import 'auth_scaffold.dart';
 /// enumeration). Step 2 takes the emailed code + a new password and calls
 /// `ResetPassword`, then informs the user all sessions were signed out.
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
-  const ForgotPasswordScreen({super.key});
+  const ForgotPasswordScreen({super.key, this.initialEmail});
+
+  /// The address of the account, when the player is signed in and changes the
+  /// password from the settings.
+  final String? initialEmail;
 
   @override
   ConsumerState<ForgotPasswordScreen> createState() =>
@@ -36,7 +40,7 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.initialEmail);
   final _code = TextEditingController();
   final _newPassword = TextEditingController();
   String? _passwordError;
@@ -87,7 +91,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           .resetPassword(code: code, newPassword: newPassword);
       if (mounted) {
         showAppSnackBar(ScaffoldMessenger.of(context), l10n.resetDoneSnack);
-        Navigator.of(context).pop();
+        // True: the password changed, so every session has ended.
+        Navigator.of(context).pop(true);
       }
     } on AuthException catch (e) {
       if (mounted) {
