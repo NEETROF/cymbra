@@ -29,6 +29,7 @@ import '../state/notation_playback.dart'
         openingTimeOf;
 import '../state/player_data.dart' show Hand, playedMeasureAt;
 import '../state/tempo_timeline.dart';
+import '../state/tuplet_groups.dart';
 import 'beam_groups.dart';
 import 'label_cache.dart';
 import 'notation_palette.dart';
@@ -1347,7 +1348,17 @@ class PartitionPainter extends CustomPainter {
         beamGroupOf[n] = group;
       }
     }
-    final openTuplets = <String, _TupletAcc>{};
+    // From every written note and rest, so that a hidden one moves no number.
+    final tuplets = [
+      for (final group in tupletGroupsOf(measure.notes))
+        (group: group, drawn: _TupletAcc(group.actual)),
+    ];
+    final tupletOf = Map<NoteEvent, _TupletAcc>.identity();
+    for (final (:group, :drawn) in tuplets) {
+      for (final n in group.members) {
+        tupletOf[n] = drawn;
+      }
+    }
 
     // Percussion (change: add-drum-notation-render): whether this measure
     // engraves both voices — the per-voice rest displacement applies only
@@ -1392,6 +1403,7 @@ class PartitionPainter extends CustomPainter {
 
       if (note.isRest && !_isPercussion) {
         rests.add(note);
+        tupletOf[note]?.addRest(x);
         continue;
       }
       if (note.isRest) {
@@ -1401,6 +1413,7 @@ class PartitionPainter extends CustomPainter {
         final restY =
             staffBottom - 2 * _s + _percRestOffset(percTwoVoice, note.voice);
         _drawRest(canvas, note, x, restY);
+        tupletOf[note]?.addRest(x);
         continue;
       }
       final pitch = note.pitch;
@@ -1482,6 +1495,8 @@ class PartitionPainter extends CustomPainter {
       if (palette.crafted &&
           isAtPlayhead &&
           note.positionDivisions >= lastOnset &&
+          // Held from the note before it, not struck again.
+          !note.tieStop &&
           !activeNotes.contains(soundId)) {
         canvas.drawOval(
           Rect.fromCenter(
@@ -1598,27 +1613,16 @@ class PartitionPainter extends CustomPainter {
         final group = beamGroupOf[note];
         group?.shown.add(n);
         // Under a cross-staff beam the tuplet number is drawn with the beam.
-        final t = note.tuplet;
-        final beamCarriesTuplet =
-            t != null && group != null && group.crossesStaves;
-        if (beamCarriesTuplet) group.addToTuplet(n, t.actual);
-        if (group == null) stems.add(_Stems([n], up));
-
-        // Tuplet grouping: collect consecutive same-voice notes that carry a
-        // tuplet ratio; draw the number once the group is complete.
-        final key = '${note.staff}_${note.voice}';
-        if (t != null && !beamCarriesTuplet) {
-          final acc = openTuplets.putIfAbsent(
-            key,
-            () => _TupletAcc(t.actual, up),
-          );
-          acc.add(x, y, note.beams.isNotEmpty);
-          if (acc.count >= t.actual) {
-            _drawTuplet(canvas, openTuplets.remove(key)!);
+        final tuplet = tupletOf[note];
+        if (tuplet != null) {
+          tuplet.add(x, y, up: up, beamed: note.beams.isNotEmpty);
+          if (group != null &&
+              group.crossesStaves &&
+              !group.tuplets.contains(tuplet)) {
+            group.tuplets.add(tuplet..withBeam = true);
           }
-        } else if (openTuplets.containsKey(key)) {
-          _drawTuplet(canvas, openTuplets.remove(key)!);
         }
+        if (group == null) stems.add(_Stems([n], up));
       }
 
       final lyric = note.lyric;
@@ -1641,8 +1645,8 @@ class PartitionPainter extends CustomPainter {
       _drawStems(canvas, s);
       occupied.addAll(_inkOf(s));
     }
-    for (final acc in openTuplets.values) {
-      _drawTuplet(canvas, acc);
+    for (final (group: _, :drawn) in tuplets) {
+      if (!drawn.withBeam) _drawTuplet(canvas, drawn);
     }
     _drawRests(canvas, measure, rests, stems, occupied, (n) {
       final staffBottom = n.staff >= 2 && _twoStaff ? bassBottom : trebleBottom;
@@ -1758,7 +1762,7 @@ class PartitionPainter extends CustomPainter {
   double get _tupletBelow => palette.crafted ? 1.9 : 0.8;
 
   void _drawTuplet(Canvas canvas, _TupletAcc acc, {double? kneeY}) {
-    if (acc.xs.isEmpty) return;
+    if (acc.ys.isEmpty) return;
     final cx = (acc.xs.first + acc.xs.last) / 2;
     final double y;
     if (kneeY != null) {
@@ -2250,13 +2254,6 @@ class _BeamGroup {
   late final bool crossesStaves = members.any(
     (n) => n.staff != members.first.staff,
   );
-
-  void addToTuplet(_Note n, int actual) {
-    if (tuplets.isEmpty || tuplets.last.count >= tuplets.last.actual) {
-      tuplets.add(_TupletAcc(actual, n.up));
-    }
-    tuplets.last.add(n.x, n.y, true);
-  }
 }
 
 /// A lone stem, or the stems a beam joins.
@@ -2315,19 +2312,30 @@ class _SlurOpen {
 /// group (`actual` notes) is complete.
 class _TupletAcc {
   final int actual;
-  final bool up;
   final List<double> xs = [];
   final List<double> ys = [];
-  bool allBeamed = true;
-  _TupletAcc(this.actual, this.up);
 
-  void add(double x, double y, bool beamed) {
+  /// Which way the first stem goes.
+  bool up = true;
+  bool allBeamed = true;
+
+  /// Whether a beam running between the staves carries the number.
+  bool withBeam = false;
+
+  _TupletAcc(this.actual);
+
+  void add(double x, double y, {required bool up, required bool beamed}) {
+    if (ys.isEmpty) this.up = up;
     xs.add(x);
     ys.add(y);
     if (!beamed) allBeamed = false;
   }
 
-  int get count => xs.length;
+  /// A rest is under the number too, and no beam reaches it.
+  void addRest(double x) {
+    xs.add(x);
+    allBeamed = false;
+  }
 }
 
 /// Assigns text (e.g. expression words) to stacked rows so overlapping items at
