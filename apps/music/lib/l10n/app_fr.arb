@@ -944,5 +944,9 @@
   "measureSelectTwo": "Mesures {from} et {to}",
   "measureSelectConfirmLong": "Travailler ce passage",
   "measureSelectNotes": "{count, plural, =1{1 note} other{{count} notes}}",
-  "measureSelectNotesHands": "{notes}, {hands, select, right{main droite} left{main gauche} other{les deux mains}}"
+  "measureSelectNotesHands": "{notes}, {hands, select, right{main droite} left{main gauche} other{les deux mains}}",
+  "drumOpenStroke": "Ouvert",
+  "drumLegendHands": "Mains",
+  "drumLegendFoot": "Pied",
+  "drumCountAnd": "et"
 }

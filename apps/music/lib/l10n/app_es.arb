@@ -944,5 +944,9 @@
   "measureSelectTwo": "Compases {from} y {to}",
   "measureSelectConfirmLong": "Practicar este pasaje",
   "measureSelectNotes": "{count, plural, =1{1 nota} other{{count} notas}}",
-  "measureSelectNotesHands": "{notes}, {hands, select, right{mano derecha} left{mano izquierda} other{las dos manos}}"
+  "measureSelectNotesHands": "{notes}, {hands, select, right{mano derecha} left{mano izquierda} other{las dos manos}}",
+  "drumOpenStroke": "Abierto",
+  "drumLegendHands": "Manos",
+  "drumLegendFoot": "Pie",
+  "drumCountAnd": "y"
 }

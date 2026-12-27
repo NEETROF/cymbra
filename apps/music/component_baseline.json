@@ -22,7 +22,7 @@
     "lib/screens/onboarding/sign_in_invitation.dart": 2,
     "lib/screens/onboarding/welcome_screen.dart": 8,
     "lib/screens/open_score.dart": 3,
-    "lib/screens/player_screen.dart": 5,
+    "lib/screens/player_screen.dart": 2,
     "lib/screens/score_hub_screen.dart": 26,
     "lib/screens/score_upload_screen.dart": 19,
     "lib/screens/soundfonts_screen.dart": 35,
@@ -86,7 +86,6 @@
     "Row:6:4d250a2ae6": 2,
     "Row:6:59873b08b2": 2,
     "Row:7:112eb4a593": 2,
-    "Row:7:19aede2679": 2,
-    "Stack:7:777732335b": 2
+    "Row:7:19aede2679": 2
   }
 }

@@ -23,8 +23,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../components/score_sheet.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
-import '../painters/drum_cascade_painter.dart';
-import '../painters/drum_highway_painter.dart';
 import '../painters/drum_kit_art.dart';
 import '../painters/piano_keyboard_painter.dart';
 import '../painters/piano_layout.dart';
@@ -45,7 +43,6 @@ import '../theme/cymbra_theme.dart';
 import '../theme/play_palette.dart';
 import '../state/coaching_notifier.dart';
 import '../widgets/keep_screen_awake.dart';
-import '../widgets/kit_piece_labels.dart';
 import '../widgets/coach_mark.dart';
 import '../widgets/countdown_overlay.dart';
 import '../widgets/mic_free_run_listener.dart';
@@ -55,6 +52,8 @@ import '../widgets/play_reward_listeners.dart';
 import '../widgets/player_bar.dart';
 import '../widgets/player_measures.dart';
 import '../widgets/player_page.dart';
+import '../widgets/drum_staff_names.dart';
+import '../widgets/drum_surface.dart';
 import '../widgets/hand_chips.dart';
 import '../widgets/live_score.dart';
 import '../state/measure_notes.dart';
@@ -70,11 +69,6 @@ import 'score_load_message.dart';
 
 /// Main screen of the Cymbra player: top bar, rendering area
 /// (Synthesia or Staff), keyboard, and transport bar.
-/// The pointer surface a percussion score is struck on — the drawn kit. One
-/// constant because three surfaces mount it (the two play modes and the
-/// staff), and a typo in one of them would silently stop being findable.
-const Key kDrumKitSurfaceKey = Key('drum-kit-surface');
-
 class PlayerScreen extends ConsumerStatefulWidget {
   const PlayerScreen({super.key});
 
@@ -148,29 +142,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       availableHeight * 0.20,
     );
     final max = isPhone ? _maxKeyboardHeightPhone : _maxKeyboardHeight;
-    return (availableHeight * fraction).clamp(min, max);
-  }
-
-  /// A percussion score's drawn kit takes a taller band than the keyboard it
-  /// replaces, in the notation modes that show one. The keyboard's height is
-  /// sized for a strip of thin keys; a kit is a picture — cymbals above,
-  /// drums below, a bass drum under them, each with its name — and squeezed
-  /// into the keyboard's band it reads as a row of tokens rather than as an
-  /// instrument. The play surfaces already give it a third of their height;
-  /// the staff, which needs far less room than a keyboard score's does, can
-  /// afford the same.
-  static const double _kitBandFraction = 0.42;
-  static const double _kitBandFractionPhone = 0.34;
-  static const double _maxKitBandHeight = 280;
-  static const double _maxKitBandHeightPhone = 170;
-
-  double _kitBandHeightFor(double availableHeight, {required bool isPhone}) {
-    final fraction = isPhone ? _kitBandFractionPhone : _kitBandFraction;
-    final min = math.min(
-      isPhone ? _minKeyboardHeightPhone : _minKeyboardHeight,
-      availableHeight * 0.20,
-    );
-    final max = isPhone ? _maxKitBandHeightPhone : _maxKitBandHeight;
     return (availableHeight * fraction).clamp(min, max);
   }
 
@@ -314,14 +285,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   // under it and emits its General MIDI number, so a stroke drives sounding
   // and feedback exactly like a key press — during playback and while stopped.
 
-  /// EXPERIMENT (drum-highway): the same strike, aimed at the DRAWN kit
-  /// instead of the strip of rectangles — the hit areas come from the very
-  /// object that painted the drums, so what is struck is what is seen.
-  void _onKitPointerDown(
-    PointerDownEvent event,
-    PlayerData data,
-    DrumKitArt art,
-  ) {
+  void _onKitPointerDown(PointerDownEvent event, DrumKitArt art) {
+    final data = ref.read(playerProvider);
     final surface = art.hitTest(event.localPosition);
     if (surface == null) return;
     final gm = data.emissionGmForSurface(surface);
@@ -438,10 +403,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                           constraints.maxHeight,
                           isPhone: context.isPhoneLayout,
                         );
-                        final kitBandHeight = _kitBandHeightFor(
-                          constraints.maxHeight,
-                          isPhone: context.isPhoneLayout,
-                        );
                         // Synthesia always shows the keyboard (its cascade
                         // aligns to the keys); the Portée honours the user's
                         // hide-keyboard setting; the engraved Partition never
@@ -489,91 +450,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                 ],
                               ),
                             ),
-                            // EXPERIMENT (drum-highway): the strip of
-                            // labelled rectangles is gone everywhere. The two
-                            // play surfaces DRAW the kit inside themselves;
-                            // the staff — which engraves notes but offers
-                            // nothing to aim at — gets the SAME drawn kit
-                            // under it, so one score never teaches two
-                            // pictures of the same instrument.
+                            // The two views where strokes fall draw the kit
+                            // inside themselves; the staff gets the same one
+                            // under it.
                             if (data.isPercussion &&
                                 data.mode == RenderMode.staff)
                               SizedBox(
-                                height: kitBandHeight,
-                                child: Builder(
-                                  builder: (context) {
-                                    DrumKitPainter kit(double nowMs) =>
-                                        DrumKitPainter(
-                                          palette: PlayPalette.of(context),
-                                          lanes: data.presentedDrumLanes,
-                                          hasKick: data.hasKickPedal,
-                                          struckMs: data.struckSurfacesMs,
-                                          nowMs: nowMs,
-                                          expectedSurfaces:
-                                              data.expectedDrumSurfaces,
-                                          playable: data.playableDrumSurfaces,
-                                          waitPulse: data.awaitsNote
-                                              ? 0.5 -
-                                                    0.5 *
-                                                        math.cos(
-                                                          2 *
-                                                              math.pi *
-                                                              _waitPulse.value,
-                                                        )
-                                              : 0,
-                                          labels: [
-                                            for (final lane
-                                                in data.presentedDrumLanes)
-                                              kitPieceLabel(
-                                                AppLocalizations.of(context),
-                                                lane,
-                                              ),
-                                          ],
-                                          kickLabel: AppLocalizations.of(
-                                            context,
-                                          ).kitPieceKick,
-                                          labelStyle: const TextStyle(
-                                            fontSize: 13,
-                                          ),
-                                        );
-                                    final size = Size(
-                                      constraints.maxWidth,
-                                      kitBandHeight,
-                                    );
-                                    return Listener(
-                                      key: kDrumKitSurfaceKey,
-                                      onPointerDown: (e) => _onKitPointerDown(
-                                        e,
-                                        data,
-                                        kit(0).artFor(size),
-                                      ),
-                                      onPointerUp: _onPadPointerUp,
-                                      onPointerCancel: _onPadPointerUp,
-                                      // Two clocks of its own, both
-                                      // independent of the playhead: the
-                                      // struck flash's decay and the expected
-                                      // pieces' breathing while the gate
-                                      // holds. Isolate those frames.
-                                      child: RepaintBoundary(
-                                        child: AnimatedBuilder(
-                                          animation: Listenable.merge([
-                                            _padFlash,
-                                            _waitPulse,
-                                          ]),
-                                          builder: (context, _) => CustomPaint(
-                                            key: const Key('drum-kit'),
-                                            size: size,
-                                            painter: kit(
-                                              DateTime.now()
-                                                  .millisecondsSinceEpoch
-                                                  .toDouble(),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  },
+                                height: DrumKitArt.bandFor(
+                                  constraints.maxHeight,
                                 ),
+                                child: _drumSurface(data),
                               )
                             // Every other percussion mode draws its own kit
                             // (or, on the Partition, deliberately draws none:
@@ -705,6 +591,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
+  Widget _drumSurface(PlayerData data) => DrumSurface(
+    data: data,
+    flash: _padFlash,
+    pulse: _waitPulse,
+    onDown: _onKitPointerDown,
+    onUp: _onPadPointerUp,
+  );
+
   /// The score over the notes. A phone has no room there: it is in the bar.
   static const Widget _surfaceScore = Positioned(
     left: 28,
@@ -725,146 +619,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     // unavailable on phones and falls back to the staff view. The mode toggle
     // also hides the Partition segment on phones, so this is only reached if the
     // mode was set on a larger screen before switching to a phone layout.
-    // EXPERIMENT (drum-highway): the perspective reading of the same cascade —
-    // percussion only, and never a fallback: an unavailable stage falls back to
-    // the flat cascade below rather than drawing 88 keyboard lanes into a
-    // vanishing point.
-    if (data.isPercussion && data.mode == RenderMode.stage) {
-      final l10n = AppLocalizations.of(context);
-      DrumHighwayPainter stage(double nowMs) => DrumHighwayPainter(
-        palette: PlayPalette.of(context),
-        lanes: data.presentedDrumLanes,
-        notes: data.visibleNotes,
-        multiVoice: spansMultipleVoices(data.notes),
-        elapsedMs: data.referenceMs,
-        struckMs: data.struckSurfacesMs,
-        nowMs: nowMs,
-        laneLabels: [
-          for (final lane in data.presentedDrumLanes) kitPieceLabel(l10n, lane),
-        ],
-        kickLabel: l10n.kitPieceKick,
-        labelStyle: const TextStyle(fontSize: 13),
-        expectedSurfaces: data.expectedDrumSurfaces,
-        waitPulse: data.awaitsNote ? _waitPulse.value : 0,
-        hasKick: data.hasKickPedal,
-        measureStartMs: data.measureStartMs,
-        writtenMeasureOf: data.writtenMeasureOf,
-        speed: data.speed,
-        playableSurfaces: data.playableDrumSurfaces,
-        beatsMs: data.tempo.beatsMs,
-      );
+    if (data.isPercussion &&
+        (data.mode == RenderMode.stage || data.mode == RenderMode.synthesia)) {
       return Stack(
         children: [
-          Positioned.fill(
-            child: LayoutBuilder(
-              builder: (context, c) {
-                final size = Size(c.maxWidth, c.maxHeight);
-                return Listener(
-                  key: kDrumKitSurfaceKey,
-                  behavior: HitTestBehavior.opaque,
-                  onPointerDown: (e) =>
-                      _onKitPointerDown(e, data, stage(0).kitArtFor(size)),
-                  onPointerUp: _onPadPointerUp,
-                  onPointerCancel: _onPadPointerUp,
-                  // The kit lives here now, so its clocks do too: the struck
-                  // flash decays and the awaited pieces breathe even while
-                  // playback is stopped, which no playhead frame would drive.
-                  child: AnimatedBuilder(
-                    animation: Listenable.merge([_padFlash, _waitPulse]),
-                    // The painter is rebuilt HERE, not captured from the
-                    // enclosing build: it carries a wall-clock stamp, and a
-                    // painter created once would freeze the flash's decay at
-                    // whatever instant the surface last laid out.
-                    builder: (context, _) => CustomPaint(
-                      painter: stage(
-                        DateTime.now().millisecondsSinceEpoch.toDouble(),
-                      ),
-                      size: size,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          if (!context.isPhoneLayout && !data.armed) _surfaceScore,
-          Positioned.fill(
-            child: IgnorePointer(
-              child: _ScoreLoadOverlay(
-                notation: notation,
-                hasSelection: hasSelection,
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-    if (data.isPercussion && data.mode == RenderMode.synthesia) {
-      // The percussion cascade (change: add-drum-kit-view): the drum score's
-      // default reading surface, in Synthesia's slot. The notation modes are
-      // offered alongside it (change: add-drum-notation-render) and drawn by
-      // the shared Staff/Partition paths below, which engrave the percussion
-      // rules. Since add-drum-scoring the cascade also carries the hit
-      // sparks — on the lanes and on the kick bar — while the live score
-      // itself stands over the empty corner, off the lanes.
-      final l10n = AppLocalizations.of(context);
-      DrumCascadePainter cascade(double nowMs) => DrumCascadePainter(
-        palette: PlayPalette.of(context),
-        lanes: data.presentedDrumLanes,
-        notes: data.visibleNotes,
-        multiVoice: spansMultipleVoices(data.notes),
-        elapsedMs: data.referenceMs,
-        // EXPERIMENT (drum-highway): the metre and the drawn kit moved into
-        // the cascade, so it reads on the beat and lands on the drums.
-        measureStartMs: data.measureStartMs,
-        writtenMeasureOf: data.writtenMeasureOf,
-        speed: data.speed,
-        playableSurfaces: data.playableDrumSurfaces,
-        beatsMs: data.tempo.beatsMs,
-        struckMs: data.struckSurfacesMs,
-        nowMs: nowMs,
-        expectedSurfaces: data.expectedDrumSurfaces,
-        waitPulse: data.awaitsNote ? _waitPulse.value : 0,
-        hasKick: data.hasKickPedal,
-        laneLabels: [
-          for (final lane in data.presentedDrumLanes) kitPieceLabel(l10n, lane),
-        ],
-        kickLabel: l10n.kitPieceKick,
-        labelStyle: const TextStyle(fontSize: 13),
-      );
-      return Stack(
-        children: [
-          Positioned.fill(
-            child: LayoutBuilder(
-              builder: (context, c) {
-                final size = Size(c.maxWidth, c.maxHeight);
-                return Listener(
-                  key: kDrumKitSurfaceKey,
-                  behavior: HitTestBehavior.opaque,
-                  onPointerDown: (e) =>
-                      _onKitPointerDown(e, data, cascade(0).kitArtFor(size)),
-                  onPointerUp: _onPadPointerUp,
-                  onPointerCancel: _onPadPointerUp,
-                  // The kit lives here now, so its clocks do too: the struck
-                  // flash decays and the awaited pieces breathe even while
-                  // playback is stopped, which no playhead frame would drive.
-                  child: AnimatedBuilder(
-                    animation: Listenable.merge([_padFlash, _waitPulse]),
-                    // The painter is rebuilt HERE, not captured from the
-                    // enclosing build: it carries a wall-clock stamp, and a
-                    // painter created once would freeze the flash's decay at
-                    // whatever instant the surface last laid out.
-                    builder: (context, _) => CustomPaint(
-                      painter: cascade(
-                        DateTime.now().millisecondsSinceEpoch.toDouble(),
-                      ),
-                      size: size,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          if (!context.isPhoneLayout && !data.armed) _surfaceScore,
+          Positioned.fill(child: _drumSurface(data)),
           Positioned.fill(
             child: IgnorePointer(
               child: _ScoreLoadOverlay(
@@ -945,6 +704,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       playerPreferencesProvider.select((p) => p.notationTheme),
     );
     final palette = notationPaletteOf(context, theme);
+    final drums = drumStaffOf(
+      AppLocalizations.of(context),
+      data,
+      compact: isPhone,
+    );
     return Stack(
       children: [
         Positioned.fill(
@@ -980,7 +744,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                           measureStartMs: data.measureStartMs,
                           noteScale: noteScale,
                           lookAheadMs:
-                              StaffPainter.sheetLookAheadMs / noteScale,
+                              (drums == null
+                                  ? StaffPainter.sheetLookAheadMs
+                                  : drums.beatsAhead * drums.beatMs) /
+                              noteScale,
+                          drums: drums,
                           onsetGapMs: data.onsetGapMs,
                           measureMs: data.measureMs,
                           palette: palette,

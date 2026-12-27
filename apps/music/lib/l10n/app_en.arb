@@ -4216,5 +4216,21 @@
         "type": "String"
       }
     }
+  },
+  "drumOpenStroke": "Open",
+  "@drumOpenStroke": {
+    "description": "On a stroke of the open hi-hat"
+  },
+  "drumLegendHands": "Hands",
+  "@drumLegendHands": {
+    "description": "Legend of the drum views: the colour of the strokes of the hands"
+  },
+  "drumLegendFoot": "Foot",
+  "@drumLegendFoot": {
+    "description": "Legend of the drum views: the colour of the strokes of the foot"
+  },
+  "drumCountAnd": "&",
+  "@drumCountAnd": {
+    "description": "Counted between two beats under the drum notation, as in \"1 & 2 & 3 & 4 &\". Very short."
   }
 }

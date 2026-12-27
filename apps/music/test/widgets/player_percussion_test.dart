@@ -22,11 +22,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/player_controls.dart';
+import 'package:music/widgets/drum_surface.dart';
+import 'package:music/widgets/live_score.dart';
 import 'package:music/painters/drum_cascade_painter.dart';
 import 'package:music/painters/drum_kit_art.dart';
 import 'package:music/painters/partition_painter.dart';
 import 'package:music/painters/staff_painter.dart';
-import 'package:music/painters/drum_pad_strip_painter.dart';
 import 'package:music/painters/drum_highway_painter.dart';
 import 'package:music/screens/measure_select_screen.dart';
 import 'package:music/screens/player_screen.dart';
@@ -139,19 +141,12 @@ Future<void> _teardown(WidgetTester tester, ProviderContainer container) async {
 /// Where to tap to strike [surface] (a lane index, or [kPedalSurface] for the
 /// kick) on the drawn kit — computed with the SAME geometry the painter used,
 /// so these taps cannot drift from what is on screen.
-Offset _kitPoint(
-  WidgetTester tester,
-  List<DrumLane> lanes,
-  int surface, {
-  bool stage = false,
-}) {
+Offset _kitPoint(WidgetTester tester, List<DrumLane> lanes, int surface) {
   final rect = tester.getRect(find.byKey(const Key('drum-kit-surface')));
   final art = DrumKitArt(
     lanes: lanes,
     size: rect.size,
-    // The cascade reserves its bottom third for the kit; the stage's band
-    // starts at its hit line.
-    top: rect.height * (stage ? 0.62 : 0.66),
+    top: rect.height - DrumKitArt.bandFor(rect.height),
   );
   final local = surface == kPedalSurface
       ? art.kickRect.center
@@ -304,6 +299,28 @@ void main() {
     await _teardown(tester, c);
   });
 
+  testWidgets('the colours are explained where the strokes fall, not on the '
+      'staff', (tester) async {
+    final c = await _pumpPercussion(tester);
+    expect(find.byType(ColorLegend), findsOneWidget);
+    expect(find.text('Hands'), findsOneWidget);
+    expect(find.text('Foot'), findsOneWidget);
+    // The score stands beside the kit, not in the bar.
+    expect(
+      find.descendant(
+        of: find.byType(DrumSurface),
+        matching: find.byType(LiveScore),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(LiveScore), findsOneWidget);
+    await tester.tap(find.text('Staff'));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(ColorLegend), findsNothing);
+    expect(find.byType(LiveScore), findsOneWidget);
+    await _teardown(tester, c);
+  });
+
   testWidgets('the measure-select screen resolves written measures on a '
       'percussion score (smoke)', (tester) async {
     final c = await _pumpPercussion(
@@ -377,11 +394,11 @@ void main() {
                 .first
                 .painter
             as DrumCascadePainter;
-    expect(painter.struckMs.keys, [1]);
+    expect(painter.data.kit.struck.keys, [1]);
     expect(
-      DrumPadStripPainter.flashIntensity(
-        struckMs: painter.struckMs[1]!,
-        nowMs: painter.nowMs,
+      struckFlashIntensity(
+        struckMs: painter.data.kit.struck[1]!,
+        nowMs: painter.data.kit.nowMs,
       ),
       greaterThan(0),
     );
@@ -507,7 +524,7 @@ void main() {
     // A fresh painter on the next frame with no playhead moving at all: the
     // kit repaints on the flash's clock, not on playback frames.
     expect(identical(first, second), isFalse);
-    expect(second.struckMs.keys, [1]);
+    expect(second.data.kit.struck.keys, [1]);
     await _teardown(tester, c);
   });
 
@@ -538,17 +555,16 @@ void main() {
     // The struck drum lights up…
     expect(c.read(playerProvider).struckSurfacesMs.keys, [1]);
     final after = cascade();
-    expect(after.struckMs.keys, [1]);
+    expect(after.data.kit.struck.keys, [1]);
     // …and every input the FALLING surface is drawn from is unchanged across
     // the stroke: the same division the keyboard makes between its keys and
     // the waterfall, now inside one painter.
-    expect(after.elapsedMs, before.elapsedMs);
-    expect(after.lanes, before.lanes);
-    expect(after.multiVoice, before.multiVoice);
-    expect(after.lookAheadMs, before.lookAheadMs);
+    expect(after.data.elapsedMs, before.data.elapsedMs);
+    expect(after.data.lanes, before.data.lanes);
+    expect(after.data.multiVoice, before.data.multiVoice);
     expect(
-      [for (final n in after.notes) (n.pitch, n.startMs, n.durationMs)],
-      [for (final n in before.notes) (n.pitch, n.startMs, n.durationMs)],
+      [for (final n in after.data.notes) (n.pitch, n.startMs, n.durationMs)],
+      [for (final n in before.data.notes) (n.pitch, n.startMs, n.durationMs)],
     );
     await _teardown(tester, c);
   });

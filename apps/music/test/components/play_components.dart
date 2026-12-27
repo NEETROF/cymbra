@@ -318,6 +318,12 @@ class _PlayerBarParts extends StatelessWidget {
                   onTap: _nothing,
                 ),
               StatusDot(color: context.tokens.success),
+              ColorLegend(
+                entries: [
+                  (context.tokens.rightHand, 'Mains'),
+                  (context.tokens.leftHand, 'Pied'),
+                ],
+              ),
             ],
           ),
           MeasureBar(

@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
@@ -25,6 +26,7 @@ import '../painters/notation_palette.dart';
 import '../painters/partition_painter.dart';
 import '../painters/staff_hit_index.dart';
 import '../screens/score_load_message.dart';
+import '../src/rust/api/musicxml.dart' show System;
 import '../state/coaching_notifier.dart';
 import '../state/notation_notifier.dart';
 import '../state/player_notifier.dart';
@@ -33,6 +35,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'coach_mark.dart';
+import 'drum_staff_names.dart';
 import 'notation_help_area.dart';
 
 final _palettes = <(NotationTheme, CymbraTokens, TextStyle), NotationPalette>{};
@@ -69,6 +72,27 @@ double pageStaffSpace({
           .clamp(8.5, twoStaves ? 11.2 : 14.0);
   return math.min(drawn * scale, height / (2 * strideInSpaces));
 }
+
+final _pairs = Expando<List<System>>();
+
+/// The lines of a drum page, as drawn: two measures each. When one of the
+/// measures is dense enough to fill a line, the lines stay as they were laid
+/// out.
+@visibleForTesting
+List<System> pairedSystems(List<System> systems) => _pairs[systems] ??= () {
+  final measures = [for (final s in systems) ...s.measures];
+  final dense = systems
+      .take(math.max(0, systems.length - 1))
+      .any((s) => s.measures.length < 2);
+  if (dense) return systems;
+  return [
+    for (var i = 0; i < measures.length; i += 2)
+      System(
+        measures: Uint32List.fromList(measures.skip(i).take(2).toList()),
+        staves: systems.first.staves,
+      ),
+  ];
+}();
 
 /// The whole page of the player: the engraved score, no keyboard. While the
 /// piece plays, lines never move: a line already played is replaced by the next
@@ -144,6 +168,10 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
     ).factor;
     final palette = notationPaletteOf(context, theme);
     if (data.isPlaying) _reading = false;
+    final drums = drumStaffOf(l10n, data);
+    final systems = data.isPercussion
+        ? pairedSystems(notation.systems)
+        : notation.systems;
 
     final Widget content;
     if (notation.failure case final failure?) {
@@ -166,7 +194,8 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
             ({int start, int end})? range,
           }) => PartitionPainter(
             document: notation.document!,
-            systems: notation.systems,
+            systems: systems,
+            drums: drums,
             elapsedMs: data.referenceMs,
             measureStartMs: data.measureStartMs,
             writtenMeasureOf: data.writtenMeasureOf,
@@ -203,14 +232,15 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
           });
 
           final measurer = painterAt(space);
-          final rows = math.max(1, linesHeight ~/ measurer.systemStride);
-          final count = notation.systems.length;
+          final rows = math.max(
+            1,
+            (linesHeight / measurer.systemStride + 1e-6).floor(),
+          );
+          final count = systems.length;
           final slot = data.measureAt(data.referenceMs)?.index;
           if (slot != null) {
             final played = data.writtenMeasureAt(slot);
-            final line = notation.systems.indexWhere(
-              (s) => s.measures.contains(played),
-            );
+            final line = systems.indexWhere((s) => s.measures.contains(played));
             if (line >= 0) _current = line;
           }
           final current = math.min(_current, math.max(0, count - 1));

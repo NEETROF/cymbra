@@ -944,5 +944,9 @@
   "measureSelectTwo": "Battute {from} e {to}",
   "measureSelectConfirmLong": "Studia questo passaggio",
   "measureSelectNotes": "{count, plural, =1{1 nota} other{{count} note}}",
-  "measureSelectNotesHands": "{notes}, {hands, select, right{mano destra} left{mano sinistra} other{le due mani}}"
+  "measureSelectNotesHands": "{notes}, {hands, select, right{mano destra} left{mano sinistra} other{le due mani}}",
+  "drumOpenStroke": "Aperto",
+  "drumLegendHands": "Mani",
+  "drumLegendFoot": "Piede",
+  "drumCountAnd": "e"
 }
