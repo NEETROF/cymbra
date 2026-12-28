@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -47,6 +48,7 @@ import 'package:music/screens/settings_screen.dart';
 import 'package:music/screens/soundfonts_screen.dart';
 import 'package:music/services/account_service.dart';
 import 'package:music/services/audio_service.dart';
+import 'package:music/services/auth_service.dart';
 import 'package:music/services/catalog_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/global_leaderboard_service.dart';
@@ -332,6 +334,91 @@ void main() {
     expect(find.byType(BirthDateDialog), findsNothing);
     verify(profile.setProfileVisibility('public')).called(1);
     await close(tester);
+  });
+
+  group('the profile of a phone, which has no entry in the rail,', () {
+    const phone = Size(956, 440);
+    final back = find.byKey(const Key('page-back'));
+
+    for (final system in [false, true]) {
+      testWidgets('leads back to the home it was opened from, by '
+          '${system ? 'the system gesture' : 'its arrow'}', (tester) async {
+        final container = await pump(
+          tester,
+          size: phone,
+          overrides: profileOverrides(
+            locale: const Locale('en'),
+            preferences: prefs,
+          ),
+        );
+        await tap(tester, find.byKey(const Key('home-profile')));
+        expect(find.byKey(const Key('profile-streak')), findsOneWidget);
+        expect(find.byTooltip('Back to home'), findsOneWidget);
+        if (system) {
+          await tester.binding.handlePopRoute();
+          await _frames(tester);
+        } else {
+          await tap(tester, back);
+        }
+        expect(container.read(currentAreaProvider), AppArea.play);
+        expect(find.byType(ProfileScreen), findsNothing);
+        expect(find.byType(HomeScreen), findsOneWidget);
+        await close(tester);
+      });
+    }
+
+    final loading = MockProfileService();
+    final states = <String, (FakeAccountService?, List<Override>, Finder)>{
+      'loading': (
+        null,
+        [profileServiceProvider.overrideWithValue(loading)],
+        find.byType(CircularProgressIndicator),
+      ),
+      'failed': (
+        null,
+        const [],
+        find.text('Your profile could not be loaded.'),
+      ),
+      'without its account yet': (
+        FakeAccountService(account: fakeAccount(handle: 'ada'))
+          ..getErrors.addAll([
+            for (var i = 0; i < 20; i++)
+              const AuthException(AuthError.unavailable, 'offline'),
+          ]),
+        const [],
+        find.byKey(const Key('profile-retry')),
+      ),
+      'unavailable': (
+        null,
+        [currentUserIdProvider.overrideWithValue(null)],
+        find.text("This profile isn't available."),
+      ),
+    };
+    for (final MapEntry(key: name, value: (account, overrides, sign))
+        in states.entries) {
+      testWidgets('has the arrow at the same place when $name', (tester) async {
+        when(
+          loading.getPlayerProfile(any),
+        ).thenAnswer((_) => Completer<PlayerProfile>().future);
+        final container = await pump(
+          tester,
+          size: phone,
+          account: account,
+          overrides: overrides,
+        );
+        container.read(currentAreaProvider.notifier).select(AppArea.profile);
+        await _frames(tester);
+        expect(sign, findsOneWidget);
+        final page = tester.getTopLeft(find.byType(ProfileScreen));
+        expect(
+          tester.getRect(back),
+          (page + const Offset(6, 16)) & const Size.square(44),
+        );
+        await tap(tester, back);
+        expect(container.read(currentAreaProvider), AppArea.play);
+        await close(tester);
+      });
+    }
   });
 
   testWidgets('the system back button returns to Play', (tester) async {

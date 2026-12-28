@@ -202,7 +202,8 @@ class _AreaPage extends Page<void> {
 }
 
 /// Shows an area at once, without the back arrow its screen's bar would add:
-/// one leaves an area by the rail.
+/// one leaves an area by the rail. The profile of a phone, absent from the
+/// rail, brings its own arrow.
 class _AreaRoute extends PageRouteBuilder<void> {
   _AreaRoute(_AreaPage page)
     : super(

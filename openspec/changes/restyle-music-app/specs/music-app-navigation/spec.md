@@ -20,6 +20,28 @@ marked by more than its colour. The app SHALL open on Play.
 - **WHEN** a piece is open in the player
 - **THEN** the rail is not shown
 
+### Requirement: The profile of a phone leads back to the home
+On a phone, whose rail does not hold the profile, the player's own profile SHALL show an arrow that
+goes back to the home, in every state: loading, failed, account not resolved yet and unavailable. The
+system back gesture SHALL lead there too. On a tablet and a desktop, the profile SHALL show no arrow as
+an area of the rail. A profile opened over another page SHALL show one arrow, back to that page.
+
+#### Scenario: Going back from the profile on a phone
+- **WHEN** the player opens their profile from the home of a phone and taps the arrow
+- **THEN** the home is shown and Play is marked as current
+
+#### Scenario: The profile cannot be loaded
+- **WHEN** the player's own profile fails to load on a phone
+- **THEN** the arrow is at the same place and leads back to the home
+
+#### Scenario: A long name on a small phone
+- **WHEN** the name does not fit between the picture and the visibility button
+- **THEN** it ends with an ellipsis, and nothing in the header touches or overflows
+
+#### Scenario: The profile on a tablet
+- **WHEN** the player selects the profile in the rail of a tablet
+- **THEN** the page shows no arrow
+
 ### Requirement: The rail respects what the player can use
 The instrument switch SHALL appear only when drums are visible to the player. An area that
 needs an account SHALL stay visible to a guest and SHALL offer sign-in.

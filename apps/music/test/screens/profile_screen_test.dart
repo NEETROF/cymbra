@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grpc/grpc.dart' show GrpcError;
+import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/badges_screen.dart';
 import 'package:music/screens/points_screen.dart';
 import 'package:music/screens/profile_screen.dart';
@@ -389,9 +390,8 @@ void main() {
       expect(find.byKey(const Key('profile-streak')), findsOneWidget);
     });
 
-    testWidgets('only a page opened over another has an arrow back', (
-      tester,
-    ) async {
+    testWidgets('on a large screen, only a page opened over another has an '
+        'arrow back', (tester) async {
       await pumpProfilePage(tester, const SizedBox.shrink());
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
       // An area of the menu: the home is under it, yet one does not go back.
@@ -408,6 +408,109 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('page-back')), findsOneWidget);
     });
+
+    testWidgets('on a phone, the arrow is there once, also over another page', (
+      tester,
+    ) async {
+      await pumpProfilePage(
+        tester,
+        const ProfileScreen(),
+        size: drawnPhone,
+        overrides: [
+          ...profileOverrides(locale: const Locale('en')),
+          playerProfileProvider('other').overrideWith(
+            (ref) async => const PlayerProfile(
+              userId: 'other',
+              handle: 'bob',
+              displayName: null,
+              visibility: 'public',
+            ),
+          ),
+          playActivityProvider(
+            'other',
+          ).overrideWith((ref) async => _activity()),
+        ],
+      );
+      final back = find.byKey(const Key('page-back'));
+      expect(find.byTooltip('Back to home'), findsOneWidget);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      for (final id in [null, 'other']) {
+        unawaited(
+          navigator.push(
+            MaterialPageRoute<void>(builder: (_) => ProfileScreen(userId: id)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(back, findsOneWidget);
+        expect(find.byTooltip('Back'), findsOneWidget);
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Back to home'), findsOneWidget);
+      }
+      // Another player's, as an area, has nothing to go back to.
+      unawaited(
+        navigator.push(_AreaRoute(const ProfileScreen(userId: 'other'))),
+      );
+      await tester.pumpAndSettle();
+      expect(back, findsNothing);
+    });
+
+    for (final size in const [Size(820, 440), Size(589, 375)]) {
+      for (final scale in [1.0, 1.3]) {
+        testWidgets('the header of a phone ${size.width} wide holds, text at '
+            '$scale', (tester) async {
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          const name = 'Maximilien de La Tour-Maubourg';
+          for (final locale in AppLocalizations.supportedLocales) {
+            for (final visibility in ['private', 'public']) {
+              tester.view.padding = FakeViewPadding(
+                right: size.width > 600 ? 62 : 0,
+              );
+              await pumpProfilePage(
+                tester,
+                const ProfileScreen(),
+                size: size,
+                locale: locale,
+                overrides: profileOverrides(
+                  locale: locale,
+                  profile: PlayerProfile(
+                    userId: 'me',
+                    handle: 'maximilien_de_la_tour',
+                    displayName: name,
+                    visibility: visibility,
+                  ),
+                ),
+              );
+              final reason = '$locale $visibility';
+              expect(tester.takeException(), isNull, reason: reason);
+              final line = [
+                find.byKey(const Key('page-back')),
+                find.byType(CircleAvatar),
+                find.text(name),
+                find.byKey(const Key('profile-visibility')),
+                find.byKey(const Key('profile-settings')),
+              ].map(tester.getRect).toList();
+              expect(line[0].size, const Size.square(44), reason: reason);
+              expect(line[0].left, 6, reason: reason);
+              expect(line[1].left, 52, reason: reason);
+              expect(line[2].left, 106, reason: reason);
+              // Enough for a letter and its ellipsis.
+              expect(line[2].width, greaterThan(50), reason: reason);
+              for (final (i, rect) in line.skip(1).indexed) {
+                expect(line[i].right, lessThan(rect.left), reason: reason);
+              }
+              expect(
+                line.last.right,
+                lessThanOrEqualTo(size.width),
+                reason: reason,
+              );
+              await tester.pumpWidget(const SizedBox());
+            }
+          }
+        });
+      }
+    }
 
     testWidgets('a public profile goes private at once', (tester) async {
       final service = _FakeProfile();

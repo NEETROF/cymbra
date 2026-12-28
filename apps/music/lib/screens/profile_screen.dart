@@ -24,6 +24,7 @@ import '../services/curator_rewards_service.dart';
 import '../services/profile_service.dart';
 import '../services/streak_service.dart';
 import '../state/achievements_notifier.dart';
+import '../state/app_area.dart';
 import '../state/badge_progress.dart';
 import '../state/curator_profile_notifier.dart';
 import '../state/global_leaderboard_notifier.dart';
@@ -49,6 +50,7 @@ import '../widgets/section_retry.dart';
 import '../widgets/streak_headline.dart';
 import '../widgets/streak_sheet.dart';
 import 'badges_screen.dart';
+import 'open_area.dart';
 import 'points_screen.dart';
 import 'settings/settings_listeners.dart';
 import 'settings_screen.dart';
@@ -107,21 +109,33 @@ class _Page extends ConsumerWidget {
   }
 }
 
-/// The arrow back, for the profile opened over another page. As an area of the
-/// menu it has none, although the home stays under it: the route says so.
-class _Back extends StatelessWidget {
-  const _Back();
+/// The arrow back. Opened over another page, the profile leads back to it. As
+/// an area it has no page to go back to, although the home stays under it (the
+/// route says so): on a phone, whose menu does not hold the profile, the
+/// player's [own] one leads back to the home. Elsewhere the menu is enough.
+class _Back extends ConsumerWidget {
+  const _Back({required this.own});
+
+  final bool own;
 
   @override
-  Widget build(BuildContext context) =>
-      ModalRoute.of(context)?.impliesAppBarDismissal ?? false
-      ? IconButton(
-          key: const Key('page-back'),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          onPressed: () => Navigator.maybePop(context),
-        )
-      : const SizedBox.shrink();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final overPage = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
+    final toHome = !overPage && own && context.metrics.compact;
+    if (!overPage && !toHome) return const SizedBox.shrink();
+    return IconButton(
+      key: const Key('page-back'),
+      icon: const Icon(Icons.arrow_back),
+      tooltip: toHome
+          ? AppLocalizations.of(context).backToHome
+          : MaterialLocalizations.of(context).backButtonTooltip,
+      onPressed: () => unawaited(
+        toHome
+            ? goToArea(context, ref, AppArea.play)
+            : Navigator.maybePop(context),
+      ),
+    );
+  }
 }
 
 /// Opens the settings, on every state of the player's own page. The menu and,
@@ -148,38 +162,75 @@ class _Message extends StatelessWidget {
   final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: _pageMargin(context),
-    child: Column(
-      children: [
-        Row(
-          children: [
-            const _Back(),
-            const Spacer(),
-            if (isSelf) const _SettingsButton(),
-          ],
-        ),
-        Expanded(
-          child: Center(
-            child: SingleChildScrollView(
-              child: Column(
-                spacing: Gaps.lg,
-                children: [
-                  Text(text, textAlign: TextAlign.center),
-                  if (onRetry != null)
-                    FilledButton(
-                      key: const Key('profile-retry'),
-                      onPressed: onRetry,
-                      child: Text(AppLocalizations.of(context).retry),
-                    ),
-                ],
-              ),
+  Widget build(BuildContext context) => _NoProfile(
+    isSelf: isSelf,
+    settings: isSelf,
+    child: SingleChildScrollView(
+      child: Column(
+        spacing: Gaps.lg,
+        children: [
+          Text(text, textAlign: TextAlign.center),
+          if (onRetry != null)
+            FilledButton(
+              key: const Key('profile-retry'),
+              onPressed: onRetry,
+              child: Text(AppLocalizations.of(context).retry),
             ),
-          ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
+}
+
+/// [child] in the middle, under the ways out of the page.
+class _NoProfile extends StatelessWidget {
+  const _NoProfile({
+    required this.isSelf,
+    this.settings = false,
+    required this.child,
+  });
+
+  final bool isSelf;
+  final bool settings;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final margin = _pageMargin(context);
+    final phone = isSelf && context.metrics.compact;
+    return Padding(
+      padding: phone ? margin.copyWith(left: _phoneArrowLeft) : margin,
+      child: Column(
+        children: [
+          SizedBox(
+            height: phone ? _PhoneLayout._headerHeight : null,
+            child: Row(
+              children: [
+                if (phone)
+                  const SizedBox.square(
+                    dimension: CymbraMetrics.touch,
+                    child: _Back(own: true),
+                  )
+                else
+                  _Back(own: isSelf),
+                const Spacer(),
+                if (settings) const _SettingsButton(),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              // Back in the margin, which the arrow stands out of.
+              padding: EdgeInsets.only(
+                left: phone ? margin.left - _phoneArrowLeft : 0,
+              ),
+              child: Center(child: child),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ProfileBody extends ConsumerWidget {
@@ -205,7 +256,12 @@ class _ProfileBody extends ConsumerWidget {
     return ref
         .watch(playerProfileProvider(targetId))
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => isSelf && context.metrics.compact
+              ? const _NoProfile(
+                  isSelf: true,
+                  child: CircularProgressIndicator(),
+                )
+              : const Center(child: CircularProgressIndicator()),
           // Fail-closed on the server: another player's private profile reads as
           // an error. One's own is never refused, so there the read failed.
           error: (_, _) => isSelf
@@ -244,6 +300,9 @@ EdgeInsets _pageMargin(BuildContext context) => context.byFormat(
   desktop: const EdgeInsets.fromLTRB(32, 28, 32, 28),
 );
 
+/// The arrow of a phone stands out of the margin, its sign near the edge.
+const _phoneArrowLeft = 6.0;
+
 class _OtherPlayer extends StatelessWidget {
   const _OtherPlayer({required this.header, required this.activity});
 
@@ -280,8 +339,14 @@ class _PhoneLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final margin = _pageMargin(context);
+    // Only the header, with its arrow, stands out of the margin.
+    Widget inMargin(Widget child) => Padding(
+      padding: EdgeInsets.only(left: margin.left - _phoneArrowLeft),
+      child: child,
+    );
     return LayoutBuilder(
       builder: (context, constraints) {
+        final stacked = constraints.maxWidth < 620;
         final height = constraints.maxHeight - margin.vertical;
         Widget fill(double above, Widget child) => ConstrainedBox(
           constraints: BoxConstraints(
@@ -294,9 +359,16 @@ class _PhoneLayout extends StatelessWidget {
           children: [
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: _headerHeight),
-              child: header,
+              // Beside the other column there is no room for larger texts: the
+              // name would vanish before the visibility button.
+              child: stacked
+                  ? header
+                  : MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1,
+                      child: header,
+                    ),
             ),
-            fill(_headerHeight, activity),
+            inMargin(fill(_headerHeight, activity)),
           ],
         );
         final right = Column(
@@ -307,9 +379,9 @@ class _PhoneLayout extends StatelessWidget {
           ],
         );
         return SingleChildScrollView(
-          padding: margin,
-          child: constraints.maxWidth < 620
-              ? Column(spacing: _gap, children: [left, right])
+          padding: margin.copyWith(left: _phoneArrowLeft),
+          child: stacked
+              ? Column(spacing: _gap, children: [left, inMargin(right)])
               : Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: _gap,
@@ -400,11 +472,19 @@ class _Header extends StatelessWidget {
     final compact = context.metrics.compact;
     final handle = profile.handle;
     final name = profile.displayName ?? handle ?? l10n.profileTitle;
+    final ownPhone = isSelf && compact;
     return Row(
       children: [
-        const _Back(),
+        if (ownPhone) ...[
+          const SizedBox.square(
+            dimension: CymbraMetrics.touch,
+            child: _Back(own: true),
+          ),
+          const SizedBox(width: 2),
+        ] else
+          _Back(own: isSelf),
         CircleAvatar(
-          radius: compact ? 24 : 36,
+          radius: ownPhone ? 22 : (compact ? 24 : 36),
           backgroundColor: tokens.accent,
           child: ExcludeSemantics(
             child: Text(
@@ -416,7 +496,7 @@ class _Header extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(width: compact ? 12 : 20),
+        SizedBox(width: ownPhone ? 10 : (compact ? 12 : 20)),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

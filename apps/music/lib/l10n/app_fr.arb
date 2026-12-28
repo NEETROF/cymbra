@@ -1,6 +1,7 @@
 {
   "@@locale": "fr",
   "midiMonitorOpen": "Voir les notes reçues en direct",
+  "backToHome": "Retour à l’accueil",
   "backToLibrary": "Retour à la bibliothèque",
   "settings": "Réglages",
   "settingsBack": "Retour",
