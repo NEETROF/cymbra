@@ -34,17 +34,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/screens/app_shell.dart';
 import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/midi_service.dart';
+import 'package:music/services/music_data_service.dart';
+import 'package:music/services/play_sync_service.dart';
 import 'package:music/services/preferences_service.dart';
+import 'package:music/services/token_store.dart';
+import 'package:music/state/community_invite.dart';
+import 'package:music/state/drums_access.dart';
+import 'package:music/state/instrument_context.dart';
+import 'package:music/state/score_catalog.dart';
 import 'package:music/theme/cymbra_theme.dart';
-import 'package:music/widgets/courses_section.dart';
 
+import '../support/auth_fakes.dart';
+import '../support/auth_harness.dart';
 import '../support/fakes.dart';
 import '../support/lesson_driver.dart';
+import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
 
 const _corpusDir = '../../backend/content/courses';
@@ -132,6 +142,25 @@ void main() {
           addTearDown(midi.close);
           final container = ProviderContainer(
             overrides: [
+              // What the rail and the home under the path ask for.
+              ...authOverrides(
+                store: FakeTokenStore(
+                  tokens: const StoredTokens(
+                    accessToken: 'a',
+                    refreshToken: 'r',
+                  ),
+                ),
+                account: FakeAccountService(
+                  account: fakeAccount(handle: 'ada'),
+                ),
+              ),
+              musicDataServiceProvider.overrideWithValue(
+                FakeMusicDataService(),
+              ),
+              playSyncServiceProvider.overrideWithValue(NothingPlayed()),
+              drumsEnabledProvider.overrideWithValue(true),
+              scoreCatalogProvider.overrideWithValue(const []),
+              communityInviteEnabledProvider.overrideWithValue(false),
               courseCatalogServiceProvider.overrideWithValue(
                 _FakeCatalog([for (final id in ids) _listing(id)]),
               ),
@@ -139,13 +168,17 @@ void main() {
                 FakePreferencesService({
                   'courses.completed.v1': jsonEncode(completed.toList()),
                   'app_theme': light ? 'light' : 'dark',
+                  // Asked at the first launch, over the home.
+                  InstrumentContext.prefsKey: jsonEncode({
+                    'context': 'keyboard',
+                    'choiceOffered': true,
+                  }),
                 }),
               ),
               audioServiceProvider.overrideWithValue(RecordingAudioService()),
               midiServiceProvider.overrideWithValue(midi),
             ],
           );
-          addTearDown(container.dispose);
           await tester.pumpWidget(
             UncontrolledProviderScope(
               container: container,
@@ -178,6 +211,10 @@ void main() {
               folder == null ? 'shots/$file.png' : '$folder/$file.png',
             ),
           );
+          // The home under the path keeps timers of its own.
+          await tester.pumpWidget(const SizedBox());
+          container.dispose();
+          await tester.pump(const Duration(minutes: 1));
           debugDefaultTargetPlatformOverride = null;
         });
       }
@@ -206,8 +243,15 @@ void main() {
 
   shoot(
     'parcours',
-    const LearningPathScreen(),
+    const AppShell(),
     completed: before('sol-u2-02-noire-et-blanche'),
+    act: (driver) async {
+      await driver.tester.tap(find.byKey(const Key('rail-path')));
+      for (var i = 0; i < 10; i++) {
+        await driver.tester.pump(const Duration(milliseconds: 60));
+      }
+      expect(find.byType(LearningPathScreen), findsOneWidget);
+    },
   );
   lesson('lecon-texte', 'sol-u2-02-noire-et-blanche', 0);
   lesson('lecon-schema', 'sol-u1-02-la-portee', 1);
@@ -274,50 +318,6 @@ void main() {
     await driver.press('buildchord-keyboard', 64);
   });
   lesson('lecon-finie', 'sol-u2-02-noire-et-blanche', 8);
-
-  if (_all == null) {
-    testWidgets('home continue card', (tester) async {
-      tester.view
-        ..physicalSize = const Size(1080, 2100)
-        ..devicePixelRatio = 2.5;
-      addTearDown(tester.view.reset);
-      final container = ProviderContainer(
-        overrides: [
-          courseCatalogServiceProvider.overrideWithValue(
-            _FakeCatalog([for (final id in ids) _listing(id)]),
-          ),
-          preferencesServiceProvider.overrideWithValue(
-            FakePreferencesService({
-              'courses.completed.v1': jsonEncode([ids.first]),
-            }),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            theme: buildCymbraTheme(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            locale: const Locale('fr'),
-            home: const RepaintBoundary(
-              child: Scaffold(
-                body: SafeArea(child: Column(children: [CoursesSection()])),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 350));
-      await expectLater(
-        find.byType(RepaintBoundary).first,
-        matchesGoldenFile('shots/home-continue-card.png'),
-      );
-    });
-  }
 }
 
 /// Starts the rhythm, waits for the end of the count-in and taps the first

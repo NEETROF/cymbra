@@ -248,96 +248,16 @@ void main() {
     });
   });
 
-  group('figureFor', () {
-    test('notated figure is named and quantified in 4/4', () {
-      expect(
-        figureFor(noteType: 'quarter', beatType: 4),
-        const FigureToken(NoteFigure.quarter, 0, 1),
-      );
-      expect(
-        figureFor(noteType: 'half', beatType: 4),
-        const FigureToken(NoteFigure.half, 0, 2),
-      );
-      expect(
-        figureFor(noteType: 'whole', beatType: 4),
-        const FigureToken(NoteFigure.whole, 0, 4),
-      );
-    });
-
-    test('dotted half in 4/4 is three beats', () {
-      expect(
-        figureFor(noteType: 'half', dots: 1, beatType: 4),
-        const FigureToken(NoteFigure.half, 1, 3),
-      );
-    });
-
-    test('half beats are clean values', () {
-      expect(figureFor(noteType: 'eighth', beatType: 4)?.beats, 0.5);
-    });
-
-    test(
-      'a sixteenth in 4/4 does not resolve cleanly and is not quantified',
-      () {
-        final t = figureFor(noteType: '16th', beatType: 4);
-        expect(t?.figure, NoteFigure.sixteenth);
-        expect(t?.beats, isNull);
-      },
-    );
-
-    test('compound meter reports notated beats', () {
-      // A dotted quarter in 6/8 is three eighth-beats (not the one felt beat).
-      expect(
-        figureFor(noteType: 'quarter', dots: 1, beatType: 8),
-        const FigureToken(NoteFigure.quarter, 1, 3),
-      );
-    });
-
-    test(
-      'figure is inferred from the written length when the type is missing',
-      () {
-        // One quarter note.
-        expect(
-          figureFor(beatType: 4, quarters: 1),
-          const FigureToken(NoteFigure.quarter, 0, 1),
-        );
-        // Three quarters = a dotted half.
-        expect(
-          figureFor(beatType: 4, quarters: 3),
-          const FigureToken(NoteFigure.half, 1, 3),
-        );
-      },
-    );
-
-    test('a poorly matching duration names the figure but omits the count', () {
-      // 24% over a quarter — too far to trust.
-      final t = figureFor(beatType: 4, quarters: 1.24);
-      expect(t?.figure, NoteFigure.quarter);
-      expect(t?.dots, 0);
-      expect(t?.beats, isNull);
-    });
-
-    test('returns null when nothing can be determined', () {
-      expect(figureFor(beatType: 4), isNull);
-      expect(figureFor(noteType: 'quarter', beatType: 0), isNull);
-      expect(figureFor(beatType: 4, quarters: 0), isNull);
-    });
-
-    test('an unknown notated type falls through to inference', () {
-      expect(
-        figureFor(noteType: '64th', beatType: 4, quarters: 1),
-        const FigureToken(NoteFigure.quarter, 0, 1),
-      );
-    });
-
+  group('figures', () {
     test('every figure has a distinct glyph and dots append', () {
       final glyphs = <String>{};
       for (final f in NoteFigure.values) {
-        final token = FigureToken(f, 0, null);
+        final token = FigureToken(f, 0);
         expect(token.glyph, isNotEmpty);
         glyphs.add(token.glyph);
       }
       expect(glyphs.length, NoteFigure.values.length);
-      const dotted = FigureToken(NoteFigure.half, 2, null);
+      const dotted = FigureToken(NoteFigure.half, 2);
       expect(dotted.glyphWithDots.length, dotted.glyph.length + 2);
     });
 
@@ -360,25 +280,6 @@ void main() {
       // A wildly inconsistent pitch/spelling pair cannot produce a triple sharp.
       final n = noteNameFor(pitch: 70, diatonic: _c4);
       expect(n.alter, 2);
-    });
-
-    test('FigureToken value semantics', () {
-      expect(
-        const FigureToken(NoteFigure.half, 1, 3),
-        const FigureToken(NoteFigure.half, 1, 3),
-      );
-      expect(
-        const FigureToken(NoteFigure.half, 1, 3).hashCode,
-        const FigureToken(NoteFigure.half, 1, 3).hashCode,
-      );
-      expect(
-        const FigureToken(NoteFigure.half, 1, 3),
-        isNot(const FigureToken(NoteFigure.half, 0, 2)),
-      );
-      expect(
-        const FigureToken(NoteFigure.half, 1, 3).toString(),
-        contains('FigureToken'),
-      );
     });
   });
 }

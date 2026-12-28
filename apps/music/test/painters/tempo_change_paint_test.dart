@@ -19,6 +19,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music/theme/play_palette.dart';
 import 'package:music/painters/drum_cascade_painter.dart';
 import 'package:music/painters/drum_highway_painter.dart';
+import 'package:music/painters/drum_kit_art.dart';
+import 'package:music/painters/drum_surface_painter.dart';
 import 'package:music/painters/staff_painter.dart';
 import 'package:music/state/player_data.dart';
 
@@ -67,36 +69,33 @@ void main() {
   setUpAll(loadBravura);
 
   group('the drum grids rule the beats where they sound', () {
-    // 120 for two quarters, then 60: beats at 0, 500, 1000 and 2000.
-    final data = tempoFixturePlayer('change-inside-bar');
+    // 120 for two quarters, then 60: beats at 0, 500, 1000, 2000…
+    final piece = tempoFixturePlayer('change-inside-bar');
+    DrumSurfaceData data(List<int> bars, List<List<double>> beats) =>
+        DrumSurfaceData(
+          lanes: const [],
+          notes: const [],
+          elapsedMs: 0,
+          measureStartMs: bars,
+          beatsMs: beats,
+          kit: const DrumKitPaint(
+            palette: PlayPalette.former,
+            struck: {},
+            nowMs: 0,
+          ),
+        );
     final grids =
         <String, CustomPainter Function(List<int>, List<List<double>>)>{
-          'highway': (bars, beats) => DrumHighwayPainter(
-            palette: PlayPalette.former,
-            lanes: const [],
-            notes: const [],
-            multiVoice: false,
-            elapsedMs: 0,
-            lookAheadMs: 2500,
-            measureStartMs: bars,
-            beatsMs: beats,
-          ),
-          'cascade': (bars, beats) => DrumCascadePainter(
-            palette: PlayPalette.former,
-            lanes: const [],
-            notes: const [],
-            multiVoice: false,
-            elapsedMs: 0,
-            lookAheadMs: 2500,
-            measureStartMs: bars,
-            beatsMs: beats,
-          ),
+          'highway': (bars, beats) => DrumHighwayPainter(data(bars, beats)),
+          'cascade': (bars, beats) => DrumCascadePainter(data(bars, beats)),
         };
     for (final MapEntry(key: name, value: grid) in grids.entries) {
       test(name, () {
         // A bar line at each expected instant says where a rule belongs.
-        final expected = _rules(grid(const [0, 500, 1000, 2000], const []));
-        final drawn = _rules(grid(data.measureStartMs, data.tempo.beatsMs));
+        final expected = _rules(
+          grid(const [0, 500, 1000, 2000, 3000, 4000], const []),
+        );
+        final drawn = _rules(grid(piece.measureStartMs, piece.tempo.beatsMs));
         expect(expected.toSet(), hasLength(greaterThanOrEqualTo(4)));
         expect(drawn.toSet(), expected.toSet());
       });

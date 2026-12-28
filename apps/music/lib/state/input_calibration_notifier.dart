@@ -66,6 +66,10 @@ abstract class InputCalibrationState with _$InputCalibrationState {
     /// construction, because the new route has no stored value).
     @Default(<String, double>{}) Map<String, double> stored,
 
+    /// The last measure on a device that names no microphone to remember it
+    /// by: it holds until the app is closed.
+    double? unnamedMs,
+
     @Default(CalibrationStatus.idle) CalibrationStatus status,
 
     /// Runtime-only: whether the persisted store has been read back.
@@ -75,7 +79,7 @@ abstract class InputCalibrationState with _$InputCalibrationState {
   const InputCalibrationState._();
 
   /// The measured round trip for the active route, or null when uncalibrated.
-  double? get measuredMs => route == null ? null : stored[route!.name];
+  double? get measuredMs => route == null ? unnamedMs : stored[route!.name];
 }
 
 /// Owns the calibration flow and the per-route measurement store (spec:
@@ -87,6 +91,14 @@ class InputCalibration extends _$InputCalibration {
   static const String prefsKey = 'input_calibration';
 
   StreamSubscription<CaptureRoute?>? _routeSub;
+
+  /// The attempt whose result still counts. The engine cannot be stopped, so a
+  /// cancelled measure ends on its own and its result is dropped.
+  int _attempt = 0;
+
+  /// The measure the engine is running, even when nobody waits for it.
+  Future<CalibrationMeasurement?>? _measuring;
+  Future<void> _restored = Future.value();
 
   @override
   InputCalibrationState build() {
@@ -101,7 +113,7 @@ class InputCalibration extends _$InputCalibration {
       _routeSub?.cancel();
       _routeSub = null;
     });
-    Future<void>.microtask(_restore);
+    _restored = Future<void>.microtask(_restore);
     return const InputCalibrationState();
   }
 
@@ -177,11 +189,45 @@ class InputCalibration extends _$InputCalibration {
     );
   }
 
+  /// Opens the setup: measures at once when this microphone never was, or when
+  /// it cannot be used; otherwise what is known stays on screen.
+  Future<void> begin() async {
+    if (state.status == CalibrationStatus.running) return;
+    state = state.copyWith(status: CalibrationStatus.idle);
+    await _restored;
+    await _refreshRoute();
+    if (state.measuredMs == null || (state.route?.refusedBluetooth ?? false)) {
+      await runCalibration();
+    }
+  }
+
+  /// Gives up the measure in progress. What was measured before stays.
+  void cancel() {
+    if (state.status != CalibrationStatus.running) return;
+    _attempt++;
+    state = state.copyWith(status: CalibrationStatus.idle);
+  }
+
+  /// Opens this app's page in the system settings.
+  void openSystemSettings() =>
+      unawaited(ref.read(audioCaptureServiceProvider).openSystemSettings());
+
+  /// The player is back in the app: measures at once if the microphone has been
+  /// allowed meanwhile.
+  Future<void> resume() async {
+    if (state.status != CalibrationStatus.permissionDenied) return;
+    final permission = await ref
+        .read(audioCaptureServiceProvider)
+        .permissionStatus();
+    if (permission == InputPermissionStatus.granted) await runCalibration();
+  }
+
   /// Runs one calibration against the active route: permission, verdict,
   /// measurement, persistence — every exit sets a UI-consumable status.
   Future<void> runCalibration() async {
     if (state.status == CalibrationStatus.running) return;
     final service = ref.read(audioCaptureServiceProvider);
+    final attempt = ++_attempt;
     state = state.copyWith(status: CalibrationStatus.running);
 
     var permission = await service.permissionStatus();
@@ -190,13 +236,16 @@ class InputCalibration extends _$InputCalibration {
           ? InputPermissionStatus.granted
           : InputPermissionStatus.denied;
     }
+    if (attempt != _attempt) return;
     if (permission != InputPermissionStatus.granted) {
       state = state.copyWith(status: CalibrationStatus.permissionDenied);
       _ship('permission_denied');
       return;
     }
 
-    final route = await service.activeRoute();
+    // Outside a capture a phone may report no input: keep the one we know.
+    final route = await service.activeRoute() ?? state.route;
+    if (attempt != _attempt) return;
     state = state.copyWith(route: route);
     if (route != null && route.refusedBluetooth) {
       state = state.copyWith(status: CalibrationStatus.refusedBluetooth);
@@ -204,7 +253,11 @@ class InputCalibration extends _$InputCalibration {
       return;
     }
 
-    final measurement = await service.runCalibration();
+    // One measure at a time: a cancelled one ends before the next begins.
+    await _measuring;
+    if (attempt != _attempt) return;
+    final measurement = await (_measuring = service.runCalibration());
+    if (attempt != _attempt) return;
     if (measurement == null) {
       state = state.copyWith(status: CalibrationStatus.notDetected);
       _ship('not_detected');
@@ -212,9 +265,15 @@ class InputCalibration extends _$InputCalibration {
     }
 
     final stored = Map<String, double>.from(state.stored);
-    if (route != null) stored[route.name] = measurement.latencyMs;
-    state = state.copyWith(stored: stored, status: CalibrationStatus.done);
-    _persist(stored, route ?? state.route);
+    // The capture itself may have named the microphone.
+    final measured = route ?? state.route;
+    if (measured != null) stored[measured.name] = measurement.latencyMs;
+    state = state.copyWith(
+      stored: stored,
+      unnamedMs: measured == null ? measurement.latencyMs : state.unnamedMs,
+      status: CalibrationStatus.done,
+    );
+    _persist(stored, measured);
     _ship(_latencyBand(measurement.latencyMs));
   }
 
@@ -266,6 +325,11 @@ enum MicFreeRunGate {
   latencyTooHigh,
 }
 
+/// The longest measured delay free play accepts, in milliseconds: beyond it the
+/// rhythm would be judged wrongly.
+const double kMicFreePlayLimitMs =
+    ScoringWindows.freeBindMs - kDetectionConfirmMs;
+
 /// Whether scored free-run play may open with the microphone source: only on
 /// a **measured** round trip whose full chain (measurement + the detector's
 /// confirmation window) still fits inside the binding window — beyond that,
@@ -274,7 +338,7 @@ enum MicFreeRunGate {
 MicFreeRunGate micFreeRunGate(Ref ref) {
   final measured = ref.watch(measuredInputOffsetMsProvider);
   if (measured == null) return MicFreeRunGate.needsCalibration;
-  return measured + kDetectionConfirmMs <= ScoringWindows.freeBindMs
+  return measured <= kMicFreePlayLimitMs
       ? MicFreeRunGate.ok
       : MicFreeRunGate.latencyTooHigh;
 }

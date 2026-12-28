@@ -128,6 +128,10 @@ class DrumCalibration extends _$DrumCalibration {
     _begin(missing.isEmpty ? _targets() : missing);
   }
 
+  /// Begins a pass over [pieces] alone: the row the player tapped, or the pieces
+  /// a list shows as missing when no score says which ones count.
+  void learn(List<String> pieces) => _begin(pieces);
+
   /// The device's stored table. Carried into the pass rather than merged after
   /// it: a pass over a subset of the kit that stored only what it asked about
   /// would erase every piece it did not (design D12) — and that goes for the

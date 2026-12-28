@@ -15,55 +15,30 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/gen/app_localizations.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_type.dart';
 
 /// Android-specific advice shown when no MIDI port is enumerated: the two usual
 /// causes are a missing USB-OTG adapter and a charge-only cable (which looks
 /// identical to a data one). Kept out of the plain "No device detected" row used
-/// on other platforms. Shared by the player settings drawer and the pre-play
-/// setup modal.
+/// on other platforms.
 class OtgGuidance extends StatelessWidget {
   const OtgGuidance({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.usb_off,
-            size: 20,
-            color: CymbraColors.onSurfaceVariant,
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.midiOtgTitle,
-                  style: const TextStyle(
-                    color: CymbraColors.onSurface,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.midiOtgBody,
-                  style: const TextStyle(
-                    color: CymbraColors.onSurfaceVariant,
-                    fontSize: 13,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    final size = context.metrics.compact ? TextSize.s13 : TextSize.s16;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Gaps.xs,
+      children: [
+        Text(
+          l10n.midiOtgTitle,
+          style: context.type.text(size, weight: FontWeight.w700),
+        ),
+        Text(l10n.midiOtgBody, style: context.type.muted(size, height: 1.5)),
+      ],
     );
   }
 }

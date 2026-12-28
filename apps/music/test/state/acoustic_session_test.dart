@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
@@ -23,6 +26,7 @@ import 'package:music/services/preferences_service.dart';
 import 'package:music/src/rust/api/midi.dart' show MidiEvent, MidiEventKind;
 import 'package:music/services/play_sync_service.dart';
 import 'package:music/state/acoustic_input_access.dart';
+import 'package:music/state/input_calibration_notifier.dart';
 import 'package:music/state/notation_data.dart';
 import 'package:music/state/performance_scoring.dart';
 import 'package:music/state/notation_notifier.dart';
@@ -376,6 +380,67 @@ void main() {
       container.read(storedInputSourceProvider),
       PlayerInputSource.microphone,
     );
+  });
+
+  test('a first measure opens the capture the player could not', () async {
+    final container = harness();
+    var allowed = false;
+    final prompt = Completer<bool>();
+    when(capture.beginCapture()).thenAnswer((_) async => allowed);
+    when(capture.permissionStatus()).thenAnswer(
+      (_) async => allowed
+          ? InputPermissionStatus.granted
+          : InputPermissionStatus.undetermined,
+    );
+    when(capture.requestPermission()).thenAnswer((_) => prompt.future);
+    when(
+      capture.runCalibration(),
+    ).thenAnswer((_) async => const CalibrationMeasurement(latencyMs: 60));
+    container.read(playerProvider);
+    await settle();
+    container
+        .read(storedInputSourceProvider.notifier)
+        .select(PlayerInputSource.microphone);
+    await settle();
+    verify(capture.beginCapture()).called(1);
+    verifyNever(capture.startDetection());
+
+    final measure = container
+        .read(inputCalibrationProvider.notifier)
+        .runCalibration();
+    await settle();
+    allowed = true;
+    prompt.complete(true);
+    await measure;
+    await settle();
+    verify(capture.beginCapture()).called(1);
+    verify(capture.startDetection()).called(1);
+  });
+
+  test('coming back from the system settings opens the capture', () async {
+    final container = harness();
+    when(capture.beginCapture()).thenAnswer((_) async => false);
+    container.read(playerProvider);
+    await settle();
+    container
+        .read(storedInputSourceProvider.notifier)
+        .select(PlayerInputSource.microphone);
+    await settle();
+    verifyNever(capture.startDetection());
+
+    when(capture.beginCapture()).thenAnswer((_) async => true);
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(state);
+    }
+    await settle();
+    verify(capture.startDetection()).called(1);
   });
 
   test('a MIDI session is untouched by the free-run gate', () async {

@@ -15,175 +15,186 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../components/buttons.dart';
+import '../../components/form_dialog.dart';
+import '../../components/labelled_field.dart';
+import '../../components/message_dialog.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../services/auth_service.dart';
+import '../../services/account_service.dart';
 import '../../services/oidc_token_source.dart';
-import '../../state/auth_flow.dart';
-import '../../state/session_notifier.dart';
-import '../../theme/cymbra_theme.dart';
-import '../../widgets/app_snackbar.dart';
+import '../../state/account_deletion.dart';
+import '../../state/account_deletion_state.dart';
+import '../../state/connected_accounts_notifier.dart';
+import '../../theme/cymbra_metrics.dart';
+import '../../theme/cymbra_type.dart';
+import '../account/connected_accounts_screen.dart' show providerName;
 import 'auth_messages.dart';
-import 'auth_scaffold.dart';
 
-/// Account deletion gated behind **fresh re-authentication** + an explicit
-/// irreversible confirmation (spec: "Account deletion", design D8). The user
-/// re-enters email + password (verified via `SignInLocal`) or re-runs Google/
-/// Apple; only then is the confirmation enabled and `DeleteAccount` called.
-class DeleteAccountScreen extends ConsumerStatefulWidget {
-  const DeleteAccountScreen({super.key});
-
-  @override
-  ConsumerState<DeleteAccountScreen> createState() =>
-      _DeleteAccountScreenState();
+/// Opens the confirmation that deletes the account.
+Future<void> showDeleteAccountDialog(BuildContext context, WidgetRef ref) {
+  // How the player proves who they are depends on this list.
+  if (ref.read(connectedAccountsNotifierProvider).identities.hasError) {
+    ref.read(connectedAccountsNotifierProvider.notifier).load();
+  }
+  return showCymbraDialog<void>(
+    context,
+    builder: (_) => const DeleteAccountDialog(),
+  );
 }
 
-class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
-  final _email = TextEditingController();
+/// Deletes the account behind two gates (spec: "Account deletion"): what is
+/// lost is confirmed first, then the player proves who they are, with their
+/// password or by signing in again.
+///
+/// Closing it after a success is the business of whoever watches the session.
+///
+/// Drawings: `Refonte-supprimer-compte-*`,
+/// `Refonte-supprimer-compte-mot-de-passe-*`.
+class DeleteAccountDialog extends ConsumerStatefulWidget {
+  const DeleteAccountDialog({super.key});
+
+  @override
+  ConsumerState<DeleteAccountDialog> createState() =>
+      _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
   final _password = TextEditingController();
-  bool _busy = false;
+
+  /// The way to sign in the player chose. Null: the first one.
+  String? _chosen;
 
   @override
   void dispose() {
-    _email.dispose();
     _password.dispose();
     super.dispose();
   }
 
-  /// Run a re-authentication [reauth] that returns true on success (false = the
-  /// user cancelled an OIDC sheet); on success, confirm and delete.
-  Future<void> _reauthThenDelete(Future<bool> Function() reauth) async {
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    setState(() => _busy = true);
-    try {
-      final ok = await reauth();
-      if (!ok) return; // cancelled — no-op
-      if (!mounted) return;
-      final confirmed = await _confirmIrreversible();
-      if (confirmed != true) return; // explicit confirmation required
-      // Delete + end the session through the notifier — the UI never calls the
-      // account service directly.
-      await ref.read(sessionNotifierProvider.notifier).deleteAccount();
-      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-    } on AuthException catch (e) {
-      if (mounted) {
-        showAuthError(context, e, fallback: l10n.deleteReauthFailed);
-      }
-    } catch (_) {
-      // A desktop OAuth (DesktopOauthException) or other platform failure during
-      // re-auth must not escape uncaught (it is not an AuthException); surface it
-      // like a failed re-auth rather than silently spinning down.
-      if (mounted) {
-        showAppSnackBar(ScaffoldMessenger.of(context), l10n.deleteReauthFailed);
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
+    final accounts = ref.watch(connectedAccountsNotifierProvider);
+    final deletion = ref.watch(accountDeletionProvider);
+    final usable = deletionIdentities(
+      accounts,
+      ref.watch(oidcTokenSourceProvider),
+    );
+    final identity =
+        usable.where((i) => i.provider == _chosen).firstOrNull ??
+        usable.firstOrNull;
+    final running = deletion is AccountDeletionRunning;
+    final withPassword = identity?.provider == LinkedIdentity.providerLocal;
+    final notifier = ref.read(accountDeletionProvider.notifier);
+    void choose(LinkedIdentity other) {
+      notifier.reset();
+      setState(() => _chosen = other.provider);
     }
-  }
 
-  Future<void> _deleteWithPassword() {
-    final email = _email.text.trim();
-    final password = _password.text;
-    if (email.isEmpty || password.isEmpty) return Future.value();
-    return _reauthThenDelete(() async {
-      await ref
-          .read(authFlowProvider)
-          .signInEmail(email: email, password: password);
-      return true;
-    });
-  }
-
-  Future<void> _deleteWithGoogle() => _reauthThenDelete(
-    // Force the account picker: a genuine re-auth, not a silent token reuse.
-    () => ref.read(authFlowProvider).signInWithGoogle(forceChooser: true),
-  );
-
-  Future<void> _deleteWithApple() =>
-      _reauthThenDelete(() => ref.read(authFlowProvider).signInWithApple());
-
-  Future<bool?> _confirmIrreversible() {
-    final l10n = AppLocalizations.of(context);
-    return showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.deleteConfirmTitle),
-        content: Text(l10n.deleteConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
+    return PopScope(
+      // A deletion under way cannot be called back by closing the window.
+      canPop: !running,
+      child: FormDialog(
+        title: l10n.deleteAccountTitle,
+        text: l10n.deleteAccountBody,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            switch (identity) {
+              // None of the linked ways works here: say what does.
+              null when accounts.items.isNotEmpty => _Note(
+                l10n.deleteAccountElsewhere(
+                  providerName(l10n, accounts.items.first.provider),
+                ),
+              ),
+              null => const SizedBox.shrink(),
+              _ when withPassword => Padding(
+                padding: context.metrics.compact
+                    ? const EdgeInsets.only(top: 6, bottom: 10)
+                    : const EdgeInsets.only(top: 12, bottom: 16),
+                child: LabelledField(
+                  fieldKey: const Key('delete-password'),
+                  label: l10n.deleteAccountPassword,
+                  controller: _password,
+                  obscure: true,
+                  enabled: !running,
+                  autofillHints: const [AutofillHints.password],
+                  textInputAction: TextInputAction.done,
+                ),
+              ),
+              _ => _Note(
+                l10n.deleteAccountReauth(providerName(l10n, identity.provider)),
+              ),
+            },
+            // A forgotten password does not keep the account from being deleted.
+            for (final other in usable)
+              if (other != identity)
+                TextButton(
+                  key: Key('delete-use-${other.provider}'),
+                  onPressed: running ? null : () => choose(other),
+                  child: Text(
+                    other.provider == LinkedIdentity.providerLocal
+                        ? l10n.deleteAccountUsePassword
+                        : l10n.deleteAccountUse(
+                            providerName(l10n, other.provider),
+                          ),
+                  ),
+                ),
+          ],
+        ),
+        error: switch (deletion) {
+          AccountDeletionFailed(:final cause) => authErrorMessage(
+            l10n,
+            cause,
+            fallback: l10n.deleteAccountFailed,
           ),
-          FilledButton(
-            key: const Key('delete-confirm'),
-            style: FilledButton.styleFrom(backgroundColor: CymbraColors.error),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.delete),
+          _ when accounts.identities.hasError => l10n.connectedAccountsError,
+          _ => null,
+        },
+        actions: [
+          OutlinedButton(
+            key: const Key('delete-keep'),
+            onPressed: running ? null : () => Navigator.pop(context),
+            child: Text(l10n.deleteAccountKeep),
+          ),
+          ListenableBuilder(
+            listenable: _password,
+            builder: (_, _) => DangerButton(
+              key: const Key('delete-confirm'),
+              label: l10n.deleteAccountConfirm,
+              onPressed:
+                  running ||
+                      identity == null ||
+                      (withPassword && _password.text.isEmpty)
+                  ? null
+                  : () => notifier.delete(identity, password: _password.text),
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+class _Note extends StatelessWidget {
+  const _Note(this.text);
+
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final oidc = ref.watch(oidcTokenSourceProvider);
-    final googleAvailable = oidc.googleAvailable;
-    final appleAvailable = oidc.appleAvailable;
-
-    final l10n = AppLocalizations.of(context);
-    return AuthScaffold(
-      title: l10n.accountDelete,
-      children: [
-        Text(l10n.deleteIntro, textAlign: TextAlign.center),
-        const SizedBox(height: 24),
-        TextField(
-          key: const Key('delete-email'),
-          controller: _email,
-          keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-          decoration: InputDecoration(labelText: l10n.fieldEmail),
+    final compact = context.metrics.compact;
+    return Padding(
+      padding: compact
+          ? const EdgeInsets.only(bottom: 14)
+          : const EdgeInsets.only(top: Gaps.md),
+      child: Text(
+        text,
+        style: context.type.text(
+          compact ? TextSize.s15 : TextSize.s18,
+          weight: FontWeight.w600,
+          height: compact ? 1.4 : 1.5,
         ),
-        const SizedBox(height: 16),
-        TextField(
-          key: const Key('delete-password'),
-          controller: _password,
-          obscureText: true,
-          decoration: InputDecoration(labelText: l10n.fieldPassword),
-        ),
-        const SizedBox(height: 24),
-        FilledButton(
-          key: const Key('delete-with-password'),
-          style: FilledButton.styleFrom(backgroundColor: CymbraColors.error),
-          onPressed: _busy ? null : _deleteWithPassword,
-          child: _busy
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(l10n.deleteConfirmButton),
-        ),
-        if (googleAvailable || appleAvailable) ...[
-          const SizedBox(height: 16),
-          Text(l10n.deleteReauthWith, textAlign: TextAlign.center),
-        ],
-        if (googleAvailable) ...[
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const Key('delete-with-google'),
-            onPressed: _busy ? null : _deleteWithGoogle,
-            icon: const Icon(Icons.account_circle),
-            label: Text(l10n.providerGoogle),
-          ),
-        ],
-        if (appleAvailable) ...[
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const Key('delete-with-apple'),
-            onPressed: _busy ? null : _deleteWithApple,
-            icon: const Icon(Icons.apple),
-            label: Text(l10n.providerApple),
-          ),
-        ],
-      ],
+      ),
     );
   }
 }

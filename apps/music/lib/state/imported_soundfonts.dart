@@ -26,7 +26,10 @@ import '../services/private_soundfont_service.dart';
 import '../services/soundfont_importer.dart';
 import '../services/soundfont_storage.dart';
 import '../src/rust/api/audio.dart' show SoundFontFamilyEvidence;
+import 'music_data_epoch.dart';
+import 'music_data_erasure.dart';
 import 'piano_catalog.dart';
+import 'session_notifier.dart';
 import 'usage_tracking_notifier.dart';
 
 part 'imported_soundfonts.g.dart';
@@ -48,6 +51,11 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
 
   @override
   Future<List<PianoEntry>> build() async {
+    ref.watch(musicDataEpochProvider);
+    // At launch the account is often known after this is built.
+    ref.listen(currentUserIdProvider, (_, userId) {
+      if (userId != null) unawaited(refresh());
+    });
     final local = await _loadLocal();
     // Best-effort server sync (change: add-soundfont-moderation): imports are now
     // server-backed and follow the user across devices. Offline / unauthenticated
@@ -79,7 +87,7 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
       final raw = await ref
           .read(preferencesServiceProvider)
           .getString(prefsKey);
-      return _decode(raw) ?? const [];
+      return decode(raw) ?? const [];
     } catch (_) {
       return const []; // storage unavailable / corrupt → empty
     }
@@ -89,10 +97,26 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
   /// local-only import up (idempotent by content), then pulls the server library
   /// down, caching each font's bytes to a local file the engine can load.
   Future<List<PianoEntry>> _sync(List<PianoEntry> local) async {
+    // Nothing from before an erasure goes up (change: add-music-data-erasure). When
+    // this device is emptied on the way, [local] is out of date: the sync gives up,
+    // since this provider is already being built again.
     final service = ref.read(privateSoundFontServiceProvider);
+    final importer = ref.read(soundFontImporterProvider);
+    final epochs = ref.read(musicDataEpochProvider.notifier);
+    final epoch = ref.read(musicDataEpochProvider);
+    if (!await ref.read(musicDataErasureProvider.notifier).ensureFresh()) {
+      return local;
+    }
+    if (!epochs.isNow(epoch)) throw const _ErasedMeanwhile();
     final migrated = await _migrateLocalImports(local, service);
     final remoteList = await service.list();
     final result = await _pullServerLibrary(migrated, remoteList, service);
+    if (!epochs.isNow(epoch)) {
+      for (final entry in result) {
+        await importer.deleteImport(entry);
+      }
+      throw const _ErasedMeanwhile();
+    }
     // Only persist when the sync actually changed the registry, so a no-op sync
     // never writes. `result` carries no proposal status, so the comparison stays
     // structural.
@@ -271,11 +295,19 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
   /// upload to the server) and appends it. Used by the dedicated management
   /// screen's add drawer, where the user sets the label before committing. A
   /// failed upload is non-fatal (kept local, syncs later).
-  Future<PianoEntry> addImport(Uint8List bytes, String label) async {
+  ///
+  /// [onAdded] is called once the sound is in the library, before the upload,
+  /// which can be long.
+  Future<PianoEntry> addImport(
+    Uint8List bytes,
+    String label, {
+    void Function(PianoEntry entry)? onAdded,
+  }) async {
     final entry = await ref.read(soundFontImporterProvider).save(bytes, label);
     // Persist local first — same reasoning as [importSoundFont]: the uncapped
     // bulk upload must not be able to wedge the import.
     await _append(entry);
+    onAdded?.call(entry);
     var synced = entry;
     try {
       final remote = await ref
@@ -396,7 +428,8 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
   static String _encode(List<PianoEntry> entries) =>
       jsonEncode([for (final e in entries) e.toJson()]);
 
-  static List<PianoEntry>? _decode(String? raw) {
+  /// The registry as stored under [prefsKey]; null when it cannot be read.
+  static List<PianoEntry>? decode(String? raw) {
     if (raw == null) return null;
     try {
       final list = jsonDecode(raw) as List<dynamic>;
@@ -419,4 +452,9 @@ class LibraryQuotaCue extends _$LibraryQuotaCue {
   int build() => 0;
 
   void bump() => state = state + 1;
+}
+
+/// The device was emptied while a sync was under way: its result is dropped.
+class _ErasedMeanwhile implements Exception {
+  const _ErasedMeanwhile();
 }

@@ -17,7 +17,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../state/contributed_scores.dart';
+import '../state/favorite_scores.dart';
 import '../state/imported_soundfonts.dart' show libraryQuotaCueProvider;
+import '../state/player_preferences.dart';
 import '../state/saved_catalog_scores.dart';
 import 'app_snackbar.dart';
 import 'catalog_unlock_listener.dart';
@@ -32,12 +34,20 @@ import 'streak_listener.dart';
 /// [AsyncValue] and is surfaced here as a snackbar. Per the "no raw technical
 /// errors in UI" rule, the message is generic and the cause is only logged.
 class LibraryListeners extends ConsumerWidget {
-  const LibraryListeners({required this.child, super.key});
+  const LibraryListeners({required this.child, this.onPlay, super.key});
 
   final Widget child;
 
+  /// What "Play" of the streak reminder starts. Without it, no such button.
+  final VoidCallback? onPlay;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Keeps the list of favourites for offline use up to date from launch,
+    // whatever area is on screen; the play preferences are read before the
+    // first piece opens (change: restyle-music-app).
+    ref.listen(favoriteScoresProvider, (_, _) {});
+    ref.listen(playerPreferencesProvider, (_, _) {});
     ref.listen(myUploadsProvider, (_, next) => _surfaceError(context, next));
     ref.listen(
       savedCatalogScoresProvider,
@@ -63,7 +73,9 @@ class LibraryListeners extends ConsumerWidget {
     // The streak's own effects (recovery offer, at-risk nudge, outcome) and the
     // day-slot unlock outcome (change: add-score-daily-access-rewards) live in
     // their own listeners rather than here — one concern per listener widget.
-    return CatalogUnlockListener(child: StreakListener(child: child));
+    return CatalogUnlockListener(
+      child: StreakListener(onPlay: onPlay, child: child),
+    );
   }
 
   void _surfaceError(BuildContext context, AsyncValue<Object?> value) {

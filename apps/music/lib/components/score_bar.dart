@@ -104,7 +104,21 @@ class _ScoreBarPainter extends CustomPainter {
       Paint()..color = color,
     );
     bar(0, size.width, track);
-    bar(0, size.width * value, fill);
+    if (steps.isEmpty) {
+      // Without steps the fill ends round, as drawn.
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          0,
+          0,
+          size.width * value,
+          size.height,
+          Radius.circular(size.height / 2),
+        ),
+        Paint()..color = fill,
+      );
+    } else {
+      bar(0, size.width * value, fill);
+    }
     for (final step in steps) {
       bar(size.width * step - 1.5, 3, notch);
     }

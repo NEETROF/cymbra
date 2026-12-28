@@ -99,6 +99,7 @@ class LessonHeader extends StatelessWidget {
               child: StepBar(
                 done: done,
                 total: total,
+                achieved: true,
                 semanticLabel: l10n.lessonStep(step, total),
               ),
             ),

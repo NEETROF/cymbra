@@ -39,6 +39,7 @@ light theme as well as a dark one.
 - `music-app-settings`: one settings page, with or without an account.
 - `music-sound-pictures`: the picture and the title shown for each sound, and the default ones.
 - `music-home`: what the first screen shows, and the pieces suggested to a new player.
+- `music-ornaments`: trills, mordents and turns are drawn, explained and never punished.
 
 ### Modified Capabilities
 

@@ -152,6 +152,22 @@ class CatalogEntry {
   /// unlock flow without a probe. `false` for bundled/upload entries.
   final bool hasPreview;
 
+  /// The first notes as text (change: add-music-opening-notes), read by
+  /// `OpeningNotes.tryParse`; `null` when none are known.
+  final String? openingNotes;
+
+  /// Number of measures (change: extend-music-list-details); `null` when unknown.
+  final int? measureCount;
+
+  /// The collections it is in, newest first (change: extend-music-list-details).
+  /// Empty as well when the server does not send them.
+  final List<String> collectionIds;
+
+  /// What a player must own to play it, and whether the hi-hat opens (change:
+  /// extend-music-catalogue-filters); `null` when unknown or not a drum score.
+  final int? kitPieces;
+  final bool? hasOpenHiHat;
+
   const CatalogEntry({
     required this.id,
     required this.title,
@@ -178,6 +194,11 @@ class CatalogEntry {
     this.proposalRejectionReason,
     this.contributorCredit,
     this.hasPreview = false,
+    this.openingNotes,
+    this.measureCount,
+    this.collectionIds = const [],
+    this.kitPieces,
+    this.hasOpenHiHat,
   });
 
   /// The title in [language], else in English, else the original (may be empty).
@@ -239,6 +260,12 @@ List<CatalogEntry> scoreCatalog(Ref ref) {
   ];
 }
 
+/// The piece shipped in the app under [id], drums included whoever may see them.
+CatalogEntry? includedPiece(String id) =>
+    _bundledEntries.where((e) => e.id == id).firstOrNull;
+
+// The first notes are written here because the server, which computes them for
+// the catalogue, never sees these files.
 const List<CatalogEntry> _bundledEntries = [
   CatalogEntry(
     id: 'ode-to-joy',
@@ -246,6 +273,15 @@ const List<CatalogEntry> _bundledEntries = [
     composer: 'Ludwig van Beethoven',
     assetPath: 'assets/scores/beginner/ode_to_joy.musicxml',
     level: PracticeLevel.beginner,
+    localizedNames: {
+      'fr': LocalizedName(title: 'Ode à la joie'),
+      'es': LocalizedName(title: 'Himno a la alegría'),
+      'it': LocalizedName(title: 'Inno alla gioia'),
+    },
+    openingNotes:
+        '1 G2 0 4/4 E4/4 E4/4 F4/4 G4/4 | '
+        'G4/4 F4/4 E4/4 D4/4 | '
+        'C4/4 C4/4 D4/4 E4/4',
   ),
   CatalogEntry(
     id: 'twinkle',
@@ -253,6 +289,15 @@ const List<CatalogEntry> _bundledEntries = [
     composer: 'Traditional',
     assetPath: 'assets/scores/beginner/twinkle.musicxml',
     level: PracticeLevel.beginner,
+    localizedNames: {
+      'fr': LocalizedName(title: 'Ah ! vous dirai-je, maman'),
+      'es': LocalizedName(title: 'Estrellita, ¿dónde estás?'),
+      'it': LocalizedName(title: 'Brilla, brilla la stellina'),
+    },
+    openingNotes:
+        '1 G2 0 2/4 C5/4 C5/4 | '
+        'G5/4 G5/4 | '
+        'A5/4 A5/4',
   ),
   CatalogEntry(
     id: 'minuet-in-g',
@@ -260,6 +305,15 @@ const List<CatalogEntry> _bundledEntries = [
     composer: 'Christian Petzold',
     assetPath: 'assets/scores/intermediate/minuet_in_g.musicxml',
     level: PracticeLevel.intermediate,
+    localizedNames: {
+      'fr': LocalizedName(title: 'Menuet en sol'),
+      'es': LocalizedName(title: 'Minueto en sol'),
+      'it': LocalizedName(title: 'Minuetto in sol'),
+    },
+    openingNotes:
+        '1 G2 1 3/4 D5/4 G4/8 A4/8 B4/8 C5/8 | '
+        'D5/4 G4/4 G4/4 | '
+        'E5/4 C5/8 D5/8 E5/8 F5/8',
   ),
   CatalogEntry(
     id: 'arabesque-l-66-no-1-in-e-major',
@@ -271,10 +325,18 @@ const List<CatalogEntry> _bundledEntries = [
   ),
   CatalogEntry(
     id: 'prelude-e-minor',
-    title: 'Prelude in E minor, Op. 28 No. 4',
-    composer: 'Frédéric Chopin',
+    title: 'Prelude No. 10 in E minor, BWV 855',
+    composer: 'Johann Sebastian Bach',
     assetPath: 'assets/scores/advanced/prelude_e_minor.musicxml',
     level: PracticeLevel.advanced,
+    localizedNames: {
+      'fr': LocalizedName(
+        title: 'Prélude n° 10 en mi mineur, BWV 855',
+        composer: 'Jean-Sébastien Bach',
+      ),
+      'es': LocalizedName(title: 'Preludio n.º 10 en mi menor, BWV 855'),
+      'it': LocalizedName(title: 'Preludio n. 10 in mi minore, BWV 855'),
+    },
   ),
   // Bundled drum grooves (change: add-instrument-context) — authored for the
   // project (see assets/scores/CREDITS.md), listed only while drums are
@@ -286,6 +348,15 @@ const List<CatalogEntry> _bundledEntries = [
     assetPath: 'assets/scores/beginner/premiers_pas_batterie.musicxml',
     level: PracticeLevel.beginner,
     instrument: ScoreInstrument.percussion,
+    localizedNames: {
+      'en': LocalizedName(title: 'First Steps'),
+      'es': LocalizedName(title: 'Primeros pasos'),
+      'it': LocalizedName(title: 'Primi passi'),
+      'fr': LocalizedName(title: 'Premiers pas'),
+    },
+    openingNotes:
+        '1 P 0 4/4 G5x/4 C5+G5x/4 G5x/4 C5+G5x/4 & '
+        'F4/4 r/4 F4/4 r/4',
   ),
   CatalogEntry(
     id: 'rock-basique',
@@ -294,6 +365,15 @@ const List<CatalogEntry> _bundledEntries = [
     assetPath: 'assets/scores/beginner/rock_basique.musicxml',
     level: PracticeLevel.beginner,
     instrument: ScoreInstrument.percussion,
+    localizedNames: {
+      'en': LocalizedName(title: 'Basic Rock'),
+      'es': LocalizedName(title: 'Rock básico'),
+      'it': LocalizedName(title: 'Rock di base'),
+      'fr': LocalizedName(title: 'Rock basique'),
+    },
+    openingNotes:
+        '1 P 0 4/4 G5x/8 G5x/8 C5+G5x/8 G5x/8 G5x/8 G5x/8 C5+G5x/8 G5x/8 & '
+        'F4/4 r/4 F4/4 r/4',
   ),
   CatalogEntry(
     id: 'groove-ouvert',
@@ -302,6 +382,15 @@ const List<CatalogEntry> _bundledEntries = [
     assetPath: 'assets/scores/intermediate/groove_ouvert.musicxml',
     level: PracticeLevel.intermediate,
     instrument: ScoreInstrument.percussion,
+    localizedNames: {
+      'en': LocalizedName(title: 'Open Groove'),
+      'es': LocalizedName(title: 'Groove abierto'),
+      'it': LocalizedName(title: 'Groove aperto'),
+      'fr': LocalizedName(title: 'Groove ouvert'),
+    },
+    openingNotes:
+        '1 P 0 4/4 G5x+A5x/4 C5+G5x/8 G5x/8 G5x/8 G5x/8 C5+G5x/8 G5o/8 & '
+        'F4/8 r/8 r/4 F4/8 F4/8 r/4',
   ),
   CatalogEntry(
     id: 'autour-des-futs',

@@ -46,6 +46,21 @@ sign-in after confirming, to produce a fresh `id_token`.
 - **WHEN** a Google user confirms the deletion
 - **THEN** the Google sign-in opens after the confirmation, and `DeleteAccount` waits for its success
 
+### Requirement: The deletion always offers an identity check the user can pass
+
+The action SHALL be named "Delete my Cymbra account", in the four languages. An account with a password
+and a Google or Apple method SHALL be able to confirm with either. When the current device can run none of
+the account's methods, the window SHALL say so, SHALL say what to do instead (add a password, or use a
+device where the method works), and SHALL keep the delete action disabled.
+
+#### Scenario: A forgotten password on an account linked to Google
+- **WHEN** an account has a password and Google, and the user chooses to verify with Google
+- **THEN** the Google sign-in replaces the password as the identity check
+
+#### Scenario: No method works on this device
+- **WHEN** an Apple-only account opens the deletion window on a device without Apple sign-in
+- **THEN** the window explains how to proceed, and the delete action cannot be selected
+
 ### Requirement: Account deletion erases everything
 
 `DeleteAccount` SHALL perform a **complete erasure** of the user's personal data across all backend

@@ -261,8 +261,10 @@ void main() {
         title: 'T',
         proposalStatus: 'rejected',
         rejectionReason: 'blurry scan',
+        openingNotes: '1 G2 0 4/4 C4/4',
       ),
     );
+    expect(entry.openingNotes, '1 G2 0 4/4 C4/4');
     expect(entry.proposalStatus, 'rejected');
     expect(entry.proposalRejectionReason, 'blurry scan');
   });

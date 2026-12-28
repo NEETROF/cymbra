@@ -21,7 +21,9 @@ import '../analytics/usage_actions.dart';
 import '../services/auth_service.dart';
 import '../services/offline_score_cache.dart';
 import '../services/score_upload_service.dart';
+import 'music_data_epoch.dart';
 import 'score_catalog.dart';
+import 'score_collections.dart';
 import 'score_upload_notifier.dart';
 import 'session_notifier.dart';
 import 'usage_tracking_notifier.dart';
@@ -74,6 +76,7 @@ class ScoreProposalFeedback extends _$ScoreProposalFeedback {
 class MyUploads extends _$MyUploads {
   @override
   Future<List<ContributedScore>> build() {
+    ref.watch(musicDataEpochProvider);
     // The dependent listens to what it depends on: a new successful upload
     // (`result` transitions non-null) refreshes the list.
     ref.listen(scoreUploadNotifierProvider.select((s) => s.result), (
@@ -82,6 +85,8 @@ class MyUploads extends _$MyUploads {
     ) {
       if (next != null && next != prev) ref.invalidateSelf();
     });
+    // Each score names the collections it is in.
+    ref.listen(collectionsRevisionProvider, (_, _) => unawaited(refresh()));
     // `watch` so sign-in/out rebuilds the list; mutations reload via `_fetch`.
     if (!ref.watch(canUseOnlineServicesProvider)) {
       return Future.value(const <ContributedScore>[]);
@@ -240,6 +245,11 @@ CatalogEntry contributedEntry(ContributedScore s, {String? uploaderHandle}) {
     proposalStatus: s.proposalStatus,
     proposalRejectionReason: s.rejectionReason,
     instrument: s.instrument,
+    openingNotes: s.openingNotes,
+    measureCount: s.measureCount > 0 ? s.measureCount : null,
+    collectionIds: s.collectionIds,
+    kitPieces: s.kitPieces,
+    hasOpenHiHat: s.hasOpenHiHat,
   );
 }
 

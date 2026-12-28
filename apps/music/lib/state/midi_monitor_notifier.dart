@@ -32,11 +32,13 @@ part 'midi_monitor_notifier.g.dart';
 /// changes nothing: the player keeps sounding, gating and scoring exactly as it
 /// does with this closed, and closing it leaves the input path as it was.
 ///
+/// `drums` says how to read the numbers: as strokes on a kit, or as notes.
+///
 /// Auto-dispose: the monitor is a surface you open, look at, and leave.
 @riverpod
 class MidiMonitor extends _$MidiMonitor {
   @override
-  List<MidiMonitorEntry> build() {
+  List<MidiMonitorEntry> build({required bool drums}) {
     // Read the kit ONCE per event rather than watching the player here: the
     // player rebuilds on every frame of playback, and a monitor that rebuilt
     // with it would drop its own history sixty times a second.
@@ -63,7 +65,7 @@ class MidiMonitor extends _$MidiMonitor {
       // row, the translation on the right, so a wrong mapping is as visible as
       // a missing one.
       mapped: ref.read(activeDrumMappingProvider).translate(event.pitch),
-      percussion: player.isPercussion,
+      percussion: drums,
       lanes: player.drumLanes,
       hasKick: _scoreWritesKick(player),
     );

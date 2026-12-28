@@ -29,13 +29,16 @@ use tonic::{Request, Response, Status};
 
 use crate::catalog_search::CatalogSearchRepo;
 use crate::curation_rewards::CurationRewardsSink;
-use crate::module::is_rateable_catalog_score;
+use crate::erasure::{ErasureMarks, predates_erasure};
+use crate::module::{DrumsEligibility, is_rateable_catalog_score};
 use crate::play_core::local_day;
-use crate::play_module::{PlayModule, RecordInput, RecordPracticeInput};
+use crate::play_module::{PieceCard, PlayModule, PlayedPiece, RecordInput, RecordPracticeInput};
 use crate::proto::{
-    DayActivity as ProtoDayActivity, GetPlayActivityRequest, GetPlayActivityResponse,
-    GetStreakRequest, GetStreakResponse, RecordPlaySessionRequest, RecordPlaySessionResponse,
-    RecordPracticeRequest, RecordPracticeResponse, RecoverStreakRequest, RecoverStreakResponse,
+    CatalogLocalizedName, DayActivity as ProtoDayActivity, GetPlayActivityRequest,
+    GetPlayActivityResponse, GetStreakRequest, GetStreakResponse, ListPlayedPiecesRequest,
+    ListPlayedPiecesResponse, PlayedPiece as ProtoPlayedPiece, PlayedPieceCard,
+    RecordPlaySessionRequest, RecordPlaySessionResponse, RecordPracticeRequest,
+    RecordPracticeResponse, RecoverStreakRequest, RecoverStreakResponse,
     StreakStanding as ProtoStreakStanding,
     play_service_server::{PlayService, PlayServiceServer},
 };
@@ -52,6 +55,10 @@ pub struct PlayGrpc {
     /// — ingest is then unchanged and the streak RPCs report a flat zero, so a
     /// deployment without it stays fully functional (design Rollback).
     streak: Option<Arc<StreakModule>>,
+    /// Recognises a session played before the player erased their Music data.
+    erasures: ErasureMarks,
+    /// Who may see drum pieces. Unwired, nobody (change: add-music-played-pieces).
+    drums: Option<Arc<dyn DrumsEligibility>>,
 }
 
 impl PlayGrpc {
@@ -61,7 +68,15 @@ impl PlayGrpc {
             rewards: None,
             catalog: None,
             streak: None,
+            erasures: ErasureMarks::default(),
+            drums: None,
         }
+    }
+
+    /// Wire the drum audience, which decides whether drum pieces are listed.
+    pub fn with_drums(mut self, drums: Arc<dyn DrumsEligibility>) -> Self {
+        self.drums = Some(drums);
+        self
     }
 
     /// Wire the practice-streak seam (change: add-practice-streak). Like the
@@ -95,6 +110,20 @@ impl PlayGrpc {
         self.rewards = Some(rewards);
         self.catalog = Some(catalog);
         self
+    }
+
+    /// Wire the erasure marks (change: add-music-data-erasure), so a session played
+    /// before an erasure is acknowledged and has no effect.
+    pub fn with_erasures(mut self, erasures: ErasureMarks) -> Self {
+        self.erasures = erasures;
+        self
+    }
+
+    /// Whether the session was played before its player erased their Music data. An
+    /// unreadable mark fails the call: the client keeps the session and retries.
+    async fn erased_since(&self, user_id: &str, played_at_ms: i64) -> Result<bool, Status> {
+        let erased_at = self.erasures.erased_at(user_id).await?;
+        Ok(predates_erasure(played_at_ms, erased_at))
     }
 
     /// Mountable tonic server.
@@ -277,6 +306,38 @@ fn to_proto_standing(s: &StreakStanding) -> ProtoStreakStanding {
     }
 }
 
+fn to_proto_piece(p: PlayedPiece) -> ProtoPlayedPiece {
+    ProtoPlayedPiece {
+        catalog_id: p.piece.catalog_id,
+        own_score_id: p.piece.own_score_id,
+        included_id: p.piece.included_id,
+        last_played_at_ms: p.piece.last_played_at_ms,
+        best_sync_pct: p.piece.best_sync_pct,
+        card: p.card.map(to_proto_card),
+    }
+}
+
+fn to_proto_card(c: PieceCard) -> PlayedPieceCard {
+    PlayedPieceCard {
+        title: c.title,
+        composer: c.composer,
+        localized_names: c
+            .names
+            .into_iter()
+            .map(|n| CatalogLocalizedName {
+                lang: n.lang,
+                title: n.title,
+                composer: n.composer,
+            })
+            .collect(),
+        level: c.level,
+        instrument: c.instrument.as_str().to_string(),
+        opening_notes: c.opening_notes,
+        time_sig: c.time_sig,
+        tempo_bpm: c.tempo_bpm,
+    }
+}
+
 fn caller<T>(req: &Request<T>) -> Result<String, Status> {
     req.extensions()
         .get::<AuthIdentity>()
@@ -292,6 +353,12 @@ impl PlayService for PlayGrpc {
     ) -> Result<Response<RecordPlaySessionResponse>, Status> {
         let owner = caller(&req)?;
         let r = req.into_inner();
+        // Checked before any effect: acknowledged so an old queue empties, never stored.
+        if self.erased_since(&owner, r.played_at_ms).await? {
+            return Ok(Response::new(RecordPlaySessionResponse {
+                points_awarded: 0,
+            }));
+        }
         // A percussion session engages every artifact exactly like a keyboard one
         // (change: add-drum-scoring): instrument-aware scoring now exists, so the
         // interim's three fail-closed branches here (engagement, award, streak)
@@ -351,6 +418,9 @@ impl PlayService for PlayGrpc {
     ) -> Result<Response<RecordPracticeResponse>, Status> {
         let owner = caller(&req)?;
         let r = req.into_inner();
+        if self.erased_since(&owner, r.practiced_at_ms).await? {
+            return Ok(Response::new(RecordPracticeResponse { points_awarded: 0 }));
+        }
         let score_id = r.score_id.clone();
         let practiced_at_ms = r.practiced_at_ms;
         let tz_offset_minutes = r.tz_offset_minutes;
@@ -408,6 +478,24 @@ impl PlayService for PlayGrpc {
                 .collect(),
             total_sessions: activity.total_sessions as i32,
             total_practices: activity.total_practices as i32,
+        }))
+    }
+
+    async fn list_played_pieces(
+        &self,
+        req: Request<ListPlayedPiecesRequest>,
+    ) -> Result<Response<ListPlayedPiecesResponse>, Status> {
+        let owner = caller(&req)?;
+        let staff = req.extensions().get::<AuthIdentity>().is_some_and(|id| {
+            cymbra_platform::guard::is_staff_in_scope(id, cymbra_platform::MUSIC_SCOPE)
+        });
+        let eligible = match &self.drums {
+            Some(drums) => drums.eligible_for_percussion(&owner, staff).await,
+            None => false,
+        };
+        let pieces = self.module.played_pieces(&owner, eligible).await?;
+        Ok(Response::new(ListPlayedPiecesResponse {
+            pieces: pieces.into_iter().map(to_proto_piece).collect(),
         }))
     }
 
@@ -514,6 +602,127 @@ mod tests {
             .into_inner();
         assert_eq!(resp.total_sessions, 1);
         assert_eq!(resp.days.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn played_pieces_are_those_of_the_caller_with_their_drum_audience() {
+        let mut repo = crate::play::MockPlayRepo::new();
+        repo.expect_played_pieces()
+            .withf(|user, eligible, _| user == "u1" && *eligible)
+            .return_once(|_, _, _| {
+                Ok(vec![crate::play::PlayedPieceRef {
+                    catalog_id: Some(CATALOG_ID.into()),
+                    last_played_at_ms: PLAYED_AT,
+                    best_sync_pct: Some(72.0),
+                    ..Default::default()
+                }])
+            });
+        let row = FakeCatalogRow::new(CATALOG_ID, "Song", "Someone", Some("beginner")).named(
+            "fr",
+            Some("Chanson"),
+            None,
+        );
+        let module = PlayModule::new(Arc::new(repo), Arc::new(MockUserPort::new())).with_pieces(
+            Arc::new(FakeCatalogSearchRepo::with(vec![row])),
+            Arc::new(crate::user_scores::FakeUserScoreRepo::default()),
+        );
+        let mut drums = crate::module::MockDrumsEligibility::new();
+        drums
+            .expect_eligible_for_percussion()
+            .return_once(|_, _| true);
+        let grpc = PlayGrpc::new(Arc::new(module)).with_drums(Arc::new(drums));
+
+        let anonymous = grpc.list_played_pieces(Request::new(ListPlayedPiecesRequest {}));
+        assert_eq!(
+            anonymous.await.unwrap_err().code(),
+            tonic::Code::Unauthenticated
+        );
+        let answer = grpc
+            .list_played_pieces(authed(ListPlayedPiecesRequest {}, "u1"))
+            .await
+            .unwrap()
+            .into_inner();
+        let piece = &answer.pieces[0];
+        assert_eq!(piece.catalog_id.as_deref(), Some(CATALOG_ID));
+        assert_eq!(piece.best_sync_pct, Some(72.0));
+        assert_eq!(piece.last_played_at_ms, PLAYED_AT);
+        let card = piece.card.as_ref().unwrap();
+        assert_eq!(card.localized_names[0].title.as_deref(), Some("Chanson"));
+    }
+
+    // --- Sessions from before an erasure (change: add-music-data-erasure) ---
+
+    /// A [`PlayGrpc`] whose player erased their data at `erased_at`, and its store.
+    fn grpc_erased_at(erased_at: Result<i64, AppError>) -> (PlayGrpc, Arc<FakePlayRepo>) {
+        let repo = Arc::new(FakePlayRepo::default());
+        let module = PlayModule::new(repo.clone(), Arc::new(MockUserPort::new()));
+        let mut marks = crate::erasure::MockMusicDataRepo::new();
+        marks.expect_erased_at().return_once(|_| erased_at);
+        // No expectation: any award or engagement fails the test.
+        let rewards = Arc::new(MockCurationRewardsSink::new());
+        let catalog = Arc::new(FakeCatalogSearchRepo::with(vec![]));
+        let grpc = PlayGrpc::new(Arc::new(module))
+            .with_rewards(rewards, catalog)
+            .with_erasures(ErasureMarks::new(Arc::new(marks)));
+        (grpc, repo)
+    }
+
+    const PLAYED_AT: i64 = 1_718_494_200_000;
+
+    fn played(score_id: Option<&str>) -> Request<RecordPlaySessionRequest> {
+        authed(
+            RecordPlaySessionRequest {
+                session_id: uuid::Uuid::now_v7().to_string(),
+                score_id: score_id.map(Into::into),
+                played_at_ms: PLAYED_AT,
+                tz_offset_minutes: 0,
+                overall_sync_pct: 80.0,
+                session_result_json: "{}".into(),
+            },
+            "u1",
+        )
+    }
+
+    fn practised() -> Request<RecordPracticeRequest> {
+        authed(
+            RecordPracticeRequest {
+                session_id: uuid::Uuid::now_v7().to_string(),
+                score_id: Some(CATALOG_ID.into()),
+                practiced_at_ms: PLAYED_AT,
+                tz_offset_minutes: 0,
+            },
+            "u1",
+        )
+    }
+
+    #[tokio::test]
+    async fn a_session_from_before_the_erasure_is_acknowledged_and_has_no_effect() {
+        let (grpc, repo) = grpc_erased_at(Ok(PLAYED_AT));
+        let ack = grpc.record_play_session(played(Some(CATALOG_ID))).await;
+        assert_eq!(ack.unwrap().into_inner().points_awarded, 0);
+        assert!(repo.session_points("u1").await.unwrap().is_empty());
+
+        let (grpc, repo) = grpc_erased_at(Ok(PLAYED_AT));
+        let ack = grpc.record_practice(practised()).await;
+        assert_eq!(ack.unwrap().into_inner().points_awarded, 0);
+        assert!(repo.practice_points("u1").await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_session_played_after_the_erasure_is_stored() {
+        let (grpc, repo) = grpc_erased_at(Ok(PLAYED_AT - 1));
+        grpc.record_play_session(played(None)).await.unwrap();
+        assert_eq!(repo.session_points("u1").await.unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn an_unreadable_mark_leaves_the_session_with_the_client() {
+        let down = || Err(AppError::Internal(anyhow::anyhow!("db down")));
+        let (grpc, repo) = grpc_erased_at(down());
+        assert!(grpc.record_play_session(played(None)).await.is_err());
+        assert!(repo.session_points("u1").await.unwrap().is_empty());
+        let (grpc, _) = grpc_erased_at(down());
+        assert!(grpc.record_practice(practised()).await.is_err());
     }
 
     /// A catalog holding one accepted score. A `score_id` absent from it models a

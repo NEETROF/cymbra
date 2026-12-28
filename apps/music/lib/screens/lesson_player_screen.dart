@@ -22,6 +22,7 @@ import '../courses/course_manifest.dart';
 import '../layout/device_class.dart';
 import '../painters/lesson_path_painter.dart';
 import '../services/course_catalog_service.dart';
+import '../state/app_area.dart';
 import '../state/course_completion_notifier.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
@@ -42,19 +43,12 @@ import '../widgets/play_key_view.dart';
 import '../widgets/read_play_view.dart';
 import '../widgets/rhythm_tap_view.dart';
 import '../widgets/score_block_view.dart';
-import 'learning_path_screen.dart';
+import 'learning_path_screen.dart' show PathUnit, pathUnitsOf;
+import 'open_area.dart';
 
 /// Opens the lesson player on [courseId] (change: add-notation-courses).
-/// [fromPath] when the learning path is right behind it.
-void openLessonPlayer(
-  BuildContext context,
-  String courseId, {
-  bool fromPath = false,
-}) => Navigator.of(context).push(
-  MaterialPageRoute<void>(
-    builder: (_) => LessonPlayerScreen(courseId: courseId, fromPath: fromPath),
-  ),
-);
+void openLessonPlayer(BuildContext context, String courseId) =>
+    unawaited(pushFullScreen(context, LessonPlayerScreen(courseId: courseId)));
 
 /// Runs a course's blocks at the user's pace: the question on the paper, the
 /// answer below it. Skippable and leaveable at any time; reaching the end marks
@@ -62,16 +56,9 @@ void openLessonPlayer(
 ///
 /// Drawings: `Refonte-lecon-*`.
 class LessonPlayerScreen extends ConsumerStatefulWidget {
-  const LessonPlayerScreen({
-    super.key,
-    required this.courseId,
-    this.fromPath = false,
-  });
+  const LessonPlayerScreen({super.key, required this.courseId});
 
   final String courseId;
-
-  /// Whether leaving the lesson shows the learning path again.
-  final bool fromPath;
 
   @override
   ConsumerState<LessonPlayerScreen> createState() => _LessonPlayerScreenState();
@@ -169,20 +156,18 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
     setState(() => _finished = true);
   }
 
+  /// The rail is under the lesson: it shows the path once the lesson is left,
+  /// even when the lesson was opened from the home.
   void _backToPath() {
-    if (widget.fromPath) {
-      Navigator.of(context).pop();
-      return;
+    if (ref.read(pathVisibleProvider)) {
+      ref.read(currentAreaProvider.notifier).select(AppArea.path);
     }
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const LearningPathScreen()),
-    );
+    Navigator.of(context).pop();
   }
 
   void _openNext(CourseListing next) => Navigator.of(context).pushReplacement(
     MaterialPageRoute<void>(
-      builder: (_) =>
-          LessonPlayerScreen(courseId: next.id, fromPath: widget.fromPath),
+      builder: (_) => LessonPlayerScreen(courseId: next.id),
     ),
   );
 

@@ -15,53 +15,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/countdown_figure.dart';
 import '../state/countdown.dart';
 import '../state/player_notifier.dart';
-import '../theme/cymbra_theme.dart';
 
-/// The race-game style pre-start countdown (3…2…1…GO) shown centred over the
-/// player while playback is armed but the playhead is frozen. Each step fades in
-/// and scales up, then fades out as the next appears; the GO step disappears when
-/// the countdown reaches 0 (before the first note). Renders nothing when there is
-/// no active countdown.
+/// The countdown before a piece started with the play button in free run, over
+/// the player while the playhead is still: 3, 2, 1. Each figure grows and fades
+/// in as the one before fades out.
 class CountdownOverlay extends ConsumerWidget {
   const CountdownOverlay({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final remaining = ref.watch(playerProvider.select((d) => d.countdownMs));
-    final label = countdownLabel(remaining);
+    final label = ref.watch(
+      playerProvider.select((d) => countdownLabel(d.countdownMs)),
+    );
     if (label == null) return const SizedBox.shrink();
-
-    final isGo = isCountdownGo(remaining);
-    final color = isGo ? CymbraColors.tertiary : CymbraColors.primary;
-
     return IgnorePointer(
       child: Center(
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 350),
-          transitionBuilder: (child, animation) {
-            final scale = Tween<double>(begin: 0.4, end: 1).animate(
-              CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
-            );
-            return FadeTransition(
-              opacity: animation,
-              child: ScaleTransition(scale: scale, child: child),
-            );
-          },
-          child: Text(
-            label,
-            // Key by label so each digit/GO animates in as a new child.
-            key: ValueKey(label),
-            style: TextStyle(
-              fontSize: isGo ? 96 : 120,
-              fontWeight: FontWeight.w500,
-              color: color,
-              shadows: [
-                Shadow(color: color.withValues(alpha: 0.6), blurRadius: 24),
-              ],
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: .4, end: 1).animate(
+                CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+              ),
+              child: child,
             ),
           ),
+          child: CountdownFigure(key: ValueKey(label), label: label),
         ),
       ),
     );

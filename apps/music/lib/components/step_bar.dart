@@ -17,24 +17,25 @@ import 'package:flutter/material.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 
-/// Where the player is in a short series of steps: one part per step, done,
-/// current or still to come.
+/// Progress in steps: those done, the one in hand, those left.
 ///
-/// Drawings: `Refonte-lecon-*`.
+/// Drawings: `Refonte-batterie-regler-piece-*`, `Refonte-lecon-*`.
 class StepBar extends StatelessWidget {
   const StepBar({
     super.key,
     required this.done,
     required this.total,
     required this.semanticLabel,
+    this.achieved = false,
   });
 
-  /// Steps behind the player; the next one is the current one.
   final int done;
   final int total;
-
-  /// Says the step in words.
   final String semanticLabel;
+
+  /// Whether a step done is a success, as in a lesson, and not only a stage
+  /// left behind.
+  final bool achieved;
 
   @override
   Widget build(BuildContext context) {
@@ -42,25 +43,30 @@ class StepBar extends StatelessWidget {
     final compact = context.metrics.compact;
     return Semantics(
       label: semanticLabel,
-      child: SizedBox(
-        height: compact ? 6 : 8,
-        child: Row(
-          spacing: compact ? 4 : 6,
-          children: [
-            for (var i = 0; i < total; i++)
-              Expanded(
+      child: Row(
+        spacing: total > 12
+            ? 3
+            : achieved && compact
+            ? 4
+            : 6,
+        children: [
+          for (var i = 0; i < total; i++)
+            Expanded(
+              child: SizedBox(
+                height: compact ? 6 : 8,
                 child: DecoratedBox(
                   decoration: ShapeDecoration(
-                    color: i < done
-                        ? tokens.success
-                        : (i == done ? tokens.accent : tokens.raised),
                     shape: const StadiumBorder(),
+                    color: i < done
+                        ? (achieved ? tokens.success : tokens.accent)
+                        : i == done
+                        ? (achieved ? tokens.accent : tokens.text)
+                        : tokens.raised,
                   ),
-                  child: const SizedBox.expand(),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/painters/notation_palette.dart';
 import 'package:music/painters/partition_painter.dart';
+import 'package:music/painters/partition_spacing.dart' show restPressZone;
 import 'package:music/painters/smufl.dart';
 import 'package:music/painters/staff_hit_index.dart';
 import 'package:music/src/rust/api/musicxml.dart';
@@ -203,15 +204,20 @@ void main() {
     }
 
     // Single-voice control: the same rest with no second voice sits ON the
-    // midline (its record centre is half a space above the baseline).
+    // midline.
     final single = paintPartition(_singleVoicePercussionWithRest());
     final singleHat = headCenter(single.hits, 42);
     final singleMidline = singleHat.dy + 2.5 * s;
     final singleRest = single.hits.entries
         .firstWhere((e) => e.descriptor is RestSymbol)
-        .region
-        .center;
-    expect(singleRest.dy, closeTo(singleMidline - 0.5 * s, 1.0));
+        .region;
+    final onMidline = restPressZone(
+      Smufl.restQuarter,
+      Offset(singleRest.center.dx, singleMidline),
+      s,
+    );
+    expect(singleRest.top, closeTo(onMidline.top, 1.0));
+    expect(singleRest.bottom, closeTo(onMidline.bottom, 1.0));
   });
 
   test('bare notes stem by voice — voice 1 up, voice 2 down — and a shared '

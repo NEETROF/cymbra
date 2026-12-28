@@ -29,6 +29,9 @@ class PickedScoreFile {
   const PickedScoreFile({required this.name, required this.bytes});
 }
 
+/// A file dropped on the window: its [name], and how to [read] it.
+typedef DroppedFile = ({String name, Future<Uint8List> Function() read});
+
 /// Seam over the platform file picker, so the contribution flow can be driven by
 /// an in-memory fake in tests (no native picker). Mirrors [MidiService] and
 /// [ScoreAssetSource].

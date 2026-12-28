@@ -22,7 +22,6 @@ import '../painters/piano_layout.dart';
 import '../state/note_label.dart' show NoteName;
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
-import '../theme/play_palette.dart';
 import 'lesson_frame.dart' show lessonNoteName;
 
 /// The keyboard of a lesson: two octaves of large keys, more only when the
@@ -151,7 +150,6 @@ class _LessonKeyboardState extends State<LessonKeyboard>
             size: Size(constraints.maxWidth, height),
             painter: LessonKeyboardPainter(
               tokens: context.tokens.onPaper,
-              palette: PlayPalette.of(context),
               layout: layout,
               compact: context.metrics.compact,
               // Copied: the exercises change their sets in place.

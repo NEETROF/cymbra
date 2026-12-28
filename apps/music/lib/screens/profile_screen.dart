@@ -12,97 +12,224 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:grpc/grpc.dart';
 
 import '../analytics/usage_actions.dart';
+import '../components/buttons.dart';
+import '../components/round_button.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../services/curator_rewards_service.dart';
 import '../services/profile_service.dart';
-import '../state/coaching_notifier.dart';
-import '../state/notification_prefs.dart';
+import '../services/streak_service.dart';
+import '../state/achievements_notifier.dart';
+import '../state/app_area.dart';
+import '../state/badge_progress.dart';
+import '../state/curator_profile_notifier.dart';
+import '../state/global_leaderboard_notifier.dart';
+import '../state/instrument_context.dart';
+import '../state/leaderboard.dart';
+import '../state/now_provider.dart';
+import '../state/play_activity.dart';
 import '../state/play_activity_notifier.dart';
 import '../state/profile_notifier.dart';
-import '../state/push_categories.dart';
 import '../state/session_notifier.dart';
-import '../state/usage_consent.dart';
+import '../state/streak_notifier.dart';
 import '../state/usage_tracking_notifier.dart';
-import '../widgets/desktop_update_tile.dart';
-import '../widgets/coach_mark.dart';
-import '../widgets/achievements_section.dart';
-import '../widgets/curator_rewards_section.dart';
+import '../theme/app_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/cymbra_type.dart';
+import '../theme/redesign_theme.dart';
+import '../widgets/badge_texts.dart';
 import '../widgets/global_standing_section.dart';
+import '../widgets/level_progress.dart';
 import '../widgets/play_heatmap.dart';
+import '../widgets/section_retry.dart';
+import '../widgets/streak_headline.dart';
+import '../widgets/streak_sheet.dart';
+import 'badges_screen.dart';
+import 'open_area.dart';
+import 'points_screen.dart';
+import 'settings/settings_groups.dart';
+import 'settings/settings_listeners.dart';
+import 'settings_screen.dart';
 
-/// A player's profile (change: add-play-activity-profile). Reuses the play
-/// heatmap and shows only the allow-listed public fields (handle/display name,
-/// activity, songs played). Passing no [userId] shows the signed-in user's own
-/// profile, which additionally exposes the visibility control + age gate.
-class ProfileScreen extends ConsumerWidget {
+/// A player's profile (changes: add-play-activity-profile, restyle-music-app).
+/// Without a [userId] it is the signed-in player's own: streak, points, ranking
+/// and badges. Another player's shows only the public fields.
+///
+/// Drawings: `Refonte-profil-*`.
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, this.userId});
 
   /// The player to show; `null` = the signed-in user's own profile.
   final String? userId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final selfId = ref.watch(currentUserIdProvider);
-    final targetId = userId ?? selfId;
-    final isSelf = targetId != null && targetId == selfId;
-    // A self-view with no id is NOT a missing profile: the session is live and
-    // only the local account resolution failed (change: fix-session-account-
-    // retry). Saying "this profile isn't available" there is a false statement
-    // about the account, and sends the user hunting for a problem that does not
-    // exist. Another player's unavailable profile keeps that message.
-    final unresolvedSelf =
-        userId == null && ref.watch(sessionNotifierProvider).accountUnresolved;
-
-    final Widget body;
-    if (targetId != null) {
-      body = _ProfileBody(targetId: targetId, isSelf: isSelf);
-    } else if (unresolvedSelf) {
-      body = const _UnresolvedIdentity();
-    } else {
-      body = Center(child: Text(l10n.profileUnavailable));
-    }
-
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.profileTitle)),
-      // Respect the display cutouts (notch/camera, esp. the side inset in
-      // landscape and the home indicator), like the other screens.
-      body: SafeArea(child: body),
-    );
-  }
+  Widget build(BuildContext context) =>
+      RedesignTheme(child: _Page(userId: userId));
 }
 
-/// Own-profile fallback while the account has not resolved yet (change:
-/// fix-session-account-retry). Presents the state as temporary and offers
-/// recovery. The retry is *fired, never awaited*: the screen watches
-/// [currentUserIdProvider] and rebuilds straight into the profile body once the
-/// account lands, so there is no outcome to branch on here.
-class _UnresolvedIdentity extends ConsumerWidget {
-  const _UnresolvedIdentity();
+class _Page extends ConsumerWidget {
+  const _Page({required this.userId});
+  final String? userId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.profileIdentityUnresolved, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
+    final currentUserId = ref.watch(currentUserIdProvider);
+    final targetId = userId ?? currentUserId;
+    // A live session whose account has not resolved yet is a TEMPORARY state
+    // (change: fix-session-account-retry): saying "this profile isn't available"
+    // there would be false. Another player's unavailable profile keeps it.
+    final unresolvedSelf =
+        targetId == null &&
+        ref.watch(sessionNotifierProvider).accountUnresolved;
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: targetId != null
+            ? _ProfileBody(
+                targetId: targetId,
+                isSelf: targetId == currentUserId,
+              )
+            : unresolvedSelf
+            // The retry is fired, never awaited: this page watches
+            // [currentUserIdProvider] and rebuilds once the account lands.
+            ? _Message(
+                l10n.profileIdentityUnresolved,
+                isSelf: true,
+                onRetry: () =>
+                    ref.read(sessionNotifierProvider.notifier).refreshAccount(),
+              )
+            : _Message(l10n.profileUnavailable, isSelf: true),
+      ),
+    );
+  }
+}
+
+/// The arrow back. Opened over another page, the profile leads back to it. As
+/// an area it has no page to go back to, although the home stays under it (the
+/// route says so): on a phone, whose menu does not hold the profile, the
+/// player's [own] one leads back to the home. Elsewhere the menu is enough.
+class _Back extends ConsumerWidget {
+  const _Back({required this.own});
+
+  final bool own;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final overPage = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
+    final toHome = !overPage && own && context.metrics.compact;
+    if (!overPage && !toHome) return const SizedBox.shrink();
+    return IconButton(
+      key: const Key('page-back'),
+      icon: const Icon(Icons.arrow_back),
+      tooltip: toHome
+          ? AppLocalizations.of(context).backToHome
+          : MaterialLocalizations.of(context).backButtonTooltip,
+      onPressed: () => unawaited(
+        toHome
+            ? goToArea(context, ref, AppArea.play)
+            : Navigator.maybePop(context),
+      ),
+    );
+  }
+}
+
+/// Opens the settings, on every state of the player's own page. The menu and,
+/// on a phone, the home lead there too.
+class _SettingsButton extends StatelessWidget {
+  const _SettingsButton();
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    key: const Key('profile-settings'),
+    icon: const Icon(Icons.settings),
+    iconSize: context.metrics.compact ? 24 : 28,
+    tooltip: AppLocalizations.of(context).profileSettings,
+    onPressed: () => openSettings(context),
+  );
+}
+
+/// The page when there is no profile to show: why, and what can be done.
+class _Message extends StatelessWidget {
+  const _Message(this.text, {this.isSelf = false, this.onRetry});
+
+  final String text;
+  final bool isSelf;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) => _NoProfile(
+    isSelf: isSelf,
+    settings: isSelf,
+    child: SingleChildScrollView(
+      child: Column(
+        spacing: Gaps.lg,
+        children: [
+          Text(text, textAlign: TextAlign.center),
+          if (onRetry != null)
             FilledButton(
-              key: const Key('profile-identity-retry'),
-              onPressed: () =>
-                  ref.read(sessionNotifierProvider.notifier).refreshAccount(),
-              child: Text(l10n.retry),
+              key: const Key('profile-retry'),
+              onPressed: onRetry,
+              child: Text(AppLocalizations.of(context).retry),
             ),
-          ],
-        ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// [child] in the middle, under the ways out of the page.
+class _NoProfile extends StatelessWidget {
+  const _NoProfile({
+    required this.isSelf,
+    this.settings = false,
+    required this.child,
+  });
+
+  final bool isSelf;
+  final bool settings;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final margin = _pageMargin(context);
+    final phone = isSelf && context.metrics.compact;
+    return Padding(
+      padding: phone ? margin.copyWith(left: _phoneArrowLeft) : margin,
+      child: Column(
+        children: [
+          SizedBox(
+            height: phone ? _PhoneLayout._headerHeight : null,
+            child: Row(
+              children: [
+                if (phone)
+                  const SizedBox.square(
+                    dimension: CymbraMetrics.touch,
+                    child: _Back(own: true),
+                  )
+                else
+                  _Back(own: isSelf),
+                const Spacer(),
+                if (settings) const _SettingsButton(),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              // Back in the margin, which the arrow stands out of.
+              padding: EdgeInsets.only(
+                left: phone ? margin.left - _phoneArrowLeft : 0,
+              ),
+              child: Center(child: child),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -116,10 +243,9 @@ class _ProfileBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
     // Usage telemetry (change: add-feature-usage-analytics): record a view of
-    // ANOTHER player's profile once it loads (never a self-view). A listener, not
-    // a build-body service call — the notifier gates emission on consent.
+    // ANOTHER player's profile once it loads, never a self-view. The notifier
+    // gates the emission on consent.
     if (!isSelf) {
       ref.listen(playerProfileProvider(targetId), (_, next) {
         if (next is AsyncData) {
@@ -129,69 +255,198 @@ class _ProfileBody extends ConsumerWidget {
         }
       });
     }
-    final profile = ref.watch(playerProfileProvider(targetId));
+    return ref
+        .watch(playerProfileProvider(targetId))
+        .when(
+          loading: () => isSelf && context.metrics.compact
+              ? const _NoProfile(
+                  isSelf: true,
+                  child: CircularProgressIndicator(),
+                )
+              : const Center(child: CircularProgressIndicator()),
+          // Fail-closed on the server: another player's private profile reads as
+          // an error. One's own is never refused, so there the read failed.
+          error: (_, _) => isSelf
+              ? _Message(
+                  AppLocalizations.of(context).profileLoadError,
+                  isSelf: true,
+                  onRetry: () =>
+                      ref.invalidate(playerProfileProvider(targetId)),
+                )
+              : _Message(AppLocalizations.of(context).profileUnavailable),
+          data: (profile) {
+            final header = _Header(profile: profile, isSelf: isSelf);
+            final activity = _ActivityCard(targetId: targetId, isSelf: isSelf);
+            if (!isSelf) {
+              return _OtherPlayer(header: header, activity: activity);
+            }
+            return AccountActionsListener(
+              child: Stack(
+                children: [
+                  context.metrics.compact
+                      ? _PhoneLayout(header: header, activity: activity)
+                      : _LargeLayout(header: header, activity: activity),
+                  const _PointsSeenListener(),
+                ],
+              ),
+            );
+          },
+        );
+  }
+}
 
-    return profile.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      // Fail-closed on the server: a private/ineligible target reads as an error.
-      error: (_, _) => Center(child: Text(l10n.profileUnavailable)),
-      data: (p) => ListView(
-        padding: const EdgeInsets.all(16),
+/// Margins of the page, per format.
+EdgeInsets _pageMargin(BuildContext context) => context.byFormat(
+  phone: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+  tablet: const EdgeInsets.fromLTRB(28, 28, 28, 24),
+  desktop: const EdgeInsets.fromLTRB(32, 28, 32, 28),
+);
+
+/// The arrow of a phone stands out of the margin, its sign near the edge.
+const _phoneArrowLeft = 6.0;
+
+class _OtherPlayer extends StatelessWidget {
+  const _OtherPlayer({required this.header, required this.activity});
+
+  final Widget header;
+  final Widget activity;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: _pageMargin(context),
+    children: [
+      header,
+      SizedBox(height: context.metrics.compact ? 12 : 26),
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 860),
+          child: activity,
+        ),
+      ),
+    ],
+  );
+}
+
+/// Two columns that fill the height of the phone.
+class _PhoneLayout extends StatelessWidget {
+  const _PhoneLayout({required this.header, required this.activity});
+
+  final Widget header;
+  final Widget activity;
+
+  static const _gap = 12.0;
+  static const _headerHeight = 48.0;
+  static const _levelHeight = 132.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final margin = _pageMargin(context);
+    // Only the header, with its arrow, stands out of the margin.
+    Widget inMargin(Widget child) => Padding(
+      padding: EdgeInsets.only(left: margin.left - _phoneArrowLeft),
+      child: child,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = constraints.maxHeight - margin.vertical;
+        Widget fill(double above, Widget child) => ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: (height - above - _gap).clamp(0, double.infinity),
+          ),
+          child: child,
+        );
+        final left = Column(
+          spacing: _gap,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _headerHeight),
+              child: header,
+            ),
+            inMargin(fill(_headerHeight, activity)),
+          ],
+        );
+        final right = Column(
+          spacing: _gap,
+          children: [
+            const _LevelCard(minHeight: _levelHeight),
+            fill(_levelHeight, const _SoonCard()),
+          ],
+        );
+        return SingleChildScrollView(
+          padding: margin.copyWith(left: _phoneArrowLeft),
+          child: constraints.maxWidth < 620
+              ? Column(spacing: _gap, children: [left, inMargin(right)])
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: _gap,
+                  children: [
+                    Expanded(child: left),
+                    SizedBox(width: 350, child: right),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+}
+
+/// The streak and the points side by side, then the badges.
+class _LargeLayout extends StatelessWidget {
+  const _LargeLayout({required this.header, required this.activity});
+
+  final Widget header;
+  final Widget activity;
+
+  @override
+  Widget build(BuildContext context) {
+    final tablet = context.byFormat(phone: false, tablet: true, desktop: false);
+    final cardHeight = tablet ? 420.0 : 400.0;
+    final levelHeight = tablet ? 246.0 : 214.0;
+    const gap = 20.0;
+    final left = ConstrainedBox(
+      constraints: BoxConstraints(minHeight: cardHeight),
+      child: activity,
+    );
+    final right = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: gap,
+      children: [
+        _LevelCard(minHeight: levelHeight),
+        // The season standing (change: add-global-leaderboard) and its way to
+        // the community. A private player sees it too: only others do not.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: cardHeight - levelHeight - gap,
+          ),
+          child: const GlobalStandingSection(),
+        ),
+      ],
+    );
+    return SingleChildScrollView(
+      padding: _pageMargin(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // The visibility control lives in the header now (change: profile-ux),
-          // to the right of the pseudo; the self-only side-effect listener sits
-          // alongside it.
-          if (isSelf) _VisibilityResultListener(targetId: targetId),
-          _Header(profile: p, isSelf: isSelf),
-          if (isSelf) ...[
-            // One-time hint explaining what making a profile public means, next
-            // to the control that does it (change: add-welcome-onboarding, D4).
-            // The age gate itself stays a required step, not a dismissible hint.
-            const SizedBox(height: 12),
-            const CoachHintCallout(
-              hint: CoachHint.goingPublic,
-              icon: Icons.public,
-            ),
-            // Usage-analytics consent grouped with visibility: both are
-            // profile-level privacy settings (moved off the account menu).
-            const _UsageConsentToggle(),
-            // Per-category notification switches (change: add-push-notifications),
-            // grouped with the other profile-level preferences. Renders nothing
-            // until a feature declares its notification type.
-            const _NotificationCategoryToggles(),
-            // Manual "check for updates" (change: add-desktop-auto-update).
-            // Renders nothing outside Windows/Linux — everywhere else the store
-            // owns updates.
-            const DesktopUpdateTile(),
-          ],
-          const SizedBox(height: 24),
-          _ActivitySection(targetId: targetId),
-          if (isSelf) ...[
-            // The player's GLOBAL season standing (change: add-global-leaderboard)
-            // and its entry into the Community screen. Caller-scoped like the
-            // rewards below, so it is shown only on the OWN profile — and it is
-            // shown even to a private/under-age player (they see their own rank,
-            // they are simply not listed to others).
-            const SizedBox(height: 24),
-            const GlobalStandingSection(),
-            // Curator rewards live here now (change: add-curation-rewards) — the
-            // signed-in user's own standing, integrated into their profile rather
-            // than a separate screen. The GetCuratorRewards RPC is caller-scoped,
-            // so it is shown only on the OWN profile.
-            const SizedBox(height: 24),
-            // First visit to the rewards surface: what points, badges and the
-            // shop are — through the same one-time coaching mechanism.
-            const CoachHintCallout(
-              hint: CoachHint.rewards,
-              icon: Icons.emoji_events_outlined,
-            ),
-            const CuratorRewardsSection(),
-            // Achievements (change: add-achievement-badges): the cross-domain
-            // badge grid, no longer a leaf of the curation economy. Caller-scoped
-            // like the rewards above, so it is shown only on the OWN profile.
-            const SizedBox(height: 24),
-            const AchievementsSection(),
-          ],
+          header,
+          const SizedBox(height: 26),
+          LayoutBuilder(
+            builder: (context, constraints) => constraints.maxWidth < 800
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: gap,
+                    children: [left, right],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: gap,
+                    children: [
+                      Expanded(child: left),
+                      SizedBox(width: 372, child: right),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 18),
+          const _LargeBadges(),
         ],
       ),
     );
@@ -199,72 +454,88 @@ class _ProfileBody extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.profile, this.isSelf = false});
+  const _Header({required this.profile, required this.isSelf});
 
   final PlayerProfile profile;
   final bool isSelf;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final name = profile.displayName ?? profile.handle;
+    final l10n = AppLocalizations.of(context);
+    final tokens = context.tokens;
+    final compact = context.metrics.compact;
+    final handle = profile.handle;
+    final name = profile.displayName ?? handle ?? l10n.profileTitle;
+    final ownPhone = isSelf && compact;
     return Row(
       children: [
-        const CircleAvatar(radius: 28, child: Icon(Icons.person)),
-        const SizedBox(width: 16),
+        if (ownPhone) ...[
+          const SizedBox.square(
+            dimension: CymbraMetrics.touch,
+            child: _Back(own: true),
+          ),
+          const SizedBox(width: 2),
+        ] else
+          _Back(own: isSelf),
+        CircleAvatar(
+          radius: ownPhone ? 22 : (compact ? 24 : 36),
+          backgroundColor: tokens.accent,
+          child: ExcludeSemantics(
+            child: Text(
+              name.characters.first.toUpperCase(),
+              style: context.type.title(
+                compact ? TitleSize.s24 : TitleSize.s36,
+                color: tokens.onAccent,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(width: ownPhone ? 10 : (compact ? 12 : 20)),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (name != null) Text(name, style: theme.textTheme.titleLarge),
-              if (profile.handle != null)
-                Text('@${profile.handle}', style: theme.textTheme.bodyMedium),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.type.title(
+                  compact ? TitleSize.s22 : TitleSize.s36,
+                ),
+              ),
+              if (handle != null)
+                Text(
+                  '@$handle',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.muted(
+                    compact ? TextSize.s13 : TextSize.s16,
+                    height: 1.2,
+                  ),
+                ),
             ],
           ),
         ),
-        // Compact public/private toggle to the right of the pseudo (self-only).
         if (isSelf) ...[
-          const SizedBox(width: 12),
-          _VisibilityToggle(current: profile.visibility),
+          // The round button of a phone has 2 of its own around it.
+          SizedBox(width: compact ? 6 : Gaps.sm),
+          _VisibilityButton(current: profile.visibility),
+          SizedBox(width: compact ? 4 : 12),
+          const _SettingsButton(),
         ],
       ],
     );
   }
 }
 
-class _ActivitySection extends ConsumerWidget {
-  const _ActivitySection({required this.targetId});
-
-  final String targetId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final activity = ref.watch(playActivityProvider(targetId));
-    return activity.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => const SizedBox.shrink(),
-      data: (a) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          PlayHeatmap(activity: a),
-          const SizedBox(height: 12),
-          Text(
-            l10n.profileSongsPlayed(a.totalSessions),
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A compact self-only public/private visibility toggle, shown to the right of
-/// the pseudo (change: profile-ux). Tapping it flips the state — going public
-/// runs the neutral age gate first. Its tooltip explains the current state, so
-/// no separate hint line is needed (keeps the header uncluttered).
-class _VisibilityToggle extends ConsumerWidget {
-  const _VisibilityToggle({required this.current});
+/// Says who sees the profile and changes it (change: profile-ux). The date of
+/// birth is asked for when the server needs it ([AccountActionsListener]).
+///
+/// On a phone it is an icon alone, which leaves the room to the name. As it does
+/// not say what a tap would do, it changes nothing by itself: it opens the
+/// settings where the choice is explained.
+class _VisibilityButton extends ConsumerWidget {
+  const _VisibilityButton({required this.current});
 
   final String current;
 
@@ -272,159 +543,546 @@ class _VisibilityToggle extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final isPublic = current == 'public';
+    final state = isPublic
+        ? l10n.profilePublicButton
+        : l10n.profilePrivateButton;
+    final description = '$state, ${l10n.profileVisibilityChange}';
+    final icon = isPublic ? Icons.public : Icons.lock;
+    const key = Key('profile-visibility');
+    if (context.metrics.compact) {
+      return RoundButton(
+        key: key,
+        icon: icon,
+        label: description,
+        onPressed: () => openSettings(context, group: SettingsGroup.privacy),
+      );
+    }
+    final changing = ref.watch(profileVisibilityControllerProvider).isLoading;
     return Tooltip(
       message: isPublic ? l10n.profilePublicHint : l10n.profileGoPublicHint,
-      child: OutlinedButton.icon(
-        key: const Key('profile-visibility'),
-        icon: Icon(isPublic ? Icons.public : Icons.lock_outline, size: 18),
-        label: Text(
-          isPublic
-              ? l10n.profileVisibilityPublic
-              : l10n.profileVisibilityPrivate,
+      child: ButtonScale(
+        size: ButtonSize.small,
+        child: ElevatedButton.icon(
+          key: key,
+          icon: Icon(icon, size: 18),
+          label: Text(state, semanticsLabel: description),
+          onPressed: changing
+              ? null
+              : () => ref
+                    .read(profileVisibilityControllerProvider.notifier)
+                    .setVisibility(isPublic ? 'private' : 'public'),
         ),
-        onPressed: () =>
-            _select(context, ref, isPublic ? 'private' : 'public', l10n),
       ),
     );
   }
+}
 
-  Future<void> _select(
-    BuildContext context,
-    WidgetRef ref,
-    String value,
-    AppLocalizations l10n,
-  ) async {
-    final controller = ref.read(profileVisibilityControllerProvider.notifier);
-    if (value != 'public') {
-      await controller.setVisibility(value);
-      return;
-    }
-    // Going public: run the neutral age gate (asks the date of birth, sent once).
-    final dob = await _ageGate(context, l10n);
-    if (dob == null) return; // cancelled
-    await controller.setVisibility('public', dateOfBirth: dob);
+/// The streak, the days played these last weeks, and the totals.
+class _ActivityCard extends ConsumerWidget {
+  const _ActivityCard({required this.targetId, required this.isSelf});
+
+  final String targetId;
+  final bool isSelf;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final compact = context.metrics.compact;
+    final padding = compact ? 16.0 : 28.0;
+    final activity = ref.watch(playActivityProvider(targetId));
+    return Card(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (isSelf)
+                InkWell(
+                  key: const Key('profile-streak'),
+                  onTap: () => unawaited(showStreakSheet(context)),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      padding,
+                      compact ? 12 : 16,
+                      padding,
+                      compact ? 6 : 10,
+                    ),
+                    child: StreakHeadline(
+                      streak:
+                          ref.watch(streakProvider).valueOrNull ??
+                          StreakView.none,
+                    ),
+                  ),
+                )
+              else
+                SizedBox(height: padding),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: padding),
+                child: switch (activity) {
+                  AsyncData(:final value) => PlayHeatmap(
+                    activity: value,
+                    endDate: ref.watch(nowFnProvider)(),
+                  ),
+                  // The rest of the profile stays when the days cannot be read.
+                  AsyncError() => const SizedBox.shrink(),
+                  _ => const Center(child: CircularProgressIndicator()),
+                },
+              ),
+            ],
+          ),
+          if (activity.valueOrNull case final activity?)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                padding,
+                12,
+                padding,
+                compact ? 14 : 20,
+              ),
+              child: _Totals(activity: activity, isSelf: isSelf),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Totals extends ConsumerWidget {
+  const _Totals({required this.activity, required this.isSelf});
+
+  final PlayActivity activity;
+  final bool isSelf;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final badges = isSelf ? ref.watch(achievementsProvider).valueOrNull : null;
+    int? metric(String name) =>
+        badges == null ? null : badgeMetric(badges, name);
+    final songs = activity.totalSessions;
+    // The server's own count when it tells it: the days here are only those of
+    // the last year.
+    final days =
+        metric('days_played') ??
+        activity.days.where((day) => day.hasActivity).length;
+    final distinct = compact ? null : metric('distinct_pieces');
+    final rank = isSelf && compact
+        ? ref
+              .watch(
+                globalLeaderboardProvider(
+                  LeaderboardMode.tempo,
+                  '',
+                  ref.watch(effectiveInstrumentContextProvider),
+                ),
+              )
+              .valueOrNull
+              ?.own
+              ?.rank
+        : null;
+    return Wrap(
+      spacing: compact ? 14 : 34,
+      runSpacing: Gaps.xs,
+      children: [
+        _total(context, '$songs', l10n.profileStatPieces(songs)),
+        _total(context, '$days', l10n.profileStatDays(days)),
+        if (distinct != null)
+          _total(context, '$distinct', l10n.profileStatDistinct(distinct)),
+        if (rank != null)
+          _total(
+            context,
+            l10n.profileStatRank(rank),
+            l10n.profileStatRankLabel,
+          ),
+      ],
+    );
   }
 
-  /// Neutral age gate: explain, then pick a date of birth. Returns null if the
-  /// user cancels either step.
-  Future<DateTime?> _ageGate(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) async {
-    final proceed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.profileAgeGateTitle),
-        content: Text(l10n.profileAgeGateBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            key: const Key('age-gate-continue'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.profileAgeGateContinue),
+  Widget _total(BuildContext context, String number, String label) {
+    final compact = context.metrics.compact;
+    return Text.rich(
+      TextSpan(
+        text: number,
+        style: context.type.title(compact ? TitleSize.s15 : TitleSize.s20),
+        children: [
+          TextSpan(
+            text: ' $label',
+            style: context.type.muted(compact ? TextSize.s13 : TextSize.s16),
           ),
         ],
       ),
     );
-    if (proceed != true || !context.mounted) return null;
-    final now = DateTime.now();
-    return showDatePicker(
-      context: context,
-      // A neutral adult default — NOT the exact minimum-age boundary, so a
-      // careless confirm doesn't land one day short of eligibility.
-      initialDate: DateTime(now.year - 25, now.month, now.day),
-      firstDate: DateTime(1900),
-      lastDate: now,
-      helpText: l10n.profileAgeGateTitle,
-    );
   }
 }
 
-/// Self-only usage-analytics consent (change: add-feature-usage-analytics),
-/// grouped here with the visibility control since both are profile-level
-/// privacy settings (moved off the account menu).
-class _UsageConsentToggle extends ConsumerWidget {
-  const _UsageConsentToggle();
+/// The level and the points; it leads to the page about them.
+class _LevelCard extends ConsumerWidget {
+  const _LevelCard({required this.minHeight});
+  final double minHeight;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final enabled = ref.watch(usageConsentProvider);
-    return SwitchListTile.adaptive(
-      key: const Key('profile-usage-consent'),
-      contentPadding: EdgeInsets.zero,
-      title: Text(l10n.usageAnalyticsSetting),
-      value: enabled,
-      onChanged: (value) => ref.read(usageConsentProvider.notifier).set(value),
+    final compact = context.metrics.compact;
+    final padding = EdgeInsets.symmetric(
+      horizontal: compact ? 16 : 28,
+      vertical: compact ? 10 : 18,
+    );
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: minHeight,
+        minWidth: double.infinity,
+      ),
+      child: Card(
+        child: ref
+            .watch(curatorProfileProvider)
+            .when(
+              loading: () => const Center(
+                heightFactor: 2,
+                child: CircularProgressIndicator(),
+              ),
+              // It must not take the rest of the profile down.
+              error: (_, _) => Padding(
+                padding: padding,
+                child: SectionRetry(
+                  text: l10n.pointsLoadError,
+                  onRetry: () =>
+                      ref.read(curatorProfileProvider.notifier).refresh(),
+                ),
+              ),
+              data: (rewards) => InkWell(
+                key: const Key('profile-points'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const PointsScreen()),
+                ),
+                child: Padding(
+                  padding: padding,
+                  child: _content(context, rewards),
+                ),
+              ),
+            ),
+      ),
     );
   }
-}
 
-/// One switch per declared notification category (change: add-push-notifications),
-/// sitting with the other self-only profile preferences.
-///
-/// The list is **empty** until a feature declares its notification type, so this
-/// renders nothing today — adding a category is the only change needed to grow a
-/// switch here. The UI calls the notifier, never the registry service.
-class _NotificationCategoryToggles extends ConsumerWidget {
-  const _NotificationCategoryToggles();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget _content(BuildContext context, CuratorRewardsView rewards) {
     final l10n = AppLocalizations.of(context);
-    final categories = ref.watch(pushCategoriesProvider);
-    if (categories.isEmpty) return const SizedBox.shrink();
-    // Watched (not read) so a flipped switch re-renders.
-    ref.watch(notificationPrefsProvider);
-    final prefs = ref.read(notificationPrefsProvider.notifier);
+    final compact = context.metrics.compact;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        for (final category in categories)
-          SwitchListTile.adaptive(
-            key: Key('profile-notification-${category.id}'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(category.label(l10n)),
-            value: prefs.isEnabled(category),
-            onChanged: (value) => prefs.setEnabled(category, value),
-          ),
+        LevelProgress(
+          rewards: rewards,
+          titleSize: compact ? TitleSize.s22 : TitleSize.s32,
+        ),
+        Row(
+          spacing: Gaps.sm,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.pointsAmount(rewards.spendableBalance),
+                    style: context.type.title(
+                      compact ? TitleSize.s17 : TitleSize.s22,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    l10n.pointsToExchange,
+                    style: context.type.muted(
+                      compact ? TextSize.s13 : TextSize.s15,
+                      height: 1.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            ButtonScale(
+              size: ButtonSize.small,
+              child: ElevatedButton.icon(
+                key: const Key('profile-choose-sound'),
+                icon: const Icon(Icons.graphic_eq),
+                label: Text(l10n.pointsChooseSound),
+                onPressed: () => openSounds(context),
+              ),
+            ),
+          ],
+        ),
+        if (!compact)
+          Text(l10n.pointsHowEarned, style: context.type.muted(TextSize.s14)),
       ],
     );
   }
 }
 
-/// Isolates the visibility-action side effects (CLAUDE.md rule): on success it
-/// refreshes the profile; on failure it shows a friendly, localized message —
-/// the raw gRPC error is never surfaced (a `failedPrecondition` means under-age).
-class _VisibilityResultListener extends ConsumerWidget {
-  const _VisibilityResultListener({required this.targetId});
+void _openBadges(BuildContext context) => Navigator.of(
+  context,
+).push(MaterialPageRoute<void>(builder: (_) => const BadgesScreen()));
 
-  final String targetId;
+/// The next badges on a phone.
+class _SoonCard extends ConsumerWidget {
+  const _SoonCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    ref.listen(profileVisibilityControllerProvider, (_, next) {
-      next.whenOrNull(
-        data: (v) {
-          if (v == null) return; // initial state
-          ref.invalidate(playerProfileProvider(targetId));
-        },
-        error: (error, _) {
-          final tooYoung =
-              error is GrpcError && error.code == StatusCode.failedPrecondition;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                tooYoung ? l10n.profileTooYoung : l10n.profileVisibilityError,
+    return SizedBox(
+      width: double.infinity,
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 0, 8),
+          child: ref
+              .watch(achievementsProvider)
+              .when(
+                loading: () => const Center(
+                  heightFactor: 2,
+                  child: CircularProgressIndicator(),
+                ),
+                error: (_, _) => Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 8, 16, 0),
+                  child: _badgesError(ref, l10n),
+                ),
+                data: (view) => _content(context, l10n, view),
+              ),
+        ),
+      ),
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    AppLocalizations l10n,
+    AchievementsView view,
+  ) => Column(
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.badgesSoon,
+              style: context.type.title(TitleSize.s17, weight: FontWeight.w700),
+            ),
+          ),
+          ButtonScale(
+            size: ButtonSize.small,
+            child: TextButton(
+              key: const Key('profile-badges'),
+              onPressed: () => _openBadges(context),
+              child: Text(l10n.badgesMine(earnedBadgeCount(view))),
+            ),
+          ),
+        ],
+      ),
+      for (final tile in nextBadges(view))
+        Padding(
+          padding: const EdgeInsets.fromLTRB(0, 4, 16, 6),
+          child: _NextBadge(tile: tile, languageCode: view.languageCode),
+        ),
+    ],
+  );
+}
+
+Widget _badgesError(WidgetRef ref, AppLocalizations l10n) => SectionRetry(
+  text: l10n.achievementsLoadError,
+  onRetry: () => ref.read(achievementsProvider.notifier).refresh(),
+);
+
+/// A badge about to be earned: its seal and what is left.
+class _NextBadge extends StatelessWidget {
+  const _NextBadge({required this.tile, required this.languageCode});
+
+  final AchievementTileView tile;
+  final String languageCode;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final next = tile.target;
+    final name = Text(
+      next.labelIn(languageCode),
+      style: context.type.title(
+        compact ? TitleSize.s15 : TitleSize.s19,
+        weight: FontWeight.w700,
+      ),
+    );
+    final left = Text(
+      badgeRemaining(l10n, next),
+      style: context.type.muted(compact ? TextSize.s13 : TextSize.s15),
+    );
+    return MergeSemantics(
+      child: Row(
+        key: Key('next-badge-${tile.id}'),
+        spacing: compact ? 14 : 18,
+        children: [
+          TileSeal(
+            tile,
+            towardsNext: true,
+            size: context.byFormat(phone: 62, desktop: 84, tablet: 96),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (compact)
+                  Row(
+                    children: [
+                      Expanded(child: name),
+                      Text(
+                        '${next.value} / ${next.threshold}',
+                        style: context.type.muted(
+                          TextSize.s13,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  name,
+                left,
+                if (!compact)
+                  Text(
+                    l10n.badgeProgressOf('${next.value}', next.threshold),
+                    style: context.type.text(
+                      TextSize.s15,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The next badges and the ones already earned, on a large screen.
+class _LargeBadges extends ConsumerWidget {
+  const _LargeBadges();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return ref
+        .watch(achievementsProvider)
+        .when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => _badgesError(ref, l10n),
+          data: (view) => view.isEmpty
+              ? const SizedBox.shrink()
+              : _content(context, l10n, view),
+        );
+  }
+
+  Widget _content(
+    BuildContext context,
+    AppLocalizations l10n,
+    AchievementsView view,
+  ) {
+    final title = context.type.title(TitleSize.s24, weight: FontWeight.w700);
+    final next = nextBadges(view);
+    final earned = earnedBadges(view);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (next.isNotEmpty) ...[
+          Text(l10n.badgesSoon, style: title),
+          const SizedBox(height: Gaps.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Gaps.xl,
+            children: [
+              for (final tile in next)
+                Expanded(
+                  child: _NextBadge(
+                    tile: tile,
+                    languageCode: view.languageCode,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: Gaps.md),
+        ],
+        Row(
+          children: [
+            Expanded(
+              child: earned.isEmpty
+                  ? const SizedBox.shrink()
+                  : Text(l10n.badgesEarned, style: title),
+            ),
+            // Its text ends with the page, not its touch area.
+            Transform.translate(
+              offset: const Offset(Gaps.lg, 0),
+              child: ButtonScale(
+                size: ButtonSize.small,
+                child: TextButton.icon(
+                  key: const Key('profile-badges'),
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(Icons.chevron_right, size: 18),
+                  label: Text(l10n.badgesAll),
+                  onPressed: () => _openBadges(context),
+                ),
               ),
             ),
-          );
-        },
-      );
-    });
+          ],
+        ),
+        const SizedBox(height: Gaps.xs),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final tile in earned)
+              Expanded(child: _earnedBadge(context, view, tile)),
+            // Seven places, so a single badge does not sit in the middle.
+            if (earned.isNotEmpty && earned.length < 7)
+              Spacer(flex: 7 - earned.length),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _earnedBadge(
+    BuildContext context,
+    AchievementsView view,
+    AchievementTileView tile,
+  ) => Column(
+    spacing: Gaps.sm,
+    children: [
+      TileSeal(
+        tile,
+        size: context.byFormat(phone: 72, tablet: 92, desktop: 72),
+      ),
+      Text(
+        tile.badge.labelIn(view.languageCode),
+        textAlign: TextAlign.center,
+        style: context.type.text(TextSize.s15, weight: FontWeight.w600),
+      ),
+    ],
+  );
+}
+
+/// The latest movement of points is seen once the profile shows them, so the dot
+/// on the way to the profile goes.
+class _PointsSeenListener extends ConsumerWidget {
+  const _PointsSeenListener();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final at = ref.watch(
+      curatorProfileProvider.select((r) => r.valueOrNull?.newestActivityAt),
+    );
+    if (at != null) {
+      // Past the frame: a provider never changes during a build.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          ref.read(curatorActivitySeenProvider.notifier).markSeen(at);
+        }
+      });
+    }
     return const SizedBox.shrink();
   }
 }

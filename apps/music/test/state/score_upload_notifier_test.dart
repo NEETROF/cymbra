@@ -169,16 +169,77 @@ void main() {
     },
   );
 
-  test('Verify is gated on validation AND the rights attestation', () async {
+  test('nothing is declared for the player, and each part is needed', () async {
+    final c = _make(pick: _file());
+    final n = c.read(scoreUploadNotifierProvider.notifier);
+    ScoreUploadState state() => c.read(scoreUploadNotifierProvider);
+    await n.pickAndValidate();
+    expect(state().level, isNull);
+    expect(state().rightsBasis, isNull);
+    expect(state().rightsAck, isFalse);
+
+    n.setLevel(PracticeLevel.beginner);
+    expect(state().canSubmit, isFalse);
+    n.setRightsBasis(RightsBasis.author);
+    expect(state().canSubmit, isFalse);
+    n.setRightsAck(true);
+    expect(state().canSubmit, isTrue);
+    n.setRightsAck(false);
+    expect(state().canSubmit, isFalse);
+  });
+
+  test('another file starts over: no declaration carries over', () async {
     final c = _make(pick: _file());
     final n = c.read(scoreUploadNotifierProvider.notifier);
     await n.pickAndValidate();
-    n.goToVerify();
-    expect(c.read(scoreUploadNotifierProvider).step, UploadStep.upload);
-    n.setRightsBasis(RightsBasis.author);
-    n.setRightsAck(true);
-    n.goToVerify();
-    expect(c.read(scoreUploadNotifierProvider).step, UploadStep.verify);
+    n
+      ..setLevel(PracticeLevel.beginner)
+      ..setRightsBasis(RightsBasis.author)
+      ..setRightsAck(true);
+    await n.pickAndValidate();
+    final s = c.read(scoreUploadNotifierProvider);
+    expect(s.isValidated, isTrue);
+    expect(s.level, isNull);
+    expect(s.rightsBasis, isNull);
+    expect(s.rightsAck, isFalse);
+  });
+
+  group('files dropped on the page', () {
+    DroppedFile dropped(String name, {bool readable = true}) => (
+      name: name,
+      read: () async =>
+          readable ? Uint8List.fromList([1]) : throw StateError('gone'),
+    );
+
+    test('one is checked like a picked one', () async {
+      final c = _make();
+      await c.read(scoreUploadNotifierProvider.notifier).importDropped([
+        dropped('a.mxl'),
+      ]);
+      final s = c.read(scoreUploadNotifierProvider);
+      expect(s.file?.name, 'a.mxl');
+      expect(s.isValidated, isTrue);
+    });
+
+    test('several go to the batch', () async {
+      final c = _make();
+      final n = c.read(scoreUploadNotifierProvider.notifier);
+      await n.importDropped([dropped('a.mxl'), dropped('b.mxl')]);
+      expect(
+        c.read(scoreUploadNotifierProvider).batchSelection.map((f) => f.name),
+        ['a.mxl', 'b.mxl'],
+      );
+      n.clearBatchSelection();
+      expect(c.read(scoreUploadNotifierProvider).batchSelection, isEmpty);
+    });
+
+    test('one that cannot be read is checked as an empty file', () async {
+      final c = _make();
+      await c.read(scoreUploadNotifierProvider.notifier).importDropped([
+        dropped('a.mxl', readable: false),
+      ]);
+      expect(c.read(scoreUploadNotifierProvider).file?.bytes, isEmpty);
+    });
   });
 
   test(
@@ -190,8 +251,6 @@ void main() {
       await n.pickAndValidate();
       n.setRightsBasis(RightsBasis.publicDomain);
       n.setRightsAck(true);
-      n.goToVerify();
-      n.goToConfirm();
       await n.submit(); // no level yet → blocked
       verifyNever(_anyUpload(upload));
       n.setLevel(PracticeLevel.intermediate);
@@ -215,8 +274,6 @@ void main() {
     await n.pickAndValidate();
     n.setRightsBasis(RightsBasis.privateUse);
     n.setRightsAck(true);
-    n.goToVerify();
-    n.goToConfirm();
     n.setLevel(PracticeLevel.beginner);
     await n.submit();
     expect(_capturedInputs(upload), [
@@ -257,52 +314,45 @@ void main() {
       n.setLevel(PracticeLevel.advanced);
 
       // A difficulty alone is not enough — no title yet.
-      expect(c.read(scoreUploadNotifierProvider).canFinalize, isFalse);
+      expect(c.read(scoreUploadNotifierProvider).canSubmit, isFalse);
       await n.submit();
       verifyNever(_anyUpload(upload));
 
       // Whitespace is not a title.
       n.setFallbackTitle('   ');
-      expect(c.read(scoreUploadNotifierProvider).canFinalize, isFalse);
+      expect(c.read(scoreUploadNotifierProvider).canSubmit, isFalse);
 
       // A real fallback title unblocks the upload.
       n.setFallbackTitle('My Piece');
-      expect(c.read(scoreUploadNotifierProvider).canFinalize, isTrue);
+      expect(c.read(scoreUploadNotifierProvider).canSubmit, isTrue);
       await n.submit();
       expect(_capturedInputs(upload).first, PracticeLevel.advanced);
       expect(c.read(scoreUploadNotifierProvider).isDone, isTrue);
     },
   );
 
-  test(
-    'a submit error is surfaced as a friendly message, inputs kept',
-    () async {
-      final upload = _upload(
-        error: const AuthException(
-          AuthError.alreadyExists,
-          'score already uploaded',
-        ),
-      );
-      final c = _make(pick: _file(), upload: upload);
-      final n = c.read(scoreUploadNotifierProvider.notifier);
-      await n.pickAndValidate();
-      n.setRightsBasis(RightsBasis.author);
-      n.setRightsAck(true);
-      n.setLevel(PracticeLevel.beginner);
-      await n.submit();
-      final s = c.read(scoreUploadNotifierProvider);
-      // Mapped to a clean FR message — the raw exception is never shown. Worded
-      // as a fact, not a failure (change: add-client-transport-deadlines):
-      // retrying after an abandoned upload is the expected path.
-      expect(
-        s.submitError,
-        'Cette partition est déjà dans votre bibliothèque.',
-      );
-      expect(s.submitError, isNot(contains('AuthException')));
-      expect(s.isDone, isFalse);
-      expect(s.level, PracticeLevel.beginner);
-    },
-  );
+  test('a submit error is surfaced as a typed reason, inputs kept', () async {
+    final upload = _upload(
+      error: const AuthException(
+        AuthError.alreadyExists,
+        'score already uploaded',
+      ),
+    );
+    final c = _make(pick: _file(), upload: upload);
+    final n = c.read(scoreUploadNotifierProvider.notifier);
+    await n.pickAndValidate();
+    n.setRightsBasis(RightsBasis.author);
+    n.setRightsAck(true);
+    n.setLevel(PracticeLevel.beginner);
+    await n.submit();
+    final s = c.read(scoreUploadNotifierProvider);
+    // A fact about the library (change: add-client-transport-deadlines):
+    // submitting again after an abandoned upload is the expected path.
+    expect(s.failure, UploadFailure.duplicate);
+    expect(s.canSubmit, isTrue);
+    expect(s.isDone, isFalse);
+    expect(s.level, PracticeLevel.beginner);
+  });
 
   test(
     'a percussion file is refused locally when the drum feature is invisible',
@@ -317,8 +367,8 @@ void main() {
       expect(s.rejectCode, 'drums_not_available');
       n.setRightsBasis(RightsBasis.author);
       n.setRightsAck(true);
-      n.goToVerify();
-      expect(c.read(scoreUploadNotifierProvider).step, UploadStep.upload);
+      n.setLevel(PracticeLevel.beginner);
+      expect(c.read(scoreUploadNotifierProvider).canSubmit, isFalse);
     },
   );
 
@@ -362,8 +412,7 @@ void main() {
       n.setLevel(PracticeLevel.beginner);
       await n.submit();
       final s = c.read(scoreUploadNotifierProvider);
-      expect(s.submitErrorCode, 'drums_not_available');
-      expect(s.submitError, isNull);
+      expect(s.failure, UploadFailure.drumsNotAvailable);
       expect(s.isDone, isFalse);
     },
   );
@@ -382,9 +431,7 @@ void main() {
       n.setLevel(PracticeLevel.beginner);
       await n.submit();
       final s = c.read(scoreUploadNotifierProvider);
-      expect(s.submitErrorCode, isNull);
-      expect(s.submitError, isNotNull);
-      expect(s.submitError, isNot(contains('nope')));
+      expect(s.failure, UploadFailure.other);
     },
   );
 }

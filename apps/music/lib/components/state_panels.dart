@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../painters/smufl.dart';
@@ -22,6 +24,7 @@ import '../theme/cymbra_type.dart';
 import 'buttons.dart';
 import 'cards.dart';
 import 'chips.dart';
+import 'text_height.dart';
 
 /// Nothing to show yet: a silent bar on paper, what is missing, and what to do.
 ///
@@ -33,11 +36,66 @@ class EmptyState extends StatelessWidget {
     required this.title,
     required this.text,
     this.actions = const [],
+    this.small = false,
+    this.staffAt = .3,
   });
 
   final String title;
   final String text;
   final List<Widget> actions;
+
+  /// For a panel that shares the screen with something else.
+  final bool small;
+
+  /// Where the staff is on the sheet, from 0 at the top to 1.
+  final double staffAt;
+
+  TextStyle _titleStyle(BuildContext context) => context.type.title(
+    context.metrics.compact
+        ? TitleSize.s20
+        : small
+        ? TitleSize.s36
+        : TitleSize.s46,
+  );
+
+  TextStyle _textStyle(BuildContext context) => context.type.muted(
+    context.metrics.compact ? TextSize.s14 : TextSize.s18,
+    weight: FontWeight.w500,
+  );
+
+  /// The lowest panel of this [width] that shows everything without scrolling,
+  /// its only action being a button with an icon that says [action].
+  double heightFor(
+    BuildContext context,
+    double width, {
+    required String action,
+  }) {
+    final compact = context.metrics.compact;
+    final space = compact ? 5.0 : 10.0;
+    final inside = width - 2 * Gaps.lg;
+    final (button, label) = (compact ? ButtonSize.medium : ButtonSize.large).of(
+      context.metrics,
+    );
+    final content =
+        space * 5.2 +
+        (compact ? 7 : 12) +
+        textHeightIn(context, title, _titleStyle(context), inside) +
+        textHeightIn(context, text, _textStyle(context), inside) +
+        (compact ? 10 : 19) +
+        math.max(
+          button,
+          textHeightIn(
+            context,
+            action,
+            context.type.text(label, weight: FontWeight.w700),
+            // Its margins, its icon and the gap between them.
+            inside - (compact ? 60 : 80),
+          ),
+        ) +
+        Gaps.lg;
+    // Above the staff: a share of the height, and at least a small gap.
+    return math.max(content + Gaps.sm, (content - space * 2.6) / (1 - staffAt));
+  }
 
   @override
   Widget build(BuildContext context) => PaperSurface(
@@ -45,7 +103,7 @@ class EmptyState extends StatelessWidget {
       builder: (context, constraints) {
         final compact = context.metrics.compact;
         final space = compact ? 5.0 : 10.0;
-        final staffCentre = constraints.maxHeight * .3;
+        final staffCentre = constraints.maxHeight * staffAt;
         return SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -76,17 +134,12 @@ class EmptyState extends StatelessWidget {
                     Text(
                       title,
                       textAlign: TextAlign.center,
-                      style: context.type.title(
-                        compact ? TitleSize.s20 : TitleSize.s46,
-                      ),
+                      style: _titleStyle(context),
                     ),
                     Text(
                       text,
                       textAlign: TextAlign.center,
-                      style: context.type.muted(
-                        compact ? TextSize.s14 : TextSize.s18,
-                        weight: FontWeight.w500,
-                      ),
+                      style: _textStyle(context),
                     ),
                     if (actions.isNotEmpty) ...[
                       SizedBox(height: compact ? 10 : 19),

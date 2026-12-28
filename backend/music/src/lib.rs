@@ -28,6 +28,8 @@ pub mod course_progress;
 pub mod curation_rewards;
 pub mod curation_rewards_core;
 pub mod curation_rewards_module;
+pub mod data_grpc;
+pub mod erasure;
 pub mod global_leaderboard;
 pub mod global_leaderboard_core;
 pub mod global_leaderboard_grpc;
@@ -48,6 +50,7 @@ pub mod pg_catalog_daily_access;
 pub mod pg_catalog_names;
 pub mod pg_content_report;
 pub mod pg_curation_rewards;
+pub mod pg_data;
 pub mod pg_global_leaderboard;
 pub mod pg_leaderboard;
 pub mod pg_play;
@@ -122,6 +125,8 @@ pub use curation_rewards::{
 };
 pub use curation_rewards_core::{AwardKind, RewardConfig};
 pub use curation_rewards_module::{CurationRewardsModule, CuratorRewards, RedeemResult};
+pub use data_grpc::MusicDataGrpc;
+pub use erasure::{ErasureMarks, MusicDataRepo};
 pub use global_leaderboard::{
     FakeGlobalLeaderboardRepo, GlobalLeaderboardRepo, GlobalScore, GlobalSeasonBest,
     GlobalSeasonSink, SeasonBestRow, SeasonInstrument,
@@ -156,6 +161,7 @@ pub use pg_catalog_daily_access::PgCatalogDayAccessRepo;
 pub use pg_catalog_names::PgSearchRebuildRepo;
 pub use pg_content_report::PgContentReportRepo;
 pub use pg_curation_rewards::PgCurationRewardsRepo;
+pub use pg_data::{PgMusicDataRepo, erase_music_data};
 pub use pg_global_leaderboard::PgGlobalLeaderboardRepo;
 pub use pg_leaderboard::PgLeaderboardRepo;
 pub use pg_play::PgPlayRepo;
@@ -165,11 +171,11 @@ pub use pg_user_scores::{
     PgOfflineSecretRepo, PgUserLibraryRepo, PgUserScoreAdminRepo, PgUserScoreRepo,
 };
 pub use play::{
-    DayActivity, FakePlayRepo, PlayActivity, PlayRepo, PlaySession, PracticePoint, PracticeSession,
-    SessionPoint,
+    DayActivity, FakePlayRepo, PlayActivity, PlayRepo, PlaySession, PlayedPieceRef, PracticePoint,
+    PracticeSession, SessionPoint,
 };
 pub use play_grpc::PlayGrpc;
-pub use play_module::{PlayModule, RecordInput, RecordPracticeInput};
+pub use play_module::{PieceCard, PlayModule, PlayedPiece, RecordInput, RecordPracticeInput};
 pub use repo::{CatalogEntry, CatalogRepo, FakeCatalogRepo, Instrument, ScoreFacets, ScoreMeta};
 pub use score_preview::{
     FixedScorePreviewConfig, RELEASE_MS, ScorePreviewConfig, ScorePreviewConfigSource,

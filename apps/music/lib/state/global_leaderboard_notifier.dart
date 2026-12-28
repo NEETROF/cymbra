@@ -17,17 +17,19 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/global_leaderboard_service.dart';
 import 'global_leaderboard.dart';
+import 'instrument_context.dart';
 import 'leaderboard.dart';
+import 'music_data_epoch.dart';
 import 'play_sync_notifier.dart';
 
 part 'global_leaderboard_notifier.g.dart';
 
-/// One global board `(mode, season)` — the Community screen's data source (change:
+/// One global board `(mode, season, instrument)` — the Community screen's data source (change:
 /// add-global-leaderboard). Reads through the injectable
 /// [GlobalLeaderboardService] seam, so the screen is driven by state a test can
-/// override with a fake board (no native library, no live backend). Keyed by mode
-/// and season, so the tempo/reaction toggle and the season selector simply watch a
-/// different instance.
+/// override with a fake board (no native library, no live backend). Keyed by mode,
+/// season and instrument, so the toggle, the season selector and the instrument
+/// switch simply watch a different instance.
 ///
 /// [seasonId] is the empty string for the CURRENT season (a Riverpod family key
 /// must be a stable value, and `null` would collide with "not chosen yet" at the
@@ -37,7 +39,9 @@ Future<GlobalLeaderboard> globalLeaderboard(
   Ref ref,
   LeaderboardMode mode,
   String seasonId,
+  AppInstrument instrument,
 ) {
+  ref.watch(musicDataEpochProvider);
   // Refresh once the play-session outbox delivers: a scored run is captured
   // locally and delivered to the server asynchronously, so the global standings
   // only reflect it after the session lands. Re-fetch when the pending count
@@ -51,6 +55,7 @@ Future<GlobalLeaderboard> globalLeaderboard(
       .watch(globalLeaderboardServiceProvider)
       .getGlobalLeaderboard(
         mode: mode,
+        instrument: instrument,
         seasonId: seasonId.isEmpty ? null : seasonId,
       );
 }

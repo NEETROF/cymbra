@@ -31,6 +31,12 @@ import 'package:music/widgets/catalog_unlock_sheet.dart';
 import '../support/localized.dart';
 
 class _FakeCatalog extends Fake implements CatalogService {
+  @override
+  Future<List<ComposerSuggestion>> suggestComposers(
+    String text, {
+    ScoreInstrument? instrument,
+  }) async => const [];
+
   _FakeCatalog(this.state, {this.unlockError});
   final CatalogAccessState? state;
   final Object? unlockError;
@@ -174,11 +180,6 @@ class _Host extends ConsumerWidget {
                   child: const Text('open'),
                 ),
               ),
-              SizedBox(
-                width: 200,
-                height: 40,
-                child: CatalogAccessMark(catalogId: entry.catalogId!),
-              ),
             ],
           ),
         ),
@@ -214,42 +215,15 @@ void main() {
     expect(find.byKey(const Key('catalog-access-chip')), findsOneWidget);
     expect(find.textContaining('2 free opens left'), findsOneWidget);
     expect(find.textContaining('resets in'), findsOneWidget);
-    // Piece 'x' is not open today and the quota is not exhausted: no mark.
-    expect(find.byKey(const Key('catalog-access-open-today')), findsNothing);
-    expect(find.byKey(const Key('catalog-access-locked')), findsNothing);
   });
 
-  testWidgets('chip hidden when the gate is off; marks follow the state', (
-    tester,
-  ) async {
+  testWidgets('the chip is hidden while the gate is off', (tester) async {
     final c = _container(_FakeCatalog(null));
     await _pump(tester, c);
     expect(find.byKey(const Key('catalog-access-chip')), findsNothing);
-    // Quota exhausted → the card carries the lock + cost hint.
     c.read(catalogDailyAccessProvider.notifier).report(_state());
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalog-access-chip')), findsOneWidget);
-    expect(find.byKey(const Key('catalog-access-locked')), findsOneWidget);
-    expect(find.text('20 pts'), findsOneWidget);
-    // Once open today → the check mark instead.
-    c
-        .read(catalogDailyAccessProvider.notifier)
-        .report(
-          CatalogAccessState(
-            enabled: true,
-            locked: false,
-            freeQuota: 3,
-            freeUsed: 3,
-            resetsAtMs: _reset,
-            daySlotCost: 20,
-            spendableBalance: 25,
-            subscriber: false,
-            openedToday: const ['x'],
-          ),
-        );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('catalog-access-open-today')), findsOneWidget);
-    expect(find.byKey(const Key('catalog-access-locked')), findsNothing);
   });
 
   testWidgets('sheet: audition plays the teaser once, never the MusicXML', (
@@ -337,7 +311,7 @@ void main() {
     expect(find.byKey(const Key('catalog-unlock-sheet')), findsNothing);
     // Exactly one snackbar (and one re-open) despite the two stacked listeners.
     expect(find.text('Unlocked for today!'), findsOneWidget);
-    expect(find.text('Loading score…'), findsOneWidget);
+    expect(find.text('The score is on its way'), findsOneWidget);
     // The state now reflects the paid slot: the piece is open today.
     expect(
       c.read(catalogDailyAccessProvider).valueOrNull!.isOpenToday('x'),

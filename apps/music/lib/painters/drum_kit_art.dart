@@ -12,33 +12,25 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/// EXPERIMENT (drum-highway) — the drawn kit, as ONE object: its layout, its
-/// painting, and the hit areas the player strikes.
-///
-/// It replaces the strip of labelled rectangles under the play surface. That
-/// strip said the same thing twice — a row of names under a row of names — and
-/// it put the thing you strike somewhere other than the thing you read. Here
-/// the drum you aim at, the rail the note falls down, and the name under it
-/// are one object.
-///
-/// Geometry and painting live together on purpose: an input surface computed
-/// anywhere but where the drawing happens is a hit area that drifts from what
-/// the eye sees, which is the defect this file exists to prevent.
+/// The drawn kit, as one object: its layout, its painting, and the areas the
+/// player strikes. The drum aimed at, the lane its notes fall down and its name
+/// are the same object, so geometry and painting live together: a touch area
+/// computed elsewhere drifts from what the eye sees.
 library;
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../state/drum_kit.dart';
+import '../theme/kit_colors.dart';
 import '../theme/play_palette.dart';
+import 'label_cache.dart';
 
-/// Everything the kit needs to paint beyond its own geometry — the state of
-/// the moment, in one value.
-///
-/// Bundled rather than passed as eight arguments: three surfaces build exactly
-/// the same set (the two play surfaces and the staff), and a positional drift
-/// between them would be silent.
+/// The state of the moment, for the three views that draw the kit.
 class DrumKitPaint {
   const DrumKitPaint({
     required this.palette,
@@ -49,7 +41,7 @@ class DrumKitPaint {
     this.playable = const {},
     this.labels = const [],
     this.kickLabel = '',
-    this.labelStyle,
+    this.labelStyle = const TextStyle(),
   });
 
   final PlayPalette palette;
@@ -58,114 +50,73 @@ class DrumKitPaint {
   final Map<int, double> struck;
   final double nowMs;
 
-  /// The surfaces Wait Mode is waiting for.
+  /// The surfaces to strike now: they are lit.
   final Set<int> expected;
 
-  /// 0..1 breathing amplitude for the awaited pieces while the gate holds — a
-  /// static outline would read as decoration rather than a demand.
+  /// 0..1 breathing of the lit pieces while the piece waits for them.
   final double waitPulse;
 
-  /// The surfaces this run can actually be played on: the pieces in focus that
-  /// the connected kit also has. A surface outside it is drawn faded, because a
-  /// kit presenting a live target the run neither awaits nor judges is lying
-  /// about the exercise — whether it was left out of the practice selection or
-  /// declared missing from the instrument (design D13). Faded rather than
-  /// removed: the row keeps its order and its widths, so a player changing
-  /// their selection finds every piece where they left it. An empty set means
-  /// nothing is excluded at all.
+  /// The surfaces this run can be played on. The others are drawn faded, not
+  /// removed: the row keeps its order and its widths. Empty: all of them.
   final Set<int> playable;
 
+  /// Localised names, aligned with the lanes.
   final List<String> labels;
   final String kickLabel;
-  final TextStyle? labelStyle;
+  final TextStyle labelStyle;
 
-  /// Flash intensity of [surface], 0 when it was not struck recently.
-  double litOf(int surface) {
+  /// Flash of [surface], 0 when it was not struck recently.
+  double flashOf(int surface) {
     final at = struck[surface];
     return at == null ? 0 : struckFlashIntensity(struckMs: at, nowMs: nowMs);
   }
 
-  /// Opacity of [surface]: full when the selection can play it, faded when it
-  /// has nothing to do in this exercise.
-  double alphaOf(int surface) =>
-      playable.isEmpty || playable.contains(surface) ? 1.0 : 0.28;
+  /// How strongly [surface] is lit, 0 to 1.
+  double lightOf(int surface) => math.max(
+    flashOf(surface),
+    expected.contains(surface) ? 1 - 0.45 * waitPulse : 0,
+  );
+
+  bool isPlayable(int surface) =>
+      playable.isEmpty || playable.contains(surface);
+
+  /// Whether the kit looks the same at the next frame.
+  bool get _still =>
+      (waitPulse == 0 || expected.isEmpty) &&
+      struck.keys.every((s) => flashOf(s) == 0);
 }
 
-/// Paints a [DrumKitArt] filling its own band — the kit as a STANDALONE
-/// surface, for a mode that draws no highway of its own (the staff).
-///
-/// The strike path uses `artFor(size)` from this same painter, so the notation
-/// modes aim at exactly the drums they see, like the two play surfaces.
+/// The kit alone in its own band, under the staff.
 class DrumKitPainter extends CustomPainter {
-  /// Colours of the theme in force (see [PlayPalette.of]).
-  final PlayPalette palette;
-
   const DrumKitPainter({
-    required this.palette,
     required this.lanes,
-    required this.struckMs,
-    required this.nowMs,
+    required this.state,
     this.hasKick = true,
-    this.expectedSurfaces = const {},
-    this.waitPulse = 0,
-    this.playable = const {},
-    this.labels = const [],
-    this.kickLabel = '',
-    this.labelStyle,
   });
 
   final List<DrumLane> lanes;
-  final Map<int, double> struckMs;
-  final double nowMs;
+  final DrumKitPaint state;
   final bool hasKick;
-  final Set<int> expectedSurfaces;
-  final double waitPulse;
-  final Set<int> playable;
-  final List<String> labels;
-  final String kickLabel;
-  final TextStyle? labelStyle;
 
   DrumKitArt artFor(Size size) =>
       DrumKitArt(lanes: lanes, size: size, top: 0, hasKick: hasKick);
 
-  /// The state the kit is painted in, gathered once.
-  DrumKitPaint get _paint => DrumKitPaint(
-    palette: palette,
-    struck: struckMs,
-    nowMs: nowMs,
-    expected: expectedSurfaces,
-    waitPulse: waitPulse,
-    playable: playable,
-    labels: labels,
-    kickLabel: kickLabel,
-    labelStyle: labelStyle,
-  );
+  @override
+  void paint(Canvas canvas, Size size) => artFor(size).paint(canvas, state);
 
   @override
-  void paint(Canvas canvas, Size size) {
-    // Its own dark ground: the kit is a neon drawing, and the app's light
-    // surface underneath would leave it floating on paper.
-    canvas.drawRect(Offset.zero & size, Paint()..color = palette.background);
-    artFor(size).paint(canvas, _paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant DrumKitPainter old) =>
-      old.palette != palette ||
-      old.lanes != lanes ||
-      old.struckMs != struckMs ||
-      old.nowMs != nowMs ||
-      old.expectedSurfaces != expectedSurfaces ||
-      old.waitPulse != waitPulse ||
-      old.playable != playable ||
-      old.hasKick != hasKick ||
-      old.labels != labels;
+  bool shouldRepaint(DrumKitPainter old) => true;
 }
 
-/// The drawn kit for [lanes], laid out in the band between [top] and the
-/// bottom of [size].
+enum _Shape { cymbal, drum }
+
+/// The kit for [lanes], in the band between [top] and the bottom of [size].
+///
+/// Drawings: `Refonte-batterie-cascade-*` (up to four pieces, each drawn large
+/// around the bass drum) and `Refonte-batterie-grand-kit-*` (one column each).
+@immutable
 class DrumKitArt {
-  DrumKitArt({
+  const DrumKitArt({
     required this.lanes,
     required this.size,
     required this.top,
@@ -175,408 +126,510 @@ class DrumKitArt {
   final List<DrumLane> lanes;
   final Size size;
 
-  /// Where the kit band starts (the play surface ends here).
+  /// Where the kit starts: the notes land here.
   final double top;
-
-  /// Whether the score uses the kick at all — a kick-less score draws no bass
-  /// drum rather than an object nothing can strike.
   final bool hasKick;
 
-  /// The band the PIECES live in: the space under [top], minus a row at the
-  /// bottom for the bass drum's name. Without that reservation the kick sits
-  /// low enough that its own label falls off the surface.
-  double get _free => math.max(size.height - top - _nameRow, 0);
-
-  /// Height reserved under the kit for the lowest name.
-  static const double _nameRow = 16;
-
-  /// Horizontal centre of the piece for [lane] — the same spread the rails and
-  /// the falling strokes use, so a note lands exactly on its drum.
-  ///
-  /// With a kick and few pieces, the middle of the row is where the bass drum
-  /// already is: a centred piece would be drawn ON it. The row therefore keeps
-  /// its left-to-right order but straddles a central gap the kick's width,
-  /// which is also where a real kit puts it — bass drum front and centre, the
-  /// rest around it.
-  double centreXOf(int lane) {
-    final n = math.max(lanes.length, 1);
-    final spread = size.width * 0.78;
-    final centre = size.width / 2;
-    final gap = _needsCentreGap ? _kickWidth * 1.15 : 0.0;
-    if (gap <= 0) {
-      final step = spread / n;
-      return centre + (lane - (n - 1) / 2) * step;
-    }
-    // Half the pieces to each side of the gap (the extra one goes left, so a
-    // three-piece kit reads hi-hat + snare | kick | cymbal).
-    final leftCount = (n + 1) ~/ 2;
-    final side = (spread - gap) / 2;
-    if (lane < leftCount) {
-      final step = side / leftCount;
-      return centre - gap / 2 - side + step * (lane + 0.5);
-    }
-    final rightCount = n - leftCount;
-    final step = side / math.max(rightCount, 1);
-    return centre + gap / 2 + step * (lane - leftCount + 0.5);
+  /// Height of the kit in or under a [view]. On a narrow one it follows the
+  /// width: at full size the pieces would hide each other's names.
+  static double bandFor(Size view) {
+    if (view.height < 500) return view.height * 0.32;
+    final band = math.min(view.height * 0.295, 250.0);
+    return view.width < kNarrowWidth
+        ? math.min(band, math.max(view.width * 0.27, 170))
+        : band;
   }
 
-  /// The gap is only worth its cost while the row is sparse: past that the
-  /// pieces are narrow enough to clear the kick on their own, and a hole in
-  /// the middle of a wide kit reads as a missing drum.
-  bool get _needsCentreGap => hasKick && lanes.length <= 4;
+  /// A tablet held upright: the pieces stand further apart for their size.
+  bool get _narrow => _band >= 160 && size.width < kNarrowWidth;
 
-  double get _step => (size.width * 0.78) / math.max(lanes.length, 1);
+  double get _band => size.height - top;
 
-  bool _isCymbal(DrumLane lane) =>
-      lane.role == KitPieceRole.hiHat ||
-      lane.role == KitPieceRole.ride ||
-      lane.role == KitPieceRole.crash;
+  /// The drawings are written for a band of 244.
+  double get _q => _band / 244;
 
-  /// The bounding box of the piece drawn for [lane] — also its hit area.
-  Rect pieceRect(int lane) {
-    final x = centreXOf(lane);
-    if (_isCymbal(lanes[lane])) {
-      final w = math.min(_step * 0.95, _free * 0.70);
-      final h = math.min(_step * 0.24, _free * 0.18);
-      // A cymbal is a thin ellipse, so its hit area is grown vertically to
-      // something a finger can actually land on.
-      return Rect.fromCenter(
-        center: Offset(x, top + _free * 0.16),
-        width: w,
-        height: math.max(h * 3, _free * 0.26),
-      );
+  /// More pieces than fit around the bass drum: one column each.
+  bool get isLarge => lanes.length > 4;
+
+  // --- columns ---------------------------------------------------------------
+
+  /// Bounds of the columns of a large kit. The score and the legend stand on
+  /// its left, except on a phone.
+  (double, double) get _columns {
+    final (from, to) = _band < 160
+        ? (size.width * 0.029, size.width * 0.995)
+        : _narrow
+        ? (size.width * 0.14, size.width * 0.97)
+        : (size.width * 0.182, size.width * 0.904);
+    final width = math.min(to - from, size.width * 0.131 * lanes.length);
+    final middle = (from + to) / 2;
+    return (middle - width / 2, middle + width / 2);
+  }
+
+  double get _unit {
+    final (from, to) = _columns;
+    return (to - from) / math.max(lanes.length, 1);
+  }
+
+  /// Width of the column the notes of a piece fall down.
+  double get laneWidth =>
+      isLarge ? _unit * 0.88 : size.width * (_band < 160 ? 0.125 : 0.115);
+
+  /// Horizontal centre of the piece for [lane], and of its column. A small kit
+  /// keeps its order and leaves the middle to the bass drum.
+  double centreXOf(int lane) {
+    if (isLarge) return _columns.$1 + _unit * (lane + 0.5);
+    final left = (lanes.length + 1) ~/ 2;
+    if (_narrow) {
+      if (lane < left) return size.width * (0.36 - 0.21 * (left - 1 - lane));
+      return size.width *
+          (lanes.length - left == 1 ? 0.81 : 0.71 + 0.155 * (lane - left));
     }
-    final w = math.min(_step * 0.78, _free * 0.58);
-    return Rect.fromCenter(
-      center: Offset(x, top + _free * 0.40),
-      width: w,
-      height: _free * 0.30,
+    if (lane < left) return size.width * (0.385 - 0.15 * (left - 1 - lane));
+    final right = lanes.length - left;
+    return size.width * (right == 1 ? 0.745 : 0.715 + 0.15 * (lane - left));
+  }
+
+  /// Ends of the hit line, of the kick bars and of the bar lines.
+  (double, double) get span {
+    if (isLarge) return _columns;
+    if (lanes.isEmpty) return (size.width * 0.15, size.width * 0.85);
+    final reach = laneWidth * 0.72;
+    final last = centreXOf(lanes.length - 1);
+    return (
+      centreXOf(0) - reach,
+      math.max(last, hasKick ? size.width * 0.66 : last) + reach,
     );
   }
 
-  double get _kickWidth => math.min(size.width * 0.22, _step * 1.6);
+  // --- pieces ----------------------------------------------------------------
 
-  Rect get kickRect => Rect.fromCenter(
-    center: Offset(size.width / 2, top + _free * 0.72),
-    width: _kickWidth,
-    height: _free * 0.34,
+  static _Shape _shapeOf(DrumLane lane) => switch (lane.role) {
+    KitPieceRole.hiHat ||
+    KitPieceRole.ride ||
+    KitPieceRole.crash => _Shape.cymbal,
+    // The hi-hat played with its pedal alone.
+    KitPieceRole.other when lane.gmNumbers.contains(44) => _Shape.cymbal,
+    _ => _Shape.drum,
+  };
+
+  /// Whether the notes of [lane] are drawn as strokes on a cymbal.
+  bool isCymbal(int lane) => _shapeOf(lanes[lane]) == _Shape.cymbal;
+
+  static bool _isFloorTom(DrumLane lane) =>
+      lane.gmNumbers.contains(41) || lane.gmNumbers.contains(43);
+
+  /// Top face of the piece, and the height of its shell (none for a cymbal).
+  ({Offset centre, double rx, double ry, double shell}) _pieceOf(int lane) {
+    final x = centreXOf(lane);
+    final q = _q;
+    final piece = lanes[lane];
+    final snare = piece.role == KitPieceRole.snare;
+    ({Offset centre, double rx, double ry, double shell}) at(
+      double y,
+      double rx,
+      double ry, [
+      double shell = 0,
+    ]) =>
+        (centre: Offset(x, top + y * q), rx: rx, ry: ry * q, shell: shell * q);
+
+    if (_shapeOf(piece) == _Shape.cymbal) {
+      if (isLarge) {
+        final rx = math.min(_unit * 0.52, 92 * q);
+        return at(46, rx, rx * 0.23 / q);
+      }
+      return piece.role == KitPieceRole.hiHat
+          ? at(52, 92 * q, 21)
+          : at(46, 112 * q, 24);
+    }
+    if (isLarge) {
+      final rx = math.min(_unit * 0.44, 92 * q);
+      // On a phone the shells are taller for their width: the names keep a size
+      // that can be read.
+      if (_band < 160) {
+        return snare
+            ? at(79, rx, 20, 71)
+            : _isFloorTom(piece)
+            ? at(71, rx, 20, 87)
+            : at(51, rx, 20, 65);
+      }
+      return snare
+          ? at(92, rx, 17, 58)
+          : _isFloorTom(piece)
+          ? at(84, rx, 17, 86)
+          : at(58, rx, 17, 52);
+    }
+    return snare
+        ? at(98, 102 * q, 27, 66)
+        : _isFloorTom(piece)
+        ? at(92, 100 * q, 25, 92)
+        : at(64, 88 * q, 23, 60);
+  }
+
+  Offset get _kickCentre => Offset(
+    isLarge
+        ? (_columns.$1 + _columns.$2) / 2
+        : size.width * (_narrow ? 0.57 : 0.545),
+    size.height + (isLarge ? (_band < 160 ? 87 : 56) : 22) * _q,
   );
 
-  /// Which surface a tap at [p] strikes: a lane index, [kPedalSurface] for the
-  /// kick, or null outside the kit.
-  ///
-  /// Pieces are tested BEFORE the kick, and the kick's band spans the full
-  /// width below them: the drums overlap the bass drum visually, so the
-  /// nearer object has to win, and everything else in the band is still a
-  /// kick rather than a dead zone.
+  double get _kickRadius => (isLarge ? (_band < 160 ? 205 : 178) : 165) * _q;
+
+  /// The box of the piece for [lane], large enough for a finger.
+  Rect pieceRect(int lane) {
+    final p = _pieceOf(lane);
+    final rect = Rect.fromLTRB(
+      p.centre.dx - p.rx,
+      p.centre.dy - p.ry,
+      p.centre.dx + p.rx,
+      p.centre.dy + p.ry + p.shell,
+    );
+    final missing = math.max(0.0, 44 - rect.height) / 2;
+    return Rect.fromLTRB(
+      rect.left,
+      rect.top - missing,
+      rect.right,
+      rect.bottom + missing,
+    );
+  }
+
+  /// The part of the bass drum in view.
+  Rect get kickRect => Rect.fromCircle(
+    center: _kickCentre,
+    radius: _kickRadius,
+  ).intersect(Offset.zero & size);
+
+  /// Which surface a touch at [p] strikes: a lane index, [kPedalSurface] for
+  /// the bass drum, or null outside the kit. The pieces stand in front of the
+  /// bass drum; around them, the lower half is the bass drum and the upper half
+  /// the nearest piece, so that no touch is lost between two drums.
   int? hitTest(Offset p) {
-    if (p.dy < top || _free <= 0) return null;
-    for (var i = 0; i < lanes.length; i++) {
-      if (pieceRect(i).inflate(4).contains(p)) return i;
+    if (p.dy < top || _band <= 0) return null;
+    // The drums are drawn over the cymbals, the snare last.
+    for (final cymbals in [false, true]) {
+      for (var i = lanes.length - 1; i >= 0; i--) {
+        if (isCymbal(i) != cymbals) continue;
+        if (pieceRect(i).inflate(4).contains(p)) return i;
+      }
     }
-    if (hasKick && p.dy >= top + _free * 0.52) return kPedalSurface;
-    // Above the kick band and outside every piece: nearest piece by column, so
-    // the gaps between drums are not dead.
-    var best = 0;
-    var bestDx = double.infinity;
+    if (hasKick &&
+        ((p - _kickCentre).distance <= _kickRadius ||
+            p.dy >= top + _band * 0.55)) {
+      return kPedalSurface;
+    }
+    int? best;
+    final (from, to) = span;
+    var bestDx = p.dx >= from && p.dx <= to
+        ? double.infinity
+        : isLarge
+        ? _unit * 0.75
+        : size.width * 0.12;
     for (var i = 0; i < lanes.length; i++) {
       final dx = (p.dx - centreXOf(i)).abs();
-      if (dx < bestDx) {
-        bestDx = dx;
-        best = i;
-      }
+      if (dx <= bestDx) (bestDx, best) = (dx, i);
     }
-    if (lanes.isEmpty) return null;
-    return bestDx <= _step * 0.75 ? best : null;
+    return best;
   }
 
-  /// Paints the kit in the state [p] describes.
+  // --- painting --------------------------------------------------------------
+
+  static final _pictures = <Object, ui.Picture>{};
+
   void paint(Canvas canvas, DrumKitPaint p) {
-    if (_free <= 24) return;
-    _paintPieces(canvas, p);
-    _paintNames(canvas, p);
+    if (_band <= 24) return;
+    if (!p._still) return _paint(canvas, p);
+    // Between two strokes the kit does not change from one frame to the next.
+    final key = _PictureKey(this, p);
+    var picture = _pictures[key];
+    if (picture == null) {
+      if (_pictures.length >= 24) {
+        for (final old in _pictures.values) {
+          old.dispose();
+        }
+        _pictures.clear();
+      }
+      final recorder = ui.PictureRecorder();
+      _paint(Canvas(recorder), p);
+      picture = _pictures[key] = recorder.endRecording();
+    }
+    canvas.drawPicture(picture);
   }
 
-  /// The bass drum, then the drums, then the cymbals over them — how a kit
-  /// stacks seen from the stool.
-  void _paintPieces(Canvas canvas, DrumKitPaint p) {
+  void _paint(Canvas canvas, DrumKitPaint p) {
+    canvas
+      ..save()
+      ..clipRect(Rect.fromLTRB(0, 0, size.width, size.height));
     if (hasKick) {
-      _drum(
-        canvas,
-        kickRect,
-        p.palette.kick,
-        p.litOf(kPedalSurface),
-        palette: p.palette,
-        awaited: p.expected.contains(kPedalSurface),
-        pulse: p.waitPulse,
-        fade: p.alphaOf(kPedalSurface),
-      );
+      _faded(canvas, p.isPlayable(kPedalSurface), () => _paintKick(canvas, p));
     }
-    // Drums first, cymbals over them.
-    for (var pass = 0; pass < 2; pass++) {
+    for (final cymbals in [true, false]) {
       for (var i = 0; i < lanes.length; i++) {
-        final cymbal = _isCymbal(lanes[i]);
-        if ((pass == 0) == cymbal) continue;
-        final box = pieceRect(i);
-        final hue = p.palette.laneHue(i);
-        final lit = p.litOf(i);
-        final awaited = p.expected.contains(i);
-        final (pulse, fade) = (p.waitPulse, p.alphaOf(i));
-        if (cymbal) {
-          _cymbal(
-            canvas,
-            box,
-            hue,
-            lit,
-            awaited: awaited,
-            pulse: pulse,
-            fade: fade,
-          );
-        } else {
-          _drum(
-            canvas,
-            box,
-            hue,
-            lit,
-            palette: p.palette,
-            awaited: awaited,
-            pulse: pulse,
-            fade: fade,
-          );
-        }
+        if (isCymbal(i) != cymbals) continue;
+        _faded(
+          canvas,
+          p.isPlayable(i),
+          () => cymbals ? _paintCymbal(canvas, i, p) : _paintDrum(canvas, i, p),
+        );
       }
     }
+    canvas.restore();
   }
 
-  /// The names, each hung on its OWN piece — a few pixels from the shape it
-  /// names, not on a shared baseline at the bottom of the band. A row of names
-  /// lined up under drums of different heights makes the reader match them by
-  /// column; on the drum, there is nothing to match.
-  ///
-  /// When the names are too long for the columns they sit in — "Tom médium
-  /// grave" under a seven-piece kit — they are STAGGERED instead of being
-  /// ellipsised into stumps: one row above its piece, one below, so each name
-  /// has twice the room before it can touch its neighbour. Truncating is the
-  /// worse answer, because two toms whose names differ only in their last word
-  /// both end up as "Tom médium…".
-  void _paintNames(Canvas canvas, DrumKitPaint p) {
-    final stagger = _labelsCollide(p.labels, p.labelStyle);
-    for (var i = 0; i < lanes.length && i < p.labels.length; i++) {
-      _label(
-        canvas,
-        p.labels[i],
-        Offset(centreXOf(i), _labelYOf(i, row: stagger && i.isOdd ? 1 : 0)),
-        _nameRoom(i) * (stagger ? 2 : 1),
-        p.palette.laneHue(i).withValues(alpha: p.alphaOf(i)),
-        p.labelStyle,
+  void _faded(Canvas canvas, bool playable, VoidCallback paint) {
+    if (playable) return paint();
+    canvas.saveLayer(null, Paint()..color = const Color(0x47000000));
+    paint();
+    canvas.restore();
+  }
+
+  void _glow(
+    Canvas canvas,
+    Offset centre,
+    double rx,
+    double ry,
+    Color color,
+    double light,
+  ) {
+    if (light <= 0) return;
+    _oval(
+      canvas,
+      centre,
+      rx * 1.12,
+      ry * 1.5,
+      Paint()
+        ..color = color.withValues(alpha: 0.55 * light)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 16 * _q),
+    );
+  }
+
+  static void _oval(
+    Canvas canvas,
+    Offset centre,
+    double rx,
+    double ry,
+    Paint paint,
+  ) => canvas.drawOval(
+    Rect.fromCenter(center: centre, width: 2 * rx, height: 2 * ry),
+    paint,
+  );
+
+  static Paint _lit(Color idle, Color lit, double light) =>
+      Paint()..color = Color.lerp(idle, lit, light)!;
+
+  double get _textSize => _band < 160 ? 12 : (isLarge ? 15 : 16);
+
+  void _paintKick(Canvas canvas, DrumKitPaint p) {
+    final c = _kickCentre;
+    final r = _kickRadius;
+    final q = _q;
+    final light = p.lightOf(kPedalSurface);
+    _glow(canvas, c, r, r * 0.75, p.palette.kick, light);
+    canvas
+      ..drawCircle(c, r, Paint()..color = KitColors.shell)
+      ..drawCircle(c, r - 7 * q, Paint()..color = KitColors.shellEdge)
+      ..drawCircle(
+        c,
+        r - 12 * q,
+        _lit(KitColors.head, KitColors.litKick, light),
+      );
+    if (!isLarge) {
+      canvas.drawCircle(
+        c - Offset(0, 46 * q),
+        20 * q,
+        Paint()..color = KitColors.patch,
       );
     }
-    if (hasKick && p.kickLabel.isNotEmpty) {
-      _label(
-        canvas,
-        p.kickLabel,
-        Offset(size.width / 2, kickRect.bottom + 4),
-        _kickWidth * 1.6,
-        p.palette.kick.withValues(alpha: p.alphaOf(kPedalSurface)),
-        p.labelStyle,
+    _name(
+      canvas,
+      p.kickLabel,
+      Offset(c.dx, size.height - (isLarge ? 32 : 67) * q),
+      r * 1.3,
+      KitColors.headText,
+      p,
+      lit: light > 0,
+    );
+  }
+
+  void _paintCymbal(Canvas canvas, int lane, DrumKitPaint p) {
+    final (:centre, :rx, :ry, shell: _) = _pieceOf(lane);
+    final q = _q;
+    final light = p.lightOf(lane);
+    final size = _textSize;
+    final nameY = centre.dy + ry + size * 1.25;
+    final stand = Paint()
+      ..color = p.palette.edge
+      ..strokeWidth = 4 * q;
+    // The stand stops around the name.
+    canvas
+      ..drawLine(centre, Offset(centre.dx, nameY - size * 0.75), stand)
+      ..drawLine(
+        Offset(centre.dx, nameY + size * 0.8),
+        Offset(centre.dx, this.size.height),
+        stand,
       );
+    _glow(canvas, centre, rx, ry, p.palette.rightHand, light);
+    _oval(
+      canvas,
+      centre + Offset(0, 2.5 * q),
+      rx,
+      ry,
+      Paint()..color = KitColors.brassEdge,
+    );
+    _oval(
+      canvas,
+      centre,
+      rx,
+      ry,
+      _lit(KitColors.brass, KitColors.litBrass, light),
+    );
+    final ring = _lit(KitColors.brassRing, KitColors.litRing, light)
+      ..style = PaintingStyle.stroke;
+    for (final k in const [0.8, 0.6, 0.42]) {
+      _oval(canvas, centre, rx * k, ry * k, ring);
     }
+    _oval(
+      canvas,
+      centre - Offset(0, 2 * q),
+      rx * 0.18,
+      ry * 0.3,
+      _lit(KitColors.brassBell, KitColors.litBell, light),
+    );
+    _name(
+      canvas,
+      lane < p.labels.length ? p.labels[lane] : '',
+      Offset(centre.dx, nameY),
+      isLarge ? _unit - 6 : rx * 2.2,
+      light > 0 ? p.palette.rightHand : p.palette.mutedText,
+      p,
+      lit: light > 0,
+      lines: 1,
+    );
   }
 
-  /// Horizontal room a name has before it reaches its neighbour's column.
-  /// Derived from the ACTUAL centres — the row straddles the bass drum when it
-  /// is sparse, so a width computed from the even spread would overrun.
-  double _nameRoom(int lane) {
-    var room = double.infinity;
-    final x = centreXOf(lane);
-    if (lane > 0) room = math.min(room, (x - centreXOf(lane - 1)).abs());
-    if (lane < lanes.length - 1) {
-      room = math.min(room, (centreXOf(lane + 1) - x).abs());
-    }
-    if (room == double.infinity) room = size.width * 0.6;
-    return math.max(room - 8, 24); // a gutter, so two names never touch
-  }
-
-  /// Whether any name is wider than the column it would sit in.
-  bool _labelsCollide(List<String> labels, TextStyle? style) {
-    for (var i = 0; i < lanes.length && i < labels.length; i++) {
-      if (_measure(labels[i], style) > _nameRoom(i)) return true;
-    }
-    return false;
-  }
-
-  double _measure(String text, TextStyle? style) {
-    if (text.isEmpty) return 0;
-    final tp = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: _nameStyle(style, const Color(0xFF000000)),
-      ),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-    )..layout();
-    return tp.width;
-  }
-
-  TextStyle _nameStyle(TextStyle? style, Color color) =>
-      (style ?? const TextStyle()).copyWith(
-        color: color,
-        fontSize: (style?.fontSize ?? 13).clamp(9.0, 13.0).toDouble(),
-        fontWeight: FontWeight.w600,
+  void _paintDrum(Canvas canvas, int lane, DrumKitPaint p) {
+    final (:centre, :rx, :ry, :shell) = _pieceOf(lane);
+    final q = _q;
+    final light = p.lightOf(lane);
+    _glow(canvas, centre, rx, ry * 1.3, p.palette.rightHand, light);
+    Path side(double from, double height) {
+      final y = centre.dy + from;
+      Rect face(double y) => Rect.fromCenter(
+        center: Offset(centre.dx, y),
+        width: 2 * rx,
+        height: 2 * ry,
       );
-
-  /// Top of the name for [lane]: just outside the drawn shape, which for a
-  /// cymbal is the thin ellipse inside its (taller) hit area.
-  ///
-  /// The side is chosen per piece by what is free in ITS column: under the
-  /// piece unless the bass drum's band is there, over it otherwise — a name
-  /// written across the bass drum reads as the bass drum's. [row] then picks
-  /// one of two lines on that side, which is what makes a staggered row
-  /// legible: two neighbours never share a line, so each has twice the width.
-  double _labelYOf(int lane, {required int row}) {
-    final r = pieceRect(lane);
-    final cymbal = _isCymbal(lanes[lane]);
-    final shapeTop = cymbal ? r.center.dy - r.height / 6 : r.top;
-    final shapeBottom = cymbal ? r.center.dy + r.height / 6 : r.bottom;
-    const line = labelFontSize + 4;
-    final below = shapeBottom + 4;
-    final fitsBelow =
-        !hasKick || below + line <= kickRect.top || below >= kickRect.bottom;
-    if (fitsBelow) {
-      // Never past the band: a name pushed off the surface names nothing.
-      return math.min(below + row * line, size.height - 15);
+      return Path()
+        ..moveTo(centre.dx - rx, y)
+        ..lineTo(centre.dx - rx, y + height)
+        ..arcTo(face(y + height), math.pi, -math.pi, false)
+        ..lineTo(centre.dx + rx, y)
+        ..arcTo(face(y), 0, math.pi, false)
+        ..close();
     }
-    return math.max(shapeTop - 3 - line * (row + 1), top + 1);
+
+    canvas
+      ..drawPath(side(0, shell), Paint()..color = KitColors.shell)
+      ..drawPath(side(shell - 7 * q, 7 * q), Paint()..color = KitColors.hoop);
+    _oval(
+      canvas,
+      centre + Offset(0, 4 * q),
+      rx,
+      ry,
+      Paint()..color = KitColors.hoopShade,
+    );
+    _oval(canvas, centre, rx, ry, Paint()..color = KitColors.rim);
+    _oval(
+      canvas,
+      centre,
+      rx - 7 * q,
+      ry - 3 * q,
+      _lit(KitColors.head, KitColors.litHead, light),
+    );
+    _name(
+      canvas,
+      lane < p.labels.length ? p.labels[lane] : '',
+      Offset(centre.dx, centre.dy + ry + (shell - 6 * q) / 2),
+      2 * rx - 8 * q,
+      KitColors.shellText,
+      p,
+      lit: light > 0,
+    );
   }
 
-  /// The size a name is drawn at, before the style's own clamp.
-  static const double labelFontSize = 13;
-
-  void _label(
+  /// A name centred on [centre], on two lines when it is wider than [room].
+  void _name(
     Canvas canvas,
     String text,
     Offset centre,
-    double maxWidth,
+    double room,
     Color color,
-    TextStyle? style,
-  ) {
-    if (text.isEmpty || maxWidth < 24) return;
-    final tp = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: _nameStyle(style, color.withValues(alpha: color.a * 0.92)),
-      ),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-      ellipsis: '…',
-      textAlign: TextAlign.center,
-    )..layout(maxWidth: maxWidth);
-    tp.paint(canvas, Offset(centre.dx - tp.width / 2, centre.dy));
+    DrumKitPaint p, {
+    required bool lit,
+    int lines = 2,
+  }) {
+    if (text.isEmpty) return;
+    final style = p.labelStyle.copyWith(
+      fontWeight: lit ? FontWeight.w800 : FontWeight.w600,
+    );
+    var size = _textSize;
+    TextPainter word(String text) => cachedLabel(text, style, size, color);
+    var rows = [text];
+    final cut = text.lastIndexOf(' ');
+    if (lines > 1 && cut > 0 && word(text).width > room) {
+      rows = [text.substring(0, cut), text.substring(cut + 1)];
+    }
+    final widest = rows.map((r) => word(r).width).reduce(math.max);
+    // Longer still: smaller, down to what can be read.
+    if (widest > room) size = math.max(10, size * room / widest);
+    final height = size * 1.08;
+    for (final (i, row) in rows.indexed) {
+      final label = word(row);
+      label.paint(
+        canvas,
+        centre +
+            Offset(
+              -label.width / 2,
+              (i - (rows.length - 1) / 2) * height - label.height / 2,
+            ),
+      );
+    }
   }
 
-  void _cymbal(
-    Canvas canvas,
-    Rect box,
-    Color color,
-    double lit, {
-    bool awaited = false,
-    double pulse = 0,
-    double fade = 1,
-  }) {
-    final r = Rect.fromCenter(
-      center: box.center,
-      width: box.width,
-      height: box.height / 3,
-    );
-    canvas.drawOval(
-      r.inflate(box.width * 0.06),
-      Paint()
-        ..color = color.withValues(alpha: (0.18 + 0.5 * lit) * fade)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, box.width * 0.10),
-    );
-    canvas.drawOval(
-      r,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = (awaited ? 2.6 + 1.8 * pulse : 2.0) + 2 * lit
-        ..color = color.withValues(alpha: (awaited ? 1.0 : 0.9) * fade),
-    );
-    canvas.drawLine(
-      r.center,
-      Offset(r.center.dx, box.bottom + box.height * 0.4),
-      Paint()
-        ..color = color.withValues(alpha: 0.35 * fade)
-        ..strokeWidth = 1.5,
-    );
-  }
+  @override
+  bool operator ==(Object other) =>
+      other is DrumKitArt &&
+      listEquals(other.lanes, lanes) &&
+      other.size == size &&
+      other.top == top &&
+      other.hasKick == hasKick;
 
-  void _drum(
-    Canvas canvas,
-    Rect box,
-    Color color,
-    double lit, {
-    required PlayPalette palette,
-    bool awaited = false,
-    double pulse = 0,
-    double fade = 1,
-  }) {
-    final w = box.width;
-    // Ellipse depth follows the width, but never past the box: in a short
-    // band (the staff's strip of a kit) a head sized from the width alone
-    // overflows the drum and spills off the surface.
-    final headH = math.min(w * 0.30, box.height * 0.5);
-    final head = Rect.fromCenter(
-      center: Offset(box.center.dx, box.top + headH / 2),
-      width: w,
-      height: headH,
-    );
-    final base = Rect.fromCenter(
-      center: Offset(box.center.dx, box.bottom - headH / 2),
-      width: w,
-      height: headH,
-    );
-    final shell = Path()
-      ..moveTo(head.left, head.center.dy)
-      ..lineTo(base.left, base.center.dy)
-      ..arcTo(base, math.pi, -math.pi, false)
-      ..lineTo(head.right, head.center.dy)
-      ..arcTo(head, 0, -math.pi, false)
-      ..close();
-    canvas.drawPath(
-      shell,
-      Paint()
-        ..color = Color.lerp(
-          palette.drumShell,
-          color,
-          (0.16 + 0.3 * lit) * fade,
-        )!,
-    );
-    canvas.drawPath(
-      shell,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = (awaited ? 2.6 + 1.8 * pulse : 2.0) + 2 * lit
-        ..color = color.withValues(alpha: (awaited ? 1.0 : 0.85) * fade),
-    );
-    canvas.drawOval(
-      head,
-      Paint()
-        ..color = Color.lerp(
-          palette.drumShell,
-          color,
-          (0.30 + 0.5 * lit) * fade,
-        )!,
-    );
-    canvas.drawOval(
-      head,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6 + 2 * lit
-        ..color = Color.lerp(
-          color,
-          palette.highlight,
-          0.25 + 0.5 * lit,
-        )!.withValues(alpha: fade),
-    );
-  }
+  @override
+  int get hashCode => Object.hash(lanes.length, size, top, hasKick);
+}
+
+/// Everything a still kit depends on.
+class _PictureKey {
+  _PictureKey(this.art, this.state);
+
+  final DrumKitArt art;
+  final DrumKitPaint state;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _PictureKey &&
+      other.art == art &&
+      other.state.palette == state.palette &&
+      setEquals(other.state.expected, state.expected) &&
+      setEquals(other.state.playable, state.playable) &&
+      listEquals(other.state.labels, state.labels) &&
+      other.state.kickLabel == state.kickLabel &&
+      other.state.labelStyle == state.labelStyle;
+
+  @override
+  int get hashCode => Object.hash(
+    art,
+    state.palette,
+    Object.hashAllUnordered(state.expected),
+    Object.hashAllUnordered(state.playable),
+  );
 }

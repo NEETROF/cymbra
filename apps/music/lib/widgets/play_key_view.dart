@@ -26,7 +26,6 @@ import '../painters/lesson_keyboard_painter.dart';
 import '../painters/piano_layout.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
-import '../theme/play_palette.dart';
 import 'lesson_frame.dart';
 import 'lesson_keyboard.dart';
 
@@ -173,7 +172,6 @@ class _KeyPicture extends StatelessWidget {
               size: room.biggest,
               painter: LessonKeyboardPainter(
                 tokens: context.tokens,
-                palette: PlayPalette.of(context),
                 layout: PianoLayout(
                   lowPitch: low,
                   highPitch: high,

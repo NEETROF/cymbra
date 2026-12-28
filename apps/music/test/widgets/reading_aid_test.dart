@@ -96,8 +96,6 @@ const _entry = CatalogEntry(
   level: PracticeLevel.beginner,
 );
 
-final _figureCard = find.byKey(const Key('reading-aid-figure'));
-
 /// The keyboard painter currently mounted in the player.
 PianoKeyboardPainter _painter(WidgetTester tester) =>
     (tester
@@ -242,72 +240,6 @@ void main() {
     });
   });
 
-  group('rhythm card', () {
-    testWidgets('absent at the name-only level', (tester) async {
-      await _pumpPlayer(tester, _data(aid: NoteReadingAid.name, blocked: true));
-      expect(_figureCard, findsNothing);
-    });
-
-    testWidgets('names and quantifies the figure at the rhythm level', (
-      tester,
-    ) async {
-      await _pumpPlayer(
-        tester,
-        _data(aid: NoteReadingAid.nameAndRhythm, blocked: true),
-      );
-      expect(_figureCard, findsOneWidget);
-      expect(find.text('half note'), findsOneWidget);
-      expect(find.text('hold 2 beats'), findsOneWidget);
-    });
-
-    testWidgets('withdrawn as soon as the playhead resumes', (tester) async {
-      final stub = await _pumpPlayer(
-        tester,
-        _data(aid: NoteReadingAid.nameAndRhythm, blocked: true),
-      );
-      expect(_figureCard, findsOneWidget);
-      stub.put(_data(aid: NoteReadingAid.nameAndRhythm, blocked: false));
-      await tester.pump();
-      expect(_figureCard, findsNothing);
-    });
-
-    testWidgets('mixed figures show no figure', (tester) async {
-      // C4 is a half note, C2 a quarter: naming one figure would be a lie.
-      await _pumpPlayer(
-        tester,
-        _data(
-          aid: NoteReadingAid.nameAndRhythm,
-          blocked: true,
-          notes: const [_c4, _c2],
-        ),
-      );
-      expect(_figureCard, findsNothing);
-      // …but the names are still on the keys.
-      expect(_painter(tester).noteLabels.length, 2);
-    });
-
-    testWidgets('a shared figure is shown once for the chord', (tester) async {
-      await _pumpPlayer(
-        tester,
-        _data(
-          aid: NoteReadingAid.nameAndRhythm,
-          blocked: true,
-          notes: const [_c4, _e4],
-        ),
-      );
-      expect(find.text('half note'), findsOneWidget);
-    });
-
-    testWidgets('French names the figure in French', (tester) async {
-      await _pumpPlayer(
-        tester,
-        _data(aid: NoteReadingAid.nameAndRhythm, blocked: true),
-        locale: const Locale('fr'),
-      );
-      expect(find.text('blanche'), findsOneWidget);
-    });
-  });
-
   group('costs the score no layout space', () {
     testWidgets('the render area is identical with the aid off and on', (
       tester,
@@ -320,17 +252,17 @@ void main() {
       final withoutAid = tester.getRect(renderArea);
 
       // Turning the aid on takes nothing from the score.
-      stub.put(_data(aid: NoteReadingAid.nameAndRhythm, blocked: false));
+      stub.put(_data(aid: NoteReadingAid.name, blocked: false));
       await tester.pump();
       expect(tester.getRect(renderArea), withoutAid);
 
       // …and it does not move when the gate blocks and the aid fills in.
-      stub.put(_data(aid: NoteReadingAid.nameAndRhythm, blocked: true));
+      stub.put(_data(aid: NoteReadingAid.name, blocked: true));
       await tester.pump();
-      expect(_figureCard, findsOneWidget);
+      expect(_painter(tester).noteLabels, isNotEmpty);
       expect(tester.getRect(renderArea), withoutAid);
 
-      stub.put(_data(aid: NoteReadingAid.nameAndRhythm, blocked: false));
+      stub.put(_data(aid: NoteReadingAid.name, blocked: false));
       await tester.pump();
       expect(tester.getRect(renderArea), withoutAid);
     });
@@ -348,7 +280,7 @@ void main() {
     });
   });
 
-  group('readingAidViewOf', () {
+  group('readingAidNames', () {
     test('names a key-signature alteration with no engraved accidental', () {
       // F♯4 written on the F degree under one sharp, carried by the key alone.
       const f = TimedNote(
@@ -358,12 +290,12 @@ void main() {
         diatonic: 31,
         noteType: 'quarter',
       );
-      final view = readingAidViewOf(
+      final names = readingAidNames(
         _data(aid: NoteReadingAid.name, blocked: true, notes: const [f]),
         solfege: false,
         frenchRe: false,
       );
-      expect(view.names, {66: 'F♯'});
+      expect(names, {66: 'F♯'});
     });
 
     test('uses the key signature of the measure the note falls in', () {
@@ -378,70 +310,14 @@ void main() {
         readingAid: NoteReadingAid.name,
         elapsedMs: 2000,
       );
-      expect(readingAidViewOf(data, solfege: false, frenchRe: false).names, {
+      expect(readingAidNames(data, solfege: false, frenchRe: false), {
         70: 'B♭',
       });
     });
 
-    test('a grace onset shows the key name but no rhythm figure', () {
-      // A grace note is an ornament: quoting its written figure ("eighth —
-      // hold half a beat") would tell the player to hold a note the score
-      // says to flick, so the rhythm card stays away while the name shows.
-      const grace = TimedNote(
-        pitch: 71,
-        startMs: 500,
-        durationMs: 100,
-        diatonic: 34,
-        noteType: 'eighth',
-        isGrace: true,
-      );
-      final view = readingAidViewOf(
-        _data(
-          aid: NoteReadingAid.nameAndRhythm,
-          blocked: true,
-          notes: const [grace],
-        ),
-        solfege: false,
-        frenchRe: false,
-      );
-      expect(view.names, {71: 'B'});
-      expect(view.figure, isNull);
-    });
-
     test('is hidden when there is nothing to await', () {
-      const empty = PlayerData(
-        blocked: true,
-        readingAid: NoteReadingAid.nameAndRhythm,
-      );
-      expect(
-        readingAidViewOf(empty, solfege: false, frenchRe: false).show,
-        isFalse,
-      );
-    });
-
-    test('rebuild guard: the view is stable while nothing displayed changes', () {
-      final a = _data(aid: NoteReadingAid.nameAndRhythm, blocked: true);
-      // A different playhead that still resolves to the same onset must produce
-      // an equal view, so `select` does not rebuild the aid every frame.
-      final b = a.copyWith(elapsedMs: 0.5);
-      final va = readingAidViewOf(a, solfege: false, frenchRe: false);
-      final vb = readingAidViewOf(b, solfege: false, frenchRe: false);
-      expect(va, vb);
-      expect(va.hashCode, vb.hashCode);
-    });
-
-    test('views differing only by a name are not equal', () {
-      final en = readingAidViewOf(
-        _data(aid: NoteReadingAid.name, blocked: true),
-        solfege: false,
-        frenchRe: false,
-      );
-      final fr = readingAidViewOf(
-        _data(aid: NoteReadingAid.name, blocked: true),
-        solfege: true,
-        frenchRe: true,
-      );
-      expect(en, isNot(fr));
+      const empty = PlayerData(blocked: true, readingAid: NoteReadingAid.name);
+      expect(readingAidNames(empty, solfege: false, frenchRe: false), isEmpty);
     });
   });
 }

@@ -29,11 +29,6 @@ import '../widgets/lesson_path_panel.dart';
 import '../widgets/lesson_path_staff.dart';
 import 'lesson_player_screen.dart';
 
-/// Opens the full learning path (change: add-notation-courses).
-void openLearningPath(BuildContext context) => Navigator.of(
-  context,
-).push(MaterialPageRoute<void>(builder: (_) => const LearningPathScreen()));
-
 /// One unit of the path: its listings in catalogue order, sharing a slug and
 /// an inline-i18n title.
 typedef PathUnit = ({
@@ -124,7 +119,7 @@ class _Path extends ConsumerWidget {
     final unit = units.firstWhere(
       (unit) => unit.lessons.any((lesson) => lesson.id == shown.id),
     );
-    void open(String id) => openLessonPlayer(context, id, fromPath: true);
+    void open(String id) => openLessonPlayer(context, id);
 
     final (side, end) = switch (drawnFormatOf(context)) {
       DeviceClass.phone => (16.0, 8.0),
@@ -133,8 +128,11 @@ class _Path extends ConsumerWidget {
     };
     final larger = MediaQuery.textScalerOf(context).scale(10) / 10;
     final compact = context.metrics.compact;
+    final inset = MediaQuery.paddingOf(context).right;
     return SafeArea(
       bottom: false,
+      // The staff goes on to the edge of the screen.
+      right: false,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final height = constraints.maxHeight;
@@ -174,7 +172,7 @@ class _Path extends ConsumerWidget {
                     ),
                   ),
                   Padding(
-                    padding: EdgeInsets.fromLTRB(side, 0, end, bottom),
+                    padding: EdgeInsets.fromLTRB(side, 0, end + inset, bottom),
                     child: SizedBox(
                       height: panel * larger,
                       child: LessonPathPanel(
@@ -198,8 +196,7 @@ class _Path extends ConsumerWidget {
   }
 }
 
-/// The name of the page, what is done, and the way back when it was opened over
-/// another one.
+/// The name of the page and what is done.
 class _Title extends StatelessWidget {
   const _Title({required this.subtitle});
 
@@ -226,18 +223,15 @@ class _Title extends StatelessWidget {
         weight: FontWeight.w500,
       ),
     );
+    final inset = MediaQuery.paddingOf(context).right;
     return Padding(
       padding: switch (drawnFormatOf(context)) {
-        DeviceClass.phone => const EdgeInsets.fromLTRB(16, 4, 16, 0),
-        DeviceClass.tablet => const EdgeInsets.fromLTRB(28, 18, 28, 0),
-        DeviceClass.desktop => const EdgeInsets.fromLTRB(32, 26, 32, 0),
+        DeviceClass.phone => EdgeInsets.fromLTRB(16, 4, 16 + inset, 0),
+        DeviceClass.tablet => EdgeInsets.fromLTRB(28, 18, 28 + inset, 0),
+        DeviceClass.desktop => EdgeInsets.fromLTRB(32, 26, 32 + inset, 0),
       },
       child: Row(
         children: [
-          if (Navigator.of(context).canPop()) ...[
-            const BackButton(),
-            const SizedBox(width: Gaps.sm),
-          ],
           if (compact) ...[
             title,
             const SizedBox(width: Gaps.xl),

@@ -15,6 +15,7 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/painters/staff_hit_index.dart';
+import 'package:music/state/note_ornament.dart';
 
 void main() {
   group('StaffHitIndex.hitTest', () {
@@ -119,6 +120,12 @@ void main() {
         SymbolDescriptor.segno(),
         SymbolDescriptor.coda(),
         SymbolDescriptor.jump(words: 'D.C. al Fine'),
+        SymbolDescriptor.ornament(
+          ornament: NoteOrnament(
+            kind: OrnamentKind.turn,
+            note: OrnamentNote(pitch: 60, diatonic: 28),
+          ),
+        ),
       ];
       // One descriptor per kind, and each kind covered exactly once.
       final kinds = descriptors.map((d) => d.kind).toSet();

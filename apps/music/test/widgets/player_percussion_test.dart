@@ -22,13 +22,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/player_controls.dart';
+import 'package:music/widgets/drum_surface.dart';
+import 'package:music/widgets/live_score.dart';
 import 'package:music/painters/drum_cascade_painter.dart';
 import 'package:music/painters/drum_kit_art.dart';
 import 'package:music/painters/partition_painter.dart';
 import 'package:music/painters/staff_painter.dart';
-import 'package:music/painters/drum_pad_strip_painter.dart';
 import 'package:music/painters/drum_highway_painter.dart';
+import 'package:music/screens/measure_select_screen.dart';
 import 'package:music/screens/player_screen.dart';
+import 'package:music/widgets/player_measures.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
@@ -115,9 +119,9 @@ Future<ProviderContainer> _pumpPercussion(
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 50));
   }
-  // Dismiss the pre-play setup modal so the player underneath is reachable.
+  // Dismiss the settings of the first time so the player underneath is reachable.
   if (dismissModal) {
-    final validate = find.widgetWithText(FilledButton, 'Play');
+    final validate = find.byKey(const Key('play-settings-done'));
     if (validate.evaluate().isNotEmpty) {
       await tester.tap(validate);
       for (var i = 0; i < 6; i++) {
@@ -137,19 +141,12 @@ Future<void> _teardown(WidgetTester tester, ProviderContainer container) async {
 /// Where to tap to strike [surface] (a lane index, or [kPedalSurface] for the
 /// kick) on the drawn kit — computed with the SAME geometry the painter used,
 /// so these taps cannot drift from what is on screen.
-Offset _kitPoint(
-  WidgetTester tester,
-  List<DrumLane> lanes,
-  int surface, {
-  bool stage = false,
-}) {
+Offset _kitPoint(WidgetTester tester, List<DrumLane> lanes, int surface) {
   final rect = tester.getRect(find.byKey(const Key('drum-kit-surface')));
   final art = DrumKitArt(
     lanes: lanes,
     size: rect.size,
-    // The cascade reserves its bottom third for the kit; the stage's band
-    // starts at its hit line.
-    top: rect.height * (stage ? 0.62 : 0.66),
+    top: rect.height - DrumKitArt.bandFor(rect.size),
   );
   final local = surface == kPedalSurface
       ? art.kickRect.center
@@ -232,7 +229,7 @@ void main() {
     // The transport's Wait toggle is present, and loading a drum score no
     // longer forces the mode off: the pads satisfy the gate and the matcher
     // judges what they satisfy (change: add-drum-scoring).
-    expect(find.text('Wait'), findsOneWidget);
+    expect(find.text('Wait for me'), findsOneWidget);
     expect(c.read(playerProvider).waitMode, isTrue);
     c.read(playerProvider.notifier).toggleWaitMode();
     await tester.pump(const Duration(milliseconds: 50));
@@ -302,13 +299,36 @@ void main() {
     await _teardown(tester, c);
   });
 
+  testWidgets('the colours are explained where the strokes fall, not on the '
+      'staff', (tester) async {
+    final c = await _pumpPercussion(tester);
+    expect(find.byType(ColorLegend), findsOneWidget);
+    expect(find.text('Hands'), findsOneWidget);
+    expect(find.text('Foot'), findsOneWidget);
+    // The score stands beside the kit, not in the bar.
+    expect(
+      find.descendant(
+        of: find.byType(DrumSurface),
+        matching: find.byType(LiveScore),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(LiveScore), findsOneWidget);
+    await tester.tap(find.text('Staff'));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(ColorLegend), findsNothing);
+    expect(find.byType(LiveScore), findsOneWidget);
+    await _teardown(tester, c);
+  });
+
   testWidgets('the measure-select screen resolves written measures on a '
       'percussion score (smoke)', (tester) async {
     final c = await _pumpPercussion(
       tester,
       document: sampleOpenGrooveDocument(),
     );
-    await tester.longPress(find.byKey(const Key('transport-rewind')));
+    final measures = tester.element(find.byType(PlayerMeasures));
+    openMeasureSelect(measures, measures as WidgetRef);
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
@@ -374,11 +394,11 @@ void main() {
                 .first
                 .painter
             as DrumCascadePainter;
-    expect(painter.struckMs.keys, [1]);
+    expect(painter.data.kit.struck.keys, [1]);
     expect(
-      DrumPadStripPainter.flashIntensity(
-        struckMs: painter.struckMs[1]!,
-        nowMs: painter.nowMs,
+      struckFlashIntensity(
+        struckMs: painter.data.kit.struck[1]!,
+        nowMs: painter.data.kit.nowMs,
       ),
       greaterThan(0),
     );
@@ -504,7 +524,7 @@ void main() {
     // A fresh painter on the next frame with no playhead moving at all: the
     // kit repaints on the flash's clock, not on playback frames.
     expect(identical(first, second), isFalse);
-    expect(second.struckMs.keys, [1]);
+    expect(second.data.kit.struck.keys, [1]);
     await _teardown(tester, c);
   });
 
@@ -535,17 +555,16 @@ void main() {
     // The struck drum lights up…
     expect(c.read(playerProvider).struckSurfacesMs.keys, [1]);
     final after = cascade();
-    expect(after.struckMs.keys, [1]);
+    expect(after.data.kit.struck.keys, [1]);
     // …and every input the FALLING surface is drawn from is unchanged across
     // the stroke: the same division the keyboard makes between its keys and
     // the waterfall, now inside one painter.
-    expect(after.elapsedMs, before.elapsedMs);
-    expect(after.lanes, before.lanes);
-    expect(after.multiVoice, before.multiVoice);
-    expect(after.lookAheadMs, before.lookAheadMs);
+    expect(after.data.elapsedMs, before.data.elapsedMs);
+    expect(after.data.lanes, before.data.lanes);
+    expect(after.data.multiVoice, before.data.multiVoice);
     expect(
-      [for (final n in after.notes) (n.pitch, n.startMs, n.durationMs)],
-      [for (final n in before.notes) (n.pitch, n.startMs, n.durationMs)],
+      [for (final n in after.data.notes) (n.pitch, n.startMs, n.durationMs)],
+      [for (final n in before.data.notes) (n.pitch, n.startMs, n.durationMs)],
     );
     await _teardown(tester, c);
   });
@@ -742,42 +761,4 @@ void main() {
       await _teardown(tester, c);
     },
   );
-
-  testWidgets('the setup modal swaps the range chooser for the kit layout '
-      'and the hand selector for per-piece focus', (tester) async {
-    final c = await _pumpPercussion(tester, dismissModal: false);
-    // The range apparatus does not apply to a drum kit: no keyboard-size
-    // section; the inverted-kit switch takes its place, labelled by the
-    // kit's layout, never handedness.
-    expect(find.byKey(const Key('inverted-kit-switch')), findsOneWidget);
-    expect(find.text('Inverted kit'), findsOneWidget);
-    expect(
-      find.byWidgetPredicate((w) => w is DropdownButton<KeyboardRangeMode>),
-      findsNothing,
-    );
-    // The hand selector is gone entirely (change:
-    // add-practice-focus-controls) — a drum part is written on one staff.
-    expect(find.text('Right hand'), findsNothing);
-    expect(find.text('Hands'), findsNothing);
-    expect(find.text('Feet'), findsNothing);
-    // The focus control takes its place, one row per piece of THIS score's
-    // kit, in the pad strip's order.
-    final data = c.read(playerProvider);
-    expect(data.hasDrumPiecesToFocus, isTrue);
-    for (final id in data.kitPieceIds) {
-      expect(find.byKey(Key('drum-focus-$id')), findsOneWidget, reason: id);
-    }
-    // "Whole kit" is offered only once something is muted.
-    expect(find.byKey(const Key('drum-focus-all')), findsNothing);
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(Key('drum-focus-${data.kitPieceIds.first}')),
-        matching: find.byType(Checkbox),
-      ),
-    );
-    await tester.pump();
-    expect(c.read(playerProvider).mutedDrumPieces, {data.kitPieceIds.first});
-    expect(find.byKey(const Key('drum-focus-all')), findsOneWidget);
-    await _teardown(tester, c);
-  });
 }

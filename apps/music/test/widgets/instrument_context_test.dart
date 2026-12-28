@@ -17,7 +17,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music/screens/library_screen.dart';
+import 'package:music/services/connectivity_service.dart';
+import 'package:music/screens/app_shell.dart';
+import 'package:music/screens/home_screen.dart';
 import 'package:music/screens/player_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
@@ -31,6 +33,7 @@ import 'package:music/state/score_catalog.dart';
 
 import '../support/fakes.dart';
 import '../support/localized.dart';
+import '../support/music_data_fakes.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
 
@@ -61,6 +64,7 @@ ProviderContainer _container({
         FakeNotationEngine(document: document),
       ),
       midiServiceProvider.overrideWithValue(FakeMidiService()),
+      connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
       scoreSourceProvider.overrideWithValue(FakeScoreSource()),
       audioServiceProvider.overrideWithValue(RecordingAudioService()),
     ],
@@ -74,11 +78,14 @@ Future<void> _pump(
   ProviderContainer container, {
   Size size = const Size(1400, 900),
 }) async {
-  await tester.binding.setSurfaceSize(size);
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: localizedApp(const LibraryScreen(), locale: const Locale('en')),
+      child: localizedApp(const AppShell(), locale: const Locale('en')),
     ),
   );
   await _pumpFrames(tester, 8);
@@ -97,8 +104,8 @@ Future<void> _teardown(WidgetTester tester, ProviderContainer container) async {
   container.dispose();
 }
 
-final _switcher = find.byKey(const Key('instrument-switcher'));
-final _modal = find.byKey(const Key('instrument-choice-modal'));
+final _switcher = find.byKey(const Key('rail-instrument'));
+final _modal = find.byKey(const Key('drums-offer'));
 
 void main() {
   testWidgets('while drums are invisible the home is untouched: no switcher, '
@@ -109,13 +116,13 @@ void main() {
     expect(_switcher, findsNothing);
     expect(_modal, findsNothing);
     // The bundled grooves ship in the binary but appear in no listing.
-    expect(find.text('Rock basique'), findsNothing);
+    expect(find.text('Basic Rock'), findsNothing);
     expect(find.text('Ode to Joy (theme)'), findsOneWidget);
     await _teardown(tester, container);
   });
 
-  testWidgets('visibility brings the switcher and the one-time choice; '
-      'choosing drums seeds the drum home', (tester) async {
+  testWidgets('visibility brings the switcher and the one-time offer; '
+      'accepting it seeds the drum home', (tester) async {
     final prefs = FakePreferencesService();
     final container = _container(prefs: prefs, drumsVisible: true);
     await _pump(tester, container);
@@ -123,12 +130,12 @@ void main() {
     expect(_switcher, findsOneWidget);
     expect(_modal, findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('instrument-choice-drums')));
+    await tester.tap(find.byKey(const Key('drums-offer-try')));
     await _pumpFrames(tester);
     expect(_modal, findsNothing);
     // The home now seeds drums: grooves by level, the piano repertoire away.
-    expect(find.text('Rock basique'), findsOneWidget);
-    expect(find.text('Premiers pas'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
+    expect(find.text('First Steps'), findsOneWidget);
     expect(find.text('Ode to Joy (theme)'), findsNothing);
     // Both the choice and the offered marker were persisted.
     expect(prefs.store[InstrumentContext.prefsKey], contains('drums'));
@@ -142,8 +149,8 @@ void main() {
     final container = _container(prefs: prefs, drumsVisible: true);
     await _pump(tester, container);
     expect(_modal, findsOneWidget);
-    // Answering keyboard (≈ dismissing) still consumes the one offer.
-    await tester.tap(find.byKey(const Key('instrument-choice-keyboard')));
+    // Declining still consumes the one offer.
+    await tester.tap(find.byKey(const Key('drums-offer-later')));
     await _pumpFrames(tester);
     expect(_modal, findsNothing);
     expect(find.text('Ode to Joy (theme)'), findsOneWidget);
@@ -164,8 +171,8 @@ void main() {
 
     // Open a score (drums still invisible), reach the player.
     await tester.tap(find.text('Ode to Joy (theme)'));
-    await _pumpFrames(tester, 12);
-    await tester.tap(find.widgetWithText(FilledButton, 'Play'));
+    await _pumpFrames(tester, 20);
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _pumpFrames(tester);
     expect(find.byType(PlayerScreen), findsOneWidget);
 
@@ -177,7 +184,7 @@ void main() {
     // Returning to the home is where the offer lands.
     await tester.tap(find.byTooltip('Back to library'));
     await _pumpFrames(tester);
-    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(_modal, findsOneWidget);
     await _teardown(tester, container);
   });
@@ -190,7 +197,7 @@ void main() {
     });
     final container = _container(prefs: prefs, drumsVisible: true);
     await _pump(tester, container);
-    expect(find.text('Rock basique'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
 
     // → keyboard: the piano repertoire returns, grooves leave.
     await tester.tap(
@@ -198,14 +205,14 @@ void main() {
     );
     await _pumpFrames(tester);
     expect(find.text('Ode to Joy (theme)'), findsOneWidget);
-    expect(find.text('Rock basique'), findsNothing);
+    expect(find.text('Basic Rock'), findsNothing);
 
     // → drums again.
     await tester.tap(
       find.descendant(of: _switcher, matching: find.text('Drums')),
     );
     await _pumpFrames(tester);
-    expect(find.text('Rock basique'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
     expect(find.text('Ode to Joy (theme)'), findsNothing);
     await _teardown(tester, container);
   });
@@ -217,103 +224,36 @@ void main() {
     });
     final container = _container(prefs: prefs, drumsVisible: true);
     await _pump(tester, container);
-    expect(find.text('Rock basique'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
 
     // The campaign closes: today's home, no switcher — and no rewrite.
     container.read(_visible.notifier).state = false;
     await _pumpFrames(tester);
     expect(_switcher, findsNothing);
     expect(find.text('Ode to Joy (theme)'), findsOneWidget);
-    expect(find.text('Rock basique'), findsNothing);
+    expect(find.text('Basic Rock'), findsNothing);
     expect(prefs.store[InstrumentContext.prefsKey], contains('drums'));
 
     // It reopens: the drum home is back with no user action, and no re-offer
     // (the marker was already set).
     container.read(_visible.notifier).state = true;
     await _pumpFrames(tester);
-    expect(find.text('Rock basique'), findsOneWidget);
+    expect(find.text('Basic Rock'), findsOneWidget);
     expect(_modal, findsNothing);
-    await _teardown(tester, container);
-  });
-
-  testWidgets('an empty drums context invites — never a bare empty screen — '
-      'and the invitation switches back', (tester) async {
-    // A catalog with no percussion entries at all (e.g. a build without the
-    // bundled grooves): the drums context has nothing to show.
-    final prefs = FakePreferencesService({
-      InstrumentContext.prefsKey: _stored(AppInstrument.drums),
-    });
-    final container = _container(
-      prefs: prefs,
-      drumsVisible: true,
-      catalog: const [
-        CatalogEntry(
-          id: 'p1',
-          title: 'Piano Piece',
-          composer: 'X',
-          assetPath: 'assets/scores/beginner/p1.musicxml',
-          level: PracticeLevel.beginner,
-        ),
-      ],
-    );
-    await _pump(tester, container);
-
-    expect(find.text('No drum scores here yet'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('drums-empty-switch')));
-    await _pumpFrames(tester);
-    expect(find.text('Piano Piece'), findsOneWidget);
-    expect(prefs.store[InstrumentContext.prefsKey], contains('keyboard'));
-    await _teardown(tester, container);
-  });
-
-  testWidgets('the invitation also leads FORWARD, and signed out the catalog '
-      'is reached through the sign-in offer — never a dead end', (
-    tester,
-  ) async {
-    final prefs = FakePreferencesService({
-      InstrumentContext.prefsKey: _stored(AppInstrument.drums),
-    });
-    final container = _container(
-      prefs: prefs,
-      drumsVisible: true,
-      catalog: const [
-        CatalogEntry(
-          id: 'p1',
-          title: 'Piano Piece',
-          composer: 'X',
-          assetPath: 'assets/scores/beginner/p1.musicxml',
-          level: PracticeLevel.beginner,
-        ),
-      ],
-    );
-    await _pump(tester, container);
-
-    await tester.tap(find.byKey(const Key('drums-empty-browse')));
-    await _pumpFrames(tester);
-    // The catalog is account-gated, so signed out the button names the benefit
-    // instead of pushing a locked screen.
-    expect(find.byKey(const Key('sign-in-invitation')), findsOneWidget);
-
-    // Declining returns the reader to the drum home, still on drums: the way
-    // forward was offered, not forced, and refusing it costs nothing.
-    await tester.tap(find.byKey(const Key('sign-in-invitation-decline')));
-    await _pumpFrames(tester);
-    expect(find.text('No drum scores here yet'), findsOneWidget);
-    expect(prefs.store[InstrumentContext.prefsKey], contains('drums'));
     await _teardown(tester, container);
   });
 
   testWidgets('phone and tablet: the switcher, the modal and the drum home '
       'hold on small viewports', (tester) async {
-    for (final size in const [Size(390, 844), Size(820, 1180)]) {
+    for (final size in const [Size(844, 390), Size(1180, 820)]) {
       final container = _container(drumsVisible: true);
       await _pump(tester, container, size: size);
       // The modal renders within the viewport (an overflow fails the frame).
       expect(_modal, findsOneWidget);
-      await tester.tap(find.byKey(const Key('instrument-choice-drums')));
+      await tester.tap(find.byKey(const Key('drums-offer-try')));
       await _pumpFrames(tester);
       expect(_switcher, findsOneWidget);
-      expect(find.text('Rock basique'), findsOneWidget);
+      expect(find.text('Basic Rock'), findsOneWidget);
       await _teardown(tester, container);
     }
   });
@@ -330,10 +270,10 @@ void main() {
     );
     await _pump(tester, container);
 
-    await tester.tap(find.text('Premiers pas'));
-    await _pumpFrames(tester, 12);
-    // Through the pre-play setup (hands/feet, inverted kit) to the player.
-    await tester.tap(find.widgetWithText(FilledButton, 'Play'));
+    await tester.tap(find.text('First Steps'));
+    await _pumpFrames(tester, 20);
+    // Through the settings of the first time to the player.
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _pumpFrames(tester);
 
     expect(find.byType(PlayerScreen), findsOneWidget);
@@ -369,8 +309,8 @@ void main() {
         child: localizedApp(const PlayerScreen(), locale: const Locale('en')),
       ),
     );
-    await _pumpFrames(tester, 12);
-    final play = find.widgetWithText(FilledButton, 'Play');
+    await _pumpFrames(tester, 20);
+    final play = find.byKey(const Key('play-settings-done'));
     if (play.evaluate().isNotEmpty) {
       await tester.tap(play);
       await _pumpFrames(tester);

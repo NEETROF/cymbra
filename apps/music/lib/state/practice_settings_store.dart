@@ -83,7 +83,7 @@ class PracticeSettingsStore {
 
   final PreferencesService _prefs;
 
-  static const String _key = 'practiceSettings';
+  static const String prefsKey = 'practiceSettings';
 
   /// Serializes the mutations. Every write is a read-modify-write of the single
   /// stored map, and the player fires several in a row without awaiting them
@@ -102,7 +102,7 @@ class PracticeSettingsStore {
   /// All saved settings, keyed by score id. Unreadable storage yields an empty
   /// map rather than throwing (a lost preference must never block playing).
   Future<Map<String, PracticeSettings>> _all() async {
-    final raw = await _prefs.getString(_key);
+    final raw = await _prefs.getString(prefsKey);
     if (raw == null || raw.isEmpty) return const {};
     try {
       final map = jsonDecode(raw) as Map<String, dynamic>;
@@ -136,11 +136,11 @@ class PracticeSettingsStore {
 
   Future<void> _write(Map<String, PracticeSettings> all) async {
     if (all.isEmpty) {
-      await _prefs.remove(_key);
+      await _prefs.remove(prefsKey);
       return;
     }
     await _prefs.setString(
-      _key,
+      prefsKey,
       jsonEncode({for (final e in all.entries) e.key: e.value.toJson()}),
     );
   }

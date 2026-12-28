@@ -135,7 +135,6 @@ void main() {
       find.byType(LessonPlayerScreen),
     );
     expect(lesson.courseId, 'c2');
-    expect(lesson.fromPath, isTrue);
   });
 
   testWidgets('a finished path says so and can be taken again', (tester) async {

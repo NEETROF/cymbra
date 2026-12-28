@@ -18,7 +18,7 @@ import 'package:flutter/semantics.dart' show SemanticsProperties;
 
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
-import '../theme/play_palette.dart';
+import '../theme/picture_colors.dart';
 import 'piano_layout.dart';
 import 'smufl.dart';
 
@@ -31,7 +31,6 @@ import 'smufl.dart';
 class LessonKeyboardPainter extends CustomPainter {
   const LessonKeyboardPainter({
     required this.tokens,
-    required this.palette,
     required this.layout,
     required this.compact,
     this.hinted = const {},
@@ -47,7 +46,6 @@ class LessonKeyboardPainter extends CustomPainter {
 
   /// Ink colours: a key is ivory in both themes.
   final CymbraTokens tokens;
-  final PlayPalette palette;
   final PianoLayout layout;
   final bool compact;
 
@@ -68,7 +66,7 @@ class LessonKeyboardPainter extends CustomPainter {
   final ValueChanged<int>? onKey;
 
   /// Behind the keys, seen between them.
-  static const Color bed = Color(0xFF1A151F);
+  static const Color bed = PictureColors.casing;
 
   static const double _blackHeight = .6;
 
@@ -127,7 +125,8 @@ class LessonKeyboardPainter extends CustomPainter {
       final lit = _lit(pitch);
       canvas.drawRRect(
         rect,
-        Paint()..color = lit ?? (black ? palette.blackKey : palette.whiteKey),
+        Paint()
+          ..color = lit ?? (black ? PictureColors.ebony : PictureColors.ivory),
       );
       if (lit == null && hinted.contains(pitch)) {
         final stroke = (compact ? 3.0 : 4.0) * (1 + .5 * pulse);
@@ -207,7 +206,6 @@ class LessonKeyboardPainter extends CustomPainter {
   @override
   bool shouldRepaint(LessonKeyboardPainter old) =>
       old.tokens != tokens ||
-      old.palette != palette ||
       old.compact != compact ||
       old.enlarged != enlarged ||
       old.pulse != pulse ||

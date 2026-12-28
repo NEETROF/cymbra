@@ -51,7 +51,6 @@ import 'package:music/state/favorite_scores.dart';
 import 'package:music/state/performance_scoring.dart';
 import 'package:music/state/player_data.dart';
 import 'package:music/state/player_notifier.dart';
-import 'package:music/widgets/score_card.dart';
 
 import '../tool/store_manifest.dart';
 import 'support/capture_fixtures.dart';
@@ -131,7 +130,7 @@ void main() {
     expect(
       container.read(favoriteScoresProvider).valueOrNull,
       isNotEmpty,
-      reason: 'the library would render its empty state',
+      reason: 'the favourites would be empty',
     );
     expect(
       container.read(courseCompletionProvider).completed,
@@ -139,22 +138,20 @@ void main() {
       reason: 'the learning path would show an untouched curriculum',
     );
 
-    // --- 01 library ---------------------------------------------------------
+    // --- 01 library: the home ------------------------------------------------
+    await seedPlayedPieces(container, latest: {_scoreId, _drumScoreId});
+    await _settle(tester, frames: 10);
     await _shot(tester, binding, target, 'library');
 
     // --- Open a real bundled score -----------------------------------------
-    final card = find.byWidgetPredicate(
-      (w) => w is ScoreCard && w.entry.id == _scoreId,
-    );
-    // In the phone viewport the library scrolls and the card is built lazily.
-    await _bringIntoView(tester, card, delta: 200);
-    expect(card, findsOneWidget, reason: 'the capture score left the catalog');
-    await tester.tap(card);
+    final latest = find.byKey(const Key('home-latest'));
+    expect(latest, findsOneWidget, reason: 'no played piece on the home');
+    await tester.tap(latest);
     // Navigation + asset load + the real bridge parse/layout.
     await _settle(tester, frames: 30);
 
-    // The pre-play setup modal opens over the player; start the session.
-    await tester.tap(find.byKey(const Key('pre-play-primary')));
+    // The settings show the first time an instrument is used.
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _settle(tester, frames: 10);
 
     expect(
@@ -194,8 +191,11 @@ void main() {
     await _settle(tester, frames: 6);
 
     // --- 05 measure selection ----------------------------------------------
-    // Long-press the transport's rewind control — the in-game entry point.
-    await tester.longPress(find.byKey(const Key('transport-rewind')));
+    // Slide along the measures: the in-game entry point.
+    await tester.drag(
+      find.byKey(const Key('player-measures')),
+      const Offset(120, 0),
+    );
     await _settle(tester, frames: 15);
     expect(
       find.byKey(const Key('measure-select-canvas')),
@@ -204,7 +204,7 @@ void main() {
     );
     await _shot(tester, binding, target, 'measures');
 
-    // Leave measure selection and the player, back to the library.
+    // Leave measure selection and the player, back to the home.
     final navigator = tester.state<NavigatorState>(
       find.byType(Navigator).first,
     );
@@ -214,11 +214,7 @@ void main() {
     await _settle(tester, frames: 15);
 
     // --- 04 courses ---------------------------------------------------------
-    // Reaching the capture score may have scrolled the courses section off a
-    // phone viewport; scroll back up to it.
-    final coursesEntry = find.byKey(const Key('courses-see-path'));
-    await _bringIntoView(tester, coursesEntry, delta: -200);
-    await tester.tap(coursesEntry);
+    await tester.tap(find.byKey(const Key('rail-path')));
     await _settle(tester, frames: 15);
     expect(
       find.byKey(const Key('path-screen')),
@@ -228,39 +224,28 @@ void main() {
     await _shot(tester, binding, target, 'courses');
 
     // --- 06 drums / 07 drums_staff -----------------------------------------
-    // Back to the library, then switch the instrument context the way a user
-    // does — through the header switcher — which re-seeds the home on the
-    // bundled drum grooves (change: add-instrument-context).
-    navigator.pop();
+    // Back to the home, then switch the instrument context the way a user does —
+    // in the rail — which re-seeds the home on the bundled drum grooves.
+    await tester.tap(find.byKey(const Key('rail-play')));
     await _settle(tester, frames: 15);
-    final switcher = find.byKey(const Key('instrument-switcher'));
-    await _bringIntoView(tester, switcher, delta: -200);
+    final switcher = find.byKey(const Key('rail-instrument'));
     expect(
       switcher,
       findsOneWidget,
       reason: 'the drum feature is not visible — the capture override is gone',
     );
+    // A phone has one button, which goes to the other instrument; larger
+    // screens have one per instrument, the drums last.
     await tester.tap(
-      find.descendant(
-        of: switcher,
-        matching: find.byIcon(Icons.album_outlined),
-      ),
+      find.descendant(of: switcher, matching: find.byType(InkWell)).last,
     );
     await _settle(tester, frames: 15);
 
-    final drumCard = find.byWidgetPredicate(
-      (w) => w is ScoreCard && w.entry.id == _drumScoreId,
-    );
-    await _bringIntoView(tester, drumCard, delta: 200);
-    expect(
-      drumCard,
-      findsOneWidget,
-      reason: 'the capture drum score left the bundled catalog',
-    );
-    await tester.tap(drumCard);
+    expect(latest, findsOneWidget, reason: 'no played groove on the home');
+    await tester.tap(latest);
     await _settle(tester, frames: 30);
 
-    await tester.tap(find.byKey(const Key('pre-play-primary')));
+    await tester.tap(find.byKey(const Key('play-settings-done')));
     await _settle(tester, frames: 10);
     expect(
       container.read(playerProvider).isPercussion,
@@ -325,39 +310,6 @@ Future<void> _perform(
     }
     await _settle(tester, frames: 3);
   }
-}
-
-/// Scrolls the library until [target] is built and on screen — a no-op when it
-/// already is. [delta] is the scroll step: positive scrolls down the list.
-///
-/// The per-level card grids are themselves (non-scrolling) scrollables, so the
-/// gesture is aimed at the library's own [CustomScrollView] rather than at
-/// whichever scrollable happens to be first or last in the tree.
-Future<void> _bringIntoView(
-  WidgetTester tester,
-  Finder target, {
-  required double delta,
-}) async {
-  if (target.evaluate().isEmpty) {
-    await tester.scrollUntilVisible(
-      target,
-      delta,
-      scrollable: find
-          .descendant(
-            of: find.byType(CustomScrollView),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-  }
-  // Built is not the same as visible. A wider viewport builds cards far below
-  // the fold, so returning early on "already in the tree" handed `tap()` an
-  // off-screen centre: the tap landed on nothing and the pre-play modal never
-  // opened. That is exactly what broke the tablet targets — the only device
-  // class where the library shows enough columns for the drum card to exist
-  // yet stay out of view. `ensureVisible` is a no-op when it already is.
-  await tester.ensureVisible(target);
-  await _settle(tester, frames: 6);
 }
 
 /// Pumps a fixed number of frames. The player animates continuously (falling

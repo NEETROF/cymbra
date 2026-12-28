@@ -8,7 +8,8 @@ One persistent rail gives access to the main areas of the Music app.
 
 ### Requirement: A persistent rail reaches the main areas
 Outside the player and lessons, the app SHALL show a rail with Play, Path when the instrument has
-lessons, Catalogue, Community and Sounds, the instrument switch and the profile. The current area SHALL be
+lessons, Catalogue, Community and Sounds, the instrument switch, the profile and the settings. On a
+phone, the header of the home SHALL hold the profile and the settings instead. The current area SHALL be
 marked by more than its colour. The app SHALL open on Play.
 
 #### Scenario: Moving between areas
@@ -18,6 +19,43 @@ marked by more than its colour. The app SHALL open on Play.
 #### Scenario: Full screen while playing
 - **WHEN** a piece is open in the player
 - **THEN** the rail is not shown
+
+### Requirement: The profile of a phone leads back to the home
+On a phone, whose rail does not hold the profile, the player's own profile SHALL show an arrow that
+goes back to the home, in every state: loading, failed, account not resolved yet and unavailable. The
+system back gesture SHALL lead there too. On a tablet and a desktop, the profile SHALL show no arrow as
+an area of the rail. A profile opened over another page SHALL show one arrow, back to that page.
+
+#### Scenario: Going back from the profile on a phone
+- **WHEN** the player opens their profile from the home of a phone and taps the arrow
+- **THEN** the home is shown and Play is marked as current
+
+#### Scenario: The profile cannot be loaded
+- **WHEN** the player's own profile fails to load on a phone
+- **THEN** the arrow is at the same place and leads back to the home
+
+#### Scenario: The profile on a tablet
+- **WHEN** the player selects the profile in the rail of a tablet
+- **THEN** the page shows no arrow
+
+### Requirement: The header of a phone's profile leaves the room to the name
+On a phone, the button about who sees the profile SHALL be an icon alone, a lock when the profile is
+private and a globe when it is public. It SHALL change nothing by itself: it SHALL open the settings
+on their privacy group, where the choice is explained. Its state and what it is for SHALL be read
+aloud and shown as its tooltip. The name SHALL take the room up to that button. On a tablet and a
+desktop, the button SHALL keep its text and change the visibility at once.
+
+#### Scenario: Reading the visibility on a phone
+- **WHEN** a screen reader reaches the button of a private profile
+- **THEN** it says that the profile is private and that the button changes who sees it
+
+#### Scenario: Making the profile public from a phone
+- **WHEN** the player taps the lock, turns the public profile on in the settings and goes back
+- **THEN** nothing changed before the switch was used, and the profile now shows the globe
+
+#### Scenario: A long name on a phone
+- **WHEN** the name does not fit between the picture and the visibility button, with the device text at its normal size or at 130 %
+- **THEN** it ends with an ellipsis, and nothing in the header touches or overflows
 
 ### Requirement: The rail respects what the player can use
 The instrument switch SHALL appear only when drums are visible to the player. An area that

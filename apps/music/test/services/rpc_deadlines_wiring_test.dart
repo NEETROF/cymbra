@@ -173,6 +173,11 @@ void main() {
       () => container.read(playSyncServiceProvider).getPlayActivity('u'),
     );
     await expectDeadline(
+      '/cymbra.music.v1.PlayService/ListPlayedPieces',
+      kInteractiveDeadline,
+      () => container.read(playSyncServiceProvider).playedPieces(),
+    );
+    await expectDeadline(
       '/cymbra.music.v1.PlayService/GetStreak',
       kInteractiveDeadline,
       () => container.read(streakServiceProvider).getStreak(),

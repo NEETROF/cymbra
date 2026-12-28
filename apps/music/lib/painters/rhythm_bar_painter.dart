@@ -63,7 +63,7 @@ class RhythmBarPainter extends CustomPainter {
   /// The glyph of a note with its stem, or of a rest, with its dots.
   static String glyphOf(RhythmFigure figure) {
     if (!figure.rest) {
-      return FigureToken(figure.figure, figure.dots, null).glyphWithDots;
+      return FigureToken(figure.figure, figure.dots).glyphWithDots;
     }
     final rest = switch (figure.figure) {
       NoteFigure.whole => Smufl.restWhole,

@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 
 import 'cymbra_theme.dart';
 import 'cymbra_tokens.dart';
+import 'picture_colors.dart';
 
 /// Colours of the play surfaces: keyboard, cascade, drums, hit effects.
 ///
@@ -44,10 +45,25 @@ class PlayPalette extends ThemeExtension<PlayPalette> {
     required this.blackKey,
     required this.octaveLabel,
     required this.labelOnLitKey,
-    required this.laneHues,
+    required this.optionalRight,
+    required this.optionalLeft,
+    required this.labelOnOptionalKey,
+    required this.keyBed,
+    required this.felt,
+    required this.farKey,
+    required this.blackLane,
+    required this.playingOutline,
+    required this.ground,
+    required this.mutedText,
+    required this.lane,
+    required this.road,
+    required this.cymbal,
+    required this.cymbalEdge,
+    required this.cymbalMark,
+    required this.cymbalShade,
+    required this.handShade,
     required this.kick,
-    required this.drumShell,
-    required this.stage,
+    required this.kickShade,
   });
 
   /// Behind the falling notes.
@@ -87,17 +103,45 @@ class PlayPalette extends ThemeExtension<PlayPalette> {
   /// Note name on a key lit in a hand colour.
   final Color labelOnLitKey;
 
-  /// One hue per drum lane, by position.
-  final List<Color> laneHues;
+  /// A key the player may press and never has to, such as the second note of a
+  /// trill, and its name.
+  final Color optionalRight;
+  final Color optionalLeft;
+  final Color labelOnOptionalKey;
+
+  /// Between the keys, and the strip of felt above them.
+  final Color keyBed;
+  final Color felt;
+
+  /// A white key the piece does not use.
+  final Color farKey;
+
+  /// Behind the falling notes, above a black key.
+  final Color blackLane;
+
+  /// Around the note to play now where a brighter tint would not show; null
+  /// where it does.
+  final Color? playingOutline;
+
+  /// The screen around the play surface, under the drum kit.
+  final Color ground;
+  final Color mutedText;
+
+  /// Drum lanes, and the stage's road from the far end to the kit.
+  final Color lane;
+  final List<Color> road;
+
+  /// A stroke on a cymbal: its body, the outline of an open one, the cross on
+  /// it, and its side on the stage. A stroke on a drum is [rightHand].
+  final Color cymbal;
+  final Color cymbalEdge;
+  final Color cymbalMark;
+  final Color cymbalShade;
+  final Color handShade;
 
   /// The feet.
   final Color kick;
-  final Color drumShell;
-
-  /// Drum stage, from the horizon to the kit.
-  final List<Color> stage;
-
-  Color laneHue(int lane) => laneHues[lane % laneHues.length];
+  final Color kickShade;
 
   /// Look of the app before the redesign, still used by the player.
   static const former = PlayPalette(
@@ -120,16 +164,25 @@ class PlayPalette extends ThemeExtension<PlayPalette> {
     blackKey: CymbraColors.pianoBlack,
     octaveLabel: Color(0xFF64748B),
     labelOnLitKey: CymbraColors.surfaceContainerLowest,
-    laneHues: [
-      Color(0xFF5BC8FF), // time keeper — cyan
-      Color(0xFF7B6BFF), // snare — indigo
-      Color(0xFFC061FF), // toms — violet
-      Color(0xFFFF61C3), // cymbals — magenta
-      Color(0xFF4DE0C0), // extras — teal
-    ],
+    optionalRight: Color(0xFFD3E1FA),
+    optionalLeft: Color(0xFFFFE5C3),
+    labelOnOptionalKey: CymbraColors.surfaceContainerLowest,
+    keyBed: CymbraColors.background,
+    felt: CymbraColors.background,
+    farKey: CymbraColors.pianoWhite,
+    blackLane: Color(0x33000000),
+    playingOutline: null,
+    ground: CymbraColors.background,
+    mutedText: CymbraColors.onSurface,
+    lane: CymbraColors.surfaceContainerLow,
+    road: [CymbraColors.background, CymbraColors.surfaceContainerHigh],
+    cymbal: Color(0xFFBDD6FF),
+    cymbalEdge: Color(0xFFBDD6FF),
+    cymbalMark: CymbraColors.surfaceContainerLowest,
+    cymbalShade: Color(0xFF5E86C4),
+    handShade: Color(0xFF3E6DB5),
     kick: Color(0xFFFFA742),
-    drumShell: Color(0xFF0A0817),
-    stage: [Color(0xFF120E24), Color(0xFF0A0817), Color(0xFF080611)],
+    kickShade: Color(0xFFB26F18),
   );
 
   /// The redesign: in the drawings the hands play in the right-hand blue and
@@ -154,15 +207,36 @@ class PlayPalette extends ThemeExtension<PlayPalette> {
       correct: tokens.success,
       error: tokens.error,
       highlight: light ? tokens.text : const Color(0xFFFFFFFF),
-      whiteKey: const Color(0xFFFBF7EC),
+      whiteKey: const Color(0xFFF1EADB),
       whiteKeyEdge: const Color(0xFFD8D1C4),
-      blackKey: const Color(0xFF1B1621),
+      blackKey: tokens.onPaper.text,
       octaveLabel: tokens.onPaper.mutedText,
       labelOnLitKey: light ? const Color(0xFFFFFFFF) : tokens.onAccent,
-      laneHues: [tokens.rightHand],
+      optionalRight: light ? const Color(0xFFB9D0F7) : const Color(0xFFD3E1FA),
+      optionalLeft: Color.lerp(
+        const Color(0xFFFFFFFF),
+        tokens.leftHand,
+        light ? .3 : .35,
+      )!,
+      labelOnOptionalKey: CymbraTokens.light.text,
+      keyBed: light ? const Color(0xFF8F8599) : tokens.background,
+      felt: PictureColors.lacquer,
+      farKey: const Color(0xFFCFC7B8),
+      blackLane: light ? const Color(0xFFF1EDF6) : const Color(0x33000000),
+      playingOutline: light ? tokens.onPaper.text : null,
+      ground: tokens.background,
+      mutedText: tokens.mutedText,
+      lane: light
+          ? const Color(0xFFF1EDF6)
+          : Color.lerp(zone, tokens.surface, 0.75)!,
+      road: [Color.lerp(zone, tokens.surface, 0.2)!, tokens.raised],
+      cymbal: light ? const Color(0xFF4480E6) : const Color(0xFFBDD6FF),
+      cymbalEdge: light ? tokens.rightHand : const Color(0xFFBDD6FF),
+      cymbalMark: light ? const Color(0xFFFFFFFF) : tokens.onAccent,
+      cymbalShade: light ? const Color(0xFF1F52AE) : const Color(0xFF5E86C4),
+      handShade: light ? const Color(0xFF12408F) : const Color(0xFF3E6DB5),
       kick: tokens.leftHand,
-      drumShell: tokens.surface,
-      stage: [zone, zone, zone],
+      kickShade: const Color(0xFFB26F18),
     );
   }
 

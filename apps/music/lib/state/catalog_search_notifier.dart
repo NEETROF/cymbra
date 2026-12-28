@@ -11,107 +11,104 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Ref;
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../analytics/usage_actions.dart';
 import '../services/catalog_service.dart';
+import '../services/connectivity_service.dart';
+import 'catalog_criteria.dart';
 import 'contributed_scores.dart';
-import 'score_collections.dart';
-import 'saved_catalog_scores.dart';
+import 'drums_access.dart';
+import 'favorite_scores.dart';
 import 'instrument_context.dart';
+import 'music_data_epoch.dart';
+import 'saved_catalog_scores.dart';
 import 'score_catalog.dart';
+import 'score_collections.dart';
+import 'score_preview_playback.dart';
 import 'search_text.dart';
 import 'usage_tracking_notifier.dart';
+
+export 'catalog_criteria.dart';
 
 part 'catalog_search_notifier.freezed.dart';
 part 'catalog_search_notifier.g.dart';
 
-/// Immutable state of the Score Hub search: the "mes partitions" quick-filter,
-/// the text query and the author/difficulty/facet filters, the loaded page of
-/// results (the user's uploads plus the public catalog, mixed), the set of
-/// catalog ids currently in the library, and paging/loading status.
+/// Why the catalogue could not be read, in the two ways the player is told.
+enum CatalogProblem { offline, outage }
+
+/// What would be found without one filter, when nothing is with it.
+typedef WithoutFilter = ({
+  CatalogFilter filter,
+  List<CatalogEntry> entries,
+  int total,
+});
+
+/// The catalogue as shown: what is asked for, the pages received, the piece
+/// whose details are open.
 @freezed
 abstract class CatalogSearchState with _$CatalogSearchState {
   const CatalogSearchState._();
 
   const factory CatalogSearchState({
-    /// The "mes partitions" quick-filter: when true, only the user's own uploads
-    /// are shown; when false, uploads are mixed in with the public catalog.
+    /// "Mes partitions": the scores the player added and their favourites.
     @Default(false) bool myScoresOnly,
+
+    /// Within "Mes partitions": the favourites, or one collection.
+    @Default(false) bool favoritesOnly,
+    String? collectionId,
     @Default('') String query,
-    @Default('') String author,
-    PracticeLevel? level,
-    // Advanced musical-facet filters (change: score-catalog-facets). Each null =
-    // no constraint. Applied to the catalog source only (uploads carry no facet
-    // data in the app).
-    /// Instrument-family filter (change: add-drums-access): null = no
-    /// constraint (the backend already withholds what the caller may not see).
+    @Default(CatalogCriteria()) CatalogCriteria criteria,
+
+    /// The instrument being played; `null` while the drums are not offered.
     ScoreInstrument? instrument,
-    int? maxNoteValue,
-    bool? hasChords,
-    bool? hasTuplets,
-    bool? hasDotted,
-    int? maxAmbitusSemitones,
-    int? minBpm,
-    int? maxBpm,
     @Default(<CatalogEntry>[]) List<CatalogEntry> entries,
 
-    /// Catalog ids the user has saved (drives the per-result saved indicator).
+    /// Catalogue ids the player has as favourites.
     @Default(<String>{}) Set<String> savedIds,
-    @Default(false) bool loading,
+    @Default(true) bool loading,
     @Default(false) bool loadingMore,
     @Default(true) bool hasMore,
     @Default(0) int nextOffset,
 
-    /// Total catalog scores matching the current filters on the server,
-    /// independent of how many pages are loaded. Null in "mes partitions" mode
-    /// (no server total applies) and before the first page returns.
+    /// Catalogue scores matching on the server, beyond the pages loaded.
     int? totalCount,
-    String? error,
+    CatalogProblem? problem,
+    WithoutFilter? withoutFilter,
+
+    /// The shelf is empty for this instrument only: the other one has scores.
+    @Default(false) bool otherInstrumentOnly,
+
+    /// The piece chosen in the list; see [selected].
+    String? selectedId,
   }) = _CatalogSearchState;
 
-  /// Whether the hub is scoped to the user's own uploads ("mes partitions").
-  bool get isMyUploads => myScoresOnly;
-
-  /// The count shown under the title: the server total for the applied filters
-  /// plus the user's matching uploads (which lead the list), so it reflects the
-  /// full match set rather than the pages loaded so far. Falls back to the loaded
-  /// list length in "mes partitions" mode or before the first page returns.
+  /// The number of scores found: the server's total, and the player's own ones
+  /// that lead the list.
   int get displayCount {
     final total = totalCount;
     if (myScoresOnly || total == null) return entries.length;
-    final uploads = entries.where((e) => e.isContributed).length;
-    return uploads + total;
+    return entries.where((e) => e.isContributed).length + total;
   }
 
-  /// Whether the current result list is empty after a completed (non-loading)
-  /// query — the signal for the no-results / empty-uploads state.
-  bool get isEmptyResult => !loading && entries.isEmpty && error == null;
+  bool get isEmptyResult => !loading && entries.isEmpty && problem == null;
 
-  /// Whether a saved catalog entry is in the library (add/remove toggle state).
-  bool isSaved(CatalogEntry e) =>
-      e.catalogId != null && savedIds.contains(e.catalogId);
+  /// The piece whose details are shown: the one chosen, else the first.
+  CatalogEntry? get selected =>
+      entries.where((e) => e.id == selectedId).firstOrNull ??
+      entries.firstOrNull;
 
-  /// Whether any advanced facet filter is active.
-  bool get hasAdvancedFilters =>
-      instrument != null ||
-      maxNoteValue != null ||
-      hasChords != null ||
-      hasTuplets != null ||
-      hasDotted != null ||
-      maxAmbitusSemitones != null ||
-      minBpm != null ||
-      maxBpm != null;
+  /// Whether [e] is a favourite of the player.
+  bool isFavorite(CatalogEntry e) =>
+      e.isContributed ? e.favorite : savedIds.contains(e.catalogId);
 }
 
-/// Drives the Score Hub search: a debounced text query, author + difficulty
-/// filters, offset paging, and a source toggle between the public catalog and
-/// the user's uploads. Depends on the injectable [catalogServiceProvider] and
-/// [myContributedScoresProvider] so it is testable without a live backend.
+/// The search of the catalogue and of the player's own shelf.
 @riverpod
 class CatalogSearch extends _$CatalogSearch {
   static const int _pageSize = 20;
@@ -119,226 +116,282 @@ class CatalogSearch extends _$CatalogSearch {
 
   Timer? _debounceTimer;
 
+  /// Counts the searches, so the answer to an older one is dropped.
+  int _search = 0;
+
+  /// The last page asked for did not come; only the player asks again.
+  bool _moreFailed = false;
+
   @override
   CatalogSearchState build() {
-    ref.onDispose(() => _debounceTimer?.cancel());
-    // Re-run the current query whenever the user's uploads change (e.g. a new
-    // contribution) so the hub reflects it immediately without a manual reload.
-    ref.listen(myContributedScoresProvider, (_, _) => unawaited(_reload()));
-    // The instrument filter is SEEDED from the context and then independently
-    // adjustable, retained for the session (change: add-instrument-context):
-    // an explicit context switch re-seeds it — the durable act outranks the
-    // session's working state — while adjusting the filter never writes back
-    // (this notifier has no path into the context). Reacting via listen keeps
-    // the layering rule: no provider imperatively invalidates a sibling.
-    ref.listen(effectiveInstrumentContextProvider, (previous, next) {
-      if (previous == next) return;
-      // The same mapping as the seed: keyboard's starting value is the
-      // unconstrained browse, drums starts on the percussion filter.
-      setInstrument(
-        next == AppInstrument.drums ? ScoreInstrument.percussion : null,
-      );
+    // Starts again once the player's data is erased: following the lists is not
+    // enough, as what is shown stays when they cannot be read.
+    ref.watch(musicDataEpochProvider);
+    ref.onDispose(() {
+      _debounceTimer?.cancel();
+      _search++;
     });
-    // Seed the initial value: only under the drums context does the filter
-    // start constrained — the keyboard default keeps today's unconstrained
-    // browse (the backend already withholds what the caller may not see).
-    final seed =
-        ref.read(effectiveInstrumentContextProvider) == AppInstrument.drums
-        ? ScoreInstrument.percussion
-        : null;
-    // Kick off the initial browse after build returns (never touch state here).
+    // An extract belongs to the piece shown.
+    listenSelf((previous, next) {
+      if (previous == null || previous.selected?.id == next.selected?.id) {
+        return;
+      }
+      unawaited(ref.read(scorePreviewPlaybackProvider.notifier).stop());
+    });
+    // What the player owns may change here, on another screen or, for the
+    // moderation, on the server: the list follows, without a loading state.
+    ref.listen(myContributedScoresProvider, (_, next) {
+      if (next.hasValue && !next.isLoading) unawaited(_reload(quiet: true));
+    });
+    ref.listen(savedCatalogScoresProvider, (_, next) {
+      // A failure still carries the list from before.
+      if (next.isLoading || next.hasError) return;
+      if (next.valueOrNull case final saved?) {
+        state = state.copyWith(savedIds: _idsOf(saved));
+        if (state.myScoresOnly) unawaited(_reload(quiet: true));
+      }
+    });
+    // Kept alive: it writes the list of favourites read back without a network,
+    // and drops the offline copy of the ones given up.
+    ref.listen(favoriteScoresProvider, (_, _) {});
+    // A collection deleted while it is shown.
+    ref.listen(scoreCollectionsProvider, (_, next) {
+      final id = state.collectionId;
+      if (id == null || next.isLoading || !next.hasValue) return;
+      if (next.requireValue.every((c) => c.id != id)) showShelf();
+    });
+    ref.listen(catalogInstrumentProvider, (previous, next) {
+      if (previous == next) return;
+      state = state.copyWith(
+        instrument: next,
+        criteria: state.criteria.forAnyInstrument,
+        selectedId: null,
+      );
+      unawaited(_reload());
+    });
     Future.microtask(_reload);
-    return CatalogSearchState(instrument: seed);
+    return CatalogSearchState(instrument: ref.read(catalogInstrumentProvider));
   }
 
-  /// Update the text query and reload (debounced for search-as-you-type).
+  /// Searches by title or composer, once the typing pauses.
   void setQuery(String query) {
     state = state.copyWith(query: query);
-    _debouncedReload();
-  }
-
-  /// Update the author (composer) filter and reload (debounced).
-  void setAuthor(String author) {
-    state = state.copyWith(author: author);
-    _debouncedReload();
-  }
-
-  /// Update the difficulty filter and reload immediately.
-  void setLevel(PracticeLevel? level) {
-    state = state.copyWith(level: level);
-    unawaited(_reload());
-  }
-
-  /// Toggle the "mes partitions" quick-filter and reload immediately. When on,
-  /// only the user's uploads show; when off, uploads are mixed with the catalog.
-  void setMyScoresOnly(bool value) {
-    if (value == state.myScoresOnly) return;
-    state = state.copyWith(myScoresOnly: value);
-    unawaited(_reload());
-  }
-
-  // --- advanced facet filters (change: score-catalog-facets) --------------
-  // Applied to the catalog source; each reloads immediately.
-
-  /// Instrument-family filter (change: add-drums-access), or null for "tout".
-  void setInstrument(ScoreInstrument? instrument) {
-    state = state.copyWith(instrument: instrument);
-    unawaited(_reload());
-  }
-
-  /// Fastest allowed note value (power-of-two denominator), or null for "tout".
-  void setMaxNoteValue(int? denominator) {
-    state = state.copyWith(maxNoteValue: denominator);
-    unawaited(_reload());
-  }
-
-  void toggleChords(bool on) {
-    state = state.copyWith(hasChords: on ? true : null);
-    unawaited(_reload());
-  }
-
-  void toggleTuplets(bool on) {
-    state = state.copyWith(hasTuplets: on ? true : null);
-    unawaited(_reload());
-  }
-
-  void toggleDotted(bool on) {
-    state = state.copyWith(hasDotted: on ? true : null);
-    unawaited(_reload());
-  }
-
-  /// Maximum hand span in semitones (e.g. 12 = one octave), or null for "tout".
-  void setMaxAmbitusSemitones(int? semitones) {
-    state = state.copyWith(maxAmbitusSemitones: semitones);
-    unawaited(_reload());
-  }
-
-  /// Tempo band as an inclusive BPM range (either bound null = open), or both
-  /// null for "tout".
-  void setTempoBand(int? minBpm, int? maxBpm) {
-    state = state.copyWith(minBpm: minBpm, maxBpm: maxBpm);
-    unawaited(_reload());
-  }
-
-  /// Clear every advanced facet filter (keeps text/author/level/source).
-  void clearAdvancedFilters() {
-    state = state.copyWith(
-      instrument: null,
-      maxNoteValue: null,
-      hasChords: null,
-      hasTuplets: null,
-      hasDotted: null,
-      maxAmbitusSemitones: null,
-      minBpm: null,
-      maxBpm: null,
-    );
-    unawaited(_reload());
-  }
-
-  /// Reload the current view (e.g. after deleting one of the user's uploads).
-  Future<void> refresh() => _reload();
-
-  void _debouncedReload() {
     _debounceTimer?.cancel();
     _debounceTimer = Timer(_debounce, () => unawaited(_reload()));
   }
 
-  /// Load the first page. The user's matching uploads always lead the list; the
-  /// public catalog follows unless the "mes partitions" quick-filter is on.
-  Future<void> _reload() async {
+  void setCriteria(CatalogCriteria criteria) {
+    if (criteria == state.criteria) return;
+    state = state.copyWith(criteria: criteria);
+    unawaited(_reload());
+  }
+
+  void removeFilter(CatalogFilter filter) =>
+      setCriteria(state.criteria.without(filter));
+
+  void clearFilters() => setCriteria(const CatalogCriteria());
+
+  /// Shows the player's scores, or the catalogue, from another screen. The whole
+  /// shelf is shown: what was just added must not be hidden by an old search.
+  void setMyScoresOnly(bool value) {
+    if (!value) return switchTo(mine: false);
+    state = state.copyWith(query: '', criteria: const CatalogCriteria());
+    if (!state.myScoresOnly) return switchTo(mine: true);
+    showShelf();
+  }
+
+  /// Between the whole catalogue and "Mes partitions", for the same search.
+  void switchTo({required bool mine}) {
+    if (mine == state.myScoresOnly) return;
     state = state.copyWith(
-      loading: true,
-      error: null,
-      entries: const [],
-      nextOffset: 0,
-      hasMore: true,
-      totalCount: null,
+      myScoresOnly: mine,
+      favoritesOnly: false,
+      collectionId: null,
+      selectedId: null,
     );
+    unawaited(_reload());
+  }
+
+  /// Within "Mes partitions": everything, the favourites, or one collection.
+  void showShelf({bool favorites = false, String? collectionId}) {
+    state = state.copyWith(
+      favoritesOnly: favorites,
+      collectionId: collectionId,
+      selectedId: null,
+    );
+    unawaited(_reload());
+  }
+
+  void select(CatalogEntry entry) =>
+      state = state.copyWith(selectedId: entry.id);
+
+  /// Asks everything again. The player's lists keep their failure until they
+  /// are read anew, and the catalogue needs them.
+  Future<void> refresh() async {
+    if (ref.read(savedCatalogScoresProvider).hasError) {
+      ref.read(libraryRevisionProvider.notifier).bump();
+    }
+    final collectionId = state.collectionId;
+    if (ref.read(scoreCollectionsProvider).hasError ||
+        (collectionId != null &&
+            ref.read(scoresInCollectionProvider(collectionId)).hasError)) {
+      ref.read(collectionsRevisionProvider.notifier).bump();
+    }
+    if (ref.read(myUploadsProvider).hasError) {
+      await ref.read(myUploadsProvider.notifier).refresh();
+    }
+    await _reload();
+  }
+
+  /// Loads the first page. [quiet] keeps what is shown until the answer.
+  Future<void> _reload({bool quiet = false}) async {
+    // It takes the place of the search the player was typing.
+    if (_debounceTimer?.isActive ?? false) quiet = false;
+    _debounceTimer?.cancel();
+    final search = ++_search;
+    _moreFailed = false;
+    if (!quiet) {
+      state = state.copyWith(loading: true, problem: null, withoutFilter: null);
+    }
     try {
-      final uploads = await _matchingUploads();
-      if (state.myScoresOnly) {
-        // No server total in my-uploads mode — the local list is the count.
-        state = state.copyWith(
-          loading: false,
-          entries: uploads,
-          hasMore: false,
-          totalCount: null,
-        );
+      final next = state.myScoresOnly
+          ? await _shelf()
+          : await _firstPage(state.criteria);
+      if (search != _search) return;
+      state = next(state).copyWith(
+        loading: false,
+        loadingMore: false,
+        problem: null,
+        withoutFilter: null,
+      );
+      if (state.entries.isEmpty && !state.myScoresOnly) {
+        await _lookWithoutFilter(search);
+      }
+    } catch (e) {
+      debugPrint('catalogue: search failed: $e');
+      final offline = await ref
+          .read(connectivityServiceProvider)
+          .isDefinitelyOffline();
+      if (search != _search) return;
+      // What is shown stays, unless it was waiting for an answer.
+      if (quiet && !state.loading && state.entries.isNotEmpty) {
+        state = state.copyWith(loadingMore: false);
         return;
       }
-      final saved = await _loadSavedIds();
-      final page = await ref
-          .read(catalogServiceProvider)
-          .search(
-            query: state.query,
-            author: state.author.isEmpty ? null : state.author,
-            level: state.level,
-            filters: _filters,
-            limit: _pageSize,
-            offset: 0,
-          );
       state = state.copyWith(
         loading: false,
-        savedIds: saved,
-        entries: [
-          ...uploads,
-          for (final h in page.hits) catalogEntryFromHit(h),
-        ],
-        nextOffset: page.nextOffset,
-        hasMore: page.hits.length >= _pageSize,
-        totalCount: page.total,
+        loadingMore: false,
+        entries: const [],
+        totalCount: null,
+        problem: offline ? CatalogProblem.offline : CatalogProblem.outage,
       );
-    } catch (e) {
-      state = state.copyWith(loading: false, error: e.toString());
     }
   }
 
-  /// The user's uploads that match the current filters (leads the result list).
-  Future<List<CatalogEntry>> _matchingUploads() async {
-    // A collection filter narrows the private library to that collection, in the
-    // collection's own order (change: add-private-score-catalog); with none, the
-    // whole library is listed exactly as before.
-    final collectionId = ref.read(collectionFilterProvider);
-    final uploads = collectionId == null
-        ? await ref.read(myContributedScoresProvider.future)
-        : (await ref.read(
-            scoresInCollectionProvider.future,
-          )).map((s) => contributedEntry(s)).toList();
-    return uploads.where(_matchesFilters).toList();
+  Future<CatalogSearchState Function(CatalogSearchState)> _firstPage(
+    CatalogCriteria criteria,
+  ) async {
+    final own = await ref.read(myContributedScoresProvider.future);
+    final saved = await ref.read(savedCatalogScoresProvider.future);
+    final page = await _page(criteria, offset: 0);
+    return (CatalogSearchState state) => state.copyWith(
+      savedIds: _idsOf(saved),
+      entries: [
+        for (final e in own)
+          if (_isWanted(e) && criteria.matches(e)) e,
+        for (final h in page.hits) catalogEntryFromHit(h),
+      ],
+      nextOffset: page.nextOffset,
+      hasMore: page.hits.length >= _pageSize,
+      totalCount: page.total,
+    );
   }
 
-  /// The current musical-facet filters for the catalog query. No instrument is
-  /// pinned (change: add-drums-access): the corpus is no longer keyboard-only,
-  /// and the backend already withholds what the caller may not see — the
-  /// user's optional instrument filter only narrows.
-  CatalogFilters get _filters => CatalogFilters(
-    instrument: state.instrument,
-    maxNoteValue: state.maxNoteValue,
-    hasChords: state.hasChords,
-    hasTuplets: state.hasTuplets,
-    hasDotted: state.hasDotted,
-    maxAmbitusSemitones: state.maxAmbitusSemitones,
-    minBpm: state.minBpm,
-    maxBpm: state.maxBpm,
-  );
+  Future<CatalogSearchPage> _page(
+    CatalogCriteria criteria, {
+    required int offset,
+  }) => ref
+      .read(catalogServiceProvider)
+      .search(
+        query: state.query,
+        author: criteria.author.isEmpty ? null : criteria.author,
+        level: criteria.level,
+        filters: criteria.toServer(state.instrument),
+        limit: _pageSize,
+        offset: offset,
+      );
 
-  /// Fetch the next catalog page and append it. No-op while a load is in flight,
-  /// when exhausted, or under the "mes partitions" quick-filter (uploads only).
+  /// The player's own shelf, with the filters the app can judge itself.
+  Future<CatalogSearchState Function(CatalogSearchState)> _shelf() async {
+    final own = await ref.read(myContributedScoresProvider.future);
+    final saved = await ref.read(savedCatalogScoresProvider.future);
+    final collectionId = state.collectionId;
+    final List<CatalogEntry> shelf;
+    if (collectionId != null) {
+      final inside = await ref.read(
+        scoresInCollectionProvider(collectionId).future,
+      );
+      shelf = [for (final s in inside) contributedEntry(s)];
+    } else {
+      shelf = [
+        for (final e in own)
+          if (!state.favoritesOnly || e.favorite) e,
+        ...saved,
+      ];
+    }
+    final criteria = state.criteria.forShelf;
+    return (CatalogSearchState state) => state.copyWith(
+      savedIds: _idsOf(saved),
+      entries: [
+        for (final e in shelf)
+          if (_isWanted(e) && criteria.matches(e)) e,
+      ],
+      otherInstrumentOnly:
+          shelf.isNotEmpty &&
+          shelf.every((e) => !isOfInstrument(e, state.instrument)),
+      hasMore: false,
+      totalCount: null,
+    );
+  }
+
+  /// Nothing found: says what is there without the first of the filters.
+  Future<void> _lookWithoutFilter(int search) async {
+    final filter = state.criteria.first;
+    if (filter == null) return;
+    try {
+      final next = await _firstPage(state.criteria.without(filter));
+      if (search != _search) return;
+      final found = next(state);
+      if (found.entries.isEmpty) return;
+      state = state.copyWith(
+        withoutFilter: (
+          filter: filter,
+          entries: found.entries,
+          total: found.displayCount,
+        ),
+      );
+    } catch (e) {
+      // The empty answer stands; this was only a hint.
+      debugPrint('catalogue: hint not loaded: $e');
+    }
+  }
+
+  /// Adds the next page while the first ones do not fill the screen. One that
+  /// failed is not asked for again: nobody would stop it.
+  Future<void> fillScreen() async {
+    if (!_moreFailed) await loadMore();
+  }
+
+  /// Adds the next page of the catalogue.
   Future<void> loadMore() async {
-    if (state.myScoresOnly) return;
+    if (state.myScoresOnly || state.problem != null) return;
     if (state.loading || state.loadingMore || !state.hasMore) return;
+    final search = _search;
     state = state.copyWith(loadingMore: true);
     try {
-      final page = await ref
-          .read(catalogServiceProvider)
-          .search(
-            query: state.query,
-            author: state.author.isEmpty ? null : state.author,
-            level: state.level,
-            filters: _filters,
-            limit: _pageSize,
-            offset: state.nextOffset,
-          );
+      final page = await _page(state.criteria, offset: state.nextOffset);
+      if (search != _search) return;
+      _moreFailed = false;
       state = state.copyWith(
         loadingMore: false,
         entries: [
@@ -350,26 +403,31 @@ class CatalogSearch extends _$CatalogSearch {
         totalCount: page.total,
       );
     } catch (e) {
-      state = state.copyWith(loadingMore: false, error: e.toString());
+      // What is on screen stays; scrolling again asks again.
+      debugPrint('catalogue: next page failed: $e');
+      if (search != _search) return;
+      _moreFailed = true;
+      state = state.copyWith(loadingMore: false);
     }
   }
 
-  /// Add or remove a catalog result from the user's library (optimistic), then
-  /// persist through the backend and signal dependents to refresh.
+  /// Adds a catalogue score to the favourites or takes it out, at once on
+  /// screen, then on the server.
   Future<void> toggleSave(CatalogEntry entry) async {
     final id = entry.catalogId;
     if (id == null) return;
     final wasSaved = state.savedIds.contains(id);
-    final next = {...state.savedIds};
-    wasSaved ? next.remove(id) : next.add(id);
-    state = state.copyWith(savedIds: next); // optimistic
+    void show(bool saved) => state = state.copyWith(
+      savedIds: saved
+          ? {...state.savedIds, id}
+          : state.savedIds.difference({id}),
+    );
+    show(!wasSaved);
     try {
       final service = ref.read(catalogServiceProvider);
       wasSaved ? await service.remove(id) : await service.save(id);
-      // Bump the library signal (post-persistence) so savedCatalogScores refreshes
-      // itself — no sibling-provider invalidation (architecture rule 2).
+      // The favourites listen to this and read themselves again.
       ref.read(libraryRevisionProvider.notifier).bump();
-      // Usage telemetry (change: add-feature-usage-analytics).
       unawaited(
         ref
             .read(usageTrackingNotifierProvider.notifier)
@@ -378,70 +436,38 @@ class CatalogSearch extends _$CatalogSearch {
               subjectId: id,
             ),
       );
-    } catch (_) {
-      // Revert the optimistic toggle on failure.
-      final reverted = {...state.savedIds};
-      wasSaved ? reverted.add(id) : reverted.remove(id);
-      state = state.copyWith(savedIds: reverted);
+    } catch (e) {
+      debugPrint('catalogue: favourite not changed: $e');
+      show(wasSaved);
     }
   }
 
-  /// The user's saved catalog ids (for the per-result saved indicator).
-  Future<Set<String>> _loadSavedIds() async {
-    final saved = await ref.read(savedCatalogScoresProvider.future);
-    return {
-      for (final e in saved)
-        if (e.catalogId != null) e.catalogId!,
-    };
-  }
+  static Set<String> _idsOf(List<CatalogEntry> saved) => {
+    for (final e in saved) ?e.catalogId,
+  };
 
-  /// Client-side filter for the user's uploads (the backend search covers the
-  /// catalog; uploads are a small set filtered here by the same query/author/
-  /// level and the facet filters the entry carries — chords/tuplets/dotted are
-  /// not available client-side, so they don't constrain uploads).
-  bool _matchesFilters(CatalogEntry e) => _matchesText(e) && _matchesFacets(e);
-
-  /// Query / author / level match (the text side of [_matchesFilters]), with the
-  /// catalogue's own word rules so both halves of the list answer alike.
-  bool _matchesText(CatalogEntry e) {
-    if (!matchesNames(state.query, [e.title, e.composer])) return false;
-    if (!matchesNames(state.author, [e.composer])) return false;
-    if (state.level != null && e.level != state.level) return false;
-    return true;
-  }
-
-  /// Instrument / fastest-note / ambitus / tempo match (the facet side of
-  /// [_matchesFilters]).
-  ///
-  /// The user's own uploads are filtered HERE, in the client, because they are
-  /// not part of the catalog query — the server never sees them. Every facet
-  /// the query sends must therefore have a local twin, or the filter silently
-  /// stops applying to half the list: picking "Batterie" kept showing a piano
-  /// upload, which reads as a broken filter rather than as two sources.
-  bool _matchesFacets(CatalogEntry e) {
-    if (state.instrument case final want?) {
-      // An upload whose instrument was never recorded cannot claim to be the
-      // one asked for: an unknown family fails a set filter, exactly as an
-      // unknown tempo fails a set band.
-      if (e.instrument != want) return false;
-    }
-    if (state.maxNoteValue case final max?) {
-      if (e.minNoteValue == null || e.minNoteValue! > max) return false;
-    }
-    if (state.maxAmbitusSemitones case final span?) {
-      final lo = e.lowestMidi, hi = e.highestMidi;
-      if (lo == null || hi == null || (hi - lo) > span) return false;
-    }
-    return _matchesTempo(e.tempoBpm);
-  }
-
-  /// Tempo-band match: null when no band is set, else in `[minBpm, maxBpm]`
-  /// (an unknown tempo fails a set band).
-  bool _matchesTempo(int? tempo) {
-    if (state.minBpm == null && state.maxBpm == null) return true;
-    if (tempo == null) return false;
-    if (state.minBpm != null && tempo < state.minBpm!) return false;
-    if (state.maxBpm != null && tempo > state.maxBpm!) return false;
-    return true;
-  }
+  /// The words typed and the instrument, for the scores the app filters itself.
+  bool _isWanted(CatalogEntry e) =>
+      isOfInstrument(e, state.instrument) &&
+      matchesNames(state.query, [
+        e.title,
+        e.composer,
+        for (final n in e.localizedNames.values) ...[?n.title, ?n.composer],
+      ]);
 }
+
+/// Whether [e] belongs to [instrument]'s lists. A score added before
+/// instruments were recorded is a piano one: hiding it under both would lose it.
+bool isOfInstrument(CatalogEntry e, ScoreInstrument? instrument) =>
+    instrument == null ||
+    (e.instrument ?? ScoreInstrument.keyboard) == instrument;
+
+/// The instrument the catalogue is for: the one of the menu, once the player
+/// has a choice.
+@riverpod
+ScoreInstrument? catalogInstrument(Ref ref) => !ref.watch(drumsEnabledProvider)
+    ? null
+    : switch (ref.watch(effectiveInstrumentContextProvider)) {
+        AppInstrument.drums => ScoreInstrument.percussion,
+        AppInstrument.keyboard => ScoreInstrument.keyboard,
+      };

@@ -17,7 +17,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
-import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/course_catalog_service.dart';
@@ -152,8 +151,6 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('lesson-celebration-close')));
       await tester.pumpAndSettle();
-      // Opened from elsewhere: the path takes the place of the lesson.
-      expect(find.byType(LearningPathScreen), findsOneWidget);
       expect(find.byType(LessonPlayerScreen), findsNothing);
     },
   );

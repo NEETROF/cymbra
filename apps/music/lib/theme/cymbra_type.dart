@@ -33,8 +33,9 @@ enum TitleSize {
   s20(20, -.3),
   s21(21, -.4),
   s22(22, -.4),
+  s23(23, -.4),
   s24(24, -.5),
-  s25(25, -.4),
+  s25(25, -.6),
   s26(26, -.6),
   s27(27, -.4),
   s28(28, -.6),
@@ -42,11 +43,23 @@ enum TitleSize {
   s32(32, -.8),
   s34(34, -1),
   s36(36, -1),
+  s38(38, -1.1),
+  s40(40, -1.2),
   s42(42, -1.2),
   s46(46, -1),
   s50(50, -.4),
+  s52(52, -1.8),
   s56(56, -2),
-  s72(72, -2.4);
+  s60(60, -2.2),
+  s64(64, -2.4),
+  s68(68, -2.2),
+  s72(72, -2.5),
+  s80(80, -2.8),
+  s96(96, -4),
+  s120(120, -4),
+  s150(150, -6),
+  s200(200, -9),
+  s240(240, -4);
 
   const TitleSize(this.size, this.letterSpacing);
   final double size;
@@ -122,6 +135,15 @@ class CymbraType {
     double height = 1.4,
   }) => text(size, weight: weight, color: _tokens.mutedText, height: height);
 }
+
+/// What makes a few words of a paragraph stand out: only the weight and, if
+/// given, the colour; the size stays that of the paragraph.
+TextStyle emphasis({FontWeight weight = FontWeight.w700, Color? color}) =>
+    TextStyle(
+      fontWeight: weight,
+      fontVariations: [FontVariation.weight(weight.value.toDouble())],
+      color: color,
+    );
 
 extension CymbraTypeContext on BuildContext {
   CymbraType get type => CymbraType(tokens);

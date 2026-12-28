@@ -36,6 +36,12 @@ import '../support/notation_fakes.dart';
 /// add-score-daily-access-rewards): the catalog bytes fetch answers with an
 /// access state — served, or LOCKED (no bytes, not "unchanged").
 class _FakeCatalog extends Fake implements CatalogService {
+  @override
+  Future<List<ComposerSuggestion>> suggestComposers(
+    String text, {
+    ScoreInstrument? instrument,
+  }) async => const [];
+
   _FakeCatalog(
     this.bytes, {
     this.locked = false,

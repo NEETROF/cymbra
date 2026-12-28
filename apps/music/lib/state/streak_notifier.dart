@@ -18,6 +18,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../services/preferences_service.dart';
 import '../services/streak_service.dart';
 import 'curator_profile_notifier.dart';
+import 'music_data_epoch.dart';
 import 'session_notifier.dart';
 
 part 'streak_notifier.g.dart';
@@ -44,6 +45,7 @@ class StreakRevision extends _$StreakRevision {
 class Streak extends _$Streak {
   @override
   Future<StreakView> build() {
+    ref.watch(musicDataEpochProvider);
     // A play delivered from the outbox is what advances the streak server-side,
     // so re-read when one lands. Reactive: the outbox bumps a revision after it
     // persists and this provider invalidates ITSELF — no provider reaches in and
@@ -75,6 +77,8 @@ class Streak extends _$Streak {
   /// (grace elapsed, balance moved) surfaces as `AsyncError` with the standing
   /// left as the server last reported it.
   Future<void> recover() async {
+    final run = state.valueOrNull?.recoverableStreak ?? 0;
+    ref.read(streakRecoveryPendingProvider.notifier).arm(run);
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final result = await ref.read(streakServiceProvider).recover();
@@ -132,6 +136,7 @@ class StreakRecoveryCue extends _$StreakRecoveryCue {
 
   @override
   Future<int?> build() async {
+    ref.watch(musicDataEpochProvider);
     try {
       final raw = await ref
           .read(preferencesServiceProvider)

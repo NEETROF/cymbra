@@ -29,6 +29,14 @@ starts. It SHALL be possible to leave it at any step and to start it again from 
 - **WHEN** a player who has not seen the tour opens a second piece
 - **THEN** the tour starts, and nothing is played or judged while it is shown
 
+#### Scenario: Second piece on another instrument
+- **WHEN** the second piece is the first one of its instrument
+- **THEN** the play settings of that instrument are shown, and the tour waits for the next piece
+
+#### Scenario: A sign to show
+- **WHEN** the last step starts in a view without signs
+- **THEN** the staff is shown for that step, and the former view comes back after it
+
 #### Scenario: Leaving the tour
 - **WHEN** the player leaves the tour at any step
 - **THEN** the piece is ready to play and the tour is not offered again

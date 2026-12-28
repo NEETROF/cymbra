@@ -30,9 +30,11 @@ import 'state/app_locale.dart';
 import 'state/app_theme_choice.dart';
 import 'state/audio_routing.dart';
 import 'state/catalog_daily_access_notifier.dart';
+import 'state/community_invite.dart';
 import 'widgets/post_play_rating.dart';
 import 'state/foreground_notification_listener.dart';
 import 'state/language_sync_listener.dart';
+import 'state/music_data_erasure.dart';
 import 'state/push_registration_listener.dart';
 import 'state/score_preview_playback.dart';
 import 'state/selected_audio_input.dart';
@@ -41,12 +43,10 @@ import 'state/acoustic_input_access.dart';
 import 'state/session_notifier.dart';
 import 'state/drums_access.dart';
 import 'state/screen_wake.dart';
-import 'state/player_notifier.dart';
 import 'state/update_listener.dart';
 import 'state/update_notifier.dart';
 import 'state/usage_tracking_notifier.dart';
 import 'theme/cymbra_theme.dart';
-import 'widgets/coach_layer.dart';
 import 'widgets/foreground_notification_banner.dart';
 
 Future<void> main() async {
@@ -84,6 +84,11 @@ Future<void> main() async {
       drumsEnabledProvider.overrideWith(
         (ref) => drumsEnabledIn(ref.watch(flagsProvider)),
       ),
+      // Invitation to the community server (change: add-discord-notifications):
+      // plain `false` in tests, shown in the app until the flag withdraws it.
+      communityInviteEnabledProvider.overrideWith(
+        (ref) => communityInviteEnabledIn(ref.watch(flagsProvider)),
+      ),
       // Microphone input visibility (change: add-acoustic-piano-input): plain
       // `false` in tests, the remote `acoustic_input.enabled` flag in the app.
       acousticInputEnabledProvider.overrideWith(
@@ -97,11 +102,6 @@ Future<void> main() async {
       desktopUpdateEnabledProvider.overrideWith(
         (ref) =>
             ref.watch(flagsProvider).getBool(kDesktopUpdateFlag, or: false),
-      ),
-      // Never interrupt a play or practice session with an update prompt: the
-      // offer waits for the session to end (plain `false` in tests).
-      updateSessionActiveProvider.overrideWith(
-        (ref) => ref.watch(playerProvider.select((p) => p.isPlaying)),
       ),
     ],
   );
@@ -127,6 +127,11 @@ Future<void> main() async {
   // And the theme choice (change: restyle-music-app), so the first redesigned
   // screen already opens in it.
   container.read(appThemeChoiceNotifierProvider);
+
+  // An erasure asked for on another device is applied here at the next contact
+  // with the server (change: add-music-data-erasure): launch, sign-in, return of
+  // the network, and below, return to the foreground.
+  container.read(musicDataErasureProvider);
 
   // Fetch the caller's effective feature flags on launch (identity-scoped,
   // flicker-free from the persisted cache); the observer refreshes on resume.
@@ -195,6 +200,7 @@ class _ForegroundLifecycleObserver with WidgetsBindingObserver {
       // Re-fetch effective flags on foreground (cheap when unchanged via the
       // version/ETag) so a kill-switch flip is picked up without a restart.
       unawaited(_container.read(flagsProvider.notifier).refresh());
+      unawaited(_container.read(musicDataErasureProvider.notifier).refresh());
       // The daily free-open quota may have rolled over while backgrounded
       // (change: add-score-daily-access-rewards).
       unawaited(_container.read(catalogDailyAccessProvider.notifier).refresh());
@@ -226,17 +232,11 @@ class CymbraApp extends ConsumerWidget {
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      // The coaching layer sits ABOVE the navigator so a spotlight can point at
-      // a control that lives inside a dialog (the pre-play setup surface); the
-      // foreground-notification banner sits there too, so it paints over
-      // whatever screen is open (change: add-foreground-notifications).
-      builder: (context, child) => Stack(
-        children: [
-          ?child,
-          const ForegroundNotificationLayer(),
-          const CoachLayer(),
-        ],
-      ),
+      // The foreground-notification banner sits ABOVE the navigator, so it
+      // paints over whatever screen is open (change:
+      // add-foreground-notifications).
+      builder: (context, child) =>
+          Stack(children: [?child, const ForegroundNotificationLayer()]),
       // Reconcile the account language into the UI after sign-in (change:
       // sync-account-language-preference), register this device for push
       // (change: add-push-notifications), and surface foreground notifications

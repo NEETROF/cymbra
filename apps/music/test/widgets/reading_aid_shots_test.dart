@@ -13,7 +13,7 @@
 // limitations under the License.
 
 // Reference renders of the reading aid at the two touch form factors, so the
-// placement (names on the keys, floating rhythm card) can be reviewed without a
+// placement (names on the keys) can be reviewed without a
 // device. Tagged `golden`: platform-sensitive, refreshed with
 // `flutter test --tags golden --update-goldens`.
 
@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/screens/player_screen.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
@@ -29,6 +30,8 @@ import 'package:music/state/player_data.dart';
 import 'package:music/state/player_notifier.dart';
 import 'package:music/state/score_catalog.dart';
 
+import '../state/music_data_erasure_test.mocks.dart'
+    show MockConnectivityService;
 import '../support/fakes.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import '../support/notation_fakes.dart';
@@ -52,7 +55,7 @@ const _entry = CatalogEntry(
 
 /// A one-sharp piece held at a right-hand F♯/A chord over a left-hand D — the
 /// F♯ is carried by the key signature alone, which is the case the aid exists
-/// for. Both right-hand notes are dotted halves so the card can quantify them.
+/// for.
 const _blockedOnFSharp = PlayerData(
   notes: [
     // F♯4 written on the F degree (diatonic 31), sounding 66.
@@ -95,7 +98,7 @@ const _blockedOnFSharp = PlayerData(
   keyboardRange: KeyboardRangeMode.auto,
   waitMode: true,
   blocked: true,
-  readingAid: NoteReadingAid.nameAndRhythm,
+  readingAid: NoteReadingAid.name,
 );
 
 Future<void> _shoot(
@@ -105,8 +108,11 @@ Future<void> _shoot(
   required String file,
   Locale locale = const Locale('fr'),
 }) async {
-  await tester.binding.setSurfaceSize(size);
-  addTearDown(() => tester.binding.setSurfaceSize(null));
+  // The window itself, so that a phone gets the phone's own layout.
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   final container = ProviderContainer(
     overrides: [
       scoreCatalogProvider.overrideWithValue(const [_entry]),
@@ -115,6 +121,8 @@ Future<void> _shoot(
       midiServiceProvider.overrideWithValue(FakeMidiService()),
       scoreSourceProvider.overrideWithValue(FakeScoreSource()),
       audioServiceProvider.overrideWithValue(RecordingAudioService()),
+      // The real one fails at random when the test closes.
+      connectivityServiceProvider.overrideWithValue(MockConnectivityService()),
       playerProvider.overrideWith(() => _StubPlayer(data)),
     ],
   );

@@ -346,6 +346,7 @@ async fn main() -> anyhow::Result<()> {
     // Both run behind the strict auth interceptor. Absent music DB ⇒ both inert.
     let (
         play_svc,
+        music_data_svc,
         score_svc,
         soundfont_repo,
         user_soundfont_repo,
@@ -441,13 +442,22 @@ async fn main() -> anyhow::Result<()> {
                 leaderboard_module.clone();
             let play_module = Arc::new(
                 cymbra_music::PlayModule::new(play_repo.clone(), user_dyn.clone())
-                    .with_leaderboard(leaderboard_sink),
+                    .with_leaderboard(leaderboard_sink)
+                    // The cards of the played pieces (change: add-music-played-pieces).
+                    .with_pieces(
+                        catalog_repo.clone(),
+                        Arc::new(PgUserScoreRepo::new(music_pool.clone())),
+                    ),
             );
-            let play_svc = Some(
-                cymbra_music::proto::play_service_server::PlayServiceServer::with_interceptor(
-                    cymbra_music::PlayGrpc::new(play_module)
-                        .with_rewards(rewards_sink.clone(), catalog_repo.clone())
-                        .with_streak(streak_module.clone()),
+            // The player's own Music data (change: add-music-data-erasure): the erasure,
+            // and its mark read where late data arrives.
+            let data_repo: Arc<dyn cymbra_music::MusicDataRepo> =
+                Arc::new(cymbra_music::PgMusicDataRepo::new(music_pool.clone()));
+            let erasures = cymbra_music::ErasureMarks::new(data_repo.clone());
+            let (play_erasures, play_rewards) = (erasures.clone(), rewards_sink.clone());
+            let music_data_svc = Some(
+                cymbra_music::proto::music_data_service_server::MusicDataServiceServer::with_interceptor(
+                    cymbra_music::MusicDataGrpc::new(data_repo),
                     strict.clone(),
                 ),
             );
@@ -578,6 +588,7 @@ async fn main() -> anyhow::Result<()> {
                             .with_soundfont_store_opt(soundfont_store.clone())
                             .with_courses(course_repo.clone())
                             .with_course_progress(course_progress.clone())
+                            .with_erasures(erasures)
                             .with_rewards(rewards_module)
                             .with_badges(badges_module)
                             // Soundfont uploader attribution (change:
@@ -620,6 +631,20 @@ async fn main() -> anyhow::Result<()> {
             let drums: Option<Arc<dyn cymbra_music::DrumsEligibility>> = score_preview_parts
                 .as_ref()
                 .map(|(_, _, _, module)| module.clone() as Arc<dyn cymbra_music::DrumsEligibility>);
+            // The played pieces follow the same drum audience.
+            let play_grpc = cymbra_music::PlayGrpc::new(play_module)
+                .with_erasures(play_erasures)
+                .with_rewards(play_rewards, catalog_repo.clone())
+                .with_streak(streak_module.clone());
+            let play_svc = Some(
+                cymbra_music::proto::play_service_server::PlayServiceServer::with_interceptor(
+                    match &drums {
+                        Some(d) => play_grpc.with_drums(d.clone()),
+                        None => play_grpc,
+                    },
+                    strict.clone(),
+                ),
+            );
             let leaderboard_grpc = cymbra_music::LeaderboardGrpc::new(leaderboard_module);
             let leaderboard_svc = Some(
                     cymbra_music::proto::leaderboard_service_server::LeaderboardServiceServer::with_interceptor(
@@ -632,6 +657,7 @@ async fn main() -> anyhow::Result<()> {
                 );
             (
                 play_svc,
+                music_data_svc,
                 score_svc,
                 Some(soundfont_repo),
                 Some(user_soundfont_repo),
@@ -648,7 +674,7 @@ async fn main() -> anyhow::Result<()> {
                 ));
             }
             tracing::info!("music services disabled (CYMBRA_MUSIC_DATABASE_URL unset)");
-            (None, None, None, None, None, None, None)
+            (None, None, None, None, None, None, None, None)
         }
     };
 
@@ -988,6 +1014,9 @@ async fn main() -> anyhow::Result<()> {
     }
     if let Some(play_svc) = play_svc {
         router = router.add_service(play_svc);
+    }
+    if let Some(music_data_svc) = music_data_svc {
+        router = router.add_service(music_data_svc);
     }
     if let Some(leaderboard_svc) = leaderboard_svc {
         router = router.add_service(leaderboard_svc);
