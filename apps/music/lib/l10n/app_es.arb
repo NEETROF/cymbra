@@ -1507,6 +1507,7 @@
   "playerWaitForMe": "Espérame",
   "playerMeasures": "{count, plural, =1{1 compás} other{{count} compases}}",
   "playerMeasureOf": "compás {measure} de {total}",
+  "playerMeasureOfShort": "{measure} / {total}",
   "liveScoreNotes": "de notas correctas",
   "liveScoreNotesStreak": "de notas correctas, {count} seguidas",
   "liveScoreHits": "de golpes correctos",

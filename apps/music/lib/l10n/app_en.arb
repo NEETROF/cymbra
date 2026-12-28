@@ -7180,6 +7180,18 @@
       }
     }
   },
+  "playerMeasureOfShort": "{measure} / {total}",
+  "@playerMeasureOfShort": {
+    "description": "Same as playerMeasureOf, where the bar has no room for the words. A screen reader still says the whole sentence.",
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "liveScoreNotes": "right notes",
   "@liveScoreNotes": {
     "description": "Under the percentage of right notes, while playing."

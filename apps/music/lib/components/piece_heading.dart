@@ -28,8 +28,8 @@ String capitalized(String text) =>
 /// it.
 ///
 /// Larger text grows as far as the bar is high. The title may end in dots, but
-/// never inside a number: "No. 1…" is not No. 10. The line under it never does:
-/// [about] leaves it first, then it is written as small as drawn, then it leaves.
+/// never inside a number: "No. 1…" is not No. 10. Under it, [about] leaves first,
+/// then [detail] is written as small as drawn, then [shortDetail] stands for it.
 ///
 /// Drawings: `Refonte-lecteur-*`, `Refonte-etat-lecteur-*`, `Refonte-revoir-*`.
 class PieceHeading extends StatelessWidget {
@@ -38,6 +38,7 @@ class PieceHeading extends StatelessWidget {
     required this.title,
     this.about = '',
     required this.detail,
+    this.shortDetail = '',
   });
 
   final String title;
@@ -45,6 +46,10 @@ class PieceHeading extends StatelessWidget {
   /// What comes before [detail] when there is room for both.
   final String about;
   final String detail;
+
+  /// What stands for [detail] when there is no room for it. A screen reader
+  /// still says [detail].
+  final String shortDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -57,9 +62,9 @@ class PieceHeading extends StatelessWidget {
       compact ? TextSize.s12 : TextSize.s14,
       weight: FontWeight.w500,
     );
-    // Without what came before it, it begins the line.
-    final alone = about.isEmpty ? detail : capitalized(detail);
     final line = [about, detail].where((s) => s.isNotEmpty).join(' · ');
+    // Without what came before it, the detail begins the line.
+    final alone = about.isEmpty || detail.isEmpty ? line : capitalized(detail);
     Widget lines(Widget? under, {String? cut}) => Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,12 +84,11 @@ class PieceHeading extends StatelessWidget {
     );
     Widget whole(String text) => Text(
       text,
+      semanticsLabel: text == shortDetail ? alone : null,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: detailStyle,
     );
-    if (!isTextEnlarged(context)) return lines(whole(line));
-
     return LayoutBuilder(
       builder: (context, box) {
         Size drawn(String text, TextStyle style) =>
@@ -99,6 +103,23 @@ class PieceHeading extends StatelessWidget {
               bool fits(String text) =>
                   textLineSize(context, text, detailStyle).width <=
                   box.maxWidth;
+              Widget? under;
+              if (fits(line)) {
+                under = whole(line);
+              } else {
+                for (final text in [alone, shortDetail]) {
+                  if (text.isEmpty) continue;
+                  if (drawn(text, detailStyle).width > box.maxWidth) continue;
+                  under = fits(text)
+                      ? whole(text)
+                      : FittedBox(fit: BoxFit.scaleDown, child: whole(text));
+                  break;
+                }
+              }
+              // Words may end in dots at the drawn size, but not a number.
+              if (shortDetail.isEmpty && !isTextEnlarged(context)) {
+                under ??= whole(alone);
+              }
               return lines(
                 cut: _cut(
                   title,
@@ -106,13 +127,7 @@ class PieceHeading extends StatelessWidget {
                       textLineSize(context, text, titleStyle).width <=
                       box.maxWidth,
                 ),
-                fits(line)
-                    ? whole(line)
-                    : fits(alone)
-                    ? whole(alone)
-                    : drawn(alone, detailStyle).width <= box.maxWidth
-                    ? FittedBox(fit: BoxFit.scaleDown, child: whole(alone))
-                    : null,
+                under,
               );
             },
           ),

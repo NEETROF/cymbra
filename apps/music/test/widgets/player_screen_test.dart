@@ -488,6 +488,8 @@ void main() {
     const phone = Size(812, 375);
     const smallPhone = Size(667, 375);
     const tablet = Size(1024, 768);
+    // Wide enough for the words of the bar.
+    const wideTablet = Size(1376, 1032);
     const desktop = Size(1600, 1000);
 
     // Forces the target platform to iOS so the size-based device-class path
@@ -523,7 +525,8 @@ void main() {
         tester.getSize(find.byKey(const Key('onscreen-keyboard'))).height;
 
     double titleFontSize(WidgetTester tester) =>
-        tester.widget<Text>(find.text('Demo — C Major Scale')).style!.fontSize!;
+        // The bar may cut the end of the title.
+        tester.widget<Text>(find.textContaining('Demo — C')).style!.fontSize!;
 
     testWidgets('the keyboard is shorter on a phone than on a tablet', (
       tester,
@@ -573,7 +576,7 @@ void main() {
         final phoneTitle = titleFontSize(tester);
         await teardownScreen(tester);
 
-        await pumpAt(tester, tablet);
+        await pumpAt(tester, wideTablet);
         final tabletTitle = titleFontSize(tester);
         await teardownScreen(tester);
 
@@ -594,7 +597,7 @@ void main() {
         expect(find.byIcon(Icons.article), findsNothing);
         await teardownScreen(tester);
 
-        await pumpAt(tester, tablet);
+        await pumpAt(tester, wideTablet);
         // The labelled tablet toggle still includes Partition.
         expect(find.text('Partition'), findsOneWidget);
         await teardownScreen(tester);
@@ -683,7 +686,7 @@ void main() {
         expect(find.byTooltip('Wait for me'), findsOneWidget);
         await teardownScreen(tester);
 
-        await pumpAt(tester, tablet);
+        await pumpAt(tester, wideTablet);
         expect(find.text('Wait for me'), findsOneWidget);
         await teardownScreen(tester);
       });
