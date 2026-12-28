@@ -131,6 +131,15 @@ List<({int system, bool coming})> pageOf({
   ];
 }
 
+/// Where the lines of a system stand: its top and bottom, and the lowest line of
+/// each staff.
+typedef _SystemLines = ({
+  double top,
+  double treble,
+  double bass,
+  double bottom,
+});
+
 class PartitionPainter extends CustomPainter {
   final ScoreDocument document;
   final List<System> systems;
@@ -720,6 +729,94 @@ class PartitionPainter extends CustomPainter {
       // treble default below would silently draw a G clef on a drum staff.
       _defaultClefFor(staff);
 
+  /// The armature of a system from [x], and its width: the key in force at its
+  /// [first] measure, not one document-wide value, so a piece that modulates
+  /// shows the right signature on every line. When the key changes at this
+  /// system's boundary, the header shows the change (cancelling naturals + the
+  /// new signature).
+  double _drawHeaderKey(Canvas canvas, int first, double x, _SystemLines at) {
+    // No armature on a percussion staff — nor key-change naturals (change:
+    // add-drum-notation-render): a declared `fifths` is an exporter leftover,
+    // and engraving sharps or flats on a drum staff is wrong music.
+    if (_isPercussion) return 0;
+    final key = document.measures[first].keyFifths;
+    final before = first > 0 ? document.measures[first - 1].keyFifths : key;
+    double draw(double staff, bool bass) => before == key
+        ? Smufl.drawKeySignature(canvas, x, staff, _s, key, bass, _ink)
+        : Smufl.drawKeyChange(canvas, x, staff, _s, before, key, bass, _ink);
+    final width = draw(at.treble, !_twoStaff && _soloStaff >= 2);
+    if (_twoStaff) draw(at.bass, true);
+    if (width > 0) {
+      _record(
+        Rect.fromLTRB(x, at.top, x + width, at.bottom),
+        SymbolDescriptor.keySignature(fifths: key),
+      );
+    }
+    return width;
+  }
+
+  /// The time signature the piece opens with, from [x], and its width.
+  double _drawOpeningTime(Canvas canvas, double x, _SystemLines at) {
+    final TimeSignature(:beats, :beatType) = openingTimeOf(document);
+    double draw(double staff) =>
+        Smufl.drawTimeSignature(canvas, x, staff, _s, beats, beatType, _ink);
+    final width = draw(at.treble);
+    if (_twoStaff) draw(at.bass);
+    _record(
+      Rect.fromLTRB(x, at.top, x + width, at.bottom),
+      SymbolDescriptor.timeSignature(beats: beats, beatType: beatType),
+    );
+    return width;
+  }
+
+  /// The end of a measure at [x]; the [last] one, a thin line and a thick one.
+  void _drawBarline(
+    Canvas canvas,
+    double x,
+    double top,
+    double bottom,
+    Paint paint, {
+    required bool last,
+  }) {
+    void line(double at, Paint paint) =>
+        canvas.drawLine(Offset(at, top), Offset(at, bottom), paint);
+    if (!last) return line(x, paint);
+    line(x - 7, paint);
+    line(
+      x - 2,
+      Paint()
+        ..color = _ink
+        ..strokeWidth = 4,
+    );
+  }
+
+  /// Subtle wash behind the active measure (current-measure highlight): over
+  /// the staff lines but under the glyphs, and only while a playhead exists.
+  void _drawCurrentWash(Canvas canvas, Rect measure) {
+    if (palette.crafted) {
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          measure.left,
+          measure.top - _washAbove * _s,
+          measure.right,
+          measure.bottom + _washBelow * _s,
+          const Radius.circular(10),
+        ),
+        Paint()..color = palette.accent.withValues(alpha: 0.09),
+      );
+      return;
+    }
+    canvas.drawRect(
+      Rect.fromLTRB(
+        measure.left,
+        measure.top - _s,
+        measure.right,
+        measure.bottom + _s,
+      ),
+      Paint()..color = palette.accent.withValues(alpha: 0.08),
+    );
+  }
+
   /// Draws one system and gives the abscissa of the playhead on it, if any.
   double? _paintSystem(
     Canvas canvas,
@@ -793,83 +890,15 @@ class PartitionPainter extends CustomPainter {
     }
     var hx = _s * 3.0; // after the clef
 
-    // Armure of THIS system: the key in force at its first measure, not one
-    // document-wide value — so a piece that modulates shows the right signature
-    // on every line. When the key changes at this system's boundary, the header
-    // shows the change (cancelling naturals + the new signature).
-    final firstIdx = system.measures.first;
-    final systemKey = document.measures[firstIdx].keyFifths;
-    final prevKey = firstIdx > 0
-        ? document.measures[firstIdx - 1].keyFifths
-        : null;
-    final headerKeyChanged = prevKey != null && prevKey != systemKey;
-    // No armature on a percussion staff — nor key-change naturals (change:
-    // add-drum-notation-render): a declared `fifths` is an exporter leftover,
-    // and engraving sharps or flats on a drum staff is wrong music.
-    double drawHeaderKey(double staffBottom, bool bass) => _isPercussion
-        ? 0.0
-        : headerKeyChanged
-        ? Smufl.drawKeyChange(
-            canvas,
-            hx,
-            staffBottom,
-            _s,
-            prevKey,
-            systemKey,
-            bass,
-            _ink,
-          )
-        : Smufl.drawKeySignature(
-            canvas,
-            hx,
-            staffBottom,
-            _s,
-            systemKey,
-            bass,
-            _ink,
-          );
-    final keyWidth = drawHeaderKey(trebleBottom, topStaff >= 2);
-    if (_twoStaff) {
-      drawHeaderKey(bassBottom, true);
-    }
-    if (keyWidth > 0) {
-      _record(
-        Rect.fromLTRB(hx, systemTop, hx + keyWidth, systemBottom),
-        SymbolDescriptor.keySignature(fifths: systemKey),
-      );
-    }
-    hx += keyWidth;
-
+    final lines = (
+      top: systemTop,
+      treble: trebleBottom,
+      bass: bassBottom,
+      bottom: systemBottom,
+    );
+    hx += _drawHeaderKey(canvas, system.measures.first, hx, lines);
     if (isFirst) {
-      final time = openingTimeOf(document);
-      final timeWidth = Smufl.drawTimeSignature(
-        canvas,
-        hx,
-        trebleBottom,
-        _s,
-        time.beats,
-        time.beatType,
-        _ink,
-      );
-      if (_twoStaff) {
-        Smufl.drawTimeSignature(
-          canvas,
-          hx,
-          bassBottom,
-          _s,
-          time.beats,
-          time.beatType,
-          _ink,
-        );
-      }
-      _record(
-        Rect.fromLTRB(hx, systemTop, hx + timeWidth, systemBottom),
-        SymbolDescriptor.timeSignature(
-          beats: time.beats,
-          beatType: time.beatType,
-        ),
-      );
-      hx += timeWidth;
+      hx += _drawOpeningTime(canvas, hx, lines);
     }
     final headerX = hx + _s * 0.6;
 
@@ -920,28 +949,14 @@ class PartitionPainter extends CustomPainter {
           }
         }
       }
-      if (_drumPage && idx == document.measures.length - 1) {
-        // The end of the piece: a thin line and a thick one.
-        canvas
-          ..drawLine(
-            Offset(x + mWidth - 7, systemTop),
-            Offset(x + mWidth - 7, systemBottom),
-            barPaint,
-          )
-          ..drawLine(
-            Offset(x + mWidth - 2, systemTop),
-            Offset(x + mWidth - 2, systemBottom),
-            Paint()
-              ..color = _ink
-              ..strokeWidth = 4,
-          );
-      } else {
-        canvas.drawLine(
-          Offset(x + mWidth, systemTop),
-          Offset(x + mWidth, systemBottom),
-          barPaint,
-        );
-      }
+      _drawBarline(
+        canvas,
+        x + mWidth,
+        systemTop,
+        systemBottom,
+        barPaint,
+        last: _drumPage && idx == document.measures.length - 1,
+      );
       _record(
         Rect.fromLTRB(
           x + mWidth - _s * 0.4,
@@ -962,27 +977,7 @@ class PartitionPainter extends CustomPainter {
         bassBottom,
       );
       final isCursorMeasure = cursor != null && cursor.index == idx;
-      // Subtle wash behind the active measure (current-measure highlight): over
-      // the staff lines but under the glyphs, and only while a playhead exists.
-      if (isCursorMeasure) {
-        if (palette.crafted) {
-          canvas.drawRRect(
-            RRect.fromLTRBR(
-              x,
-              systemTop - _washAbove * _s,
-              x + mWidth,
-              systemBottom + _washBelow * _s,
-              const Radius.circular(10),
-            ),
-            Paint()..color = palette.accent.withValues(alpha: 0.09),
-          );
-        } else {
-          canvas.drawRect(
-            Rect.fromLTRB(x, systemTop - _s, x + mWidth, systemBottom + _s),
-            Paint()..color = palette.accent.withValues(alpha: 0.08),
-          );
-        }
-      }
+      if (isCursorMeasure) _drawCurrentWash(canvas, bounds);
       // The cursor x comes back from _paintMeasure, which is the only place
       // that knows the measure's note columns — a clef/key change shifts them,
       // and they stop short of the closing bar. Placing the cursor by the raw

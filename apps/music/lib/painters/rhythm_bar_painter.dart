@@ -102,20 +102,42 @@ class RhythmBarPainter extends CustomPainter {
     final top = (size.height - height) / 2;
     final base = top + crossRoom + 3.6 * space;
 
+    _paintNotes(
+      canvas,
+      cell: cell,
+      base: base,
+      space: space,
+      crossY: top + crossRoom * .4,
+    );
+    for (var i = 0; i < cells; i++) {
+      final box = Rect.fromLTWH(i * cell + 4, base + gap, cell - 8, boxHeight);
+      if (i > 0 && i % beats == 0) {
+        canvas.drawLine(
+          Offset(i * cell, base - 3.5 * space),
+          Offset(i * cell, box.bottom),
+          Paint()
+            ..color = CymbraTokens.staffLine
+            ..strokeWidth = 2,
+        );
+      }
+      _paintBeat(canvas, i, box);
+    }
+  }
+
+  /// The rhythm, standing on [base].
+  void _paintNotes(
+    Canvas canvas, {
+    required double cell,
+    required double base,
+    required double space,
+    required double crossY,
+  }) {
     var start = 0.0;
     var tap = 0;
     for (final figure in pattern) {
       final length = figure.beats(beatType);
       final x = (start + math.min(length, 1) / 2) * cell;
-      final hit = !figure.rest && tap < verdict.length && verdict[tap];
-      final missed = !figure.rest && judged && !hit;
-      final color = figure.rest
-          ? tokens.mutedText
-          : hit
-          ? tokens.success
-          : missed
-          ? tokens.error
-          : tokens.rightHand;
+      final color = figure.rest ? tokens.mutedText : _colorOfTap(tap);
       Smufl.draw(
         canvas,
         glyphOf(figure),
@@ -126,39 +148,38 @@ class RhythmBarPainter extends CustomPainter {
         color,
         centerX: true,
       );
-      if (missed) _paintCross(canvas, Offset(x, top + crossRoom * .4), color);
-      if (!figure.rest) tap++;
+      if (!figure.rest) {
+        if (judged && !_hit(tap)) _paintCross(canvas, Offset(x, crossY), color);
+        tap++;
+      }
       start += length;
     }
+  }
 
-    for (var i = 0; i < cells; i++) {
-      final lit = i == beat.value;
-      final box = Rect.fromLTWH(i * cell + 4, base + gap, cell - 8, boxHeight);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(box, Radius.circular(compact ? 12 : 20)),
-        Paint()..color = lit ? tokens.accent : tokens.accentSoft,
-      );
-      if (i > 0 && i % beats == 0) {
-        canvas.drawLine(
-          Offset(i * cell, base - 3.5 * space),
-          Offset(i * cell, box.bottom),
-          Paint()
-            ..color = CymbraTokens.staffLine
-            ..strokeWidth = 2,
-        );
-      }
-      _paintText(
-        canvas,
-        '${i % beats + 1}',
-        box.center,
-        CymbraType(tokens).title(
-          compact ? TitleSize.s18 : TitleSize.s30,
-          weight: FontWeight.w700,
-          color: lit ? tokens.onAccent : tokens.mutedText,
-        ),
-        room: box.width - 4,
-      );
-    }
+  bool _hit(int tap) => tap < verdict.length && verdict[tap];
+
+  Color _colorOfTap(int tap) {
+    if (_hit(tap)) return tokens.success;
+    return judged ? tokens.error : tokens.rightHand;
+  }
+
+  void _paintBeat(Canvas canvas, int i, Rect box) {
+    final lit = i == beat.value;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(box, Radius.circular(compact ? 12 : 20)),
+      Paint()..color = lit ? tokens.accent : tokens.accentSoft,
+    );
+    _paintText(
+      canvas,
+      '${i % beats + 1}',
+      box.center,
+      CymbraType(tokens).title(
+        compact ? TitleSize.s18 : TitleSize.s30,
+        weight: FontWeight.w700,
+        color: lit ? tokens.onAccent : tokens.mutedText,
+      ),
+      room: box.width - 4,
+    );
   }
 
   void _paintCross(Canvas canvas, Offset centre, Color color) => _paintText(

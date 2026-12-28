@@ -495,38 +495,21 @@ class _InstrumentRow extends ConsumerWidget {
         !percussion &&
         ref.watch(effectivePlayerInputSourceProvider) ==
             PlayerInputSource.microphone;
-    final chosen = ref.watch(
-      playerPreferencesProvider.select((p) => p.midiPort),
-    );
-    final mapping = ref.watch(activeDrumMappingProvider);
-    final calibrated =
-        targets.isNotEmpty &&
-        targets.every(
-          (id) =>
-              mapping.byPiece.containsKey(id) || mapping.absent.contains(id),
-        );
     return SettingRow(
       key: const Key('instrument'),
-      icon: microphone
-          ? Icons.mic
-          : percussion
-          ? Icons.tune
-          : Icons.piano,
+      icon: switch ((microphone, percussion)) {
+        (true, _) => Icons.mic,
+        (_, true) => Icons.tune,
+        _ => Icons.piano,
+      },
       label: percussion ? l10n.inputRowDrums : l10n.inputRowPiano,
       connected: device != null && !microphone,
-      value: microphone
-          ? l10n.inputMicTitle
-          : device == null
-          ? (percussion ? l10n.inputDrumsNone : l10n.inputPianoNone)
-          : percussion
-          ? (calibrated && !short
-                ? l10n.inputDrumsCalibrated
-                : l10n.inputDrumsConnected)
-          : short
-          ? l10n.midiConnected
-          : chosen == device
-          ? device
-          : l10n.inputPianoAuto,
+      value: switch (device) {
+        _ when microphone => l10n.inputMicTitle,
+        null => percussion ? l10n.inputDrumsNone : l10n.inputPianoNone,
+        _ when percussion => _drums(l10n, ref, targets),
+        final device => _piano(l10n, ref, device),
+      },
       onTap: () async {
         if (!microphoneOffered) return open(PlaySettingsPage.instrument);
         switch (await openInputChoice(context)) {
@@ -540,6 +523,27 @@ class _InstrumentRow extends ConsumerWidget {
         }
       },
     );
+  }
+
+  String _drums(AppLocalizations l10n, WidgetRef ref, List<String> targets) {
+    final mapping = ref.watch(activeDrumMappingProvider);
+    final calibrated =
+        targets.isNotEmpty &&
+        targets.every(
+          (id) =>
+              mapping.byPiece.containsKey(id) || mapping.absent.contains(id),
+        );
+    return calibrated && !short
+        ? l10n.inputDrumsCalibrated
+        : l10n.inputDrumsConnected;
+  }
+
+  String _piano(AppLocalizations l10n, WidgetRef ref, String device) {
+    final chosen = ref.watch(
+      playerPreferencesProvider.select((p) => p.midiPort),
+    );
+    if (short) return l10n.midiConnected;
+    return chosen == device ? device : l10n.inputPianoAuto;
   }
 }
 

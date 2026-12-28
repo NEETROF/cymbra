@@ -360,18 +360,7 @@ class FirstPiecesView extends StatelessWidget {
                     : _TwoColumns.mainWidth(context, width, side),
                 action: l10n.homeChoose,
               ),
-        // On a phone the page is always tall enough for the picture.
-        switch (this.side) {
-          final card? when !compact =>
-            _FirstSideCard.heightFor(
-                  context,
-                  card,
-                  _TwoColumns._sideWidth(width, side),
-                ) +
-                Gaps.xl +
-                week,
-          _ => 0,
-        },
+        _asideHeight(context, _TwoColumns._sideWidth(width, side), week),
       ),
       column: (width) => [
         (
@@ -387,7 +376,7 @@ class FirstPiecesView extends StatelessWidget {
             math.max(230, _FirstSideCard.heightFor(context, side, width)),
             _FirstSideCard(side: side),
           ),
-        (week, _WeekCard(playedDays: playedDays, player: player)),
+        (week, _week()),
         (
           _columnTilesHeight(context),
           _PieceRow(
@@ -403,22 +392,7 @@ class FirstPiecesView extends StatelessWidget {
       top: (side) => _TwoColumns(
         side: side,
         main: latest != null ? _LatestCard(piece: latest) : invitation,
-        aside: switch (this.side) {
-          null =>
-            compact ? null : _WeekCard(playedDays: playedDays, player: player),
-          final side => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Gaps.xl,
-            children: [
-              Expanded(child: _FirstSideCard(side: side)),
-              if (!compact)
-                SizedBox(
-                  height: week,
-                  child: _WeekCard(playedDays: playedDays, player: player),
-                ),
-            ],
-          ),
-        },
+        aside: _aside(context, week),
       ),
       bottom: (_, paper, _) => _PieceRow(
         title: latest == null ? l10n.homeStart : l10n.homeAlso,
@@ -434,6 +408,30 @@ class FirstPiecesView extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+
+  Widget _week() => _WeekCard(playedDays: playedDays, player: player);
+
+  /// On a phone the page is always tall enough for the picture.
+  double _asideHeight(BuildContext context, double width, double week) {
+    final side = this.side;
+    if (side == null || context.metrics.compact) return 0;
+    return _FirstSideCard.heightFor(context, side, width) + Gaps.xl + week;
+  }
+
+  /// The lesson and the week, beside the main card.
+  Widget? _aside(BuildContext context, double week) {
+    final compact = context.metrics.compact;
+    final side = this.side;
+    if (side == null) return compact ? null : _week();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Gaps.xl,
+      children: [
+        Expanded(child: _FirstSideCard(side: side)),
+        if (!compact) SizedBox(height: week, child: _week()),
+      ],
     );
   }
 }
