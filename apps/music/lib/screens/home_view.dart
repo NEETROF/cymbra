@@ -288,6 +288,18 @@ class FirstPiecesView extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
     final latest = this.latest;
+    final invitation = EmptyState(
+      title: l10n.homeFirstPiece,
+      text: compact ? l10n.homeFirstPieceShort : l10n.homeFirstPieceText,
+      small: true,
+      actions: [
+        FilledButton.icon(
+          onPressed: onChoose,
+          icon: const Icon(Icons.search),
+          label: Text(l10n.homeChoose),
+        ),
+      ],
+    );
     return _HomeFrame(
       title: latest == null ? l10n.homeWelcome : l10n.homeLatest,
       offline: switch ((offline, latest != null, compact)) {
@@ -298,24 +310,20 @@ class FirstPiecesView extends StatelessWidget {
         (_, false, false) => l10n.homeOfflinePlay,
       },
       player: player,
+      // The button of the invitation is never cut: the page gets taller.
+      topHeight: latest != null
+          ? null
+          : (width, side) => invitation.heightFor(
+              context,
+              // A phone without a lesson has nothing beside.
+              compact && this.side == null
+                  ? width
+                  : _TwoColumns.mainWidth(context, width, side),
+              action: l10n.homeChoose,
+            ),
       top: (side) => _TwoColumns(
         side: side,
-        main: latest != null
-            ? _LatestCard(piece: latest)
-            : EmptyState(
-                title: l10n.homeFirstPiece,
-                text: compact
-                    ? l10n.homeFirstPieceShort
-                    : l10n.homeFirstPieceText,
-                small: true,
-                actions: [
-                  FilledButton.icon(
-                    onPressed: onChoose,
-                    icon: const Icon(Icons.search),
-                    label: Text(l10n.homeChoose),
-                  ),
-                ],
-              ),
+        main: latest != null ? _LatestCard(piece: latest) : invitation,
         aside: switch (this.side) {
           null =>
             compact ? null : _WeekCard(playedDays: playedDays, player: player),
@@ -395,7 +403,8 @@ List<Widget> _playerActions(BuildContext context, HomePlayer player) {
 double _extraText(BuildContext context) =>
     math.max(0, MediaQuery.textScalerOf(context).scale(10) / 10 - 1);
 
-/// Fills the height it is given, and scrolls when it is lower than [minHeight].
+/// Fills the height it is given, and scrolls when it is lower than [minHeight],
+/// which receives the width inside [padding].
 class _FillOrScroll extends StatelessWidget {
   const _FillOrScroll({
     required this.minHeight,
@@ -403,7 +412,7 @@ class _FillOrScroll extends StatelessWidget {
     required this.child,
   });
 
-  final double minHeight;
+  final double Function(double width) minHeight;
   final EdgeInsets padding;
   final Widget child;
 
@@ -411,7 +420,10 @@ class _FillOrScroll extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) => SingleChildScrollView(
       child: SizedBox(
-        height: math.max(box.maxHeight, minHeight),
+        height: math.max(
+          box.maxHeight,
+          minHeight(box.maxWidth - padding.horizontal),
+        ),
         child: Padding(padding: padding, child: child),
       ),
     ),
@@ -425,6 +437,7 @@ class _HomeFrame extends StatelessWidget {
     required this.title,
     required this.offline,
     required this.player,
+    this.topHeight,
     required this.top,
     required this.bottom,
   });
@@ -434,6 +447,10 @@ class _HomeFrame extends StatelessWidget {
   /// What to say while offline, null when online.
   final String? offline;
   final HomePlayer player;
+
+  /// What the top needs to show everything, when it may be more than usual.
+  /// Receives the width of the page and that of the column on the side.
+  final double Function(double width, double side)? topHeight;
 
   /// Receives the width of the column on the side.
   final Widget Function(double side) top;
@@ -451,19 +468,34 @@ class _HomeFrame extends StatelessWidget {
     final tall = MediaQuery.sizeOf(context).height >= 1000;
     final side = tall ? 368.0 : 380.0;
     final extra = _extraText(context);
+    final padding = EdgeInsets.fromLTRB(
+      tall ? 28 : 32,
+      inset.top + (tall ? 17.5 : 25.5),
+      tall ? 24 : 32,
+      tall ? 42 : 28,
+    );
+    const header = 58.5;
+    final (gap, foot, community) = tall
+        ? (32.0, 22.0, 56.0)
+        : (22.0, 12.0, 50.0);
+    final bottomHeight = (tall ? 288 : 268) + 60 * extra;
     return _FillOrScroll(
-      minHeight: 780 + inset.top + 200 * extra,
-      padding: EdgeInsets.fromLTRB(
-        tall ? 28 : 32,
-        inset.top + (tall ? 17.5 : 25.5),
-        tall ? 24 : 32,
-        tall ? 42 : 28,
+      minHeight: (width) => math.max(
+        780 + inset.top + 200 * extra,
+        padding.vertical +
+            header +
+            (topHeight?.call(width, side) ?? 0) +
+            gap +
+            bottomHeight +
+            foot +
+            community,
       ),
+      padding: padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: 58.5,
+            height: header,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: Gaps.lg,
@@ -483,19 +515,19 @@ class _HomeFrame extends StatelessWidget {
             ),
           ),
           Expanded(child: top(side)),
-          SizedBox(height: tall ? 32 : 22),
+          SizedBox(height: gap),
           SizedBox(
-            height: (tall ? 288 : 268) + 60 * extra,
+            height: bottomHeight,
             child: bottom(
               side,
               tall ? 148 : 116,
               (tall ? 152 : 132) + 60 * extra,
             ),
           ),
-          SizedBox(height: tall ? 22 : Gaps.md),
+          SizedBox(height: foot),
           // Its place stays when it is absent, as drawn.
           SizedBox(
-            height: tall ? 56 : 50,
+            height: community,
             // Discord cannot open offline.
             child: offline == null ? const DiscordInvitation.home() : null,
           ),
@@ -505,23 +537,32 @@ class _HomeFrame extends StatelessWidget {
   }
 
   Widget _phone(BuildContext context) {
+    const side = 278.0;
+    const header = 42.0;
+    final padding = EdgeInsets.fromLTRB(
+      Gaps.lg,
+      Gaps.xs,
+      math.max(MediaQuery.paddingOf(context).right + Gaps.sm, Gaps.lg),
+      14,
+    );
+    final bottomHeight = math.max(
+      144 + 60 * _extraText(context),
+      isTextEnlarged(context) ? 198.0 : 0.0,
+    );
     return _FillOrScroll(
-      minHeight: math.max(
+      minHeight: (width) => [
         426 + 240 * _extraText(context),
         // What the cards hold when their larger texts take several lines.
-        isTextEnlarged(context) ? 574 : 0,
-      ),
-      padding: EdgeInsets.fromLTRB(
-        Gaps.lg,
-        Gaps.xs,
-        math.max(MediaQuery.paddingOf(context).right + Gaps.sm, Gaps.lg),
-        14,
-      ),
+        if (isTextEnlarged(context)) 574.0,
+        if (topHeight case final needed?)
+          padding.vertical + header + needed(width, side) + bottomHeight,
+      ].reduce(math.max),
+      padding: padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: 42,
+            height: header,
             // Of a fixed height, and full when offline: its texts then grow as
             // little as those of the rail.
             child: MediaQuery.withClampedTextScaling(
@@ -540,14 +581,8 @@ class _HomeFrame extends StatelessWidget {
               ),
             ),
           ),
-          Expanded(child: top(278)),
-          SizedBox(
-            height: math.max(
-              144 + 60 * _extraText(context),
-              isTextEnlarged(context) ? 198 : 0,
-            ),
-            child: bottom(278, 44, 132),
-          ),
+          Expanded(child: top(side)),
+          SizedBox(height: bottomHeight, child: bottom(side, 44, 132)),
         ],
       ),
     );
@@ -597,6 +632,17 @@ class _TwoColumns extends StatelessWidget {
   final Widget? aside;
   final double side;
 
+  static double _gap(BuildContext context) =>
+      context.metrics.compact ? Gaps.md : Gaps.xl;
+
+  /// A narrower screen than the drawn ones narrows both columns.
+  static double _sideWidth(double width, double side) =>
+      math.min(side, width * .4);
+
+  /// The width of the main part, beside a column of [side].
+  static double mainWidth(BuildContext context, double width, double side) =>
+      width - _gap(context) - _sideWidth(width, side);
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) => Row(
@@ -604,9 +650,8 @@ class _TwoColumns extends StatelessWidget {
       children: [
         Expanded(child: main),
         if (aside case final aside?) ...[
-          SizedBox(width: context.metrics.compact ? Gaps.md : Gaps.xl),
-          // A narrower screen than the drawn ones narrows both columns.
-          SizedBox(width: math.min(side, box.maxWidth * .4), child: aside),
+          SizedBox(width: _gap(context)),
+          SizedBox(width: _sideWidth(box.maxWidth, side), child: aside),
         ],
       ],
     ),

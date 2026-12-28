@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/chips.dart';
 import 'package:music/components/drum_kit_picture.dart';
+import 'package:music/components/state_panels.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/state/community_invite.dart';
 import 'package:music/theme/cymbra_metrics.dart';
@@ -431,6 +432,81 @@ void main() {
       }
     }
   });
+
+  // A small phone, a small tablet and a narrower window, without the menu.
+  for (final (size, textScales) in const [
+    (Size(589, 375), [1.0, 1.3]),
+    (Size(824, 768), [1.0, 1.3]),
+    (Size(624, 768), [1.0]),
+  ]) {
+    for (final textScale in textScales) {
+      testWidgets('on the first day at $size with texts at $textScale, the '
+          'button to choose a piece is whole and can be reached', (
+        tester,
+      ) async {
+        for (final language in ['en', 'fr', 'es', 'it']) {
+          final label = find.text(
+            lookupAppLocalizations(Locale(language)).homeChoose,
+          );
+          for (final (drums, connected) in [
+            (false, true),
+            (true, true),
+            (true, false),
+          ]) {
+            for (final offline in [false, true]) {
+              for (final guest in [false, true]) {
+                final actions = await pump(
+                  tester,
+                  size: size,
+                  language: language,
+                  textScale: textScale,
+                  first: 0,
+                  drums: drums,
+                  connected: connected,
+                  offline: offline,
+                  guest: guest,
+                );
+                final reason =
+                    '$language, drums: $drums, connected: $connected, '
+                    'offline: $offline, guest: $guest';
+                final button = find.ancestor(
+                  of: label,
+                  matching: find.byWidgetPredicate((w) => w is FilledButton),
+                );
+                final card = tester.getRect(find.byType(EmptyState));
+                expect(
+                  card.bottom - tester.getRect(button).bottom,
+                  greaterThanOrEqualTo(8),
+                  reason: reason,
+                );
+                // The label may take two lines, never in the middle of a word.
+                final words = tester.renderObject<RenderParagraph>(
+                  find.descendant(of: label, matching: find.byType(RichText)),
+                );
+                expect(words.didExceedMaxLines, isFalse, reason: reason);
+                expect(
+                  words.getMinIntrinsicWidth(double.infinity),
+                  lessThanOrEqualTo(words.size.width),
+                  reason: reason,
+                );
+                await tester.ensureVisible(button);
+                await tester.pump();
+                expect(
+                  (Offset.zero & size).contains(
+                    tester.getRect(button).bottomRight,
+                  ),
+                  isTrue,
+                  reason: reason,
+                );
+                await tester.tap(button);
+                expect(actions, ['choose'], reason: reason);
+              }
+            }
+          }
+        }
+      });
+    }
+  }
 
   // The names of the pieces are cut at the usual text size, as before.
   for (final textScale in [1.0, 1.15, 1.3]) {
