@@ -1571,6 +1571,7 @@
   "homeBegin": "Inizia",
   "homeWeekNone": "Suona un primo giorno",
   "homeKitPieces": "{count, plural, =1{La tua batteria, 1 pezzo} other{La tua batteria, {count} pezzi}}",
+  "homeOffline": "Offline",
   "homeOfflineKept": "Offline: i tuoi punteggi partiranno al ritorno della rete",
   "homeOfflineKeptShort": "Offline, i tuoi punteggi sono salvati",
   "homeOfflinePlay": "Offline: puoi suonare questi brani",

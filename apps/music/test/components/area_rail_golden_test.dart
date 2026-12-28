@@ -93,6 +93,6 @@ AreaRail _rail({required bool drums, required bool guest}) {
     account: guest
         ? entry(Icons.login, 'Se connecter')
         : entry(Icons.person, 'Mon profil'),
-    settings: guest ? entry(Icons.settings, 'Réglages') : null,
+    settings: entry(Icons.settings, 'Réglages'),
   );
 }

@@ -1571,6 +1571,7 @@
   "homeBegin": "Commencer",
   "homeWeekNone": "Joue un premier jour",
   "homeKitPieces": "{count, plural, =1{Ton kit, 1 pièce} other{Ton kit, {count} pièces}}",
+  "homeOffline": "Hors connexion",
   "homeOfflineKept": "Hors connexion : tes scores partiront au retour du réseau",
   "homeOfflineKeptShort": "Hors connexion, tes scores sont gardés",
   "homeOfflinePlay": "Hors connexion : tu peux jouer ces morceaux",

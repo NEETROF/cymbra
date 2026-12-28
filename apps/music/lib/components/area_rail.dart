@@ -52,8 +52,8 @@ class RailInstruments {
 }
 
 /// The menu on the left of every main screen: the areas, then the instrument
-/// switch and, on larger screens, the profile. A phone has the profile at the
-/// top of the home instead.
+/// switch and, on larger screens, the profile and the settings. A phone has
+/// those two at the top of the home instead.
 ///
 /// Drawings: every `Refonte-*` with a menu, among them `Refonte-accueil-*` and
 /// `Refonte-batterie-accueil-*` (without Path).
@@ -62,15 +62,15 @@ class AreaRail extends StatelessWidget {
     super.key,
     required this.entries,
     required this.account,
-    this.settings,
+    required this.settings,
     this.instruments,
   });
 
   final List<RailEntry> entries;
   final RailEntry account;
 
-  /// Beside the sign-in of a guest; a player has the settings in the profile.
-  final RailEntry? settings;
+  /// Beside the profile, or the sign-in of a guest.
+  final RailEntry settings;
 
   /// Absent when there is only one instrument to choose.
   final RailInstruments? instruments;
@@ -216,7 +216,7 @@ class _LargeRail extends StatelessWidget {
   final List<RailEntry> entries;
   final RailInstruments? instruments;
   final RailEntry account;
-  final RailEntry? settings;
+  final RailEntry settings;
 
   @override
   Widget build(BuildContext context) {
@@ -277,37 +277,33 @@ class _LargeRail extends StatelessWidget {
                   ),
                 ),
               ),
-            if (settings case final settings?)
-              Row(
-                children: [
-                  Expanded(child: _accountEntry(context, beside: true)),
-                  IconButton(
-                    key: settings.key,
-                    icon: Icon(settings.icon, size: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: _LargeEntry(
+                    account,
+                    size: TextSize.s15,
+                    gap: 8,
+                    iconSize: 22,
+                    weight: FontWeight.w600,
                     color: context.tokens.text,
-                    tooltip: settings.label,
-                    onPressed: settings.onTap,
+                    beside: true,
                   ),
-                ],
-              )
-            else
-              _accountEntry(context),
+                ),
+                IconButton(
+                  key: settings.key,
+                  icon: Icon(settings.icon, size: 24),
+                  color: context.tokens.text,
+                  tooltip: settings.label,
+                  onPressed: settings.onTap,
+                ),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
-
-  Widget _accountEntry(BuildContext context, {bool beside = false}) =>
-      _LargeEntry(
-        account,
-        size: TextSize.s15,
-        gap: beside ? 8 : 12,
-        iconSize: 22,
-        weight: FontWeight.w600,
-        color: context.tokens.text,
-        beside: beside,
-      );
 }
 
 class _LargeEntry extends StatelessWidget {
