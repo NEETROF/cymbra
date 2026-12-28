@@ -62,3 +62,17 @@ readable score and the button. The page SHALL get taller rather than crush the s
 #### Scenario: Narrow window
 - **WHEN** the window leaves the card no room for the score and the button on one line
 - **THEN** the score and its bar have their own line, and the whole button is under them
+
+### Requirement: The home is in one column on a small tablet held upright
+When the page is too narrow for two columns, the home SHALL place its cards one under the other: the
+latest piece or the first choice over the whole width, then the other pieces side by side or the first
+lesson or the kit, the pieces to play again, the week and the community. The page SHALL scroll when the
+screen is too low. A card of the kit too narrow for its picture beside its button SHALL leave it out.
+
+#### Scenario: Small tablet held upright
+- **WHEN** a player who has played five pieces opens the home on a tablet of 744 by 1133
+- **THEN** the latest piece takes the whole width, and every small piece shows the start of its title and its score
+
+#### Scenario: First pieces on a small tablet held upright
+- **WHEN** a player who has played one piece opens the home on that tablet
+- **THEN** the lesson or the kit shows its picture over the whole width, and the week is under it

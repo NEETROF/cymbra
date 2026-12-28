@@ -40,6 +40,7 @@ const _formats = {
   'tablet': (Size(1376, 1032), TargetPlatform.iOS, 0.0),
   'small tablet': (Size(1024, 744), TargetPlatform.iOS, 0.0),
   'upright tablet': (Size(744, 1133), TargetPlatform.iOS, 0.0),
+  'narrow window': (Size(640, 800), TargetPlatform.macOS, 0.0),
   'landscape mini tablet': (Size(1133, 744), TargetPlatform.iOS, 0.0),
   'computer': (Size(1440, 900), TargetPlatform.macOS, 0.0),
 };
@@ -279,10 +280,10 @@ void main() {
     });
   }
 
-  testWidgets('an upright tablet writes the measure in figures, and says it '
+  testWidgets('without room for the measure it is written in figures, and said '
       'whole', (t) async {
     final semantics = t.ensureSemantics();
-    final h = await _open(t, _formats['upright tablet']!);
+    final h = await _open(t, _formats['small phone']!, drums: true);
     expect(find.text('128 / 128'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('Mesure 128 sur 128')), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('128 / 128')), findsNothing);
@@ -290,6 +291,40 @@ void main() {
     await h.close();
     debugDefaultTargetPlatformOverride = null;
   });
+
+  for (final drums in [false, true]) {
+    for (final mode in [RenderMode.staff, RenderMode.partition]) {
+      testWidgets('an upright tablet has its bar on two lines, '
+          '${drums ? 'drums' : 'piano'}, ${mode.name}', (t) async {
+        final h = await _open(
+          t,
+          _formats['upright tablet']!,
+          drums: drums,
+          mode: mode,
+        );
+        expect(t.getSize(find.byType(PlayerBar)).height, 116);
+        // The whole title, its composer and the measure, above the buttons.
+        final title = t.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text(_piece.title),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(title.didExceedMaxLines, isFalse);
+        expect(
+          find.text('Jean-Sébastien Bach · mesure 128 sur 128'),
+          findsOneWidget,
+        );
+        expect(find.text('M\u2019attendre'), findsOneWidget);
+        expect(
+          _rect(t, find.byType(PieceHeading)).bottom,
+          lessThanOrEqualTo(_rect(t, find.byKey(const Key('play-pause'))).top),
+        );
+        await h.close();
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
+  }
 
   testWidgets('a window too narrow for the bar does not break it', (t) async {
     t.platformDispatcher.textScaleFactorTestValue = 2;

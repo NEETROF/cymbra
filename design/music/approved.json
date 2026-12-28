@@ -13,12 +13,12 @@
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
       "title": "Cymbra Music, refonte, suite des écrans",
-      "version": "1798464070-5939"
+      "version": "1798468156-e7f7"
     },
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798449353-4179"
+      "version": "1798468158-ff46"
     }
   },
   "approved_on": "2026-12-28",
@@ -17479,7 +17479,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "5727bb91cf79a23ebb0a6b089809bd4a8a986c3f4ce8b7cfdbca92ff60f0012f",
+      "sha256": "ce5e7c015e1c6f713ced5052fe91d77cd1ae0606286a04a207fb34322c96a94b",
       "document": "more"
     },
     {
@@ -17490,7 +17490,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "d39cbe62bd2a7bc69b33c147bbf6e33e68c35a998b5b36d76e6dda366430c580",
+      "sha256": "9277c690e640ffcb97751df24cf432765a96e9d21a52d5038a5bf3dabf2fcc09",
       "document": "light"
     },
     {
@@ -17513,6 +17513,28 @@
       "w": 1440,
       "h": 900,
       "sha256": "285a9a7e885833190e764f503678a2b100d64559bddd2f9163aa0c9021302965",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-debout-ordinateur.dc.html",
+      "title": "Accueil sur une petite tablette debout · Ordinateur",
+      "page": "accueil",
+      "x": 45600,
+      "y": 0,
+      "w": 3216,
+      "h": 1370,
+      "sha256": "6e960fac001dad4be9de0ba04efe4d6bae5c731559754344ed91e2908efac09a",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-debout-clair-ordinateur.dc.html",
+      "title": "Accueil sur une petite tablette debout, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 48896,
+      "y": 0,
+      "w": 3216,
+      "h": 1370,
+      "sha256": "e1c786a5b24bee34a909c080216f3dcd04e02e4714fadc3193d479779d9e662b",
       "document": "more"
     }
   ]

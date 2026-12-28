@@ -43,6 +43,12 @@ const double _kLargeWordsWidth = 1000;
 /// What is left for the title in a window of that width.
 const double _kTitleWidth = 200;
 
+/// Under this width the bar of a tablet goes on two lines.
+const double _kOneLineWidth = 900;
+
+/// What drives the piece on the larger screens, without the waiting.
+const double _kDriveWidth = 270;
+
 /// Where what drives the piece begins at the soonest beside icons, as far as
 /// the views allow: the title and the measure need the room before it.
 const double _kDriveLeftBesideIcons = 340;
@@ -61,9 +67,6 @@ class PlayerBar extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
     final percussion = ref.watch(playerProvider.select((d) => d.isPercussion));
-    final (playing, waitMode) = ref.watch(
-      playerProvider.select((d) => (d.isPlaying, d.waitMode)),
-    );
     // The cascade, the stage and the kit under the drum staff carry the score
     // themselves on a large screen.
     final scoreHere =
@@ -75,55 +78,56 @@ class PlayerBar extends ConsumerWidget {
                 (d.mode == RenderMode.staff && !d.isPercussion),
           ),
         );
-    final player = ref.read(playerProvider.notifier);
-    return SizedBox(
-      height: compact ? 54 : 72,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final enlarged = isTextEnlarged(context);
-          final waitWidth = BarToggle.widthOf(context, l10n.playerWaitForMe);
-          final growth =
-              waitWidth -
-              BarToggle.widthOf(
-                context,
-                l10n.playerWaitForMe,
-                scaler: TextScaler.noScaling,
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (!compact && box.maxWidth < _kOneLineWidth) {
+          return _TwoLines(percussion: percussion, score: scoreHere);
+        }
+        final enlarged = isTextEnlarged(context);
+        final waitWidth = BarToggle.widthOf(context, l10n.playerWaitForMe);
+        final growth =
+            waitWidth -
+            BarToggle.widthOf(
+              context,
+              l10n.playerWaitForMe,
+              scaler: TextScaler.noScaling,
+            );
+        final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        // The words give up before the title, which needs more room too.
+        final wordsWidth = math.max(
+          _kWordsWidth,
+          _kLargeWordsWidth +
+              growth +
+              _kTitleWidth * math.max(0, textScale - 1),
+        );
+        final iconsOnly = compact || box.maxWidth < wordsWidth;
+        final views = _Views(iconsOnly: iconsOnly);
+        final viewCount = (percussion ? 3 : 2) + (compact ? 0 : 1);
+        final viewsWidth = _Views.widthOf(viewCount, iconsOnly: iconsOnly);
+        // What drives the piece stands in the middle, or as near to it as the
+        // two sides allow.
+        final driveWidth = compact
+            ? 274.0
+            : _kDriveWidth + (iconsOnly ? CymbraMetrics.touch : waitWidth);
+        final driveGap = compact ? 6.0 : 8.0;
+        final besideViews = viewsWidth + (compact ? 50 : 64);
+        // On a phone the score ("100 %" at most, and its margin) stands
+        // beside the views.
+        final scoreWidth = compact ? (enlarged ? 72.0 : 66.0) : 0.0;
+        final wanted = compact
+            ? (percussion ? 178.0 : 188.0)
+            : math.max(
+                box.maxWidth / 2 - (percussion ? 220 : 192),
+                iconsOnly ? _kDriveLeftBesideIcons : 0.0,
               );
-          final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
-          // The words give up before the title, which needs more room too.
-          final wordsWidth = math.max(
-            _kWordsWidth,
-            _kLargeWordsWidth +
-                growth +
-                _kTitleWidth * math.max(0, textScale - 1),
-          );
-          final iconsOnly = compact || box.maxWidth < wordsWidth;
-          final views = _Views(iconsOnly: iconsOnly);
-          final viewCount = (percussion ? 3 : 2) + (compact ? 0 : 1);
-          final viewsWidth = 8.0 + viewCount * (iconsOnly ? 44 : 86);
-          // What drives the piece stands in the middle, or as near to it as the
-          // two sides allow.
-          final driveWidth = compact
-              ? 274.0
-              : 270.0 + (iconsOnly ? CymbraMetrics.touch : waitWidth);
-          final driveGap = compact ? 6.0 : 8.0;
-          final besideViews = viewsWidth + (compact ? 50 : 64);
-          // On a phone the score ("100 %" at most, and its margin) stands
-          // beside the views.
-          final scoreWidth = compact ? (enlarged ? 72.0 : 66.0) : 0.0;
-          final wanted = compact
-              ? (percussion ? 178.0 : 188.0)
-              : math.max(
-                  box.maxWidth / 2 - (percussion ? 220 : 192),
-                  iconsOnly ? _kDriveLeftBesideIcons : 0.0,
-                );
-          final besideDrive =
-              box.maxWidth - besideViews - driveWidth - driveGap;
-          final driveLeft = math.max(
-            0.0,
-            math.min(wanted, besideDrive - scoreWidth),
-          );
-          return Stack(
+        final besideDrive = box.maxWidth - besideViews - driveWidth - driveGap;
+        final driveLeft = math.max(
+          0.0,
+          math.min(wanted, besideDrive - scoreWidth),
+        );
+        return SizedBox(
+          height: compact ? 54 : 72,
+          child: Stack(
             children: [
               Positioned(
                 left: compact ? 0 : 12,
@@ -136,11 +140,7 @@ class PlayerBar extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back),
-                      tooltip: l10n.backToLibrary,
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
+                    const _Back(),
                     SizedBox(width: compact ? 4 : 10),
                     const Expanded(child: _Lead()),
                     if (scoreHere && !compact)
@@ -159,37 +159,7 @@ class PlayerBar extends ConsumerWidget {
                 left: driveLeft,
                 top: 0,
                 bottom: 0,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const _BackToStart(),
-                    SizedBox(width: compact ? 4 : 10),
-                    PlayPauseButton(
-                      key: const Key('play-pause'),
-                      playing: playing,
-                      label: playing ? l10n.playerPause : l10n.playerPlay,
-                      onTap: playing
-                          ? () => player.setPlaying(false)
-                          : player.startPlayback,
-                    ),
-                    SizedBox(width: compact ? 10 : 18),
-                    const _Speed(),
-                    SizedBox(width: compact ? 6 : 10),
-                    CoachTarget(
-                      anchor: CoachAnchor.waitMode,
-                      child: BarToggle(
-                        key: const Key('wait-mode'),
-                        icon: waitMode
-                            ? Icons.hourglass_top
-                            : Icons.hourglass_empty,
-                        label: l10n.playerWaitForMe,
-                        showLabel: !iconsOnly,
-                        value: waitMode,
-                        onTap: player.toggleWaitMode,
-                      ),
-                    ),
-                  ],
-                ),
+                child: _Drive(iconsOnly: iconsOnly),
               ),
               Positioned(
                 right: compact ? 0 : 10,
@@ -223,15 +193,136 @@ class PlayerBar extends ConsumerWidget {
                 ),
               ),
             ],
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }
 
 /// The score of the bar. It grows less than the other texts: it is drawn large,
 /// and leaps at each level.
+/// The bar on two lines, on a tablet too narrow to write the title on the line
+/// of the buttons: the piece and its score above what drives it.
+///
+/// Drawings: `Refonte-lecteur-barre-petits-formats-*`.
+class _TwoLines extends StatelessWidget {
+  const _TwoLines({required this.percussion, required this.score});
+
+  final bool percussion;
+  final bool score;
+
+  @override
+  Widget build(BuildContext context) {
+    final wait = BarToggle.widthOf(
+      context,
+      AppLocalizations.of(context).playerWaitForMe,
+    );
+    final views = _Views.widthOf(percussion ? 4 : 3, iconsOnly: true);
+    return Padding(
+      padding: const EdgeInsets.only(left: 12, right: 10),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 56,
+            child: Row(
+              children: [
+                const _Back(),
+                const SizedBox(width: 10),
+                const Expanded(child: _Lead()),
+                if (score)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: Gaps.md),
+                    child: _Score(LiveScoreSize.bar),
+                  ),
+                const CoachTarget(
+                  anchor: CoachAnchor.settings,
+                  child: _SettingsButton(),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 60,
+            child: LayoutBuilder(
+              builder: (context, box) => Row(
+                children: [
+                  _Drive(
+                    iconsOnly:
+                        _kDriveWidth + wait + Gaps.lg + views > box.maxWidth,
+                  ),
+                  const Spacer(),
+                  const CoachTarget(
+                    anchor: CoachAnchor.views,
+                    child: _Views(iconsOnly: true),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Back extends StatelessWidget {
+  const _Back();
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    icon: const Icon(Icons.arrow_back),
+    tooltip: AppLocalizations.of(context).backToLibrary,
+    onPressed: () => Navigator.of(context).maybePop(),
+  );
+}
+
+/// What drives the piece: back to the start, play, the speed and the waiting.
+class _Drive extends ConsumerWidget {
+  const _Drive({required this.iconsOnly});
+
+  final bool iconsOnly;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final (playing, waitMode) = ref.watch(
+      playerProvider.select((d) => (d.isPlaying, d.waitMode)),
+    );
+    final player = ref.read(playerProvider.notifier);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const _BackToStart(),
+        SizedBox(width: compact ? 4 : 10),
+        PlayPauseButton(
+          key: const Key('play-pause'),
+          playing: playing,
+          label: playing ? l10n.playerPause : l10n.playerPlay,
+          onTap: playing
+              ? () => player.setPlaying(false)
+              : player.startPlayback,
+        ),
+        SizedBox(width: compact ? 10 : 18),
+        const _Speed(),
+        SizedBox(width: compact ? 6 : 10),
+        CoachTarget(
+          anchor: CoachAnchor.waitMode,
+          child: BarToggle(
+            key: const Key('wait-mode'),
+            icon: waitMode ? Icons.hourglass_top : Icons.hourglass_empty,
+            label: l10n.playerWaitForMe,
+            showLabel: !iconsOnly,
+            value: waitMode,
+            onTap: player.toggleWaitMode,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _Score extends StatelessWidget {
   const _Score(this.size);
 
@@ -417,6 +508,9 @@ class _Views extends ConsumerWidget {
   const _Views({required this.iconsOnly});
 
   final bool iconsOnly;
+
+  static double widthOf(int count, {required bool iconsOnly}) =>
+      8.0 + count * (iconsOnly ? 44 : 86);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
