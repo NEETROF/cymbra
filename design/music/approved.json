@@ -18,7 +18,7 @@
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798500424-ce5c"
+      "version": "1798501249-5a08"
     }
   },
   "approved_on": "2026-12-28",
@@ -18327,6 +18327,138 @@
       "w": 956,
       "h": 440,
       "sha256": "0e22588baf740c24846bee55af0bf2b0a0420daee3f3d0a9a0b817a9b035795f",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-toi-ordinateur.dc.html",
+      "title": "384. Classements, ta ligne dans la liste · Ordinateur",
+      "page": "etats",
+      "x": 33440,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "125bca4316adb26296e9f48dbe60485a2069d60c6e1aee880f7f2d8658dd19d0",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-toi-tablette.dc.html",
+      "title": "384. Classements, ta ligne dans la liste · Tablette",
+      "page": "etats",
+      "x": 33440,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "1edbef4faf311f2176244b8cbbb22df916d6b151227e76f565b3ab850746ec40",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-toi-mobile.dc.html",
+      "title": "384. Classements, ta ligne dans la liste · Mobile",
+      "page": "etats",
+      "x": 33440,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "82a79683427cbb417750a9711746f88456302782889021a0b6820e9eaf0540be",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-toi-clair-ordinateur.dc.html",
+      "title": "385. Classements, ta ligne dans la liste, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 34960,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "7e364bada84006258d243108e8934a28465528a05c9b8d5499eec865a11b4343",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-toi-clair-tablette.dc.html",
+      "title": "385. Classements, ta ligne dans la liste, thème clair · Tablette",
+      "page": "etats",
+      "x": 34960,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "3df5e62ec65edbc782f7fc845987aef9ecbf29e699eef3eb8ba0d6f026143c25",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-toi-clair-mobile.dc.html",
+      "title": "385. Classements, ta ligne dans la liste, thème clair · Mobile",
+      "page": "etats",
+      "x": 34960,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "79360f2a6b374faaf02eb61672eb0ea6b1893dbbb4804ed4cd06ffdfae26519a",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-seul-ordinateur.dc.html",
+      "title": "386. Classements, seul au classement · Ordinateur",
+      "page": "etats",
+      "x": 36480,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "b836ccab6a3f6984fdf0c9cd991a9ce7871adb09b7c25a62a5467c7e00937c40",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-seul-tablette.dc.html",
+      "title": "386. Classements, seul au classement · Tablette",
+      "page": "etats",
+      "x": 36480,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "267c9f2691aa713a1fdbf57dd641fb282d86c2aa2f555d504d45c1ba279bf4a3",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-seul-mobile.dc.html",
+      "title": "386. Classements, seul au classement · Mobile",
+      "page": "etats",
+      "x": 36480,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "db1323c54bcf2d66f98a2bf67c2b5b7fce2d312c1accbb7c4a6171392a528854",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-seul-clair-ordinateur.dc.html",
+      "title": "387. Classements, seul au classement, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 38000,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "5a0cf0118da0cbb3f3ab15c38af77f90e7fe71db8a8c7a97eaa7d0566b309a8d",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-seul-clair-tablette.dc.html",
+      "title": "387. Classements, seul au classement, thème clair · Tablette",
+      "page": "etats",
+      "x": 38000,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "4192c452fc4d854e860410413467a2276bc70e43675e2af90ac83a320288335a",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-seul-clair-mobile.dc.html",
+      "title": "387. Classements, seul au classement, thème clair · Mobile",
+      "page": "etats",
+      "x": 38000,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "170d2d7cfdfcdeb53b00ee8281560643b5aadc1d29b6d847314c811c67ad3096",
       "document": "light"
     }
   ]
