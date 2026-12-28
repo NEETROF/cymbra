@@ -170,25 +170,26 @@ List<Override> profileOverrides({
 const drawnPhone = Size(956, 440);
 const drawnDesktop = Size(1440, 900);
 
-/// Shows [page] in English, in a window of [size].
+/// Shows [page], in English unless asked, in a window of [size].
 Future<ProviderContainer> pumpProfilePage(
   WidgetTester tester,
   Widget page, {
   List<Override>? overrides,
   Size size = drawnDesktop,
+  Locale locale = const Locale('en'),
 }) async {
   tester.view
     ..physicalSize = size
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final container = ProviderContainer(
-    overrides: overrides ?? profileOverrides(locale: const Locale('en')),
+    overrides: overrides ?? profileOverrides(locale: locale),
   );
   addTearDown(container.dispose);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: localizedApp(page, locale: const Locale('en')),
+      child: localizedApp(page, locale: locale),
     ),
   );
   await tester.pumpAndSettle();
