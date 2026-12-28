@@ -35,12 +35,12 @@ double textHeightIn(
   String text,
   TextStyle style,
   double width,
-) {
+) => spanHeightIn(context, TextSpan(text: text, style: style), width);
+
+/// Same as [textHeightIn], for a text of several styles.
+double spanHeightIn(BuildContext context, InlineSpan text, double width) {
   final painter = TextPainter(
-    text: TextSpan(
-      text: text,
-      style: DefaultTextStyle.of(context).style.merge(style),
-    ),
+    text: TextSpan(style: DefaultTextStyle.of(context).style, children: [text]),
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
   )..layout(maxWidth: math.max(0, width));

@@ -100,7 +100,8 @@ HomeView sampleHome({
   );
 }
 
-/// The first pieces of the drawings: [played] is 0, 1 or 3.
+/// The first pieces of the drawings: [played] is 0, 1 or 3. Not in the drawings:
+/// a piano without a [lesson].
 FirstPiecesView sampleFirstPieces({
   required bool drums,
   void Function(String name)? onAction,
@@ -108,6 +109,7 @@ FirstPiecesView sampleFirstPieces({
   bool guest = false,
   bool offline = false,
   bool connected = true,
+  bool lesson = true,
 }) {
   void Function() act(String name) =>
       () => onAction?.call(name);
@@ -158,6 +160,8 @@ FirstPiecesView sampleFirstPieces({
     },
     side: drums
         ? HomeKit(connected: connected, onOpen: act('kit'), pieces: 4)
+        : !lesson
+        ? null
         : HomeLesson(
             title: 'Trouver le Do',
             first: true,

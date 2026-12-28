@@ -23,6 +23,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'buttons.dart';
+import 'text_height.dart';
 
 /// Where the invitation to the community server stands: each place has its
 /// own drawing.
@@ -55,6 +56,10 @@ class DiscordInvitation extends ConsumerWidget {
   const DiscordInvitation.help({super.key}) : _place = _Place.help;
 
   final _Place _place;
+
+  /// The lowest reminder of the home of this [width] that shows all its words.
+  static double homeHeightFor(BuildContext context, double width) =>
+      _HomeReminder.heightFor(context, width);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -306,6 +311,42 @@ class _HomeReminder extends StatelessWidget {
 
   final VoidCallback onOpen;
 
+  static const _padding = EdgeInsets.fromLTRB(10, 3, 10, 3);
+  static const _logo = 34.0;
+  static const _gap = 14.0;
+
+  static TextSpan _words(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return TextSpan(
+      text: l10n.discordHomeTitle,
+      style: context.type.text(TextSize.s16, weight: FontWeight.w700),
+      children: [
+        TextSpan(
+          text: '   ${l10n.discordText}',
+          style: context.type.muted(TextSize.s16),
+        ),
+      ],
+    );
+  }
+
+  static double heightFor(BuildContext context, double width) {
+    final (_, label) = ButtonSize.small.of(context.metrics);
+    final button =
+        textLineSize(
+          context,
+          AppLocalizations.of(context).discordJoinShort,
+          context.type.text(label, weight: FontWeight.w700),
+        ).width +
+        // Its margins, its icon and the gap between them.
+        74;
+    return _padding.vertical +
+        spanHeightIn(
+          context,
+          _words(context),
+          width - _padding.horizontal - _logo - _gap - button,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -314,28 +355,12 @@ class _HomeReminder extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 3, 10, 3),
+        padding: _padding,
         child: Row(
           children: [
-            const DiscordLogo(size: 34),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  text: l10n.discordHomeTitle,
-                  style: context.type.text(
-                    TextSize.s16,
-                    weight: FontWeight.w700,
-                  ),
-                  children: [
-                    TextSpan(
-                      text: '   ${l10n.discordText}',
-                      style: context.type.muted(TextSize.s16),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            const DiscordLogo(size: _logo),
+            const SizedBox(width: _gap),
+            Expanded(child: Text.rich(_words(context))),
             ButtonScale(
               size: ButtonSize.small,
               child: TextButton.icon(
