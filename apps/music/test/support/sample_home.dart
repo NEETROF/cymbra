@@ -43,7 +43,8 @@ const _openings = {
 };
 
 /// The home of the drawings. [onAction] receives the name of what was tapped.
-/// Not in the drawings: no piece [onDevice], and none [scored].
+/// Not in the drawings: no piece [onDevice], none [scored], and another title for
+/// the [latest].
 HomeView sampleHome({
   required bool drums,
   void Function(String name)? onAction,
@@ -51,6 +52,7 @@ HomeView sampleHome({
   bool connected = true,
   bool onDevice = true,
   bool scored = true,
+  String? latest,
 }) {
   void Function() act(String name) =>
       () => onAction?.call(name);
@@ -65,8 +67,8 @@ HomeView sampleHome({
   );
   return HomeView(
     latest: drums
-        ? piece('Groove ouvert', 48, 'Cymbra')
-        : piece('Arabesque n° 1', 45, 'Claude Debussy'),
+        ? piece(latest ?? 'Groove ouvert', 48, 'Cymbra')
+        : piece(latest ?? 'Arabesque n° 1', 45, 'Claude Debussy'),
     others: drums
         ? [piece('Disco', 55), piece('Autour des fûts', 15)]
         : [piece('Gymnopédie n° 1', 52), piece('Frère Jacques', 20)],

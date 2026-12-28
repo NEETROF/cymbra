@@ -16,10 +16,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
 import 'package:music/components/discord_invitation.dart';
 import 'package:music/components/drum_kit_picture.dart';
 import 'package:music/components/middle_c_picture.dart';
+import 'package:music/components/opening_staff.dart';
+import 'package:music/components/score_bar.dart';
 import 'package:music/components/state_panels.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/state/community_invite.dart';
@@ -116,6 +119,7 @@ void main() {
     bool onDevice = true,
     bool scored = true,
     bool lesson = true,
+    String? latest,
   }) async {
     final actions = <String>[];
     tester.view
@@ -155,6 +159,7 @@ void main() {
                     offline: offline,
                     onDevice: onDevice,
                     scored: scored,
+                    latest: latest,
                     onAction: actions.add,
                   ),
           ),
@@ -526,8 +531,7 @@ void main() {
             (true, true, true),
             (true, false, true),
           ]) {
-            // The narrower window has no room for the score and its button.
-            for (final played in [0, 1, if (size.width > 700) 3]) {
+            for (final played in [0, 1, 3]) {
               for (final offline in [false, true]) {
                 for (final guest in [false, true]) {
                   await pump(
@@ -599,6 +603,136 @@ void main() {
       });
     }
   }
+
+  // A small tablet and a narrower window, without the menu.
+  for (final size in const [Size(824, 768), Size(624, 768)]) {
+    for (final textScale in [1.0, 1.3]) {
+      testWidgets('at $size with texts at $textScale, the latest piece keeps '
+          'its staff, its score and a whole button', (tester) async {
+        for (final language in ['en', 'fr', 'es', 'it']) {
+          // In the narrower window the larger texts do not hold in the card of
+          // the kit.
+          for (final drums in [
+            false,
+            if (size.width > 800 || textScale == 1) true,
+          ]) {
+            for (final latest in [
+              null,
+              'Prélude n° 10 en mi mineur, BWV 855',
+            ]) {
+              for (final (onDevice, scored) in [
+                (true, true),
+                (true, false),
+                (false, true),
+                (false, false),
+              ]) {
+                final actions = await pump(
+                  tester,
+                  size: size,
+                  language: language,
+                  textScale: textScale,
+                  drums: drums,
+                  latest: latest,
+                  onDevice: onDevice,
+                  scored: scored,
+                );
+                final reason =
+                    '$language, drums: $drums, latest: $latest, '
+                    'on device: $onDevice, scored: $scored';
+                expect(tester.takeException(), isNull, reason: reason);
+                final title =
+                    latest ?? (drums ? 'Groove ouvert' : 'Arabesque n° 1');
+                final card = find.ancestor(
+                  of: find.text(title),
+                  matching: find.byType(PaperSurface),
+                );
+                Finder inCard(Finder what) =>
+                    find.descendant(of: card, matching: what);
+                RenderParagraph words(String text) =>
+                    tester.renderObject<RenderParagraph>(
+                      find.descendant(
+                        of: inCard(find.text(text)),
+                        matching: find.byType(RichText),
+                      ),
+                    );
+                expect(
+                  tester.getSize(inCard(find.byType(OpeningStaff))).height,
+                  greaterThanOrEqualTo(95),
+                  reason: reason,
+                );
+                // Only a title longer than the card is cut.
+                expect(
+                  words(drums ? 'Cymbra' : 'Claude Debussy').didExceedMaxLines,
+                  isFalse,
+                  reason: reason,
+                );
+                if (size.width > 800 && latest == null) {
+                  expect(
+                    words(title).didExceedMaxLines,
+                    isFalse,
+                    reason: reason,
+                  );
+                }
+                final l10n = lookupAppLocalizations(Locale(language));
+                if (scored) {
+                  expect(
+                    tester.getSize(inCard(find.byType(ScoreBar))).width,
+                    greaterThanOrEqualTo(60),
+                    reason: reason,
+                  );
+                } else {
+                  expect(
+                    words(l10n.homeNoScore).didExceedMaxLines,
+                    isFalse,
+                    reason: reason,
+                  );
+                }
+                if (!onDevice) {
+                  expect(
+                    words(l10n.homeNeedsNetwork).didExceedMaxLines,
+                    isFalse,
+                    reason: reason,
+                  );
+                  continue;
+                }
+                expect(
+                  words(l10n.homeResume).size.height,
+                  lessThan(40),
+                  reason: 'on one line, $reason',
+                );
+                final button = find.byKey(const Key('home-latest'));
+                final inside = tester.getRect(card).deflate(8);
+                expect(
+                  inside.contains(tester.getRect(button).topLeft) &&
+                      inside.contains(tester.getRect(button).bottomRight),
+                  isTrue,
+                  reason: reason,
+                );
+                await tester.ensureVisible(button);
+                await tester.tap(button);
+                expect(actions, [title], reason: reason);
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  testWidgets('the composer goes under a title that needs the line', (
+    tester,
+  ) async {
+    Future<double> below(Size size, [String? latest]) async {
+      await pump(tester, size: size, latest: latest);
+      return tester.getTopLeft(find.text('Claude Debussy')).dy -
+          tester.getBottomLeft(find.text(latest ?? 'Arabesque n° 1')).dy;
+    }
+
+    const long = 'Prélude à l’après-midi d’un faune';
+    expect(await below(const Size(824, 768)), isNegative);
+    expect(await below(desktop), isNegative);
+    expect(await below(const Size(824, 768), long), isNonNegative);
+  });
 
   // The names of the pieces are cut at the usual text size, as before.
   for (final textScale in [1.0, 1.15, 1.3]) {

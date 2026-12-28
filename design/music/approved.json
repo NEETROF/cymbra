@@ -13,7 +13,7 @@
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
       "title": "Cymbra Music, refonte, suite des écrans",
-      "version": "1798449352-3f91"
+      "version": "1798464070-5939"
     },
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
@@ -17492,6 +17492,28 @@
       "h": 900,
       "sha256": "d39cbe62bd2a7bc69b33c147bbf6e33e68c35a998b5b36d76e6dda366430c580",
       "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-carte-petits-formats-ordinateur.dc.html",
+      "title": "Carte du dernier morceau sur les petits formats · Ordinateur",
+      "page": "accueil",
+      "x": 42560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "66449513cb36e6fd5039e510caf17bf147b55c1638260c725de61c54782fd105",
+      "document": "more"
+    },
+    {
+      "file": "project/Refonte-accueil-carte-petits-formats-clair-ordinateur.dc.html",
+      "title": "Carte du dernier morceau sur les petits formats, thème clair · Ordinateur",
+      "page": "accueil",
+      "x": 44080,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "285a9a7e885833190e764f503678a2b100d64559bddd2f9163aa0c9021302965",
+      "document": "more"
     }
   ]
 }
