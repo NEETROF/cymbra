@@ -17,12 +17,87 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/drum_kit_picture.dart';
+import 'package:music/components/state_panels.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/state/community_invite.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/redesign_theme.dart';
 
 import '../support/sample_home.dart';
+
+/// No word is broken, no text stands on another or on a button, and, unless
+/// [cutAllowed], none ends with dots or leaves the picture or card it is in.
+void _checkTexts(
+  WidgetTester tester, {
+  required bool cutAllowed,
+  required String reason,
+}) {
+  expect(tester.takeException(), isNull, reason: reason);
+  Rect place(RenderBox box) => MatrixUtils.transformRect(
+    box.getTransformTo(null),
+    Offset.zero & box.size,
+  );
+  final texts = <(String, Rect)>[];
+  for (final text in tester.renderObjectList<RenderParagraph>(
+    find.byType(RichText),
+  )) {
+    final words = text.text.toPlainText();
+    // An icon.
+    if (words.length < 2) continue;
+    final why = '"$words", $reason';
+    final at = place(text);
+    texts.add((words, at));
+    expect(
+      text.maxLines == 1 ||
+          text.getMinIntrinsicWidth(double.infinity) <= text.size.width + 1,
+      isTrue,
+      reason: 'broken: $why',
+    );
+    if (cutAllowed) continue;
+    expect(text.didExceedMaxLines, isFalse, reason: 'cut: $why');
+    for (
+      RenderObject? above = text.parent;
+      above != null;
+      above = above.parent
+    ) {
+      if (above is! RenderStack && above is! RenderPhysicalShape) continue;
+      final edge = place(above as RenderBox).inflate(.5);
+      expect(
+        edge.contains(at.topLeft) && edge.contains(at.bottomRight),
+        isTrue,
+        reason: 'outside: $why',
+      );
+    }
+  }
+  for (final kit in tester.renderObjectList<RenderBox>(
+    find.byType(DrumKitPicture),
+  )) {
+    final button = place(
+      tester.renderObject(find.byKey(const Key('home-kit'))),
+    );
+    expect(button.right, lessThanOrEqualTo(place(kit).left), reason: reason);
+  }
+  final buttons = [
+    for (final button in tester.renderObjectList<RenderBox>(
+      find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
+    ))
+      ('a button', place(button)),
+  ];
+  for (final (index, (words, at)) in texts.indexed) {
+    for (final (other, there) in [...texts.skip(index + 1), ...buttons]) {
+      final both = at.intersect(there);
+      if (other == 'a button' && there.contains(at.center)) continue;
+      expect(
+        // The lines of two texts, and the area of a touch, are higher than what
+        // is seen.
+        both.width > 1 && both.height > 7,
+        isFalse,
+        reason: '"$words" on "$other", $reason',
+      );
+    }
+  }
+}
 
 void main() {
   Future<List<String>> pump(
@@ -36,6 +111,8 @@ void main() {
     bool connected = true,
     bool guest = false,
     bool offline = false,
+    bool onDevice = true,
+    bool scored = true,
   }) async {
     final actions = <String>[];
     tester.view
@@ -72,6 +149,8 @@ void main() {
                     drums: drums,
                     connected: connected,
                     offline: offline,
+                    onDevice: onDevice,
+                    scored: scored,
                     onAction: actions.add,
                   ),
           ),
@@ -353,6 +432,126 @@ void main() {
       }
     }
   });
+
+  // A small phone, a small tablet and a narrower window, without the menu.
+  for (final (size, textScales) in const [
+    (Size(589, 375), [1.0, 1.3]),
+    (Size(824, 768), [1.0, 1.3]),
+    (Size(624, 768), [1.0]),
+  ]) {
+    for (final textScale in textScales) {
+      testWidgets('on the first day at $size with texts at $textScale, the '
+          'button to choose a piece is whole and can be reached', (
+        tester,
+      ) async {
+        for (final language in ['en', 'fr', 'es', 'it']) {
+          final label = find.text(
+            lookupAppLocalizations(Locale(language)).homeChoose,
+          );
+          for (final (drums, connected) in [
+            (false, true),
+            (true, true),
+            (true, false),
+          ]) {
+            for (final offline in [false, true]) {
+              for (final guest in [false, true]) {
+                final actions = await pump(
+                  tester,
+                  size: size,
+                  language: language,
+                  textScale: textScale,
+                  first: 0,
+                  drums: drums,
+                  connected: connected,
+                  offline: offline,
+                  guest: guest,
+                );
+                final reason =
+                    '$language, drums: $drums, connected: $connected, '
+                    'offline: $offline, guest: $guest';
+                final button = find.ancestor(
+                  of: label,
+                  matching: find.byWidgetPredicate((w) => w is FilledButton),
+                );
+                final card = tester.getRect(find.byType(EmptyState));
+                expect(
+                  card.bottom - tester.getRect(button).bottom,
+                  greaterThanOrEqualTo(8),
+                  reason: reason,
+                );
+                // The label may take two lines, never in the middle of a word.
+                final words = tester.renderObject<RenderParagraph>(
+                  find.descendant(of: label, matching: find.byType(RichText)),
+                );
+                expect(words.didExceedMaxLines, isFalse, reason: reason);
+                expect(
+                  words.getMinIntrinsicWidth(double.infinity),
+                  lessThanOrEqualTo(words.size.width),
+                  reason: reason,
+                );
+                await tester.ensureVisible(button);
+                await tester.pump();
+                expect(
+                  (Offset.zero & size).contains(
+                    tester.getRect(button).bottomRight,
+                  ),
+                  isTrue,
+                  reason: reason,
+                );
+                await tester.tap(button);
+                expect(actions, ['choose'], reason: reason);
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // The names of the pieces are cut at the usual text size, as before.
+  for (final textScale in [1.0, 1.15, 1.3]) {
+    testWidgets('on a phone with texts at $textScale, nothing overflows, '
+        'overlaps or is cut', (tester) async {
+      for (final language in ['en', 'fr', 'es', 'it']) {
+        for (final size in const [Size(589, 375), Size(662, 360), phone]) {
+          for (final drums in [false, true]) {
+            for (final offline in [false, true]) {
+              for (final (first, onDevice, scored, connected) in [
+                (null, true, true, true),
+                (null, !offline, true, false),
+                (null, true, false, true),
+                (null, !offline, false, true),
+                for (final played in [0, 1, 3]) ...[
+                  (played, true, true, true),
+                  if (drums) (played, true, true, false),
+                ],
+              ]) {
+                await pump(
+                  tester,
+                  size: size,
+                  drums: drums,
+                  language: language,
+                  textScale: textScale,
+                  offline: offline,
+                  first: first,
+                  onDevice: onDevice,
+                  scored: scored,
+                  connected: connected,
+                );
+                _checkTexts(
+                  tester,
+                  cutAllowed: textScale == 1,
+                  reason:
+                      '$language, $size, drums: $drums, offline: $offline, '
+                      'first: $first, on device: $onDevice, scored: $scored',
+                );
+              }
+            }
+          }
+        }
+      }
+    });
+  }
 
   testWidgets('fits with texts at 130 %', (tester) async {
     for (final size in const [Size(662, 360), phone, Size(824, 768), desktop]) {

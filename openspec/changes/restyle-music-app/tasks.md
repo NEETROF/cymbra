@@ -47,6 +47,7 @@
 - [ ] 4.1 Home, catalogue and filters, path, sounds, profile
 - [x] 4.1a Sound pictures: the two painters with the default picture of each instrument, and the picture of sounds the player added
 - [ ] 4.1b Later, step 4 of the order: optional model on a catalogue font (migration, listing, admin update with its checks), choice in the back office; the existing catalogue fonts given a model
+- [x] 4.1c On the first day, the button to choose a piece is never cut: the home gets taller on a small screen
 - [x] 4.2 Player: cascade, staff and full score for the piano; cascade, staff and stage for the drums; painters take their colours as parameters
 - [ ] 4.3 Settings, tempo shown with the speed and following it, bar selection, end-of-piece summary, mistake replay; the score shows about two seconds before a badge or level announcement, with a test of the order
 - [x] 4.3a Choice of the passage to practise, a pure function; tests: tie, fewer than three notes, repeats, wrong extra notes, one hand, kit parts, one-measure piece
