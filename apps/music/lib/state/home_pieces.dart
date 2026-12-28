@@ -100,11 +100,26 @@ int? connectedKitPieces(Ref ref) {
   return pieces.isEmpty ? null : pieces.length;
 }
 
-/// The lesson to go on with, and how far its block is.
-typedef NextLesson = ({CourseListing lesson, int done, int total, bool first});
+/// Where the player is on the learning path.
+enum PathStep {
+  /// No lesson was done yet.
+  first,
+  next,
 
-/// The next piano lesson: the first one not done, or the first one again when
-/// all are. Null while no lesson is known, such as for a guest who never
+  /// Every lesson was done.
+  finished,
+}
+
+/// The lesson to go on with, and how far its block is.
+typedef NextLesson = ({
+  CourseListing lesson,
+  int done,
+  int total,
+  PathStep step,
+});
+
+/// The next piano lesson: the first one not done, or the last one when all are.
+/// Null while no lesson is known, such as for a guest who never
 /// received them.
 @riverpod
 NextLesson? nextLesson(Ref ref) {
@@ -123,7 +138,7 @@ NextLesson? nextLesson(Ref ref) {
   bool isDone(CourseListing lesson) => completed.contains(lesson.id);
   final next = lessons.firstWhere(
     (lesson) => !isDone(lesson),
-    orElse: () => lessons.first,
+    orElse: () => lessons.last,
   );
   final block = lessons.where(
     (lesson) => lesson.unit == next.unit && lesson.level == next.level,
@@ -132,6 +147,10 @@ NextLesson? nextLesson(Ref ref) {
     lesson: next,
     done: block.where(isDone).length,
     total: block.length,
-    first: !lessons.any(isDone),
+    step: isDone(next)
+        ? PathStep.finished
+        : lessons.any(isDone)
+        ? PathStep.next
+        : PathStep.first,
   );
 }

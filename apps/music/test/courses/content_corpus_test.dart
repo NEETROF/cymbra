@@ -158,9 +158,19 @@ void main() {
 
       final manifest = parseCourseManifest(jsonEncode(content));
       expect(manifest, isNotNull, reason: '$id: parser declined the manifest');
+      final raw = (content['blocks'] as List).cast<Map>();
+      expect(
+        manifest!.blocks.whereType<QuestionBlock>().map(
+          (b) => b.figures.length,
+        ),
+        raw
+            .where((b) => b['type'] == 'question')
+            .map((b) => (b['figures'] as List? ?? const []).length),
+        reason: '$id: a question lost its notes',
+      );
       // Mechanical musical truth: a higher/lower ear question must actually
       // sound the way its answer claims.
-      for (final b in manifest!.blocks.whereType<EarChoiceBlock>()) {
+      for (final b in manifest.blocks.whereType<EarChoiceBlock>()) {
         if (b.notes.length == 2 && const {'up', 'down'}.contains(b.answerId)) {
           final rises = b.notes[1].midi > b.notes[0].midi;
           expect(

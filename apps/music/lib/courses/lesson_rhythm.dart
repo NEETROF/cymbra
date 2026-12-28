@@ -42,6 +42,9 @@ const Map<String, NoteFigure> _tokens = {
   '16th': NoteFigure.sixteenth,
 };
 
+/// The figure a manifest writes as [token], null when it is unknown.
+NoteFigure? parseFigure(Object? token) => _tokens[token];
+
 /// One figure of a written rhythm: a note or a rest, with augmentation dots.
 class RhythmFigure {
   final NoteFigure figure;
@@ -55,7 +58,7 @@ class RhythmFigure {
   /// block degrades instead of throwing.
   static RhythmFigure? parse(Object? raw) {
     if (raw is! Map) return null;
-    final figure = raw['fig'] is String ? _tokens[raw['fig']] : null;
+    final figure = parseFigure(raw['fig']);
     if (figure == null) return null;
     final dots = raw['dots'];
     return RhythmFigure(

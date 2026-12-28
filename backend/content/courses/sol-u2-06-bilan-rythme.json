@@ -111,6 +111,7 @@
             "it": "La semiminima"
           }
         ],
+        "figures": ["whole", "half", "quarter"],
         "answerIndex": 0,
         "feedback": {
           "en": "Four beats, the length of a full 4/4 measure.",

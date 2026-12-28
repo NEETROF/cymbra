@@ -35,6 +35,7 @@ import 'catalogue/floating_notices.dart';
 import 'catalogue/form_choices.dart';
 import 'catalogue/form_dialog.dart';
 import 'catalogue/form_window.dart';
+import 'catalogue/ghost_block.dart';
 import 'catalogue/input_card.dart';
 import 'catalogue/invitation_card.dart';
 import 'catalogue/kit_picture.dart';
@@ -86,6 +87,7 @@ import 'catalogue/success_notice.dart';
 import 'catalogue/surfaces.dart';
 import 'catalogue/switches.dart';
 import 'catalogue/tour_step.dart';
+import 'catalogue/waiting_pill.dart';
 import 'catalogue/window_rows.dart';
 
 /// Every shared component of the redesign, in its states.
@@ -120,6 +122,7 @@ final componentCatalogue = <CatalogueEntry>[
   formChoicesSamples,
   formDialogSamples,
   formWindowSamples,
+  ghostBlockSamples,
   inputCardSamples,
   invitationCardSamples,
   kitPictureSamples,
@@ -171,6 +174,7 @@ final componentCatalogue = <CatalogueEntry>[
   surfacesSamples,
   switchesSamples,
   tourStepSamples,
+  waitingPillSamples,
   windowRowsSamples,
 ];
 

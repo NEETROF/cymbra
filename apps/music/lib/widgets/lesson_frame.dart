@@ -217,17 +217,12 @@ class LessonFrame extends StatelessWidget {
     final noteWidth = compact ? width - 240 : math.min(900.0, width - 60);
     final size = promptSize ?? (compact ? TitleSize.s19 : TitleSize.s32);
     final promptSpan = TextSpan(
-      style: context.type.title(size, weight: FontWeight.w700, height: 1.32),
+      style: context.type.lessonPrompt(size),
       children: [
         if (promptStart case final start?)
           TextSpan(
             text: '$start ',
-            style: context.type.title(
-              size,
-              weight: FontWeight.w700,
-              height: 1.32,
-              color: context.tokens.error,
-            ),
+            style: context.type.lessonPrompt(size, color: context.tokens.error),
           ),
         TextSpan(text: prompt),
       ],

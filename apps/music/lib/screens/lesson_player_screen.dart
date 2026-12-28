@@ -352,11 +352,20 @@ class _BlockView extends StatelessWidget {
     TextBlock(:final text) => LessonFrame(
       body: _TextStep(text: resolveInline(text, lang)),
     ),
-    DiagramBlock(:final id) => LessonFrame(
+    DiagramBlock(:final id, :final prompt, :final caption) => LessonFrame(
+      prompt: resolveInline(prompt, lang),
       body: Padding(
-        padding: EdgeInsets.only(bottom: context.metrics.compact ? 58 : 84),
+        // Clear of the buttons, unless the caption keeps it so.
+        padding: EdgeInsets.only(
+          bottom: caption.isNotEmpty
+              ? 0
+              : context.metrics.compact
+              ? 58
+              : 84,
+        ),
         child: CourseDiagram(id: id),
       ),
+      note: resolveInline(caption, lang),
     ),
     ImageBlock(:final url, :final caption) => LessonMedia(
       url: resolveInline(url, lang),

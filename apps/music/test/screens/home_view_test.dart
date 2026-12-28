@@ -122,6 +122,7 @@ void main() {
     bool onDevice = true,
     bool scored = true,
     bool lesson = true,
+    bool pathDone = false,
     String? latest,
   }) async {
     final actions = <String>[];
@@ -164,6 +165,7 @@ void main() {
                       offline: offline,
                       onDevice: onDevice,
                       scored: scored,
+                      pathDone: pathDone,
                       latest: latest,
                       onAction: actions.add,
                     ),
@@ -324,6 +326,42 @@ void main() {
       expect(find.byTooltip('Replay Ode à la joie'), findsOneWidget);
       expect(find.textContaining('Offline'), findsOneWidget);
       expect(find.byIcon(Icons.discord), findsNothing);
+    }
+  });
+
+  testWidgets('offline without any played piece on the device, the row holds '
+      'what can be played now', (tester) async {
+    for (final drums in [false, true]) {
+      for (final size in [phone, desktop]) {
+        final actions = await pump(
+          tester,
+          size: size,
+          drums: drums,
+          offline: true,
+          onDevice: false,
+        );
+        expect(find.text('When back online'), findsOneWidget);
+        expect(find.text('Resume'), findsNothing);
+        expect(find.text('Playable right now'), findsOneWidget);
+        expect(find.text('Replay whenever you like'), findsNothing);
+        expect(find.textContaining('To discover'), findsNothing);
+        final title = drums ? 'Premiers pas' : 'Ode à la joie';
+        await tester.tap(find.byTooltip('Play $title'));
+        await tester.tap(find.text('When back online'));
+        expect(actions, [title]);
+      }
+    }
+  });
+
+  testWidgets('once every lesson is done, the card leads to the path', (
+    tester,
+  ) async {
+    for (final size in [phone, desktop]) {
+      final actions = await pump(tester, size: size, pathDone: true);
+      expect(find.text('Path'), findsOneWidget);
+      expect(find.text('Next lesson'), findsNothing);
+      await tester.tap(find.text('Review'));
+      expect(actions, ['lesson']);
     }
   });
 
@@ -698,7 +736,7 @@ void main() {
                 }
                 if (!onDevice) {
                   expect(
-                    words(l10n.homeNeedsNetwork).didExceedMaxLines,
+                    words(l10n.homeWhenBackOnline).didExceedMaxLines,
                     isFalse,
                     reason: reason,
                   );

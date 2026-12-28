@@ -85,6 +85,23 @@ altered earlier on that staff. A note the key signature already describes gets n
 - **WHEN** a staff shows B, B flat and B again
 - **THEN** the last B carries a natural sign, and the first one none
 
+### Requirement: A picture and its words stand together
+
+A diagram MAY carry a localized sentence over it and another under it. A question about the length of
+notes MAY show one note for each answer, over the answers and in their order. The notes SHALL NOT tell
+the right answer before the player has answered. A lesson written without these fields SHALL work as
+before.
+
+#### Scenario: Diagram with its explanation
+
+- **WHEN** a lesson opens on the diagram of the five lines
+- **THEN** the sentence that explains it is on the same step
+
+#### Scenario: Notes over the answers
+
+- **WHEN** a question asks which note lasts the longest
+- **THEN** each note is over its name in the same colour, and the right one lights up once answered
+
 ## MODIFIED Requirements
 
 ### Requirement: Courses are stored on the server and delivered to the app

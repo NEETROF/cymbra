@@ -24,6 +24,7 @@ import '../state/composer_suggestions.dart';
 import '../state/score_catalog.dart';
 import '../state/search_text.dart';
 import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
 
 /// The answer of [filter] in words, as its pill and the message that removes it
 /// say it.
@@ -117,7 +118,9 @@ class CatalogueFilterPills extends ConsumerWidget {
 }
 
 /// The filters set, before the parts of "Mes partitions": they apply there too,
-/// and each is removed on its pill.
+/// and each is removed on its pill. A thin line parts them.
+///
+/// Drawings: `Refonte-catalogue-mes-filtre-*`.
 class CatalogueShelfFilterPills extends ConsumerWidget {
   const CatalogueShelfFilterPills({super.key});
 
@@ -134,6 +137,15 @@ class CatalogueShelfFilterPills extends ConsumerWidget {
               padding: const EdgeInsets.only(right: Gaps.sm),
               child: _SetPill(criteria, filter),
             ),
+        if (criteria.first != null)
+          Container(
+            width: 1,
+            height: 24,
+            margin: context.metrics.compact
+                ? const EdgeInsets.only(left: 2, right: 10)
+                : const EdgeInsets.only(left: 4, right: 12),
+            color: context.tokens.mutedText,
+          ),
       ],
     );
   }

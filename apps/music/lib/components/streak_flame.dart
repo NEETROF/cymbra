@@ -18,9 +18,11 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 
-/// The flame with the number of days in a row; at zero it stays, muted.
+/// The flame with the number of days in a row; at zero it stays, muted, and so
+/// it does alone while the number is not known.
 ///
-/// Drawings: `Refonte-places-mobile`, `Refonte-serie-*-mobile`.
+/// Drawings: `Refonte-places-mobile`, `Refonte-serie-*-mobile`,
+/// `Refonte-accueil-provisoire-attente-mobile`.
 class StreakFlame extends StatelessWidget {
   const StreakFlame({
     super.key,
@@ -29,14 +31,15 @@ class StreakFlame extends StatelessWidget {
     required this.onPressed,
   });
 
-  final int days;
+  final int? days;
   final String semanticLabel;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final colour = days > 0 ? tokens.accent : tokens.mutedText;
+    final lit = (days ?? 0) > 0;
+    final colour = lit ? tokens.accent : tokens.mutedText;
     return Semantics(
       button: true,
       label: semanticLabel,
@@ -55,7 +58,7 @@ class StreakFlame extends StatelessWidget {
             heightFactor: 1,
             child: DecoratedBox(
               decoration: ShapeDecoration(
-                color: days > 0 ? tokens.accentSoft : tokens.raised,
+                color: lit ? tokens.accentSoft : tokens.raised,
                 shape: const StadiumBorder(),
               ),
               child: SizedBox(
@@ -71,14 +74,15 @@ class StreakFlame extends StatelessWidget {
                         size: 19,
                         color: colour,
                       ),
-                      Text(
-                        '$days',
-                        style: context.type.text(
-                          TextSize.s15,
-                          weight: FontWeight.w700,
-                          color: colour,
+                      if (days case final days?)
+                        Text(
+                          '$days',
+                          style: context.type.text(
+                            TextSize.s15,
+                            weight: FontWeight.w700,
+                            color: colour,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

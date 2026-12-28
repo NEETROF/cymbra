@@ -3,12 +3,12 @@
     "piano": {
       "id": "94332e6a-c1ba-4500-bc95-1d731d3154c5",
       "title": "Cymbra Music, écrans et refonte",
-      "version": "1798481744-104e"
+      "version": "1798491899-97d0"
     },
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798473071-20e6"
+      "version": "1798491902-83f7"
     },
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
@@ -18,7 +18,7 @@
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798481748-089c"
+      "version": "1798493557-b39a"
     }
   },
   "approved_on": "2026-12-28",
@@ -1968,7 +1968,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "9e30c979b6f53adb0751a07b68657699e7a9cf617c807bf4b2e41d90e5ad4369",
+      "sha256": "8c61412f4845834d2af91a50bf6003986f5fca3c4b67be238b97d12da8c91b19",
       "document": "piano"
     },
     {
@@ -2034,7 +2034,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "408127739743ae562e6ec362375a3919eb6051653f1e5f49bedc98915d00b265",
+      "sha256": "5edc81ee73057c4359e9912efdd428115482b0edf69013f9efe5753fd0aa00c6",
       "document": "piano"
     },
     {
@@ -2309,7 +2309,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "61c4d3330d5de4c23d815f66b90098ab35432415f25c116123d79d2b63d9ec09",
+      "sha256": "df1c2d17675b7c5a2fe68a7b8d50f216d9b21cd2a85b744e32207c5a257369bb",
       "document": "piano"
     },
     {
@@ -2320,7 +2320,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "2c3d393d95d92a8f5121624c5a7f9ef033d3de065d41c93c3c830384640f81af",
+      "sha256": "cc336c1a8eae154cb452c24252987f1a3e2eebc65235bda4b52f30d5c51eeea7",
       "document": "piano"
     },
     {
@@ -3035,7 +3035,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "7434759954715597a8be94ee23bae10327651904a4ed904c2a26eb1e7ce8c1bf",
+      "sha256": "3adb9793357d04603e163495922193b9a28ba0b9499fdf0e49c948d50875d858",
       "document": "piano"
     },
     {
@@ -3046,7 +3046,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "606005a28f713c6661e1653424bc88bdbf58797cdb2f3398f7b0d47401d112a5",
+      "sha256": "de1ddb35ccab730a1a700c5c380cc8674b89471a703875acd2e0c844d68081e6",
       "document": "piano"
     },
     {
@@ -14344,7 +14344,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "54f1d5af7b49797b4cb2b208f056ba37fd98a04b1a367c75268c45b257e96094",
+      "sha256": "87d13b9f700b994bcf6bc05a2bc7ca6a4752a92226b24cf5fb1e0c08754f8271",
       "document": "light"
     },
     {
@@ -14355,7 +14355,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "06f419022380d75fe3431a058ffeda573ba58859ebb8c19b98a9073413afc5da",
+      "sha256": "0311658caeaef46194568c451dd2cdc9361460c3088b406253a8c807f750127c",
       "document": "light"
     },
     {
@@ -14674,7 +14674,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "ceb3c0daf4ba8d297efefa16a0655feaf57632231cae6fbf20128bcc3f3848e1",
+      "sha256": "d6c8eb0a9289dcfe7226b31ce35950249991327969c078478c2fdf0bc817f7cf",
       "document": "light"
     },
     {
@@ -14685,7 +14685,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "4642b1d6fe31663a4e06038a7cd4057d36f74b40b0c3c5d6169746173df39474",
+      "sha256": "dedb7eba2bca871d42e08e5260151fd0dd396b5482616f3244d128719be135f0",
       "document": "light"
     },
     {
@@ -14707,7 +14707,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "fbae491a79f079cd393239fee5daa228c79f3199ce24b7b79cfb47e6e31a03a6",
+      "sha256": "31a1d5a139141597f63e902ecedea5ab1e78221af2ebe6fea1cd8bc4a24d3282",
       "document": "light"
     },
     {
@@ -14718,7 +14718,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "3921ebe94b0125c143ab15917906c18a1262196b3d74f1e42cc8bc32f7fdf0ae",
+      "sha256": "f588848d3f65627bda2d74575ad89068401db0109d2af022e4edf25ae4878279",
       "document": "light"
     },
     {
@@ -17558,6 +17558,710 @@
       "h": 1370,
       "sha256": "a14d1f3f77326f74bfa67bb575bbf4ada3410b8cbbf084bbe88fb7cfd23757db",
       "document": "drums"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-hors-rien-ordinateur.dc.html",
+      "title": "Accueil hors connexion, aucun morceau joué sur l’appareil · Ordinateur",
+      "page": "etats",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "094c82e222d6c7fbdfa8cc7d69f9f05767c3ab1a275e03795aaf3110d995f86a",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-hors-rien-tablette.dc.html",
+      "title": "Accueil hors connexion, aucun morceau joué sur l’appareil · Tablette",
+      "page": "etats",
+      "x": 0,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "b20eb0b5f372578bd105ae1daddad17516fa48fa73fe531366853ab1091e2a27",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-hors-rien-mobile.dc.html",
+      "title": "Accueil hors connexion, aucun morceau joué sur l’appareil · Mobile",
+      "page": "etats",
+      "x": 0,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "35a9a8248bcbaf77250c71dcfdbb2947f899a257e2c2acde126168f89411415a",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-hors-rien-clair-ordinateur.dc.html",
+      "title": "Accueil hors connexion, aucun morceau joué sur l’appareil, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "1ec74e015fd8bb10200b66877739990a1b986c17489d1e01d9575122d30138d5",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-hors-rien-clair-tablette.dc.html",
+      "title": "Accueil hors connexion, aucun morceau joué sur l’appareil, thème clair · Tablette",
+      "page": "etats",
+      "x": 1520,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "c961314137af01bff302209c83c3de49f988190bb3ce1e6ee2a7a3e4d41442ae",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-hors-rien-clair-mobile.dc.html",
+      "title": "Accueil hors connexion, aucun morceau joué sur l’appareil, thème clair · Mobile",
+      "page": "etats",
+      "x": 1520,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "b3f4c069635ab42ea871966c3922a498d75ab9e769325bbdbfa7896986c384d0",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-attente-ordinateur.dc.html",
+      "title": "Accueil, les morceaux arrivent · Ordinateur",
+      "page": "etats",
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "45c1866c95785fea3424beb4b94b3782404f13a3536d201d2978bb7e1df68e4a",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-attente-tablette.dc.html",
+      "title": "Accueil, les morceaux arrivent · Tablette",
+      "page": "etats",
+      "x": 3040,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "e1f9fead90117d52f877d7217926a869ee226c6b6b9ac9193298e74ce3bbad18",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-attente-mobile.dc.html",
+      "title": "Accueil, les morceaux arrivent · Mobile",
+      "page": "etats",
+      "x": 3040,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "bcf6ffbe113c31a0e69caab1966883d1d8f33b1dfdb12d06e481fad6bd1140db",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-attente-clair-ordinateur.dc.html",
+      "title": "Accueil, les morceaux arrivent, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "0db9a68fe8cd3bd0bfc8975c53959ddc5ffe7e8e6d65257390397a9a73eb1952",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-attente-clair-tablette.dc.html",
+      "title": "Accueil, les morceaux arrivent, thème clair · Tablette",
+      "page": "etats",
+      "x": 4560,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "16c2b443461173bf7fd0fb72a94ab83c6d7cad6196694a43aade41c4827532ea",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-attente-clair-mobile.dc.html",
+      "title": "Accueil, les morceaux arrivent, thème clair · Mobile",
+      "page": "etats",
+      "x": 4560,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "5e6329b98777897fd86374db13f6cff5acaffca8c59df3605eea3a3390bd49d6",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-parcours-fini-ordinateur.dc.html",
+      "title": "Accueil, toutes les leçons sont faites · Ordinateur",
+      "page": "etats",
+      "x": 6080,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "9b8ca0e5bce7d7290b34ccdebb88b7decf5ab870e50e5cf92b46abda0ea85359",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-parcours-fini-tablette.dc.html",
+      "title": "Accueil, toutes les leçons sont faites · Tablette",
+      "page": "etats",
+      "x": 6080,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "8e19b24f18b53f3309d732d1928a1ab055b976dacfe5e97a7bc3beb0d4feea65",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-parcours-fini-mobile.dc.html",
+      "title": "Accueil, toutes les leçons sont faites · Mobile",
+      "page": "etats",
+      "x": 6080,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "42cadd43d749c1cc3213c6561a5508e8b7511d8a84ae554d960e0119c7ef9b5a",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-parcours-fini-clair-ordinateur.dc.html",
+      "title": "Accueil, toutes les leçons sont faites, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 7600,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "67f9e5fe2ab5847bdbc3baa4ef85120c312e9c67a2d0507aaa5a8104f97d5a3c",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-parcours-fini-clair-tablette.dc.html",
+      "title": "Accueil, toutes les leçons sont faites, thème clair · Tablette",
+      "page": "etats",
+      "x": 7600,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "3cac357746a263bd72dfcf2abdf8557f2f4db0619c0bdb64af4cd148df4c5192",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-accueil-provisoire-parcours-fini-clair-mobile.dc.html",
+      "title": "Accueil, toutes les leçons sont faites, thème clair · Mobile",
+      "page": "etats",
+      "x": 7600,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "cd3aa43d0cf28d069ccdf2b1cebd6264f39f2e90a23c3547dac1eefcbb0f4a4f",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-catalogue-mes-filtre-ordinateur.dc.html",
+      "title": "Mes partitions, avec un filtre · Ordinateur",
+      "page": "etats",
+      "x": 9120,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "5e05eaa85497e2f91aa7892668dae38a07cecf663675641c14d912a698118764",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-catalogue-mes-filtre-tablette.dc.html",
+      "title": "Mes partitions, avec un filtre · Tablette",
+      "page": "etats",
+      "x": 9120,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "88170b7a2998420fead9aa85aaf9798ebfbb04460284edb979a048732e3af6a9",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-catalogue-mes-filtre-mobile.dc.html",
+      "title": "Mes partitions, avec un filtre · Mobile",
+      "page": "etats",
+      "x": 9120,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "bfc5e24fe119f4f2b422c6f274b0a56ff79d4b618378c9d679d8aa34224b19bd",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-catalogue-mes-filtre-clair-ordinateur.dc.html",
+      "title": "Mes partitions, avec un filtre, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 10640,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "f38d3162c5d31e74321e5983f007b5814b4a1e69017d49af0a6523e73578acd8",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-catalogue-mes-filtre-clair-tablette.dc.html",
+      "title": "Mes partitions, avec un filtre, thème clair · Tablette",
+      "page": "etats",
+      "x": 10640,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "5faacbfdf5b4b50f4cd7a7dba4b3253c5d214e5061952bd041fec39054c35a06",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-catalogue-mes-filtre-clair-mobile.dc.html",
+      "title": "Mes partitions, avec un filtre, thème clair · Mobile",
+      "page": "etats",
+      "x": 10640,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "5891b6970293c063795859287346b3248461c44c1a76132eff721da75a7be969",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-connexion-proposee-scores-ordinateur.dc.html",
+      "title": "Proposer de se connecter, depuis l’accueil · Ordinateur",
+      "page": "etats",
+      "x": 12160,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "e065cb73973ec152422b03a123eca5a327a1b44c22cec36633a8213248862d4a",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-connexion-proposee-scores-tablette.dc.html",
+      "title": "Proposer de se connecter, depuis l’accueil · Tablette",
+      "page": "etats",
+      "x": 12160,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "2dd094c0d479c0186cc1cbe13533e2b2cd45cc4cd8c96be6f0dd87d7e206b538",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-connexion-proposee-scores-mobile.dc.html",
+      "title": "Proposer de se connecter, depuis l’accueil · Mobile",
+      "page": "etats",
+      "x": 12160,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "7a4e804497a90a9784a9ae52113460cd1d5a5bef2ca544f39c7a92fc46b322d4",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-connexion-proposee-scores-clair-ordinateur.dc.html",
+      "title": "Proposer de se connecter, depuis l’accueil, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 13680,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "ff96c1735fbe207eabb496fe2ed50940927344ae65516a0958c2cd5b8e5af705",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-connexion-proposee-scores-clair-tablette.dc.html",
+      "title": "Proposer de se connecter, depuis l’accueil, thème clair · Tablette",
+      "page": "etats",
+      "x": 13680,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "00c7b2f2d0fe8adf40a2c478fcb0ed98a34e2461cae4cc13cb720549864e5768",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-connexion-proposee-scores-clair-mobile.dc.html",
+      "title": "Proposer de se connecter, depuis l’accueil, thème clair · Mobile",
+      "page": "etats",
+      "x": 13680,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "6d640eb2c2f80725ff170abef480c4007b63960aae3a2e7bcd359e9005a45c04",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-connexion-proposee-classements-ordinateur.dc.html",
+      "title": "Proposer de se connecter, depuis les classements · Ordinateur",
+      "page": "etats",
+      "x": 15200,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "da747ff5ccbce5e778d98d3bce31a5cad7b966d61f6f84ee970bb726c59addef",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-connexion-proposee-classements-tablette.dc.html",
+      "title": "Proposer de se connecter, depuis les classements · Tablette",
+      "page": "etats",
+      "x": 15200,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "f623799109aea1471a06fee941a058602283beae0370b9c5ef4f4ee17b5b10a7",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-connexion-proposee-classements-mobile.dc.html",
+      "title": "Proposer de se connecter, depuis les classements · Mobile",
+      "page": "etats",
+      "x": 15200,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "e9260e91a57d4e12a341b4f2afcffc1c85653a055085e3361786c06838f2fe99",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-connexion-proposee-classements-clair-ordinateur.dc.html",
+      "title": "Proposer de se connecter, depuis les classements, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 16720,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "4aa039cf40de4ac43596b7df191b50c9a039379d517ff63238dfdf521c52b9eb",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-connexion-proposee-classements-clair-tablette.dc.html",
+      "title": "Proposer de se connecter, depuis les classements, thème clair · Tablette",
+      "page": "etats",
+      "x": 16720,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "20733f856b42e7fff74a9c593f1ead570c3729e2bea64ca3f705d436b6faecfa",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-connexion-proposee-classements-clair-mobile.dc.html",
+      "title": "Proposer de se connecter, depuis les classements, thème clair · Mobile",
+      "page": "etats",
+      "x": 16720,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "a81320023d55961bb0132f7f42ef3b55838efde251a918a7dc54a4bd6fbef90f",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-son-ajout-rate-ordinateur.dc.html",
+      "title": "Sons, l’ajout a raté · Ordinateur",
+      "page": "etats",
+      "x": 18240,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "d45402028a2219897a6df4f5edbb8dbfcbfe519976ce6769d9f45ab2edb092f2",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-son-ajout-rate-tablette.dc.html",
+      "title": "Sons, l’ajout a raté · Tablette",
+      "page": "etats",
+      "x": 18240,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "ff55ae13682306e51674779ce69b9cba89d2f344407a508cf8875af8b7a9b75b",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-son-ajout-rate-mobile.dc.html",
+      "title": "Sons, l’ajout a raté · Mobile",
+      "page": "etats",
+      "x": 18240,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "08ba2debfff4a22aec182b034b55eadb39f1cc4bb71861a011576b9b7de1c636",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-son-ajout-rate-clair-ordinateur.dc.html",
+      "title": "Sons, l’ajout a raté, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 19760,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "e51c0ed77648a248e43e5dcea3c5197b4d3345944269b412f9c3a6a6634fbf14",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-son-ajout-rate-clair-tablette.dc.html",
+      "title": "Sons, l’ajout a raté, thème clair · Tablette",
+      "page": "etats",
+      "x": 19760,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "7861988b1a584673636a95e0f7fc760fd0a2683d7039cdb60bbc51e0ada4f4f9",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-son-ajout-rate-clair-mobile.dc.html",
+      "title": "Sons, l’ajout a raté, thème clair · Mobile",
+      "page": "etats",
+      "x": 19760,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "75a30c71a578babfdee5cd02a9aed4be0d61aac133fd27695e31db5d539acb4a",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-son-ajout-batterie-ordinateur.dc.html",
+      "title": "Sons, un son de batterie ajouté depuis le piano · Ordinateur",
+      "page": "etats",
+      "x": 21280,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "8f6e87366dad877b8680c062582373066840dea55f7e3e082ae81e3d0a288eeb",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-son-ajout-batterie-tablette.dc.html",
+      "title": "Sons, un son de batterie ajouté depuis le piano · Tablette",
+      "page": "etats",
+      "x": 21280,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "1f6fe2d6eeb35a5517e16162678019be25e6adfb470879275b4f7ec2e1e19f32",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-son-ajout-batterie-mobile.dc.html",
+      "title": "Sons, un son de batterie ajouté depuis le piano · Mobile",
+      "page": "etats",
+      "x": 21280,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "82981dce2c67838edda3f93dbbd8bfe4d45b174409fb5e909f3d42d4bdf4de39",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-son-ajout-batterie-clair-ordinateur.dc.html",
+      "title": "Sons, un son de batterie ajouté depuis le piano, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 22800,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "ae5e57b0b5150ba693ea7b50e7666729ab87553e39042a055fb0fc1bd08132d9",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-son-ajout-batterie-clair-tablette.dc.html",
+      "title": "Sons, un son de batterie ajouté depuis le piano, thème clair · Tablette",
+      "page": "etats",
+      "x": 22800,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "d47e9171f67d92ee0e26ce7b94c51d095788c58e3464f1d124461f9111e11d8f",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-son-ajout-batterie-clair-mobile.dc.html",
+      "title": "Sons, un son de batterie ajouté depuis le piano, thème clair · Mobile",
+      "page": "etats",
+      "x": 22800,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "3f52a2d02ff7da5a7b58db69db36d4a249404cbbd792097338ab17cbcb2081ce",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecteur-pause-ordinateur.dc.html",
+      "title": "Cascade en pause, choisir ses mains · Ordinateur",
+      "page": "etats",
+      "x": 24320,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "c1b96b1981c9efab11766e67a077930880c4b3b978c9db558c36fceea4051b55",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecteur-pause-tablette.dc.html",
+      "title": "Cascade en pause, choisir ses mains · Tablette",
+      "page": "etats",
+      "x": 24320,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "59d889797c63ae70f44f1f62fdddb3b1f4d29e90b5c11f02ab17c52174d53f7c",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecteur-pause-clair-ordinateur.dc.html",
+      "title": "Cascade en pause, choisir ses mains, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 25840,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "55da05ba735932a67a050554d582b9e285af645c4853edb95b37e5f27edaf45a",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecteur-pause-clair-tablette.dc.html",
+      "title": "Cascade en pause, choisir ses mains, thème clair · Tablette",
+      "page": "etats",
+      "x": 25840,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "c925e580f0e369401a4116f7c48504f0085b6fa471b9aa59f88e74683454a541",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-hors-rien-ordinateur.dc.html",
+      "title": "Accueil hors connexion, aucun morceau joué sur l’appareil, batterie · Ordinateur",
+      "page": "batterie",
+      "x": 114512,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "ab98e9dc9361c66a27d33d64917162d310533fd4c4065c7943bf258e76589538",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-hors-rien-tablette.dc.html",
+      "title": "Accueil hors connexion, aucun morceau joué sur l’appareil, batterie · Tablette",
+      "page": "batterie",
+      "x": 114512,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "5bbb3b49df031233d6ebb598f556564befbd86401d5ec3122bb62612da009a5e",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-hors-rien-mobile.dc.html",
+      "title": "Accueil hors connexion, aucun morceau joué sur l’appareil, batterie · Mobile",
+      "page": "batterie",
+      "x": 114512,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "3906504b4626f6e20289ae944c5be329b76d745469c302bd3f0754d4706e376a",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-hors-rien-clair-ordinateur.dc.html",
+      "title": "Accueil hors connexion, aucun morceau joué sur l’appareil, batterie, thème clair · Ordinateur",
+      "page": "batterie",
+      "x": 116032,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "afdc53f532fe9f4d41df1964f05f38abab5ad6469751b5fccfa0a38001cad7dd",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-hors-rien-clair-tablette.dc.html",
+      "title": "Accueil hors connexion, aucun morceau joué sur l’appareil, batterie, thème clair · Tablette",
+      "page": "batterie",
+      "x": 116032,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "af01a6f08bc55ba074f1edfb26517ef8d2f6c9300fb47765ca6f539720755ff2",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-provisoire-hors-rien-clair-mobile.dc.html",
+      "title": "Accueil hors connexion, aucun morceau joué sur l’appareil, batterie, thème clair · Mobile",
+      "page": "batterie",
+      "x": 116032,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "7ec631a37a9781ae6d2f7cbfdd4b453f96111375eb1d83b7838806d07c538f9f",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecon-question-bilan-ordinateur.dc.html",
+      "title": "Leçon, question du bilan · Ordinateur",
+      "page": "etats",
+      "x": 27360,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "46726aad3f52903464dd850dc5bb84a1f6cab328478b0d112233ff6e55f1ff82",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecon-question-bilan-tablette.dc.html",
+      "title": "Leçon, question du bilan · Tablette",
+      "page": "etats",
+      "x": 27360,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "ff37240e21ef0898860ae72db34006a170d949fa8dc6d43bbd9ea098f83ddb41",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecon-question-bilan-mobile.dc.html",
+      "title": "Leçon, question du bilan · Mobile",
+      "page": "etats",
+      "x": 27360,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "1ac3b51049c49eeef5e4446b49b9f517c2f5044f66dd4c7021d60217d5b0599d",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecon-question-bilan-clair-ordinateur.dc.html",
+      "title": "Leçon, question du bilan, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 28880,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "ffd6c963537bb1bc0125c6f3d02f562826727b358145334b3b724bd217c93e70",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecon-question-bilan-clair-tablette.dc.html",
+      "title": "Leçon, question du bilan, thème clair · Tablette",
+      "page": "etats",
+      "x": 28880,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "32a92c3d9e45db972fe705b196a33a7cce8fc0d18999cb7438f188d478bb862f",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecon-question-bilan-clair-mobile.dc.html",
+      "title": "Leçon, question du bilan, thème clair · Mobile",
+      "page": "etats",
+      "x": 28880,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "ae5aa7c1ed97e37b18e1227db2ffbad933fe96a84599ca4fcc8b5b532567ce31",
+      "document": "light"
     }
   ]
 }

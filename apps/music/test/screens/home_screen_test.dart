@@ -227,6 +227,8 @@ void main() {
     await show(tester, container);
     expect(find.byType(HomeView), findsNothing);
     expect(find.byType(FirstPiecesView), findsNothing);
+    expect(find.byType(HomeWaitingView), findsOneWidget);
+    expect(find.bySemanticsLabel('Your pieces are on their way'), findsOne);
     answer.complete([
       AccountPiece(entry: _catalogue.first, playedAt: now, best: 72),
     ]);
@@ -351,6 +353,51 @@ void main() {
     expect(find.byTooltip('Replay Frère Jacques'), findsNothing);
     expect(find.textContaining('with the network'), findsOneWidget);
     expect(find.text('Resume'), findsOneWidget);
+  });
+
+  testWidgets('offline without any played piece on the device, included ones '
+      'are offered', (tester) async {
+    final container = await open(tester, online: false);
+    await play(container, [
+      for (var i = 0; i < 5; i++)
+        CatalogEntry(
+          id: 'far$i',
+          title: 'Far $i',
+          composer: '',
+          assetPath: '',
+          level: PracticeLevel.beginner,
+          catalogId: 'far$i',
+        ),
+    ]);
+    await show(tester, container);
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(find.text('When back online'), findsOneWidget);
+    expect(find.text('Playable right now'), findsOneWidget);
+    for (final entry in included(container).take(3)) {
+      final play = l10n.homePlayPiece(entry.displayTitle(l10n));
+      expect(find.byTooltip(play), findsOneWidget);
+    }
+  });
+
+  testWidgets('every lesson done: the card says so and leads to the path', (
+    tester,
+  ) async {
+    const lessons = [
+      CourseListing(id: 'l1', schemaVersion: 1, title: {'en': 'Find C'}),
+      CourseListing(id: 'l2', schemaVersion: 1, title: {'en': 'Next'}),
+    ];
+    final container = await open(
+      tester,
+      lessons: lessons,
+      lessonsDone: {'l1', 'l2'},
+    );
+    container.listen(currentAreaProvider, (_, _) {});
+    await show(tester, container);
+    expect(find.text('Every lesson is done'), findsOneWidget);
+    expect(find.text('Next lesson'), findsNothing);
+    await tester.tap(find.text('Review'));
+    await tester.pump();
+    expect(container.read(currentAreaProvider), AppArea.path);
   });
 
   testWidgets('the week joins the days of the server and of the device', (

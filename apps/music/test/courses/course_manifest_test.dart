@@ -16,6 +16,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/courses/course_manifest.dart';
+import 'package:music/state/note_label.dart' show NoteFigure;
 
 String _json(Object o) => jsonEncode(o);
 
@@ -117,6 +118,51 @@ void main() {
       );
       expect(m, isNotNull);
       expect(m!.blocks.every((b) => b is UnsupportedBlock), isTrue);
+    });
+
+    test('a diagram may be explained and a question show its notes', () {
+      final m = parseCourseManifest(
+        _json({
+          'schemaVersion': 2,
+          'id': 'c1',
+          'blocks': [
+            {
+              'type': 'diagram',
+              'id': 'staff-lines',
+              'prompt': {'en': 'Five lines'},
+              'caption': {'en': 'Bottom up'},
+            },
+            for (final figures in [
+              ['half', 'quarter'],
+              ['half'],
+              ['half', 'unknown'],
+              null,
+            ])
+              {
+                'type': 'question',
+                'options': [
+                  {'en': 'Half'},
+                  {'en': 'Quarter'},
+                ],
+                'answerIndex': 0,
+                'figures': ?figures,
+              },
+          ],
+        }),
+      );
+      final diagram = m!.blocks.first as DiagramBlock;
+      expect(resolveInline(diagram.prompt, 'en'), 'Five lines');
+      expect(resolveInline(diagram.caption, 'en'), 'Bottom up');
+      // Without one note for each answer, there is no picture.
+      expect(
+        [for (final q in m.blocks.whereType<QuestionBlock>()) q.figures],
+        [
+          [NoteFigure.half, NoteFigure.quarter],
+          isEmpty,
+          isEmpty,
+          isEmpty,
+        ],
+      );
     });
 
     test('a schemaVersion above this build is declined', () {

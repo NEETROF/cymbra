@@ -76,3 +76,25 @@ screen is too low. A card of the kit too narrow for its picture beside its butto
 #### Scenario: First pieces on a small tablet held upright
 - **WHEN** a player who has played one piece opens the home on that tablet
 - **THEN** the lesson or the kit shows its picture over the whole width, and the week is under it
+
+### Requirement: The home says what waits for the network or the pieces
+While the pieces of the account arrive, the home SHALL keep the places of its cards, empty, and SHALL say
+to a screen reader that they are on their way. Without a network, a piece that is not on the device SHALL
+say that it waits for the network, in place of its button. When none of the pieces shown on the home is
+on the device, the row under the cards SHALL hold pieces that can be played at once.
+
+#### Scenario: Pieces on their way
+- **WHEN** the home opens before the pieces of the account have arrived
+- **THEN** the places of the cards are shown empty, without the count of the streak
+
+#### Scenario: Nothing recent on the device
+- **WHEN** the player is offline and none of the six latest pieces is on the device
+- **THEN** the latest piece says that it waits for the network, and the row offers three pieces that open without it
+
+### Requirement: The home says that every lesson is done
+Once every lesson of the instrument is done, the card of the next lesson SHALL say so and lead to the
+learning path, rather than offer a lesson again.
+
+#### Scenario: Last lesson done
+- **WHEN** the player has done every piano lesson and opens the home
+- **THEN** the card says that all the lessons are done, and its button opens the path

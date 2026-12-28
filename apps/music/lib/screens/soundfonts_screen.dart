@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/short_message.dart';
 import '../components/action_menu.dart';
 import '../components/points.dart';
 import '../components/sound_card.dart';
@@ -40,7 +41,7 @@ import '../state/sound_shelf.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
 import '../theme/redesign_theme.dart';
-import '../widgets/app_snackbar.dart';
+import '../widgets/app_snackbar.dart' show showAppToast;
 import '../widgets/report_content_sheet.dart';
 import '../widgets/reward_celebration.dart';
 import 'points_screen.dart';
@@ -113,8 +114,9 @@ class _SoundsListenerState extends ConsumerState<_SoundsListener> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    void say(String message) =>
-        showAppSnackBar(ScaffoldMessenger.of(context), message);
+    void say(String message) => showShortMessage(context, message);
+    void sayFailed(String message) =>
+        showShortMessage(context, message, failed: true);
 
     ref
       ..listen(rewardShopProvider, (previous, next) {
@@ -125,7 +127,7 @@ class _SoundsListenerState extends ConsumerState<_SoundsListener> {
             state.redeemSeq == before.redeemSeq) {
           return;
         }
-        if (state.redeemError) return say(l10n.rewardShopRedeemError);
+        if (state.redeemError) return sayFailed(l10n.rewardShopRedeemError);
         final label = state.lastRedeemedLabel;
         if (label == null) return;
         unawaited(
@@ -139,7 +141,7 @@ class _SoundsListenerState extends ConsumerState<_SoundsListener> {
       })
       ..listen(soundAuditionProvider, (previous, next) {
         if (next.cueSeq == previous?.cueSeq) return;
-        say(switch (next.cue) {
+        sayFailed(switch (next.cue) {
           SoundAuditionCue.noExample => l10n.soundfontsPreviewUnavailable,
           _ => l10n.soundfontsPreviewError,
         });
@@ -147,14 +149,20 @@ class _SoundsListenerState extends ConsumerState<_SoundsListener> {
       ..listen(soundLibraryProvider, (previous, next) {
         if (previous?.pick == null && next.pick != null) _openPicked();
         if (next.cueSeq == previous?.cueSeq) return;
-        say(switch (next.cue) {
-          SoundLibraryCue.addFailed => l10n.soundsAddFailed,
-          SoundLibraryCue.addedToDrums => l10n.soundsAddedToDrums,
-          SoundLibraryCue.addedToPiano => l10n.soundsAddedToPiano,
-          SoundLibraryCue.proposed => l10n.proposeDone,
-          SoundLibraryCue.alreadyProposed => l10n.proposeAlreadyDone,
-          _ => l10n.proposeError,
-        });
+        switch (next.cue) {
+          case SoundLibraryCue.addFailed:
+            sayFailed(l10n.soundsAddFailed);
+          case SoundLibraryCue.addedToDrums:
+            say(l10n.soundsAddedToDrums);
+          case SoundLibraryCue.addedToPiano:
+            say(l10n.soundsAddedToPiano);
+          case SoundLibraryCue.proposed:
+            say(l10n.proposeDone);
+          case SoundLibraryCue.alreadyProposed:
+            say(l10n.proposeAlreadyDone);
+          case _:
+            sayFailed(l10n.proposeError);
+        }
       });
     return widget.child;
   }

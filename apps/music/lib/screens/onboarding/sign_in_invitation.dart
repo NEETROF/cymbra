@@ -17,7 +17,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../components/brand_panel.dart';
 import '../../components/first_score_panel.dart';
-import '../../components/message_dialog.dart';
+import '../../components/form_window.dart';
+import '../../components/message_dialog.dart' show showCymbraDialog;
 import '../../l10n/gen/app_localizations.dart';
 import '../../state/score_catalog.dart';
 import '../../state/session_notifier.dart';
@@ -62,6 +63,8 @@ String signInBenefitMessage(AppLocalizations l10n, SignInBenefit benefit) =>
 /// - Accepted → the sign-in surface is pushed; once the session resolves the
 ///   route pops and this returns `true`, so the caller **resumes** the action
 ///   the user originally intended.
+///
+/// Drawings: `Refonte-connexion-proposee-*`.
 Future<bool> inviteSignIn(
   BuildContext context,
   WidgetRef ref,
@@ -69,15 +72,18 @@ Future<bool> inviteSignIn(
 ) async {
   if (ref.read(canUseOnlineServicesProvider)) return true;
   final l10n = AppLocalizations.of(context);
-  final accepted = await showDialog<bool>(
-    context: context,
+  final accepted = await showCymbraDialog<bool>(
+    context,
     builder: (dialogContext) => RedesignTheme(
-      child: MessageDialog(
+      child: FormWindow(
         key: const Key('sign-in-invitation'),
         title: l10n.signInInviteTitle,
         text: signInBenefitMessage(l10n, benefit),
+        width: 620,
+        phoneWidth: 540,
+        closable: false,
         actions: [
-          TextButton(
+          OutlinedButton(
             key: const Key('sign-in-invitation-decline'),
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(l10n.signInInviteDecline),

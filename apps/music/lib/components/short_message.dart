@@ -18,10 +18,11 @@ import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 
 /// Says for a few seconds, at the bottom, that something was done; [onAction]
-/// usually undoes it.
+/// usually undoes it. With [failed], that it was not.
 void showShortMessage(
   BuildContext context,
   String text, {
+  bool failed = false,
   String? action,
   VoidCallback? onAction,
 }) {
@@ -41,6 +42,7 @@ void showShortMessage(
             heightFactor: 1,
             child: ShortMessage(
               text: text,
+              failed: failed,
               action: action,
               onAction: onAction == null
                   ? null
@@ -57,16 +59,19 @@ void showShortMessage(
 
 /// The ivory pill of [showShortMessage].
 ///
-/// Drawings: `Refonte-message-*`, `Refonte-message-action-*`.
+/// Drawings: `Refonte-message-*`, `Refonte-message-action-*`,
+/// `Refonte-son-ajout-*`.
 class ShortMessage extends StatelessWidget {
   const ShortMessage({
     super.key,
     required this.text,
+    this.failed = false,
     this.action,
     this.onAction,
   });
 
   final String text;
+  final bool failed;
   final String? action;
   final VoidCallback? onAction;
 
@@ -91,7 +96,7 @@ class ShortMessage extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.check,
+                failed ? Icons.error_outline : Icons.check,
                 size: compact ? 20 : 24,
                 color: tokens.background,
               ),

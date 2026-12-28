@@ -535,6 +535,7 @@ void main() {
       await tester.tap(find.byKey(const Key('sound-add')));
       await tester.pumpAndSettle();
       expect(find.textContaining(message), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsOneWidget);
       expect(find.text('salon'), findsNothing);
     });
   }
@@ -573,6 +574,7 @@ void main() {
     await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byIcon(Icons.error_outline), findsOneWidget);
     expect(find.text('Choose'), findsOneWidget);
   });
 }

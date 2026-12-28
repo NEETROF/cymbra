@@ -113,6 +113,16 @@ class CymbraType {
     color: color ?? _tokens.text,
   );
 
+  /// A sentence of a lesson, in the letters of a title but a little looser.
+  ///
+  /// Drawings: `Refonte-lecon-*`.
+  TextStyle lessonPrompt(TitleSize size, {Color? color}) => title(
+    size,
+    weight: FontWeight.w700,
+    height: 1.32,
+    color: color,
+  ).copyWith(letterSpacing: -.4);
+
   TextStyle text(
     TextSize size, {
     FontWeight weight = FontWeight.w400,
