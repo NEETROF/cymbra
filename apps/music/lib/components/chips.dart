@@ -142,31 +142,60 @@ class StatusChip extends StatelessWidget {
   final IconData icon;
   final StatusTone tone;
 
+  static const double _gap = Gaps.sm;
+
+  /// So that a second line does not touch the edges.
+  static const double _vertical = 3;
+
+  static double _side(BuildContext context) =>
+      context.metrics.compact ? 14 : 18;
+  static double _icon(BuildContext context) =>
+      context.metrics.compact ? 18 : 20;
+  static TextStyle _style(BuildContext context) => context.type.text(
+    context.metrics.compact ? TextSize.s13 : TextSize.s15,
+    weight: FontWeight.w600,
+  );
+
+  /// Whether [label] holds in a chip of this [room], on two lines at most.
+  static bool fits(BuildContext context, String label, Size room) {
+    final beside = 2 * _side(context) + _icon(context) + _gap;
+    if (room.width <= beside) return false;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: DefaultTextStyle.of(context).style.merge(_style(context)),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 2,
+    )..layout(maxWidth: room.width - beside);
+    final fits =
+        !painter.didExceedMaxLines &&
+        painter.height + 2 * _vertical <= room.height;
+    painter.dispose();
+    return fits;
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final compact = context.metrics.compact;
     return Container(
       constraints: BoxConstraints(minHeight: compact ? 32 : 40),
-      padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 18),
+      padding: EdgeInsets.symmetric(
+        horizontal: _side(context),
+        vertical: _vertical,
+      ),
       decoration: ShapeDecoration(
         color: tokens.raised,
         shape: const StadiumBorder(),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: Gaps.sm,
+        spacing: _gap,
         children: [
-          Icon(icon, size: compact ? 18 : 20, color: tone.colorIn(tokens)),
-          Flexible(
-            child: Text(
-              label,
-              style: context.type.text(
-                compact ? TextSize.s13 : TextSize.s15,
-                weight: FontWeight.w600,
-              ),
-            ),
-          ),
+          Icon(icon, size: _icon(context), color: tone.colorIn(tokens)),
+          Flexible(child: Text(label, style: _style(context))),
         ],
       ),
     );

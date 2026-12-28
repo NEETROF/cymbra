@@ -91,6 +91,7 @@ HomeView sampleHome({
       streak: 5,
       onStreak: act('streak'),
       onProfile: act('profile'),
+      onSettings: act('settings'),
     ),
     offline: offline,
   );
@@ -168,6 +169,7 @@ FirstPiecesView sampleFirstPieces({
             streak: played == 0 ? 0 : 1,
             onStreak: act('streak'),
             onProfile: act('profile'),
+            onSettings: act('settings'),
           ),
     onChoose: act('choose'),
     offline: offline,

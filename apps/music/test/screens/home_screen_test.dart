@@ -402,6 +402,17 @@ void main() {
     expect(find.byKey(const Key('sign-in-invitation')), findsOneWidget);
   });
 
+  testWidgets('a player has the settings in the phone header, and comes back '
+      'to the home', (tester) async {
+    await show(tester, await open(tester), size: const Size(820, 440));
+    await tester.tap(find.byKey(const Key('home-settings')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home-settings')), findsOneWidget);
+  });
+
   testWidgets('the streak opens from the week and from the flame', (
     tester,
   ) async {

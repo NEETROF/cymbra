@@ -8,7 +8,8 @@ One persistent rail gives access to the main areas of the Music app.
 
 ### Requirement: A persistent rail reaches the main areas
 Outside the player and lessons, the app SHALL show a rail with Play, Path when the instrument has
-lessons, Catalogue, Community and Sounds, the instrument switch and the profile. The current area SHALL be
+lessons, Catalogue, Community and Sounds, the instrument switch, the profile and the settings. On a
+phone, the header of the home SHALL hold the profile and the settings instead. The current area SHALL be
 marked by more than its colour. The app SHALL open on Play.
 
 #### Scenario: Moving between areas

@@ -95,14 +95,15 @@ class HomeSuggestion extends HomeTile {
 
 /// Who plays. A guest has no streak and no profile.
 sealed class HomePlayer {
-  const HomePlayer();
+  const HomePlayer({required this.onSettings});
+
+  final VoidCallback onSettings;
 }
 
 class HomeGuest extends HomePlayer {
-  const HomeGuest({required this.onSignIn, required this.onSettings});
+  const HomeGuest({required this.onSignIn, required super.onSettings});
 
   final VoidCallback onSignIn;
-  final VoidCallback onSettings;
 }
 
 class HomeMember extends HomePlayer {
@@ -110,6 +111,7 @@ class HomeMember extends HomePlayer {
     required this.streak,
     required this.onStreak,
     required this.onProfile,
+    required super.onSettings,
   });
 
   final int streak;
@@ -352,38 +354,40 @@ class FirstPiecesView extends StatelessWidget {
 /// what it leads to.
 List<Widget> _playerActions(BuildContext context, HomePlayer player) {
   final l10n = AppLocalizations.of(context);
-  return switch (player) {
-    HomeGuest(:final onSignIn, :final onSettings) => [
-      // The invitation keeps its place, a flame there or not.
-      const SizedBox(width: 30),
-      HeaderIcon(
-        key: const Key('home-sign-in'),
-        icon: Icons.login,
-        label: l10n.signIn,
-        onTap: onSignIn,
-      ),
-      HeaderIcon(
-        key: const Key('home-settings'),
-        icon: Icons.settings,
-        label: l10n.settingsTitle,
-        onTap: onSettings,
-      ),
-    ],
-    HomeMember(:final streak, :final onStreak, :final onProfile) => [
-      StreakFlame(
-        key: const Key('home-streak'),
-        days: streak,
-        semanticLabel: l10n.streakChipTooltip(streak),
-        onPressed: onStreak,
-      ),
-      HeaderIcon(
-        key: const Key('home-profile'),
-        icon: Icons.person,
-        label: l10n.accountProfile,
-        onTap: onProfile,
-      ),
-    ],
-  };
+  return [
+    ...switch (player) {
+      HomeGuest(:final onSignIn) => [
+        // The invitation keeps its place, a flame there or not.
+        const SizedBox(width: 30),
+        HeaderIcon(
+          key: const Key('home-sign-in'),
+          icon: Icons.login,
+          label: l10n.signIn,
+          onTap: onSignIn,
+        ),
+      ],
+      HomeMember(:final streak, :final onStreak, :final onProfile) => [
+        StreakFlame(
+          key: const Key('home-streak'),
+          days: streak,
+          semanticLabel: l10n.streakChipTooltip(streak),
+          onPressed: onStreak,
+        ),
+        HeaderIcon(
+          key: const Key('home-profile'),
+          icon: Icons.person,
+          label: l10n.accountProfile,
+          onTap: onProfile,
+        ),
+      ],
+    },
+    HeaderIcon(
+      key: const Key('home-settings'),
+      icon: Icons.settings,
+      label: l10n.settingsTitle,
+      onTap: player.onSettings,
+    ),
+  ];
 }
 
 /// How much taller than usual the player's text size is, 0 when it is not.
@@ -513,22 +517,22 @@ class _HomeFrame extends StatelessWidget {
         children: [
           SizedBox(
             height: 42,
-            child: Row(
-              spacing: 11,
-              children: [
-                if (offline case final text?) ...[
-                  _Heading(title, TitleSize.s20),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: StatusChip(label: text, icon: Icons.wifi_off),
-                    ),
-                  ),
-                ] else
-                  Expanded(child: _Heading(title, TitleSize.s20)),
-                if (offline == null) const DiscordInvitation.homeHeader(),
-                ..._playerActions(context, player),
-              ],
+            // Of a fixed height, and full when offline: its texts then grow as
+            // little as those of the rail.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: offline == null ? double.infinity : 1.15,
+              child: Row(
+                spacing: 11,
+                children: [
+                  if (offline case final text?) ...[
+                    _Heading(title, TitleSize.s20),
+                    Expanded(child: _PhoneOfflineChip(text)),
+                  ] else
+                    Expanded(child: _Heading(title, TitleSize.s20)),
+                  if (offline == null) const DiscordInvitation.homeHeader(),
+                  ..._playerActions(context, player),
+                ],
+              ),
             ),
           ),
           Expanded(child: top(278)),
@@ -540,6 +544,36 @@ class _HomeFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What the title and the buttons of a phone leave to the offline notice. When
+/// the whole sentence does not hold there, only its first words are shown.
+class _PhoneOfflineChip extends StatelessWidget {
+  const _PhoneOfflineChip(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerRight,
+    child: LayoutBuilder(
+      builder: (context, box) => StatusChip.fits(context, text, box.biggest)
+          ? StatusChip(label: text, icon: Icons.wifi_off)
+          : Semantics(
+              label: text,
+              excludeSemantics: true,
+              // Smaller rather than cut, on the smallest phones with larger
+              // texts.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: StatusChip(
+                  label: AppLocalizations.of(context).homeOffline,
+                  icon: Icons.wifi_off,
+                ),
+              ),
+            ),
+    ),
+  );
 }
 
 class _TwoColumns extends StatelessWidget {

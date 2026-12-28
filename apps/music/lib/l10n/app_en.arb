@@ -7456,6 +7456,7 @@
       }
     }
   },
+  "homeOffline": "Offline",
   "homeOfflineKept": "Offline: your scores will be sent when the network is back",
   "homeOfflineKeptShort": "Offline, your scores are kept",
   "homeOfflinePlay": "Offline: you can play these pieces",
