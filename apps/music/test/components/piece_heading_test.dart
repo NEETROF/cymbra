@@ -18,23 +18,31 @@ import 'package:music/components/piece_heading.dart';
 
 import '../support/localized.dart';
 
-/// What [PieceHeading] writes in a bar [width] wide, with larger text.
-Future<List<String>> _texts(WidgetTester t, double width) async {
+/// What [PieceHeading] writes in a bar [width] wide, at the text size [scale].
+Future<List<String>> _texts(
+  WidgetTester t,
+  double width, {
+  double scale = 1.3,
+  String about = 'Johann Sebastian Bach',
+  String detail = 'bar 10 of 41',
+  String short = '',
+}) async {
   await t.pumpWidget(
     localizedApp(
       MediaQuery(
-        data: const MediaQueryData(
-          size: Size(1400, 900),
-          textScaler: TextScaler.linear(1.3),
+        data: MediaQueryData(
+          size: const Size(1400, 900),
+          textScaler: TextScaler.linear(scale),
         ),
         child: Center(
           child: SizedBox(
             width: width,
             height: 72,
-            child: const PieceHeading(
+            child: PieceHeading(
               title: 'Prelude No. 10',
-              about: 'Johann Sebastian Bach',
-              detail: 'bar 10 of 41',
+              about: about,
+              detail: detail,
+              shortDetail: short,
             ),
           ),
         ),
@@ -59,6 +67,31 @@ void main() {
     // Written smaller, then not at all rather than cut.
     expect((await _texts(t, 90)).last, 'Bar 10 of 41');
     expect(await _texts(t, 60), hasLength(1));
+  });
+
+  testWidgets('at the drawn size too, and figures replace the words', (
+    t,
+  ) async {
+    Future<String> under(double width) async =>
+        (await _texts(t, width, scale: 1, short: '10 / 41')).last;
+    expect(await under(400), 'Johann Sebastian Bach · bar 10 of 41');
+    expect(await under(200), 'Bar 10 of 41');
+    expect(await under(70), '10 / 41');
+    // Never cut: "10 / 4…" would be another bar.
+    expect(await _texts(t, 40, scale: 1, short: '10 / 41'), hasLength(1));
+
+    final semantics = t.ensureSemantics();
+    await under(70);
+    expect(find.bySemanticsLabel('Bar 10 of 41'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('words alone may end in dots at the drawn size', (t) async {
+    const composer = 'Johann Sebastian Bach';
+    Future<String> under(String about, String detail) async =>
+        (await _texts(t, 90, scale: 1, about: about, detail: detail)).last;
+    expect(await under('', composer), composer);
+    expect(await under(composer, ''), composer);
   });
 
   testWidgets('a title is never cut inside its number, and is read whole', (
