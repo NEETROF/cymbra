@@ -105,8 +105,11 @@ Future<void> _shoot(
   required String file,
   Locale locale = const Locale('fr'),
 }) async {
-  await tester.binding.setSurfaceSize(size);
-  addTearDown(() => tester.binding.setSurfaceSize(null));
+  // The window itself, so that a phone gets the phone's own layout.
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   final container = ProviderContainer(
     overrides: [
       scoreCatalogProvider.overrideWithValue(const [_entry]),
