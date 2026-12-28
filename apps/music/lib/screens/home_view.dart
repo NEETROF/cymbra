@@ -208,6 +208,11 @@ class HomeView extends StatelessWidget {
           ? (compact ? l10n.homeOfflineKeptShort : l10n.homeOfflineKept)
           : null,
       player: player,
+      topHeight: (width, side) => _LatestCard.heightFor(
+        context,
+        latest,
+        _TwoColumns.mainWidth(context, width, side),
+      ),
       top: (side) => _TwoColumns(
         side: side,
         main: _LatestCard(piece: latest),
@@ -311,11 +316,15 @@ class FirstPiecesView extends StatelessWidget {
         (_, false, false) => l10n.homeOfflinePlay,
       },
       player: player,
-      // The button of the invitation is never cut, nor is the picture of the
-      // card beside it crushed: the page gets taller.
+      // The button of the invitation is never cut, nor are the staff and the
+      // picture of the cards crushed: the page gets taller.
       topHeight: (width, side) => math.max(
         latest != null
-            ? 0
+            ? _LatestCard.heightFor(
+                context,
+                latest,
+                _TwoColumns.mainWidth(context, width, side),
+              )
             : invitation.heightFor(
                 context,
                 // A phone without a lesson has nothing beside.
@@ -758,82 +767,215 @@ class _FittingText extends StatelessWidget {
   );
 }
 
+/// The piece played last, on paper.
+///
+/// Drawings: the homes above, and `Refonte-accueil-carte-petits-formats-*` for the
+/// narrower widths.
 class _LatestCard extends StatelessWidget {
   const _LatestCard({required this.piece});
 
   final HomePiece piece;
 
+  static EdgeInsets _padding(BuildContext context) => context.metrics.compact
+      ? const EdgeInsets.fromLTRB(16, 8, 14, 14)
+      : const EdgeInsets.fromLTRB(28, 13.5, 24, 32);
+
+  /// The height it needs on the larger screens, in a column of [width], for its
+  /// staff to stay readable. A phone is always high enough.
+  static double heightFor(BuildContext context, HomePiece piece, double width) {
+    if (context.metrics.compact) return 0;
+    const staff = 100.0;
+    final padding = _padding(context);
+    final inside = width - padding.horizontal;
+    return padding.vertical +
+        _LatestHeading.heightFor(context, piece, inside) +
+        staff +
+        _LatestFoot.heightFor(context, piece, inside);
+  }
+
+  @override
+  Widget build(BuildContext context) => PaperSurface(
+    radius: context.metrics.card,
+    padding: _padding(context),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _LatestHeading(piece),
+        Expanded(child: _Staff(piece.notes, big: true)),
+        _LatestFoot(piece),
+      ],
+    ),
+  );
+}
+
+/// The title with its composer beside it. On the larger screens the composer
+/// goes under the title when one line does not hold both.
+class _LatestHeading extends StatelessWidget {
+  const _LatestHeading(this.piece);
+
+  final HomePiece piece;
+
+  static const _gap = 24.0;
+
+  static TextStyle _title(BuildContext context) =>
+      context.type.title(TitleSize.s32, weight: FontWeight.w800);
+
+  static TextStyle _composer(BuildContext context) =>
+      context.type.muted(TextSize.s16, weight: FontWeight.w500);
+
+  static bool _onOneLine(BuildContext context, HomePiece piece, double width) =>
+      textLineSize(context, piece.title, _title(context)).width +
+          _gap +
+          textLineSize(context, piece.composer, _composer(context)).width <=
+      width;
+
+  static double heightFor(BuildContext context, HomePiece piece, double width) {
+    final title = textLineSize(context, piece.title, _title(context)).height;
+    return _onOneLine(context, piece, width)
+        ? title
+        : title +
+              textLineSize(context, piece.composer, _composer(context)).height;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.metrics.compact) {
+      return _row(14, [
+        Flexible(child: _Heading(piece.title, TitleSize.s20, lines: 2)),
+        Flexible(
+          child: _FittingText(
+            piece.composer,
+            lines: 2,
+            style: context.type.muted(TextSize.s13, weight: FontWeight.w500),
+          ),
+        ),
+      ]);
+    }
+    final texts = [
+      _Heading(piece.title, TitleSize.s32),
+      _FittingText(piece.composer, style: _composer(context)),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) => _onOneLine(context, piece, box.maxWidth)
+          ? _row(_gap, texts)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: texts,
+            ),
+    );
+  }
+
+  Widget _row(double gap, List<Widget> texts) => Row(
+    crossAxisAlignment: CrossAxisAlignment.baseline,
+    textBaseline: TextBaseline.alphabetic,
+    spacing: gap,
+    children: texts,
+  );
+}
+
+/// The score and the button that resumes the piece. On the larger screens the
+/// button goes under the score when one line does not hold both.
+class _LatestFoot extends StatelessWidget {
+  const _LatestFoot(this.piece);
+
+  final HomePiece piece;
+
+  static const _scoreWidth = 88.0;
+
+  /// A shorter bar no longer reads as one.
+  static const _shortestBar = 64.0;
+  static const _between = Gaps.md;
+
+  static bool _onOneLine(BuildContext context, HomePiece piece, double width) {
+    final l10n = AppLocalizations.of(context);
+    double line(String text, TextStyle style, [TextScaler? scaler]) =>
+        textLineSize(context, text, style, scaler: scaler).width;
+    final score = piece.score != null
+        ? _scoreWidth + _shortestBar
+        : line(
+            l10n.homeNoScore,
+            _NoScore.styleOf(context, TextSize.s20),
+            TextScaler.noScaling,
+          );
+    final action = piece.onPlay == null
+        ? _NeedsNetwork.widthOf(context)
+        // The padding of the button, its icon and the space after it.
+        : 2 * 24 +
+              24 +
+              8 +
+              line(
+                l10n.homeResume,
+                context.type.text(
+                  ButtonSize.medium.of(context.metrics).$2,
+                  weight: FontWeight.w700,
+                ),
+              );
+    return score + Gaps.lg + action <= width;
+  }
+
+  static double heightFor(BuildContext context, HomePiece piece, double width) {
+    final button = math.max(
+      ButtonSize.medium.of(context.metrics).$1,
+      heightForText(context, 40),
+    );
+    if (_onOneLine(context, piece, width)) return button;
+    return textLineSize(
+          context,
+          '0',
+          context.type.title(TitleSize.s32, weight: FontWeight.w800),
+        ).height +
+        _between +
+        button;
+  }
+
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
-    return PaperSurface(
-      radius: context.metrics.card,
-      padding: compact
-          ? const EdgeInsets.fromLTRB(16, 8, 14, 14)
-          : const EdgeInsets.fromLTRB(28, 13.5, 24, 32),
-      child: Builder(
-        builder: (context) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              spacing: compact ? 14 : 24,
-              children: [
-                Flexible(
-                  child: _Heading(
-                    piece.title,
-                    compact ? TitleSize.s20 : TitleSize.s32,
-                    lines: 2,
-                  ),
-                ),
-                Flexible(
-                  child: _FittingText(
-                    piece.composer,
-                    lines: 2,
-                    style: context.type.muted(
-                      compact ? TextSize.s13 : TextSize.s16,
-                      weight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
+    final score = switch (piece.score) {
+      final score? => Row(
+        children: [
+          SizedBox(
+            width: compact ? 56 : _scoreWidth,
+            child: _Score(
+              score,
+              compact ? TitleSize.s22 : TitleSize.s32,
+              weight: FontWeight.w800,
             ),
-            Expanded(child: _Staff(piece.notes, big: true)),
-            Row(
-              children: [
-                if (piece.score case final score?) ...[
-                  SizedBox(
-                    width: compact ? 56 : 88,
-                    child: _Score(
-                      score,
-                      compact ? TitleSize.s22 : TitleSize.s32,
-                      weight: FontWeight.w800,
-                    ),
-                  ),
-                  Expanded(child: _Bar(score, height: compact ? 10 : 14)),
-                ] else
-                  Expanded(
-                    child: _NoScore(compact ? TextSize.s15 : TextSize.s20),
-                  ),
-                SizedBox(width: compact ? 6 : Gaps.lg),
-                if (piece.onPlay == null)
-                  const Flexible(child: _NeedsNetwork())
-                else
-                  ButtonScale(
-                    size: ButtonSize.medium,
-                    child: FilledButton.icon(
-                      key: const Key('home-latest'),
-                      onPressed: piece.onPlay,
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(AppLocalizations.of(context).homeResume),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
+          ),
+          Expanded(child: _Bar(score, height: compact ? 10 : 14)),
+        ],
       ),
+      null => _NoScore(compact ? TextSize.s15 : TextSize.s20),
+    };
+    final action = piece.onPlay == null
+        ? const _NeedsNetwork()
+        : ButtonScale(
+            size: ButtonSize.medium,
+            child: FilledButton.icon(
+              key: const Key('home-latest'),
+              onPressed: piece.onPlay,
+              icon: const Icon(Icons.play_arrow),
+              label: Text(AppLocalizations.of(context).homeResume),
+            ),
+          );
+    Widget line(Widget action) => Row(
+      children: [
+        Expanded(child: score),
+        SizedBox(width: compact ? 6 : Gaps.lg),
+        action,
+      ],
+    );
+    if (compact) {
+      return line(piece.onPlay == null ? Flexible(child: action) : action);
+    }
+    return LayoutBuilder(
+      builder: (context, box) => _onOneLine(context, piece, box.maxWidth)
+          ? line(action)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: _between,
+              children: [score, action],
+            ),
     );
   }
 }
@@ -881,11 +1023,14 @@ class _NoScore extends StatelessWidget {
 
   final TextSize size;
 
+  static TextStyle styleOf(BuildContext context, TextSize size) =>
+      context.type.muted(size, weight: FontWeight.w600);
+
   @override
   Widget build(BuildContext context) => _FittingText(
     AppLocalizations.of(context).homeNoScore,
     lines: 2,
-    style: context.type.muted(size, weight: FontWeight.w600),
+    style: styleOf(context, size),
   );
 }
 
@@ -1280,17 +1425,33 @@ class _ReplayScore extends StatelessWidget {
 class _NeedsNetwork extends StatelessWidget {
   const _NeedsNetwork();
 
+  static const _icon = 18.0;
+  static const _gap = 5.0;
+
+  static TextStyle _style(BuildContext context) =>
+      context.type.muted(TextSize.s14, weight: FontWeight.w600);
+
+  /// The width it takes on one line.
+  static double widthOf(BuildContext context) =>
+      _icon +
+      _gap +
+      textLineSize(
+        context,
+        AppLocalizations.of(context).homeNeedsNetwork,
+        _style(context),
+      ).width;
+
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
-    spacing: 5,
+    spacing: _gap,
     children: [
-      Icon(Icons.wifi_off, size: 18, color: context.tokens.leftHand),
+      Icon(Icons.wifi_off, size: _icon, color: context.tokens.leftHand),
       Flexible(
         child: _FittingText(
           AppLocalizations.of(context).homeNeedsNetwork,
           lines: 2,
-          style: context.type.muted(TextSize.s14, weight: FontWeight.w600),
+          style: _style(context),
         ),
       ),
     ],

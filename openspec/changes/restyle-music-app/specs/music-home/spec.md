@@ -44,3 +44,21 @@ same way, on the first day and with the first pieces played.
 #### Scenario: First pieces on a small tablet
 - **WHEN** a player who has played one to four pieces opens the home on a tablet of 1024 by 768, with the device text at its normal size or at 130 %
 - **THEN** the card of the lesson or of the kit shows its picture, and the invitation to the community shows all its words, by scrolling if needed
+
+### Requirement: The card of the latest piece stays whole in a narrower window
+On a tablet or a computer, the card of the latest piece SHALL show its title beside its composer, and
+the composer under the title when one line does not hold both. It SHALL show the button to resume on
+the line of the score, and under the score, as wide as the card, when that line has no room for a
+readable score and the button. The page SHALL get taller rather than crush the staff.
+
+#### Scenario: Small tablet
+- **WHEN** a player whose latest piece is « Arabesque n° 1 » opens the home on a tablet of 1024 by 768
+- **THEN** the whole title is shown with its composer beside it, and the button is on the line of the score
+
+#### Scenario: Long title
+- **WHEN** the title and the composer do not hold on one line
+- **THEN** the composer is under the title, and only a title longer than the card is cut
+
+#### Scenario: Narrow window
+- **WHEN** the window leaves the card no room for the score and the button on one line
+- **THEN** the score and its bar have their own line, and the whole button is under them

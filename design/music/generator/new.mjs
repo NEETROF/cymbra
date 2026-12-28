@@ -1596,6 +1596,20 @@ function barSmall(t,suf,col,title){let b='';
  b+=T(40,800,'Partout : quand le compositeur et la mesure ne tiennent pas ensemble, c’est le compositeur qui disparaît.',{z:18,w:600,c:t.tx,cw:1300});
  put('D',`Refonte-lecteur-barre-petits-formats-${suf}ordinateur`,col,title,t,b);}
 barSmall(dark,'',350,'Barre du lecteur sur les petits formats');barSmall(light,'clair-',351,'Barre du lecteur sur les petits formats, thème clair');
+// The card of the latest piece on the small formats, side by side: x, width, height, title, composer beside it, button under the score.
+function latestSmall(t,suf,col,title){let b='';
+ [[40,432,316,'Tablette de 1024 points, couchée','Le titre entier, le compositeur à côté','Arabesque n° 1',1,0],
+  [512,432,338,'La même, avec un titre long','Le compositeur passe sous le titre','Prélude à l’après-midi…',0,0],
+  [984,316,357,'Fenêtre étroite','« Reprendre » passe sous le score','Arabesque n° 1',0,1]].forEach(([x,W,H,cap,how,ti,side,under])=>{
+  const y=230,top=side?56:80,by=H-(under?120:58),st=by-top-8,bw=under?W-52:170,bar=(under?W-24:W-24-170-16)-116;
+  const k=T(28,36,ti,{z:32,w:800,f:DISP,c:t.ink,ls:-.8,tag:'h2'})+(side?T(268,41,'Claude Debussy',{z:16,w:500,c:t.pmu}):T(28,66,'Claude Debussy',{z:16,w:500,c:t.pmu}))
+  +R(16,top,W-32,st,'overflow: hidden',inc({...AR,b:0,pl:0,ts:'4/4',n:under?'B4_C5_D5 E5_C5_A4':'B4_C5_D5 E5_C5_A4 B4 C5'},W-32,st,under?12:14,t))
+  +T(28,by+(under?6:0),'45 %',{z:32,w:800,f:DISP,c:t.ink,ls:-.6})+plainB(116,by+(under?-1:-7),bar,14,45,t,{c:'#4B1FB0',tr:'#D8CCB4'})
+  +abtn(W-24-bw,under?H-84:by-26,bw,52,'background: #4B1FB0; color: #fff; font-size: 17px; font-weight: 700',`${G('play',24,'#fff')}Reprendre`);
+  b+=T(x,150,cap,{z:20,w:700,c:t.tx})+T(x,180,how,{z:16,w:500,c:t.mu})+R(x,y,W,H,`background: ${t.pa}; border-radius: 22px; overflow: hidden`,k);});
+ b+=T(40,70,'La carte du dernier morceau sur les petits formats',{z:32,w:800,f:DISP,c:t.tx,ls:-.8,tag:'h1'})+T(40,680,'Partout : si la portée n’a plus assez de hauteur, la page s’allonge et défile. Rien ne change sur le téléphone ni aux tailles déjà dessinées.',{z:18,w:600,c:t.tx,cw:1300});
+ put('D',`Refonte-accueil-carte-petits-formats-${suf}ordinateur`,col,title,t,b);}
+latestSmall(dark,'',352,'Carte du dernier morceau sur les petits formats');latestSmall(light,'clair-',353,'Carte du dernier morceau sur les petits formats, thème clair');
 //NEXT
 if(process.env.VID==='drum'){const fs=await import('node:fs');DR=true;dcascade('D',{bare:1,anim:1});DR=false;const pn=BODYS['Refonte-batterie-reglages-premiere-fois-ordinateur'],X=DX(DG.D),bl=(x)=>ready('D',dark,{card:1,x:Math.max((X.h+X.c)/2-280,X.h+1440*.115*.55+10),y:120,w:560,ti:['Frappe pour commencer'],...x});
  fs.writeFileSync(ROOT+'/drum.json',JSON.stringify({player:BODYS.dopenD,panel:pn.slice(pn.lastIndexOf('<div role="dialog"')),home:BODYS['Refonte-batterie-accueil-ordinateur'],b1:bl({su:['Crash et grosse caisse ensemble.'],bt:[]}),b2:bl({su:['Crash et grosse caisse ensemble, ou touche lecture.'],v:48,bt:[['Modifier les réglages','tune',0,236]]}),ev:UP(40,0)}));}
