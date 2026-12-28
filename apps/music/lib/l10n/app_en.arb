@@ -2014,7 +2014,7 @@
   "@readingAidTitle": {
     "description": "Pre-play setup modal: section header for the beginner note reading aid."
   },
-  "readingAidSubtitle": "Shown while the app waits for your note.",
+  "readingAidSubtitle": "In the cascade, and on the key to play.",
   "@readingAidSubtitle": {
     "description": "Pre-play setup modal: explains when the note reading aid appears."
   },
@@ -7462,6 +7462,12 @@
   "homeOfflinePlay": "Offline: you can play these pieces",
   "homeOfflinePlayShort": "Offline, you can play",
   "homeNeedsNetwork": "with the network",
+  "homeWhenBackOnline": "When back online",
+  "homeWithNetwork": "With the network",
+  "homePlayableNow": "Playable right now",
+  "homePathFinished": "Every lesson is done",
+  "homePathReview": "Review",
+  "homeWaiting": "Your pieces are on their way",
   "homeAlso": "Play these too",
   "homeDiscover": "To discover",
   "homeNoScore": "No score yet",

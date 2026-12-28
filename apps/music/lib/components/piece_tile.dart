@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'ghost_block.dart';
 import 'cards.dart';
 import 'opening_staff.dart';
 import 'piece_card.dart';
@@ -177,14 +178,12 @@ class PieceGhost extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final compact = context.metrics.compact;
-    Widget block({double? width, double? height, double radius = 7}) =>
-        Container(
+    GhostBlock block({double? width, double? height, double radius = 7}) =>
+        GhostBlock(
           width: width,
           height: height,
-          decoration: BoxDecoration(
-            color: panel || compact ? tokens.raised : tokens.surface,
-            borderRadius: BorderRadius.circular(radius),
-          ),
+          radius: radius,
+          onPage: !panel && !compact,
         );
     final words = Column(
       mainAxisSize: MainAxisSize.min,

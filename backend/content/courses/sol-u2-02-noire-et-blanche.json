@@ -110,6 +110,7 @@
             "it": "La semiminima (1 tempo)"
           }
         ],
+        "figures": ["half", "quarter"],
         "answerIndex": 0,
         "feedback": {
           "en": "One half note lasts as long as two quarter notes.",

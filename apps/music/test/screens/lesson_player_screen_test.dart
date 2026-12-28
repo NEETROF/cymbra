@@ -17,6 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/painters/figures_painter.dart';
 import 'package:music/screens/lesson_player_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/course_catalog_service.dart';
@@ -24,6 +25,8 @@ import 'package:music/services/midi_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/src/rust/api/midi.dart' show MidiEvent, MidiEventKind;
 import 'package:music/state/course_completion_notifier.dart';
+import 'package:music/state/note_label.dart' show NoteFigure;
+import 'package:music/theme/cymbra_tokens.dart';
 import 'package:music/widgets/keep_screen_awake.dart';
 
 import '../support/fakes.dart';
@@ -325,6 +328,56 @@ void main() {
     await tester.tap(find.byKey(const Key('lesson-next')));
     await tester.pumpAndSettle();
     expect(find.text('0 of 1 exercises right first time'), findsOneWidget);
+  });
+
+  testWidgets('the notes of a question stand over their answers, and the right '
+      'one lights up', (tester) async {
+    const manifest = '''
+{
+  "schemaVersion": 2, "id": "c1", "title": {"en": "Longest"},
+  "blocks": [
+    {"type": "question", "prompt": {"en": "Which is longest?"},
+     "options": [{"en": "Quarter"}, {"en": "Whole"}, {"en": "Half"}],
+     "figures": ["quarter", "whole", "half"], "answerIndex": 1}
+  ]
+}
+''';
+    await pump(
+      tester,
+      FakePreferencesService(),
+      manifests: const {'c1': manifest},
+    );
+    List<(NoteFigure, Color)> notes() =>
+        (tester
+                    .widget<CustomPaint>(
+                      find.byKey(const Key('question-figures')),
+                    )
+                    .painter!
+                as FiguresPainter)
+            .figures;
+    double left(int answer) =>
+        tester.getTopLeft(find.byKey(Key('lesson-option-$answer'))).dx;
+    const figures = [NoteFigure.quarter, NoteFigure.whole, NoteFigure.half];
+    final shown = [0, 1, 2]..sort((a, b) => left(a).compareTo(left(b)));
+    expect(
+      [for (final note in notes()) note.$1],
+      [for (final answer in shown) figures[answer]],
+    );
+    expect({for (final note in notes()) note.$2}, hasLength(1));
+
+    await tester.tap(find.byKey(const Key('lesson-option-0'))); // wrong
+    await tester.pumpAndSettle();
+    final success = tester
+        .element(find.byKey(const Key('question-figures')))
+        .tokens
+        .success;
+    expect(
+      [
+        for (final (figure, ink) in notes())
+          if (ink == success) figure,
+      ],
+      [NoteFigure.whole],
+    );
   });
 
   testWidgets('the lesson player holds the screen awake', (tester) async {

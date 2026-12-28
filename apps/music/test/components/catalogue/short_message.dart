@@ -25,6 +25,10 @@ final shortMessageSamples = CatalogueEntry(
         action: 'Annuler',
         onAction: nothing,
       ),
+      ShortMessage(
+        text: 'Ce son n’a pas pu être ajouté. Réessaie.',
+        failed: true,
+      ),
     ]),
   ],
 );

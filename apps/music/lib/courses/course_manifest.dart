@@ -27,6 +27,7 @@ import 'dart:convert';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../state/note_label.dart' show NoteFigure;
 import 'lesson_pitch.dart';
 import 'lesson_rhythm.dart';
 
@@ -169,8 +170,13 @@ sealed class CourseBlock with _$CourseBlock {
   const factory CourseBlock.text({required InlineText text}) = TextBlock;
 
   /// A built-in notation diagram, referenced by a closed-set [id] the app knows
-  /// how to render (never an arbitrary asset).
-  const factory CourseBlock.diagram({required String id}) = DiagramBlock;
+  /// how to render (never an arbitrary asset), under a [prompt] that says what to
+  /// see in it and over a [caption].
+  const factory CourseBlock.diagram({
+    required String id,
+    @Default(<String, String>{}) InlineText prompt,
+    @Default(<String, String>{}) InlineText caption,
+  }) = DiagramBlock;
 
   /// An image shown from [url] (media is referenced, never embedded).
   const factory CourseBlock.image({
@@ -187,13 +193,15 @@ sealed class CourseBlock with _$CourseBlock {
   /// A multiple-choice / true-false question; [answerIndex] is the correct
   /// [options] entry, [feedback] is shown after answering. With [keyboard], a
   /// tappable (sounding) piano is shown above the choices — for questions that
-  /// say "look at the keyboard", the keyboard must be there to look at.
+  /// say "look at the keyboard", the keyboard must be there to look at. With
+  /// [figures], one for each of the [options], the notes they name are drawn.
   const factory CourseBlock.question({
     required InlineText prompt,
     required List<InlineText> options,
     required int answerIndex,
     @Default(<String, String>{}) InlineText feedback,
     @Default(false) bool keyboard,
+    @Default(<NoteFigure>[]) List<NoteFigure> figures,
   }) = QuestionBlock;
 
   /// Asks the user to play [notes] (MIDI) on the keyboard or a MIDI instrument.
@@ -339,7 +347,11 @@ CourseBlock _parseBlock(Object? raw) {
     case 'diagram':
       final id = raw['id'];
       return id is String && id.isNotEmpty
-          ? CourseBlock.diagram(id: id)
+          ? CourseBlock.diagram(
+              id: id,
+              prompt: _inline(raw['prompt']),
+              caption: _inline(raw['caption']),
+            )
           : const CourseBlock.unsupported(type: 'diagram');
     case 'image':
       return CourseBlock.image(
@@ -359,12 +371,18 @@ CourseBlock _parseBlock(Object? raw) {
       }
       final opts = [for (final o in options) _inline(o)];
       final idx = answer.clamp(0, opts.length - 1);
+      final rawFigures = raw['figures'];
+      final figures = [
+        if (rawFigures is List) ...rawFigures.map(parseFigure).nonNulls,
+      ];
       return CourseBlock.question(
         prompt: _inline(raw['prompt']),
         options: opts,
         answerIndex: idx,
         feedback: _inline(raw['feedback']),
         keyboard: raw['keyboard'] == true,
+        // A picture that does not match the answers would mislead.
+        figures: figures.length == opts.length ? figures : const [],
       );
     case 'playKey':
       final notes = raw['notes'];

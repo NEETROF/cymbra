@@ -22,6 +22,7 @@ import '../components/cards.dart';
 import '../components/chips.dart';
 import '../components/discord_invitation.dart';
 import '../components/drum_kit_picture.dart';
+import '../components/ghost_block.dart';
 import '../components/header_icon.dart';
 import '../components/middle_c_picture.dart';
 import '../components/piece_card.dart';
@@ -32,7 +33,9 @@ import '../components/opening_staff.dart';
 import '../components/state_panels.dart';
 import '../components/streak_flame.dart';
 import '../components/text_height.dart';
+import '../components/waiting_pill.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../state/home_pieces.dart' show PathStep;
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
@@ -115,7 +118,8 @@ class HomeMember extends HomePlayer {
     required super.onSettings,
   });
 
-  final int streak;
+  /// Null while it is not known.
+  final int? streak;
 
   /// Opens the streak, from the flame of a phone or the week card elsewhere.
   final VoidCallback onStreak;
@@ -133,18 +137,31 @@ class HomeLesson extends HomeSide {
     required this.done,
     required this.total,
     required this.onContinue,
-    this.first = false,
+    this.step = PathStep.next,
   });
 
+  /// The lesson, or that all of them are done.
   final String title;
-
-  /// Whether no lesson was done yet.
-  final bool first;
+  final PathStep step;
 
   /// Lessons done, out of those of the block.
   final int done;
   final int total;
+
+  /// Opens the lesson, or the path once every lesson is done.
   final VoidCallback onContinue;
+
+  String _label(AppLocalizations l10n) => switch (step) {
+    PathStep.first => l10n.homeFirstLesson,
+    PathStep.next => l10n.homeNextLesson,
+    PathStep.finished => l10n.navPath,
+  };
+
+  String _action(AppLocalizations l10n) => switch (step) {
+    PathStep.first => l10n.homeBegin,
+    PathStep.next => l10n.continueLabel,
+    PathStep.finished => l10n.homePathReview,
+  };
 }
 
 class HomeKit extends HomeSide {
@@ -174,6 +191,7 @@ class HomeView extends StatelessWidget {
     required this.playedDays,
     required this.player,
     this.offline = false,
+    this.noneHere = false,
   });
 
   final HomePiece latest;
@@ -194,10 +212,21 @@ class HomeView extends StatelessWidget {
   /// Says so in the header, in place of the community.
   final bool offline;
 
+  /// Whether every piece played needs the network: [replay] then holds what can
+  /// be played without it.
+  final bool noneHere;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
+    Widget row(double paper) => _PieceRow(
+      title: noneHere ? l10n.homePlayableNow : l10n.homeReplay,
+      tiles: [
+        for (final piece in replay)
+          _PieceTile(piece: piece, paper: paper, discover: !noneHere),
+      ],
+    );
     final pair = _Pair(
       gap: compact ? Gaps.md : Gaps.xl,
       children: [for (final piece in others) _OtherCard(piece: piece)],
@@ -222,16 +251,7 @@ class HomeView extends StatelessWidget {
           190 + 40 * _extraText(context),
           _Beside([for (final piece in others) _OtherCard(piece: piece)]),
         ),
-        (
-          _columnTilesHeight(context),
-          _PieceRow(
-            title: l10n.homeReplay,
-            tiles: [
-              for (final piece in replay)
-                _PieceTile(piece: piece, paper: _columnPaper),
-            ],
-          ),
-        ),
+        (_columnTilesHeight(context), row(_columnPaper)),
         (
           136 + 60 * _extraText(context),
           _Beside([
@@ -247,12 +267,7 @@ class HomeView extends StatelessWidget {
       ),
       bottom: (side, paper, sideHeight) => _TwoColumns(
         side: side,
-        main: _PieceRow(
-          title: l10n.homeReplay,
-          tiles: [
-            for (final piece in replay) _PieceTile(piece: piece, paper: paper),
-          ],
-        ),
+        main: row(paper),
         aside: compact
             ? switch (this.side) {
                 null => null,
@@ -276,6 +291,191 @@ class HomeView extends StatelessWidget {
                   ),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+/// The home while the pieces of the account arrive: their places, empty.
+///
+/// Drawings: `Refonte-accueil-provisoire-attente-*`.
+class HomeWaitingView extends StatelessWidget {
+  const HomeWaitingView({super.key, required this.player});
+
+  final HomePlayer player;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    const tile = _WaitingCard();
+    return Semantics(
+      label: l10n.homeWaiting,
+      liveRegion: true,
+      container: true,
+      explicitChildNodes: true,
+      child: _HomeFrame(
+        title: l10n.homeLatest,
+        offline: null,
+        community: false,
+        player: player,
+        column: (_) => [
+          (_columnTopHeight(0), const _WaitingCard.latest()),
+          (190, const _Beside([_WaitingCard.piece(), _WaitingCard.piece()])),
+          (_columnTilesHeight(context), const _WaitingRow(paper: _columnPaper)),
+          (136, const _Beside([tile, tile])),
+        ],
+        top: (side) => _TwoColumns(
+          side: side,
+          main: const _WaitingCard.latest(),
+          aside: _Pair(
+            gap: compact ? Gaps.md : Gaps.xl,
+            children: const [_WaitingCard.piece(), _WaitingCard.piece()],
+          ),
+        ),
+        bottom: (side, paper, sideHeight) => _TwoColumns(
+          side: side,
+          main: _WaitingRow(paper: paper),
+          aside: compact
+              ? const Padding(
+                  padding: EdgeInsets.only(top: Gaps.md),
+                  child: tile,
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Gaps.lg,
+                  children: [
+                    SizedBox(height: sideHeight, child: tile),
+                    const Expanded(child: tile),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A card of the home whose content is on its way.
+class _WaitingCard extends StatelessWidget {
+  const _WaitingCard() : _content = null;
+
+  /// The latest piece.
+  const _WaitingCard.latest() : _content = _latest;
+
+  /// Another piece played.
+  const _WaitingCard.piece() : _content = _piece;
+
+  final Widget Function({required bool compact})? _content;
+
+  static Widget _latest({required bool compact}) => Padding(
+    padding: compact
+        ? const EdgeInsets.fromLTRB(16, 14, 14, 14)
+        : const EdgeInsets.fromLTRB(28, 26, 24, 32),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        FractionallySizedBox(
+          widthFactor: .38,
+          child: GhostBlock(height: compact ? 16 : 24, radius: 8),
+        ),
+        Row(
+          children: [
+            Expanded(flex: 7, child: GhostBlock(height: compact ? 10 : 14)),
+            const Spacer(flex: 2),
+            GhostBlock(
+              width: compact ? 124 : 176,
+              height: compact ? 44 : 52,
+              radius: 26,
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  static Widget _piece({required bool compact}) {
+    final texts = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: compact ? 12 : 24,
+      children: [
+        FractionallySizedBox(
+          widthFactor: compact ? .9 : .52,
+          child: GhostBlock(height: compact ? 12 : 16, radius: 8),
+        ),
+        FractionallySizedBox(
+          widthFactor: compact ? .6 : .42,
+          child: GhostBlock(height: compact ? 10 : 12, radius: 6),
+        ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.all(Gaps.sm),
+      child: compact
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const GhostBlock(width: 104, radius: 10),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
+                    child: texts,
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Expanded(child: GhostBlock(radius: 16)),
+                SizedBox(
+                  height: 96,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 18, 12, 0),
+                    child: texts,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Card(child: _content?.call(compact: context.metrics.compact));
+}
+
+/// The three pieces under the cards, on their way: their papers and names.
+class _WaitingRow extends StatelessWidget {
+  const _WaitingRow({required this.paper});
+
+  final double paper;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    final tile = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: compact ? 8 : 14,
+      children: [
+        GhostBlock(
+          width: double.infinity,
+          height: paper,
+          radius: compact ? 10 : 16,
+          onPage: true,
+        ),
+        FractionallySizedBox(
+          widthFactor: .62,
+          child: GhostBlock(height: compact ? 10 : 14, radius: 6, onPage: true),
+        ),
+      ],
+    );
+    return Padding(
+      padding: EdgeInsets.only(top: compact ? 40 : 50),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: compact ? 10 : 16,
+        children: [for (var i = 0; i < 3; i++) Expanded(child: tile)],
       ),
     );
   }
@@ -456,7 +656,9 @@ List<Widget> _playerActions(BuildContext context, HomePlayer player) {
         StreakFlame(
           key: const Key('home-streak'),
           days: streak,
-          semanticLabel: l10n.streakChipTooltip(streak),
+          semanticLabel: streak == null
+              ? l10n.streakSheetTitle
+              : l10n.streakChipTooltip(streak),
           onPressed: onStreak,
         ),
         HeaderIcon(
@@ -524,6 +726,7 @@ class _HomeFrame extends StatelessWidget {
     required this.title,
     required this.offline,
     required this.player,
+    this.community = true,
     this.topHeight,
     required this.column,
     required this.top,
@@ -535,6 +738,12 @@ class _HomeFrame extends StatelessWidget {
   /// What to say while offline, null when online.
   final String? offline;
   final HomePlayer player;
+
+  /// Whether the invitation of the community has its place.
+  final bool community;
+
+  /// Discord cannot open offline.
+  bool get _invites => community && offline == null;
 
   /// What the top needs to show everything, when it may be more than usual.
   /// Receives the width of the page and that of the column on the side.
@@ -582,8 +791,7 @@ class _HomeFrame extends StatelessWidget {
   Widget _oneColumn(BuildContext context, EdgeInsets padding, double width) {
     final parts = [
       ...column(width),
-      // Discord cannot open offline.
-      if (offline == null)
+      if (_invites)
         (
           math.max(56.0, DiscordInvitation.homeHeightFor(context, width)),
           const DiscordInvitation.home(),
@@ -626,19 +834,19 @@ class _HomeFrame extends StatelessWidget {
         : (22.0, 12.0, 50.0);
     final bottomHeight = (tall ? 288 : 268) + 60 * extra;
     // Higher when a larger text or a narrower window adds lines to it.
-    double community(double width) => offline == null
+    double invited(double width) => _invites
         ? math.max(invitation, DiscordInvitation.homeHeightFor(context, width))
         : invitation;
     final twoColumns = _FillOrScroll(
       minHeight: (width) => math.max(
-        780 + inset.top + 200 * extra + community(width) - invitation,
+        780 + inset.top + 200 * extra + invited(width) - invitation,
         padding.vertical +
             _titleHeight +
             (topHeight?.call(width, side) ?? 0) +
             gap +
             bottomHeight +
             foot +
-            community(width),
+            invited(width),
       ),
       padding: padding,
       child: LayoutBuilder(
@@ -659,9 +867,8 @@ class _HomeFrame extends StatelessWidget {
             SizedBox(height: foot),
             // Its place stays when it is absent, as drawn.
             SizedBox(
-              height: community(box.maxWidth),
-              // Discord cannot open offline.
-              child: offline == null ? const DiscordInvitation.home() : null,
+              height: invited(box.maxWidth),
+              child: _invites ? const DiscordInvitation.home() : null,
             ),
           ],
         ),
@@ -716,7 +923,7 @@ class _HomeFrame extends StatelessWidget {
                     Expanded(child: _OfflineChip(text)),
                   ] else
                     Expanded(child: _Heading(title, TitleSize.s20)),
-                  if (offline == null) const DiscordInvitation.homeHeader(),
+                  if (_invites) const DiscordInvitation.homeHeader(),
                   ..._playerActions(context, player),
                 ],
               ),
@@ -1027,7 +1234,7 @@ class _LatestFoot extends StatelessWidget {
             TextScaler.noScaling,
           );
     final action = piece.onPlay == null
-        ? _NeedsNetwork.widthOf(context)
+        ? _WhenBackOnline.widthOf(context)
         // The padding of the button, its icon and the space after it.
         : 2 * 24 +
               24 +
@@ -1077,7 +1284,7 @@ class _LatestFoot extends StatelessWidget {
       null => _NoScore(compact ? TextSize.s15 : TextSize.s20),
     };
     final action = piece.onPlay == null
-        ? const _NeedsNetwork()
+        ? const _WhenBackOnline()
         : ButtonScale(
             size: ButtonSize.medium,
             child: FilledButton.icon(
@@ -1095,7 +1302,15 @@ class _LatestFoot extends StatelessWidget {
       ],
     );
     if (compact) {
-      return line(piece.onPlay == null ? Flexible(child: action) : action);
+      return LayoutBuilder(
+        builder: (context, box) => line(
+          ConstrainedBox(
+            // Larger texts take two lines there, and leave the score its place.
+            constraints: BoxConstraints(maxWidth: box.maxWidth * .56),
+            child: action,
+          ),
+        ),
+      );
     }
     return LayoutBuilder(
       builder: (context, box) => _onOneLine(context, piece, box.maxWidth)
@@ -1266,7 +1481,7 @@ class _OtherCard extends StatelessWidget {
                   behind: context.tokens.surface,
                 )
               else
-                const Flexible(child: _NeedsNetwork()),
+                const _NeedsNetwork(),
             ],
           ),
         ],
@@ -1317,10 +1532,7 @@ class _OtherCard extends StatelessWidget {
         ),
         const Spacer(),
         if (piece.onPlay == null)
-          const Padding(
-            padding: EdgeInsets.only(left: Gaps.xs, bottom: Gaps.md),
-            child: _NeedsNetwork(),
-          )
+          const _NeedsNetwork()
         else
           ButtonScale(
             size: ButtonSize.small,
@@ -1550,41 +1762,81 @@ class _ReplayScore extends StatelessWidget {
   }
 }
 
-/// In place of a play button, for a piece that is not on the device.
-class _NeedsNetwork extends StatelessWidget {
-  const _NeedsNetwork();
+/// In place of the button of the big card, for a piece that is not on the
+/// device.
+class _WhenBackOnline extends StatelessWidget {
+  const _WhenBackOnline();
 
-  static const _icon = 18.0;
-  static const _gap = 5.0;
+  static const _gap = 8.0;
 
-  static TextStyle _style(BuildContext context) =>
-      context.type.muted(TextSize.s14, weight: FontWeight.w600);
+  static double _padding(BuildContext context) =>
+      context.metrics.compact ? 14 : 24;
+  static double _icon(BuildContext context) =>
+      context.metrics.compact ? 18 : 22;
+  static TextStyle _style(BuildContext context) => context.type.text(
+    context.metrics.compact ? TextSize.s14 : TextSize.s17,
+    weight: FontWeight.w600,
+  );
 
   /// The width it takes on one line.
   static double widthOf(BuildContext context) =>
-      _icon +
+      2 * _padding(context) +
+      _icon(context) +
       _gap +
       textLineSize(
         context,
-        AppLocalizations.of(context).homeNeedsNetwork,
+        AppLocalizations.of(context).homeWhenBackOnline,
         _style(context),
       ).width;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: _gap,
-    children: [
-      Icon(Icons.wifi_off, size: _icon, color: context.tokens.leftHand),
-      Flexible(
-        child: _FittingText(
-          AppLocalizations.of(context).homeNeedsNetwork,
-          lines: 2,
-          style: _style(context),
-        ),
-      ),
-    ],
+  Widget build(BuildContext context) => WaitingPill(
+    height: ButtonSize.medium.of(context.metrics).$1,
+    padding: _padding(context),
+    gap: _gap,
+    background: context.tokens.accentSoft,
+    icon: Icon(
+      Icons.wifi_off,
+      size: _icon(context),
+      color: context.tokens.text,
+    ),
+    label: _FittingText(
+      AppLocalizations.of(context).homeWhenBackOnline,
+      lines: 2,
+      style: _style(context),
+    ),
   );
+}
+
+/// In place of the button of a smaller card.
+class _NeedsNetwork extends StatelessWidget {
+  const _NeedsNetwork();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final text = AppLocalizations.of(context).homeWithNetwork;
+    final icon = Icon(
+      Icons.wifi_off,
+      size: context.metrics.compact ? 18 : 24,
+      color: tokens.leftHand,
+      semanticLabel: context.metrics.compact ? null : text,
+    );
+    return context.metrics.compact
+        ? WaitingPill(
+            height: ButtonSize.small.of(context.metrics).$1,
+            padding: Gaps.sm,
+            gap: 6,
+            background: tokens.raised,
+            icon: icon,
+            label: _FittingText(
+              text,
+              lines: 2,
+              style: context.type.muted(TextSize.s13, weight: FontWeight.w700),
+            ),
+          )
+        : CircleAvatar(radius: 24, backgroundColor: tokens.raised, child: icon);
+  }
 }
 
 /// The taller card of the first day: the first lesson, or the kit.
@@ -1601,8 +1853,7 @@ class _FirstSideCard extends StatelessWidget {
   static const _kitBottom = EdgeInsets.fromLTRB(22, 16, 22, 18);
 
   static String _action(AppLocalizations l10n, HomeSide side) => switch (side) {
-    HomeLesson(first: true) => l10n.homeBegin,
-    HomeLesson() => l10n.continueLabel,
+    HomeLesson() => side._action(l10n),
     HomeKit(connected: true) => l10n.homeKitSetUp,
     HomeKit() => l10n.homeKitHow,
   };
@@ -1674,7 +1925,7 @@ class _FirstSideCard extends StatelessWidget {
                 ),
               ),
               SizedBox(height: compact ? 9 : 12),
-              label(side.first ? l10n.homeFirstLesson : l10n.homeNextLesson),
+              label(side._label(l10n)),
               _Heading(
                 side.title,
                 compact ? TitleSize.s17 : TitleSize.s22,
@@ -1763,9 +2014,9 @@ class _SideCard extends StatelessWidget {
     final side = this.side;
     final (label, title, action, onAction) = switch (side) {
       HomeLesson() => (
-        l10n.homeNextLesson,
+        side._label(l10n),
         side.title,
-        l10n.continueLabel,
+        side._action(l10n),
         side.onContinue,
       ),
       HomeKit(connected: true) => (
@@ -1970,7 +2221,7 @@ class _OpensStreak extends StatelessWidget {
     HomeMember(:final streak, :final onStreak) => MergeSemantics(
       child: Semantics(
         button: true,
-        label: AppLocalizations.of(context).streakChipTooltip(streak),
+        label: AppLocalizations.of(context).streakChipTooltip(streak ?? 0),
         child: InkWell(
           key: const Key('home-week'),
           onTap: onStreak,

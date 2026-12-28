@@ -49,7 +49,19 @@
       },
       {
         "type": "diagram",
-        "id": "staff-lines"
+        "id": "staff-lines",
+        "prompt": {
+          "en": "The staff has five lines. Count them from the bottom up.",
+          "fr": "La portée a cinq lignes. On les compte de bas en haut.",
+          "es": "El pentagrama tiene cinco líneas. Se cuentan de abajo arriba.",
+          "it": "Il pentagramma ha cinque righe. Si contano dal basso verso l'alto."
+        },
+        "caption": {
+          "en": "A note sits on a line or between two lines. The higher it is, the higher it sounds.",
+          "fr": "Une note se pose sur une ligne ou entre deux lignes. Plus elle est haute, plus le son est aigu.",
+          "es": "Una nota se coloca sobre una línea o entre dos líneas. Cuanto más arriba está, más agudo es el sonido.",
+          "it": "Una nota si scrive su una riga o tra due righe. Più è in alto, più il suono è acuto."
+        }
       },
       {
         "type": "staff",

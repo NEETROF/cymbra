@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'package:music/screens/home_view.dart';
+import 'package:music/state/home_pieces.dart' show PathStep;
 
 /// Not on the device in the offline drawings.
 const _absent = {'Menuet en sol', 'Pop à la noire'};
@@ -43,8 +44,9 @@ const _openings = {
 };
 
 /// The home of the drawings. [onAction] receives the name of what was tapped.
-/// Not in the drawings: no piece [onDevice], none [scored], and another title for
-/// the [latest].
+/// Not in the drawings: none [scored], and another title for the [latest].
+/// [onDevice] is false when every piece played needs the network, and
+/// [pathDone] true once every lesson is done.
 HomeView sampleHome({
   required bool drums,
   void Function(String name)? onAction,
@@ -52,12 +54,20 @@ HomeView sampleHome({
   bool connected = true,
   bool onDevice = true,
   bool scored = true,
+  bool pathDone = false,
   String? latest,
 }) {
   void Function() act(String name) =>
       () => onAction?.call(name);
   HomeNotes notes(String title) =>
       HomeNotes(opening: _openings[title], drums: drums, timeSignature: '4/4');
+  HomeSuggestion toTry(String title, [String level = 'Débutant']) =>
+      HomeSuggestion(
+        notes: notes(title),
+        title: title,
+        level: level,
+        onPlay: act(title),
+      );
   HomePiece piece(String title, int score, [String composer = '']) => HomePiece(
     title: title,
     notes: notes(title),
@@ -72,7 +82,20 @@ HomeView sampleHome({
     others: drums
         ? [piece('Disco', 55), piece('Autour des fûts', 15)]
         : [piece('Gymnopédie n° 1', 52), piece('Frère Jacques', 20)],
-    replay: drums
+    noneHere: !onDevice,
+    replay: !onDevice
+        ? drums
+              ? [
+                  toTry('Premiers pas'),
+                  toTry('Rock basique'),
+                  toTry('Pop à la noire'),
+                ]
+              : [
+                  toTry('Ode à la joie'),
+                  toTry('Ah ! vous dirai-je'),
+                  toTry('Menuet en sol', 'Intermédiaire'),
+                ]
+        : drums
         ? [
             piece('Rock basique', 82),
             piece('Premiers pas', 96),
@@ -86,8 +109,11 @@ HomeView sampleHome({
     side: drums
         ? HomeKit(connected: connected, onOpen: act('kit'))
         : HomeLesson(
-            title: 'La noire et la blanche',
-            done: 1,
+            title: pathDone
+                ? 'Toutes les leçons sont faites'
+                : 'La noire et la blanche',
+            step: pathDone ? PathStep.finished : PathStep.next,
+            done: pathDone ? 6 : 1,
             total: 6,
             onContinue: act('lesson'),
           ),
@@ -166,7 +192,7 @@ FirstPiecesView sampleFirstPieces({
         ? null
         : HomeLesson(
             title: 'Trouver le Do',
-            first: true,
+            step: PathStep.first,
             done: 0,
             total: 6,
             onContinue: act('lesson'),
@@ -184,3 +210,13 @@ FirstPiecesView sampleFirstPieces({
     offline: offline,
   );
 }
+
+/// The home while the pieces arrive.
+HomeWaitingView sampleWaitingHome() => HomeWaitingView(
+  player: HomeMember(
+    streak: null,
+    onStreak: () {},
+    onProfile: () {},
+    onSettings: () {},
+  ),
+);

@@ -20,15 +20,19 @@ import '../courses/answer_order.dart';
 import '../courses/course_manifest.dart';
 import '../courses/lesson_sounder.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../painters/figures_painter.dart';
 import '../services/audio_service.dart';
 import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart' show TitleSize;
 import 'lesson_frame.dart';
 import 'lesson_keyboard.dart';
 
 /// A choice question: the answer is judged at once, and the player goes on when
 /// they want. With [QuestionBlock.keyboard], a piano that sounds sits on the
-/// paper, because a question that says "look at the keyboard" must show one.
+/// paper, because a question that says "look at the keyboard" must show one. With
+/// [QuestionBlock.figures], the notes stand over their answers, and the right one
+/// lights up with its answer.
 ///
 /// Drawings: `Refonte-lecon-question-*`.
 class LessonQuestion extends ConsumerStatefulWidget {
@@ -104,7 +108,29 @@ class _LessonQuestionState extends ConsumerState<LessonQuestion> {
                 ),
               ),
             )
-          : null,
+          : b.figures.isEmpty
+          ? null
+          // The answers name them.
+          : ExcludeSemantics(
+              child: Builder(
+                builder: (context) => CustomPaint(
+                  key: const Key('question-figures'),
+                  size: Size.infinite,
+                  painter: FiguresPainter(
+                    compact: compact,
+                    figures: [
+                      for (final i in shownAnswers(b))
+                        (
+                          b.figures[i],
+                          selected != null && i == b.answerIndex
+                              ? context.tokens.success
+                              : context.tokens.mutedText,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
       note: switch (selected) {
         null => '',
         _ when right => feedback.isEmpty ? l10n.lessonQuizCorrect : feedback,

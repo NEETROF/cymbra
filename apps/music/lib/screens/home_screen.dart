@@ -104,11 +104,11 @@ class _Home extends ConsumerWidget {
     final toDiscover = ref.watch(piecesToDiscoverProvider).valueOrNull;
     // Read from the device in a few milliseconds, or from the server in two
     // seconds at most when the device knows no piece of the account. Until then,
-    // nothing: neither a welcome nor the pieces of a former account.
+    // neither a welcome nor the pieces of a former account.
     if (played == null ||
         toDiscover == null ||
         ref.watch(recentPiecesProvider).isLoading) {
-      return const SizedBox.shrink();
+      return HomeWaitingView(player: _player(context, ref, streak: null));
     }
 
     final offline = !(ref.watch(isOnlineNowProvider).valueOrNull ?? true);
@@ -146,27 +146,21 @@ class _Home extends ConsumerWidget {
     final latest = played.isEmpty ? null : piece(played.first);
     final side = drums ? _kit(context, ref) : _lesson(context, ref);
     final days = ref.watch(playedDaysOfWeekProvider);
-    void settings() => openSettings(context);
-    final player = ref.watch(canUseOnlineServicesProvider)
-        ? HomeMember(
-            streak: ref.watch(streakProvider).valueOrNull?.current ?? 0,
-            onStreak: () => unawaited(showStreakSheet(context)),
-            onProfile: () => unawaited(goToArea(context, ref, AppArea.profile)),
-            onSettings: settings,
-          )
-        : HomeGuest(
-            // Back on the home once signed in.
-            onSignIn: () => unawaited(
-              inviteSignIn(context, ref, SignInBenefit.keepProgress),
-            ),
-            onSettings: settings,
-          );
+    final player = _player(
+      context,
+      ref,
+      streak: ref.watch(streakProvider).valueOrNull?.current ?? 0,
+    );
 
     if (latest != null && played.length >= _full) {
+      bool isHere(PlayedPiece piece) => !unreachable.contains(piece.entry.id);
+      // The big card, the two beside it and the row under them.
+      final noneHere = !played.take(6).any(isHere);
       return HomeView(
         latest: latest,
         others: [for (final p in played.skip(1).take(2)) piece(p)],
-        replay: tiles(played.skip(3)),
+        replay: tiles(noneHere ? played.where(isHere) : played.skip(3)),
+        noneHere: noneHere,
         side: side,
         playedDays: days,
         player: player,
@@ -182,6 +176,29 @@ class _Home extends ConsumerWidget {
       onChoose: () => unawaited(goToArea(context, ref, AppArea.catalogue)),
       offline: offline,
     );
+  }
+
+  /// [streak] is null while it is not known.
+  HomePlayer _player(
+    BuildContext context,
+    WidgetRef ref, {
+    required int? streak,
+  }) {
+    void settings() => openSettings(context);
+    return ref.watch(canUseOnlineServicesProvider)
+        ? HomeMember(
+            streak: streak,
+            onStreak: () => unawaited(showStreakSheet(context)),
+            onProfile: () => unawaited(goToArea(context, ref, AppArea.profile)),
+            onSettings: settings,
+          )
+        : HomeGuest(
+            // Back on the home once signed in.
+            onSignIn: () => unawaited(
+              inviteSignIn(context, ref, SignInBenefit.keepProgress),
+            ),
+            onSettings: settings,
+          );
   }
 
   HomeKit _kit(BuildContext context, WidgetRef ref) {
@@ -200,15 +217,20 @@ class _Home extends ConsumerWidget {
   HomeLesson? _lesson(BuildContext context, WidgetRef ref) {
     final next = ref.watch(nextLessonProvider);
     if (next == null) return null;
+    final finished = next.step == PathStep.finished;
     return HomeLesson(
-      title: resolveInline(
-        next.lesson.title,
-        Localizations.localeOf(context).languageCode,
-      ),
+      title: finished
+          ? AppLocalizations.of(context).homePathFinished
+          : resolveInline(
+              next.lesson.title,
+              Localizations.localeOf(context).languageCode,
+            ),
       done: next.done,
       total: next.total,
-      first: next.first,
-      onContinue: () => openLessonPlayer(context, next.lesson.id),
+      step: next.step,
+      onContinue: finished
+          ? () => unawaited(goToArea(context, ref, AppArea.path))
+          : () => openLessonPlayer(context, next.lesson.id),
     );
   }
 }

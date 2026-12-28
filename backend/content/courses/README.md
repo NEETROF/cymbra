@@ -40,8 +40,9 @@ Pitches are compact scientific spellings (`"C4"` = middle C/do central, `"F#4"`,
 `"Bb3"`); rhythm figures are `whole|half|quarter|eighth|16th` (+`dots`,
 `rest:true`). Every i18n map carries **all four** locales `en fr es it`.
 
-Passive: `text {text}` · `diagram {id}` (closed set, see `kCourseDiagramIds`) ·
-`question {prompt, options[], answerIndex, feedback}` ·
+Passive: `text {text}` · `diagram {id, prompt?, caption?}` (closed set, see
+`kCourseDiagramIds`) · `question {prompt, options[], answerIndex, feedback,
+figures?}` (`figures`: one note per option, drawn over the answers) ·
 `staff {clef: treble|bass, keyFifths?, time?: {beats,beatType}, labels?: bool,
 elements: [{p, fig, dots?} | {rest:true, fig}], caption}` ·
 `score {musicXml, prompt}` (1–2 measures, MINIMAL fixture shape).

@@ -23,10 +23,13 @@ import 'package:music/theme/redesign_theme.dart';
 import '../support/sample_home.dart';
 
 final _states = <(String, Widget)>[
+  ('waiting', sampleWaitingHome()),
+  ('piano_path_done', sampleHome(drums: false, pathDone: true)),
   for (final drums in [false, true])
     for (final (state, view) in [
       ('', sampleHome(drums: drums)),
       ('_offline', sampleHome(drums: drums, offline: true)),
+      ('_none_here', sampleHome(drums: drums, offline: true, onDevice: false)),
       ('_first', sampleFirstPieces(drums: drums)),
       ('_first_guest', sampleFirstPieces(drums: drums, guest: true)),
       ('_first_offline', sampleFirstPieces(drums: drums, offline: true)),
