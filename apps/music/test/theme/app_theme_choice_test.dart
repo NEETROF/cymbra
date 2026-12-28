@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/preferences_service.dart';
@@ -124,4 +125,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(seen.brightness, Brightness.dark);
   });
+
+  for (final (choice, screen, icons) in const [
+    ('light', Brightness.light, Brightness.dark),
+    ('dark', Brightness.dark, Brightness.light),
+  ]) {
+    testWidgets('the clock of the device is readable over a $choice screen', (
+      tester,
+    ) async {
+      final prefs = FakePreferencesService();
+      final container = launch(prefs);
+      container
+          .read(appThemeChoiceNotifierProvider.notifier)
+          .select(AppThemeChoice.values.byName(choice));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: RedesignTheme(child: Scaffold(body: SizedBox.expand())),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final bar = SystemChrome.latestStyle!;
+      expect(bar.statusBarBrightness, screen);
+      expect(bar.statusBarIconBrightness, icons);
+    });
+  }
 }

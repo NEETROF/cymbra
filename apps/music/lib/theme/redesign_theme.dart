@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/app_theme_choice.dart';
@@ -36,12 +37,26 @@ class RedesignTheme extends ConsumerWidget {
     final brightness = ref
         .watch(appThemeChoiceNotifierProvider)
         .resolve(MediaQuery.platformBrightnessOf(context));
-    return Theme(
-      data: redesignThemeData(brightness, context.metrics),
-      child: child,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _systemBar(brightness),
+      child: Theme(
+        data: redesignThemeData(brightness, context.metrics),
+        child: child,
+      ),
     );
   }
 }
+
+/// The clock and the battery of the device, readable over a screen of
+/// [brightness]: iOS is told how bright the screen is, Android which icons to
+/// draw.
+SystemUiOverlayStyle _systemBar(Brightness brightness) => SystemUiOverlayStyle(
+  statusBarBrightness: brightness,
+  statusBarIconBrightness: switch (brightness) {
+    Brightness.dark => Brightness.light,
+    Brightness.light => Brightness.dark,
+  },
+);
 
 final _built = <(Brightness, CymbraMetrics), ThemeData>{};
 

@@ -60,9 +60,6 @@ class CataloguePiecePanel extends ConsumerWidget {
     final favorite = ref.watch(
       catalogSearchProvider.select((s) => s.isFavorite(entry)),
     );
-    final onShelf = ref.watch(
-      catalogSearchProvider.select((s) => s.myScoresOnly),
-    );
     final own = entry.isContributed;
     final collections = own
         ? ref.watch(scoreCollectionsProvider).valueOrNull ?? const []
@@ -91,7 +88,7 @@ class CataloguePiecePanel extends ConsumerWidget {
         icon: const Icon(Icons.play_arrow),
         label: Text(l10n.cataloguePlay),
       ),
-      links: own ? _ownLinks(context, ref) : _links(context, ref, onShelf),
+      links: own ? _ownLinks(context, ref) : _links(context, ref),
     );
   }
 
@@ -134,7 +131,7 @@ class CataloguePiecePanel extends ConsumerWidget {
     );
   }
 
-  List<Widget> _links(BuildContext context, WidgetRef ref, bool onShelf) {
+  List<Widget> _links(BuildContext context, WidgetRef ref) {
     final id = entry.catalogId;
     if (id == null) return const [];
     final l10n = AppLocalizations.of(context);
@@ -154,21 +151,12 @@ class CataloguePiecePanel extends ConsumerWidget {
           ),
         ),
       ),
-      if (onShelf)
-        QuietLink(
-          key: const Key('hub-remove'),
-          icon: Icons.favorite,
-          label: l10n.catalogueRemove,
-          onPressed: () =>
-              ref.read(catalogSearchProvider.notifier).toggleSave(entry),
-        )
-      else
-        QuietLink(
-          key: const Key('hub-report'),
-          icon: Icons.outlined_flag,
-          label: l10n.reportAction,
-          onPressed: () => _report(context, ref, id),
-        ),
+      QuietLink(
+        key: const Key('hub-report'),
+        icon: Icons.outlined_flag,
+        label: l10n.reportAction,
+        onPressed: () => _report(context, ref, id),
+      ),
     ];
   }
 
@@ -184,7 +172,7 @@ class CataloguePiecePanel extends ConsumerWidget {
       QuietLink(
         key: const Key('hub-delete'),
         icon: Icons.delete_outline,
-        label: l10n.catalogueRemove,
+        label: l10n.catalogueDelete,
         onPressed: () => unawaited(_confirmDelete(context, ref)),
       ),
     ];
