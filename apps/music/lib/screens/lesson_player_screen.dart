@@ -274,7 +274,7 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
           advance();
         },
         onCompleted: ({required bool flawless}) {
-          _flawless[index] = flawless;
+          _flawless[index] = _flawless[index] ?? flawless;
           _satisfied.add(index);
           advance();
         },

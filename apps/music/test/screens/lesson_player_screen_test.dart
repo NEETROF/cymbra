@@ -292,6 +292,41 @@ void main() {
     );
   });
 
+  testWidgets('an exercise done again keeps the result of its first try', (
+    tester,
+  ) async {
+    const manifest = '''
+{
+  "schemaVersion": 2, "id": "c1", "title": {"en": "Again"},
+  "blocks": [
+    {"type": "nameNote", "notes": ["C4"]},
+    {"type": "text", "text": {"en": "The end."}}
+  ]
+}
+''';
+    await pump(
+      tester,
+      FakePreferencesService(),
+      manifests: const {'c1': manifest},
+    );
+    Future<void> name(int answer) async {
+      await tester.tap(find.byKey(Key('namenote-chip-$answer')));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+
+    await name(1); // wrong
+    await name(0);
+    expect(find.text('The end.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Previous step'));
+    await tester.pumpAndSettle();
+    await name(0);
+    expect(find.text('The end.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 1 exercises right first time'), findsOneWidget);
+  });
+
   testWidgets('the lesson player holds the screen awake', (tester) async {
     await pump(tester, FakePreferencesService());
 
