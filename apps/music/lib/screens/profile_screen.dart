@@ -53,6 +53,7 @@ import '../widgets/streak_sheet.dart';
 import 'badges_screen.dart';
 import 'open_area.dart';
 import 'points_screen.dart';
+import 'settings/settings_groups.dart';
 import 'settings/settings_listeners.dart';
 import 'settings_screen.dart';
 
@@ -529,7 +530,10 @@ class _Header extends StatelessWidget {
 
 /// Says who sees the profile and changes it (change: profile-ux). The date of
 /// birth is asked for when the server needs it ([AccountActionsListener]).
-/// A phone keeps the room for the name: the button there is its icon alone.
+///
+/// On a phone it is an icon alone, which leaves the room to the name. As it does
+/// not say what a tap would do, it changes nothing by itself: it opens the
+/// settings where the choice is explained.
 class _VisibilityButton extends ConsumerWidget {
   const _VisibilityButton({required this.current});
 
@@ -539,26 +543,21 @@ class _VisibilityButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final isPublic = current == 'public';
-    final changing = ref.watch(profileVisibilityControllerProvider).isLoading;
     final state = isPublic
         ? l10n.profilePublicButton
         : l10n.profilePrivateButton;
     final description = '$state, ${l10n.profileVisibilityChange}';
     final icon = isPublic ? Icons.public : Icons.lock;
-    final onPressed = changing
-        ? null
-        : () => ref
-              .read(profileVisibilityControllerProvider.notifier)
-              .setVisibility(isPublic ? 'private' : 'public');
     const key = Key('profile-visibility');
     if (context.metrics.compact) {
       return RoundButton(
         key: key,
         icon: icon,
         label: description,
-        onPressed: onPressed,
+        onPressed: () => openSettings(context, group: SettingsGroup.privacy),
       );
     }
+    final changing = ref.watch(profileVisibilityControllerProvider).isLoading;
     return Tooltip(
       message: isPublic ? l10n.profilePublicHint : l10n.profileGoPublicHint,
       child: ButtonScale(
@@ -567,7 +566,11 @@ class _VisibilityButton extends ConsumerWidget {
           key: key,
           icon: Icon(icon, size: 18),
           label: Text(state, semanticsLabel: description),
-          onPressed: onPressed,
+          onPressed: changing
+              ? null
+              : () => ref
+                    .read(profileVisibilityControllerProvider.notifier)
+                    .setVisibility(isPublic ? 'private' : 'public'),
         ),
       ),
     );

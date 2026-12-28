@@ -20,7 +20,7 @@ import 'catalogue_entry.dart';
 final roundButtonSamples = CatalogueEntry(
   'round_button',
   (context) => [
-    const CatalogueSection('RoundButton, on, plain and unavailable', [
+    const CatalogueSection('RoundButton, on and plain', [
       RoundButton(
         icon: Icons.library_music_outlined,
         label: 'Mes partitions',
@@ -28,7 +28,6 @@ final roundButtonSamples = CatalogueEntry(
         onPressed: nothing,
       ),
       RoundButton(icon: Icons.add, label: 'Ajouter', onPressed: nothing),
-      RoundButton(icon: Icons.lock, label: 'Profil privé', onPressed: null),
     ]),
   ],
 );

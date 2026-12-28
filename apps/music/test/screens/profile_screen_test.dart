@@ -19,7 +19,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grpc/grpc.dart' show GrpcError;
-import 'package:music/components/round_button.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/badges_screen.dart';
 import 'package:music/screens/points_screen.dart';
@@ -41,6 +40,7 @@ import 'package:music/services/grpc_client.dart';
 import 'package:music/services/oidc_token_source.dart';
 import 'package:music/services/token_store.dart';
 import 'package:music/state/session_notifier.dart';
+import 'package:music/state/session_state.dart';
 import 'package:music/widgets/global_standing_section.dart';
 import 'package:music/widgets/play_heatmap.dart';
 import 'package:music/widgets/section_retry.dart';
@@ -526,63 +526,86 @@ void main() {
       }
     }
 
-    testWidgets('the visibility button of a phone is an icon that says its '
-        'state, and waits while it changes', (tester) async {
-      final service = _SlowProfile();
-      await pumpProfilePage(
-        tester,
-        const ProfileScreen(),
-        size: drawnPhone,
-        overrides: [
-          ...profileOverrides(locale: const Locale('en')),
-          profileServiceProvider.overrideWithValue(service),
-          playerProfileProvider('me').overrideWith(
-            (ref) async => PlayerProfile(
-              userId: 'me',
-              handle: 'camille',
-              displayName: 'Camille',
-              visibility: service.current,
-            ),
-          ),
-        ],
-      );
-      final button = find.byKey(const Key('profile-visibility'));
-      VoidCallback? action() => tester.widget<RoundButton>(button).onPressed;
-      for (final (icon, label) in [
-        (Icons.lock, 'Private profile, Change who sees your profile'),
-        (Icons.public, 'Public profile, Change who sees your profile'),
-      ]) {
-        expect(find.text('Private profile'), findsNothing);
-        expect(
-          find.descendant(of: button, matching: find.byIcon(icon)),
-          findsOneWidget,
+    for (final size in const [drawnPhone, Size(667, 375)]) {
+      testWidgets('on a phone ${size.width} wide, the lock changes nothing: it '
+          'opens the choice, and follows it', (tester) async {
+        final service = _KeptProfile();
+        await pumpProfilePage(
+          tester,
+          const ProfileScreen(),
+          size: size,
+          overrides: [
+            ...profileOverrides(locale: const Locale('en')),
+            profileServiceProvider.overrideWithValue(service),
+            playerProfileProvider(
+              'me',
+            ).overrideWith((ref) => service.getPlayerProfile('me')),
+            sessionNotifierProvider.overrideWith(_SignedIn.new),
+          ],
         );
-        expect(find.byTooltip(label), findsOneWidget);
-        expect(
-          tester.getSemantics(find.byTooltip(label)).tooltip,
-          label,
-          reason: 'read aloud',
-        );
-        await tester.tap(button);
-        await tester.pump();
-        expect(action(), isNull);
-        service.answer();
-        await tester.pumpAndSettle();
-        expect(action(), isNotNull);
-      }
-      expect(service.asked.map((ask) => ask.$1), ['public', 'private']);
+        final button = find.byKey(const Key('profile-visibility'));
+        final choice = find.byKey(const Key('settings-public-profile'));
+        Future<void> tap(Finder finder) async {
+          await tester.ensureVisible(finder);
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+        }
 
-      // Refused: told, and the button is as it was.
-      await tester.tap(button);
-      service.refuse();
-      await tester.pumpAndSettle();
-      expect(find.byType(SnackBar), findsOneWidget);
-      expect(
-        find.descendant(of: button, matching: find.byIcon(Icons.lock)),
-        findsOneWidget,
-      );
-      expect(action(), isNotNull);
-    });
+        Future<void> pick(String key, String value) async {
+          await tap(find.byKey(Key(key)));
+          await tap(find.text(value).last);
+        }
+
+        void shows(IconData icon, String label) {
+          expect(
+            find.descendant(of: button, matching: find.byIcon(icon)),
+            findsOneWidget,
+          );
+          expect(
+            tester.getSemantics(find.byTooltip(label)).tooltip,
+            label,
+            reason: 'read aloud',
+          );
+        }
+
+        shows(Icons.lock, 'Private profile, Change who sees your profile');
+        await tap(button);
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        expect(choice, findsOneWidget);
+        expect(service.asked, isEmpty);
+
+        // The server wants the age first.
+        await tap(choice);
+        expect(find.byType(BirthDateDialog), findsOneWidget);
+        await pick('birth-day', '3');
+        await pick('birth-month', 'March');
+        await pick('birth-year', '2000');
+        await tap(find.byKey(const Key('birth-continue')));
+        expect(find.byType(BirthDateDialog), findsNothing);
+        expect(service.asked, [
+          ('public', null),
+          ('public', DateTime(2000, 3, 3)),
+        ]);
+        expect(tester.takeException(), isNull);
+
+        await tap(find.byKey(const Key('page-back')));
+        expect(find.byType(SettingsScreen), findsNothing);
+        shows(Icons.public, 'Public profile, Change who sees your profile');
+
+        // And back to private, from the same place.
+        service.asked.clear();
+        await tap(button);
+        expect(service.asked, isEmpty);
+        await tap(choice);
+        await tap(find.byKey(const Key('page-back')));
+        shows(Icons.lock, 'Private profile, Change who sees your profile');
+
+        // The gear still opens the first group.
+        await tap(find.byKey(const Key('profile-settings')));
+        expect(choice, findsNothing);
+        expect(find.byKey(const Key('settings-theme')), findsOneWidget);
+      });
+    }
 
     testWidgets('a public profile goes private at once', (tester) async {
       final service = _FakeProfile();
@@ -753,22 +776,34 @@ void main() {
   });
 }
 
-/// Answers when told to.
-class _SlowProfile extends _FakeProfile {
-  String current = 'private';
-  late Completer<String> _pending;
+/// Keeps what it is told, once it knows the age.
+class _KeptProfile extends _FakeProfile {
+  String _visibility = 'private';
+
+  @override
+  Future<PlayerProfile> getPlayerProfile(String userId) async => PlayerProfile(
+    userId: userId,
+    handle: 'camille',
+    displayName: 'Camille',
+    visibility: _visibility,
+  );
 
   @override
   Future<String> setProfileVisibility(
     String visibility, {
     DateTime? dateOfBirth,
-  }) {
+  }) async {
     asked.add((visibility, dateOfBirth));
-    return (_pending = Completer()).future;
+    if (visibility == 'public' && dateOfBirth == null) {
+      throw const GrpcError.failedPrecondition();
+    }
+    return _visibility = visibility;
   }
+}
 
-  void answer() => _pending.complete(current = asked.last.$1);
-  void refuse() => _pending.completeError(const GrpcError.unavailable());
+class _SignedIn extends SessionNotifier {
+  @override
+  SessionState build() => const SessionState.authenticated();
 }
 
 /// The server refuses a player whose age it does not know.

@@ -39,14 +39,19 @@ an area of the rail. A profile opened over another page SHALL show one arrow, ba
 - **THEN** the page shows no arrow
 
 ### Requirement: The header of a phone's profile leaves the room to the name
-On a phone, the button that changes who sees the profile SHALL be an icon alone, a lock when the
-profile is private and a globe when it is public. Its state and what it does SHALL be read aloud and
-shown as its tooltip. The name SHALL take the room up to that button. On a tablet and a desktop, the
-button SHALL keep its text.
+On a phone, the button about who sees the profile SHALL be an icon alone, a lock when the profile is
+private and a globe when it is public. It SHALL change nothing by itself: it SHALL open the settings
+on their privacy group, where the choice is explained. Its state and what it is for SHALL be read
+aloud and shown as its tooltip. The name SHALL take the room up to that button. On a tablet and a
+desktop, the button SHALL keep its text and change the visibility at once.
 
 #### Scenario: Reading the visibility on a phone
 - **WHEN** a screen reader reaches the button of a private profile
 - **THEN** it says that the profile is private and that the button changes who sees it
+
+#### Scenario: Making the profile public from a phone
+- **WHEN** the player taps the lock, turns the public profile on in the settings and goes back
+- **THEN** nothing changed before the switch was used, and the profile now shows the globe
 
 #### Scenario: A long name on a phone
 - **WHEN** the name does not fit between the picture and the visibility button, with the device text at its normal size or at 130 %

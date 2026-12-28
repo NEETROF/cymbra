@@ -34,7 +34,7 @@ class RoundButton extends StatelessWidget {
 
   /// Read aloud, and shown when the pointer rests on it.
   final String label;
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
 
   /// `null` for a button that stays the same.
   final bool? on;
@@ -53,8 +53,6 @@ class RoundButton extends StatelessWidget {
           fixedSize: const Size.square(CymbraMetrics.touch),
           backgroundColor: active ? tokens.accent : tokens.accentSoft,
           foregroundColor: active ? tokens.onAccent : tokens.accent,
-          disabledBackgroundColor: tokens.raised,
-          disabledForegroundColor: tokens.mutedText,
         ),
         icon: Icon(icon),
       ),

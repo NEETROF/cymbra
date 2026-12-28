@@ -25,17 +25,24 @@ import '../theme/redesign_theme.dart';
 import 'settings/settings_groups.dart';
 import 'settings/settings_listeners.dart';
 
-/// Opens the settings of the app, from the menu or the profile.
-void openSettings(BuildContext context) => Navigator.of(
+/// Opens the settings of the app, from the menu or the profile. On a phone, which
+/// shows one group at a time, [group] is the one shown first.
+void openSettings(
+  BuildContext context, {
+  SettingsGroup group = SettingsGroup.appearance,
+}) => Navigator.of(
   context,
-).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(group: group)));
 
 /// The settings of the app and of the account in one page (spec:
 /// music-app-settings). A guest gets the look and the about groups only.
 ///
 /// Drawings: `Refonte-reglages-app-*`.
 class SettingsScreen extends ConsumerWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.group = SettingsGroup.appearance});
+
+  /// The group a phone shows first.
+  final SettingsGroup group;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,8 +52,10 @@ class SettingsScreen extends ConsumerWidget {
         title: AppLocalizations.of(context).settingsTitle,
         child: SettingsSessionListener(
           child: signedIn
-              ? const AccountActionsListener(child: _Settings(signedIn: true))
-              : const _Settings(signedIn: false),
+              ? AccountActionsListener(
+                  child: _Settings(signedIn: true, group: group),
+                )
+              : _Settings(signedIn: false, group: group),
         ),
       ),
     );
@@ -54,13 +63,14 @@ class SettingsScreen extends ConsumerWidget {
 }
 
 class _Settings extends StatelessWidget {
-  const _Settings({required this.signedIn});
+  const _Settings({required this.signedIn, required this.group});
 
   final bool signedIn;
+  final SettingsGroup group;
 
   @override
   Widget build(BuildContext context) => context.metrics.compact
-      ? _PhoneSettings(signedIn: signedIn)
+      ? _PhoneSettings(signedIn: signedIn, group: group)
       : _LargeSettings(signedIn: signedIn);
 }
 
@@ -136,16 +146,17 @@ class _Pair extends StatelessWidget {
 
 /// The groups stay in a list on the left, the current one beside it.
 class _PhoneSettings extends StatefulWidget {
-  const _PhoneSettings({required this.signedIn});
+  const _PhoneSettings({required this.signedIn, required this.group});
 
   final bool signedIn;
+  final SettingsGroup group;
 
   @override
   State<_PhoneSettings> createState() => _PhoneSettingsState();
 }
 
 class _PhoneSettingsState extends State<_PhoneSettings> {
-  SettingsGroup _current = SettingsGroup.appearance;
+  late SettingsGroup _current = widget.group;
 
   @override
   Widget build(BuildContext context) {
