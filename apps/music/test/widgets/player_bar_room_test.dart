@@ -21,6 +21,7 @@ import 'package:music/components/player_controls.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/services/catalog_service.dart';
 import 'package:music/services/connectivity_service.dart';
+import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/performance_scoring.dart';
 import 'package:music/state/player_data.dart';
 import 'package:music/state/score_catalog.dart';
@@ -39,6 +40,7 @@ const _formats = {
   'tablet': (Size(1376, 1032), TargetPlatform.iOS, 0.0),
   'small tablet': (Size(1024, 744), TargetPlatform.iOS, 0.0),
   'upright tablet': (Size(744, 1133), TargetPlatform.iOS, 0.0),
+  'landscape mini tablet': (Size(1133, 744), TargetPlatform.iOS, 0.0),
   'computer': (Size(1440, 900), TargetPlatform.macOS, 0.0),
 };
 
@@ -65,55 +67,99 @@ Rect _rect(WidgetTester t, Finder finder) {
   );
 }
 
+/// 128 measures for the drums.
+ScoreDocument _longGroove() {
+  final groove = sampleOpenGrooveDocument();
+  final straight = groove.measures.last;
+  return ScoreDocument(
+    tempoMap: groove.tempoMap,
+    mainTempo: groove.mainTempo,
+    instruments: groove.instruments,
+    playOrder: groove.playOrder,
+    meta: groove.meta,
+    staves: groove.staves,
+    attributes: groove.attributes,
+    measures: [
+      groove.measures.first,
+      for (var i = 1; i < 128; i++)
+        NotationMeasure(
+          repeats: noRepeats,
+          index: i,
+          clefs: straight.clefs,
+          keyFifths: straight.keyFifths,
+          time: straight.time,
+          minWidth: straight.minWidth,
+          columns: straight.columns,
+          directions: straight.directions,
+          notes: straight.notes,
+        ),
+    ],
+  );
+}
+
+/// Opens the player on [format], far in a piece, with a full score.
+Future<PlayerHarness> _open(
+  WidgetTester t,
+  (Size, TargetPlatform, double) format, {
+  bool drums = false,
+  double scale = 1,
+  String language = 'fr',
+  RenderMode mode = RenderMode.staff,
+}) async {
+  final (size, platform, side) = format;
+  debugDefaultTargetPlatformOverride = platform;
+  t.platformDispatcher.textScaleFactorTestValue = scale;
+  addTearDown(t.platformDispatcher.clearAllTestValues);
+  t.view.padding = FakeViewPadding(left: side, right: side);
+  final catalog = MockCatalogService();
+  when(
+    catalog.fetchScoreBytes(any, ifNoneMatch: anyNamed('ifNoneMatch')),
+  ).thenAnswer(
+    (_) async =>
+        ScoreBytesResult(data: Uint8List(1), etag: 'e', unchanged: false),
+  );
+  final h = PlayerHarness(t);
+  await h.open(
+    size: size,
+    port: drums ? 'TD-17' : 'Piano',
+    locale: Locale(language),
+    document: drums ? _longGroove() : sampleManyMeasureDocument(bars: 128),
+    piece: _piece,
+    overrides: [
+      performanceScorerProvider.overrideWith(_FullScore.new),
+      catalogServiceProvider.overrideWithValue(catalog),
+      connectivityServiceProvider.overrideWithValue(MockConnectivityService()),
+    ],
+  );
+  h.player.setMode(mode);
+  // Far in the piece, where the measures have three figures.
+  h.player.state = h.data.copyWith(
+    armed: false,
+    blocked: true,
+    elapsedMs: 0.0 + h.data.measureStartMs.last + h.data.outputOffsetMs,
+  );
+  (h.container.read(performanceScorerProvider.notifier) as _FullScore).show();
+  await h.settle();
+  return h;
+}
+
 void main() {
   for (final MapEntry(key: format, value: (size, platform, side))
       in _formats.entries) {
     for (final drums in [false, true]) {
-      for (final scale in [1.0, 1.3, 2.0]) {
-        testWidgets('$format, ${drums ? 'drums' : 'piano'}, text x$scale', (
-          t,
-        ) async {
-          debugDefaultTargetPlatformOverride = platform;
-          t.platformDispatcher.textScaleFactorTestValue = scale;
-          addTearDown(t.platformDispatcher.clearAllTestValues);
-          t.view.padding = FakeViewPadding(left: side, right: side);
-          final catalog = MockCatalogService();
-          when(
-            catalog.fetchScoreBytes(any, ifNoneMatch: anyNamed('ifNoneMatch')),
-          ).thenAnswer(
-            (_) async => ScoreBytesResult(
-              data: Uint8List(1),
-              etag: 'e',
-              unchanged: false,
-            ),
+      for (final (language, scale) in [
+        for (final language in ['fr', 'en'])
+          for (final scale in [1.0, 1.3, 2.0]) (language, scale),
+      ]) {
+        testWidgets('$format, ${drums ? 'drums' : 'piano'}, text x$scale, '
+            '$language', (t) async {
+          final h = await _open(
+            t,
+            (size, platform, side),
+            drums: drums,
+            scale: scale,
+            language: language,
           );
-          final h = PlayerHarness(t);
-          await h.open(
-            size: size,
-            port: drums ? 'TD-17' : 'Piano',
-            locale: const Locale('fr'),
-            document: drums
-                ? sampleOpenGrooveDocument()
-                : sampleManyMeasureDocument(bars: 128),
-            piece: _piece,
-            overrides: [
-              performanceScorerProvider.overrideWith(_FullScore.new),
-              catalogServiceProvider.overrideWithValue(catalog),
-              connectivityServiceProvider.overrideWithValue(
-                MockConnectivityService(),
-              ),
-            ],
-          );
-          h.player.setMode(RenderMode.staff);
-          // Far in the piece, where the measures have three figures.
-          h.player.state = h.data.copyWith(
-            armed: false,
-            blocked: true,
-            elapsedMs: 0.0 + h.data.measureStartMs.last + h.data.outputOffsetMs,
-          );
-          (h.container.read(performanceScorerProvider.notifier) as _FullScore)
-              .show();
-          await h.settle();
           final overflow = t.takeException();
 
           final bar = find.byType(PlayerBar);
@@ -141,9 +187,6 @@ void main() {
 
           final faults = <String>[if (overflow != null) '$overflow'];
           final room = _rect(t, bar).inflate(.5);
-          // At the drawn text size, two pairs touch by less than 3 px on the
-          // small formats: they are left as they are.
-          final slack = scale == 1 ? 1.5 : .5;
           final names = parts.keys.toList();
           for (final (i, name) in names.indexed) {
             final r = parts[name]!;
@@ -151,7 +194,7 @@ void main() {
               faults.add('$name leaves the bar: $r in $room');
             }
             for (final other in names.skip(i + 1)) {
-              if (r.deflate(slack).overlaps(parts[other]!.deflate(slack))) {
+              if (r.deflate(.5).overlaps(parts[other]!.deflate(.5))) {
                 faults.add('$name $r is under $other ${parts[other]}');
               }
             }
@@ -169,10 +212,10 @@ void main() {
               faults.add('"$text" is cut: $drawn in ${p.size}');
             }
             // Only the title may end in dots: "bar 1…" would be another bar.
-            if (scale > 1 && text.contains('n° 1…')) {
+            if (text.contains('n° 1…')) {
               faults.add('"$text" is cut inside its number');
             }
-            if (scale > 1 && p.didExceedMaxLines && text != _piece.title) {
+            if (p.didExceedMaxLines) {
               faults.add('"$text" ends in dots');
             }
           }
@@ -199,6 +242,54 @@ void main() {
       }
     }
   }
+
+  // The drawings place them there: only the other formats give way.
+  for (final (format, drums, left) in [
+    ('phone', false, 250.0),
+    ('phone', true, 240.0),
+    ('tablet', false, 496.0),
+    ('tablet', true, 468.0),
+    ('computer', false, 528.0),
+    ('computer', true, 500.0),
+  ]) {
+    testWidgets('the buttons stand where drawn: $format, '
+        '${drums ? 'drums' : 'piano'}', (t) async {
+      final h = await _open(t, _formats[format]!, drums: drums);
+      expect(t.getTopLeft(find.byKey(const Key('back-to-start'))).dx, left);
+      await h.close();
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  for (final (width, words) in [
+    (1024.0, false),
+    (1099.0, false),
+    (1100.0, true),
+    (1133.0, true),
+  ]) {
+    testWidgets('a bar $width wide shows ${words ? 'words' : 'icons'}', (
+      t,
+    ) async {
+      final h = await _open(t, (Size(width, 744), TargetPlatform.iOS, 0));
+      final shown = words ? findsOneWidget : findsNothing;
+      expect(find.text('M\u2019attendre'), shown);
+      expect(find.text('Partition'), shown);
+      await h.close();
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  testWidgets('an upright tablet writes the measure in figures, and says it '
+      'whole', (t) async {
+    final semantics = t.ensureSemantics();
+    final h = await _open(t, _formats['upright tablet']!);
+    expect(find.text('128 / 128'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Mesure 128 sur 128')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('128 / 128')), findsNothing);
+    semantics.dispose();
+    await h.close();
+    debugDefaultTargetPlatformOverride = null;
+  });
 
   testWidgets('a window too narrow for the bar does not break it', (t) async {
     t.platformDispatcher.textScaleFactorTestValue = 2;

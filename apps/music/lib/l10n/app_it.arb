@@ -1507,6 +1507,7 @@
   "playerWaitForMe": "Aspettami",
   "playerMeasures": "{count, plural, =1{1 battuta} other{{count} battute}}",
   "playerMeasureOf": "battuta {measure} di {total}",
+  "playerMeasureOfShort": "{measure} / {total}",
   "liveScoreNotes": "di note giuste",
   "liveScoreNotesStreak": "di note giuste, {count} di fila",
   "liveScoreHits": "di colpi giusti",

@@ -249,13 +249,20 @@ class BarToggle extends StatelessWidget {
   final bool value;
   final VoidCallback onTap;
 
-  /// What [label] adds to the width drawn, at the text size the player asked for.
-  static double growthOf(BuildContext context, String label) {
-    if (!isTextEnlarged(context)) return 0;
-    final style = _style(context);
-    return textLineSize(context, label, style).width -
-        textLineSize(context, label, style, scaler: TextScaler.noScaling).width;
-  }
+  static const _labelPadding = EdgeInsets.fromLTRB(14, 0, 18, 0);
+  static const double _iconSize = 20;
+
+  /// How wide a button showing [label] is, at the text size the player asked
+  /// for or with [scaler].
+  static double widthOf(
+    BuildContext context,
+    String label, {
+    TextScaler? scaler,
+  }) =>
+      _labelPadding.horizontal +
+      _iconSize +
+      Gaps.sm +
+      textLineSize(context, label, _style(context), scaler: scaler).width;
 
   static TextStyle _style(BuildContext context) =>
       context.type.text(TextSize.s15, weight: FontWeight.w700);
@@ -279,15 +286,13 @@ class BarToggle extends StatelessWidget {
               height: CymbraMetrics.touch,
               width: showLabel ? null : CymbraMetrics.touch,
               child: Padding(
-                padding: showLabel
-                    ? const EdgeInsets.fromLTRB(14, 0, 18, 0)
-                    : EdgeInsets.zero,
+                padding: showLabel ? _labelPadding : EdgeInsets.zero,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   spacing: Gaps.sm,
                   children: [
-                    Icon(icon, size: 20, color: color),
+                    Icon(icon, size: _iconSize, color: color),
                     if (showLabel)
                       Text(
                         label,
