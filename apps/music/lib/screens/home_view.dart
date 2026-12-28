@@ -546,22 +546,32 @@ class _HomeFrame extends StatelessWidget {
   }
 }
 
-/// What the title and the buttons of a phone leave to the offline notice: it
-/// takes two lines, then a smaller text, rather than being cut.
+/// What the title and the buttons of a phone leave to the offline notice. When
+/// the whole sentence does not hold there, only its first words are shown.
 class _PhoneOfflineChip extends StatelessWidget {
   const _PhoneOfflineChip(this.text);
 
   final String text;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) => FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerRight,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: box.maxWidth),
-        child: StatusChip(label: text, icon: Icons.wifi_off),
-      ),
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerRight,
+    child: LayoutBuilder(
+      builder: (context, box) => StatusChip.fits(context, text, box.biggest)
+          ? StatusChip(label: text, icon: Icons.wifi_off)
+          : Semantics(
+              label: text,
+              excludeSemantics: true,
+              // Smaller rather than cut, on the smallest phones with larger
+              // texts.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: StatusChip(
+                  label: AppLocalizations.of(context).homeOffline,
+                  icon: Icons.wifi_off,
+                ),
+              ),
+            ),
     ),
   );
 }

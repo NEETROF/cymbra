@@ -25,7 +25,8 @@ content of the selected one beside it. The settings of the play screen SHALL sta
 
 #### Scenario: Offline on a small phone
 - **WHEN** a signed-in player opens the home without a connection, in any language
-- **THEN** the title, the whole offline notice, the streak, the profile and the gear stand side by side without overlapping
+- **THEN** the title, the offline notice, the streak, the profile and the gear stand side by side without overlapping
+- **AND** the notice is the whole sentence when it holds on two lines, and otherwise its first words only ("Offline"), with the whole sentence still read aloud
 
 #### Scenario: Settings on a phone
 - **WHEN** the settings are open on a phone and the player selects About

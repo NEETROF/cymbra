@@ -1570,6 +1570,7 @@
   "homeBegin": "Empezar",
   "homeWeekNone": "Toca un primer día",
   "homeKitPieces": "{count, plural, =1{Tu batería, 1 pieza} other{Tu batería, {count} piezas}}",
+  "homeOffline": "Sin conexión",
   "homeOfflineKept": "Sin conexión: tus puntuaciones se enviarán al volver la red",
   "homeOfflineKeptShort": "Sin conexión, tus puntuaciones se guardan",
   "homeOfflinePlay": "Sin conexión: puedes tocar estas piezas",

@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/chips.dart';
@@ -253,9 +254,12 @@ void main() {
     expect(ends, hasLength(1));
   });
 
-  testWidgets('offline, the notice is whole between the title and the buttons '
-      'of a phone', (tester) async {
+  testWidgets('offline on a phone, the notice is the drawn sentence, or its '
+      'first words when it needs more than two lines', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final shortened = <String>{};
     for (final language in ['en', 'fr', 'es', 'it']) {
+      final l10n = lookupAppLocalizations(Locale(language));
       for (final size in const [Size(589, 320), Size(662, 360), phone]) {
         for (final textScale in [1.0, 1.3]) {
           for (final drums in [false, true]) {
@@ -270,24 +274,55 @@ void main() {
                 offline: true,
               );
               final reason = '$language $size $textScale $first';
-              final chip = tester.getRect(find.byType(StatusChip));
-              final streak = find.byKey(const Key('home-streak'));
-              final header = tester.getRect(
-                find.byKey(const Key('home-settings')),
+              final sentence = first == 0
+                  ? l10n.homeOfflinePlayShort
+                  : l10n.homeOfflineKeptShort;
+              final whole = find.text(sentence).evaluate().isNotEmpty;
+              if (!whole) shortened.add(reason);
+              final words = find.text(whole ? sentence : l10n.homeOffline);
+              final text = tester.renderObject<RenderParagraph>(
+                find.descendant(of: words, matching: find.byType(RichText)),
               );
+              final lines = text
+                  .getBoxesForSelection(
+                    TextSelection(
+                      baseOffset: 0,
+                      extentOffset: text.text.toPlainText().length,
+                    ),
+                  )
+                  .map((box) => box.top)
+                  .toSet();
+              expect(lines.length, lessThanOrEqualTo(whole ? 2 : 1));
+              expect(
+                find.bySemanticsLabel(sentence),
+                findsOneWidget,
+                reason: reason,
+              );
+
+              final chip = tester.getRect(find.byType(StatusChip));
+              final inside = tester.getRect(words);
+              expect(inside.top - chip.top, greaterThan(1.9), reason: reason);
+              expect(chip.bottom - inside.bottom, greaterThan(1.9));
+              expect(chip.height, lessThanOrEqualTo(42.01), reason: reason);
+              final streak = find.byKey(const Key('home-streak'));
               expect(
                 chip.right,
                 lessThan(tester.getRect(streak).left),
                 reason: reason,
               );
-              expect(chip.height, lessThanOrEqualTo(42.01), reason: reason);
-              expect(chip.top, greaterThanOrEqualTo(3.99), reason: reason);
-              expect(header.right, lessThanOrEqualTo(size.width));
+              expect(
+                tester.getRect(find.byKey(const Key('home-settings'))).right,
+                lessThanOrEqualTo(size.width),
+              );
             }
           }
         }
       }
     }
+    // The drawn phone keeps the drawn sentence, a small one cannot.
+    expect(shortened.where((at) => at.contains('$phone 1.0')), isEmpty);
+    expect(shortened, contains('fr ${const Size(589, 320)} 1.0 3'));
+    semantics.dispose();
   });
 
   // An overflow fails the test by itself.
