@@ -43,11 +43,14 @@ const _openings = {
 };
 
 /// The home of the drawings. [onAction] receives the name of what was tapped.
+/// Not in the drawings: no piece [onDevice], and none [scored].
 HomeView sampleHome({
   required bool drums,
   void Function(String name)? onAction,
   bool offline = false,
   bool connected = true,
+  bool onDevice = true,
+  bool scored = true,
 }) {
   void Function() act(String name) =>
       () => onAction?.call(name);
@@ -57,8 +60,8 @@ HomeView sampleHome({
     title: title,
     notes: notes(title),
     composer: composer,
-    score: score,
-    onPlay: offline && _absent.contains(title) ? null : act(title),
+    score: scored ? score : null,
+    onPlay: !onDevice || offline && _absent.contains(title) ? null : act(title),
   );
   return HomeView(
     latest: drums

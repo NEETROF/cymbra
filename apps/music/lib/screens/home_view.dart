@@ -31,6 +31,7 @@ import '../components/score_bar.dart';
 import '../components/opening_staff.dart';
 import '../components/state_panels.dart';
 import '../components/streak_flame.dart';
+import '../components/text_height.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
@@ -505,7 +506,11 @@ class _HomeFrame extends StatelessWidget {
 
   Widget _phone(BuildContext context) {
     return _FillOrScroll(
-      minHeight: 426 + 200 * _extraText(context),
+      minHeight: math.max(
+        426 + 240 * _extraText(context),
+        // What the cards hold when their larger texts take several lines.
+        isTextEnlarged(context) ? 574 : 0,
+      ),
       padding: EdgeInsets.fromLTRB(
         Gaps.lg,
         Gaps.xs,
@@ -537,7 +542,10 @@ class _HomeFrame extends StatelessWidget {
           ),
           Expanded(child: top(278)),
           SizedBox(
-            height: 144 + 60 * _extraText(context),
+            height: math.max(
+              144 + 60 * _extraText(context),
+              isTextEnlarged(context) ? 198 : 0,
+            ),
             child: bottom(278, 44, 132),
           ),
         ],
@@ -620,21 +628,70 @@ class _Pair extends StatelessWidget {
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading(this.text, this.size, {this.weight = FontWeight.w800});
+  const _Heading(
+    this.text,
+    this.size, {
+    this.weight = FontWeight.w800,
+    this.lines = 1,
+  });
 
   final String text;
   final TitleSize size;
   final FontWeight weight;
 
+  /// See [_FittingText.lines].
+  final int lines;
+
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(
+    child: _FittingText(
       text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
       style: context.type.title(size, weight: weight),
+      lines: lines,
     ),
+  );
+}
+
+/// One line of text, as large as the player asked for while it fits, and never
+/// under the drawn size. At the usual text size it is cut beyond the line.
+class _FittingText extends StatelessWidget {
+  const _FittingText(this.text, {required this.style, this.lines = 1});
+
+  final String text;
+  final TextStyle style;
+
+  /// How many it may take on a phone, at the drawn size, when the player asked
+  /// for larger texts.
+  final int lines;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final asked = MediaQuery.textScalerOf(context);
+      double width(TextScaler scaler) =>
+          textLineSize(context, text, style, scaler: scaler).width;
+      Text shown(TextScaler scaler, [int lines = 1]) => Text(
+        text,
+        maxLines: lines,
+        overflow: TextOverflow.ellipsis,
+        textScaler: scaler,
+        style: style,
+      );
+      if (!isTextEnlarged(context) || width(asked) <= box.maxWidth) {
+        return shown(asked);
+      }
+      final drawn = width(TextScaler.noScaling);
+      if (drawn > box.maxWidth) {
+        return shown(TextScaler.noScaling, context.metrics.compact ? lines : 1);
+      }
+      // The space between the letters does not grow with them.
+      final share = (box.maxWidth - drawn) / (width(asked) - drawn);
+      final size = style.fontSize!;
+      return shown(
+        TextScaler.linear(1 + share * (asked.scale(size) / size - 1)),
+      );
+    },
   );
 }
 
@@ -664,13 +721,13 @@ class _LatestCard extends StatelessWidget {
                   child: _Heading(
                     piece.title,
                     compact ? TitleSize.s20 : TitleSize.s32,
+                    lines: 2,
                   ),
                 ),
                 Flexible(
-                  child: Text(
+                  child: _FittingText(
                     piece.composer,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    lines: 2,
                     style: context.type.muted(
                       compact ? TextSize.s13 : TextSize.s16,
                       weight: FontWeight.w500,
@@ -762,10 +819,9 @@ class _NoScore extends StatelessWidget {
   final TextSize size;
 
   @override
-  Widget build(BuildContext context) => Text(
+  Widget build(BuildContext context) => _FittingText(
     AppLocalizations.of(context).homeNoScore,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
+    lines: 2,
     style: context.type.muted(size, weight: FontWeight.w600),
   );
 }
@@ -814,12 +870,22 @@ class _OtherCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(Gaps.sm),
         child: compact
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AspectRatio(aspectRatio: 104 / 96, child: paper),
-                  Expanded(child: _phoneSide(context)),
-                ],
+            ? LayoutBuilder(
+                builder: (context, box) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      // As drawn. A narrower or a higher card leaves the width
+                      // to its texts and its button.
+                      width: math.min(
+                        box.maxHeight * 104 / 96,
+                        box.maxWidth * .4,
+                      ),
+                      child: paper,
+                    ),
+                    Expanded(child: _phoneSide(context)),
+                  ],
+                ),
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -878,7 +944,12 @@ class _OtherCard extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(left: Gaps.xs, top: 5),
-          child: _Heading(piece.title, TitleSize.s15, weight: FontWeight.w700),
+          child: _Heading(
+            piece.title,
+            TitleSize.s15,
+            weight: FontWeight.w700,
+            lines: 2,
+          ),
         ),
         Padding(
           padding: const EdgeInsets.only(left: Gaps.xs),
@@ -919,7 +990,10 @@ class _OtherCard extends StatelessWidget {
             child: ElevatedButton.icon(
               onPressed: piece.onPlay,
               icon: const Icon(Icons.play_arrow),
-              label: Text(AppLocalizations.of(context).navPlay),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(AppLocalizations.of(context).navPlay),
+              ),
             ),
           ),
       ],
@@ -955,6 +1029,7 @@ class _PieceRow extends StatelessWidget {
                   title,
                   compact ? TitleSize.s16 : TitleSize.s24,
                   weight: FontWeight.w700,
+                  lines: 2,
                 ),
               ),
             ],
@@ -971,6 +1046,14 @@ class _PieceRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Under the paper of a [_PieceTile]. On a phone, larger texts may take several
+/// lines there, at the drawn size.
+double _tileFoot(BuildContext context) {
+  final extra = 40 * _extraText(context);
+  if (!context.metrics.compact) return 58 + extra;
+  return isTextEnlarged(context) ? math.max(110, 42 + extra) : 42;
 }
 
 /// A piece on its paper, with its name and a line below.
@@ -1013,7 +1096,7 @@ class _PieceTile extends StatelessWidget {
       excludeFromSemantics: true,
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
-        height: paper + (compact ? 42 : 58) + 40 * _extraText(context),
+        height: paper + _tileFoot(context),
         child: Stack(
           children: [
             Positioned.fill(
@@ -1047,13 +1130,17 @@ class _PieceTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _Heading(piece.title, titleSize, weight: FontWeight.w700),
+                  _Heading(
+                    piece.title,
+                    titleSize,
+                    weight: FontWeight.w700,
+                    lines: 2,
+                  ),
                   switch (piece) {
                     HomePiece() => _ReplayScore(piece: piece, light: wide),
-                    HomeSuggestion(:final level) => Text(
+                    HomeSuggestion(:final level) => _FittingText(
                       discover ? '${l10n.homeDiscover} · $level' : level,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      lines: 2,
                       style: context.type.muted(
                         compact ? TextSize.s12 : TextSize.s14,
                         weight: wide ? FontWeight.w400 : FontWeight.w600,
@@ -1111,10 +1198,9 @@ class _ReplayScore extends StatelessWidget {
               color: context.tokens.leftHand,
             ),
           Flexible(
-            child: Text(
+            child: _FittingText(
               absent ? '$shown · ${l10n.homeNeedsNetwork}' : shown,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              lines: 4,
               style: context.type.muted(
                 compact ? TextSize.s12 : TextSize.s14,
                 weight: light ? FontWeight.w400 : FontWeight.w600,
@@ -1138,10 +1224,9 @@ class _NeedsNetwork extends StatelessWidget {
     children: [
       Icon(Icons.wifi_off, size: 18, color: context.tokens.leftHand),
       Flexible(
-        child: Text(
+        child: _FittingText(
           AppLocalizations.of(context).homeNeedsNetwork,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          lines: 2,
           style: context.type.muted(TextSize.s14, weight: FontWeight.w600),
         ),
       ),
@@ -1164,10 +1249,9 @@ class _FirstSideCard extends StatelessWidget {
       HomeLesson(first: false) => l10n.continueLabel,
       _ => l10n.homeBegin,
     };
-    Widget label(String text) => Text(
+    Widget label(String text) => _FittingText(
       text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+      lines: 2,
       style: context.type.muted(
         compact ? TextSize.s12 : TextSize.s14,
         weight: FontWeight.w600,
@@ -1200,6 +1284,7 @@ class _FirstSideCard extends StatelessWidget {
                 side.title,
                 compact ? TitleSize.s17 : TitleSize.s22,
                 weight: FontWeight.w700,
+                lines: 2,
               ),
               SizedBox(height: compact ? 36 : 22),
               if (compact)
@@ -1237,6 +1322,7 @@ class _FirstSideCard extends StatelessWidget {
                     },
                     compact ? TitleSize.s18 : TitleSize.s24,
                     weight: FontWeight.w700,
+                    lines: 2,
                   ),
                 ],
               ),
@@ -1305,16 +1391,27 @@ class _SideCard extends StatelessWidget {
     };
     final button = ButtonScale(
       size: ButtonSize.small,
-      child: ElevatedButton(onPressed: onAction, child: Text(action)),
+      child: ElevatedButton(
+        key: side is HomeKit ? const Key('home-kit') : null,
+        onPressed: onAction,
+        child: Text(action),
+      ),
     );
     return Card(
       child: Stack(
         children: [
           if (side is HomeKit)
-            Positioned(
+            Positioned.fill(
               right: compact ? 0 : 8,
-              bottom: 0,
-              child: DrumKitPicture(width: compact ? 146 : 200),
+              child: LayoutBuilder(
+                builder: (context, box) => Align(
+                  alignment: Alignment.bottomRight,
+                  child: DrumKitPicture(
+                    // A narrower card than drawn leaves less beside the button.
+                    width: compact ? (box.maxWidth - 132).clamp(0, 146) : 200,
+                  ),
+                ),
+              ),
             ),
           Positioned.fill(
             child: Padding(
@@ -1334,10 +1431,9 @@ class _SideCard extends StatelessWidget {
                           ringed: false,
                         ),
                       Flexible(
-                        child: Text(
+                        child: _FittingText(
                           label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          lines: 2,
                           style: context.type.muted(
                             compact ? TextSize.s12 : TextSize.s14,
                             weight: FontWeight.w600,
@@ -1351,6 +1447,7 @@ class _SideCard extends StatelessWidget {
                     title,
                     compact ? TitleSize.s17 : TitleSize.s22,
                     weight: FontWeight.w700,
+                    lines: 2,
                   ),
                   const Spacer(),
                   switch (side) {
