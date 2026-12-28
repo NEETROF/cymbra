@@ -54,9 +54,10 @@ void main() {
       'Prelude No. 10',
       'Johann Sebastian Bach · $place',
     ]);
-    expect((await _texts(t, 200)).last, place);
+    // It then begins the line.
+    expect((await _texts(t, 200)).last, 'Bar 10 of 41');
     // Written smaller, then not at all rather than cut.
-    expect((await _texts(t, 90)).last, place);
+    expect((await _texts(t, 90)).last, 'Bar 10 of 41');
     expect(await _texts(t, 60), hasLength(1));
   });
 

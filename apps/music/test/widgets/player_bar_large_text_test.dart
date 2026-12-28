@@ -176,6 +176,22 @@ void main() {
               faults.add('"$text" ends in dots');
             }
           }
+          // The words of the views keep off the round ends of their pill.
+          if (scale > 1) {
+            final views = inBar(find.byType(ViewSwitch<RenderMode>));
+            for (final e
+                in find
+                    .descendant(of: views, matching: find.byType(Text))
+                    .evaluate()) {
+              final word = find.byWidget(e.widget);
+              final pill = find
+                  .ancestor(of: word, matching: find.byType(DecoratedBox))
+                  .first;
+              if (_rect(t, word).width > _rect(t, pill).width - 16) {
+                faults.add('"${(e.widget as Text).data}" touches its pill');
+              }
+            }
+          }
           await h.close();
           debugDefaultTargetPlatformOverride = null;
           expect(faults, isEmpty, reason: faults.join('\n'));
@@ -183,4 +199,20 @@ void main() {
       }
     }
   }
+
+  testWidgets('a window too narrow for the bar does not break it', (t) async {
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    final h = PlayerHarness(t);
+    await h.open(
+      size: const Size(320, 500),
+      screen: const Scaffold(body: PlayerBar()),
+      overrides: [performanceScorerProvider.overrideWith(_FullScore.new)],
+    );
+    (h.container.read(performanceScorerProvider.notifier) as _FullScore).show();
+    await h.settle();
+    expect(t.takeException(), isNull);
+    expect(find.byKey(const Key('play-pause')).hitTestable(), findsOneWidget);
+    await h.close();
+  });
 }

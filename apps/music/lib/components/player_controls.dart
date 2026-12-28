@@ -372,7 +372,10 @@ class ViewSwitch<T> extends StatelessWidget {
                       child: Icon(iconOf(value), size: 20, color: color),
                     )
                   : Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      // Larger words fill the pill: they keep off its round ends.
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isTextEnlarged(context) ? 9 : 4,
+                      ),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(

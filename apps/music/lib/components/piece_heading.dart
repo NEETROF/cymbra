@@ -20,6 +20,10 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
 import 'text_height.dart';
 
+/// [text] with a capital first, as at the start of a line.
+String capitalized(String text) =>
+    text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
 /// The piece an open page is about, in its bar: the title, and one line under
 /// it.
 ///
@@ -53,6 +57,8 @@ class PieceHeading extends StatelessWidget {
       compact ? TextSize.s12 : TextSize.s14,
       weight: FontWeight.w500,
     );
+    // Without what came before it, it begins the line.
+    final alone = about.isEmpty ? detail : capitalized(detail);
     final line = [about, detail].where((s) => s.isNotEmpty).join(' · ');
     Widget lines(Widget? under, {String? cut}) => Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -102,10 +108,10 @@ class PieceHeading extends StatelessWidget {
                 ),
                 fits(line)
                     ? whole(line)
-                    : fits(detail)
-                    ? whole(detail)
-                    : drawn(detail, detailStyle).width <= box.maxWidth
-                    ? FittedBox(fit: BoxFit.scaleDown, child: whole(detail))
+                    : fits(alone)
+                    ? whole(alone)
+                    : drawn(alone, detailStyle).width <= box.maxWidth
+                    ? FittedBox(fit: BoxFit.scaleDown, child: whole(alone))
                     : null,
               );
             },

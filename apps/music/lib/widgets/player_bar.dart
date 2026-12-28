@@ -121,7 +121,8 @@ class PlayerBar extends ConsumerWidget {
                 top: 0,
                 bottom: 0,
                 width: (driveLeft - (compact ? 0 : 12)).clamp(
-                  44,
+                  // The way back and the gap beside it.
+                  compact ? 52 : 58,
                   double.infinity,
                 ),
                 child: Row(
@@ -194,12 +195,15 @@ class PlayerBar extends ConsumerWidget {
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
                             maxWidth: enlarged
-                                ? box.maxWidth -
-                                      driveLeft -
-                                      driveWidth -
-                                      (rightWidth - _kPhoneScoreWidth) -
-                                      12 -
-                                      Gaps.sm
+                                ? math.max(
+                                    0,
+                                    box.maxWidth -
+                                        driveLeft -
+                                        driveWidth -
+                                        (rightWidth - _kPhoneScoreWidth) -
+                                        12 -
+                                        Gaps.sm,
+                                  )
                                 : double.infinity,
                           ),
                           child: const FittedBox(
@@ -311,7 +315,7 @@ class _Lead extends ConsumerWidget {
     return PieceHeading(
       title: title ?? '—',
       about: compact ? '' : composer,
-      detail: compact ? _capital(place) : place,
+      detail: compact ? capitalized(place) : place,
     );
   }
 
@@ -321,9 +325,6 @@ class _Lead extends ConsumerWidget {
     final here = d.measureAt(d.referenceMs);
     return here == null ? null : d.writtenMeasureAt(here.index);
   }
-
-  static String _capital(String text) =>
-      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 }
 
 /// Back to the first note. Held down, back by one measure.
