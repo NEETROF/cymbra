@@ -58,12 +58,19 @@ class LessonKeyboard extends StatefulWidget {
   /// Key put on the drawing, so each exercise keeps its test finder.
   final Key? paintKey;
 
-  /// Two octaves from the C at or under the lowest target, longer when the
-  /// highest one is further.
+  /// Two octaves, longer when the targets are further apart.
+  ///
+  /// Middle C is taught as the C nearest the middle, so the keys shown keep it
+  /// there whenever they can: from the C under it, or from the F when the
+  /// targets go up to the E above the next C. Elsewhere they start on the C at
+  /// or under the lowest target.
   static ({int low, int high}) rangeFor(Iterable<int> targets) {
     final lowest = targets.isEmpty ? 60 : targets.reduce(math.min);
     final highest = targets.isEmpty ? 60 : targets.reduce(math.max);
-    var low = lowest - lowest % 12;
+    for (final (low, high) in const [(48, 71), (53, 76)]) {
+      if (lowest >= low && highest <= high) return (low: low, high: high);
+    }
+    var low = lowest == 60 ? 48 : lowest - lowest % 12;
     var high = low + 23;
     while (high < highest) {
       high += 12;

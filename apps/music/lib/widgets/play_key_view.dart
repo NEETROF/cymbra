@@ -56,13 +56,6 @@ class PlayKeyView extends ConsumerStatefulWidget {
 
 class _PlayKeyViewState extends ConsumerState<PlayKeyView> {
   late final Set<int> _targets = widget.notes.toSet();
-
-  /// Middle C is asked for as the C nearest the middle: two octaves around it
-  /// are shown when they hold every key, not two octaves starting on it.
-  late final Set<int> _shown = {
-    ..._targets,
-    if (_targets.every((pitch) => pitch >= 48 && pitch < 72)) 48,
-  };
   final Set<int> _hit = {};
   final Set<int> _held = {}; // keys just pressed, named for a moment
   StreamSubscription<MidiEvent>? _sub;
@@ -123,7 +116,7 @@ class _PlayKeyViewState extends ConsumerState<PlayKeyView> {
     answerKind: LessonAnswerKind.keyboard,
     answer: LessonKeyboard(
       paintKey: const Key('playkey-keyboard'),
-      rangeTargets: _shown,
+      rangeTargets: _targets,
       hinted: _held.difference(_targets),
       correct: _hit,
       labels: {

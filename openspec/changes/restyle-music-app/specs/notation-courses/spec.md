@@ -41,8 +41,8 @@ colour. Neither SHALL undo the progress already made, and the way to skip an exe
 
 A lesson exercise SHALL NOT refuse a right answer because of how it was given. A tap within the
 tolerance of the first note counts even when it comes before the start. A chord played on an
-instrument adds to the notes already found and takes none away. When middle C is asked for, the
-on-screen keyboard SHALL show it as the C nearest the middle.
+instrument adds to the notes already found and takes none away. When a step asks
+for middle C, the on-screen keyboard SHALL show it as the C nearest the middle.
 
 #### Scenario: First tap a little early
 
@@ -56,7 +56,7 @@ on-screen keyboard SHALL show it as the C nearest the middle.
 
 #### Scenario: Middle C on the screen
 
-- **WHEN** a step asks for middle C alone
+- **WHEN** a step asks for middle C, alone or among other notes
 - **THEN** no other C of the on-screen keyboard is nearer its middle
 
 ### Requirement: An answer is not given away

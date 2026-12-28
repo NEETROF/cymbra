@@ -210,7 +210,7 @@ void main() {
   testWidgets('the right name an octave away is another one', (tester) async {
     await pumpView(tester, block(['C4', 'E4']));
     await tapKey(tester, 62);
-    await tapKey(tester, 72);
+    await tapKey(tester, 48);
     expect(find.textContaining('C’était un autre do.'), findsOneWidget);
     await settle(tester);
   });
