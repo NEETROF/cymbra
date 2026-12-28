@@ -308,6 +308,9 @@ void main() {
   ) async {
     await driver.tester.tap(find.byKey(const Key('lesson-option-1')));
   });
+  lesson('lecon-question-bilan', 'sol-u2-06-bilan-rythme', 2, (driver) async {
+    await driver.tester.tap(find.byKey(const Key('lesson-option-0')));
+  });
   lesson('lecon-question-clavier', 'sol-u1-01-le-piano-et-le-do-central', 2, (
     driver,
   ) async {

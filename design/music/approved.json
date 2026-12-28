@@ -18,7 +18,7 @@
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798491952-7891"
+      "version": "1798493557-b39a"
     }
   },
   "approved_on": "2026-12-28",
@@ -18196,6 +18196,72 @@
       "h": 440,
       "sha256": "7ec631a37a9781ae6d2f7cbfdd4b453f96111375eb1d83b7838806d07c538f9f",
       "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecon-question-bilan-ordinateur.dc.html",
+      "title": "Leçon, question du bilan · Ordinateur",
+      "page": "etats",
+      "x": 27360,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "46726aad3f52903464dd850dc5bb84a1f6cab328478b0d112233ff6e55f1ff82",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecon-question-bilan-tablette.dc.html",
+      "title": "Leçon, question du bilan · Tablette",
+      "page": "etats",
+      "x": 27360,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "ff37240e21ef0898860ae72db34006a170d949fa8dc6d43bbd9ea098f83ddb41",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecon-question-bilan-mobile.dc.html",
+      "title": "Leçon, question du bilan · Mobile",
+      "page": "etats",
+      "x": 27360,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "1ac3b51049c49eeef5e4446b49b9f517c2f5044f66dd4c7021d60217d5b0599d",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecon-question-bilan-clair-ordinateur.dc.html",
+      "title": "Leçon, question du bilan, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 28880,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "ffd6c963537bb1bc0125c6f3d02f562826727b358145334b3b724bd217c93e70",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecon-question-bilan-clair-tablette.dc.html",
+      "title": "Leçon, question du bilan, thème clair · Tablette",
+      "page": "etats",
+      "x": 28880,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "32a92c3d9e45db972fe705b196a33a7cce8fc0d18999cb7438f188d478bb862f",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-lecon-question-bilan-clair-mobile.dc.html",
+      "title": "Leçon, question du bilan, thème clair · Mobile",
+      "page": "etats",
+      "x": 28880,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "ae5aa7c1ed97e37b18e1227db2ffbad933fe96a84599ca4fcc8b5b532567ce31",
+      "document": "light"
     }
   ]
 }
