@@ -41,15 +41,19 @@
       {
         "type": "text",
         "text": {
-          "en": "Notes don't all last the same time. The quarter note fills one beat, the half note holds for two.",
-          "fr": "Les notes ne durent pas toutes pareil. La noire remplit un temps, la blanche en tient deux.",
-          "es": "No todas las notas duran lo mismo. La negra llena un tiempo, la blanca dura dos.",
-          "it": "Le note non durano tutte allo stesso modo. La semiminima riempie un tempo, la minima ne tiene due."
+          "en": "Some notes are short, others are long. The quarter note is filled in and lasts one beat; the half note is hollow and lasts two beats.",
+          "fr": "Certaines notes sont courtes, d'autres longues. La noire est pleine et dure un temps ; la blanche est creuse et dure deux temps.",
+          "es": "Algunas notas son cortas y otras largas. La negra está rellena y dura un tiempo; la blanca está hueca y dura dos tiempos.",
+          "it": "Alcune note sono corte, altre lunghe. La semiminima è piena e dura un tempo; la minima è vuota e dura due tempi."
         }
       },
       {
         "type": "diagram",
         "id": "note-quarter"
+      },
+      {
+        "type": "diagram",
+        "id": "note-half"
       },
       {
         "type": "staff",
@@ -61,10 +65,10 @@
           { "p": "E4", "fig": "half" }
         ],
         "caption": {
-          "en": "C for one beat, D for one beat, then E held for two — the bar adds up to four.",
-          "fr": "Do sur un temps, ré sur un temps, puis mi tenu deux temps — la mesure fait quatre en tout.",
-          "es": "Do durante un tiempo, re durante un tiempo, y mi sostenido dos: el compás suma cuatro.",
-          "it": "Do per un tempo, re per un tempo, poi mi tenuto per due — la battuta fa quattro in tutto."
+          "en": "Two quarter notes (C, D), then a half note (E): 1 + 1 + 2 = 4 beats. The 4/4 at the start announces groups of four beats, called measures.",
+          "fr": "Deux noires (do, ré), puis une blanche (mi) : 1 + 1 + 2 = 4 temps. Le 4/4 du début annonce des groupes de quatre temps, qu'on appelle des mesures.",
+          "es": "Dos negras (do, re) y una blanca (mi): 1 + 1 + 2 = 4 tiempos. El 4/4 del principio anuncia grupos de cuatro tiempos, que se llaman compases.",
+          "it": "Due semiminime (do, re), poi una minima (mi): 1 + 1 + 2 = 4 tempi. Il 4/4 all'inizio annuncia gruppi di quattro tempi, che si chiamano battute."
         }
       },
       {
@@ -78,10 +82,10 @@
         "beatType": 4,
         "bpm": 80,
         "prompt": {
-          "en": "Tap on beats one, two and three, then let the half note ring through beat four.",
-          "fr": "Tape sur les temps un, deux et trois, puis laisse la blanche résonner sur le quatrième.",
-          "es": "Toca en los tiempos uno, dos y tres, y deja que la blanca suene durante el cuarto.",
-          "it": "Tocca sui tempi uno, due e tre, poi lascia risuonare la minima sul quarto."
+          "en": "Tap once at the start of each note: on 1, on 2 and on 3. Don't tap on 4: the half note is still going.",
+          "fr": "Tape une fois au début de chaque note : sur 1, sur 2 et sur 3. Au 4, ne tape pas : la blanche dure encore.",
+          "es": "Toca una vez al principio de cada nota: en el 1, en el 2 y en el 3. En el 4 no toques: la blanca sigue sonando.",
+          "it": "Batti una volta all'inizio di ogni nota: su 1, su 2 e su 3. Sul 4 non battere: la minima dura ancora."
         }
       },
       {
@@ -108,10 +112,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Yes — one half note lasts as long as two quarter notes.",
-          "fr": "Oui — une blanche dure aussi longtemps que deux noires.",
-          "es": "Sí: una blanca dura tanto como dos negras.",
-          "it": "Sì — una minima dura quanto due semiminime."
+          "en": "One half note lasts as long as two quarter notes.",
+          "fr": "Une blanche dure aussi longtemps que deux noires.",
+          "es": "Una blanca dura tanto como dos negras.",
+          "it": "Una minima dura quanto due semiminime."
         }
       },
       {
@@ -124,10 +128,10 @@
         "beatType": 4,
         "bpm": 70,
         "prompt": {
-          "en": "Only two taps in the bar: hold each half note for two full clicks.",
-          "fr": "Seulement deux frappes dans la mesure : tiens chaque blanche pendant deux clics entiers.",
-          "es": "Solo dos toques en el compás: mantén cada blanca durante dos clics completos.",
-          "it": "Solo due tocchi nella battuta: tieni ogni minima per due clic interi."
+          "en": "Two half notes: tap on 1 and on 3. In between, count without tapping.",
+          "fr": "Deux blanches : tape sur 1 et sur 3. Entre les deux, compte sans taper.",
+          "es": "Dos blancas: toca en el 1 y en el 3. Entre las dos, cuenta sin tocar.",
+          "it": "Due minime: batti su 1 e su 3. Tra le due, conta senza battere."
         }
       },
       {
@@ -154,10 +158,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "That's it — two quarters make one half: 1 + 1 = 2 beats.",
-          "fr": "C'est ça — deux noires font une blanche : 1 + 1 = 2 temps.",
-          "es": "Eso es: dos negras hacen una blanca, 1 + 1 = 2 tiempos.",
-          "it": "Proprio così — due semiminime fanno una minima: 1 + 1 = 2 tempi."
+          "en": "Two quarters make one half: 1 + 1 = 2 beats.",
+          "fr": "Deux noires font une blanche : 1 + 1 = 2 temps.",
+          "es": "Dos negras hacen una blanca, 1 + 1 = 2 tiempos.",
+          "it": "Due semiminime fanno una minima: 1 + 1 = 2 tempi."
         }
       },
       {

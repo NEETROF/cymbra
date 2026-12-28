@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Two more notes and your hand covers five in a row: F in the first space, G on the clef's own line.",
-          "fr": "Deux notes de plus et ta main en couvre cinq d'affilée : fa dans le premier interligne, sol sur la ligne de la clé.",
-          "es": "Dos notas más y tu mano cubre cinco seguidas: fa en el primer espacio, sol en la línea de la clave.",
-          "it": "Due note in più e la tua mano ne copre cinque di fila: fa nel primo spazio, sol sulla riga della chiave."
+          "en": "Here are two more notes: F and G. With C, D and E, you have one note for each finger of your right hand.",
+          "fr": "Voici deux notes de plus : fa et sol. Avec do, ré et mi, tu as une note pour chaque doigt de la main droite.",
+          "es": "Aquí tienes dos notas más: fa y sol. Con do, re y mi, tienes una nota para cada dedo de la mano derecha.",
+          "it": "Ecco altre due note: fa e sol. Con do, re e mi hai una nota per ogni dito della mano destra."
         }
       },
       {
@@ -56,10 +56,10 @@
           { "p": "G4", "fig": "quarter" }
         ],
         "caption": {
-          "en": "F fills the first space; G sits on the second line, the one the clef wraps.",
-          "fr": "Fa remplit le premier interligne ; sol se pose sur la deuxième ligne, celle que la clé entoure.",
-          "es": "Fa ocupa el primer espacio; sol se apoya en la segunda línea, la que abraza la clave.",
-          "it": "Fa riempie il primo spazio; sol sta sulla seconda riga, quella avvolta dalla chiave."
+          "en": "F is in the first space. G is on the second line, the one the treble clef shows.",
+          "fr": "Fa est dans le premier interligne. Sol est sur la deuxième ligne, celle de la clé de sol.",
+          "es": "Fa está en el primer espacio. Sol está en la segunda línea, la que marca la clave de sol.",
+          "it": "Il fa è nel primo spazio. Il sol è sulla seconda riga, quella indicata dalla chiave di violino."
         }
       },
       {
@@ -125,10 +125,10 @@
           }
         ],
         "prompt": {
-          "en": "The top of your climb, then one more note. Is the second note higher or lower?",
-          "fr": "Le sommet de ta montée, puis une autre note. La deuxième note est-elle plus aiguë ou plus grave ?",
-          "es": "La cima de tu subida y luego otra nota. ¿La segunda nota es más aguda o más grave?",
-          "it": "La cima della tua salita, poi un'altra nota. La seconda nota è più acuta o più grave?"
+          "en": "Listen to two notes. Is the second one higher or lower?",
+          "fr": "Écoute deux notes. La deuxième est-elle plus aiguë ou plus grave ?",
+          "es": "Escucha dos notas. ¿La segunda es más aguda o más grave?",
+          "it": "Ascolta due note. La seconda è più acuta o più grave?"
         }
       },
       {

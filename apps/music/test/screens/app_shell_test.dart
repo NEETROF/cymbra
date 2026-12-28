@@ -820,6 +820,25 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('a lesson opened from the home ends on the path', (
+      tester,
+    ) async {
+      when(courses.getCourseManifestJson('l1')).thenAnswer(
+        (_) async =>
+            '{"schemaVersion": 2, "id": "l1", "title": {"en": "The staff"},'
+            ' "blocks": [{"type": "text", "text": {"en": "Five lines."}}]}',
+      );
+      await pump(tester);
+      await tap(tester, find.text('Start'));
+      expect(find.text('Five lines.'), findsOneWidget);
+      await tap(tester, find.byKey(const Key('lesson-next')));
+      await tap(tester, find.byKey(const Key('lesson-celebration-close')));
+      expect(find.byType(LessonPlayerScreen), findsNothing);
+      expect(find.byType(LearningPathScreen), findsOneWidget);
+      expect(current(tester, 'path'), isTrue);
+      await close(tester);
+    });
+
     testWidgets('the lesson of the home and those of the path cover the rail', (
       tester,
     ) async {

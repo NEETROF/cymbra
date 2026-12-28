@@ -66,10 +66,10 @@
         "labels": "never",
         "notes": ["C3", "D3", "E3", "F3", "G3", "F3", "E3", "D3", "C3"],
         "prompt": {
-          "en": "A scale walk in the left hand: up from C to G, then back down.",
-          "fr": "Une gamme qui se promène à la main gauche : monte de do à sol, puis redescends.",
-          "es": "Un paseo de escala con la mano izquierda: sube de do a sol y vuelve a bajar.",
-          "it": "Una scala in passeggiata per la mano sinistra: sali da do a sol, poi ridiscendi."
+          "en": "With your left hand: go up from C to G, then come back down.",
+          "fr": "Avec la main gauche : monte de do à sol, puis redescends.",
+          "es": "Con la mano izquierda: sube de do a sol y vuelve a bajar.",
+          "it": "Con la mano sinistra: sali da do a sol, poi ridiscendi."
         }
       },
       {

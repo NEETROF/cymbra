@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Music is written on a staff: five lines and four spaces. The higher a note sits on it, the higher it sounds.",
-          "fr": "La musique s'écrit sur une portée : cinq lignes et quatre interlignes. Plus une note est placée haut, plus elle sonne aigu.",
-          "es": "La música se escribe en un pentagrama: cinco líneas y cuatro espacios. Cuanto más arriba está una nota, más aguda suena.",
-          "it": "La musica si scrive sul pentagramma: cinque righe e quattro spazi. Più una nota è in alto, più suona acuta."
+          "en": "Music is written on five lines: the staff. Count the lines from the bottom up. The gap between two lines is called a space.",
+          "fr": "La musique s'écrit sur cinq lignes : c'est la portée. Les lignes se comptent de bas en haut, et l'espace entre deux lignes s'appelle un interligne.",
+          "es": "La música se escribe sobre cinco líneas: el pentagrama. Las líneas se cuentan de abajo arriba, y el hueco entre dos líneas se llama espacio.",
+          "it": "La musica si scrive su cinque righe: il pentagramma. Le righe si contano dal basso verso l'alto, e il vuoto tra due righe si chiama spazio."
         }
       },
       {
@@ -60,10 +60,10 @@
           { "p": "B4", "fig": "quarter" }
         ],
         "caption": {
-          "en": "Three notes climbing: one on the first line, one on the second, one on the third.",
-          "fr": "Trois notes qui grimpent : une sur la première ligne, une sur la deuxième, une sur la troisième.",
-          "es": "Tres notas que suben: una en la primera línea, otra en la segunda y otra en la tercera.",
-          "it": "Tre note che salgono: una sulla prima riga, una sulla seconda, una sulla terza."
+          "en": "Three notes going up: on the first line (at the very bottom), on the second, then on the third. The higher a note is placed, the higher it sounds.",
+          "fr": "Trois notes qui montent : sur la première ligne (tout en bas), sur la deuxième, puis sur la troisième. Plus une note est haute, plus elle est aiguë.",
+          "es": "Tres notas que suben: en la primera línea (abajo del todo), en la segunda y en la tercera. Cuanto más arriba está una nota, más aguda es.",
+          "it": "Tre note che salgono: sulla prima riga (in fondo in basso), sulla seconda, poi sulla terza. Più una nota è in alto, più è acuta."
         }
       },
       {
@@ -103,10 +103,10 @@
         "clef": "treble",
         "targets": ["E4", "F4"],
         "prompt": {
-          "en": "Place a note ON the bottom line, then IN the first space just above it.",
-          "fr": "Pose une note SUR la première ligne, puis DANS le premier interligne juste au-dessus.",
-          "es": "Coloca una nota SOBRE la primera línea y luego EN el primer espacio justo encima.",
-          "it": "Metti una nota SULLA prima riga, poi NEL primo spazio subito sopra."
+          "en": "Place two notes. E: ON the first line, at the very bottom. F: IN the space just above it.",
+          "fr": "Pose deux notes. Mi : SUR la première ligne, tout en bas. Fa : DANS l'espace juste au-dessus.",
+          "es": "Coloca dos notas. Mi: EN la primera línea, abajo del todo. Fa: DENTRO del espacio justo encima.",
+          "it": "Metti due note. Mi: SULLA prima riga, in fondo in basso. Fa: NELLO spazio subito sopra."
         }
       },
       {
@@ -133,10 +133,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Exactly — height on the staff mirrors pitch: higher on the lines means higher in sound.",
-          "fr": "Exactement — la hauteur sur la portée suit le son : plus haut sur les lignes, plus aigu à l'oreille.",
-          "es": "Exacto: la altura en el pentagrama refleja el sonido; cuanto más arriba, más agudo.",
-          "it": "Esatto: l'altezza sul pentagramma rispecchia il suono; più in alto, più acuto."
+          "en": "Height on the staff mirrors pitch: higher on the lines means higher in sound.",
+          "fr": "La hauteur sur la portée suit le son : plus haut sur les lignes, plus aigu à l'oreille.",
+          "es": "La altura en el pentagrama refleja el sonido; cuanto más arriba, más agudo.",
+          "it": "L'altezza sul pentagramma rispecchia il suono; più in alto, più acuto."
         }
       },
       {

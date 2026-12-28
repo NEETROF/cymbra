@@ -4192,11 +4192,11 @@
   "@lessonAlmost": {
     "description": "Encouraging feedback when an exercise pass falls short."
   },
-  "lessonCelebrationTitle": "Lesson complete!",
+  "lessonCelebrationTitle": "Lesson complete",
   "@lessonCelebrationTitle": {
     "description": "Title of the end-of-lesson celebration."
   },
-  "lessonCelebrationFlawless": "{count} of {total} right on the first try",
+  "lessonCelebrationFlawless": "{count} of {total} exercises right first time",
   "@lessonCelebrationFlawless": {
     "description": "Celebration stat: exercises answered correctly on the first attempt.",
     "placeholders": {
@@ -4209,10 +4209,6 @@
         "example": "4"
       }
     }
-  },
-  "lessonContinueNext": "Continue",
-  "@lessonContinueNext": {
-    "description": "Celebration CTA: open the next lesson right away."
   },
   "pathTitle": "Learning path",
   "@pathTitle": {
@@ -7472,5 +7468,215 @@
   "homeKitUnplugged": "Drums not connected",
   "homeKitUnpluggedShort": "Not connected",
   "homeKitHow": "How to connect?",
-  "homeKitHelp": "Help"
+  "homeKitHelp": "Help",
+  "lessonLeave": "Leave the lesson",
+  "@lessonLeave": {
+    "description": "Lesson player: close the lesson (tooltip of the cross)."
+  },
+  "lessonPrevious": "Previous step",
+  "@lessonPrevious": {
+    "description": "Lesson player: go back one step (tooltip of the arrow)."
+  },
+  "lessonStep": "Step {step} of {total}",
+  "@lessonStep": {
+    "description": "Read aloud on the step bar of a lesson.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "lessonPianoConnected": "Piano connected",
+  "@lessonPianoConnected": {
+    "description": "Lesson player: an instrument is plugged in."
+  },
+  "lessonWasNote": "That was {note}.",
+  "@lessonWasNote": {
+    "description": "Lesson exercise: names the wrong key just played. {note} is a note name.",
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "lessonWasOtherNote": "That was another {note}.",
+  "@lessonWasOtherNote": {
+    "description": "Lesson exercise: the key just played has the right name, in another octave.",
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "lessonNotePlace": "{place, select, line1{on the bottom line} line2{on the second line} line3{on the middle line} line4{on the fourth line} line5{on the top line} space1{in the first space} space2{in the second space} space3{in the third space} space4{in the fourth space} justBelow{just below the staff} below{below the staff} justAbove{just above the staff} other{above the staff}}",
+  "@lessonNotePlace": {
+    "description": "Where a note sits on the staff; ends the sentence of lessonHereIs. Lines and spaces count from the bottom.",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "lessonHereIs": "This one is {note}, {place}.",
+  "@lessonHereIs": {
+    "description": "Lesson exercise: the awaited note, after lessonWasNote. {place} comes from lessonNotePlace.",
+    "placeholders": {
+      "note": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "lessonStillToFind": "Still to find: {notes}.",
+  "@lessonStillToFind": {
+    "description": "Lesson exercise: the notes of a chord not played yet, after lessonWasNote.",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
+  },
+  "lessonEarHint": "Listen as often as you like",
+  "@lessonEarHint": {
+    "description": "Ear exercise: under the button that plays the notes again."
+  },
+  "lessonNowNote": "Now: {note}",
+  "@lessonNowNote": {
+    "description": "Placing exercise: the note to place now.",
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "lessonTapWithMetronome": "Tap with the metronome",
+  "@lessonTapWithMetronome": {
+    "description": "Rhythm exercise: said while the player taps."
+  },
+  "lessonTapHere": "Tap here",
+  "@lessonTapHere": {
+    "description": "Rhythm exercise: on the large area to tap."
+  },
+  "lessonTapMissed": "Almost. {rank, select, 1{The first tap} 2{The second tap} 3{The third tap} 4{The fourth tap} 5{The fifth tap} 6{The sixth tap} 7{The seventh tap} 8{The eighth tap} other{Tap {rank}}} needs another try.",
+  "@lessonTapMissed": {
+    "description": "Rhythm exercise: one tap was missed. {rank} is its number, from 1.",
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      }
+    }
+  },
+  "lessonTapsMissed": "Almost. {count} taps need another try.",
+  "@lessonTapsMissed": {
+    "description": "Rhythm exercise: several taps were missed.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lessonTapsExtra": "Almost. There were too many taps.",
+  "@lessonTapsExtra": {
+    "description": "Rhythm exercise: every note was tapped, with too many other taps."
+  },
+  "lessonBeats": "{span, select, two{{first} and {last}} other{{first} to {last}}}",
+  "@lessonBeats": {
+    "description": "Under a note that lasts several beats: \"3 and 4\". More than two beats: \"1 to 4\".",
+    "placeholders": {
+      "span": {
+        "type": "String"
+      },
+      "first": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      }
+    }
+  },
+  "lessonSpaceName": "space {number}",
+  "@lessonSpaceName": {
+    "description": "Name of the space between two lines of the staff, counted from the bottom.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "lessonBackToPath": "Back to the path",
+  "@lessonBackToPath": {
+    "description": "End of a lesson: go back to the learning path."
+  },
+  "lessonContinueWith": "Continue: {title}",
+  "@lessonContinueWith": {
+    "description": "End of a lesson: start the next one, named.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "lessonContinueWithShort": "Next: {title}",
+  "@lessonContinueWithShort": {
+    "description": "End of a lesson on a phone: start the next one, named. Keep it short.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pathIntro": "{count, plural, =0{Your first lesson is waiting.} =1{1 lesson done, the next one is waiting.} other{{count} lessons done, the next one is waiting.}}",
+  "@pathIntro": {
+    "description": "Under the title of the learning path.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pathAllDone": "You finished every lesson.",
+  "@pathAllDone": {
+    "description": "Under the title of the learning path once every lesson is done."
+  },
+  "pathUnitDone": "Done",
+  "@pathUnitDone": {
+    "description": "Learning path: every lesson of a unit is done."
+  },
+  "pathUnitProgress": "{done, plural, =1{1 lesson of {total}} other{{done} lessons of {total}}}",
+  "@pathUnitProgress": {
+    "description": "Learning path: lessons done in a unit.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pathLessonOf": "Lesson {number} · {unit}",
+  "@pathLessonOf": {
+    "description": "Learning path: number of the next lesson and its unit.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "pathStart": "Start the lesson",
+  "@pathStart": {
+    "description": "Learning path: start the next lesson."
+  },
+  "pathReplay": "Take the lesson again",
+  "@pathReplay": {
+    "description": "Learning path: take a finished lesson again."
+  }
 }

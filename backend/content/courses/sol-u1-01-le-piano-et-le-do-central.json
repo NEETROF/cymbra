@@ -89,10 +89,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Yes — twos and threes, all along the keyboard. That pattern is your map: C always sits left of a group of two.",
-          "fr": "Oui — par deux et par trois, tout le long du clavier. Ce motif est ta boussole : do est toujours à gauche d'un groupe de deux.",
-          "es": "Sí: de dos en dos y de tres en tres, a lo largo de todo el teclado. Ese patrón es tu mapa: do siempre está a la izquierda de un grupo de dos.",
-          "it": "Sì: a gruppi di due e di tre, lungo tutta la tastiera. Quel disegno è la tua mappa: il do è sempre a sinistra di un gruppo di due."
+          "en": "Twos and threes, all along the keyboard. That pattern is your map: C always sits left of a group of two.",
+          "fr": "Par deux et par trois, tout le long du clavier. Ce motif est ta boussole : do est toujours à gauche d'un groupe de deux.",
+          "es": "De dos en dos y de tres en tres, a lo largo de todo el teclado. Ese patrón es tu mapa: do siempre está a la izquierda de un grupo de dos.",
+          "it": "A gruppi di due e di tre, lungo tutta la tastiera. Quel disegno è la tua mappa: il do è sempre a sinistra di un gruppo di due."
         },
         "keyboard": true
       },
@@ -104,10 +104,10 @@
           72
         ],
         "prompt": {
-          "en": "Every group of two black keys has a C on its left. Play three of them: low, middle, high.",
-          "fr": "Chaque groupe de deux touches noires a un do à sa gauche. Joues-en trois : grave, central, aigu.",
-          "es": "Cada grupo de dos teclas negras tiene un do a su izquierda. Toca tres: grave, central, agudo.",
-          "it": "Ogni gruppo di due tasti neri ha un do alla sua sinistra. Suonane tre: grave, centrale, acuto."
+          "en": "Notes sound low on the left of the keyboard and high on the right. Play three Cs: a low one, middle C, then a high one.",
+          "fr": "À gauche du clavier, les sons sont graves ; à droite, ils sont aigus. Joue trois do : un grave, le do central, puis un aigu.",
+          "es": "A la izquierda del teclado, los sonidos son graves; a la derecha, agudos. Toca tres do: uno grave, el do central y uno agudo.",
+          "it": "A sinistra della tastiera i suoni sono gravi; a destra sono acuti. Suona tre do: uno grave, il do centrale e uno acuto."
         }
       },
       {
@@ -138,10 +138,10 @@
           }
         ],
         "prompt": {
-          "en": "Listen to two Cs: is the second note higher or lower?",
-          "fr": "Écoute deux do : la deuxième note est-elle plus aiguë ou plus grave ?",
-          "es": "Escucha dos do: ¿la segunda nota es más aguda o más grave?",
-          "it": "Ascolta due do: la seconda nota è più acuta o più grave?"
+          "en": "Listen to two Cs. Is the second one higher (toward the right of the keyboard) or lower (toward the left)?",
+          "fr": "Écoute deux do. Le deuxième est-il plus aigu (vers la droite du clavier) ou plus grave (vers la gauche) ?",
+          "es": "Escucha dos do. ¿El segundo es más agudo (hacia la derecha del teclado) o más grave (hacia la izquierda)?",
+          "it": "Ascolta due do. Il secondo è più acuto (verso destra sulla tastiera) o più grave (verso sinistra)?"
         }
       },
       {
@@ -172,19 +172,19 @@
           }
         ],
         "prompt": {
-          "en": "One more pair of Cs: is the second note higher or lower this time?",
-          "fr": "Encore une paire de do : cette fois, la deuxième note est-elle plus aiguë ou plus grave ?",
-          "es": "Otro par de do: esta vez, ¿la segunda nota es más aguda o más grave?",
-          "it": "Un'altra coppia di do: questa volta la seconda nota è più acuta o più grave?"
+          "en": "Two more Cs. Is the second one higher or lower?",
+          "fr": "Encore deux do. Le deuxième est-il plus aigu ou plus grave ?",
+          "es": "Otros dos do. ¿El segundo es más agudo o más grave?",
+          "it": "Altri due do. Il secondo è più acuto o più grave?"
         }
       },
       {
         "type": "text",
         "text": {
-          "en": "Great start! You know the keyboard's map of twos and threes, and you can find every C — including middle C.",
-          "fr": "Beau départ ! Tu connais la carte du clavier par deux et par trois, et tu sais trouver tous les do — y compris le do central.",
-          "es": "¡Buen comienzo! Ya conoces el mapa del teclado en grupos de dos y de tres, y sabes encontrar todos los do, incluido el do central.",
-          "it": "Ottimo inizio! Conosci la mappa della tastiera a gruppi di due e di tre, e sai trovare tutti i do — compreso il do centrale."
+          "en": "Great start! You can find every C: the white key just left of two black keys. And you know that sounds go from low, on the left, to high, on the right.",
+          "fr": "Beau départ ! Tu sais trouver tous les do : la touche blanche à gauche de deux touches noires. Et tu sais que les sons vont du grave, à gauche, à l'aigu, à droite.",
+          "es": "¡Buen comienzo! Sabes encontrar todos los do: la tecla blanca a la izquierda de dos teclas negras. Y sabes que los sonidos van de grave, a la izquierda, a agudo, a la derecha.",
+          "it": "Ottimo inizio! Sai trovare tutti i do: il tasto bianco a sinistra di due tasti neri. E sai che i suoni vanno dal grave, a sinistra, all'acuto, a destra."
         }
       }
     ]

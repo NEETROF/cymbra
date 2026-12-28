@@ -12,38 +12,49 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/// Screenshot harness for the interactive solfège courses: renders the REAL
-/// corpus lessons (backend/content/courses) through the real widgets and
-/// captures them as goldens. Tagged `golden` so the cross-platform gate skips
-/// it; refresh with:
+/// Every step of a lesson and the learning path, drawn by the real screens with
+/// the lessons that ship (backend/content/courses), next to be compared with
+/// `design/music/project/Refonte-{lecon-*,parcours}`. Tagged `golden` so the
+/// cross-platform gate skips it; refresh with:
 ///   flutter test --tags golden test/screenshots/course_screens_test.dart \
 ///     --update-goldens
+///
+/// A phone in the dark theme and a computer in the light one are kept in the
+/// repository. To draw the three formats in both themes, name a folder:
+///   LESSON_SHOTS=/some/folder flutter test ... --update-goldens
 @Tags(['golden'])
 library;
 
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/screens/app_shell.dart';
 import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/midi_service.dart';
+import 'package:music/services/music_data_service.dart';
+import 'package:music/services/play_sync_service.dart';
 import 'package:music/services/preferences_service.dart';
+import 'package:music/services/token_store.dart';
+import 'package:music/state/community_invite.dart';
+import 'package:music/state/drums_access.dart';
+import 'package:music/state/instrument_context.dart';
+import 'package:music/state/score_catalog.dart';
 import 'package:music/theme/cymbra_theme.dart';
-import 'package:music/widgets/build_chord_view.dart';
-import 'package:music/widgets/ear_choice_view.dart';
-import 'package:music/widgets/lesson_celebration.dart';
-import 'package:music/widgets/name_note_view.dart';
-import 'package:music/widgets/read_play_view.dart';
-import 'package:music/widgets/rhythm_tap_view.dart';
 
+import '../support/auth_fakes.dart';
+import '../support/auth_harness.dart';
 import '../support/fakes.dart';
+import '../support/lesson_driver.dart';
+import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
 
 const _corpusDir = '../../backend/content/courses';
@@ -51,12 +62,6 @@ const _corpusDir = '../../backend/content/courses';
 Map<String, dynamic> _course(String id) =>
     jsonDecode(File('$_corpusDir/$id.json').readAsStringSync())
         as Map<String, dynamic>;
-
-CourseManifest _manifest(String id) =>
-    parseCourseManifest(jsonEncode(_course(id)['content']))!;
-
-T _block<T extends CourseBlock>(String id, {int skip = 0}) =>
-    _manifest(id).blocks.whereType<T>().skip(skip).first;
 
 CourseListing _listing(String id) {
   final doc = _course(id);
@@ -82,6 +87,26 @@ class _FakeCatalog implements CourseCatalogService {
       jsonEncode(_course(id)['content']);
 }
 
+final _all = Platform.environment['LESSON_SHOTS'];
+
+const _formats = {
+  'mobile': (
+    size: Size(956, 440),
+    padding: EdgeInsets.fromLTRB(62, 0, 62, 21),
+    platform: TargetPlatform.iOS,
+  ),
+  'tablette': (
+    size: Size(1376, 1032),
+    padding: EdgeInsets.fromLTRB(0, 32, 0, 20),
+    platform: TargetPlatform.iOS,
+  ),
+  'ordinateur': (
+    size: Size(1440, 900),
+    padding: EdgeInsets.zero,
+    platform: TargetPlatform.macOS,
+  ),
+};
+
 void main() {
   final ids =
       Directory(_corpusDir)
@@ -92,178 +117,221 @@ void main() {
           .toList()
         ..sort();
 
-  Future<void> shoot(
-    WidgetTester tester,
-    Widget home,
-    String name, {
+  /// The lessons before [id], done.
+  Set<String> before(String id) =>
+      ids.takeWhile((other) => other != id).toSet();
+
+  void shoot(
+    String name,
+    Widget home, {
     Set<String> completed = const {},
-    Future<void> Function(WidgetTester)? act,
-  }) async {
-    tester.view.physicalSize = const Size(1080, 2100);
-    tester.view.devicePixelRatio = 2.5;
-    addTearDown(tester.view.reset);
-    final midi = FakeMidiService();
-    addTearDown(midi.close);
-    final container = ProviderContainer(
-      overrides: [
-        courseCatalogServiceProvider.overrideWithValue(
-          _FakeCatalog([for (final id in ids) _listing(id)]),
-        ),
-        preferencesServiceProvider.overrideWithValue(
-          FakePreferencesService({
-            'courses.completed.v1': jsonEncode(completed.toList()),
-          }),
-        ),
-        audioServiceProvider.overrideWithValue(RecordingAudioService()),
-        midiServiceProvider.overrideWithValue(midi),
-      ],
-    );
-    addTearDown(container.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          theme: buildCymbraTheme(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: const Locale('fr'),
-          home: RepaintBoundary(child: home),
-        ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    if (act != null) await act(tester);
-    await expectLater(
-      find.byType(RepaintBoundary).first,
-      matchesGoldenFile('shots/$name.png'),
-    );
+    Future<void> Function(LessonDriver driver)? act,
+  }) {
+    for (final MapEntry(key: format, value: device) in _formats.entries) {
+      for (final light in [false, true]) {
+        final kept = light ? format == 'ordinateur' : format == 'mobile';
+        if (_all == null && !kept) continue;
+        final file = 'Refonte-$name${light ? '-clair' : ''}-$format';
+        testWidgets(file, (tester) async {
+          debugDefaultTargetPlatformOverride = device.platform;
+          tester.view
+            ..physicalSize = device.size
+            ..devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final midi = FakeMidiService(ports: ['Piano'], connected: 'Piano');
+          addTearDown(midi.close);
+          final container = ProviderContainer(
+            overrides: [
+              // What the rail and the home under the path ask for.
+              ...authOverrides(
+                store: FakeTokenStore(
+                  tokens: const StoredTokens(
+                    accessToken: 'a',
+                    refreshToken: 'r',
+                  ),
+                ),
+                account: FakeAccountService(
+                  account: fakeAccount(handle: 'ada'),
+                ),
+              ),
+              musicDataServiceProvider.overrideWithValue(
+                FakeMusicDataService(),
+              ),
+              playSyncServiceProvider.overrideWithValue(NothingPlayed()),
+              drumsEnabledProvider.overrideWithValue(true),
+              scoreCatalogProvider.overrideWithValue(const []),
+              communityInviteEnabledProvider.overrideWithValue(false),
+              courseCatalogServiceProvider.overrideWithValue(
+                _FakeCatalog([for (final id in ids) _listing(id)]),
+              ),
+              preferencesServiceProvider.overrideWithValue(
+                FakePreferencesService({
+                  'courses.completed.v1': jsonEncode(completed.toList()),
+                  'app_theme': light ? 'light' : 'dark',
+                  // Asked at the first launch, over the home.
+                  InstrumentContext.prefsKey: jsonEncode({
+                    'context': 'keyboard',
+                    'choiceOffered': true,
+                  }),
+                }),
+              ),
+              audioServiceProvider.overrideWithValue(RecordingAudioService()),
+              midiServiceProvider.overrideWithValue(midi),
+            ],
+          );
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: MaterialApp(
+                debugShowCheckedModeBanner: false,
+                theme: buildCymbraTheme(),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                locale: const Locale('fr'),
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    padding: device.padding,
+                    viewPadding: device.padding,
+                  ),
+                  child: child!,
+                ),
+                home: RepaintBoundary(child: home),
+              ),
+            ),
+          );
+          for (var i = 0; i < 6; i++) {
+            await tester.pump(const Duration(milliseconds: 60));
+          }
+          await act?.call(LessonDriver(tester));
+          await tester.pump(const Duration(milliseconds: 20));
+          final folder = _all;
+          await expectLater(
+            find.byType(RepaintBoundary).first,
+            matchesGoldenFile(
+              folder == null ? 'shots/$file.png' : '$folder/$file.png',
+            ),
+          );
+          // The home under the path keeps timers of its own.
+          await tester.pumpWidget(const SizedBox());
+          container.dispose();
+          await tester.pump(const Duration(minutes: 1));
+          debugDefaultTargetPlatformOverride = null;
+        });
+      }
+    }
   }
 
-  Widget exercise(Widget child) => Scaffold(
-    backgroundColor: CymbraColors.background,
-    body: SafeArea(
-      child: Padding(padding: const EdgeInsets.all(20), child: child),
-    ),
+  void lesson(
+    String name,
+    String id,
+    int step, [
+    Future<void> Function(LessonDriver driver)? act,
+  ]) => shoot(
+    name,
+    LessonPlayerScreen(courseId: id),
+    completed: before(id),
+    act: (driver) async {
+      await driver.pass(step);
+      await driver.tester.pump(const Duration(milliseconds: 500));
+      await act?.call(driver);
+    },
   );
 
-  testWidgets('learning path', (tester) async {
-    await shoot(
-      tester,
-      const LearningPathScreen(),
-      'learning-path',
-      completed: {
-        'sol-u1-01-le-piano-et-le-do-central',
-        'sol-u1-02-la-portee',
-        'sol-u1-03-la-cle-de-sol',
-      },
-    );
-  });
+  /// Waits for the "skip" that the drawings show.
+  Future<void> skipShown(LessonDriver driver) =>
+      driver.tester.pump(const Duration(seconds: 13));
 
-  testWidgets('lesson player on a staff block', (tester) async {
-    await shoot(
-      tester,
-      const LessonPlayerScreen(courseId: 'sol-u1-04-do-re-mi'),
-      'lesson-staff-block',
-      act: (t) async {
-        // Step past the hook to the staff illustration.
-        await t.tap(find.byKey(const Key('lesson-next')));
-        await t.pump(const Duration(milliseconds: 200));
-      },
-    );
+  shoot(
+    'parcours',
+    const AppShell(),
+    completed: before('sol-u2-02-noire-et-blanche'),
+    act: (driver) async {
+      await driver.tester.tap(find.byKey(const Key('rail-path')));
+      for (var i = 0; i < 10; i++) {
+        await driver.tester.pump(const Duration(milliseconds: 60));
+      }
+      expect(find.byType(LearningPathScreen), findsOneWidget);
+    },
+  );
+  lesson('lecon-texte', 'sol-u2-02-noire-et-blanche', 0);
+  lesson('lecon-schema', 'sol-u1-02-la-portee', 1);
+  lesson('lecon-schema-cle', 'sol-u1-03-la-cle-de-sol', 1);
+  lesson('lecon-schema-noire', 'sol-u2-02-noire-et-blanche', 1);
+  lesson('lecon-portee', 'sol-u2-02-noire-et-blanche', 3);
+  lesson('lecon-portee-becarre', 'sol-u6-03-le-bemol-et-le-becarre', 1);
+  lesson('lecon-touche', 'sol-u1-01-le-piano-et-le-do-central', 1, skipShown);
+  lesson('lecon-touche-trois', 'sol-u1-01-le-piano-et-le-do-central', 3);
+  lesson('lecon-jouer', 'sol-u1-04-do-re-mi', 2, (driver) async {
+    await skipShown(driver);
+    // The first note is do; the drawing shows ré.
+    await driver.press('readplay-keyboard', 60);
+    await driver.tester.pump(const Duration(milliseconds: 500));
   });
+  lesson('lecon-aide', 'sol-u1-04-do-re-mi', 2, (driver) async {
+    await skipShown(driver);
+    await driver.press('readplay-keyboard', 60);
+    await driver.tester.pump(const Duration(milliseconds: 500));
+    await driver.press('readplay-keyboard', 64);
+    await driver.press('readplay-keyboard', 65);
+    await driver.tester.pump(const Duration(seconds: 4));
+  });
+  lesson('lecon-melodie', 'sol-u1-04-do-re-mi', 5);
+  lesson('lecon-nommer', 'sol-u1-04-do-re-mi', 3, skipShown);
+  lesson('lecon-placer', 'sol-u1-03-la-cle-de-sol', 4, (driver) async {
+    await skipShown(driver);
+    final target = driver.staff;
+    expect(target.elements, isEmpty);
+    for (final step in [0, 2, 4, 1, 3]) {
+      await driver.touchStaff(step);
+      if (driver.staff.elements.isNotEmpty) break;
+      await driver.tester.pump(const Duration(milliseconds: 700));
+    }
+    await driver.tester.pump(const Duration(milliseconds: 400));
+  });
+  lesson('lecon-oreille', 'sol-u1-04-do-re-mi', 4, skipShown);
+  lesson('lecon-rythme-pret', 'sol-u2-02-noire-et-blanche', 4, skipShown);
+  lesson('lecon-rythme-jeu', 'sol-u2-02-noire-et-blanche', 4, (driver) async {
+    await _tapRhythm(driver, taps: 1);
+  });
+  lesson('lecon-rythme-presque', 'sol-u2-02-noire-et-blanche', 4, (
+    driver,
+  ) async {
+    await skipShown(driver);
+    await _tapRhythm(driver, taps: 1);
+    await driver.tester.pump(const Duration(seconds: 8));
+  });
+  lesson('lecon-question', 'sol-u2-02-noire-et-blanche', 5, (driver) async {
+    await driver.tester.tap(find.byKey(const Key('lesson-option-0')));
+  });
+  lesson('lecon-question-faux', 'sol-u2-02-noire-et-blanche', 5, (
+    driver,
+  ) async {
+    await driver.tester.tap(find.byKey(const Key('lesson-option-1')));
+  });
+  lesson('lecon-question-clavier', 'sol-u1-01-le-piano-et-le-do-central', 2, (
+    driver,
+  ) async {
+    await driver.tester.tap(find.byKey(const Key('lesson-option-0')));
+  });
+  lesson('lecon-accord', 'sol-u7-03-la-triade-majeure', 2, (driver) async {
+    await skipShown(driver);
+    await driver.press('buildchord-keyboard', 60);
+    await driver.press('buildchord-keyboard', 64);
+  });
+  lesson('lecon-finie', 'sol-u2-02-noire-et-blanche', 9);
+}
 
-  testWidgets('readPlay drill', (tester) async {
-    await shoot(
-      tester,
-      exercise(
-        ReadPlayView(
-          block: _block<ReadPlayBlock>('sol-u1-04-do-re-mi'),
-          onCompleted: ({required bool flawless}) {},
-        ),
-      ),
-      'exercise-readplay',
-    );
-  });
-
-  testWidgets('nameNote chips', (tester) async {
-    await shoot(
-      tester,
-      exercise(
-        NameNoteView(
-          block: _block<NameNoteBlock>('sol-u1-04-do-re-mi'),
-          onCompleted: ({required bool flawless}) {},
-        ),
-      ),
-      'exercise-namenote',
-    );
-  });
-
-  testWidgets('earChoice listening', (tester) async {
-    await shoot(
-      tester,
-      exercise(
-        EarChoiceView(
-          block: _block<EarChoiceBlock>('sol-u1-04-do-re-mi'),
-          onCompleted: ({required bool flawless}) {},
-        ),
-      ),
-      'exercise-earchoice',
-    );
-  });
-
-  testWidgets('rhythmTap intro', (tester) async {
-    await shoot(
-      tester,
-      exercise(
-        RhythmTapView(
-          block: _block<RhythmTapBlock>('sol-u2-02-noire-et-blanche'),
-          onCompleted: ({required bool flawless}) {},
-        ),
-      ),
-      'exercise-rhythmtap',
-    );
-  });
-
-  testWidgets('buildChord with a started selection', (tester) async {
-    await shoot(
-      tester,
-      exercise(
-        BuildChordView(
-          block: _block<BuildChordBlock>('sol-u7-03-la-triade-majeure'),
-          onCompleted: ({required bool flawless}) {},
-        ),
-      ),
-      'exercise-buildchord',
-    );
-  });
-
-  testWidgets('celebration', (tester) async {
-    await shoot(
-      tester,
-      Builder(
-        builder: (context) => Scaffold(
-          backgroundColor: CymbraColors.background,
-          body: Center(
-            child: FilledButton(
-              key: const Key('go'),
-              onPressed: () => showLessonCelebration(
-                context,
-                lessonTitle: 'Do, ré, mi',
-                flawless: 4,
-                gated: 4,
-                nextLessonTitle: 'Fa et sol',
-              ),
-              child: const Text('go'),
-            ),
-          ),
-        ),
-      ),
-      'lesson-celebration',
-      act: (t) async {
-        await t.tap(find.byKey(const Key('go')));
-        await t.pump(const Duration(milliseconds: 400));
-      },
-    );
-  });
+/// Starts the rhythm, waits for the end of the count-in and taps the first
+/// [taps] beats.
+Future<void> _tapRhythm(LessonDriver driver, {required int taps}) async {
+  final tester = driver.tester;
+  await tester.tap(find.byKey(const Key('rhythm-start')));
+  await tester.pump();
+  while (find.byKey(const Key('rhythm-pad')).evaluate().isEmpty) {
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  for (var i = 0; i < taps; i++) {
+    await tester.tap(find.byKey(const Key('rhythm-pad')));
+    await tester.pump(const Duration(milliseconds: 900));
+  }
 }

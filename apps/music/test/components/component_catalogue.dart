@@ -40,6 +40,7 @@ import 'catalogue/invitation_card.dart';
 import 'catalogue/kit_picture.dart';
 import 'catalogue/labelled_field.dart';
 import 'catalogue/language_menu.dart';
+import 'catalogue/lesson_answers.dart';
 import 'catalogue/list_card.dart';
 import 'catalogue/list_detail.dart';
 import 'catalogue/measure_bar.dart';
@@ -124,6 +125,7 @@ final componentCatalogue = <CatalogueEntry>[
   kitPictureSamples,
   labelledFieldSamples,
   languageMenuSamples,
+  lessonAnswersSamples,
   listCardSamples,
   listDetailSamples,
   measureBarSamples,

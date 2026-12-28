@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Wider leaps now: the fourth and the fifth, the intervals fanfares are built on. Big, open, easy to love.",
-          "fr": "Des sauts plus larges maintenant : la quarte et la quinte, les intervalles des fanfares. Grands, ouverts, faciles à aimer.",
-          "es": "Ahora saltos más amplios: la cuarta y la quinta, los intervalos de las fanfarrias. Grandes, abiertos, fáciles de querer.",
-          "it": "Ora salti più ampi: la quarta e la quinta, gli intervalli delle fanfare. Grandi, aperti, facili da amare."
+          "en": "Here are two bigger intervals. Count the notes, including the first: four notes make a fourth; five notes make a fifth.",
+          "fr": "Voici deux intervalles plus grands. Compte les notes, départ compris : quatre notes, c'est une quarte ; cinq notes, une quinte.",
+          "es": "Aquí tienes dos intervalos más grandes. Cuenta las notas, incluida la primera: cuatro notas son una cuarta; cinco notas, una quinta.",
+          "it": "Ecco due intervalli più grandi. Conta le note, compresa la prima: quattro note sono una quarta; cinque note, una quinta."
         }
       },
       {
@@ -88,10 +88,10 @@
           }
         ],
         "prompt": {
-          "en": "Listen: C leaps up to F. Which interval is that?",
-          "fr": "Écoute : do bondit jusqu'à fa. Quel est cet intervalle ?",
-          "es": "Escucha: do salta hasta fa. ¿Qué intervalo es?",
-          "it": "Ascolta: do balza fino a fa. Che intervallo è?"
+          "en": "Listen to the two notes: a fourth or a fifth?",
+          "fr": "Écoute les deux notes : une quarte ou une quinte ?",
+          "es": "Escucha las dos notas: ¿una cuarta o una quinta?",
+          "it": "Ascolta le due note: una quarta o una quinta?"
         }
       },
       {
@@ -119,10 +119,10 @@
           }
         ],
         "prompt": {
-          "en": "One step wider: C leaps to G. What do you hear now?",
-          "fr": "Un degré plus loin : do bondit jusqu'à sol. Qu'entends-tu maintenant ?",
-          "es": "Un grado más lejos: do salta hasta sol. ¿Qué escuchas ahora?",
-          "it": "Un grado più in là: do balza fino a sol. Cosa senti adesso?"
+          "en": "And this time: a fourth or a fifth? The fifth is a little bigger.",
+          "fr": "Et cette fois : une quarte ou une quinte ? La quinte est un peu plus grande.",
+          "es": "¿Y esta vez: una cuarta o una quinta? La quinta es un poco más grande.",
+          "it": "E questa volta: una quarta o una quinta? La quinta è un po' più grande."
         }
       },
       {
@@ -162,10 +162,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Yes — C up to G, the very fifth you just played.",
-          "fr": "Oui — de do à sol, exactement la quinte que tu viens de jouer.",
-          "es": "Sí: de do a sol, justo la quinta que acabas de tocar.",
-          "it": "Sì: da do a sol, proprio la quinta che hai appena suonato."
+          "en": "From C to G, you count five notes: C, D, E, F, G. That is a fifth.",
+          "fr": "De do à sol, on compte cinq notes : do, ré, mi, fa, sol. C'est une quinte.",
+          "es": "De do a sol se cuentan cinco notas: do, re, mi, fa, sol. Es una quinta.",
+          "it": "Da do a sol si contano cinque note: do, re, mi, fa, sol. È una quinta."
         }
       },
       {

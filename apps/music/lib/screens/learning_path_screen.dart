@@ -17,23 +17,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../courses/course_manifest.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../painters/smufl.dart';
+import '../layout/device_class.dart';
 import '../services/course_catalog_service.dart';
 import '../state/course_completion_notifier.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/cymbra_type.dart';
+import '../theme/redesign_theme.dart';
+import '../widgets/lesson_frame.dart' show drawnFormatOf;
+import '../widgets/lesson_path_panel.dart';
+import '../widgets/lesson_path_staff.dart';
 import 'lesson_player_screen.dart';
-
-/// The units' Bravura emblems, rotating by unit position — free iconography
-/// the app already ships.
-const List<String> _unitGlyphs = [
-  Smufl.gClef,
-  Smufl.noteQuarterUp,
-  Smufl.fClef,
-  Smufl.note8thUp,
-  Smufl.accidentalSharp,
-  Smufl.noteHalfUp,
-  Smufl.cClef,
-];
 
 /// One unit of the path: its listings in catalogue order, sharing a slug and
 /// an inline-i18n title.
@@ -58,276 +52,198 @@ List<PathUnit> pathUnitsOf(List<CourseListing> listings) {
   ];
 }
 
-/// The full-screen learning path: units in catalogue order, each with its
-/// progress, and one lesson node per course — completed nodes are checked, the
-/// first uncompleted node across the whole path breathes as "next up", and
-/// every node stays tappable (the order guides, it never locks).
-class LearningPathScreen extends ConsumerWidget {
+/// The learning path: every lesson is a note on one long staff, checked when
+/// done, and the next one waits on the paper below. The order guides, it never
+/// locks: every note opens its lesson.
+///
+/// Drawings: `Refonte-parcours-*`.
+class LearningPathScreen extends StatelessWidget {
   const LearningPathScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => const RedesignTheme(
+    child: Scaffold(key: Key('path-screen'), body: _Path()),
+  );
+}
+
+class _Path extends ConsumerWidget {
+  const _Path();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final listings = ref.watch(coursesProvider).valueOrNull ?? const [];
+    final courses = ref.watch(coursesProvider);
+    final listings = courses.valueOrNull ?? const <CourseListing>[];
     final completed = ref.watch(
       courseCompletionProvider.select((s) => s.completed),
     );
-    final units = pathUnitsOf(listings);
-    final nextId = listings
-        .where((l) => !completed.contains(l.id))
-        .map((l) => l.id)
-        .firstOrNull;
-
-    return Scaffold(
-      key: const Key('path-screen'),
-      backgroundColor: CymbraColors.background,
-      appBar: AppBar(
-        backgroundColor: CymbraColors.surfaceContainerLowest,
-        title: Text(l10n.pathTitle),
-      ),
-      body: SafeArea(
-        child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          itemCount: units.length,
-          itemBuilder: (context, i) => _UnitSection(
-            unit: units[i],
-            glyph: _unitGlyphs[i % _unitGlyphs.length],
-            completed: completed,
-            nextId: nextId,
-            lang: lang,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _UnitSection extends StatelessWidget {
-  const _UnitSection({
-    required this.unit,
-    required this.glyph,
-    required this.completed,
-    required this.nextId,
-    required this.lang,
-  });
-
-  final PathUnit unit;
-  final String glyph;
-  final Set<String> completed;
-  final String? nextId;
-  final String lang;
-
-  @override
-  Widget build(BuildContext context) {
-    final done = unit.lessons.where((l) => completed.contains(l.id)).length;
-    final total = unit.lessons.length;
-    final title = resolveInline(unit.title, lang);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          key: Key('path-unit-${unit.slug}'),
-          margin: const EdgeInsets.only(top: 12, bottom: 8),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: CymbraColors.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: done == total
-                  ? CymbraColors.tertiary.withValues(alpha: 0.6)
-                  : CymbraColors.onSurfaceVariant.withValues(alpha: 0.15),
+    if (listings.isEmpty) {
+      return SafeArea(
+        child: Column(
+          children: [
+            const _Title(subtitle: ''),
+            Expanded(
+              child: Center(
+                child: courses.isLoading
+                    ? const CircularProgressIndicator()
+                    : Icon(
+                        Icons.school_outlined,
+                        size: 40,
+                        color: context.tokens.mutedText,
+                      ),
+              ),
             ),
-          ),
-          child: Row(
-            children: [
-              Text(
-                glyph,
-                style: const TextStyle(
-                  fontFamily: Smufl.fontFamily,
-                  fontSize: 26,
-                  height: 1,
-                  color: CymbraColors.primary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title.isEmpty ? unit.slug : title,
-                      style: const TextStyle(
-                        color: CymbraColors.onSurface,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: total == 0 ? 0 : done / total,
-                        minHeight: 9,
-                        backgroundColor: CymbraColors.background,
-                        color: done == total
-                            ? CymbraColors.tertiary
-                            : CymbraColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                '$done/$total',
-                style: const TextStyle(
-                  color: CymbraColors.onSurfaceVariant,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
+          ],
         ),
-        for (var i = 0; i < unit.lessons.length; i++)
-          _LessonNode(
-            listing: unit.lessons[i],
-            state: completed.contains(unit.lessons[i].id)
-                ? _NodeState.done
-                : (unit.lessons[i].id == nextId
-                      ? _NodeState.next
-                      : _NodeState.later),
-            // A gentle meander keeps the path playful without a custom canvas.
-            indent: 12.0 + 28.0 * ((i % 4 < 2) ? (i % 4) : (3 - i % 4)),
-            lang: lang,
-          ),
-      ],
+      );
+    }
+    final units = [
+      for (final unit in pathUnitsOf(listings))
+        PathStaffUnit(
+          slug: unit.slug,
+          title: resolveInline(unit.title, lang),
+          lessons: [
+            for (final lesson in unit.lessons)
+              (
+                id: lesson.id,
+                title: resolveInline(lesson.title, lang),
+                done: completed.contains(lesson.id),
+              ),
+          ],
+        ),
+    ];
+    final next = listings.where((l) => !completed.contains(l.id)).firstOrNull;
+    // Once everything is done, the path starts over.
+    final shown = next ?? listings.first;
+    final unit = units.firstWhere(
+      (unit) => unit.lessons.any((lesson) => lesson.id == shown.id),
+    );
+    void open(String id) => openLessonPlayer(context, id);
+
+    final (side, end) = switch (drawnFormatOf(context)) {
+      DeviceClass.phone => (16.0, 8.0),
+      DeviceClass.tablet => (28.0, 24.0),
+      DeviceClass.desktop => (32.0, 32.0),
+    };
+    final larger = MediaQuery.textScalerOf(context).scale(10) / 10;
+    final compact = context.metrics.compact;
+    final inset = MediaQuery.paddingOf(context).right;
+    return SafeArea(
+      bottom: false,
+      // The staff goes on to the edge of the screen.
+      right: false,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final height = constraints.maxHeight;
+          final (panel, bottom) = compact
+              ? ((height * .34).clamp(134.0, 150.0), 14.0)
+              : (
+                  (height * .37).clamp(270.0, 330.0),
+                  (height * .042).clamp(24.0, 40.0),
+                );
+          final least = ((compact ? 212.0 : 435.0) + panel) * larger + bottom;
+          return SingleChildScrollView(
+            physics: height >= least
+                ? const NeverScrollableScrollPhysics()
+                : null,
+            child: SizedBox(
+              height: height >= least ? height : least,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Title(
+                    subtitle: next == null
+                        ? l10n.pathAllDone
+                        : l10n.pathIntro(
+                            listings
+                                .where((l) => completed.contains(l.id))
+                                .length,
+                          ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(left: side),
+                      child: LessonPathStaff(
+                        units: units,
+                        nextId: next?.id,
+                        onOpen: open,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(side, 0, end + inset, bottom),
+                    child: SizedBox(
+                      height: panel * larger,
+                      child: LessonPathPanel(
+                        listing: shown,
+                        unit: unit.title,
+                        number:
+                            unit.lessons.indexWhere((l) => l.id == shown.id) +
+                            1,
+                        done: next == null,
+                        onOpen: () => open(shown.id),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
 
-enum _NodeState { done, next, later }
+/// The name of the page and what is done.
+class _Title extends StatelessWidget {
+  const _Title({required this.subtitle});
 
-class _LessonNode extends StatefulWidget {
-  const _LessonNode({
-    required this.listing,
-    required this.state,
-    required this.indent,
-    required this.lang,
-  });
-
-  final CourseListing listing;
-  final _NodeState state;
-  final double indent;
-  final String lang;
-
-  @override
-  State<_LessonNode> createState() => _LessonNodeState();
-}
-
-class _LessonNodeState extends State<_LessonNode>
-    with SingleTickerProviderStateMixin {
-  // Eager, like ScoreChip's controllers: a lazy late-final controller crashes
-  // in dispose when the node was never built visible.
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.state == _NodeState.next) _pulse.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(_LessonNode old) {
-    super.didUpdateWidget(old);
-    if (widget.state == _NodeState.next && !_pulse.isAnimating) {
-      _pulse.repeat(reverse: true);
-    } else if (widget.state != _NodeState.next && _pulse.isAnimating) {
-      _pulse.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
+  final String subtitle;
 
   @override
   Widget build(BuildContext context) {
-    final title = resolveInline(widget.listing.title, widget.lang);
-    final isNext = widget.state == _NodeState.next;
-    final isDone = widget.state == _NodeState.done;
-    final circleColor = switch (widget.state) {
-      _NodeState.done => CymbraColors.tertiary,
-      _NodeState.next => CymbraColors.primary,
-      _NodeState.later => CymbraColors.surfaceContainerHigh,
-    };
-    return Padding(
-      padding: EdgeInsets.only(left: widget.indent, top: 6, bottom: 6),
-      child: Semantics(
-        button: true,
-        label: title,
-        child: InkWell(
-          key: Key('path-node-${widget.listing.id}'),
-          borderRadius: BorderRadius.circular(24),
-          onTap: () => openLessonPlayer(context, widget.listing.id),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedBuilder(
-                animation: _pulse,
-                builder: (context, child) => Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: circleColor,
-                    shape: BoxShape.circle,
-                    boxShadow: isNext
-                        ? [
-                            BoxShadow(
-                              color: CymbraColors.primary.withValues(
-                                alpha: 0.25 + 0.3 * _pulse.value,
-                              ),
-                              blurRadius: 10 + 6 * _pulse.value,
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Icon(
-                    isDone
-                        ? Icons.check
-                        : (isNext ? Icons.play_arrow : Icons.music_note),
-                    size: 20,
-                    color: isDone || isNext
-                        ? CymbraColors.surfaceContainerLowest
-                        : CymbraColors.onSurfaceVariant.withValues(alpha: 0.6),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 230),
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: widget.state == _NodeState.later
-                        ? CymbraColors.onSurfaceVariant
-                        : CymbraColors.onSurface,
-                    fontSize: 14,
-                    fontWeight: isNext ? FontWeight.w800 : FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final title = Semantics(
+      header: true,
+      child: Text(
+        l10n.pathTitle,
+        style: context.type.title(
+          compact ? TitleSize.s24 : TitleSize.s42,
+          weight: FontWeight.w800,
         ),
+      ),
+    );
+    final under = Text(
+      subtitle,
+      style: context.type.muted(
+        compact ? TextSize.s13 : TextSize.s17,
+        weight: FontWeight.w500,
+      ),
+    );
+    final inset = MediaQuery.paddingOf(context).right;
+    return Padding(
+      padding: switch (drawnFormatOf(context)) {
+        DeviceClass.phone => EdgeInsets.fromLTRB(16, 4, 16 + inset, 0),
+        DeviceClass.tablet => EdgeInsets.fromLTRB(28, 18, 28 + inset, 0),
+        DeviceClass.desktop => EdgeInsets.fromLTRB(32, 26, 32 + inset, 0),
+      },
+      child: Row(
+        children: [
+          if (compact) ...[
+            title,
+            const SizedBox(width: Gaps.xl),
+            Expanded(child: under),
+          ] else
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [title, under],
+              ),
+            ),
+        ],
       ),
     );
   }

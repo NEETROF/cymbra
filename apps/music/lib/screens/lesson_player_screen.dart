@@ -17,20 +17,25 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/fitted_title.dart';
 import '../courses/course_manifest.dart';
-import '../courses/lesson_sounder.dart';
-import '../l10n/gen/app_localizations.dart';
-import '../services/audio_service.dart';
+import '../layout/device_class.dart';
+import '../painters/lesson_path_painter.dart';
 import '../services/course_catalog_service.dart';
+import '../state/app_area.dart';
 import '../state/course_completion_notifier.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/redesign_theme.dart';
 import '../widgets/build_chord_view.dart';
 import '../widgets/course_diagram.dart';
 import '../widgets/ear_choice_view.dart';
 import '../widgets/keep_screen_awake.dart';
 import '../widgets/lesson_celebration.dart';
-import '../widgets/lesson_keyboard.dart';
-import '../widgets/lesson_midi_chip.dart';
+import '../widgets/lesson_frame.dart';
+import '../widgets/lesson_header.dart';
+import '../widgets/lesson_media.dart';
+import '../widgets/lesson_question.dart';
 import '../widgets/lesson_staff.dart';
 import '../widgets/name_note_view.dart';
 import '../widgets/place_note_view.dart';
@@ -38,16 +43,18 @@ import '../widgets/play_key_view.dart';
 import '../widgets/read_play_view.dart';
 import '../widgets/rhythm_tap_view.dart';
 import '../widgets/score_block_view.dart';
+import 'learning_path_screen.dart' show PathUnit, pathUnitsOf;
 import 'open_area.dart';
 
 /// Opens the lesson player on [courseId] (change: add-notation-courses).
 void openLessonPlayer(BuildContext context, String courseId) =>
     unawaited(pushFullScreen(context, LessonPlayerScreen(courseId: courseId)));
 
-/// Runs a course's blocks at the user's pace: read, watch, answer. Skippable and
-/// leaveable at any time; reaching the end marks the course completed (via
-/// [CourseCompletion]) and it stays replayable. All block types render here
-/// (text, diagram, image/video, question, playKey, score).
+/// Runs a course's blocks at the user's pace: the question on the paper, the
+/// answer below it. Skippable and leaveable at any time; reaching the end marks
+/// the course completed (via [CourseCompletion]) and it stays replayable.
+///
+/// Drawings: `Refonte-lecon-*`.
 class LessonPlayerScreen extends ConsumerStatefulWidget {
   const LessonPlayerScreen({super.key, required this.courseId});
 
@@ -59,6 +66,9 @@ class LessonPlayerScreen extends ConsumerStatefulWidget {
 
 class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
   int _index = 0;
+
+  /// The last step is done: the end of the lesson is on the paper.
+  bool _finished = false;
 
   /// Exercise results of this run, by step index: true = solved without a
   /// single wrong attempt. Skipped steps never enter the map.
@@ -123,88 +133,110 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
     return supported[i + 1];
   }
 
-  Future<void> _finish(CourseManifest m, List<CourseBlock> steps) async {
+  /// The unit of this course, its rank in the path and the course's in it.
+  ({PathUnit unit, int rank, int lesson})? _place() {
+    final units = pathUnitsOf(
+      ref.watch(coursesProvider).valueOrNull ?? const [],
+    );
+    for (final (rank, unit) in units.indexed) {
+      final lesson = unit.lessons.indexWhere((l) => l.id == widget.courseId);
+      if (lesson >= 0) return (unit: unit, rank: rank, lesson: lesson);
+    }
+    return null;
+  }
+
+  void _finish(List<CourseBlock> steps) {
+    _skipTimer?.cancel();
     ref.read(courseCompletionProvider.notifier).markCompleted(widget.courseId);
     if (steps.isEmpty) {
-      // Nothing was shown — nothing to celebrate.
+      // Nothing was shown, so there is nothing to celebrate.
       Navigator.of(context).pop();
       return;
     }
-    final lang = Localizations.localeOf(context).languageCode;
-    final gated = steps.where(_gates).length;
-    final next = _nextListing();
-    final action = await showLessonCelebration(
-      context,
-      lessonTitle: resolveInline(m.title, lang),
-      flawless: _flawless.values.where((f) => f).length,
-      gated: gated,
-      nextLessonTitle: next == null ? null : resolveInline(next.title, lang),
-    );
-    if (!mounted) return;
-    if (action == LessonCelebrationAction.next && next != null) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => LessonPlayerScreen(courseId: next.id),
-        ),
-      );
-    } else {
-      Navigator.of(context).pop();
-    }
+    setState(() => _finished = true);
   }
 
+  /// The rail is under the lesson: it shows the path once the lesson is left,
+  /// even when the lesson was opened from the home.
+  void _backToPath() {
+    if (ref.read(pathVisibleProvider)) {
+      ref.read(currentAreaProvider.notifier).select(AppArea.path);
+    }
+    Navigator.of(context).pop();
+  }
+
+  void _openNext(CourseListing next) => Navigator.of(context).pushReplacement(
+    MaterialPageRoute<void>(
+      builder: (_) => LessonPlayerScreen(courseId: next.id),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+  // A play surface: the interactive blocks are answered on the instrument, not
+  // on the glass (change: keep-play-surfaces-awake).
+  Widget build(BuildContext context) => KeepScreenAwake(
+    child: RedesignTheme(child: Builder(builder: _screen)),
+  );
+
+  Widget _screen(BuildContext context) {
     final lang = Localizations.localeOf(context).languageCode;
     final async = ref.watch(courseManifestProvider(widget.courseId));
-    // Keep the catalogue warm so the celebration knows the next lesson.
-    ref.watch(coursesProvider);
-
-    // A play surface: the interactive blocks are answered on the instrument,
-    // not on the glass (change: keep-play-surfaces-awake).
-    return KeepScreenAwake(
-      child: Scaffold(
-        backgroundColor: CymbraColors.background,
-        appBar: AppBar(
-          backgroundColor: CymbraColors.surfaceContainerLowest,
-          title: Text(
-            async.valueOrNull == null
-                ? ''
-                : resolveInline(async.value!.title, lang),
-          ),
-          actions: const [LessonMidiChip(), SizedBox(width: 4)],
-        ),
-        body: SafeArea(
-          child: switch (async) {
-            AsyncData(:final value) when value != null => _run(
-              value,
-              l10n,
-              lang,
-            ),
-            AsyncLoading() => const Center(child: CircularProgressIndicator()),
-            // Unknown/unpublished course, or an unsupported schema version.
-            _ => const Center(
-              child: Icon(
-                Icons.school_outlined,
-                size: 40,
-                color: CymbraColors.onSurfaceVariant,
+    final manifest = async.valueOrNull;
+    final steps = manifest == null ? const <CourseBlock>[] : _steps(manifest);
+    final (side, header, bottom) = switch (drawnFormatOf(context)) {
+      DeviceClass.phone => (16.0, 56.0, 14.0),
+      DeviceClass.tablet => (36.0, 80.0, 32.0),
+      DeviceClass.desktop => (40.0, 76.0, 28.0),
+    };
+    return Scaffold(
+      body: SafeArea(
+        // The home indicator of a phone stays under the paper's own margin.
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(side, 0, side, bottom),
+          child: Column(
+            children: [
+              SizedBox(
+                height: header,
+                child: LessonHeader(
+                  title: resolveInline(manifest?.title ?? const {}, lang),
+                  unit: resolveInline(_place()?.unit.title ?? const {}, lang),
+                  done: _finished ? steps.length : _index,
+                  total: steps.length,
+                ),
               ),
-            ),
-          },
+              Expanded(
+                child: switch (async) {
+                  AsyncData(:final value?) => _run(value, steps, lang),
+                  AsyncLoading() => const Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                  // Unknown or unpublished course, or a schema too recent.
+                  _ => Center(
+                    child: Icon(
+                      Icons.school_outlined,
+                      size: 40,
+                      color: context.tokens.mutedText,
+                    ),
+                  ),
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _run(CourseManifest m, AppLocalizations l10n, String lang) {
-    final steps = _steps(m);
+  Widget _run(CourseManifest m, List<CourseBlock> steps, String lang) {
     if (steps.isEmpty) {
-      // Nothing to show — treat as instantly complete.
+      // Nothing to show: treat as instantly complete.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _finish(m, steps);
+        if (mounted) _finish(steps);
       });
       return const SizedBox.shrink();
     }
+    if (_finished) return _end(steps, lang);
     final index = _index.clamp(0, steps.length - 1);
     final block = steps[index];
     final isLast = index == steps.length - 1;
@@ -212,152 +244,90 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
       _index = next;
       _armSkip(steps[next.clamp(0, steps.length - 1)]);
     });
-    // Advancing — used by the Next control, by a satisfied gate, and by the
+    // Advancing, used by the Next control, by a satisfied gate, and by the
     // late skip escape hatch.
-    void advance() => isLast ? _finish(m, steps) : goTo(index + 1);
+    void advance() => isLast ? _finish(steps) : goTo(index + 1);
 
     // A gated step holds Next until its exercise reports completion; the
     // exercise records this run's first-try stat as it does.
     final gate = _gates(block) && !_satisfied.contains(index);
     if (_skipTimer == null && gate) _armSkip(block);
 
-    return Column(
-      children: [
-        _ProgressBar(current: index + 1, total: steps.length),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: _BlockView(
-              // Rebuild the exercise from scratch when the step changes, so
-              // state (queues, selections) never leaks across steps.
-              key: ValueKey('lesson-block-$index'),
-              block: block,
-              lang: lang,
-              l10n: l10n,
-              // The legacy playKey gate has no wrong-answer concept (stray
-              // keys just don't count), so satisfying it counts as first-try.
-              onSatisfied: () {
-                if (_gates(block)) {
-                  _flawless[index] = _flawless[index] ?? true;
-                  _satisfied.add(index);
-                }
-                advance();
-              },
-              onCompleted: ({required bool flawless}) {
-                _flawless[index] = flawless;
-                _satisfied.add(index);
-                advance();
-              },
-              // A question satisfies its gate WITHOUT advancing: the learner
-              // reads the feedback and moves on at their own pace.
-              onAnswered: ({required bool flawless}) {
-                setState(() {
-                  _flawless[index] = _flawless[index] ?? flawless;
-                  _satisfied.add(index);
-                  _skipTimer?.cancel();
-                  _skipVisible = false;
-                });
-              },
-            ),
-          ),
-        ),
-        _ControlBar(
-          canGoBack: index > 0,
-          isLast: isLast,
-          gated: gate,
-          skipVisible: _skipVisible,
-          l10n: l10n,
-          onBack: () => goTo(index - 1),
-          onNext: advance,
-        ),
+    return LessonControls(
+      onBack: index > 0 ? () => goTo(index - 1) : null,
+      onNext: gate ? null : advance,
+      onSkip: gate && _skipVisible ? advance : null,
+      isLast: isLast,
+      child: _BlockView(
+        // Rebuild the exercise from scratch when the step changes, so state
+        // (queues, selections) never leaks across steps.
+        key: ValueKey('lesson-block-$index'),
+        block: block,
+        lang: lang,
+        // The legacy playKey gate has no wrong-answer concept (stray keys just
+        // don't count), so satisfying it counts as first-try.
+        onSatisfied: () {
+          if (_gates(block)) {
+            _flawless[index] = _flawless[index] ?? true;
+            _satisfied.add(index);
+          }
+          advance();
+        },
+        onCompleted: ({required bool flawless}) {
+          _flawless[index] = _flawless[index] ?? flawless;
+          _satisfied.add(index);
+          advance();
+        },
+        // A question satisfies its gate WITHOUT advancing: the learner reads
+        // the feedback and moves on at their own pace.
+        onAnswered: ({required bool flawless}) {
+          setState(() {
+            _flawless[index] = _flawless[index] ?? flawless;
+            _satisfied.add(index);
+            _skipTimer?.cancel();
+            _skipVisible = false;
+          });
+        },
+      ),
+    );
+  }
+
+  Widget _end(List<CourseBlock> steps, String lang) {
+    final completed = ref.watch(
+      courseCompletionProvider.select((s) => s.completed),
+    );
+    final place = _place();
+    final next = _nextListing();
+    return LessonCelebration(
+      stages: [
+        if (place == null)
+          LessonStage.done
+        else
+          for (final lesson in place.unit.lessons)
+            lesson.id == widget.courseId || completed.contains(lesson.id)
+                ? LessonStage.done
+                : lesson.id == next?.id
+                ? LessonStage.next
+                : LessonStage.later,
       ],
+      current: place?.lesson ?? 0,
+      unit: place?.rank ?? 0,
+      flawless: _flawless.values.where((f) => f).length,
+      gated: steps.where(_gates).length,
+      nextLessonTitle: next == null ? null : resolveInline(next.title, lang),
+      onNext: () => _openNext(next!),
+      onClose: _backToPath,
     );
   }
 }
 
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.current, required this.total});
-
-  final int current;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-    child: LinearProgressIndicator(
-      value: total == 0 ? 0 : current / total,
-      minHeight: 4,
-      backgroundColor: CymbraColors.surfaceContainerHigh,
-      color: CymbraColors.secondary,
-    ),
-  );
-}
-
-class _ControlBar extends StatelessWidget {
-  const _ControlBar({
-    required this.canGoBack,
-    required this.isLast,
-    required this.gated,
-    required this.skipVisible,
-    required this.l10n,
-    required this.onBack,
-    required this.onNext,
-  });
-
-  final bool canGoBack;
-  final bool isLast;
-
-  /// The current step's exercise has not been done yet: Next yields to the
-  /// exercise itself, and only the late [skipVisible] escape hatch advances.
-  final bool gated;
-  final bool skipVisible;
-  final AppLocalizations l10n;
-  final VoidCallback onBack;
-  final VoidCallback onNext;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
-    child: Row(
-      children: [
-        if (canGoBack)
-          IconButton(
-            key: const Key('lesson-back'),
-            onPressed: onBack,
-            icon: const Icon(Icons.arrow_back),
-            color: CymbraColors.onSurfaceVariant,
-          ),
-        const Spacer(),
-        if (!gated)
-          FilledButton(
-            key: const Key('lesson-next'),
-            onPressed: onNext,
-            child: Text(isLast ? l10n.lessonFinish : l10n.lessonNext),
-          )
-        else if (skipVisible)
-          TextButton(
-            key: const Key('lesson-skip'),
-            onPressed: onNext,
-            child: Text(
-              l10n.lessonSkip,
-              style: const TextStyle(color: CymbraColors.onSurfaceVariant),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
 /// Renders one block. Interactive blocks report through [onCompleted] (with
-/// this run's first-try flag) or the legacy [onSatisfied]; `score` engraves the
-/// inline MusicXML excerpt; media (`image`/`video`) render from their URL,
-/// degrading to a caption card.
+/// this run's first-try flag) or the legacy [onSatisfied].
 class _BlockView extends StatelessWidget {
   const _BlockView({
     super.key,
     required this.block,
     required this.lang,
-    required this.l10n,
     required this.onSatisfied,
     required this.onCompleted,
     required this.onAnswered,
@@ -365,7 +335,6 @@ class _BlockView extends StatelessWidget {
 
   final CourseBlock block;
   final String lang;
-  final AppLocalizations l10n;
 
   /// Called by an interactive block once its gate is met (the lesson advances).
   final VoidCallback onSatisfied;
@@ -379,274 +348,111 @@ class _BlockView extends StatelessWidget {
   final void Function({required bool flawless}) onAnswered;
 
   @override
-  Widget build(BuildContext context) {
-    return switch (block) {
-      TextBlock(:final text) => Text(
-        resolveInline(text, lang),
-        style: const TextStyle(
-          color: CymbraColors.onSurface,
-          fontSize: 16,
-          height: 1.4,
-        ),
-      ),
-      DiagramBlock(:final id) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+  Widget build(BuildContext context) => switch (block) {
+    TextBlock(:final text) => LessonFrame(
+      body: _TextStep(text: resolveInline(text, lang)),
+    ),
+    DiagramBlock(:final id) => LessonFrame(
+      body: Padding(
+        padding: EdgeInsets.only(bottom: context.metrics.compact ? 58 : 84),
         child: CourseDiagram(id: id),
       ),
-      ImageBlock(:final url, :final caption) => _Media(
-        url: resolveInline(url, lang),
-        caption: resolveInline(caption, lang),
-        isVideo: false,
-      ),
-      VideoBlock(:final caption) => _Media(
-        url: '',
-        caption: resolveInline(caption, lang),
-        isVideo: true,
-      ),
-      QuestionBlock() => _QuestionView(
-        block: block as QuestionBlock,
-        lang: lang,
-        l10n: l10n,
-        onAnswered: onAnswered,
-      ),
-      PlayKeyBlock(:final notes, :final prompt) => PlayKeyView(
-        notes: notes,
+    ),
+    ImageBlock(:final url, :final caption) => LessonMedia(
+      url: resolveInline(url, lang),
+      caption: resolveInline(caption, lang),
+    ),
+    VideoBlock(:final caption) => LessonMedia.video(
+      caption: resolveInline(caption, lang),
+    ),
+    final QuestionBlock block => LessonQuestion(
+      block: block,
+      onAnswered: onAnswered,
+    ),
+    PlayKeyBlock(:final notes, :final prompt) => PlayKeyView(
+      notes: notes,
+      prompt: resolveInline(prompt, lang),
+      onSatisfied: onSatisfied,
+    ),
+    ScoreBlock(:final musicXml, :final playable, :final prompt) =>
+      ScoreBlockView(
+        musicXml: musicXml,
+        playable: playable,
         prompt: resolveInline(prompt, lang),
-        onSatisfied: onSatisfied,
       ),
-      ScoreBlock(:final musicXml, :final playable, :final prompt) =>
-        ScoreBlockView(
-          musicXml: musicXml,
-          playable: playable,
-          prompt: resolveInline(prompt, lang),
-        ),
-      StaffBlock(
-        :final clef,
-        :final keyFifths,
-        :final time,
-        :final elements,
-        :final labels,
-        :final caption,
-      ) =>
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            LessonStaff(
-              clef: clef,
-              keyFifths: keyFifths,
-              time: time,
-              elements: elements,
-              labels: labels,
-            ),
-            if (resolveInline(caption, lang).isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                resolveInline(caption, lang),
-                style: const TextStyle(
-                  color: CymbraColors.onSurfaceVariant,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ReadPlayBlock() => ReadPlayView(
-        block: block as ReadPlayBlock,
-        onCompleted: onCompleted,
+    final StaffBlock block => LessonFrame(
+      body: LessonStaff(
+        clef: block.clef,
+        keyFifths: block.keyFifths,
+        time: block.time,
+        elements: block.elements,
+        labels: block.labels,
+        scale: LessonStaffScale.picture,
       ),
-      NameNoteBlock() => NameNoteView(
-        block: block as NameNoteBlock,
-        onCompleted: onCompleted,
-      ),
-      PlaceNoteBlock() => PlaceNoteView(
-        block: block as PlaceNoteBlock,
-        onCompleted: onCompleted,
-      ),
-      RhythmTapBlock() => RhythmTapView(
-        block: block as RhythmTapBlock,
-        onCompleted: onCompleted,
-      ),
-      EarChoiceBlock() => EarChoiceView(
-        block: block as EarChoiceBlock,
-        onCompleted: onCompleted,
-      ),
-      BuildChordBlock() => BuildChordView(
-        block: block as BuildChordBlock,
-        onCompleted: onCompleted,
-      ),
-      UnsupportedBlock() => const SizedBox.shrink(),
-    };
-  }
+      note: resolveInline(block.caption, lang),
+    ),
+    final ReadPlayBlock block => ReadPlayView(
+      block: block,
+      onCompleted: onCompleted,
+    ),
+    final NameNoteBlock block => NameNoteView(
+      block: block,
+      onCompleted: onCompleted,
+    ),
+    final PlaceNoteBlock block => PlaceNoteView(
+      block: block,
+      onCompleted: onCompleted,
+    ),
+    final RhythmTapBlock block => RhythmTapView(
+      block: block,
+      onCompleted: onCompleted,
+    ),
+    final EarChoiceBlock block => EarChoiceView(
+      block: block,
+      onCompleted: onCompleted,
+    ),
+    final BuildChordBlock block => BuildChordView(
+      block: block,
+      onCompleted: onCompleted,
+    ),
+    UnsupportedBlock() => const SizedBox.shrink(),
+  };
 }
 
-class _Media extends StatelessWidget {
-  const _Media({
-    required this.url,
-    required this.caption,
-    required this.isVideo,
-  });
+/// An explanation, under an empty staff.
+class _TextStep extends StatelessWidget {
+  const _TextStep({required this.text});
 
-  final String url;
-  final String caption;
-  final bool isVideo;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = Container(
-      height: 160,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: CymbraColors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(12),
+    final compact = context.metrics.compact;
+    final space = compact ? 9.0 : 18.0;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        compact ? 24 : 38,
+        compact ? 38 : 70,
+        compact ? 24 : 38,
+        // Clear of the buttons.
+        compact ? 66 : 110,
       ),
-      child: Icon(
-        isVideo ? Icons.play_circle_outline : Icons.image_outlined,
-        size: 40,
-        color: CymbraColors.onSurfaceVariant,
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: (!isVideo && url.isNotEmpty)
-              ? Image.network(
-                  url,
-                  height: 160,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => placeholder,
-                )
-              : placeholder,
-        ),
-        if (caption.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(
-            caption,
-            style: const TextStyle(
-              color: CymbraColors.onSurfaceVariant,
-              fontSize: 13,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// A multiple-choice question: immediate feedback on an answer, but the user can
-/// always continue (the control bar's Next is never disabled). With
-/// [QuestionBlock.keyboard], a piano sits above the choices — tappable and
-/// audible, because a question that says "look at the keyboard" must show one.
-class _QuestionView extends ConsumerStatefulWidget {
-  const _QuestionView({
-    required this.block,
-    required this.lang,
-    required this.l10n,
-    required this.onAnswered,
-  });
-
-  final QuestionBlock block;
-  final String lang;
-  final AppLocalizations l10n;
-
-  /// Reports the FIRST answer (its correctness = the first-try stat); later
-  /// taps are free exploration and change nothing upstream.
-  final void Function({required bool flawless}) onAnswered;
-
-  @override
-  ConsumerState<_QuestionView> createState() => _QuestionViewState();
-}
-
-class _QuestionViewState extends ConsumerState<_QuestionView> {
-  int? _selected;
-  LessonSounder? _sounder;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.block.keyboard) {
-      _sounder = LessonSounder(ref.read(audioServiceProvider));
-    }
-  }
-
-  @override
-  void dispose() {
-    _sounder?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final b = widget.block;
-    final answered = _selected != null;
-    final correct = _selected == b.answerIndex;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          resolveInline(b.prompt, widget.lang),
-          style: const TextStyle(
-            color: CymbraColors.onSurface,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (b.keyboard) ...[
-          LessonKeyboard(
-            paintKey: const Key('question-keyboard'),
-            rangeTargets: const [60],
-            onKeyDown: (pitch) => _sounder?.tap(pitch),
-          ),
-          const SizedBox(height: 12),
-        ],
-        for (var i = 0; i < b.options.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: OutlinedButton(
-              key: Key('lesson-option-$i'),
-              onPressed: () {
-                final first = _selected == null;
-                setState(() => _selected = i);
-                if (first) {
-                  widget.onAnswered(flawless: i == b.answerIndex);
-                }
-              },
-              style: OutlinedButton.styleFrom(
-                alignment: Alignment.centerLeft,
-                backgroundColor: answered && i == b.answerIndex
-                    ? CymbraColors.tertiary.withValues(alpha: 0.15)
-                    : (answered && i == _selected
-                          ? CymbraColors.error.withValues(alpha: 0.12)
-                          : null),
-              ),
-              child: Text(
-                resolveInline(b.options[i], widget.lang),
-                style: const TextStyle(color: CymbraColors.onSurface),
+      child: Column(
+        children: [
+          SizedBox(
+            width: double.infinity,
+            height: 4 * space + 2,
+            child: CustomPaint(
+              painter: QuietStaffPainter(
+                color: context.tokens.line,
+                space: space,
               ),
             ),
           ),
-        if (answered) ...[
-          const SizedBox(height: 4),
-          Text(
-            correct
-                ? widget.l10n.lessonQuizCorrect
-                : widget.l10n.lessonQuizWrong,
-            style: TextStyle(
-              color: correct ? CymbraColors.tertiary : CymbraColors.error,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (resolveInline(b.feedback, widget.lang).isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              resolveInline(b.feedback, widget.lang),
-              style: const TextStyle(color: CymbraColors.onSurfaceVariant),
-            ),
-          ],
+          SizedBox(height: compact ? 20 : 40),
+          Expanded(child: PaperStatement(text: text)),
         ],
-      ],
+      ),
     );
   }
 }

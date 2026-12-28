@@ -77,10 +77,10 @@
         "beatType": 4,
         "bpm": 80,
         "prompt": {
-          "en": "Two bars: four steady quarters, then quarter, rest, half — mind the silent beat.",
-          "fr": "Deux mesures : quatre noires régulières, puis noire, soupir, blanche — attention au temps silencieux.",
-          "es": "Dos compases: cuatro negras regulares y luego negra, silencio, blanca. Ojo con el tiempo mudo.",
-          "it": "Due battute: quattro semiminime regolari, poi semiminima, pausa, minima — occhio al tempo muto."
+          "en": "First measure: tap on 1, 2, 3 and 4. Second measure: tap on 1 and on 3; beat 2 is silent.",
+          "fr": "Première mesure : tape sur 1, 2, 3 et 4. Deuxième mesure : tape sur 1 et sur 3 ; le 2 est un silence.",
+          "es": "Primer compás: toca en el 1, el 2, el 3 y el 4. Segundo compás: toca en el 1 y en el 3; el 2 es un silencio.",
+          "it": "Prima battuta: batti su 1, 2, 3 e 4. Seconda battuta: batti su 1 e su 3; il 2 è una pausa."
         }
       },
       {
@@ -113,10 +113,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Right — four beats, the length of a full 4/4 measure.",
-          "fr": "Exact — quatre temps, la durée d'une mesure à 4/4 entière.",
-          "es": "Correcto: cuatro tiempos, lo que dura un compás entero de 4/4.",
-          "it": "Esatto — quattro tempi, la durata di un'intera battuta in 4/4."
+          "en": "Four beats, the length of a full 4/4 measure.",
+          "fr": "Quatre temps, la durée d'une mesure à 4/4 entière.",
+          "es": "Cuatro tiempos, lo que dura un compás entero de 4/4.",
+          "it": "Quattro tempi, la durata di un'intera battuta in 4/4."
         }
       },
       {
@@ -133,10 +133,10 @@
         "beatType": 4,
         "bpm": 70,
         "prompt": {
-          "en": "Back in three: tap on one, then a half note on two — hold it to the end of the bar.",
-          "fr": "Retour à trois temps : tape sur un, puis une blanche sur deux — tiens-la jusqu'au bout de la mesure.",
-          "es": "De vuelta al tres: toca en el uno y una blanca en el dos; mantenla hasta el final del compás.",
-          "it": "Di nuovo in tre: tocca sull'uno, poi una minima sul due — tienila fino alla fine della battuta."
+          "en": "Three beats in the measure: tap on 1 and on 2. The half note lasts until the end.",
+          "fr": "Mesure à trois temps : tape sur 1 et sur 2. La blanche dure jusqu'à la fin.",
+          "es": "Compás de tres tiempos: toca en el 1 y en el 2. La blanca dura hasta el final.",
+          "it": "Battuta di tre tempi: batti su 1 e su 2. La minima dura fino alla fine."
         }
       },
       {
@@ -152,10 +152,10 @@
           "C4"
         ],
         "prompt": {
-          "en": "Rhythm done — now let the notes sing again: play C, E, G, E, C left to right.",
-          "fr": "Le rythme est acquis — maintenant, fais rechanter les notes : joue do, mi, sol, mi, do de gauche à droite.",
-          "es": "Ritmo dominado. Ahora deja cantar las notas otra vez: toca do, mi, sol, mi, do de izquierda a derecha.",
-          "it": "Ritmo fatto — ora fai cantare di nuovo le note: suona do, mi, sol, mi, do da sinistra a destra."
+          "en": "To finish, play these notes from left to right: C, E, G, E, C.",
+          "fr": "Pour finir, joue ces notes de gauche à droite : do, mi, sol, mi, do.",
+          "es": "Para terminar, toca estas notas de izquierda a derecha: do, mi, sol, mi, do.",
+          "it": "Per finire, suona queste note da sinistra a destra: do, mi, sol, mi, do."
         }
       },
       {

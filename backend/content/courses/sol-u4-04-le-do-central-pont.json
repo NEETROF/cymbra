@@ -134,10 +134,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Exactly — one key, two ways to write it. That's the bridge between your two hands.",
-          "fr": "Exactement — une seule touche, deux façons de l'écrire. C'est le pont entre tes deux mains.",
-          "es": "Exacto — una sola tecla, dos maneras de escribirla. Ese es el puente entre tus dos manos.",
-          "it": "Esatto — un solo tasto, due modi di scriverlo. È il ponte tra le tue due mani."
+          "en": "One key, two ways to write it. That's the bridge between your two hands.",
+          "fr": "Une seule touche, deux façons de l'écrire. C'est le pont entre tes deux mains.",
+          "es": "Una sola tecla, dos maneras de escribirla. Ese es el puente entre tus dos manos.",
+          "it": "Un solo tasto, due modi di scriverlo. È il ponte tra le tue due mani."
         }
       },
       {

@@ -124,7 +124,7 @@ void main() {
       // feedback deserves to be read).
       await tester.tap(find.byKey(const Key('lesson-option-0')));
       await tester.pumpAndSettle();
-      expect(find.text('Correct!'), findsOneWidget);
+      expect(find.text('Up a semitone.'), findsOneWidget);
       expect(
         tester
             .widget<FilledButton>(find.byKey(const Key('lesson-next')))
@@ -142,16 +142,16 @@ void main() {
       // Finishing marks the course completed and celebrates before returning.
       await tester.tap(find.byKey(const Key('lesson-next')));
       await tester.pumpAndSettle();
-      expect(find.text('Lesson complete!'), findsOneWidget);
+      expect(find.text('Lesson complete'), findsOneWidget);
       // The question counted as this run's one gated exercise — first try.
-      expect(find.text('1 of 1 right on the first try'), findsOneWidget);
+      expect(find.text('1 of 1 exercises right first time'), findsOneWidget);
       expect(
         container.read(courseCompletionProvider).isCompleted('c1'),
         isTrue,
       );
       await tester.tap(find.byKey(const Key('lesson-celebration-close')));
       await tester.pumpAndSettle();
-      expect(find.text('open'), findsOneWidget); // back on the launcher
+      expect(find.byType(LessonPlayerScreen), findsNothing);
     },
   );
 
@@ -187,7 +187,7 @@ void main() {
     // Skipping earned no first-try credit: 0 of 1.
     await tester.tap(find.byKey(const Key('lesson-next')));
     await tester.pumpAndSettle();
-    expect(find.text('0 of 1 right on the first try'), findsOneWidget);
+    expect(find.text('0 of 1 exercises right first time'), findsOneWidget);
     await tester.tap(find.byKey(const Key('lesson-celebration-close')));
     await tester.pumpAndSettle();
   });
@@ -264,7 +264,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Last step satisfied → celebration with full first-try credit.
-      expect(find.text('1 of 1 right on the first try'), findsOneWidget);
+      expect(find.text('1 of 1 exercises right first time'), findsOneWidget);
 
       // One tap chains straight into the next lesson.
       await tester.tap(find.byKey(const Key('lesson-celebration-next')));
@@ -282,7 +282,7 @@ void main() {
     expect(find.byKey(const Key('lesson-next')), findsNothing);
     await tester.tap(find.byKey(const Key('lesson-option-1'))); // wrong
     await tester.pumpAndSettle();
-    expect(find.text('Not quite — keep going.'), findsOneWidget);
+    expect(find.textContaining('Not quite — keep going.'), findsOneWidget);
     // Answering — even wrongly — is enough to continue.
     expect(
       tester
@@ -292,11 +292,93 @@ void main() {
     );
   });
 
+  testWidgets('an exercise done again keeps the result of its first try', (
+    tester,
+  ) async {
+    const manifest = '''
+{
+  "schemaVersion": 2, "id": "c1", "title": {"en": "Again"},
+  "blocks": [
+    {"type": "nameNote", "notes": ["C4"]},
+    {"type": "text", "text": {"en": "The end."}}
+  ]
+}
+''';
+    await pump(
+      tester,
+      FakePreferencesService(),
+      manifests: const {'c1': manifest},
+    );
+    Future<void> name(int answer) async {
+      await tester.tap(find.byKey(Key('namenote-chip-$answer')));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+
+    await name(1); // wrong
+    await name(0);
+    expect(find.text('The end.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Previous step'));
+    await tester.pumpAndSettle();
+    await name(0);
+    expect(find.text('The end.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 1 exercises right first time'), findsOneWidget);
+  });
+
   testWidgets('the lesson player holds the screen awake', (tester) async {
     await pump(tester, FakePreferencesService());
 
     // Interactive blocks are answered on the instrument (change:
     // keep-play-surfaces-awake).
     expect(find.byType(KeepScreenAwake), findsOneWidget);
+  });
+
+  testWidgets('the cross leaves at any time, and the arrow goes back', (
+    tester,
+  ) async {
+    await pump(tester, FakePreferencesService());
+    expect(find.byTooltip('Previous step'), findsNothing);
+    await tester.tap(find.byKey(const Key('lesson-next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Previous step'));
+    await tester.pumpAndSettle();
+    expect(find.text('The staff has five lines.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-leave')));
+    await tester.pumpAndSettle();
+    expect(find.text('open'), findsOneWidget);
+  });
+
+  testWidgets('a picture that cannot be shown never stops the lesson', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      FakePreferencesService(),
+      manifests: const {
+        'c1': '''
+{
+  "schemaVersion": 2, "id": "c1", "title": {"en": "Pictures"},
+  "blocks": [
+    {"type": "image", "url": {"en": "https://example.invalid/a.png"},
+     "caption": {"en": "A grand piano"}},
+    {"type": "video", "url": {"en": "https://example.invalid/a.mp4"},
+     "caption": {"en": "Both hands"}},
+    {"type": "text", "text": {"en": "All done."}}
+  ]
+}
+''',
+      },
+    );
+    expect(find.text('A grand piano'), findsOneWidget);
+    expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('Both hands'), findsOneWidget);
+    expect(find.byIcon(Icons.play_circle_outline), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('All done.'), findsOneWidget);
   });
 }

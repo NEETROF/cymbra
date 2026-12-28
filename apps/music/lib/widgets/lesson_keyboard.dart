@@ -12,59 +12,76 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 
-import '../painters/piano_keyboard_painter.dart';
+import '../painters/lesson_keyboard_painter.dart';
 import '../painters/piano_layout.dart';
-import '../theme/play_palette.dart';
+import '../state/note_label.dart' show NoteName;
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import 'lesson_frame.dart' show lessonNoteName;
 
-/// The one on-screen keyboard every course exercise embeds (change:
-/// add-notation-courses, schema v2).
+/// The keyboard of a lesson: two octaves of large keys, more only when the
+/// notes asked for need it.
 ///
-/// Owns the presentation rules a lesson keyboard shares: the range always
-/// shows a real stretch of piano ([PianoLayout.lessonRange], ≥ 66 keys, so
-/// keys keep believable proportions on any screen), octave anchors are hidden
-/// (a "Do4" puck under the awaited key reads as clutter, not guidance), and
-/// the awaited keys **breathe** — a three-cycle glow burst on every new target
-/// that says "press here" without a word of explanation.
+/// A hinted key is outlined and **breathes** three times when it appears, which
+/// says "press here" without a word, then rests.
 class LessonKeyboard extends StatefulWidget {
   const LessonKeyboard({
     super.key,
     required this.rangeTargets,
-    this.activeNotes = const {},
-    this.requiredNotes = const {},
-    this.selectedNotes = const {},
-    this.wrongNotes = const {},
-    this.noteLabels = const {},
-    this.solfege = false,
-    this.frenchRe = false,
+    this.hinted = const {},
+    this.selected = const {},
+    this.correct = const {},
+    this.wrong = const {},
+    this.labels = const {},
     this.onKeyDown,
-    this.height = 132,
     this.paintKey,
   });
 
-  /// Every pitch the exercise may ask for — determines the drawn range, which
-  /// stays FIXED for the exercise's whole life (a jumping keyboard disorients).
+  /// Every pitch the exercise may ask for. The keys shown stay the same for
+  /// the whole exercise.
   final Iterable<int> rangeTargets;
 
-  final Set<int> activeNotes;
-  final Set<int> requiredNotes;
-  final Set<int> selectedNotes;
+  final Set<int> hinted;
+  final Set<int> selected;
+  final Set<int> correct;
+  final Set<int> wrong;
 
-  /// Keys just judged wrong — the painter's brief coral flash.
-  final Set<int> wrongNotes;
-  final Map<int, String> noteLabels;
-  final bool solfege;
-  final bool frenchRe;
-
-  /// Called with the tapped pitch (hit-tested through the shared layout).
+  /// Names written on the keys.
+  final Map<int, String> labels;
   final ValueChanged<int>? onKeyDown;
 
-  final double height;
-
-  /// Key put on the CustomPaint, so each exercise keeps its test finder.
+  /// Key put on the drawing, so each exercise keeps its test finder.
   final Key? paintKey;
+
+  /// Two octaves, longer when the targets are further apart.
+  ///
+  /// Middle C is taught as the C nearest the middle, so the keys shown keep it
+  /// there whenever they can: from the C under it, or from the F when the
+  /// targets go up to the E above the next C. Elsewhere they start on the C at
+  /// or under the lowest target.
+  static ({int low, int high}) rangeFor(Iterable<int> targets) {
+    final lowest = targets.isEmpty ? 60 : targets.reduce(math.min);
+    final highest = targets.isEmpty ? 60 : targets.reduce(math.max);
+    for (final (low, high) in const [(48, 71), (53, 76)]) {
+      if (lowest >= low && highest <= high) return (low: low, high: high);
+    }
+    var low = lowest == 60 ? 48 : lowest - lowest % 12;
+    var high = low + 23;
+    while (high < highest) {
+      high += 12;
+    }
+    // Both ends of a real piano: A0 and C8.
+    if (high > 108) {
+      high = 108;
+      low = math.min(low, 84);
+    }
+    return (low: math.max(low, 21), high: high);
+  }
 
   @override
   State<LessonKeyboard> createState() => _LessonKeyboardState();
@@ -80,22 +97,20 @@ class _LessonKeyboardState extends State<LessonKeyboard>
   /// Invalidates a running burst when a newer one starts (or we dispose).
   int _burstGen = 0;
 
-  late final ({int low, int high}) _range = PianoLayout.lessonRange(
+  late final ({int low, int high}) _range = LessonKeyboard.rangeFor(
     widget.rangeTargets,
   );
 
   @override
   void initState() {
     super.initState();
-    if (widget.requiredNotes.isNotEmpty) _runBurst();
+    if (widget.hinted.isNotEmpty) _runBurst();
   }
 
   @override
   void didUpdateWidget(LessonKeyboard old) {
     super.didUpdateWidget(old);
-    // A new target (or target set) gets its own "press here" burst.
-    if (!setEquals(old.requiredNotes, widget.requiredNotes) &&
-        widget.requiredNotes.isNotEmpty) {
+    if (!setEquals(old.hinted, widget.hinted) && widget.hinted.isNotEmpty) {
       _runBurst();
     }
   }
@@ -107,8 +122,8 @@ class _LessonKeyboardState extends State<LessonKeyboard>
     super.dispose();
   }
 
-  /// Three breathing cycles, then rest — finite by design, so the cue draws
-  /// the eye without turning into a permanent blink (and tests can settle).
+  /// Three breathing cycles, then rest: finite by design, so the cue draws the
+  /// eye without turning into a permanent blink (and tests can settle).
   Future<void> _runBurst() async {
     final gen = ++_burstGen;
     _pulse.value = 0;
@@ -121,43 +136,56 @@ class _LessonKeyboardState extends State<LessonKeyboard>
   }
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final layout = PianoLayout(
-          lowPitch: _range.low,
-          highPitch: _range.high,
-          width: constraints.maxWidth,
-        );
-        return Listener(
-          onPointerDown: (e) {
-            final pitch = layout.pitchAt(e.localPosition, widget.height);
-            if (pitch != null) widget.onKeyDown?.call(pitch);
-          },
-          child: AnimatedBuilder(
-            animation: _pulse,
-            builder: (context, _) => CustomPaint(
-              key: widget.paintKey,
-              size: Size(constraints.maxWidth, widget.height),
-              painter: PianoKeyboardPainter(
-                palette: PlayPalette.of(context),
-                layout: layout,
-                // Fresh sets on every build: the painter compares by identity
-                // to decide on repainting.
-                activeNotes: {...widget.activeNotes},
-                requiredNotes: {...widget.requiredNotes},
-                selectedNotes: {...widget.selectedNotes},
-                wrongNotes: {...widget.wrongNotes},
-                noteLabels: widget.noteLabels,
-                solfege: widget.solfege,
-                frenchRe: widget.frenchRe,
-                waitPulse: _pulse.value,
-                showOctaveMarkers: false,
-              ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final layout = PianoLayout(
+        lowPitch: _range.low,
+        highPitch: _range.high,
+        width: constraints.maxWidth,
+      );
+      final height = constraints.maxHeight;
+      final onKeyDown = widget.onKeyDown;
+      return Listener(
+        onPointerDown: (e) {
+          final pitch = layout.pitchAt(e.localPosition, height);
+          if (pitch != null) onKeyDown?.call(pitch);
+        },
+        child: AnimatedBuilder(
+          animation: _pulse,
+          builder: (context, _) => CustomPaint(
+            key: widget.paintKey,
+            size: Size(constraints.maxWidth, height),
+            painter: LessonKeyboardPainter(
+              tokens: context.tokens.onPaper,
+              layout: layout,
+              compact: context.metrics.compact,
+              // Copied: the exercises change their sets in place.
+              hinted: {...widget.hinted},
+              selected: {...widget.selected},
+              correct: {...widget.correct},
+              wrong: {...widget.wrong},
+              labels: widget.labels,
+              pulse: _pulse.value,
+              nameOf: (pitch) => lessonKeyName(context, pitch),
+              onKey: onKeyDown,
             ),
           ),
-        );
-      },
-    );
-  }
+        ),
+      );
+    },
+  );
+}
+
+/// The name of a key with no written note to spell it: a black key is a sharp,
+/// or a flat when [flat].
+String lessonKeyName(BuildContext context, int pitch, {bool flat = false}) {
+  const degrees = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+  final semitone = pitch % 12;
+  final black = PianoLayout.isBlack(pitch);
+  return lessonNoteName(
+    context,
+    black && flat
+        ? NoteName(degrees[semitone + 1], -1)
+        : NoteName(degrees[semitone], black ? 1 : 0),
+  );
 }

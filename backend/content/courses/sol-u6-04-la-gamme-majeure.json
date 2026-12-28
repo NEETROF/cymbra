@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "A major scale is a recipe of steps: whole, whole, half, whole, whole, whole, half. Start on C and the recipe uses only white keys.",
-          "fr": "Une gamme majeure est une recette d'écarts : ton, ton, demi-ton, ton, ton, ton, demi-ton. En partant de do, la recette n'utilise que des touches blanches.",
-          "es": "Una escala mayor es una receta de distancias: tono, tono, semitono, tono, tono, tono, semitono. Empezando en do, la receta solo usa teclas blancas.",
-          "it": "Una scala maggiore è una ricetta di distanze: tono, tono, semitono, tono, tono, tono, semitono. Partendo da do, la ricetta usa solo tasti bianchi."
+          "en": "Play every white key from C to C: that is the C major scale. Some notes are a whole step apart, others a half step.",
+          "fr": "Joue toutes les touches blanches de do à do : c'est la gamme de do majeur. Entre certaines notes il y a un ton, entre d'autres un demi-ton.",
+          "es": "Toca todas las teclas blancas de do a do: es la escala de do mayor. Entre algunas notas hay un tono; entre otras, un semitono.",
+          "it": "Suona tutti i tasti bianchi da do a do: è la scala di do maggiore. Tra alcune note c'è un tono, tra altre un semitono."
         }
       },
       {
@@ -62,10 +62,10 @@
           { "p": "C5", "fig": "quarter" }
         ],
         "caption": {
-          "en": "The C major scale — its half steps fall between E–F and B–C.",
-          "fr": "La gamme de do majeur — ses demi-tons tombent entre mi–fa et si–do.",
-          "es": "La escala de do mayor — sus semitonos caen entre mi–fa y si–do.",
-          "it": "La scala di do maggiore — i suoi semitoni cadono tra mi–fa e si–do."
+          "en": "Count the notes from 1 to 8. There is a half step between 3 and 4 (E and F) and between 7 and 8 (B and C); everywhere else, a whole step.",
+          "fr": "Compte les notes de 1 à 8. Il y a un demi-ton entre 3 et 4 (mi et fa) et entre 7 et 8 (si et do) ; partout ailleurs, un ton.",
+          "es": "Cuenta las notas del 1 al 8. Hay un semitono entre la 3 y la 4 (mi y fa) y entre la 7 y la 8 (si y do); en el resto, un tono.",
+          "it": "Conta le note da 1 a 8. C'è un semitono tra 3 e 4 (mi e fa) e tra 7 e 8 (si e do); altrove, un tono."
         }
       },
       {
@@ -84,31 +84,31 @@
       {
         "type": "question",
         "prompt": {
-          "en": "In a major scale, where do the half steps sit?",
-          "fr": "Dans une gamme majeure, où se placent les demi-tons ?",
-          "es": "En una escala mayor, ¿dónde se colocan los semitonos?",
-          "it": "In una scala maggiore, dove si trovano i semitoni?"
+          "en": "In a major scale, between which notes is there a half step?",
+          "fr": "Dans une gamme majeure, entre quelles notes y a-t-il un demi-ton ?",
+          "es": "En una escala mayor, ¿entre qué notas hay un semitono?",
+          "it": "In una scala maggiore, tra quali note c'è un semitono?"
         },
         "options": [
           {
-            "en": "Between degrees 3–4 and 7–8",
-            "fr": "Entre les degrés 3–4 et 7–8",
-            "es": "Entre los grados 3–4 y 7–8",
-            "it": "Tra i gradi 3–4 e 7–8"
+            "en": "Between notes 3 and 4, and between 7 and 8",
+            "fr": "Entre la 3e et la 4e, et entre la 7e et la 8e",
+            "es": "Entre la 3.ª y la 4.ª, y entre la 7.ª y la 8.ª",
+            "it": "Tra la 3ª e la 4ª, e tra la 7ª e l'8ª"
           },
           {
-            "en": "Between degrees 1–2 and 4–5",
-            "fr": "Entre les degrés 1–2 et 4–5",
-            "es": "Entre los grados 1–2 y 4–5",
-            "it": "Tra i gradi 1–2 e 4–5"
+            "en": "Between notes 1 and 2, and between 4 and 5",
+            "fr": "Entre la 1re et la 2e, et entre la 4e et la 5e",
+            "es": "Entre la 1.ª y la 2.ª, y entre la 4.ª y la 5.ª",
+            "it": "Tra la 1ª e la 2ª, e tra la 4ª e la 5ª"
           }
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Right — in C major that is E–F and B–C, the two white-key half steps.",
-          "fr": "C'est ça — en do majeur, ce sont mi–fa et si–do, les deux demi-tons entre touches blanches.",
-          "es": "Eso es — en do mayor son mi–fa y si–do, los dos semitonos entre teclas blancas.",
-          "it": "Proprio così — in do maggiore sono mi–fa e si–do, i due semitoni tra tasti bianchi."
+          "en": "In C major that is E–F and B–C: there is no black key between them.",
+          "fr": "En do majeur, ce sont mi–fa et si–do : pas de touche noire entre les deux.",
+          "es": "En do mayor son mi–fa y si–do: no hay tecla negra entre las dos.",
+          "it": "In do maggiore sono mi–fa e si–do: non c'è un tasto nero in mezzo."
         }
       },
       {
@@ -176,10 +176,10 @@
       {
         "type": "text",
         "text": {
-          "en": "You played the whole C major scale and spotted its recipe. The half steps hide between degrees 3–4 and 7–8 — everywhere else, whole steps.",
-          "fr": "Tu as joué toute la gamme de do majeur et repéré sa recette. Les demi-tons se cachent entre les degrés 3–4 et 7–8 — partout ailleurs, des tons.",
-          "es": "Tocaste la escala de do mayor completa y descubriste su receta. Los semitonos se esconden entre los grados 3–4 y 7–8 — en el resto, tonos.",
-          "it": "Hai suonato tutta la scala di do maggiore e scoperto la sua ricetta. I semitoni si nascondono tra i gradi 3–4 e 7–8 — altrove, toni."
+          "en": "In a major scale, the half steps are always between notes 3 and 4, and between 7 and 8. Everywhere else there is a whole step.",
+          "fr": "Dans une gamme majeure, les demi-tons sont toujours entre la 3e et la 4e note, et entre la 7e et la 8e. Partout ailleurs, il y a un ton.",
+          "es": "En una escala mayor, los semitonos están siempre entre la 3.ª y la 4.ª nota, y entre la 7.ª y la 8.ª. En el resto hay un tono.",
+          "it": "In una scala maggiore, i semitoni sono sempre tra la 3ª e la 4ª nota, e tra la 7ª e l'8ª. Altrove c'è un tono."
         }
       }
     ]

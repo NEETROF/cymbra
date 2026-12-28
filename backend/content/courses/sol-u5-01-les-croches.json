@@ -35,16 +35,16 @@
       "en": "Read and tap eighth notes: two per beat",
       "fr": "Lire et taper les croches : deux par temps",
       "es": "Leer y tocar las corcheas: dos por tiempo",
-      "it": "Leggere e battere le crome: due per movimento"
+      "it": "Leggere e battere le crome: due per tempo"
     },
     "blocks": [
       {
         "type": "text",
         "text": {
-          "en": "So far every note took at least one beat. Meet the eighth note: two of them share a single beat.",
-          "fr": "Jusqu'ici, chaque note durait au moins un temps. Voici la croche : elles se mettent à deux pour un seul temps.",
-          "es": "Hasta ahora cada nota duraba al menos un tiempo. Llega la corchea: dos de ellas comparten un solo tiempo.",
-          "it": "Finora ogni nota durava almeno un movimento. Ecco la croma: in due si dividono un solo movimento."
+          "en": "So far, every note lasted at least one beat. The eighth note lasts half a beat: it takes two of them to fill a beat.",
+          "fr": "Jusqu'ici, chaque note durait au moins un temps. La croche dure un demi-temps : il en faut deux pour un temps.",
+          "es": "Hasta ahora, cada nota duraba al menos un tiempo. La corchea dura medio tiempo: hacen falta dos para un tiempo.",
+          "it": "Finora ogni nota durava almeno un tempo. La croma dura mezzo tempo: ce ne vogliono due per un tempo."
         }
       },
       {
@@ -63,10 +63,10 @@
           { "p": "G4", "fig": "quarter" }
         ],
         "caption": {
-          "en": "D and E share beat two: two eighth notes, one beat.",
-          "fr": "Ré et mi se partagent le deuxième temps : deux croches pour un temps.",
-          "es": "Re y mi comparten el segundo tiempo: dos corcheas para un tiempo.",
-          "it": "Re e mi si dividono il secondo movimento: due crome per un movimento."
+          "en": "D and E are two eighth notes, joined by a beam. They share the second beat.",
+          "fr": "Ré et mi sont deux croches, reliées par une barre. Elles se partagent le deuxième temps.",
+          "es": "Re y mi son dos corcheas, unidas por una barra. Comparten el segundo tiempo.",
+          "it": "Re e mi sono due crome, unite da un trattino. Si dividono il secondo tempo."
         }
       },
       {
@@ -85,7 +85,7 @@
           "en": "Tap and count 'ONE, two-and, three, four' — the two eighths share beat two.",
           "fr": "Tape en comptant « UN, deux-et, trois, quatre » — les deux croches se partagent le deuxième temps.",
           "es": "Toca contando 'UN, dos-y, tres, cuatro': las dos corcheas comparten el segundo tiempo.",
-          "it": "Batti contando 'UNO, due-e, tre, quattro': le due crome si dividono il secondo movimento."
+          "it": "Batti contando 'UNO, due-e, tre, quattro': le due crome si dividono il secondo tempo."
         }
       },
       {
@@ -94,7 +94,7 @@
           "en": "How many eighth notes fit in one beat (a quarter note)?",
           "fr": "Combien de croches tiennent dans un temps (une noire) ?",
           "es": "¿Cuántas corcheas caben en un tiempo (una negra)?",
-          "it": "Quante crome stanno in un movimento (una semiminima)?"
+          "it": "Quante crome stanno in un tempo (una semiminima)?"
         },
         "options": [
           { "en": "Two", "fr": "Deux", "es": "Dos", "it": "Due" },
@@ -106,7 +106,7 @@
           "en": "Two eighth notes share one beat: count 'one-and'.",
           "fr": "Deux croches se partagent un temps : compte « un-et ».",
           "es": "Dos corcheas comparten un tiempo: cuenta 'un-y'.",
-          "it": "Due crome si dividono un movimento: conta 'uno-e'."
+          "it": "Due crome si dividono un tempo: conta 'uno-e'."
         }
       },
       {
@@ -155,7 +155,7 @@
           "en": "You can now split the beat in two: eighth notes, counted 'one-and'. Your rhythms just got twice as lively.",
           "fr": "Tu sais maintenant couper le temps en deux : les croches, comptées « un-et ». Tes rythmes viennent de gagner en vivacité.",
           "es": "Ya sabes partir el tiempo en dos: las corcheas, contadas 'un-y'. Tus ritmos acaban de ganar chispa.",
-          "it": "Ora sai dividere il movimento in due: le crome, contate 'uno-e'. I tuoi ritmi sono appena diventati più vivaci."
+          "it": "Ora sai dividere il tempo in due: le crome, contate 'uno-e'. I tuoi ritmi sono appena diventati più vivaci."
         }
       }
     ]

@@ -19,18 +19,23 @@ import '../theme/cymbra_tokens.dart';
 
 /// Progress in steps: those done, the one in hand, those left.
 ///
-/// Drawings: `Refonte-batterie-regler-piece-*`.
+/// Drawings: `Refonte-batterie-regler-piece-*`, `Refonte-lecon-*`.
 class StepBar extends StatelessWidget {
   const StepBar({
     super.key,
     required this.done,
     required this.total,
     required this.semanticLabel,
+    this.achieved = false,
   });
 
   final int done;
   final int total;
   final String semanticLabel;
+
+  /// Whether a step done is a success, as in a lesson, and not only a stage
+  /// left behind.
+  final bool achieved;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +44,11 @@ class StepBar extends StatelessWidget {
     return Semantics(
       label: semanticLabel,
       child: Row(
-        spacing: total > 12 ? 3 : 6,
+        spacing: total > 12
+            ? 3
+            : achieved && compact
+            ? 4
+            : 6,
         children: [
           for (var i = 0; i < total; i++)
             Expanded(
@@ -49,9 +58,9 @@ class StepBar extends StatelessWidget {
                   decoration: ShapeDecoration(
                     shape: const StadiumBorder(),
                     color: i < done
-                        ? tokens.accent
+                        ? (achieved ? tokens.success : tokens.accent)
                         : i == done
-                        ? tokens.text
+                        ? (achieved ? tokens.accent : tokens.text)
                         : tokens.raised,
                   ),
                 ),

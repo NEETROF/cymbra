@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Same pillars, one tiny move: lower the middle note and the chord turns from bright to shadowed. The third decides the colour.",
-          "fr": "Mêmes piliers, un tout petit geste : abaisse la note du milieu et l'accord passe de lumineux à voilé. C'est la tierce qui décide de la couleur.",
-          "es": "Los mismos pilares, un gesto mínimo: baja la nota del medio y el acorde pasa de luminoso a sombrío. La tercera decide el color.",
-          "it": "Stessi pilastri, un gesto minuscolo: abbassa la nota di mezzo e l'accordo passa da luminoso a ombroso. È la terza a decidere il colore."
+          "en": "A major chord sounds rather bright, a minor chord rather dark. Only one note sets them apart: the middle one, a half step lower in the minor chord.",
+          "fr": "Un accord majeur sonne plutôt clair, un accord mineur plutôt sombre. Une seule note les sépare : celle du milieu, plus basse d'un demi-ton dans l'accord mineur.",
+          "es": "Un acorde mayor suena más bien claro; un acorde menor, más bien oscuro. Solo los separa una nota: la del medio, un semitono más baja en el acorde menor.",
+          "it": "Un accordo maggiore suona piuttosto chiaro, un accordo minore piuttosto scuro. Li separa una nota sola: quella di mezzo, più bassa di un semitono nell'accordo minore."
         }
       },
       {
@@ -73,10 +73,10 @@
           }
         ],
         "prompt": {
-          "en": "Listen to the three notes ring together. Bright and open — major or minor?",
-          "fr": "Écoute les trois notes sonner ensemble. Lumineux et ouvert — majeur ou mineur ?",
-          "es": "Escucha las tres notas sonando juntas. Luminoso y abierto: ¿mayor o menor?",
-          "it": "Ascolta le tre note che suonano insieme. Luminoso e aperto: maggiore o minore?"
+          "en": "Listen to this chord: major (rather bright) or minor (rather dark)?",
+          "fr": "Écoute cet accord : majeur (plutôt clair) ou mineur (plutôt sombre) ?",
+          "es": "Escucha este acorde: ¿mayor (más bien claro) o menor (más bien oscuro)?",
+          "it": "Ascolta questo accordo: maggiore (piuttosto chiaro) o minore (piuttosto scuro)?"
         }
       },
       {
@@ -105,50 +105,50 @@
           }
         ],
         "prompt": {
-          "en": "Same chord, but the middle note slid down. How does it sound now?",
-          "fr": "Le même accord, mais la note du milieu a glissé vers le bas. Comment sonne-t-il maintenant ?",
-          "es": "El mismo acorde, pero la nota del medio bajó. ¿Cómo suena ahora?",
-          "it": "Lo stesso accordo, ma la nota di mezzo è scesa. Come suona adesso?"
+          "en": "And this one: major or minor?",
+          "fr": "Et celui-ci : majeur ou mineur ?",
+          "es": "¿Y este: mayor o menor?",
+          "it": "E questo: maggiore o minore?"
         }
       },
       {
         "type": "buildChord",
         "notes": ["C4", "Eb4", "G4"],
         "prompt": {
-          "en": "Lower the third yourself: build C, E flat, G and feel the minor colour under your fingers.",
-          "fr": "Abaisse la tierce toi-même : construis do, mi bémol, sol et sens la couleur mineure sous tes doigts.",
-          "es": "Baja tú la tercera: construye do, mi bemol, sol y siente el color menor bajo tus dedos.",
-          "it": "Abbassa tu la terza: costruisci do, mi bemolle, sol e senti il colore minore sotto le dita."
+          "en": "Build a minor chord: C, E♭, G. E♭ is the black key just left of E.",
+          "fr": "Construis un accord mineur : do, mi♭, sol. Mi♭ est la touche noire juste à gauche de mi.",
+          "es": "Construye un acorde menor: do, mi♭, sol. Mi♭ es la tecla negra justo a la izquierda de mi.",
+          "it": "Costruisci un accordo minore: do, mi♭, sol. Mi♭ è il tasto nero subito a sinistra di mi."
         }
       },
       {
         "type": "question",
         "prompt": {
-          "en": "Between C major and C minor, which note changes?",
-          "fr": "Entre do majeur et do mineur, quelle note change ?",
-          "es": "Entre do mayor y do menor, ¿qué nota cambia?",
-          "it": "Tra do maggiore e do minore, quale nota cambia?"
+          "en": "Between the C major chord and the C minor chord, which note changes?",
+          "fr": "Entre l'accord de do majeur et celui de do mineur, quelle note change ?",
+          "es": "Entre el acorde de do mayor y el de do menor, ¿qué nota cambia?",
+          "it": "Tra l'accordo di do maggiore e quello di do minore, quale nota cambia?"
         },
         "options": [
           {
-            "en": "The third — E becomes E flat",
-            "fr": "La tierce — mi devient mi bémol",
-            "es": "La tercera: mi se vuelve mi bemol",
-            "it": "La terza: mi diventa mi bemolle"
+            "en": "E, which becomes E♭",
+            "fr": "Mi, qui devient mi♭",
+            "es": "Mi, que pasa a ser mi♭",
+            "it": "Mi, che diventa mi♭"
           },
           {
-            "en": "The fifth — G moves down",
-            "fr": "La quinte — sol descend",
-            "es": "La quinta: sol baja",
-            "it": "La quinta: sol scende"
+            "en": "G, which goes down",
+            "fr": "Sol, qui descend",
+            "es": "Sol, que baja",
+            "it": "Sol, che scende"
           }
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Exactly — the root and the fifth stay put; that one semitone repaints the whole chord.",
-          "fr": "Exactement — la fondamentale et la quinte ne bougent pas ; ce seul demi-ton repeint tout l'accord.",
-          "es": "Exacto: la fundamental y la quinta no se mueven; ese único semitono repinta todo el acorde.",
-          "it": "Esatto: la fondamentale e la quinta restano ferme; quel solo semitono ridipinge tutto l'accordo."
+          "en": "C and G stay put: only E goes down a half step, and the whole chord changes color.",
+          "fr": "Do et sol ne bougent pas : seul mi descend d'un demi-ton, et tout l'accord change de couleur.",
+          "es": "Do y sol no se mueven: solo mi baja un semitono, y todo el acorde cambia de color.",
+          "it": "Do e sol non si muovono: solo mi scende di un semitono, e tutto l'accordo cambia colore."
         }
       },
       {

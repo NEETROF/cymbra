@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +22,11 @@ import '../courses/lesson_sounder.dart';
 import '../services/audio_service.dart';
 import '../services/midi_service.dart';
 import '../src/rust/api/midi.dart' show MidiEvent, MidiEventKind;
-import '../theme/cymbra_theme.dart';
+import '../painters/lesson_keyboard_painter.dart';
+import '../painters/piano_layout.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import 'lesson_frame.dart';
 import 'lesson_keyboard.dart';
 
 /// A course `playKey` step (change: add-notation-courses): asks the user to play
@@ -29,6 +34,10 @@ import 'lesson_keyboard.dart';
 /// connected MIDI instrument** (the same seams the game uses). When every target
 /// note has been played it calls [onSatisfied] (the lesson advances) — but the
 /// player's Next is always a non-blocking skip, so a stuck user is never trapped.
+///
+/// Any other key is only named: the picture already shows the right one.
+///
+/// Drawings: `Refonte-lecon-touche-*`.
 class PlayKeyView extends ConsumerStatefulWidget {
   const PlayKeyView({
     super.key,
@@ -48,7 +57,7 @@ class PlayKeyView extends ConsumerStatefulWidget {
 class _PlayKeyViewState extends ConsumerState<PlayKeyView> {
   late final Set<int> _targets = widget.notes.toSet();
   final Set<int> _hit = {};
-  final Set<int> _held = {}; // brief press flash
+  final Set<int> _held = {}; // keys just pressed, named for a moment
   StreamSubscription<MidiEvent>? _sub;
   final Set<Timer> _timers = {};
   late final LessonSounder _sounder;
@@ -89,7 +98,7 @@ class _PlayKeyViewState extends ConsumerState<PlayKeyView> {
   void _play(int pitch) {
     if (_done) return;
     setState(() => _held.add(pitch));
-    _after(const Duration(milliseconds: 260), () {
+    _after(const Duration(milliseconds: 600), () {
       setState(() => _held.remove(pitch));
     });
     if (!_targets.contains(pitch)) return;
@@ -101,38 +110,86 @@ class _PlayKeyViewState extends ConsumerState<PlayKeyView> {
   }
 
   @override
+  Widget build(BuildContext context) => LessonFrame(
+    prompt: widget.prompt,
+    body: _KeyPicture(targets: _targets, found: _hit),
+    answerKind: LessonAnswerKind.keyboard,
+    answer: LessonKeyboard(
+      paintKey: const Key('playkey-keyboard'),
+      rangeTargets: _targets,
+      hinted: _held.difference(_targets),
+      correct: _hit,
+      labels: {
+        for (final pitch in {..._hit, ..._held})
+          pitch: lessonKeyName(context, pitch),
+      },
+      onKeyDown: (pitch) {
+        _sounder.tap(pitch);
+        _play(pitch);
+      },
+    ),
+  );
+}
+
+/// The few keys around the ones to play, larger than on the keyboard, so that
+/// the player recognises the place.
+class _KeyPicture extends StatelessWidget {
+  const _KeyPicture({required this.targets, required this.found});
+
+  final Set<int> targets;
+  final Set<int> found;
+
+  @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                widget.prompt,
-                style: const TextStyle(
-                  color: CymbraColors.onSurface,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+    final compact = context.metrics.compact;
+    // One white key before the first target, five or more in all.
+    var low = targets.reduce(math.min) - 1;
+    if (PianoLayout.isBlack(low)) low--;
+    var high = math.max(targets.reduce(math.max) + 1, low);
+    int whites() => [
+      for (var p = low; p <= high; p++)
+        if (!PianoLayout.isBlack(p)) p,
+    ].length;
+    while (whites() < 5 || PianoLayout.isBlack(high)) {
+      high++;
+    }
+    low = math.max(low, 21);
+    high = math.min(high, 108);
+    return Padding(
+      padding: EdgeInsets.only(
+        left: Gaps.xxl,
+        right: Gaps.xxl,
+        top: Gaps.sm,
+        bottom: compact ? 36 : 28,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: compact
+              ? const BoxConstraints(maxWidth: 300, maxHeight: 120)
+              : const BoxConstraints(maxWidth: 560, maxHeight: 300),
+          child: LayoutBuilder(
+            builder: (context, room) => CustomPaint(
+              size: room.biggest,
+              painter: LessonKeyboardPainter(
+                tokens: context.tokens,
+                layout: PianoLayout(
+                  lowPitch: low,
+                  highPitch: high,
+                  width: room.maxWidth,
                 ),
+                compact: compact,
+                enlarged: true,
+                selected: targets.difference(found),
+                correct: {...found},
+                labels: {
+                  for (final pitch in targets)
+                    pitch: lessonKeyName(context, pitch),
+                },
               ),
             ),
-            if (_done)
-              const Icon(Icons.check_circle, color: CymbraColors.tertiary),
-          ],
+          ),
         ),
-        const SizedBox(height: 12),
-        LessonKeyboard(
-          rangeTargets: _targets,
-          activeNotes: _held,
-          // Still-to-play targets stay highlighted (the standing hint).
-          requiredNotes: _targets.difference(_hit),
-          onKeyDown: (pitch) {
-            _sounder.tap(pitch);
-            _play(pitch);
-          },
-        ),
-      ],
+      ),
     );
   }
 }

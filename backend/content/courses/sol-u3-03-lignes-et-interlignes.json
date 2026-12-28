@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "E, G, B, D, F sit on the lines; F, A, C, E fill the spaces. Learn these two families and the whole staff is yours.",
-          "fr": "Mi, sol, si, ré, fa se posent sur les lignes ; fa, la, do, mi remplissent les interlignes. Apprends ces deux familles et toute la portée est à toi.",
-          "es": "Mi, sol, si, re, fa se apoyan en las líneas; fa, la, do, mi llenan los espacios. Aprende estas dos familias y todo el pentagrama será tuyo.",
-          "it": "Mi, sol, si, re, fa stanno sulle righe; fa, la, do, mi riempiono gli spazi. Impara queste due famiglie e tutto il pentagramma sarà tuo."
+          "en": "Going up, notes sit on a line, then in a space, turn by turn. Let's start with the ones on the lines.",
+          "fr": "En montant, les notes sont tour à tour sur une ligne, puis dans un interligne. Commençons par celles des lignes.",
+          "es": "Al subir, las notas van por turnos en una línea y en un espacio. Empecemos por las de las líneas.",
+          "it": "Salendo, le note stanno a turno su una riga e in uno spazio. Cominciamo da quelle sulle righe."
         }
       },
       {
@@ -69,12 +69,12 @@
         "type": "nameNote",
         "clef": "treble",
         "choiceCount": 3,
-        "notes": ["E4", "G4", "B4"],
+        "notes": ["E4", "G4", "B4", "D5", "F5"],
         "prompt": {
-          "en": "Line notes only: name each one — tap a name to hear it.",
-          "fr": "Notes de ligne uniquement : nomme chacune — touche un nom pour l'entendre.",
-          "es": "Solo notas de línea: nombra cada una; toca un nombre para oírla.",
-          "it": "Solo note di riga: dai un nome a ciascuna; tocca un nome per sentirla."
+          "en": "The five notes on the lines: name each one. Tap a name to hear it.",
+          "fr": "Les cinq notes des lignes : nomme chacune. Touche un nom pour l'entendre.",
+          "es": "Las cinco notas de las líneas: nombra cada una. Toca un nombre para oírla.",
+          "it": "Le cinque note sulle righe: dai un nome a ciascuna. Tocca un nome per sentirla."
         }
       },
       {
@@ -98,12 +98,12 @@
         "type": "nameNote",
         "clef": "treble",
         "choiceCount": 3,
-        "notes": ["F4", "A4", "C5"],
+        "notes": ["F4", "A4", "C5", "E5"],
         "prompt": {
-          "en": "Space notes now: name each one you see.",
-          "fr": "Place aux interlignes : nomme chaque note affichée.",
-          "es": "Ahora los espacios: nombra cada nota que veas.",
-          "it": "Ora gli spazi: dai un nome a ogni nota che vedi."
+          "en": "The four notes in the spaces: name each one.",
+          "fr": "Les quatre notes des interlignes : nomme chacune.",
+          "es": "Las cuatro notas de los espacios: nombra cada una.",
+          "it": "Le quattro note negli spazi: dai un nome a ciascuna."
         }
       },
       {
@@ -143,19 +143,19 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Right — lines and spaces always take turns as you climb.",
-          "fr": "Exact — lignes et interlignes se relaient toujours en montant.",
-          "es": "Exacto: líneas y espacios siempre se turnan al subir.",
-          "it": "Esatto: righe e spazi si alternano sempre salendo."
+          "en": "Lines and spaces always take turns as you climb.",
+          "fr": "Lignes et interlignes se relaient toujours en montant.",
+          "es": "Líneas y espacios siempre se turnan al subir.",
+          "it": "Righe e spazi si alternano sempre salendo."
         }
       },
       {
         "type": "text",
         "text": {
-          "en": "Two families, nine notes: E-G-B-D-F on the lines, F-A-C-E in the spaces. You can now name any note on the staff.",
-          "fr": "Deux familles, neuf notes : mi-sol-si-ré-fa sur les lignes, fa-la-do-mi dans les interlignes. Tu peux maintenant nommer n'importe quelle note de la portée.",
-          "es": "Dos familias, nueve notas: mi-sol-si-re-fa en las líneas, fa-la-do-mi en los espacios. Ya puedes nombrar cualquier nota del pentagrama.",
-          "it": "Due famiglie, nove note: mi-sol-si-re-fa sulle righe, fa-la-do-mi negli spazi. Ora sai nominare qualsiasi nota del pentagramma."
+          "en": "On the lines: E, G, B, D, F. In the spaces: F, A, C, E. No need to know it all by heart: you will remember them by playing.",
+          "fr": "Sur les lignes : mi, sol, si, ré, fa. Dans les interlignes : fa, la, do, mi. Inutile de tout savoir par cœur : tu les retiendras en jouant.",
+          "es": "En las líneas: mi, sol, si, re, fa. En los espacios: fa, la, do, mi. No hace falta saberlo todo de memoria: las recordarás tocando.",
+          "it": "Sulle righe: mi, sol, si, re, fa. Negli spazi: fa, la, do, mi. Non serve sapere tutto a memoria: le ricorderai suonando."
         }
       }
     ]

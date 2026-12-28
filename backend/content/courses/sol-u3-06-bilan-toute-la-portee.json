@@ -78,14 +78,27 @@
         "clef": "treble",
         "labels": "never",
         "notes": [
-          "E4", "E4", "F4", "G4", "G4", "F4", "E4", "D4",
-          "C4", "C4", "D4", "E4", "E4", "D4", "D4"
+          "E4",
+          "E4",
+          "F4",
+          "G4",
+          "G4",
+          "F4",
+          "E4",
+          "D4",
+          "C4",
+          "C4",
+          "D4",
+          "E4",
+          "E4",
+          "D4",
+          "D4"
         ],
         "prompt": {
-          "en": "A famous theme — Beethoven's Ode to Joy. Read it left to right, one note at a time.",
-          "fr": "Un thème célèbre — l'Ode à la joie de Beethoven. Lis-le de gauche à droite, note après note.",
-          "es": "Un tema famoso: el Himno de la alegría de Beethoven. Léelo de izquierda a derecha, nota a nota.",
-          "it": "Un tema famoso: l'Inno alla gioia di Beethoven. Leggilo da sinistra a destra, una nota alla volta."
+          "en": "A famous tune: Beethoven's Ode to Joy. Play the notes from left to right, at your own speed.",
+          "fr": "Un air célèbre : l'Hymne à la joie de Beethoven. Joue les notes de gauche à droite, à ta vitesse.",
+          "es": "Una melodía famosa: el Himno a la alegría de Beethoven. Toca las notas de izquierda a derecha, a tu velocidad.",
+          "it": "Una melodia famosa: l'Inno alla gioia di Beethoven. Suona le note da sinistra a destra, alla tua velocità."
         }
       },
       {

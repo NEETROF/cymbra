@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Your left hand plays notes too low for the treble staff. They get their own home: the bass clef, whose two dots frame the F line.",
-          "fr": "Ta main gauche joue des notes trop graves pour la clé de sol. Elles ont leur propre maison : la clé de fa, dont les deux points encadrent la ligne du fa.",
-          "es": "Tu mano izquierda toca notas demasiado graves para la clave de sol. Tienen su propia casa: la clave de fa, cuyos dos puntos enmarcan la línea del fa.",
-          "it": "La tua mano sinistra suona note troppo gravi per la chiave di violino. Hanno una casa tutta loro: la chiave di basso, i cui due puntini incorniciano la riga del fa."
+          "en": "The left hand plays lower notes. They are written with another clef, the bass clef: its two dots sit on either side of the F line.",
+          "fr": "La main gauche joue des notes plus graves. Elles s'écrivent avec une autre clé, la clé de fa : ses deux points entourent la ligne du fa.",
+          "es": "La mano izquierda toca notas más graves. Se escriben con otra clave, la clave de fa: sus dos puntos rodean la línea del fa.",
+          "it": "La mano sinistra suona note più gravi. Si scrivono con un'altra chiave, la chiave di basso: i suoi due puntini circondano la riga del fa."
         }
       },
       {
@@ -115,10 +115,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Yes — the two dots always point to the F line. That is why it is also called the F clef.",
-          "fr": "Oui — les deux points montrent toujours la ligne du fa. C'est pour ça qu'on l'appelle la clé de fa.",
-          "es": "Sí — los dos puntos señalan siempre la línea del fa. Por eso se llama clave de fa.",
-          "it": "Sì — i due puntini indicano sempre la riga del fa: per questo si chiama anche chiave di fa."
+          "en": "The two dots always point to the F line. That is why it is also called the F clef.",
+          "fr": "Les deux points montrent toujours la ligne du fa. C'est pour ça qu'on l'appelle la clé de fa.",
+          "es": "Los dos puntos señalan siempre la línea del fa. Por eso se llama clave de fa.",
+          "it": "I due puntini indicano sempre la riga del fa: per questo si chiama anche chiave di fa."
         }
       },
       {
