@@ -38,6 +38,7 @@
 
 - [x] 3.4 Settings page: four groups, guest version, public profile switch with the date of birth, sign-out everywhere, deletion confirmed then re-authenticated
 - [x] 3.4a The account menu is removed, once the home, the profile and, for a guest, the rail lead to the settings
+- [x] 3.4b The gear of the settings beside the profile too: in the rail, and in the header of the home on a phone
 
 ## 4. Screens
 

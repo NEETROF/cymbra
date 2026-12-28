@@ -124,8 +124,8 @@ class _Back extends StatelessWidget {
       : const SizedBox.shrink();
 }
 
-/// Opens the settings. On every state of the player's own page: nothing else
-/// leads there.
+/// Opens the settings, on every state of the player's own page. The menu and,
+/// on a phone, the home lead there too.
 class _SettingsButton extends StatelessWidget {
   const _SettingsButton();
 

@@ -154,14 +154,12 @@ class _Rail extends ConsumerWidget {
       account: signedIn
           ? entry(AppArea.profile, Icons.person, l10n.accountProfile)
           : entry(AppArea.profile, Icons.login, l10n.signIn),
-      settings: signedIn
-          ? null
-          : RailEntry(
-              key: const Key('rail-settings'),
-              icon: Icons.settings,
-              label: l10n.settingsTitle,
-              onTap: onSettings,
-            ),
+      settings: RailEntry(
+        key: const Key('rail-settings'),
+        icon: Icons.settings,
+        label: l10n.settingsTitle,
+        onTap: onSettings,
+      ),
     );
   }
 

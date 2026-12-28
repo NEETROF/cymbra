@@ -146,18 +146,20 @@ class _Home extends ConsumerWidget {
     final latest = played.isEmpty ? null : piece(played.first);
     final side = drums ? _kit(context, ref) : _lesson(context, ref);
     final days = ref.watch(playedDaysOfWeekProvider);
+    void settings() => openSettings(context);
     final player = ref.watch(canUseOnlineServicesProvider)
         ? HomeMember(
             streak: ref.watch(streakProvider).valueOrNull?.current ?? 0,
             onStreak: () => unawaited(showStreakSheet(context)),
             onProfile: () => unawaited(goToArea(context, ref, AppArea.profile)),
+            onSettings: settings,
           )
         : HomeGuest(
             // Back on the home once signed in.
             onSignIn: () => unawaited(
               inviteSignIn(context, ref, SignInBenefit.keepProgress),
             ),
-            onSettings: () => openSettings(context),
+            onSettings: settings,
           );
 
     if (latest != null && played.length >= _full) {

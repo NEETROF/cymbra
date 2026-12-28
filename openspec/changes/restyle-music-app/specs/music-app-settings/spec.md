@@ -15,6 +15,18 @@ content of the selected one beside it. The settings of the play screen SHALL sta
 - **WHEN** a signed-in player opens the settings from the profile
 - **THEN** the page shows the four groups, and going back returns to the profile
 
+#### Scenario: Opening the settings from the rail
+- **WHEN** a player, signed in or not, selects the gear of the rail from any area, on a tablet or a computer
+- **THEN** the settings open beside the rail
+
+#### Scenario: Opening the settings from the home of a phone
+- **WHEN** a player, signed in or not, selects the gear at the top right of the home, on a phone
+- **THEN** the settings open, and going back returns to the home
+
+#### Scenario: Offline on a small phone
+- **WHEN** a signed-in player opens the home without a connection, in any language
+- **THEN** the title, the whole offline notice, the streak, the profile and the gear stand side by side without overlapping
+
 #### Scenario: Settings on a phone
 - **WHEN** the settings are open on a phone and the player selects About
 - **THEN** the content of About replaces the previous group, and the list stays visible
@@ -41,7 +53,7 @@ account and offline.
 - **THEN** every included piece and sound is listed with its author and licence
 
 ### Requirement: Settings are available without an account
-A guest SHALL reach the settings from the home, through a gear next to the sign-in action. The page
+A guest SHALL reach the settings through a gear next to the sign-in action. The page
 SHALL then show only Appearance and About, with an invitation to sign in. The invitation SHALL speak
 of the next scores only, because nothing played before the account is kept in it.
 

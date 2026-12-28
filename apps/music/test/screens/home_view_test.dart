@@ -15,6 +15,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/chips.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/state/community_invite.dart';
 import 'package:music/theme/cymbra_metrics.dart';
@@ -94,6 +95,7 @@ void main() {
     await tester.tap(find.text('Discord'));
     await tester.tap(find.byIcon(Icons.local_fire_department));
     await tester.tap(find.byIcon(Icons.person));
+    await tester.tap(find.byIcon(Icons.settings));
     expect(actions, [
       'Arabesque n° 1',
       'Gymnopédie n° 1',
@@ -102,6 +104,7 @@ void main() {
       'discord',
       'streak',
       'profile',
+      'settings',
     ]);
   });
 
@@ -226,6 +229,64 @@ void main() {
       expect(find.byTooltip('Replay Ode à la joie'), findsOneWidget);
       expect(find.textContaining('Offline'), findsOneWidget);
       expect(find.byIcon(Icons.discord), findsNothing);
+    }
+  });
+
+  testWidgets('the phone header keeps its order at the right, the community '
+      'there or not', (tester) async {
+    final ends = <double>{};
+    for (final community in [true, false]) {
+      for (final drums in [false, true]) {
+        await pump(tester, size: phone, community: community, drums: drums);
+        final boxes = [
+          if (community) find.text('Discord'),
+          find.byKey(const Key('home-streak')),
+          find.byKey(const Key('home-profile')),
+          find.byKey(const Key('home-settings')),
+        ].map(tester.getRect).toList();
+        for (var i = 1; i < boxes.length; i++) {
+          expect(boxes[i - 1].right, lessThan(boxes[i].left));
+        }
+        ends.add(boxes.last.right);
+      }
+    }
+    expect(ends, hasLength(1));
+  });
+
+  testWidgets('offline, the notice is whole between the title and the buttons '
+      'of a phone', (tester) async {
+    for (final language in ['en', 'fr', 'es', 'it']) {
+      for (final size in const [Size(589, 320), Size(662, 360), phone]) {
+        for (final textScale in [1.0, 1.3]) {
+          for (final drums in [false, true]) {
+            for (final first in [0, 3]) {
+              await pump(
+                tester,
+                size: size,
+                language: language,
+                textScale: textScale,
+                drums: drums,
+                first: first,
+                offline: true,
+              );
+              final reason = '$language $size $textScale $first';
+              final chip = tester.getRect(find.byType(StatusChip));
+              final streak = find.byKey(const Key('home-streak'));
+              final header = tester.getRect(
+                find.byKey(const Key('home-settings')),
+              );
+              expect(
+                chip.right,
+                lessThan(tester.getRect(streak).left),
+                reason: reason,
+              );
+              expect(chip.height, lessThanOrEqualTo(42.01), reason: reason);
+              expect(chip.top, greaterThanOrEqualTo(3.99), reason: reason);
+              expect(header.right, lessThanOrEqualTo(size.width));
+            }
+          }
+        }
+      }
     }
   });
 

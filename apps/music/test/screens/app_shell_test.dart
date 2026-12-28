@@ -685,12 +685,42 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('a player has the settings in the profile, not in the rail', (
-      tester,
-    ) async {
+    testWidgets('a player has the settings beside the profile, from every '
+        'area', (tester) async {
       await pump(tester);
-      expect(rail('settings'), findsNothing);
+      for (final area in ['play', 'catalogue', 'sounds', 'profile']) {
+        await tap(tester, rail(area));
+        await tap(tester, rail('settings'));
+        expect(find.byType(SettingsScreen), findsOneWidget, reason: area);
+        expect(find.byType(AreaRail), findsOneWidget, reason: area);
+      }
+      // Opened from the profile first, they are still there once only.
+      await tap(tester, rail('profile'));
+      await tap(tester, find.byKey(const Key('profile-settings')));
+      await tap(tester, rail('settings'));
+      expect(find.byType(SettingsScreen, skipOffstage: false), findsOneWidget);
       await close(tester);
+    });
+
+    testWidgets('the settings stay in the rail with one instrument, and with '
+        'larger texts', (tester) async {
+      for (final locale in AppLocalizations.supportedLocales) {
+        await pump(
+          tester,
+          drums: false,
+          size: const Size(1024, 768),
+          locale: locale,
+          textScale: 1.3,
+        );
+        expect(rail('instrument'), findsNothing);
+        expect(
+          tester.getRect(rail('profile')).right,
+          lessThanOrEqualTo(tester.getRect(rail('settings')).left),
+        );
+        await tap(tester, rail('settings'));
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        await close(tester);
+      }
     });
 
     testWidgets('adding a score covers the rail', (tester) async {
@@ -726,6 +756,7 @@ void main() {
     // The lowest phone the app meets, too: every entry has to fit.
     await pump(tester, size: const Size(740, 360));
     expect(rail('profile'), findsNothing);
+    expect(rail('settings'), findsNothing);
     expect(tester.getSize(rail('sounds')).height, 56);
     await tap(tester, rail('instrument'));
     expect(
