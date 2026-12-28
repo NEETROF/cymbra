@@ -8,7 +8,7 @@
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798445439-df9c"
+      "version": "1798473071-20e6"
     },
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
@@ -17536,6 +17536,28 @@
       "h": 1370,
       "sha256": "e1c786a5b24bee34a909c080216f3dcd04e02e4714fadc3193d479779d9e662b",
       "document": "more"
+    },
+    {
+      "file": "project/Refonte-batterie-debout-ordinateur.dc.html",
+      "title": "Batterie sur une petite tablette debout · Ordinateur",
+      "page": "batterie",
+      "x": 107920,
+      "y": 0,
+      "w": 3216,
+      "h": 1370,
+      "sha256": "f1d71d257bc183396f4414278f78b32c93466ed56422253af8fc37beaa979796",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-debout-clair-ordinateur.dc.html",
+      "title": "Batterie sur une petite tablette debout, thème clair · Ordinateur",
+      "page": "batterie",
+      "x": 111216,
+      "y": 0,
+      "w": 3216,
+      "h": 1370,
+      "sha256": "a14d1f3f77326f74bfa67bb575bbf4ada3410b8cbbf084bbe88fb7cfd23757db",
+      "document": "drums"
     }
   ]
 }

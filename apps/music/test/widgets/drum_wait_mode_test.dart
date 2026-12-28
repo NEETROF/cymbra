@@ -134,7 +134,7 @@ Offset _kitPoint(WidgetTester tester, List<DrumLane> lanes, int surface) {
   final art = DrumKitArt(
     lanes: lanes,
     size: rect.size,
-    top: rect.height - DrumKitArt.bandFor(rect.height),
+    top: rect.height - DrumKitArt.bandFor(rect.size),
   );
   return rect.topLeft +
       (surface == kPedalSurface

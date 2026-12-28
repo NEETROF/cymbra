@@ -5,8 +5,8 @@
 ### Requirement: Sync Gauge Display
 While a scored run is active, the player SHALL show the share of right notes. Over the piano cascade, the
 drum cascade and the stage of a tablet or a computer it SHALL be a large figure in the top left corner,
-with the number of notes right in a row under it from the second one. In the staff and the full score, and
-in every view mode on a phone, it SHALL be a figure in the top bar. It SHALL NOT take a touch meant for
+with the notes right in a row under it from the second one. In the staff and the full score, in
+every view mode on a phone, and for the drums under 900 points wide, it SHALL be a figure in the top bar. It SHALL NOT take a touch meant for
 the play surface nor reserve width in the engraving. When no scored run is active it SHALL be hidden.
 
 #### Scenario: Chip visible during a scored run

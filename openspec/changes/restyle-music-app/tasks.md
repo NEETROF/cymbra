@@ -51,6 +51,7 @@
 - [x] 4.1d With the first pieces, the picture of the lesson or of the kit is never crushed on a small tablet
 - [x] 4.1e The card of the latest piece keeps its title, its score and its button on a small tablet and in a narrow window
 - [x] 4.1f On a small tablet held upright, the home is in one column and the bar of the player on two lines
+- [x] 4.1g On a small tablet held upright, the drawn kit is smaller and spread, and the score of the drums is in the bar
 - [x] 4.2 Player: cascade, staff and full score for the piano; cascade, staff and stage for the drums; painters take their colours as parameters
 - [ ] 4.3 Settings, tempo shown with the speed and following it, bar selection, end-of-piece summary, mistake replay; the score shows about two seconds before a badge or level announcement, with a test of the order
 - [x] 4.3a Choice of the passage to practise, a pure function; tests: tie, fewer than three notes, repeats, wrong extra notes, one hand, kit parts, one-measure piece

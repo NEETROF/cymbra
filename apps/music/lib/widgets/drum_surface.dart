@@ -34,7 +34,8 @@ import 'live_score.dart';
 /// strokes falling onto it (cascade and stage).
 ///
 /// Drawings: `Refonte-batterie-cascade-*`, `Refonte-batterie-scene-*`,
-/// `Refonte-batterie-grand-kit-*`, `Refonte-batterie-portee-*`.
+/// `Refonte-batterie-grand-kit-*`, `Refonte-batterie-portee-*`,
+/// `Refonte-batterie-debout-*`.
 class DrumSurface extends StatelessWidget {
   const DrumSurface({
     super.key,
@@ -118,6 +119,7 @@ class DrumSurface extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
+        final narrow = size.width < kNarrowWidth;
         final art = switch (painter()) {
           final DrumSurfacePainter p => p.kitArtFor(size),
           final DrumKitPainter p => p.artFor(size),
@@ -144,7 +146,8 @@ class DrumSurface extends StatelessWidget {
                 ),
               ),
             ),
-            if (!phone && !data.armed)
+            // On a narrow view the bar shows it.
+            if (!phone && !data.armed && !narrow)
               Positioned(
                 left: 28,
                 top: staff ? 34 : 9,
@@ -154,7 +157,7 @@ class DrumSurface extends StatelessWidget {
               ),
             // A large kit takes the whole width of a phone.
             if (!staff && !(phone && art.isLarge))
-              _legend(l10n, palette, phone: phone, art: art),
+              _legend(l10n, palette, phone: phone, art: art, narrow: narrow),
           ],
         );
       },
@@ -167,17 +170,32 @@ class DrumSurface extends StatelessWidget {
     PlayPalette palette, {
     required bool phone,
     required DrumKitArt art,
+    required bool narrow,
   }) {
     // A row on the right crosses the last columns of a wide kit: the legend
-    // then goes under the score.
-    final aside = art.lanes.length > 3 && !phone;
+    // then goes under the score, or in its place when the bar shows the score.
+    // A narrow cascade keeps the row for up to four pieces, over the wide gap
+    // between the columns of the two sides.
+    final aside = !phone && (narrow ? art.isLarge : art.lanes.length > 3);
+    final between =
+        narrow && !phone && !aside && data.mode == RenderMode.synthesia;
     return Positioned(
-      left: aside ? 28 : null,
-      top: aside ? 136 : (phone ? 4 : 20),
-      right: aside ? null : (phone ? 8 : 28),
+      left: aside
+          ? 28
+          : between
+          ? art.size.width * 0.46 - ColorLegend.backingInsets.left
+          : null,
+      top: aside && !narrow
+          ? 136
+          : phone
+          ? 4
+          : 20 - (between ? ColorLegend.backingInsets.top : 0),
+      right: aside || between ? null : (phone ? 8 : 28),
       child: IgnorePointer(
         child: ColorLegend(
           direction: aside ? Axis.vertical : Axis.horizontal,
+          // The strokes of the foot pass there.
+          backing: between ? palette.background : null,
           entries: [
             (palette.rightHand, l10n.drumLegendHands),
             if (data.hasKickPedal) (palette.kick, l10n.drumLegendFoot),

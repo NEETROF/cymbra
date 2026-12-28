@@ -26,19 +26,27 @@ List<DrumLane> _lanes(List<int> pieces) => deriveDrumLanes([
 DrumKitArt _art(List<int> pieces, Size size) => DrumKitArt(
   lanes: _lanes(pieces),
   size: size,
-  top: size.height - DrumKitArt.bandFor(size.height),
+  top: size.height - DrumKitArt.bandFor(size),
 );
 
 void main() {
   const small = [42, 38, 49];
   const large = [42, 38, 50, 48, 45, 43, 49];
   const desktop = Size(1440, 828), phone = Size(832, 386);
+  // The view under the bar of a small tablet held upright, a narrow window.
+  const upright = Size(744, 985), narrow = Size(640, 652);
+  const four = [42, 38, 49, 51];
 
   for (final (name, pieces, size) in [
     ('small kit', small, desktop),
     ('small kit on a phone', small, phone),
     ('large kit', large, desktop),
     ('large kit on a phone', large, phone),
+    ('small kit on an upright tablet', small, upright),
+    ('four pieces on an upright tablet', four, upright),
+    ('large kit on an upright tablet', large, upright),
+    ('small kit in a narrow window', small, narrow),
+    ('large kit in a narrow window', large, narrow),
   ]) {
     test('$name: every piece is in view and answers its own touch', () {
       final art = _art(pieces, size);
@@ -58,6 +66,24 @@ void main() {
       expect(art.hitTest(Offset(size.width / 2, art.top - 1)), isNull);
     });
   }
+
+  for (final view in [upright, narrow]) {
+    test('no piece hides a name at ${view.width.round()} points', () {
+      for (final pieces in [small, four]) {
+        final art = _art(pieces, view);
+        final snare = art.pieceRect(1);
+        // "Charley" is centred under its cymbal, "Grosse caisse" in the drum.
+        expect(snare.left - art.centreXOf(0), greaterThan(34));
+        expect(art.kickRect.center.dx - snare.right, greaterThan(32));
+      }
+    });
+  }
+
+  test('the kit keeps its height from 900 points on', () {
+    expect(DrumKitArt.bandFor(desktop), closeTo(828 * .295, .01));
+    expect(DrumKitArt.bandFor(const Size(900, 985)), 250);
+    expect(DrumKitArt.bandFor(upright), closeTo(744 * .27, .01));
+  });
 
   test('columns do not overlap on a large kit', () {
     final art = _art(large, desktop);

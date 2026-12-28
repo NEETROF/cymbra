@@ -141,6 +141,8 @@ Future<PlayerHarness> _open(
   );
   (h.container.read(performanceScorerProvider.notifier) as _FullScore).show();
   await h.settle();
+  // Past the leap of the figure at a new level.
+  await h.settle();
   return h;
 }
 
@@ -181,8 +183,9 @@ void main() {
               matching: find.byType(Text),
             ),
           );
-          // The drum staff of a large screen carries the score itself.
-          if (!drums || size.shortestSide < 600) {
+          // The drum staff of a large screen carries the score itself, except
+          // on a narrow one.
+          if (!drums || size.shortestSide < 600 || size.width < 900) {
             parts['score'] = _rect(t, score);
           }
 
@@ -324,6 +327,43 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       });
     }
+  }
+
+  for (final mode in [
+    RenderMode.synthesia,
+    RenderMode.stage,
+    RenderMode.staff,
+  ]) {
+    testWidgets('an upright tablet shows the score of the drums in the bar '
+        'alone, ${mode.name}', (t) async {
+      final h = await _open(
+        t,
+        _formats['upright tablet']!,
+        drums: true,
+        mode: mode,
+      );
+      expect(find.byType(LiveScore), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(PlayerBar),
+          matching: find.byType(LiveScore),
+        ),
+        findsOneWidget,
+      );
+      // The legend stays in view, clear of the first two columns.
+      if (mode == RenderMode.synthesia) {
+        final legend = _rect(t, find.byType(ColorLegend));
+        expect(legend.left, greaterThan(744 * .43));
+        expect(legend.right, lessThan(744 * .75));
+        // The strokes of the foot do not run through its words.
+        expect(
+          t.widget<ColorLegend>(find.byType(ColorLegend)).backing,
+          isNotNull,
+        );
+      }
+      await h.close();
+      debugDefaultTargetPlatformOverride = null;
+    });
   }
 
   testWidgets('a window too narrow for the bar does not break it', (t) async {
