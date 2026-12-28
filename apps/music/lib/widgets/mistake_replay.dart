@@ -390,29 +390,7 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
     final texts = RunTexts(context);
     final l10n = texts.l10n;
     final compact = context.metrics.compact;
-    final type = context.type;
-    if (_mistakes.isEmpty) {
-      return Panel(
-        padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 28),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.summaryNoMistake,
-              style: type.title(
-                compact ? TitleSize.s19 : TitleSize.s32,
-                color: context.tokens.success,
-              ),
-            ),
-            Text(
-              l10n.summaryAllRight(_review.noteCount),
-              style: type.text(compact ? TextSize.s13 : TextSize.s17),
-            ),
-          ],
-        ),
-      );
-    }
+    if (_mistakes.isEmpty) return _noMistake(context, texts);
     final mistake = _mistakes[_index];
     final chosen = widget.passage ?? _review.passage;
     final passage = chosen != null && chosen.contains(mistake.measure)
@@ -438,51 +416,7 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
               onPressed: _index + 1 == _mistakes.length ? null : () => _step(1),
             ),
             SizedBox(width: compact ? 10 : 26),
-            Expanded(
-              flex: 12,
-              child: Semantics(
-                liveRegion: !_playing,
-                container: true,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.reviewCount(
-                        mistake.isSlow ? 'slow' : 'mistake',
-                        _index + 1,
-                        _mistakes.length,
-                      ),
-                      maxLines: 1,
-                      style: type.muted(
-                        compact ? TextSize.s12 : TextSize.s15,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                    // A chord is long to name: it shrinks rather than hides.
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        texts.mistake(_score, mistake),
-                        style: type.title(
-                          compact ? TitleSize.s19 : TitleSize.s32,
-                          color: context.tokens.error,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      texts.place(_score, mistake),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.text(
-                        compact ? TextSize.s13 : TextSize.s17,
-                        weight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            Expanded(flex: 12, child: _words(context, texts, mistake)),
             if (box.maxWidth > 620) ...[
               const SizedBox(width: Gaps.md),
               Expanded(flex: 14, child: _picture(texts, mistake)),
@@ -510,6 +444,80 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _noMistake(BuildContext context, RunTexts texts) {
+    final l10n = texts.l10n;
+    final compact = context.metrics.compact;
+    return Panel(
+      padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 28),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.summaryNoMistake,
+            style: context.type.title(
+              compact ? TitleSize.s19 : TitleSize.s32,
+              color: context.tokens.success,
+            ),
+          ),
+          Text(
+            l10n.summaryAllRight(_review.noteCount),
+            style: context.type.text(compact ? TextSize.s13 : TextSize.s17),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Which mistake it is, what was played, and where.
+  Widget _words(BuildContext context, RunTexts texts, RunMistake mistake) {
+    final l10n = texts.l10n;
+    final type = context.type;
+    final compact = context.metrics.compact;
+    return Semantics(
+      liveRegion: !_playing,
+      container: true,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.reviewCount(
+              mistake.isSlow ? 'slow' : 'mistake',
+              _index + 1,
+              _mistakes.length,
+            ),
+            maxLines: 1,
+            style: type.muted(
+              compact ? TextSize.s12 : TextSize.s15,
+              weight: FontWeight.w600,
+            ),
+          ),
+          // A chord is long to name: it shrinks rather than hides.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              texts.mistake(_score, mistake),
+              style: type.title(
+                compact ? TitleSize.s19 : TitleSize.s32,
+                color: context.tokens.error,
+              ),
+            ),
+          ),
+          Text(
+            texts.place(_score, mistake),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: type.text(
+              compact ? TextSize.s13 : TextSize.s17,
+              weight: FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }

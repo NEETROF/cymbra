@@ -312,7 +312,7 @@ class ExcerptPainter extends CustomPainter {
 
   /// The shown rests with their sign and its line, in staff spaces from the top
   /// one. Two voices on a staff rest on either side of its middle.
-  List<({TimedRest rest, String sign, double line})> _placedRests() {
+  List<_PlacedRest> _placedRests() {
     final voices = <(int, int), Set<int>>{};
     void voice(int ms, int staff, int voice) =>
         voices.putIfAbsent((score.slotOf(ms), staff), () => {}).add(voice);
@@ -639,6 +639,8 @@ class _Head {
   final int step;
 }
 
+typedef _PlacedRest = ({TimedRest rest, String sign, double line});
+
 /// The notes sharing one stem.
 class _Chord {
   _Chord(this.lead);
@@ -667,25 +669,7 @@ class _Layout {
     final staves = {for (final n in score.notes) n.staff}.toList()..sort();
     if (staves.isEmpty) staves.add(1);
     final rests = painter._placedRests();
-    // How far the notes and rests reach past their staff, in staff spaces.
-    (double, double) reach(int staff) {
-      var above = 0.0, below = 0.0;
-      for (final chord in chords) {
-        if (chord.lead.staff != staff) continue;
-        for (final head in chord.heads) {
-          above = math.max(above, (head.step - 8) / 2);
-          below = math.max(below, -head.step / 2);
-        }
-      }
-      for (final (:rest, :sign, :line) in rests) {
-        if (rest.staff != staff) continue;
-        final ink = restExtent(sign);
-        above = math.max(above, ink.top - line);
-        below = math.max(below, line + ink.bottom - 4);
-      }
-      return (above, below);
-    }
-
+    (double, double) reach(int staff) => _reachOf(staff, chords, rests);
     final (highest, _) = reach(staves.first);
     final (_, lowest) = reach(staves.last);
     final markAbove = kit
@@ -706,18 +690,7 @@ class _Layout {
     final key = kit ? 0 : score.keyAt(painter.slots.first).abs();
     final header = key == 0 ? 5.6 : 4.6 + .95 * key + 1.9;
     // Close notes need a smaller staff, so that their heads do not touch.
-    var closest = 1.0;
-    for (final slot in painter.slots) {
-      final length = score.slotEnd(slot) - score.slotStart(slot);
-      final onsets = {
-        for (final c in chords)
-          if (!c.lead.isGrace && score.slotOf(c.lead.startMs) == slot)
-            c.lead.startMs,
-      }.toList()..sort();
-      for (var i = 1; i < onsets.length && length > 0; i++) {
-        closest = math.min(closest, (onsets[i] - onsets[i - 1]) / length);
-      }
-    }
+    final closest = _closest(painter, chords);
     final tallest = size.height / units;
     // width / count - header * sp / count - 2.4 sp, times closest, is 1.45 sp.
     final count = painter.slots.length;
@@ -738,6 +711,48 @@ class _Layout {
       markAbove: markAbove,
       markBelow: markBelow,
     );
+  }
+
+  /// How far the notes and rests reach over and under their staff, in staff
+  /// spaces.
+  static (double, double) _reachOf(
+    int staff,
+    List<_Chord> chords,
+    List<_PlacedRest> rests,
+  ) {
+    var above = 0.0, below = 0.0;
+    for (final chord in chords.where((c) => c.lead.staff == staff)) {
+      for (final head in chord.heads) {
+        above = math.max(above, (head.step - 8) / 2);
+        below = math.max(below, -head.step / 2);
+      }
+    }
+    for (final (:rest, :sign, :line) in rests) {
+      if (rest.staff != staff) continue;
+      final ink = restExtent(sign);
+      above = math.max(above, ink.top - line);
+      below = math.max(below, line + ink.bottom - 4);
+    }
+    return (above, below);
+  }
+
+  /// The shortest time between two notes, as a share of their measure.
+  static double _closest(ExcerptPainter painter, List<_Chord> chords) {
+    final score = painter.score;
+    var closest = 1.0;
+    for (final slot in painter.slots) {
+      final length = score.slotEnd(slot) - score.slotStart(slot);
+      if (length <= 0) continue;
+      final onsets = {
+        for (final c in chords)
+          if (!c.lead.isGrace && score.slotOf(c.lead.startMs) == slot)
+            c.lead.startMs,
+      }.toList()..sort();
+      for (var i = 1; i < onsets.length; i++) {
+        closest = math.min(closest, (onsets[i] - onsets[i - 1]) / length);
+      }
+    }
+    return closest;
   }
 
   final ExcerptPainter painter;
