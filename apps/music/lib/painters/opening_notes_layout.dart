@@ -430,50 +430,20 @@ _Placed? _placeBars(
   /// Least width of a note, in staff spaces.
   double apart = 1.3,
 }) {
-  final cells = <({double weight, double min})>[];
-  final cellOf = <(int, int), int>{};
-  final barCells = <int>[];
-  final groupsOf = <List<List<int>>>[];
-  final onsetsOf = <List<double>>[];
-  for (final (b, bar) in bars.indexed) {
-    if (b > 0) {
-      barCells.add(cells.length);
-      cells.add((weight: .5, min: s * .8));
-    }
-    final onsets = _onsets(
-      opening,
-      bar,
-      isFirst: b == 0,
-      first: b == 0 ? firstOnset : null,
-    );
-    final groups = beamGroups(opening, bar, onsets);
-    onsetsOf.add(onsets);
-    groupsOf.add(groups);
-    final beamed = {
-      for (final g in groups)
-        if (g.length > 1) ...g,
-    };
-    final lasts = {
-      for (final g in groups)
-        if (g.length > 1) g.last,
-    };
-    for (final (i, event) in bar.indexed) {
-      if (event.notes.any((n) => n.accidental.isNotEmpty)) {
-        cells.add((weight: .2, min: s * .9));
-      }
-      cellOf[(b, i)] = cells.length;
-      cells.add((
-        weight: beamed.contains(i)
-            ? (lasts.contains(i) ? .86 : .74)
-            : _weight(event),
-        min: s * (apart + event.dots * .5),
-      ));
-    }
-  }
-  if (closed) {
-    barCells.add(cells.length);
-    cells.add((weight: .3, min: s * .8));
-  }
+  final onsetsOf = [
+    for (final (b, bar) in bars.indexed)
+      _onsets(opening, bar, isFirst: b == 0, first: b == 0 ? firstOnset : null),
+  ];
+  final groupsOf = [
+    for (final (b, bar) in bars.indexed) beamGroups(opening, bar, onsetsOf[b]),
+  ];
+  final (:cells, :cellOf, :barCells) = _cellsOf(
+    bars,
+    groupsOf,
+    s,
+    closed: closed,
+    apart: apart,
+  );
   final widths = shareWidth(cells, to - from);
   if (widths == null) return null;
   final starts = <double>[];
@@ -519,6 +489,52 @@ _Placed? _placeBars(
         starts[cell] + math.min(widths[cell] * .3, s),
     ],
   );
+}
+
+/// The width asked by each note, sign and bar line, in order, and which cell
+/// belongs to which.
+({
+  List<({double weight, double min})> cells,
+  Map<(int, int), int> cellOf,
+  List<int> barCells,
+})
+_cellsOf(
+  List<List<OpeningEvent>> bars,
+  List<List<List<int>>> groupsOf,
+  double s, {
+  required bool closed,
+  required double apart,
+}) {
+  final cells = <({double weight, double min})>[];
+  final cellOf = <(int, int), int>{};
+  final barCells = <int>[];
+  for (final (b, bar) in bars.indexed) {
+    if (b > 0) {
+      barCells.add(cells.length);
+      cells.add((weight: .5, min: s * .8));
+    }
+    // Notes that share a beam stand closer, the last one a little less.
+    final beamed = {
+      for (final g in groupsOf[b])
+        if (g.length > 1)
+          for (final i in g) i: i == g.last ? .86 : .74,
+    };
+    for (final (i, event) in bar.indexed) {
+      if (event.notes.any((n) => n.accidental.isNotEmpty)) {
+        cells.add((weight: .2, min: s * .9));
+      }
+      cellOf[(b, i)] = cells.length;
+      cells.add((
+        weight: beamed[i] ?? _weight(event),
+        min: s * (apart + event.dots * .5),
+      ));
+    }
+  }
+  if (closed) {
+    barCells.add(cells.length);
+    cells.add((weight: .3, min: s * .8));
+  }
+  return (cells: cells, cellOf: cellOf, barCells: barCells);
 }
 
 double _weight(OpeningEvent event) => switch (event.value) {

@@ -103,23 +103,20 @@ class PieceHeading extends StatelessWidget {
               bool fits(String text) =>
                   textLineSize(context, text, detailStyle).width <=
                   box.maxWidth;
-              Widget? under;
-              if (fits(line)) {
-                under = whole(line);
-              } else {
+              // Words may end in dots at the drawn size, but not a number.
+              final cuttable = shortDetail.isEmpty && !isTextEnlarged(context);
+              Widget? shrunk() {
                 for (final text in [alone, shortDetail]) {
                   if (text.isEmpty) continue;
                   if (drawn(text, detailStyle).width > box.maxWidth) continue;
-                  under = fits(text)
+                  return fits(text)
                       ? whole(text)
                       : FittedBox(fit: BoxFit.scaleDown, child: whole(text));
-                  break;
                 }
+                return cuttable ? whole(alone) : null;
               }
-              // Words may end in dots at the drawn size, but not a number.
-              if (shortDetail.isEmpty && !isTextEnlarged(context)) {
-                under ??= whole(alone);
-              }
+
+              final under = fits(line) ? whole(line) : shrunk();
               return lines(
                 cut: _cut(
                   title,

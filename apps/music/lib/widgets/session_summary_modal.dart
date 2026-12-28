@@ -415,15 +415,7 @@ class _ScoreColumn extends StatelessWidget {
 
     // The first thing that is missing, said once the score itself is there.
     final high = wholePiece && result.overallSyncPct >= _masteredAt;
-    final missing = !high
-        ? null
-        : result.speed < .995
-        ? 'speed'
-        : !percussion && result.hands != 'both'
-        ? 'hands'
-        : result.waitSyncPct != null
-        ? 'wait'
-        : null;
+    final missing = high ? _missing : null;
     final hint = missing == null
         ? null
         : Text(
@@ -481,39 +473,12 @@ class _ScoreColumn extends StatelessWidget {
         ),
         SizedBox(height: compact ? 13 : 32),
         _verdicts(l10n),
-        if (compact) ...[
-          const SizedBox(height: 11),
-          figureRow,
-          if (both) ...[const SizedBox(height: 7), _partialScores(texts)],
-        ] else if (both) ...[
-          const SizedBox(height: 38),
-          _partialScores(texts),
-          const SizedBox(height: 17),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 20),
-            child: hint,
-          ),
-          const SizedBox(height: 17),
-          figureRow,
-        ] else ...[
-          const SizedBox(height: 45),
-          for (final (i, (label, value)) in figures.indexed) ...[
-            if (i > 0)
-              // The detail under a bar takes part of the gap.
-              SizedBox(
-                height: percussion
-                    ? 20
-                    : (_noteOf(i - 1, texts) == null ? 14 : 9),
-              ),
-            MeterRow(
-              label: label,
-              value: value,
-              text: texts.percent(value * 100),
-              note: _noteOf(i, texts),
-            ),
-          ],
-          if (hint != null) ...[const SizedBox(height: 28), hint],
-        ],
+        if (compact)
+          ..._phoneFigures(texts, figureRow, both: both)
+        else if (both)
+          ..._bothFigures(texts, figureRow, hint)
+        else
+          ..._meters(texts, figures, hint),
       ],
     );
 
@@ -556,6 +521,63 @@ class _ScoreColumn extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// What a high score still lacks for the piece to be mastered.
+  String? get _missing {
+    final result = review.result;
+    if (result.speed < .995) return 'speed';
+    if (!review.score.isPercussion && result.hands != 'both') return 'hands';
+    return result.waitSyncPct == null ? null : 'wait';
+  }
+
+  List<Widget> _phoneFigures(
+    RunTexts texts,
+    Widget figures, {
+    required bool both,
+  }) => [
+    const SizedBox(height: 11),
+    figures,
+    if (both) ...[const SizedBox(height: 7), _partialScores(texts)],
+  ];
+
+  /// A run partly played with the waiting has a score for each part.
+  List<Widget> _bothFigures(RunTexts texts, Widget figures, Widget? hint) => [
+    const SizedBox(height: 38),
+    _partialScores(texts),
+    const SizedBox(height: 17),
+    ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 20),
+      child: hint,
+    ),
+    const SizedBox(height: 17),
+    figures,
+  ];
+
+  List<Widget> _meters(
+    RunTexts texts,
+    List<(String, double)> figures,
+    Widget? hint,
+  ) {
+    // The detail under a bar takes part of the gap.
+    double gapAfter(int i) {
+      if (review.score.isPercussion) return 20;
+      return _noteOf(i, texts) == null ? 14 : 9;
+    }
+
+    return [
+      const SizedBox(height: 45),
+      for (final (i, (label, value)) in figures.indexed) ...[
+        if (i > 0) SizedBox(height: gapAfter(i - 1)),
+        MeterRow(
+          label: label,
+          value: value,
+          text: texts.percent(value * 100),
+          note: _noteOf(i, texts),
+        ),
+      ],
+      if (hint != null) ...[const SizedBox(height: 28), hint],
+    ];
   }
 
   /// The average distance under the timing; the extra strokes of a drum part
@@ -727,16 +749,7 @@ class _PassageCard extends StatelessWidget {
     final cells = _kit && review.score.measureCount <= MeasureOverview.maxCells;
     final free = review.measuresPlayed(wait: false);
     final wait = review.measuresPlayed(wait: true);
-    final subtitle = timing != null
-        ? (wait == null || free == null
-              ? null
-              : (compact
-                    ? l10n.measuresFromTo(free.first + 1, free.last + 1)
-                    : l10n.summaryPlayedWithoutWait(
-                        free.first + 1,
-                        free.last + 1,
-                      )))
-        : (compact ? null : _subtitle(texts));
+    final subtitle = _under(texts, compact: compact, timed: timing != null);
     final (int, int)? selected = switch (passage) {
       final p? => (p.first, p.last),
       null => null,
@@ -747,57 +760,11 @@ class _PassageCard extends StatelessWidget {
         SizedBox(height: compact ? 3 : 20),
         Padding(
           padding: EdgeInsets.only(left: margin.left, right: compact ? 8 : 28),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(top: compact ? 10 : 3),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          _title(texts, timing),
-                          maxLines: compact ? 1 : 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.type.title(
-                            compact ? TitleSize.s18 : TitleSize.s30,
-                          ),
-                        ),
-                      ),
-                      if (subtitle != null && !(compact && timing != null))
-                        Text(
-                          subtitle,
-                          style: context.type.muted(
-                            compact ? TextSize.s12 : TextSize.s16,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: Gaps.sm),
-              if (compact)
-                IconButton(
-                  tooltip: l10n.summaryListenAgain,
-                  onPressed: onReview,
-                  icon: Icon(
-                    Icons.play_arrow_rounded,
-                    color: context.tokens.accent,
-                  ),
-                )
-              else
-                ButtonScale(
-                  size: ButtonSize.small,
-                  child: ElevatedButton.icon(
-                    onPressed: onReview,
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: Text(l10n.summaryListenAgain),
-                  ),
-                ),
-            ],
+          child: _heading(
+            context,
+            l10n,
+            title: _title(texts, timing),
+            subtitle: compact && timing != null ? null : subtitle,
           ),
         ),
         if (timing != null)
@@ -832,29 +799,7 @@ class _PassageCard extends StatelessWidget {
         else
           const Spacer(),
         if (!compact)
-          Padding(
-            padding: margin,
-            child: SizedBox(
-              height: heightForText(context, cells ? 32 : 52),
-              // In a narrow window the chips slide rather than overflow.
-              child: LayoutBuilder(
-                builder: (context, box) => SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  reverse: true,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minWidth: box.maxWidth),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _measuresHeading(context, l10n, cells),
-                        if (!cells) Row(children: _chips(texts)),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          Padding(padding: margin, child: _measuresRow(context, texts, cells)),
         Padding(
           padding: margin,
           child: MeasureOverview(
@@ -874,6 +819,97 @@ class _PassageCard extends StatelessWidget {
       ],
     );
   }
+
+  /// The line under the title, or under the timing on a phone.
+  String? _under(RunTexts texts, {required bool compact, required bool timed}) {
+    final l10n = texts.l10n;
+    if (!timed) return compact ? null : _subtitle(texts);
+    final free = review.measuresPlayed(wait: false);
+    if (free == null || review.measuresPlayed(wait: true) == null) return null;
+    return compact
+        ? l10n.measuresFromTo(free.first + 1, free.last + 1)
+        : l10n.summaryPlayedWithoutWait(free.first + 1, free.last + 1);
+  }
+
+  Widget _heading(
+    BuildContext context,
+    AppLocalizations l10n, {
+    required String title,
+    required String? subtitle,
+  }) {
+    final compact = context.metrics.compact;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(top: compact ? 10 : 3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    maxLines: compact ? 1 : 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.type.title(
+                      compact ? TitleSize.s18 : TitleSize.s30,
+                    ),
+                  ),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle,
+                    style: context.type.muted(
+                      compact ? TextSize.s12 : TextSize.s16,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: Gaps.sm),
+        if (compact)
+          IconButton(
+            tooltip: l10n.summaryListenAgain,
+            onPressed: onReview,
+            icon: Icon(Icons.play_arrow_rounded, color: context.tokens.accent),
+          )
+        else
+          ButtonScale(
+            size: ButtonSize.small,
+            child: ElevatedButton.icon(
+              onPressed: onReview,
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(l10n.summaryListenAgain),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _measuresRow(BuildContext context, RunTexts texts, bool cells) =>
+      SizedBox(
+        height: heightForText(context, cells ? 32 : 52),
+        // In a narrow window the chips slide rather than overflow.
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            reverse: true,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: box.maxWidth),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _measuresHeading(context, texts.l10n, cells),
+                  if (!cells) Row(children: _chips(texts)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 
   static double _overviewHeight(bool compact, bool cells, double height) {
     if (compact) return cells ? 26 : 34;

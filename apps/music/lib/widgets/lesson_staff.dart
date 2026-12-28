@@ -134,108 +134,137 @@ class LessonStaff extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final compact = context.metrics.compact;
-      final l10n = AppLocalizations.of(context);
-      final tokens = context.tokens;
-      final beats = _beats;
-      final time = this.time;
-      final spread = onBeats && beats != null && beats.isNotEmpty;
-      final bar = time?.beats ?? 1;
-      final total = spread ? beats.last.first + beats.last.length : 0;
-      final slots = spread
-          ? math.max(bar, (total / bar).ceil() * bar)
-          : places ?? (stacked ? 1 : elements.length);
-      final names = <StaffName>[
-        if (labels)
-          for (final (i, element) in elements.indexed)
-            if (element.pitch case final pitch? when !element.fig.rest)
-              (
-                slot: spread ? beats[i].first.toDouble() : i.toDouble(),
-                text: lessonNoteName(context, pitch.name),
-                color: marks[i] == StaffMark.right ? tokens.success : null,
-              ),
-        if (!labels && spread)
-          for (var beat = 0; beat < slots; beat++)
-            (slot: beat.toDouble(), text: '${beat % bar + 1}', color: null),
-        if (!labels && !spread && beats != null)
-          for (final (i, beat) in beats.indexed)
-            (
-              slot: i.toDouble(),
-              text: _count(l10n, beat.first % bar + 1, beat.length),
-              color: null,
-            ),
-      ];
-      final size = Size(
-        math.min(
-          constraints.maxWidth - (compact ? 28 : 56),
-          compact ? scale.phoneWidth : scale.width,
-        ),
-        constraints.maxHeight,
-      );
-      final pitches = [for (final element in elements) ?element.pitch, ?ghost];
-      final geometry = LessonStaffGeometry.fit(
-        size: size,
-        maxSpace: switch (drawnFormatOf(context)) {
-          DeviceClass.phone => scale.phone,
-          DeviceClass.tablet => scale.tablet,
-          DeviceClass.desktop => scale.desktop,
-        },
-        clef: clef,
-        slots: math.max(1, slots),
-        keyFifths: keyFifths,
-        time: time != null,
-        names: names.isNotEmpty,
-        barline: spread,
-        pitches: pitches,
-        tappable: onTapStep != null,
-      );
-      final paint = CustomPaint(
-        size: size,
-        painter: LessonStaffPainter(
-          tokens: tokens,
-          geometry: geometry,
-          clef: clef,
-          keyFifths: keyFifths,
-          time: time,
-          elements: elements,
-          slots: [
-            if (spread)
-              for (final beat in beats) beat.first.toDouble(),
-          ],
-          colors: {
-            for (final MapEntry(:key, :value) in marks.entries)
-              key: switch (value) {
-                StaffMark.current => tokens.accent,
-                StaffMark.right => tokens.success,
-              },
-          },
-          names: names,
-          stacked: stacked,
-          barline: spread,
-          ghost: ghost,
-          ghostSlot: elements.length.toDouble(),
-        ),
-      );
-      return Center(
-        child: onTapStep == null
-            ? paint
-            : GestureDetector(
-                key: const Key('lesson-staff-tap'),
-                behavior: HitTestBehavior.opaque,
-                onTapDown: (d) =>
-                    onTapStep!(geometry.stepAt(d.localPosition.dy)),
-                child: paint,
-              ),
-      );
-    },
+    builder: (context, constraints) => _staff(context, constraints),
   );
 
-  String _count(AppLocalizations l10n, int first, int length) => length == 1
-      ? '$first'
-      : l10n.lessonBeats(
-          length == 2 ? 'two' : 'more',
-          first,
-          first + length - 1,
-        );
+  Widget _staff(BuildContext context, BoxConstraints constraints) {
+    final compact = context.metrics.compact;
+    final tokens = context.tokens;
+    final beats = _beats;
+    final spread = onBeats && beats != null && beats.isNotEmpty;
+    final slots = spread
+        ? _slotsOver(beats)
+        : places ?? (stacked ? 1 : elements.length);
+    final names = spread
+        ? _namesOver(context, beats, slots)
+        : _namesUnder(context, beats);
+    final size = Size(
+      math.min(
+        constraints.maxWidth - (compact ? 28 : 56),
+        compact ? scale.phoneWidth : scale.width,
+      ),
+      constraints.maxHeight,
+    );
+    final geometry = LessonStaffGeometry.fit(
+      size: size,
+      maxSpace: switch (drawnFormatOf(context)) {
+        DeviceClass.phone => scale.phone,
+        DeviceClass.tablet => scale.tablet,
+        DeviceClass.desktop => scale.desktop,
+      },
+      clef: clef,
+      slots: math.max(1, slots),
+      keyFifths: keyFifths,
+      time: time != null,
+      names: names.isNotEmpty,
+      barline: spread,
+      pitches: [for (final element in elements) ?element.pitch, ?ghost],
+      tappable: this.onTapStep != null,
+    );
+    final paint = CustomPaint(
+      size: size,
+      painter: LessonStaffPainter(
+        tokens: tokens,
+        geometry: geometry,
+        clef: clef,
+        keyFifths: keyFifths,
+        time: time,
+        elements: elements,
+        slots: [
+          if (spread)
+            for (final beat in beats) beat.first.toDouble(),
+        ],
+        colors: {
+          for (final MapEntry(:key, :value) in marks.entries)
+            key: switch (value) {
+              StaffMark.current => tokens.accent,
+              StaffMark.right => tokens.success,
+            },
+        },
+        names: names,
+        stacked: stacked,
+        barline: spread,
+        ghost: ghost,
+        ghostSlot: elements.length.toDouble(),
+      ),
+    );
+    final onTapStep = this.onTapStep;
+    return Center(
+      child: onTapStep == null
+          ? paint
+          : GestureDetector(
+              key: const Key('lesson-staff-tap'),
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) => onTapStep(geometry.stepAt(d.localPosition.dy)),
+              child: paint,
+            ),
+    );
+  }
+
+  int get _bar => time?.beats ?? 1;
+
+  /// Whole bars, for the [beats] to fall in.
+  int _slotsOver(List<({int first, int length})> beats) {
+    final total = beats.last.first + beats.last.length;
+    return math.max(_bar, (total / _bar).ceil() * _bar);
+  }
+
+  /// Under a staff that shows every beat: the names, or the count.
+  List<StaffName> _namesOver(
+    BuildContext context,
+    List<({int first, int length})> beats,
+    int slots,
+  ) => labels
+      ? _noteNames(context, (i) => beats[i].first)
+      : [
+          for (var beat = 0; beat < slots; beat++)
+            (slot: beat.toDouble(), text: '${beat % _bar + 1}', color: null),
+        ];
+
+  /// Under a staff with one place for each note: the names, or the beats each
+  /// one lasts.
+  List<StaffName> _namesUnder(
+    BuildContext context,
+    List<({int first, int length})>? beats,
+  ) {
+    if (labels) return _noteNames(context, (i) => i);
+    final l10n = AppLocalizations.of(context);
+    return [
+      for (final (i, beat) in (beats ?? const []).indexed)
+        (
+          slot: i.toDouble(),
+          text: _count(l10n, beat.first % _bar + 1, beat.length),
+          color: null,
+        ),
+    ];
+  }
+
+  List<StaffName> _noteNames(
+    BuildContext context,
+    int Function(int element) slotOf,
+  ) => [
+    for (final (i, element) in elements.indexed)
+      if (element.pitch case final pitch? when !element.fig.rest)
+        (
+          slot: slotOf(i).toDouble(),
+          text: lessonNoteName(context, pitch.name),
+          color: marks[i] == StaffMark.right ? context.tokens.success : null,
+        ),
+  ];
+
+  String _count(AppLocalizations l10n, int first, int length) {
+    if (length == 1) return '$first';
+    final several = length == 2 ? 'two' : 'more';
+    return l10n.lessonBeats(several, first, first + length - 1);
+  }
 }

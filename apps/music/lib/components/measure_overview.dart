@@ -81,122 +81,126 @@ class MeasureOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = context.metrics.compact;
-    final labelRoom = compact ? 20.0 : 32.0;
-    if (notes.isEmpty) return SizedBox(height: height + labelRoom);
+    final room = height + (context.metrics.compact ? 20.0 : 32.0);
+    if (notes.isEmpty) return SizedBox(height: room);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final unit = width / notes.length;
-        final strong = [
-          if (selected case (final a, final b)) ...[
-            for (var i = a; i <= b; i++) i,
-          ],
-        ];
-        final content = Stack(
-          clipBehavior: Clip.none,
-          children: [
-            if (cells)
-              for (var i = 0; i < notes.length; i++)
-                Positioned(
-                  left: i * unit + 3,
-                  width: math.max(1, unit - 6),
-                  top: 0,
-                  height: height,
-                  child: _Cell(
-                    count: redo[i],
-                    strong: strong.contains(i),
-                    onPaper: onPaper,
-                  ),
-                )
-            else
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: height,
-                child: CustomPaint(
-                  painter: _BarsPainter(
-                    notes: notes,
-                    redo: redo,
-                    shaded: shaded,
-                    cursor: cursor,
-                    cursorWidth: compact ? 2.4 : 3,
-                    plain: onPaper
-                        ? const Color(0xFFA99E8B)
-                        : context.tokens.line,
-                    error: context.tokens.error,
-                    ground: context.tokens.accent.withValues(alpha: .1),
-                    ink: context.tokens.text,
-                  ),
-                ),
-              ),
-            for (final label in measureLabels(
-              count: notes.length,
-              selected: selected,
-              redo: redo,
-              every: cells,
-              // Red numbers on paper; elsewhere, only where the review is.
-              stress: onPaper,
-              unit: unit,
-            ))
-              Positioned(
-                left: label.centre * unit - 30,
-                width: 60,
-                top: height + (compact ? 0 : 6),
-                child: Text(
-                  label.text,
-                  textAlign: TextAlign.center,
-                  textScaler: MediaQuery.textScalerOf(
-                    context,
-                  ).clamp(maxScaleFactor: 1.2),
-                  style: context.type.text(
-                    compact ? TextSize.s12 : TextSize.s14,
-                    weight: label.strong ? FontWeight.w700 : FontWeight.w500,
-                    color: !label.strong
-                        ? context.tokens.mutedText
-                        : (onPaper
-                              ? context.tokens.error
-                              : context.tokens.text),
-                  ),
-                ),
-              ),
-          ],
-        );
-        final next = _step(1);
-        final previous = _step(-1);
-        final value = switch (selected) {
-          null => '',
-          (final a, final b) => a == b ? '${a + 1}' : '${a + 1}–${b + 1}',
-        };
-        return Semantics(
-          container: true,
-          slider: true,
-          label: semanticLabel,
-          value: value,
-          // Both or neither: a value to go to needs one to come from.
-          increasedValue: value.isEmpty || next == null ? null : '${next + 1}',
-          decreasedValue: value.isEmpty || previous == null
-              ? null
-              : '${previous + 1}',
-          onIncrease: next == null ? null : () => onSelected(next),
-          onDecrease: previous == null ? null : () => onSelected(previous),
-          child: ExcludeSemantics(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapUp: (details) {
-                final measure = _nearest(details.localPosition.dx / unit, unit);
-                if (measure != null) onSelected(measure);
-              },
-              child: SizedBox(
-                height: math.max(height + labelRoom, CymbraMetrics.touch),
-                child: content,
+        final unit = constraints.maxWidth / notes.length;
+        return _adjustable(
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) {
+              final measure = _nearest(details.localPosition.dx / unit, unit);
+              if (measure != null) onSelected(measure);
+            },
+            child: SizedBox(
+              height: math.max(room, CymbraMetrics.touch),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (cells) ..._cells(unit) else _bars(context),
+                  ..._labels(context, unit),
+                ],
               ),
             ),
           ),
         );
       },
     );
+  }
+
+  /// A slider for a screen reader, from one measure to the next.
+  Widget _adjustable(Widget child) {
+    final next = _step(1);
+    final previous = _step(-1);
+    final value = switch (selected) {
+      null => '',
+      (final a, final b) => a == b ? '${a + 1}' : '${a + 1}–${b + 1}',
+    };
+    // Both or neither: a value to go to needs one to come from.
+    String? target(int? measure) =>
+        value.isEmpty || measure == null ? null : '${measure + 1}';
+    return Semantics(
+      container: true,
+      slider: true,
+      label: semanticLabel,
+      value: value,
+      increasedValue: target(next),
+      decreasedValue: target(previous),
+      onIncrease: next == null ? null : () => onSelected(next),
+      onDecrease: previous == null ? null : () => onSelected(previous),
+      child: ExcludeSemantics(child: child),
+    );
+  }
+
+  bool _isSelected(int measure) => switch (selected) {
+    null => false,
+    (final a, final b) => measure >= a && measure <= b,
+  };
+
+  List<Widget> _cells(double unit) => [
+    for (var i = 0; i < notes.length; i++)
+      Positioned(
+        left: i * unit + 3,
+        width: math.max(1, unit - 6),
+        top: 0,
+        height: height,
+        child: _Cell(count: redo[i], strong: _isSelected(i), onPaper: onPaper),
+      ),
+  ];
+
+  Widget _bars(BuildContext context) => Positioned(
+    left: 0,
+    right: 0,
+    top: 0,
+    height: height,
+    child: CustomPaint(
+      painter: _BarsPainter(
+        notes: notes,
+        redo: redo,
+        shaded: shaded,
+        cursor: cursor,
+        cursorWidth: context.metrics.compact ? 2.4 : 3,
+        plain: onPaper ? const Color(0xFFA99E8B) : context.tokens.line,
+        error: context.tokens.error,
+        ground: context.tokens.accent.withValues(alpha: .1),
+        ink: context.tokens.text,
+      ),
+    ),
+  );
+
+  List<Widget> _labels(BuildContext context, double unit) {
+    final compact = context.metrics.compact;
+    final tokens = context.tokens;
+    final strong = onPaper ? tokens.error : tokens.text;
+    return [
+      for (final label in measureLabels(
+        count: notes.length,
+        selected: selected,
+        redo: redo,
+        every: cells,
+        // Red numbers on paper; elsewhere, only where the review is.
+        stress: onPaper,
+        unit: unit,
+      ))
+        Positioned(
+          left: label.centre * unit - 30,
+          width: 60,
+          top: height + (compact ? 0 : 6),
+          child: Text(
+            label.text,
+            textAlign: TextAlign.center,
+            textScaler: MediaQuery.textScalerOf(
+              context,
+            ).clamp(maxScaleFactor: 1.2),
+            style: context.type.text(
+              compact ? TextSize.s12 : TextSize.s14,
+              weight: label.strong ? FontWeight.w700 : FontWeight.w500,
+              color: label.strong ? strong : tokens.mutedText,
+            ),
+          ),
+        ),
+    ];
   }
 
   /// The measure with something to redo under the finger, or within half a

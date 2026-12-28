@@ -49,65 +49,17 @@ ScoreDocument withDrumBeams(ScoreDocument document) {
 
 NotationMeasure _beamed(NotationMeasure measure, int divisions) {
   final states = Map<NoteEvent, BeamState>.identity();
-  final time = measure.time;
-  final beat = divisions * 4 ~/ (time.beatType == 0 ? 4 : time.beatType);
-  final compound = time.beatType >= 8 && time.beats % 3 == 0;
-  final half = measureDivisionsOf(time, divisions) ~/ 2;
-  final voices = {for (final n in measure.notes) n.voice};
-  for (final voice in voices) {
+  for (final voice in {for (final n in measure.notes) n.voice}) {
     final heads = [
       for (final n in measure.notes)
-        if (n.voice == voice &&
-            !n.isRest &&
-            !n.isHidden &&
-            !n.isChord &&
-            !n.isGrace)
-          n,
+        if (n.voice == voice && _isHead(n)) n,
     ];
-    int spanAt(NoteEvent n) {
-      if (compound) return 3 * beat;
-      if (time.beats != 4 || time.beatType != 4) return beat;
-      final start = n.positionDivisions ~/ half * half;
-      final plain = heads.every(
-        (o) =>
-            o.positionDivisions < start ||
-            o.positionDivisions >= start + half ||
-            beamCountOf(o.noteType) <= 1,
-      );
-      return plain ? half : beat;
-    }
-
-    var run = <NoteEvent>[];
-    void close() {
-      if (run.length > 1) {
-        for (final (i, n) in run.indexed) {
-          states[n] = i == 0
-              ? BeamState.begin
-              : i == run.length - 1
-              ? BeamState.end
-              : BeamState.continue_;
-        }
+    final spanAt = _spans(measure.time, divisions, heads);
+    for (final run in _runs(heads, spanAt)) {
+      for (final (i, n) in run.indexed) {
+        states[n] = _stateAt(i, run.length);
       }
-      run = [];
     }
-
-    for (final n in heads) {
-      if (beamCountOf(n.noteType) == 0) {
-        close();
-        continue;
-      }
-      if (run.isNotEmpty) {
-        final last = run.last;
-        final span = spanAt(n);
-        if (last.positionDivisions + last.durationDivisions !=
-                n.positionDivisions ||
-            last.positionDivisions ~/ span != n.positionDivisions ~/ span) {
-          close();
-        }
-      }
-      run.add(n);
-    }
-    close();
   }
   if (states.isEmpty) return measure;
 
@@ -134,6 +86,67 @@ NotationMeasure _beamed(NotationMeasure measure, int divisions) {
     repeats: measure.repeats,
   );
 }
+
+bool _isHead(NoteEvent n) =>
+    !n.isRest && !n.isHidden && !n.isChord && !n.isGrace;
+
+BeamState _stateAt(int i, int length) {
+  if (i == 0) return BeamState.begin;
+  return i == length - 1 ? BeamState.end : BeamState.continue_;
+}
+
+/// How long the beam holding a note may be, in divisions: half a bar of 4/4
+/// when it has nothing shorter than quavers, else a beat.
+int Function(NoteEvent) _spans(
+  TimeSignature time,
+  int divisions,
+  List<NoteEvent> heads,
+) {
+  final beat = divisions * 4 ~/ (time.beatType == 0 ? 4 : time.beatType);
+  if (time.beatType >= 8 && time.beats % 3 == 0) return (_) => 3 * beat;
+  if (time.beats != 4 || time.beatType != 4) return (_) => beat;
+  final half = measureDivisionsOf(time, divisions) ~/ 2;
+  return (n) {
+    final start = n.positionDivisions ~/ half * half;
+    final plain = heads.every(
+      (o) =>
+          o.positionDivisions < start ||
+          o.positionDivisions >= start + half ||
+          beamCountOf(o.noteType) <= 1,
+    );
+    return plain ? half : beat;
+  };
+}
+
+/// The notes to beam together: two or more that follow each other without a
+/// gap, within one span.
+List<List<NoteEvent>> _runs(
+  List<NoteEvent> heads,
+  int Function(NoteEvent) spanAt,
+) {
+  final runs = <List<NoteEvent>>[];
+  NoteEvent? last;
+  for (final n in heads) {
+    if (beamCountOf(n.noteType) == 0) {
+      last = null;
+      continue;
+    }
+    if (last != null && _follows(last, n, spanAt(n))) {
+      runs.last.add(n);
+    } else {
+      runs.add([n]);
+    }
+    last = n;
+  }
+  return [
+    for (final run in runs)
+      if (run.length > 1) run,
+  ];
+}
+
+bool _follows(NoteEvent last, NoteEvent n, int span) =>
+    last.positionDivisions + last.durationDivisions == n.positionDivisions &&
+    last.positionDivisions ~/ span == n.positionDivisions ~/ span;
 
 NoteEvent _withBeam(NoteEvent n, BeamState state) => NoteEvent(
   staff: n.staff,

@@ -434,41 +434,55 @@ class RunReview {
   }
 }
 
+/// The written note a [wrong] one was played for: the nearest in time, then in
+/// pitch. While the score waits, that is any note of the chord it waits for;
+/// else a missed one that no other wrong note stands for ([playedFor]).
+NoteJudgment? _meantBy(
+  NoteJudgment wrong,
+  List<NoteJudgment> written,
+  Map<NoteJudgment, NoteJudgment> playedFor,
+) {
+  int gapTo(NoteJudgment j) => (j.startMs - wrong.startMs).abs();
+  bool near(NoteJudgment j) {
+    if (j.waitMode != wrong.waitMode) return false;
+    if (wrong.waitMode) return gapTo(j) <= 1;
+    return gapTo(j) <= ScoringWindows.freeBindMs &&
+        j.verdict == TimingVerdict.missed &&
+        !playedFor.containsKey(j);
+  }
+
+  NoteJudgment? nearest;
+  for (final j in written.where(near)) {
+    if (nearest == null) {
+      nearest = j;
+      continue;
+    }
+    final sooner = gapTo(j).compareTo(gapTo(nearest));
+    final closer = (j.pitch - wrong.pitch).abs().compareTo(
+      (nearest.pitch - wrong.pitch).abs(),
+    );
+    if (sooner < 0 || (sooner == 0 && closer < 0)) nearest = j;
+  }
+  return nearest;
+}
+
 List<RunMistake> _mistakesOf(ReplayScore score, List<NoteJudgment> judgments) {
   final written = [
     for (final j in judgments)
       if (!j.wrong) j,
   ];
   // A wrong note goes with the written one it was played for: one mistake, not
-  // two. While the score waits, that is any note of the chord it waits for.
+  // two.
   final playedFor = <NoteJudgment, NoteJudgment>{};
   final steps = <RunMistake>[];
   for (final wrong in judgments.where((j) => j.wrong)) {
-    NoteJudgment? nearest;
-    (double, int)? distance;
     // On a kit, two strokes at once are two hands: nothing says which one an
     // extra stroke stood for.
-    if (!score.isPercussion) {
-      for (final j in written) {
-        if (j.waitMode != wrong.waitMode) continue;
-        final gap = (j.startMs - wrong.startMs).abs().toDouble();
-        final near = wrong.waitMode
-            ? gap <= 1
-            : gap <= ScoringWindows.freeBindMs &&
-                  j.verdict == TimingVerdict.missed &&
-                  !playedFor.containsKey(j);
-        if (!near) continue;
-        final d = (gap, (j.pitch - wrong.pitch).abs());
-        if (distance == null ||
-            d.$1 < distance.$1 ||
-            (d.$1 == distance.$1 && d.$2 < distance.$2)) {
-          nearest = j;
-          distance = d;
-        }
-      }
-    }
-    if (nearest != null) {
-      playedFor.putIfAbsent(nearest, () => wrong);
+    final meant = score.isPercussion
+        ? null
+        : _meantBy(wrong, written, playedFor);
+    if (meant != null) {
+      playedFor.putIfAbsent(meant, () => wrong);
       continue;
     }
     final slot = score.slotOf(wrong.startMs);
