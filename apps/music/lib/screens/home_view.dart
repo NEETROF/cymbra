@@ -300,6 +300,7 @@ class FirstPiecesView extends StatelessWidget {
         ),
       ],
     );
+    final week = 120 + 20 * _extraText(context);
     return _HomeFrame(
       title: latest == null ? l10n.homeWelcome : l10n.homeLatest,
       offline: switch ((offline, latest != null, compact)) {
@@ -310,17 +311,32 @@ class FirstPiecesView extends StatelessWidget {
         (_, false, false) => l10n.homeOfflinePlay,
       },
       player: player,
-      // The button of the invitation is never cut: the page gets taller.
-      topHeight: latest != null
-          ? null
-          : (width, side) => invitation.heightFor(
-              context,
-              // A phone without a lesson has nothing beside.
-              compact && this.side == null
-                  ? width
-                  : _TwoColumns.mainWidth(context, width, side),
-              action: l10n.homeChoose,
-            ),
+      // The button of the invitation is never cut, nor is the picture of the
+      // card beside it crushed: the page gets taller.
+      topHeight: (width, side) => math.max(
+        latest != null
+            ? 0
+            : invitation.heightFor(
+                context,
+                // A phone without a lesson has nothing beside.
+                compact && this.side == null
+                    ? width
+                    : _TwoColumns.mainWidth(context, width, side),
+                action: l10n.homeChoose,
+              ),
+        // On a phone the page is always tall enough for the picture.
+        switch (this.side) {
+          final card? when !compact =>
+            _FirstSideCard.heightFor(
+                  context,
+                  card,
+                  _TwoColumns._sideWidth(width, side),
+                ) +
+                Gaps.xl +
+                week,
+          _ => 0,
+        },
+      ),
       top: (side) => _TwoColumns(
         side: side,
         main: latest != null ? _LatestCard(piece: latest) : invitation,
@@ -334,7 +350,7 @@ class FirstPiecesView extends StatelessWidget {
               Expanded(child: _FirstSideCard(side: side)),
               if (!compact)
                 SizedBox(
-                  height: 120 + 20 * _extraText(context),
+                  height: week,
                   child: _WeekCard(playedDays: playedDays, player: player),
                 ),
             ],
@@ -475,63 +491,64 @@ class _HomeFrame extends StatelessWidget {
       tall ? 42 : 28,
     );
     const header = 58.5;
-    final (gap, foot, community) = tall
+    final (gap, foot, invitation) = tall
         ? (32.0, 22.0, 56.0)
         : (22.0, 12.0, 50.0);
     final bottomHeight = (tall ? 288 : 268) + 60 * extra;
+    // Higher when a larger text or a narrower window adds lines to it.
+    double community(double width) => offline == null
+        ? math.max(invitation, DiscordInvitation.homeHeightFor(context, width))
+        : invitation;
     return _FillOrScroll(
       minHeight: (width) => math.max(
-        780 + inset.top + 200 * extra,
+        780 + inset.top + 200 * extra + community(width) - invitation,
         padding.vertical +
             header +
             (topHeight?.call(width, side) ?? 0) +
             gap +
             bottomHeight +
             foot +
-            community,
+            community(width),
       ),
       padding: padding,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: header,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: Gaps.lg,
-              children: [
-                if (offline == null)
-                  Expanded(child: _Heading(title, TitleSize.s32))
-                else ...[
-                  _Heading(title, TitleSize.s32),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.topRight,
-                      child: StatusChip(label: offline!, icon: Icons.wifi_off),
-                    ),
-                  ),
+      child: LayoutBuilder(
+        builder: (context, box) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: header,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: Gaps.lg,
+                children: [
+                  if (offline == null)
+                    Expanded(child: _Heading(title, TitleSize.s32))
+                  else ...[
+                    _Heading(title, TitleSize.s32),
+                    Expanded(child: _OfflineChip(offline!, Alignment.topRight)),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          Expanded(child: top(side)),
-          SizedBox(height: gap),
-          SizedBox(
-            height: bottomHeight,
-            child: bottom(
-              side,
-              tall ? 148 : 116,
-              (tall ? 152 : 132) + 60 * extra,
+            Expanded(child: top(side)),
+            SizedBox(height: gap),
+            SizedBox(
+              height: bottomHeight,
+              child: bottom(
+                side,
+                tall ? 148 : 116,
+                (tall ? 152 : 132) + 60 * extra,
+              ),
             ),
-          ),
-          SizedBox(height: foot),
-          // Its place stays when it is absent, as drawn.
-          SizedBox(
-            height: community,
-            // Discord cannot open offline.
-            child: offline == null ? const DiscordInvitation.home() : null,
-          ),
-        ],
+            SizedBox(height: foot),
+            // Its place stays when it is absent, as drawn.
+            SizedBox(
+              height: community(box.maxWidth),
+              // Discord cannot open offline.
+              child: offline == null ? const DiscordInvitation.home() : null,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -572,7 +589,7 @@ class _HomeFrame extends StatelessWidget {
                 children: [
                   if (offline case final text?) ...[
                     _Heading(title, TitleSize.s20),
-                    Expanded(child: _PhoneOfflineChip(text)),
+                    Expanded(child: _OfflineChip(text)),
                   ] else
                     Expanded(child: _Heading(title, TitleSize.s20)),
                   if (offline == null) const DiscordInvitation.homeHeader(),
@@ -589,23 +606,24 @@ class _HomeFrame extends StatelessWidget {
   }
 }
 
-/// What the title and the buttons of a phone leave to the offline notice. When
-/// the whole sentence does not hold there, only its first words are shown.
-class _PhoneOfflineChip extends StatelessWidget {
-  const _PhoneOfflineChip(this.text);
+/// What the rest of the header leaves to the offline notice. When the whole
+/// sentence does not hold there, only its first words are shown.
+class _OfflineChip extends StatelessWidget {
+  const _OfflineChip(this.text, [this.alignment = Alignment.centerRight]);
 
   final String text;
+  final Alignment alignment;
 
   @override
   Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerRight,
+    alignment: alignment,
     child: LayoutBuilder(
       builder: (context, box) => StatusChip.fits(context, text, box.biggest)
           ? StatusChip(label: text, icon: Icons.wifi_off)
           : Semantics(
               label: text,
               excludeSemantics: true,
-              // Smaller rather than cut, on the smallest phones with larger
+              // Smaller rather than cut, on the smallest screens with larger
               // texts.
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -1285,15 +1303,57 @@ class _FirstSideCard extends StatelessWidget {
 
   final HomeSide side;
 
+  /// Under this height the staff and the kit can no longer be read.
+  static const _picture = 84.0;
+
+  static const _lessonPadding = EdgeInsets.fromLTRB(22, 22, 22, 16);
+  static const _kitTop = EdgeInsets.fromLTRB(22, 22, 22, 0);
+  static const _kitBottom = EdgeInsets.fromLTRB(22, 16, 22, 18);
+
+  static String _action(AppLocalizations l10n, HomeSide side) => switch (side) {
+    HomeLesson(first: true) => l10n.homeBegin,
+    HomeLesson() => l10n.continueLabel,
+    HomeKit(connected: true) => l10n.homeKitSetUp,
+    HomeKit() => l10n.homeKitHow,
+  };
+
+  /// The lowest card of this [width] that leaves its picture readable, on a
+  /// tablet or a computer: its texts take one line each there.
+  static double heightFor(BuildContext context, HomeSide side, double width) {
+    double line(TextStyle style) => textLineSize(context, '', style).height;
+    final texts =
+        line(context.type.muted(TextSize.s14, weight: FontWeight.w600)) +
+        line(
+          context.type.title(switch (side) {
+            HomeLesson() => TitleSize.s22,
+            HomeKit() => TitleSize.s24,
+          }, weight: FontWeight.w700),
+        );
+    final (button, label) = ButtonSize.small.of(context.metrics);
+    return _picture +
+        texts +
+        math.max(
+          button,
+          textHeightIn(
+            context,
+            _action(AppLocalizations.of(context), side),
+            context.type.text(label, weight: FontWeight.w700),
+            // The margins of the card and of the button, and the dot of the kit.
+            width - 44 - 48 - (side is HomeKit ? 12 : 0),
+          ),
+        ) +
+        switch (side) {
+          HomeLesson() => _lessonPadding.vertical + 12 + 22,
+          HomeKit() => _kitTop.vertical + 5 + 15 + _kitBottom.vertical,
+        };
+  }
+
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
     final l10n = AppLocalizations.of(context);
     final side = this.side;
-    final action = switch (side) {
-      HomeLesson(first: false) => l10n.continueLabel,
-      _ => l10n.homeBegin,
-    };
+    final action = _action(l10n, side);
     Widget label(String text) => _FittingText(
       text,
       lines: 2,
@@ -1311,7 +1371,7 @@ class _FirstSideCard extends StatelessWidget {
         HomeLesson() => Padding(
           padding: compact
               ? const EdgeInsets.fromLTRB(16, 16, 16, 12)
-              : const EdgeInsets.fromLTRB(22, 22, 22, 16),
+              : _lessonPadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1348,7 +1408,7 @@ class _FirstSideCard extends StatelessWidget {
             Padding(
               padding: compact
                   ? const EdgeInsets.fromLTRB(14, 13, 14, 0)
-                  : const EdgeInsets.fromLTRB(22, 22, 22, 0),
+                  : _kitTop,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1377,16 +1437,13 @@ class _FirstSideCard extends StatelessWidget {
             Padding(
               padding: compact
                   ? const EdgeInsets.fromLTRB(14, 8, 14, 12)
-                  : const EdgeInsets.fromLTRB(22, 16, 22, 18),
+                  : _kitBottom,
               child: Row(
                 children: [
                   Expanded(
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: button(
-                        side.connected ? l10n.homeKitSetUp : l10n.homeKitHow,
-                        side.onOpen,
-                      ),
+                      child: button(action, side.onOpen),
                     ),
                   ),
                   StatusDot(
@@ -1549,29 +1606,34 @@ class _WeekCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.homeWeek,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.type.muted(
-                        TextSize.s14,
-                        weight: FontWeight.w600,
+              LayoutBuilder(
+                builder: (context, box) => Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.homeWeek,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.type.muted(
+                          TextSize.s14,
+                          weight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                  Text(
-                    playedDays.isEmpty
-                        ? l10n.homeWeekNone
-                        : l10n.homeWeekDays(playedDays.length),
-                    style: context.type.text(
-                      TextSize.s14,
-                      weight: FontWeight.w700,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: box.maxWidth),
+                      child: _FittingText(
+                        playedDays.isEmpty
+                            ? l10n.homeWeekNone
+                            : l10n.homeWeekDays(playedDays.length),
+                        style: context.type.text(
+                          TextSize.s14,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 14),
               // The sentence above already says it.

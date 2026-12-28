@@ -17,7 +17,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/discord_invitation.dart';
 import 'package:music/components/drum_kit_picture.dart';
+import 'package:music/components/middle_c_picture.dart';
 import 'package:music/components/state_panels.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/state/community_invite.dart';
@@ -113,6 +115,7 @@ void main() {
     bool offline = false,
     bool onDevice = true,
     bool scored = true,
+    bool lesson = true,
   }) async {
     final actions = <String>[];
     tester.view
@@ -143,6 +146,7 @@ void main() {
                     connected: connected,
                     guest: guest,
                     offline: offline,
+                    lesson: lesson,
                     onAction: actions.add,
                   )
                 : sampleHome(
@@ -437,7 +441,7 @@ void main() {
   for (final (size, textScales) in const [
     (Size(589, 375), [1.0, 1.3]),
     (Size(824, 768), [1.0, 1.3]),
-    (Size(624, 768), [1.0]),
+    (Size(624, 768), [1.0, 1.3]),
   ]) {
     for (final textScale in textScales) {
       testWidgets('on the first day at $size with texts at $textScale, the '
@@ -500,6 +504,94 @@ void main() {
                 );
                 await tester.tap(button);
                 expect(actions, ['choose'], reason: reason);
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // A small tablet and a narrower window, without the menu.
+  for (final size in const [Size(824, 768), Size(624, 768)]) {
+    for (final textScale in [1.0, 1.3]) {
+      testWidgets('with the first pieces at $size with texts at $textScale, '
+          'the lesson and the kit keep a picture and nothing is cut', (
+        tester,
+      ) async {
+        for (final language in ['en', 'fr', 'es', 'it']) {
+          for (final (drums, connected, lesson) in [
+            (false, true, true),
+            (false, true, false),
+            (true, true, true),
+            (true, false, true),
+          ]) {
+            // The narrower window has no room for the score and its button.
+            for (final played in [0, 1, if (size.width > 700) 3]) {
+              for (final offline in [false, true]) {
+                for (final guest in [false, true]) {
+                  await pump(
+                    tester,
+                    size: size,
+                    language: language,
+                    textScale: textScale,
+                    first: played,
+                    drums: drums,
+                    connected: connected,
+                    lesson: lesson,
+                    offline: offline,
+                    guest: guest,
+                  );
+                  final reason =
+                      '$language, drums: $drums, connected: $connected, '
+                      'lesson: $lesson, played: $played, offline: $offline, '
+                      'guest: $guest';
+                  expect(tester.takeException(), isNull, reason: reason);
+                  final picture = find.byWidgetPredicate(
+                    (w) => w is MiddleCPicture || w is BigDrumKitPicture,
+                  );
+                  if (lesson) {
+                    expect(
+                      tester.getSize(picture).height,
+                      greaterThanOrEqualTo(80),
+                      reason: reason,
+                    );
+                  } else {
+                    expect(picture, findsNothing, reason: reason);
+                  }
+                  if (offline) {
+                    final notice = tester.renderObject<RenderParagraph>(
+                      find.descendant(
+                        of: find.byType(StatusChip),
+                        matching: find.byWidgetPredicate(
+                          (w) =>
+                              w is RichText && w.text.toPlainText().length > 1,
+                        ),
+                      ),
+                    );
+                    expect(
+                      notice.getMinIntrinsicWidth(double.infinity),
+                      lessThanOrEqualTo(notice.size.width),
+                      reason: reason,
+                    );
+                  } else {
+                    final words = tester.renderObject<RenderParagraph>(
+                      find.descendant(
+                        of: find.byType(DiscordInvitation),
+                        matching: find.byWidgetPredicate(
+                          (w) =>
+                              w is RichText &&
+                              w.text.toPlainText().contains('Discord'),
+                        ),
+                      ),
+                    );
+                    expect(
+                      words.getMaxIntrinsicHeight(words.size.width),
+                      lessThanOrEqualTo(words.size.height),
+                      reason: reason,
+                    );
+                  }
+                }
               }
             }
           }
