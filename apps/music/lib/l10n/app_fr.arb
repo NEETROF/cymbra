@@ -1507,6 +1507,7 @@
   "playerWaitForMe": "M’attendre",
   "playerMeasures": "{count, plural, =1{1 mesure} other{{count} mesures}}",
   "playerMeasureOf": "mesure {measure} sur {total}",
+  "playerMeasureOfShort": "{measure} / {total}",
   "liveScoreNotes": "de notes justes",
   "liveScoreNotesStreak": "de notes justes, {count} de suite",
   "liveScoreHits": "de coups justes",
