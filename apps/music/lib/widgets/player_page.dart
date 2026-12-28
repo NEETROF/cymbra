@@ -28,6 +28,7 @@ import '../painters/partition_painter.dart';
 import '../painters/staff_hit_index.dart';
 import '../src/rust/api/musicxml.dart' show System;
 import '../state/notation_notifier.dart';
+import '../state/player_data.dart';
 import '../state/player_notifier.dart';
 import '../state/player_preferences.dart';
 import '../theme/cymbra_metrics.dart';
@@ -158,6 +159,67 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
     return false;
   }
 
+  /// The line being played, or the last one that was.
+  int _currentLine(PlayerData data, List<System> systems) {
+    final slot = data.measureAt(data.referenceMs)?.index;
+    if (slot != null) {
+      final played = data.writtenMeasureAt(slot);
+      final line = systems.indexWhere((s) => s.measures.contains(played));
+      if (line >= 0) _current = line;
+    }
+    return math.min(_current, math.max(0, systems.length - 1));
+  }
+
+  /// The passage to repeat, or the first measure of the one being chosen.
+  ({int start, int end})? _chosenRange(PlayerData data) {
+    final pending = _pendingStart;
+    if (pending != null) return (start: pending, end: pending);
+    return switch ((data.practiceStartMeasure, data.practiceEndMeasure)) {
+      (final start?, final end?) => (start: start, end: end),
+      _ => null,
+    };
+  }
+
+  /// Lays the lines out for [width], once this page is built.
+  void _layOutFor(double width, ModalRoute<Object?>? route) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Under the choice of a passage: it lays the lines out for itself.
+      final covered = switch (route?.secondaryAnimation?.status) {
+        AnimationStatus.forward || AnimationStatus.completed => true,
+        _ => false,
+      };
+      if (!mounted || covered) return;
+      ref.read(notationProvider.notifier).setAvailableWidth(width);
+    });
+  }
+
+  /// The lines of the page from [viewTop] down, or null when the score is shown
+  /// as it is: read by hand, or whole on the sheet.
+  List<PageLine>? _linesAt(
+    double viewTop, {
+    required int current,
+    required int rows,
+    required int count,
+    required double rowHeight,
+  }) {
+    if (_reading || (count <= rows && _origin == 0)) return null;
+    final lines = pageOf(
+      current: current,
+      rows: rows,
+      count: count,
+      origin: _origin,
+    );
+    return [
+      for (final (i, line) in lines.indexed)
+        (
+          system: line.system,
+          top: viewTop + i * rowHeight,
+          height: rowHeight,
+          coming: line.coming,
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -229,17 +291,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
           );
           // Lines are laid out for the reference staff space; painting them at
           // another one makes glyphs and spacing grow together.
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            // Under the choice of a passage: it lays the lines out for itself.
-            final covered = switch (route?.secondaryAnimation?.status) {
-              AnimationStatus.forward || AnimationStatus.completed => true,
-              _ => false,
-            };
-            if (!mounted || covered) return;
-            ref
-                .read(notationProvider.notifier)
-                .setAvailableWidth(width * 12 / space);
-          });
+          _layOutFor(width * 12 / space, route);
 
           final measurer = painterAt(space);
           final rows = math.max(
@@ -247,13 +299,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
             (linesHeight / measurer.systemStride + 1e-6).floor(),
           );
           final count = systems.length;
-          final slot = data.measureAt(data.referenceMs)?.index;
-          if (slot != null) {
-            final played = data.writtenMeasureAt(slot);
-            final line = systems.indexWhere((s) => s.measures.contains(played));
-            if (line >= 0) _current = line;
-          }
-          final current = math.min(_current, math.max(0, count - 1));
+          final current = _currentLine(data, systems);
           final rowHeight = linesHeight / rows;
           if (data.armed) {
             // The line to play is never under the bar that says how to start,
@@ -267,15 +313,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                 (current - _origin) % rows * rowHeight,
           );
 
-          final pending = _pendingStart;
-          final range = switch ((
-            data.practiceStartMeasure,
-            data.practiceEndMeasure,
-          )) {
-            _ when pending != null => (start: pending, end: pending),
-            (final start?, final end?) => (start: start, end: end),
-            _ => null,
-          };
+          final range = _chosenRange(data);
           return NotificationListener<UserScrollNotification>(
             onNotification: _onUserScroll,
             child: SingleChildScrollView(
@@ -292,22 +330,13 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                       _scroll.hasClients && _scroll.position.hasPixels
                       ? _scroll.position.pixels
                       : 0.0;
-                  final page = _reading || (count <= rows && _origin == 0)
-                      ? null
-                      : [
-                          for (final (i, line) in pageOf(
-                            current: current,
-                            rows: rows,
-                            count: count,
-                            origin: _origin,
-                          ).indexed)
-                            (
-                              system: line.system,
-                              top: viewTop + i * rowHeight,
-                              height: rowHeight,
-                              coming: line.coming,
-                            ),
-                        ];
+                  final page = _linesAt(
+                    viewTop,
+                    current: current,
+                    rows: rows,
+                    count: count,
+                    rowHeight: rowHeight,
+                  );
                   return NotationHelpArea(
                     onOrnament: () =>
                         ref.read(playerProvider.notifier).setPlaying(false),

@@ -62,7 +62,6 @@ class PlayerBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
     final percussion = ref.watch(playerProvider.select((d) => d.isPercussion));
     // The cascade, the stage and the kit under the drum staff carry the score
@@ -85,125 +84,224 @@ class PlayerBar extends ConsumerWidget {
             score: scoreHere || percussion,
           );
         }
-        final enlarged = isTextEnlarged(context);
-        final waitWidth = BarToggle.widthOf(context, l10n.playerWaitForMe);
-        final growth =
-            waitWidth -
-            BarToggle.widthOf(
-              context,
-              l10n.playerWaitForMe,
-              scaler: TextScaler.noScaling,
-            );
-        final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
-        // The words give up before the title, which needs more room too.
-        final wordsWidth = math.max(
-          _kWordsWidth,
-          _kLargeWordsWidth +
-              growth +
-              _kTitleWidth * math.max(0, textScale - 1),
+        final places = _Places.of(
+          context,
+          width: box.maxWidth,
+          percussion: percussion,
         );
-        final iconsOnly = compact || box.maxWidth < wordsWidth;
-        final views = _Views(iconsOnly: iconsOnly);
-        final viewCount = (percussion ? 3 : 2) + (compact ? 0 : 1);
-        final viewsWidth = _Views.widthOf(viewCount, iconsOnly: iconsOnly);
-        // What drives the piece stands in the middle, or as near to it as the
-        // two sides allow.
-        final driveWidth = compact
-            ? 274.0
-            : _kDriveWidth + (iconsOnly ? CymbraMetrics.touch : waitWidth);
-        final driveGap = compact ? 6.0 : 8.0;
-        final besideViews = viewsWidth + (compact ? 50 : 64);
-        // On a phone the score ("100 %" at most, and its margin) stands
-        // beside the views.
-        final scoreWidth = compact ? (enlarged ? 72.0 : 66.0) : 0.0;
-        final wanted = compact
-            ? (percussion ? 178.0 : 188.0)
-            : math.max(
-                box.maxWidth / 2 - (percussion ? 220 : 192),
-                iconsOnly ? _kDriveLeftBesideIcons : 0.0,
-              );
-        final besideDrive = box.maxWidth - besideViews - driveWidth - driveGap;
-        final driveLeft = math.max(
-          0.0,
-          math.min(wanted, besideDrive - scoreWidth),
-        );
-        return SizedBox(
-          height: compact ? 54 : 72,
-          child: Stack(
-            children: [
-              Positioned(
-                left: compact ? 0 : 12,
-                top: 0,
-                bottom: 0,
-                width: (driveLeft - (compact ? 0 : 12)).clamp(
-                  // The way back and the gap beside it.
-                  compact ? 52 : 58,
-                  double.infinity,
-                ),
-                child: Row(
-                  children: [
-                    const _Back(),
-                    SizedBox(width: compact ? 4 : 10),
-                    const Expanded(child: _Lead()),
-                    if (scoreHere && !compact)
-                      Padding(
-                        padding: iconsOnly
-                            ? const EdgeInsets.only(left: 8, right: 12)
-                            : const EdgeInsets.only(left: 12, right: 40),
-                        child: _Score(
-                          iconsOnly ? LiveScoreSize.phone : LiveScoreSize.bar,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Positioned(
-                left: driveLeft,
-                top: 0,
-                bottom: 0,
-                child: _Drive(iconsOnly: iconsOnly),
-              ),
-              Positioned(
-                right: compact ? 0 : 10,
-                top: 0,
-                bottom: 0,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (compact)
-                      Padding(
-                        padding: const EdgeInsets.only(right: Gaps.md),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: enlarged
-                                ? math.max(0, besideDrive - driveLeft - Gaps.md)
-                                : double.infinity,
-                          ),
-                          child: const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: _Score(LiveScoreSize.phone),
-                          ),
-                        ),
-                      ),
-                    CoachTarget(anchor: CoachAnchor.views, child: views),
-                    SizedBox(width: compact ? 2 : 6),
-                    const CoachTarget(
-                      anchor: CoachAnchor.settings,
-                      child: _SettingsButton(),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
+        return compact
+            ? _PhoneLine(places)
+            : _WideLine(places, score: scoreHere);
       },
     );
   }
 }
 
-/// The score of the bar. It grows less than the other texts: it is drawn large,
-/// and leaps at each level.
+/// Where the parts of a bar on one line stand.
+class _Places {
+  const _Places({
+    required this.iconsOnly,
+    required this.driveLeft,
+    required this.scoreRoom,
+  });
+
+  /// What drives the piece stands in the middle, or as near to it as the two
+  /// sides allow.
+  factory _Places.of(
+    BuildContext context, {
+    required double width,
+    required bool percussion,
+  }) {
+    final wait = AppLocalizations.of(context).playerWaitForMe;
+    if (context.metrics.compact) {
+      final beside =
+          width -
+          _Views.widthOf(percussion ? 3 : 2, iconsOnly: true) -
+          50 -
+          274 -
+          6;
+      // The score ("100 %" at most, and its margin) stands beside the views.
+      final score = isTextEnlarged(context) ? 72.0 : 66.0;
+      final left = math.max(
+        0.0,
+        math.min(percussion ? 178.0 : 188.0, beside - score),
+      );
+      return _Places(
+        iconsOnly: true,
+        driveLeft: left,
+        scoreRoom: math.max(0, beside - left - Gaps.md),
+      );
+    }
+    final waitWidth = BarToggle.widthOf(context, wait);
+    final growth =
+        waitWidth -
+        BarToggle.widthOf(context, wait, scaler: TextScaler.noScaling);
+    final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    // The words give up before the title, which needs more room too.
+    final wordsWidth = math.max(
+      _kWordsWidth,
+      _kLargeWordsWidth + growth + _kTitleWidth * math.max(0, textScale - 1),
+    );
+    final iconsOnly = width < wordsWidth;
+    final views = _Views.widthOf(percussion ? 4 : 3, iconsOnly: iconsOnly);
+    final drive = _kDriveWidth + (iconsOnly ? CymbraMetrics.touch : waitWidth);
+    final wanted = math.max(
+      width / 2 - (percussion ? 220 : 192),
+      iconsOnly ? _kDriveLeftBesideIcons : 0.0,
+    );
+    return _Places(
+      iconsOnly: iconsOnly,
+      driveLeft: math.max(0, math.min(wanted, width - views - 64 - drive - 8)),
+      scoreRoom: double.infinity,
+    );
+  }
+
+  final bool iconsOnly;
+  final double driveLeft;
+
+  /// Beside the views, on a phone.
+  final double scoreRoom;
+}
+
+/// The bar of a phone. The score stands beside the views.
+class _PhoneLine extends StatelessWidget {
+  const _PhoneLine(this.places);
+
+  final _Places places;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 54,
+    child: Stack(
+      children: [
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          // The way back and the gap beside it.
+          width: math.max(52, places.driveLeft),
+          child: const Row(
+            children: [
+              _Back(),
+              SizedBox(width: 4),
+              Expanded(child: _Lead()),
+            ],
+          ),
+        ),
+        Positioned(
+          left: places.driveLeft,
+          top: 0,
+          bottom: 0,
+          child: const _Drive(iconsOnly: true),
+        ),
+        Positioned(
+          right: 0,
+          top: 0,
+          bottom: 0,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(right: Gaps.md),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: isTextEnlarged(context)
+                        ? places.scoreRoom
+                        : double.infinity,
+                  ),
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _Score(LiveScoreSize.phone),
+                  ),
+                ),
+              ),
+              const CoachTarget(
+                anchor: CoachAnchor.views,
+                child: _Views(iconsOnly: true),
+              ),
+              const SizedBox(width: 2),
+              const _Settings(),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The bar of a tablet or a computer. The score follows the piece.
+class _WideLine extends StatelessWidget {
+  const _WideLine(this.places, {required this.score});
+
+  final _Places places;
+  final bool score;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconsOnly = places.iconsOnly;
+    return SizedBox(
+      height: 72,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 12,
+            top: 0,
+            bottom: 0,
+            // The way back and the gap beside it.
+            width: math.max(58, places.driveLeft - 12),
+            child: Row(
+              children: [
+                const _Back(),
+                const SizedBox(width: 10),
+                const Expanded(child: _Lead()),
+                if (score)
+                  Padding(
+                    padding: iconsOnly
+                        ? const EdgeInsets.only(left: 8, right: 12)
+                        : const EdgeInsets.only(left: 12, right: 40),
+                    child: _Score(
+                      iconsOnly ? LiveScoreSize.phone : LiveScoreSize.bar,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: places.driveLeft,
+            top: 0,
+            bottom: 0,
+            child: _Drive(iconsOnly: iconsOnly),
+          ),
+          Positioned(
+            right: 10,
+            top: 0,
+            bottom: 0,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CoachTarget(
+                  anchor: CoachAnchor.views,
+                  child: _Views(iconsOnly: iconsOnly),
+                ),
+                const SizedBox(width: 6),
+                const _Settings(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Settings extends StatelessWidget {
+  const _Settings();
+
+  @override
+  Widget build(BuildContext context) =>
+      const CoachTarget(anchor: CoachAnchor.settings, child: _SettingsButton());
+}
+
 /// The bar on two lines, on a tablet too narrow to write the title on the line
 /// of the buttons: the piece and its score above what drives it.
 ///
@@ -237,10 +335,7 @@ class _TwoLines extends StatelessWidget {
                     padding: EdgeInsets.symmetric(horizontal: Gaps.md),
                     child: _Score(LiveScoreSize.bar),
                   ),
-                const CoachTarget(
-                  anchor: CoachAnchor.settings,
-                  child: _SettingsButton(),
-                ),
+                const _Settings(),
               ],
             ),
           ),
@@ -325,6 +420,8 @@ class _Drive extends ConsumerWidget {
   }
 }
 
+/// The score of the bar. It grows less than the other texts: it is drawn large,
+/// and leaps at each level.
 class _Score extends StatelessWidget {
   const _Score(this.size);
 
@@ -351,39 +448,7 @@ class _Lead extends ConsumerWidget {
         (d) => (d.isSelectiveRun, d.practiceStartMeasure, d.practiceEndMeasure),
       ),
     );
-    if (selective && from != null && to != null) {
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            key: const Key('practice-loop'),
-            spacing: Gaps.md,
-            children: [
-              DangerButton(
-                key: const Key('practice-stop-loop'),
-                label: l10n.practiceStopLoop,
-                size: ButtonSize.small,
-                onPressed: () {
-                  final player = ref.read(playerProvider.notifier);
-                  player.setPlaying(false);
-                  player.clearPracticeRange();
-                  player.arm();
-                },
-              ),
-              // Bars read 1-based for the musician; the state is 0-based.
-              Text(
-                l10n.practiceBars(from + 1, to + 1),
-                style: context.type.muted(
-                  compact ? TextSize.s12 : TextSize.s14,
-                  weight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    if (selective && from != null && to != null) return _Repeated(from, to);
     final documentTitle = ref.watch(playerProvider.select((d) => d.title));
     // A catalogue score keeps the name it was opened under, in the app's
     // language (change: localize-music-catalog-names); any other shows what is
@@ -400,11 +465,11 @@ class _Lead extends ConsumerWidget {
     final (measure, total) = ref.watch(
       playerProvider.select((d) => (_measure(d), d.practiceMeasureCount)),
     );
-    final place = total == 0
-        ? ''
-        : measure == null
-        ? l10n.playerMeasures(total)
-        : l10n.playerMeasureOf(measure + 1, total);
+    final place = switch (measure) {
+      _ when total == 0 => '',
+      null => l10n.playerMeasures(total),
+      _ => l10n.playerMeasureOf(measure + 1, total),
+    };
     final composer = entry?.displayComposer(l10n) ?? '';
     return PieceHeading(
       title: title ?? '—',
@@ -421,6 +486,50 @@ class _Lead extends ConsumerWidget {
     if (d.armed || d.countdownMs > 0) return null;
     final here = d.measureAt(d.referenceMs);
     return here == null ? null : d.writtenMeasureAt(here.index);
+  }
+}
+
+/// The way out of the passage being repeated, and its measures.
+class _Repeated extends ConsumerWidget {
+  const _Repeated(this.from, this.to);
+
+  final int from;
+  final int to;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          key: const Key('practice-loop'),
+          spacing: Gaps.md,
+          children: [
+            DangerButton(
+              key: const Key('practice-stop-loop'),
+              label: l10n.practiceStopLoop,
+              size: ButtonSize.small,
+              onPressed: () {
+                final player = ref.read(playerProvider.notifier);
+                player.setPlaying(false);
+                player.clearPracticeRange();
+                player.arm();
+              },
+            ),
+            // Bars read 1-based for the musician; the state is 0-based.
+            Text(
+              l10n.practiceBars(from + 1, to + 1),
+              style: context.type.muted(
+                context.metrics.compact ? TextSize.s12 : TextSize.s14,
+                weight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
