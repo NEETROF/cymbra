@@ -30,6 +30,10 @@ const double kPhoneMaxShortestSide = 600;
 /// Shortest side (logical px) at or above which a viewport is a desktop.
 const double kTabletMaxShortestSide = 900;
 
+/// Under this width a tablet is held upright, or a desktop window is narrow: the
+/// bar of the player takes two lines, and the drawn kit is smaller and spread.
+const double kNarrowWidth = 900;
+
 /// Pure size → class mapping (no platform awareness); the testable core.
 DeviceClass deviceClassForShortestSide(double shortestSide) {
   if (shortestSide < kPhoneMaxShortestSide) return DeviceClass.phone;

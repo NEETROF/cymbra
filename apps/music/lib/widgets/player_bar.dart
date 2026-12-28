@@ -22,6 +22,7 @@ import '../components/piece_heading.dart';
 import '../components/player_controls.dart';
 import '../components/text_height.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../layout/device_class.dart';
 import '../screens/play_settings_panel.dart';
 import '../state/player_data.dart';
 import '../state/player_input_source.dart';
@@ -42,9 +43,6 @@ const double _kLargeWordsWidth = 1000;
 
 /// What is left for the title in a window of that width.
 const double _kTitleWidth = 200;
-
-/// Under this width the bar of a tablet goes on two lines.
-const double _kOneLineWidth = 900;
 
 /// What drives the piece on the larger screens, without the waiting.
 const double _kDriveWidth = 270;
@@ -80,8 +78,12 @@ class PlayerBar extends ConsumerWidget {
         );
     return LayoutBuilder(
       builder: (context, box) {
-        if (!compact && box.maxWidth < _kOneLineWidth) {
-          return _TwoLines(percussion: percussion, score: scoreHere);
+        if (!compact && box.maxWidth < kNarrowWidth) {
+          // The kit leaves no room for the score of a drum piece.
+          return _TwoLines(
+            percussion: percussion,
+            score: scoreHere || percussion,
+          );
         }
         final enlarged = isTextEnlarged(context);
         final waitWidth = BarToggle.widthOf(context, l10n.playerWaitForMe);

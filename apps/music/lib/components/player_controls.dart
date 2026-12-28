@@ -429,15 +429,25 @@ class ColorLegend extends StatelessWidget {
     super.key,
     required this.entries,
     this.direction = Axis.horizontal,
+    this.backing,
   });
+
+  /// How far the [backing] reaches around the words.
+  static const backingInsets = EdgeInsets.symmetric(
+    horizontal: 10,
+    vertical: 8,
+  );
 
   final List<(Color, String)> entries;
   final Axis direction;
 
+  /// Laid under the words where something passes behind them.
+  final Color? backing;
+
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
-    return Flex(
+    final words = Flex(
       direction: direction,
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: direction == Axis.vertical
@@ -462,6 +472,12 @@ class ColorLegend extends StatelessWidget {
             ],
           ),
       ],
+    );
+    final backing = this.backing;
+    if (backing == null) return words;
+    return DecoratedBox(
+      decoration: ShapeDecoration(color: backing, shape: const StadiumBorder()),
+      child: Padding(padding: backingInsets, child: words),
     );
   }
 }

@@ -16,6 +16,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../state/drum_kit.dart';
 import '../state/player_data.dart';
 import '../theme/play_palette.dart';
@@ -98,7 +99,7 @@ abstract class DrumSurfacePainter extends CustomPainter {
   PlayPalette get palette => data.palette;
 
   /// Where the strokes land and the kit begins.
-  double hitLineY(Size size) => size.height - DrumKitArt.bandFor(size.height);
+  double hitLineY(Size size) => size.height - DrumKitArt.bandFor(size);
 
   bool isCompact(Size size) => size.height < 500;
 
@@ -254,9 +255,9 @@ abstract class DrumSurfacePainter extends CustomPainter {
   /// The name of a measure, ending at [right].
   void paintMeasure(Canvas canvas, Size size, int measure, Offset right) {
     final compact = isCompact(size);
-    final name = compact || kitArtFor(size).isLarge
-        ? '$measure'
-        : data.measureLabel(measure);
+    final short =
+        compact || size.width < kNarrowWidth || kitArtFor(size).isLarge;
+    final name = short ? '$measure' : data.measureLabel(measure);
     final label = cachedLabel(
       name,
       data.kit.labelStyle.copyWith(fontWeight: FontWeight.w700),

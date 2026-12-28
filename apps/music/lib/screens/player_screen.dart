@@ -467,9 +467,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                             if (data.isPercussion &&
                                 data.mode == RenderMode.staff)
                               SizedBox(
-                                height: DrumKitArt.bandFor(
-                                  constraints.maxHeight,
-                                ),
+                                height: DrumKitArt.bandFor(constraints.biggest),
                                 child: _drumSurface(data),
                               )
                             // Every other percussion mode draws its own kit

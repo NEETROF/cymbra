@@ -24,6 +24,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../state/drum_kit.dart';
 import '../theme/kit_colors.dart';
 import '../theme/play_palette.dart';
@@ -129,9 +130,18 @@ class DrumKitArt {
   final double top;
   final bool hasKick;
 
-  /// Height of the kit under a view of [height].
-  static double bandFor(double height) =>
-      height < 500 ? height * 0.32 : math.min(height * 0.295, 250);
+  /// Height of the kit in or under a [view]. On a narrow one it follows the
+  /// width: at full size the pieces would hide each other's names.
+  static double bandFor(Size view) {
+    if (view.height < 500) return view.height * 0.32;
+    final band = math.min(view.height * 0.295, 250.0);
+    return view.width < kNarrowWidth
+        ? math.min(band, math.max(view.width * 0.27, 170))
+        : band;
+  }
+
+  /// A tablet held upright: the pieces stand further apart for their size.
+  bool get _narrow => _band >= 160 && size.width < kNarrowWidth;
 
   double get _band => size.height - top;
 
@@ -148,6 +158,8 @@ class DrumKitArt {
   (double, double) get _columns {
     final (from, to) = _band < 160
         ? (size.width * 0.029, size.width * 0.995)
+        : _narrow
+        ? (size.width * 0.14, size.width * 0.97)
         : (size.width * 0.182, size.width * 0.904);
     final width = math.min(to - from, size.width * 0.131 * lanes.length);
     final middle = (from + to) / 2;
@@ -168,6 +180,11 @@ class DrumKitArt {
   double centreXOf(int lane) {
     if (isLarge) return _columns.$1 + _unit * (lane + 0.5);
     final left = (lanes.length + 1) ~/ 2;
+    if (_narrow) {
+      if (lane < left) return size.width * (0.36 - 0.21 * (left - 1 - lane));
+      return size.width *
+          (lanes.length - left == 1 ? 0.81 : 0.71 + 0.155 * (lane - left));
+    }
     if (lane < left) return size.width * (0.385 - 0.15 * (left - 1 - lane));
     final right = lanes.length - left;
     return size.width * (right == 1 ? 0.745 : 0.715 + 0.15 * (lane - left));
@@ -250,7 +267,9 @@ class DrumKitArt {
   }
 
   Offset get _kickCentre => Offset(
-    isLarge ? (_columns.$1 + _columns.$2) / 2 : size.width * 0.545,
+    isLarge
+        ? (_columns.$1 + _columns.$2) / 2
+        : size.width * (_narrow ? 0.57 : 0.545),
     size.height + (isLarge ? (_band < 160 ? 87 : 56) : 22) * _q,
   );
 

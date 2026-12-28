@@ -110,3 +110,17 @@ make the expected pieces breathe.
 
 - **WHEN** the snare is to be struck now
 - **THEN** the snare of the drawn kit is lit in the hand colour
+
+### Requirement: The kit fits a narrow view
+
+In a view under 900 points wide, other than on a phone, the kit SHALL be smaller and spread over the
+width, so that no piece hides the name of another. The score SHALL then be in the bar alone, and a bar
+line SHALL carry the number of its measure without the word. The legend SHALL stay clear of the
+columns, and no stroke SHALL run through its words.
+
+#### Scenario: Upright small tablet
+
+- **WHEN** a groove for hi-hat, snare, crash and bass drum is played on a tablet 744 points wide and
+  1133 high, in the cascade, on the stage or in the staff
+- **THEN** the names of the four pieces are whole and the share of right strokes is in the bar, not over
+  the kit
