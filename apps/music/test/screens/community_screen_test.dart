@@ -270,6 +270,50 @@ void main() {
     expect(tester.widget<RankRow>(find.byType(RankRow)).onTap, isNull);
   });
 
+  for (final format in DrawnFormat.values) {
+    testWidgets('the row of the player keeps clear of the edges of the card: '
+        '${format.name}', (tester) async {
+      final board = GlobalLeaderboard(
+        seasonId: '',
+        entries: [
+          for (var rank = 1; rank <= 5; rank++)
+            globalEntry(rank: rank, userId: rank == 4 ? 'me' : 'p$rank'),
+        ],
+        total: 5,
+        own: globalEntry(rank: 4, userId: 'me'),
+      );
+      await _show(
+        tester,
+        communityContainer(serviceWith(board)),
+        format: format,
+      );
+      Rect surface(int row) => tester.getRect(
+        find.descendant(
+          of: find.byType(RankRow).at(row),
+          matching: find.byType(Material),
+        ),
+      );
+      final card = tester.getRect(
+        find.ancestor(
+          of: find.byType(RankRow).first,
+          matching: find.byType(Card),
+        ),
+      );
+      expect(surface(0).left, greaterThan(card.left + 5));
+      expect(surface(0).right, lessThan(card.right - 5));
+      expect(surface(0).top, greaterThan(card.top + 5));
+      // Same height as the others, and its words in line with theirs.
+      expect(
+        tester.getSize(find.byType(RankRow).at(0)),
+        tester.getSize(find.byType(RankRow).at(1)),
+      );
+      expect(
+        tester.getTopLeft(_inRow('4')).dx,
+        tester.getTopLeft(_inRow('5')).dx,
+      );
+    });
+  }
+
   group('an empty season', () {
     testWidgets('leads to the catalogue', (tester) async {
       final container = communityContainer(serviceWith(null));
