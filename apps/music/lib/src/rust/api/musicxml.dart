@@ -359,6 +359,17 @@ class NoteEvent {
   /// The note's `<instrument id>` reference when present.
   final String? instrumentId;
 
+  /// The file marks this note or rest `print-object="no"`: it takes its time but
+  /// is not meant to be engraved.
+  final bool isHidden;
+
+  /// The rest carries `measure="yes"`: it keeps its voice silent for the whole
+  /// measure, whatever its written value.
+  final bool isMeasureRest;
+
+  /// The ornament sign this note carries. Never on a hidden note.
+  final Ornament? ornament;
+
   const NoteEvent({
     required this.staff,
     required this.voice,
@@ -381,6 +392,9 @@ class NoteEvent {
     this.lyric,
     this.unpitched,
     this.instrumentId,
+    required this.isHidden,
+    required this.isMeasureRest,
+    this.ornament,
   });
 
   @override
@@ -405,7 +419,10 @@ class NoteEvent {
       beams.hashCode ^
       lyric.hashCode ^
       unpitched.hashCode ^
-      instrumentId.hashCode;
+      instrumentId.hashCode ^
+      isHidden.hashCode ^
+      isMeasureRest.hashCode ^
+      ornament.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -432,7 +449,10 @@ class NoteEvent {
           beams == other.beams &&
           lyric == other.lyric &&
           unpitched == other.unpitched &&
-          instrumentId == other.instrumentId;
+          instrumentId == other.instrumentId &&
+          isHidden == other.isHidden &&
+          isMeasureRest == other.isMeasureRest &&
+          ornament == other.ornament;
 }
 
 /// One onset of a measure and the tightest place it can be engraved at.
@@ -456,6 +476,47 @@ class OnsetColumn {
           runtimeType == other.runtimeType &&
           positionDivisions == other.positionDivisions &&
           minX == other.minX;
+}
+
+/// An ornament sign and the neighbours it asks for, spelled as they are read
+/// where it stands.
+class Ornament {
+  final OrnamentKind kind;
+
+  /// The note above, for every sign but the lower mordent.
+  final Pitch? above;
+
+  /// The note below, for the lower mordent and the turn.
+  final Pitch? below;
+
+  const Ornament({required this.kind, this.above, this.below});
+
+  @override
+  int get hashCode => kind.hashCode ^ above.hashCode ^ below.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Ornament &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          above == other.above &&
+          below == other.below;
+}
+
+/// The ornament signs the app reads.
+enum OrnamentKind {
+  /// Alternates with the note above for the whole note.
+  trill,
+
+  /// The note, the one above, the note.
+  mordent,
+
+  /// The note, the one below, the note: the sign with a stroke.
+  lowerMordent,
+
+  /// The note above, the note, the one below, the note.
+  turn,
 }
 
 /// A pitch: diatonic step, octave, and chromatic alteration (semitones).

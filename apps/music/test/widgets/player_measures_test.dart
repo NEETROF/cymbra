@@ -171,10 +171,16 @@ void main() {
       await h.settle(2);
       expect(h.container.read(performanceScorerProvider).active, isTrue);
 
+      if (mode == RenderMode.synthesia) {
+        // The falling notes have the hands only while the piece does not run.
+        expect(find.text('Left hand'), findsNothing);
+        h.player.togglePlay();
+        await h.settle(2);
+      }
       await h.tap(find.text('Left hand'));
       expect(h.data.selectedHands, Hand.both);
       expect(h.container.read(performanceScorerProvider).active, isTrue);
-      expect(h.data.isPlaying, isTrue);
+      expect(h.data.isPlaying, mode == RenderMode.staff);
       await h.close();
     });
   }

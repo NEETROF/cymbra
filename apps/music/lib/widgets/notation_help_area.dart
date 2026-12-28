@@ -26,6 +26,7 @@ import '../theme/cymbra_metrics.dart';
 import 'coach_target.dart';
 import 'kit_piece_labels.dart';
 import 'notation_help_bubble.dart';
+import 'ornament_help.dart';
 
 /// Wraps a staff renderer (the scrolling player staff or the engraved partition)
 /// to make its symbols long-pressable for help (change: add-notation-help, D3).
@@ -43,6 +44,7 @@ class NotationHelpArea extends ConsumerStatefulWidget {
     required this.builder,
     this.enabled = true,
     this.drumLanes,
+    this.onOrnament,
   });
 
   /// Builds the canvas child, receiving the hit index to give the painter.
@@ -57,6 +59,9 @@ class NotationHelpArea extends ConsumerStatefulWidget {
   /// screen that knows the score rather than read from the player here: this
   /// widget explains a staff, it does not follow playback.
   final List<DrumLane>? drumLanes;
+
+  /// Called when the explanation of an ornament opens: the piece pauses.
+  final VoidCallback? onOrnament;
 
   @override
   ConsumerState<NotationHelpArea> createState() => _NotationHelpAreaState();
@@ -122,12 +127,18 @@ class _NotationHelpAreaState extends ConsumerState<NotationHelpArea> {
 
   void _onLongPressStart(LongPressStartDetails details) {
     final controller = ref.read(notationHelpBubbleControllerProvider.notifier);
-    final descriptor = _hits.hitTest(details.localPosition);
-    if (descriptor == null) {
+    final entry = _hits.entryAt(details.localPosition);
+    if (entry == null) {
       controller.dismiss();
       return;
     }
-    controller.show(descriptor, details.localPosition, _areaSize);
+    if (entry.descriptor is OrnamentSymbol) widget.onOrnament?.call();
+    controller.show(
+      entry.descriptor,
+      details.localPosition,
+      _areaSize,
+      region: entry.region,
+    );
   }
 
   @override
@@ -146,7 +157,15 @@ class _NotationHelpAreaState extends ConsumerState<NotationHelpArea> {
       clipBehavior: Clip.none,
       children: [
         child,
-        if (bubble != null) ...[
+        if (bubble?.descriptor case OrnamentSymbol(:final ornament))
+          OrnamentHelp(
+            ornament: ornament,
+            sign: bubble!.region,
+            onClose: ref
+                .read(notationHelpBubbleControllerProvider.notifier)
+                .dismiss,
+          )
+        else if (bubble != null) ...[
           // Tap anywhere outside the bubble to dismiss it.
           Positioned.fill(
             child: GestureDetector(

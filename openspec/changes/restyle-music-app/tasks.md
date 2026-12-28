@@ -47,7 +47,7 @@
 - [x] 4.2 Player: cascade, staff and full score for the piano; cascade, staff and stage for the drums; painters take their colours as parameters
 - [ ] 4.3 Settings, tempo shown with the speed and following it, bar selection, end-of-piece summary, mistake replay; the score shows about two seconds before a badge or level announcement, with a test of the order
 - [x] 4.3a Choice of the passage to practise, a pure function; tests: tie, fewer than three notes, repeats, wrong extra notes, one hand, kit parts, one-measure piece
-- [ ] 4.3e Ornaments: signs on every view, hidden notes heard but not asked for, both notes accepted, first explanation and long press
+- [x] 4.3e Ornaments: signs on every view, hidden notes heard but not asked for, both notes accepted, first explanation and long press
 - [x] 4.3b Guided tour at the second piece, once per device; the former seen state counts
 - [x] 4.3c Mistake review one at a time, with the score as a second listening choice
 - [x] 4.3d Help: questions, search, answers of the design in the four languages, each shown only with the feature it describes

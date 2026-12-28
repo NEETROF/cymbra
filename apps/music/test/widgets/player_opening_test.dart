@@ -44,8 +44,9 @@ void main() {
     final h = PlayerHarness(t);
     await h.open();
     expect(ready, findsOneWidget);
-    expect(find.textContaining(RegExp(r'^Play .+\nto start$')), findsOneWidget);
-    expect(find.text('Your best score'), findsNothing);
+    expect(find.textContaining(RegExp(r'^Play .+ to start$')), findsOneWidget);
+    expect(find.textContaining('best score'), findsNothing);
+    expect(find.textContaining('play button'), findsOneWidget);
 
     for (final key in h.data.expectedKeys) {
       h.player.noteOn(key);
@@ -85,8 +86,8 @@ void main() {
         bestScoreProvider('published').overrideWith((_) async => 45),
       ],
     );
-    expect(find.text('Your best score'), findsOneWidget);
-    expect(find.text('45%'), findsOneWidget);
+    expect(find.text('Your best score: 45%'), findsOneWidget);
+    expect(find.textContaining('play button'), findsNothing);
     await h.close();
   });
 

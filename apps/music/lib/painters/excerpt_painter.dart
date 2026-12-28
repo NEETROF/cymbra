@@ -22,6 +22,8 @@ import '../state/run_review.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'beam_groups.dart';
+import 'partition_spacing.dart'
+    show drawRestDots, restExtent, restGlyphOf, restStand;
 import 'smufl.dart';
 
 /// Bar lines and stems on paper, between the staff lines and the ink.
@@ -134,18 +136,8 @@ class ExcerptPainter extends CustomPainter {
     return written - _bottomStep(note.clefSign, note.clefLine);
   }
 
-  static int _flagsOf(TimedNote note) {
-    switch (note.noteType) {
-      case 'whole' || 'half' || 'quarter':
-        return 0;
-      case 'eighth':
-        return 1;
-      case '16th' || '32nd' || '64th':
-        return 2;
-    }
-    final quarters = note.quarters ?? 1;
-    return quarters <= .32 ? 2 : (quarters <= .62 ? 1 : 0);
-  }
+  static int _flagsOf(TimedNote note) =>
+      beamCountOf(note.noteType, quarters: note.quarters ?? 1);
 
   static bool _hasStem(TimedNote note) =>
       note.noteType != 'whole' && (note.quarters ?? 1) < 3.5;
@@ -160,22 +152,6 @@ class ExcerptPainter extends CustomPainter {
     if (whole) return cross ? Smufl.noteheadXWhole : Smufl.noteheadWhole;
     if (half) return cross ? Smufl.noteheadXHalf : Smufl.noteheadHalf;
     return cross ? Smufl.noteheadXBlack : Smufl.noteheadBlack;
-  }
-
-  static String _restOf(TimedRest rest) {
-    final quarters = rest.quarters ?? 1;
-    return switch (rest.noteType) {
-      'whole' => Smufl.restWhole,
-      'half' => Smufl.restHalf,
-      'quarter' => Smufl.restQuarter,
-      'eighth' => Smufl.rest8th,
-      '16th' || '32nd' || '64th' => Smufl.rest16th,
-      _ when quarters >= 3.5 => Smufl.restWhole,
-      _ when quarters >= 1.5 => Smufl.restHalf,
-      _ when quarters <= .32 => Smufl.rest16th,
-      _ when quarters <= .62 => Smufl.rest8th,
-      _ => Smufl.restQuarter,
-    };
   }
 
   bool _shown(num ms) => slots.contains(score.slotOf(ms));
@@ -334,7 +310,9 @@ class ExcerptPainter extends CustomPainter {
     return staff >= 2 ? ('F', 4) : ('G', 2);
   }
 
-  void _paintRests(Canvas canvas, _Layout g) {
+  /// The shown rests with their sign and its line, in staff spaces from the top
+  /// one. Two voices on a staff rest on either side of its middle.
+  List<({TimedRest rest, String sign, double line})> _placedRests() {
     final voices = <(int, int), Set<int>>{};
     void voice(int ms, int staff, int voice) =>
         voices.putIfAbsent((score.slotOf(ms), staff), () => {}).add(voice);
@@ -344,26 +322,37 @@ class ExcerptPainter extends CustomPainter {
     for (final rest in score.rests) {
       voice(rest.startMs, rest.staff, rest.voice);
     }
-    for (final rest in score.rests) {
-      if (!_shown(rest.startMs) || !g.staves.contains(rest.staff)) continue;
-      final slot = score.slotOf(rest.startMs);
-      final glyph = _restOf(rest);
-      final shared = (voices[(slot, rest.staff)]?.length ?? 1) > 1;
-      final shift = !shared ? 0.0 : (rest.voice == 1 ? -2.0 : 2.0);
-      // A whole rest hangs from the fourth line, in the middle of its measure.
-      final whole = glyph == Smufl.restWhole;
-      final i = slots.indexOf(slot);
-      Smufl.draw(
-        canvas,
-        glyph,
-        whole
+    return [
+      for (final rest in score.rests)
+        if (_shown(rest.startMs))
+          () {
+            final sign = restGlyphOf(
+              rest.noteType,
+              quarters: rest.quarters ?? 1,
+              fillsMeasure: rest.fillsMeasure,
+            );
+            final shared =
+                voices[(score.slotOf(rest.startMs), rest.staff)]!.length > 1;
+            final shift = !shared ? 0.0 : (rest.voice == 1 ? -2.0 : 2.0);
+            final line = 2 + restStand(sign) + shift;
+            return (rest: rest, sign: sign, line: line);
+          }(),
+    ];
+  }
+
+  void _paintRests(Canvas canvas, _Layout g) {
+    for (final (:rest, :sign, :line) in _placedRests()) {
+      if (!g.staves.contains(rest.staff)) continue;
+      final i = slots.indexOf(score.slotOf(rest.startMs));
+      final at = Offset(
+        // One that fills its measure is in the middle of it.
+        rest.fillsMeasure
             ? (g.barX(i) + g.barX(i + 1)) / 2
             : g.xAt(rest.startMs.toDouble()),
-        g.topOf(rest.staff) + ((whole ? 1 : 2) + shift) * g.sp,
-        g.sp,
-        tokens.text,
-        centerX: true,
+        g.topOf(rest.staff) + line * g.sp,
       );
+      Smufl.draw(canvas, sign, at.dx, at.dy, g.sp, tokens.text, centerX: true);
+      drawRestDots(canvas, sign, at, g.sp, rest.dots, tokens.text);
     }
   }
 
@@ -412,18 +401,8 @@ class ExcerptPainter extends CustomPainter {
             (up ? ys.reduce(math.min) : ys.reduce(math.max)) +
             (up ? -3.3 : 3.3) * sp;
         _line(canvas, Offset(x, from), Offset(x, tip), sp);
-        final flags = _flagsOf(chord.lead);
-        if (flags > 0) {
-          Smufl.draw(
-            canvas,
-            flags > 1
-                ? (up ? Smufl.flag16thUp : Smufl.flag16thDown)
-                : (up ? Smufl.flag8thUp : Smufl.flag8thDown),
-            x,
-            tip,
-            sp,
-            _stem,
-          );
+        if (Smufl.flag(_flagsOf(chord.lead), up: up) case final flag?) {
+          Smufl.draw(canvas, flag, x, tip, sp, _stem);
         }
       }
       _paintHeads(canvas, g, chord, up);
@@ -464,30 +443,24 @@ class ExcerptPainter extends CustomPainter {
             : null) ??
         (up ? ys.reduce(math.min) - 3 * sp : ys.reduce(math.max) + 3 * sp);
     final xs = [for (final (i, c) in group.indexed) _stemX(g, c, ups[i])];
+    final step = (up ? .75 : -.75) * sp;
     for (final (i, c) in group.indexed) {
       final far = [
         for (final h in c.heads) g.yOf(c, h),
       ].reduce(ups[i] ? math.max : math.min);
-      _line(canvas, Offset(xs[i], far), Offset(xs[i], y), sp);
+      // The beams stack on the first stem's side: one coming from the other
+      // side runs on to reach them.
+      final last = ups[i] == up ? 0 : math.max(0, _flagsOf(c.lead) - 1);
+      _line(canvas, Offset(xs[i], far), Offset(xs[i], y + last * step), sp);
     }
     final beam = Paint()..color = _stem;
     void bar(double from, double to, double at) => canvas.drawRect(
       Rect.fromLTRB(from - .7, at - sp * .25, to + .7, at + sp * .25),
       beam,
     );
-    bar(xs.first, xs.last, y);
-    final inner = y + (up ? .75 : -.75) * sp;
-    for (var i = 0; i < group.length; i++) {
-      if (_flagsOf(group[i].lead) < 2) continue;
-      final next = i + 1 < group.length && _flagsOf(group[i + 1].lead) > 1;
-      if (next) {
-        bar(xs[i], xs[i + 1], inner);
-      } else if (i == 0 || _flagsOf(group[i - 1].lead) < 2) {
-        // Alone among longer notes: a stub towards its neighbour.
-        final towards = i == 0 ? 1.0 : -1.0;
-        final end = xs[i] + towards * sp;
-        bar(math.min(xs[i], end), math.max(xs[i], end), inner);
-      }
+    for (final span in beamSpansOf([for (final c in group) _flagsOf(c.lead)])) {
+      final (from, to) = beamEdges(span, xs, sp);
+      bar(from, to, y + span.level * step);
     }
   }
 
@@ -693,7 +666,8 @@ class _Layout {
     final kit = score.isPercussion;
     final staves = {for (final n in score.notes) n.staff}.toList()..sort();
     if (staves.isEmpty) staves.add(1);
-    // How far the notes reach past their staff, in staff spaces.
+    final rests = painter._placedRests();
+    // How far the notes and rests reach past their staff, in staff spaces.
     (double, double) reach(int staff) {
       var above = 0.0, below = 0.0;
       for (final chord in chords) {
@@ -702,6 +676,12 @@ class _Layout {
           above = math.max(above, (head.step - 8) / 2);
           below = math.max(below, -head.step / 2);
         }
+      }
+      for (final (:rest, :sign, :line) in rests) {
+        if (rest.staff != staff) continue;
+        final ink = restExtent(sign);
+        above = math.max(above, ink.top - line);
+        below = math.max(below, line + ink.bottom - 4);
       }
       return (above, below);
     }

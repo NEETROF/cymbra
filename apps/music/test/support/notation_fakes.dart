@@ -160,6 +160,9 @@ NoteEvent noteEvent({
   Tuplet? tuplet,
   Unpitched? unpitched,
   String? instrumentId,
+  bool isHidden = false,
+  bool isMeasureRest = false,
+  Ornament? ornament,
 }) => NoteEvent(
   staff: staff,
   voice: voice,
@@ -182,6 +185,9 @@ NoteEvent noteEvent({
   lyric: lyric,
   unpitched: unpitched,
   instrumentId: instrumentId,
+  isHidden: isHidden,
+  isMeasureRest: isMeasureRest,
+  ornament: ornament,
 );
 
 /// A treble document with a phrase slur over four notes and a tie between the
@@ -267,6 +273,8 @@ ScoreDocument sampleBeamedDocument() {
     stem: StemDir.up,
     beams: beams ?? const [],
     lyric: null,
+    isHidden: false,
+    isMeasureRest: false,
   );
   return ScoreDocument(
     tempoMap: [],

@@ -21,7 +21,8 @@ import '../src/rust/api/musicxml.dart' show BeamState, HeadClass, TimeSignature;
 import '../src/rust/api/score.dart';
 import 'drum_kit.dart';
 import 'note_density_core.dart';
-import 'performance_scoring_core.dart' show ScoreClocks, judgmentClock;
+import 'note_ornament.dart';
+import 'performance_scoring_core.dart';
 import 'tempo_timeline.dart';
 
 export '../painters/keyboard_range.dart'
@@ -41,12 +42,12 @@ enum RenderMode { staff, synthesia, partition, stage }
 enum Hand { left, right, both }
 
 /// How much reading help the player wants while Wait Mode holds at an onset:
-/// nothing, the awaited note's name, or its name plus the rhythmic figure.
+/// nothing, or the awaited note's name.
 /// Defaults to the note's name: someone who does not know the notes will not go
 /// hunting for this setting, and the aid only ever appears once the gate has
-/// already stopped play. The rhythm level and switching it off stay one tap
-/// away in the play settings.
-enum NoteReadingAid { off, name, nameAndRhythm }
+/// already stopped play. Switching it off stays one tap away in the play
+/// settings.
+enum NoteReadingAid { off, name }
 
 /// Where a live note came from (change: add-audio-output-routing). Every source
 /// converges on the player's note-on/note-off entry points, which would
@@ -157,6 +158,16 @@ class TimedNote {
   /// pitched notes and MIDI-only sources.
   final HeadClass? headClass;
 
+  /// The ornament written over the note, with the notes it asks for.
+  final NoteOrnament? ornament;
+
+  /// Whether [pitch], pressed at [t], belongs to the ornament of this note: from
+  /// [early] ms before it starts until it ends.
+  bool ornamentTakes(int pitch, double t, {double early = 0}) =>
+      (ornament?.holds(pitch) ?? false) &&
+      t >= startMs - early &&
+      t < startMs + durationMs;
+
   /// How many notes share the time of the group this one is in, when the score
   /// says so: 3 in a triplet. Null outside such a group.
   final int? tuplet;
@@ -185,6 +196,7 @@ class TimedNote {
     this.isChord = false,
     this.sustainFromMs,
     this.headClass,
+    this.ornament,
     this.tuplet,
     this.tupletFromMs,
   });
@@ -210,6 +222,9 @@ class TimedRest {
   /// Written length in quarter notes.
   final double? quarters;
 
+  /// A rest without a written value that lasts its whole bar.
+  final bool fillsMeasure;
+
   /// Number of augmentation dots (0 when none).
   final int dots;
 
@@ -225,6 +240,7 @@ class TimedRest {
     this.staff = 1,
     this.noteType,
     this.quarters,
+    this.fillsMeasure = false,
     this.dots = 0,
     this.voice = 1,
   });
@@ -428,6 +444,10 @@ abstract class PlayerData with _$PlayerData {
     /// Deliberately separate from [notes] so continuations are never awaited by
     /// the Wait-Mode gate nor scored.
     @Default(<TimedNote>[]) List<TimedNote> tieContinuations,
+
+    /// The notes the file does not print, sorted by start: heard when the app
+    /// plays, and never shown, awaited nor judged. Read through [soundingNotes].
+    @Default(<TimedNote>[]) List<TimedNote> hiddenNotes,
 
     /// End of the song (ms).
     @Default(0.0) double songEndMs,
@@ -899,6 +919,16 @@ abstract class PlayerData with _$PlayerData {
       .where((n) => _showsNote(n) && _withinRun(n.startMs.toDouble()))
       .toList();
 
+  /// What the app sounds when it plays: [visibleNotes] and, in the same hands,
+  /// the notes the file does not print.
+  List<TimedNote> get soundingNotes => hiddenNotes.isEmpty
+      ? visibleNotes
+      : [
+          ...visibleNotes,
+          for (final n in hiddenNotes)
+            if (_showsNote(n) && _withinRun(n.startMs.toDouble())) n,
+        ];
+
   /// The notes of the hands or pieces chosen, over the whole piece: what a
   /// passage would hold, whichever one is being practised now.
   List<TimedNote> get selectedNotes => notes.where(_showsNote).toList();
@@ -1069,16 +1099,23 @@ abstract class PlayerData with _$PlayerData {
   bool get hasMultipleStaves => notes.any((n) => n.staff >= 2);
 
   /// Inclusive (low, high) MIDI pitches the on-screen keyboard should show for
-  /// the current [keyboardRange] and loaded [notes]. Feeds the shared
-  /// `PianoLayout` so the keyboard and waterfall stay aligned.
+  /// the current [keyboardRange] and loaded [notes], ornaments included. Feeds
+  /// the shared `PianoLayout` so the keyboard and waterfall stay aligned.
   ({int low, int high}) get keyboardBounds =>
-      computeKeyboardRange(keyboardRange, [for (final n in notes) n.pitch]);
+      computeKeyboardRange(keyboardRange, _keysUsed);
+
+  List<int> get _keysUsed => [
+    for (final n in notes) ...[
+      n.pitch,
+      for (final o in n.ornament?.neighbours ?? const <OrnamentNote>[]) o.pitch,
+    ],
+  ];
 
   /// The fixed-size window the current [keyboardRange] represents (exactly N
   /// keys), or null in auto mode. Keys in [keyboardBounds] outside this are the
   /// extra keys drawn to avoid clipping notes; the keyboard marks that boundary.
   ({int low, int high})? get keyboardChosenWindow =>
-      chosenSizeWindow(keyboardRange, [for (final n in notes) n.pitch]);
+      chosenSizeWindow(keyboardRange, _keysUsed);
 
   /// Notes that should be held at instant [t] (playhead within the window
   /// [start, start+duration]). Acts as the "gate" for Wait Mode. Restricted to
@@ -1232,6 +1269,35 @@ abstract class PlayerData with _$PlayerData {
       if (_isExpectedAt(n, t)) result.add(n.pitch);
     }
     return result;
+  }
+
+  /// Whether [pitch], pressed now, is spent on the ornament being played and so
+  /// must not answer a later onset of the same key: unless that one is so close
+  /// that the press was aimed at it.
+  bool spentOnOrnament(int pitch) =>
+      visibleNotes.any((n) => n.ornamentTakes(pitch, elapsedMs, early: 1)) &&
+      !awaitedNotes.any(
+        (n) =>
+            n.pitch == pitch &&
+            n.startMs > elapsedMs + 1 &&
+            n.startMs - elapsedMs <= ScoringWindows.freeBindMs,
+      );
+
+  /// The neighbour of each ornamented note that is awaited or being played, which
+  /// the player may play and never has to: shown apart from the [expectedKeys].
+  List<({TimedNote of, OrnamentNote note})> get optionalNotes {
+    final t = expectedTimeMs;
+    final expected = expectedKeys;
+    return [
+      for (final n in visibleNotes)
+        if (n.ornament?.shownNeighbour case final note?
+            when !expected.contains(note.pitch) &&
+                ((t != null && _isExpectedAt(n, t)) ||
+                    (!armed &&
+                        n.startMs <= elapsedMs + 1 &&
+                        elapsedMs < n.startMs + n.durationMs)))
+          (of: n, note: note),
+    ];
   }
 
   /// The score's tempo at the playhead the player hears ([referenceMs]), in

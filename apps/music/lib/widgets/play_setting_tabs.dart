@@ -323,7 +323,6 @@ class _NoteNames extends ConsumerWidget {
         labelOf: (aid) => switch (aid) {
           NoteReadingAid.off => l10n.readingAidOff,
           NoteReadingAid.name => l10n.readingAidName,
-          NoteReadingAid.nameAndRhythm => l10n.readingAidNameAndRhythm,
         },
         onSelected: ref.read(playerProvider.notifier).setReadingAid,
       ),

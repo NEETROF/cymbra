@@ -200,7 +200,8 @@ void main() {
       const g5 = Pitch(step: 'G', octave: 5, alter: 0);
       final index = _paint([
         _bar(0, [
-          _rest(0, duration: 16, type: 'whole'),
+          // Shorter than the bar: it stays at its beat, over the chord.
+          _rest(0, duration: 12, type: 'whole'),
           _note(0, g5, voice: 2, duration: 16, type: 'whole'),
           _note(0, _e4, voice: 3, duration: 16, type: 'whole'),
           _note(0, _c5, voice: 4, duration: 16, type: 'whole'),

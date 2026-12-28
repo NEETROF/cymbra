@@ -201,13 +201,13 @@ void main() {
       expect(h.data.metronomeEnabled, isTrue);
 
       for (final (label, aid) in const [
-        ('Name and rhythm', NoteReadingAid.nameAndRhythm),
         ('None', NoteReadingAid.off),
         ('Name', NoteReadingAid.name),
       ]) {
         await h.tap(find.text(label));
         expect(h.data.readingAid, aid);
       }
+      expect(find.text('Name and rhythm'), findsNothing);
       await h.close();
     });
 

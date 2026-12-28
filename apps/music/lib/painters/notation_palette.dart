@@ -64,8 +64,8 @@ class NotationPalette {
   /// Measure numbers, rarer words.
   final Color number;
 
-  /// The drawing of the redesign: a band under the music being played, a ring
-  /// around the note to play, measure numbers. Off, the notation keeps its
+  /// The drawing of the redesign: a band under the music being played, an
+  /// outline around the notes to play, measure numbers. Off, the notation keeps its
   /// former look, for the screens that still have it.
   final bool crafted;
 

@@ -19,6 +19,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../notation/music_signs.dart';
 import '../notation/sign_sounds.dart';
 import '../services/audio_service.dart';
+import 'note_ornament.dart';
 import 'score_font.dart';
 
 part 'sign_player.g.dart';
@@ -54,7 +55,14 @@ class SignPlayer extends _$SignPlayer {
 
   /// Plays [sign] from its start, on the piano or on the drums. Asked again
   /// while the sound loads, the last sign asked is the one heard.
-  Future<void> play(MusicSign sign, {required bool percussion}) async {
+  Future<void> play(MusicSign sign, {required bool percussion}) =>
+      _play(signSounds(sign, percussion: percussion), percussion: percussion);
+
+  /// Plays [ornament] alone, on the piano: whether an instrument is there or not.
+  Future<void> playOrnament(NoteOrnament ornament) =>
+      _play(ornamentSounds(ornament), percussion: false);
+
+  Future<void> _play(List<SignSound> sounds, {required bool percussion}) async {
     _silence();
     final run = _run;
     if (percussion ? !_kitInPlace : _borrowed != null || _pianoBack != null) {
@@ -68,7 +76,7 @@ class SignPlayer extends _$SignPlayer {
     }
     state = SignPlayback.playing;
     var end = 0;
-    for (final sound in signSounds(sign, percussion: percussion)) {
+    for (final sound in sounds) {
       _after(sound.atMs, () => _start(sound, drum: percussion));
       final pitch = sound.pitch;
       if (pitch == null) continue;

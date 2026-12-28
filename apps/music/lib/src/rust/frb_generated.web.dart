@@ -65,6 +65,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Lyric dco_decode_box_autoadd_lyric(dynamic raw);
 
   @protected
+  Ornament dco_decode_box_autoadd_ornament(dynamic raw);
+
+  @protected
   Pitch dco_decode_box_autoadd_pitch(dynamic raw);
 
   @protected
@@ -226,6 +229,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Lyric? dco_decode_opt_box_autoadd_lyric(dynamic raw);
 
   @protected
+  Ornament? dco_decode_opt_box_autoadd_ornament(dynamic raw);
+
+  @protected
   Pitch? dco_decode_opt_box_autoadd_pitch(dynamic raw);
 
   @protected
@@ -246,6 +252,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Unpitched? dco_decode_opt_box_autoadd_unpitched(dynamic raw);
+
+  @protected
+  Ornament dco_decode_ornament(dynamic raw);
+
+  @protected
+  OrnamentKind dco_decode_ornament_kind(dynamic raw);
 
   @protected
   Pitch dco_decode_pitch(dynamic raw);
@@ -346,6 +358,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Lyric sse_decode_box_autoadd_lyric(SseDeserializer deserializer);
+
+  @protected
+  Ornament sse_decode_box_autoadd_ornament(SseDeserializer deserializer);
 
   @protected
   Pitch sse_decode_box_autoadd_pitch(SseDeserializer deserializer);
@@ -531,6 +546,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Lyric? sse_decode_opt_box_autoadd_lyric(SseDeserializer deserializer);
 
   @protected
+  Ornament? sse_decode_opt_box_autoadd_ornament(SseDeserializer deserializer);
+
+  @protected
   Pitch? sse_decode_opt_box_autoadd_pitch(SseDeserializer deserializer);
 
   @protected
@@ -555,6 +573,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Unpitched? sse_decode_opt_box_autoadd_unpitched(SseDeserializer deserializer);
+
+  @protected
+  Ornament sse_decode_ornament(SseDeserializer deserializer);
+
+  @protected
+  OrnamentKind sse_decode_ornament_kind(SseDeserializer deserializer);
 
   @protected
   Pitch sse_decode_pitch(SseDeserializer deserializer);
@@ -671,6 +695,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_lyric(Lyric self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_ornament(Ornament self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_pitch(Pitch self, SseSerializer serializer);
@@ -907,6 +934,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_lyric(Lyric? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_ornament(
+    Ornament? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_pitch(Pitch? self, SseSerializer serializer);
 
   @protected
@@ -941,6 +974,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     Unpitched? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_ornament(Ornament self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ornament_kind(OrnamentKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_pitch(Pitch self, SseSerializer serializer);

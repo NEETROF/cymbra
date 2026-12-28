@@ -441,7 +441,7 @@ class Player extends _$Player {
       // untouched here, so no phantom release accumulates either.
       if (ref.read(scoreFontProvider) != KitFontStatus.ready) return;
       final edges = scoreNoteEdges(
-        visible: s.visibleNotes,
+        visible: s.soundingNotes,
         from: from,
         to: to,
         sounding: _sounding,
@@ -462,7 +462,7 @@ class Player extends _$Player {
       return;
     }
     final edges = scoreNoteEdges(
-      visible: s.visibleNotes,
+      visible: s.soundingNotes,
       from: from,
       to: to,
       sounding: _sounding,
@@ -526,6 +526,7 @@ class Player extends _$Player {
       notes: derived.notes,
       rests: derived.rests,
       tieContinuations: derived.tieContinuations,
+      hiddenNotes: derived.hiddenNotes,
       songEndMs: derived.songEndMs,
       measureStartMs: derived.measureStartMs,
       measureKeyFifths: derived.measureKeyFifths,
@@ -617,6 +618,7 @@ class Player extends _$Player {
       notes: all,
       rests: const [], // the demo score has no rests; clear any prior score's
       tieContinuations: const [], // nor ties
+      hiddenNotes: const [],
       writtenMeasureOf: const [],
       measureDecors: const [],
       writtenMeasureCount: 0,
@@ -813,13 +815,14 @@ class Player extends _$Player {
         if (!state.gateSatisfied.contains(required)) required,
     };
     final atOnset = satisfied.isNotEmpty;
+    final spent = atOnset || (state.waitMode && state.spentOnOrnament(pitch));
     final struck = _struckSurfacesAfter(pitch);
     state = state.copyWith(
       activeNotes: active,
       gateSatisfied: atOnset
           ? {...state.gateSatisfied, ...satisfied}
           : state.gateSatisfied,
-      consumedHeld: atOnset ? {...consumed, pitch} : consumed,
+      consumedHeld: spent ? {...consumed, pitch} : consumed,
       struckSurfacesMs: struck,
       // A stroke that answered the gate right here is SPENT: it is not left
       // in the table where the early-stroke tolerance could credit it to the
@@ -1332,6 +1335,7 @@ class Player extends _$Player {
       notes: derived.notes,
       rests: derived.rests,
       tieContinuations: derived.tieContinuations,
+      hiddenNotes: derived.hiddenNotes,
       songEndMs: derived.songEndMs,
       tempo: derived.tempo,
       measureStartMs: derived.measureStartMs,
@@ -1787,7 +1791,17 @@ class Player extends _$Player {
   void _pushExpectedPitches() {
     if (!_captureSessionActive) return;
     final s = state;
-    final expected = <int>{...s.expectedKeys};
+    final expected = <int>{
+      ...s.expectedKeys,
+      for (final n in s.visibleNotes)
+        if ((n.startMs - s.elapsedMs).abs() <= 300 ||
+            (n.startMs <= s.elapsedMs &&
+                s.elapsedMs < n.startMs + n.durationMs))
+          if (n.ornament case final o?) ...[
+            n.pitch,
+            for (final other in o.neighbours) other.pitch,
+          ],
+    };
     if (!s.waitMode) {
       for (final n in s.visibleNotes) {
         if ((n.startMs - s.elapsedMs).abs() <= 300) expected.add(n.pitch);

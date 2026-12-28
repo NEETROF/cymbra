@@ -34,7 +34,13 @@ enum CoachHint {
   goingPublic('coach_going_public_seen'),
 
   /// The guided in-context player sequence (D8) has run at least once.
-  playerTour('coach_player_tour_seen');
+  playerTour('coach_player_tour_seen'),
+
+  /// The ornament signs, each explained before the first piece that has it.
+  ornamentTrill('coach_ornament_trill_seen'),
+  ornamentMordent('coach_ornament_mordent_seen'),
+  ornamentLowerMordent('coach_ornament_lower_mordent_seen'),
+  ornamentTurn('coach_ornament_turn_seen');
 
   const CoachHint(this.prefsKey);
 

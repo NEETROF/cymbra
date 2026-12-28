@@ -21,6 +21,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/notation_sheet.dart';
+import '../components/opening_bar.dart';
+import '../components/opening_strip.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
 import '../painters/drum_kit_art.dart';
@@ -37,12 +39,14 @@ import '../state/player_notifier.dart';
 import '../state/player_preferences.dart';
 import '../state/session_summary.dart';
 import '../state/session_summary_store.dart';
+import '../theme/cymbra_metrics.dart';
 import '../theme/play_palette.dart';
 import '../state/coaching_notifier.dart';
 import '../widgets/keep_screen_awake.dart';
 import '../widgets/countdown_overlay.dart';
 import '../widgets/mic_free_run_listener.dart';
 import '../widgets/notation_help_area.dart';
+import '../widgets/ornament_help.dart';
 import '../widgets/play_reward_listeners.dart';
 import '../widgets/player_bar.dart';
 import '../widgets/player_measures.dart';
@@ -53,6 +57,7 @@ import '../widgets/drum_surface.dart';
 import '../widgets/hand_chips.dart';
 import '../widgets/live_score.dart';
 import '../state/measure_notes.dart';
+import '../state/new_ornaments.dart';
 import '../state/note_label.dart';
 import '../theme/cymbra_type.dart';
 import '../theme/redesign_theme.dart';
@@ -176,7 +181,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// Exact, arbitrary notes are played with the on-screen keyboard instead.
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     // Nothing is played while the tour is shown.
-    if (ref.read(coachingProvider).tourRunning) return KeyEventResult.ignored;
+    if (ref.read(coachingProvider).tourRunning ||
+        ref.read(newOrnamentsProvider).isNotEmpty) {
+      return KeyEventResult.ignored;
+    }
     final key = event.logicalKey;
     final bool rightHand;
     final bool nearMiss;
@@ -407,11 +415,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                         // Reading aid: the awaited notes' names ride on their
                         // own keys, so the aid takes no screen space of its own.
                         final naming = namingConventionOf(context);
-                        final aid = readingAidViewOf(
+                        final keyNames = readingAidNames(
                           data,
                           solfege: naming.solfege,
                           frenchRe: naming.frenchRe,
                         );
+                        final optional = data.optionalNotes;
                         return Column(
                           children: [
                             // Clip the render area so a painter (e.g. high notes /
@@ -429,13 +438,26 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                       isPhone: context.isPhoneLayout,
                                     ),
                                   ),
-                                  // The rhythm card floats over the bottom of
-                                  // the score, only while the gate holds — so
-                                  // it costs the render area no height at all.
-                                  const ReadingAidOverlay(),
                                   const Positioned.fill(
                                     child: PlayerOpeningOverlay(),
                                   ),
+                                  if (data.mode == RenderMode.synthesia &&
+                                      !data.isPercussion)
+                                    // Over the soft shadow of the bar.
+                                    Positioned.fill(
+                                      child: ClipRect(
+                                        child: _CascadeTop(
+                                          armed: data.armed,
+                                          hands:
+                                              data.hasMultipleStaves &&
+                                                  !data.isPlaying
+                                              ? _Hands(
+                                                  selected: data.selectedHands,
+                                                )
+                                              : null,
+                                        ),
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),
@@ -486,11 +508,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                         crafted: true,
                                         compact: context.isPhoneLayout,
                                         usedRange: pitchesUsed(data.notes),
-                                        leftHandNotes: data.expectedKeysForHand(
-                                          rightHand: false,
-                                        ),
+                                        leftHandNotes: {
+                                          ...data.expectedKeysForHand(
+                                            rightHand: false,
+                                          ),
+                                          for (final o in optional)
+                                            if (o.of.staff >= 2) o.note.pitch,
+                                        },
+                                        optionalNotes: {
+                                          for (final o in optional)
+                                            o.note.pitch,
+                                        },
                                         chosenWindow: data.keyboardChosenWindow,
-                                        noteLabels: aid.names,
+                                        noteLabels: keyNames,
                                         solfege: naming.solfege,
                                         frenchRe: naming.frenchRe,
                                         labelFontFamily: DefaultTextStyle.of(
@@ -527,9 +557,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               },
             ),
           ),
+          const Positioned.fill(child: PlayerOpeningBar()),
           // Race-game style get-ready countdown, centred over everything.
           const Positioned.fill(child: CountdownOverlay()),
           const Positioned.fill(child: PlayerTour()),
+          const Positioned.fill(child: NewOrnamentsWindow()),
         ],
       ),
     );
@@ -596,13 +628,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     onUp: _onPadPointerUp,
   );
 
-  /// The score over the notes. A phone has no room there: it is in the bar.
-  static const Widget _surfaceScore = Positioned(
-    left: 28,
-    top: 9,
-    child: LiveScore(size: LiveScoreSize.surface),
-  );
-
   Widget _buildRenderArea(
     BuildContext context,
     PianoLayout layout,
@@ -634,9 +659,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 elapsedMs: data.referenceMs,
                 activeNotes: data.activeNotes,
                 compact: context.isPhoneLayout,
+                openingOnsetMs: data.armed ? data.openingOnsetMs : null,
                 nameStyle: context.type.text(
                   TextSize.s13,
-                  weight: FontWeight.w700,
+                  weight: FontWeight.w800,
                 ),
                 nameOf: data.readingAid == NoteReadingAid.off
                     ? null
@@ -649,13 +675,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               ),
             ),
           ),
-          if (!context.isPhoneLayout && !data.armed) _surfaceScore,
-          if (data.hasMultipleStaves)
-            Positioned(
-              left: context.isPhoneLayout ? 10 : 28,
-              bottom: context.isPhoneLayout ? 10 : 18,
-              child: _Hands(selected: data.selectedHands),
-            ),
           // Gamified sync gauge + hit sparks (shown only during a scored run).
           // Synthesia always shows the keyboard, so effects are always anchored.
           Positioned.fill(child: ScoringOverlay(layout: layout)),
@@ -683,6 +702,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       data,
       compact: isPhone,
     );
+    final rowAtFoot = openingPlaceOf(data, phone: isPhone) == OpeningPlace.foot;
     return Stack(
       children: [
         Positioned.fill(
@@ -696,6 +716,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 children: [
                   Positioned.fill(
                     child: NotationHelpArea(
+                      onOrnament: () =>
+                          ref.read(playerProvider.notifier).setPlaying(false),
                       drumLanes: data.isPercussion
                           ? data.presentedDrumLanes
                           : null,
@@ -723,6 +745,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                   : drums.beatsAhead * drums.beatMs) /
                               noteScale,
                           drums: drums,
+                          foot: !rowAtFoot
+                              ? 0
+                              : data.isPercussion
+                              // The count ends in the air above the words.
+                              ? OpeningStrip.heightOf(context) - Gaps.sm
+                              : OpeningStrip.heightOf(context) + Gaps.xs,
                           onsetGapMs: data.onsetGapMs,
                           measureMs: data.measureMs,
                           palette: palette,
@@ -733,10 +761,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                       ),
                     ),
                   ),
-                  if (data.hasMultipleStaves)
+                  if (rowAtFoot)
                     Positioned(
-                      left: isPhone ? 12 : 24,
-                      bottom: isPhone ? 8 : 16,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: PlayerSheetFoot(
+                        hands: data.hasMultipleStaves
+                            ? _Hands(selected: data.selectedHands)
+                            : null,
+                      ),
+                    )
+                  else if (data.hasMultipleStaves)
+                    Positioned(
+                      left: 12,
+                      bottom: 8,
                       child: _Hands(selected: data.selectedHands),
                     ),
                 ],
@@ -753,6 +792,56 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           child: ScoringOverlay(
             layout: layout,
             showEffects: data.keyboardVisible && !data.isPercussion,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// What stands at the top left of the falling notes, far from those to play: the
+/// score, and the [hands] while the piece does not run.
+///
+/// Drawings: `Refonte-ouverture-*`, `Refonte-lecteur-*`.
+class _CascadeTop extends ConsumerWidget {
+  const _CascadeTop({required this.armed, required this.hands});
+
+  /// The bar that starts the piece is there: the hands go under it.
+  final bool armed;
+  final Widget? hands;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final compact = context.isPhoneLayout;
+    // A phone has no room for the score there: it is in the bar.
+    final hasScore = !compact && !armed;
+    final scored = ref.watch(performanceScorerProvider.select((s) => s.active));
+    final above = switch ((armed, hasScore && scored)) {
+      (true, _) => OpeningBar.topReachOf(context) + (compact ? Gaps.sm : 14),
+      // Its second line ends above the foot of its box.
+      (_, true) => 14 - LiveScore.captionLift,
+      _ => compact ? 10.0 : 24.0,
+    };
+    return Stack(
+      children: [
+        Positioned(
+          left: compact ? 10 : 28,
+          top: 0,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (hasScore)
+                Padding(
+                  padding: EdgeInsets.only(top: scored ? 9 : 0),
+                  child: const LiveScore(size: LiveScoreSize.surface),
+                ),
+              if (hands case final hands?)
+                Padding(
+                  padding: EdgeInsets.only(top: above),
+                  child: hands,
+                ),
+            ],
           ),
         ),
       ],

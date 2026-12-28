@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 
 import '../notation/music_signs.dart';
 import '../theme/cymbra_tokens.dart';
+import 'ornament_sign.dart';
 import 'smufl.dart';
 
 const _stemColor = Color(0xFF4A4252);
@@ -346,6 +347,14 @@ class SignPainter extends CustomPainter {
         p
           ..glyph(Smufl.graceNoteStemUp, 2.5, color, x: c - s * 1.3, scale: .72)
           ..note(c + s * .9, 2.5, ink);
+      case MusicSign.trill ||
+          MusicSign.mordent ||
+          MusicSign.lowerMordent ||
+          MusicSign.turn:
+        p
+          ..head(c, 1.5, ink)
+          ..stem(c - s * .6, 1.5, 4.9)
+          ..glyph(ornamentGlyph(sign.ornament!.kind), -.7, color);
       case MusicSign.sharp:
         altered(Smufl.accidentalSharp);
       case MusicSign.flat:

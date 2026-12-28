@@ -14,7 +14,7 @@
 
 import 'package:flutter/painting.dart';
 
-import 'smufl.dart';
+import '../state/note_label.dart';
 
 final _labels = <(String, TextStyle, double, Color), TextPainter>{};
 
@@ -39,15 +39,8 @@ TextPainter cachedLabel(
   }
   return _labels[key] = TextPainter(
     text: TextSpan(
-      // The text fonts have no ♯; the music font draws it at another scale.
-      text: text.replaceAll('♯', '#'),
-      style: style.copyWith(
-        color: color,
-        fontSize: size,
-        height: 1.1,
-        // ♭ is not in every text font either.
-        fontFamilyFallback: const [Smufl.fontFamily],
-      ),
+      text: inTextFont(text),
+      style: style.copyWith(color: color, fontSize: size, height: 1.1),
     ),
     maxLines: 1,
     textDirection: TextDirection.ltr,

@@ -16,6 +16,7 @@ import 'dart:ui' show Locale;
 
 import '../l10n/gen/app_localizations.dart';
 import '../painters/staff_hit_index.dart';
+import 'ornament_copy.dart';
 
 /// A localized explanation for a staff symbol: a short [title] and a one- or
 /// two-sentence [body], both ready to render in a bubble or the glossary
@@ -380,6 +381,17 @@ NotationHelp notationHelpFor(
       return (
         title: l10n.notationHelpDynamicsTitle,
         body: l10n.notationHelpDynamicsBody,
+      );
+    case OrnamentSymbol(:final ornament):
+      final copy = ornamentCopy(
+        l10n,
+        ornament,
+        solfege: solfege,
+        frenchRe: frenchRe,
+      );
+      return (
+        title: copy.name,
+        body: '${copy.text.replaceAll('*', '')} ${l10n.ornamentEasier}',
       );
   }
 }

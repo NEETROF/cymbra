@@ -103,6 +103,10 @@ enum _KeyState {
   /// Required by the left hand but not held — "press this key" (amber).
   expectedLeft,
 
+  /// One the player may press, and does not have to.
+  optionalRight,
+  optionalLeft,
+
   /// Required and held — correctly played.
   correct,
 
@@ -133,6 +137,10 @@ class PianoKeyboardPainter extends CustomPainter {
   /// The subset of [requiredNotes] belonging to the left hand (staff 2+); the
   /// rest are right-hand. Drives the per-hand expected colour.
   final Set<int> leftHandNotes;
+
+  /// The neighbours of the ornaments being played: pale, for they are never
+  /// required. [leftHandNotes] marks those of the left hand too.
+  final Set<int> optionalNotes;
 
   /// The fixed-size window the chosen keyboard size represents (exactly N keys),
   /// or null in auto mode. When the drawn range ([layout]) is wider than this,
@@ -191,6 +199,7 @@ class PianoKeyboardPainter extends CustomPainter {
     required this.activeNotes,
     this.requiredNotes = const {},
     this.leftHandNotes = const {},
+    this.optionalNotes = const {},
     this.selectedNotes = const {},
     this.wrongNotes = const {},
     this.chosenWindow,
@@ -218,6 +227,13 @@ class PianoKeyboardPainter extends CustomPainter {
           ? _KeyState.expectedLeft
           : _KeyState.expectedRight;
     }
+    if (optionalNotes.contains(pitch)) {
+      return active
+          ? _KeyState.correct
+          : leftHandNotes.contains(pitch)
+          ? _KeyState.optionalLeft
+          : _KeyState.optionalRight;
+    }
     if (active) return _KeyState.pressed;
     if (selectedNotes.contains(pitch)) return _KeyState.selected;
     return _KeyState.idle;
@@ -232,6 +248,8 @@ class PianoKeyboardPainter extends CustomPainter {
     _KeyState.correct => palette.correct,
     _KeyState.expectedRight => _pulsed(palette.rightHand),
     _KeyState.expectedLeft => _pulsed(palette.leftHand),
+    _KeyState.optionalRight => palette.optionalRight,
+    _KeyState.optionalLeft => palette.optionalLeft,
     _KeyState.pressed => palette.pressed,
     // Chosen-but-not-yet-judged: the light lilac reads "marked", far from the
     // success green a validated chord earns (and labels stay readable on it).
@@ -348,6 +366,12 @@ class PianoKeyboardPainter extends CustomPainter {
     fontVariations: [FontVariation.weight(weight.value.toDouble())],
   );
 
+  Color _labelColorOf(int pitch) => switch (_stateOf(pitch)) {
+    _KeyState.optionalRight ||
+    _KeyState.optionalLeft => palette.labelOnOptionalKey,
+    _ => palette.labelOnLitKey,
+  };
+
   void _craftedKey(Canvas canvas, Rect rect, double radius, Color fill) =>
       canvas.drawRRect(
         RRect.fromRectAndCorners(
@@ -372,17 +396,13 @@ class PianoKeyboardPainter extends CustomPainter {
     final foot = black ? blackBottom - 5 : bottom - (compact ? 7 : 19);
     final style = _labelStyle(FontWeight.w800);
     final most = compact ? 13.0 : 19.0;
-    final full = cachedLabel(name, style, most, palette.labelOnLitKey);
+    final color = _labelColorOf(pitch);
+    final full = cachedLabel(name, style, most, color);
     final across = math.min(most, most * (r.width - 3) / full.width);
     final upright = across >= (compact ? 8 : 10);
     final size = upright ? across : math.min(most, r.width * .7);
     if (size < 7) return;
-    final text = cachedLabel(
-      name,
-      style,
-      (size * 2).floor() / 2,
-      palette.labelOnLitKey,
-    );
+    final text = cachedLabel(name, style, (size * 2).floor() / 2, color);
     canvas.save();
     if (upright) {
       canvas.translate(r.left + (r.width - text.width) / 2, foot - text.height);
@@ -601,6 +621,7 @@ class PianoKeyboardPainter extends CustomPainter {
       old.activeNotes != activeNotes ||
       old.requiredNotes != requiredNotes ||
       old.leftHandNotes != leftHandNotes ||
+      old.optionalNotes != optionalNotes ||
       old.selectedNotes != selectedNotes ||
       old.wrongNotes != wrongNotes ||
       old.chosenWindow != chosenWindow ||

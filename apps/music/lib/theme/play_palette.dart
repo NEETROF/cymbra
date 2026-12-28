@@ -45,6 +45,9 @@ class PlayPalette extends ThemeExtension<PlayPalette> {
     required this.blackKey,
     required this.octaveLabel,
     required this.labelOnLitKey,
+    required this.optionalRight,
+    required this.optionalLeft,
+    required this.labelOnOptionalKey,
     required this.keyBed,
     required this.felt,
     required this.farKey,
@@ -99,6 +102,12 @@ class PlayPalette extends ThemeExtension<PlayPalette> {
 
   /// Note name on a key lit in a hand colour.
   final Color labelOnLitKey;
+
+  /// A key the player may press and never has to, such as the second note of a
+  /// trill, and its name.
+  final Color optionalRight;
+  final Color optionalLeft;
+  final Color labelOnOptionalKey;
 
   /// Between the keys, and the strip of felt above them.
   final Color keyBed;
@@ -155,6 +164,9 @@ class PlayPalette extends ThemeExtension<PlayPalette> {
     blackKey: CymbraColors.pianoBlack,
     octaveLabel: Color(0xFF64748B),
     labelOnLitKey: CymbraColors.surfaceContainerLowest,
+    optionalRight: Color(0xFFD3E1FA),
+    optionalLeft: Color(0xFFFFE5C3),
+    labelOnOptionalKey: CymbraColors.surfaceContainerLowest,
     keyBed: CymbraColors.background,
     felt: CymbraColors.background,
     farKey: CymbraColors.pianoWhite,
@@ -200,6 +212,13 @@ class PlayPalette extends ThemeExtension<PlayPalette> {
       blackKey: tokens.onPaper.text,
       octaveLabel: tokens.onPaper.mutedText,
       labelOnLitKey: light ? const Color(0xFFFFFFFF) : tokens.onAccent,
+      optionalRight: light ? const Color(0xFFB9D0F7) : const Color(0xFFD3E1FA),
+      optionalLeft: Color.lerp(
+        const Color(0xFFFFFFFF),
+        tokens.leftHand,
+        light ? .3 : .35,
+      )!,
+      labelOnOptionalKey: CymbraTokens.light.text,
       keyBed: light ? const Color(0xFF8F8599) : tokens.background,
       felt: PictureColors.lacquer,
       farKey: const Color(0xFFCFC7B8),

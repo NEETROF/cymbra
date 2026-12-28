@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import '../painters/beam_groups.dart' show beamCountOf;
 import '../src/rust/api/musicxml.dart';
 import 'notation_playback.dart' show measureDivisionsOf;
 
@@ -46,15 +47,6 @@ ScoreDocument withDrumBeams(ScoreDocument document) {
   );
 }
 
-/// How many beams a note takes, from its written value.
-int _beamsOf(NoteEvent note) => switch (note.noteType) {
-  'eighth' => 1,
-  '16th' => 2,
-  '32nd' => 3,
-  '64th' => 4,
-  _ => 0,
-};
-
 NotationMeasure _beamed(NotationMeasure measure, int divisions) {
   final states = Map<NoteEvent, BeamState>.identity();
   final time = measure.time;
@@ -65,7 +57,12 @@ NotationMeasure _beamed(NotationMeasure measure, int divisions) {
   for (final voice in voices) {
     final heads = [
       for (final n in measure.notes)
-        if (n.voice == voice && !n.isRest && !n.isChord && !n.isGrace) n,
+        if (n.voice == voice &&
+            !n.isRest &&
+            !n.isHidden &&
+            !n.isChord &&
+            !n.isGrace)
+          n,
     ];
     int spanAt(NoteEvent n) {
       if (compound) return 3 * beat;
@@ -75,7 +72,7 @@ NotationMeasure _beamed(NotationMeasure measure, int divisions) {
         (o) =>
             o.positionDivisions < start ||
             o.positionDivisions >= start + half ||
-            _beamsOf(o) <= 1,
+            beamCountOf(o.noteType) <= 1,
       );
       return plain ? half : beat;
     }
@@ -95,7 +92,7 @@ NotationMeasure _beamed(NotationMeasure measure, int divisions) {
     }
 
     for (final n in heads) {
-      if (_beamsOf(n) == 0) {
+      if (beamCountOf(n.noteType) == 0) {
         close();
         continue;
       }
@@ -123,7 +120,7 @@ NotationMeasure _beamed(NotationMeasure measure, int divisions) {
     notes: [
       for (final n in measure.notes)
         if (columns[(n.voice, n.positionDivisions)] case final state?
-            when !n.isRest && !n.isGrace)
+            when !n.isRest && !n.isHidden && !n.isGrace)
           _withBeam(n, state)
         else
           n,
@@ -160,4 +157,7 @@ NoteEvent _withBeam(NoteEvent n, BeamState state) => NoteEvent(
   lyric: n.lyric,
   unpitched: n.unpitched,
   instrumentId: n.instrumentId,
+  isHidden: n.isHidden,
+  isMeasureRest: n.isMeasureRest,
+  ornament: n.ornament,
 );

@@ -24,16 +24,22 @@ import '../state/notation_playback.dart'
     show
         clefInForce,
         clefSignLetter,
+        diatonicOfPitch,
         measureDivisionsOf,
         openingClefsOf,
-        openingTimeOf;
+        openingTimeOf,
+        restFillsMeasure;
+import '../state/note_ornament.dart';
 import '../state/player_data.dart' show Hand, playedMeasureAt;
+import '../state/printed_notes.dart';
 import '../state/tempo_timeline.dart';
 import '../state/tuplet_groups.dart';
+import 'awaited_outline.dart';
 import 'beam_groups.dart';
 import 'drum_staff.dart';
 import 'label_cache.dart';
 import 'notation_palette.dart';
+import 'ornament_sign.dart';
 import 'partition_spacing.dart';
 import 'smufl.dart';
 import 'staff_hit_index.dart';
@@ -100,15 +106,22 @@ typedef PageLine = ({int system, double top, double height, bool coming});
 /// The systems on a page of [rows] lines while [current] is played. Lines never
 /// move: a played one gives its place to the one that comes [rows] lines later.
 /// At the end of the piece there is nothing to come, and it stays.
+///
+/// [origin] is the line that heads the page: the first one, or the one to play
+/// when it would otherwise be under what starts the piece.
 List<({int system, bool coming})> pageOf({
   required int current,
   required int rows,
   required int count,
+  int origin = 0,
 }) {
   if (count <= rows) {
-    return [for (var i = 0; i < count; i++) (system: i, coming: false)];
+    return [
+      for (var i = 0; i < count; i++)
+        (system: (origin + i) % count, coming: false),
+    ];
   }
-  final first = current - current % rows;
+  final first = current - (current - origin) % rows;
   return [
     for (var i = first; i < first + rows; i++)
       if (i < current && i + rows < count)
@@ -186,7 +199,7 @@ class PartitionPainter extends CustomPainter {
   final List<MeasureHit>? hitRects;
 
   PartitionPainter({
-    required this.document,
+    required ScoreDocument document,
     required this.systems,
     this.elapsedMs = 0,
     this.measureStartMs = const [],
@@ -208,7 +221,7 @@ class PartitionPainter extends CustomPainter {
     this.nextLabel = '',
     this.handles = false,
     this.drums,
-  });
+  }) : document = printedOnly(document);
 
   /// The names and the count of a drum part, on the page of the player. The
   /// page is then laid out as drawn for the drums.
@@ -277,7 +290,39 @@ class PartitionPainter extends CustomPainter {
   double get _s => staffSpace;
   double get _staffHeight => 4 * _s;
   double get _interStaff => 8 * _s; // treble bottom → bass top
-  double get _topPad => (_drumPage ? 4.6 : 5) * _s; // words/dynamics above
+  double get _topPad => // words/dynamics above
+      (_drumPage ? 4.6 : math.max(5, _ornamentRoom)) * _s;
+
+  /// What the highest ornament sign needs over the first staff.
+  late final double _ornamentRoom = () {
+    var room = 0.0;
+    late final clefs = openingClefsOf(document);
+    for (final m in document.measures) {
+      for (final n in m.notes) {
+        final (ornament, pitch) = (n.ornament, n.pitch);
+        if (ornament == null || pitch == null) continue;
+        if (_twoStaff && n.staff >= 2 || !_showsStaff(n.staff)) continue;
+        final clef = _clefFor(
+          clefs[m.index],
+          n.staff,
+          changes: m.clefs,
+          position: n.positionDivisions,
+        );
+        final over = (diatonicOfPitch(pitch) - _clefBottomDiatonic(clef)) / 2;
+        final up = switch (n.stem) {
+          StemDir.up => true,
+          StemDir.down => false,
+          null => over < 2,
+        };
+        room = math.max(
+          room,
+          over - 4 + ornamentReach(ornament.kind, stem: up ? _stemLen : null),
+        );
+      }
+    }
+    return room;
+  }();
+
   /// Room under the bass staff: the full lyrics lane when the piece carries
   /// lyrics, otherwise just ledger-line clearance — an instrumental piece
   /// paying for an empty lyrics lane on every system is what pushed the next
@@ -1320,6 +1365,11 @@ class PartitionPainter extends CustomPainter {
       staffSpace: _s,
     );
     final xForPosition = columns.xAt;
+    // A rest that fills its measure is in the middle of it, between the bar lines
+    // or after the clef and key drawn there.
+    double restX(NoteEvent rest) => _fillsMeasure(rest, measure)
+        ? measureX + (clefLead + keyLead + measureWidth) / 2
+        : xForPosition(rest.positionDivisions);
 
     // Clefs written further inside the bar: the engine left room for them
     // between the columns.
@@ -1342,7 +1392,7 @@ class PartitionPainter extends CustomPainter {
     // The playhead rides the same column mapping as the note heads.
     final cursorX = cursorDiv == null ? null : xForPosition(cursorDiv);
     // A long note still sounding is not one to play again: only the last ones
-    // reached are ringed.
+    // reached are outlined.
     var lastOnset = 0;
     if (cursorDiv != null) {
       for (final n in measure.notes) {
@@ -1436,12 +1486,20 @@ class PartitionPainter extends CustomPainter {
     // then — and the head columns already engraved, for the shared-onset
     // offsetting rule.
     final percTwoVoice =
-        _isPercussion && {for (final n in measure.notes) n.voice}.length > 1;
+        _isPercussion &&
+        {
+              for (final n in measure.notes)
+                if (!_isHiddenRest(n)) n.voice,
+            }.length >
+            1;
     final drawnHeads = <(num, int)>{};
     // Stems wait until every head is placed, and rests until the stems are.
     final stems = <_Stems>[];
     final rests = <NoteEvent>[];
     final occupied = <Rect>[];
+    // The heads that carry an ornament sign, drawn last, over everything.
+    final ornamented = <({NoteOrnament ornament, int staff, Offset head})>[];
+    final struckNow = StruckChords();
     final chords = {
       for (final n in measure.notes)
         if (n.isChord) (n.staff, n.voice, n.positionDivisions),
@@ -1472,6 +1530,10 @@ class PartitionPainter extends CustomPainter {
         }
       }
 
+      if (_isHiddenRest(note)) {
+        tupletOf[note]?.addRest(x);
+        continue;
+      }
       if (note.isRest && !_isPercussion) {
         rests.add(note);
         tupletOf[note]?.addRest(x);
@@ -1483,9 +1545,12 @@ class PartitionPainter extends CustomPainter {
         // In a two-voice percussion measure a rest is displaced by voice —
         // voice 1 above the middle line, voice 2 below — clear of the other
         // voice's material; single-voice measures keep the midline.
+        final sign = _restGlyph(note, measure);
         final restY =
-            staffBottom - 2 * _s + _percRestOffset(percTwoVoice, note.voice);
-        _drawRest(canvas, note, x, restY);
+            staffBottom +
+            (restStand(sign) - 2) * _s +
+            _percRestOffset(percTwoVoice, note.voice);
+        _drawRest(canvas, note, sign, restX(note), restY);
         tupletOf[note]?.addRest(x);
         continue;
       }
@@ -1576,18 +1641,12 @@ class PartitionPainter extends CustomPainter {
           isAtPlayhead &&
           note.positionDivisions >= lastOnset &&
           // Held from the note before it, not struck again.
-          !note.tieStop &&
-          !activeNotes.contains(soundId)) {
-        canvas.drawOval(
-          Rect.fromCenter(
-            center: Offset(x, y),
-            width: 2.17 * _s,
-            height: 1.83 * _s,
-          ),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = math.max(1.6, _s * 0.18)
-            ..color = palette.accent,
+          !note.tieStop) {
+        struckNow.add(
+          note.staff,
+          Offset(x, y),
+          altered: note.accidental != null,
+          held: activeNotes.contains(soundId),
         );
       }
       // The conventional open mark on an open hi-hat stroke (GM 46, the
@@ -1627,6 +1686,13 @@ class PartitionPainter extends CustomPainter {
         ),
       );
 
+      if (NoteOrnament.of(note) case final ornament?) {
+        ornamented.add((
+          ornament: ornament,
+          staff: note.staff,
+          head: Offset(x, y),
+        ));
+      }
       if (note.accidental != null) {
         final glyph = Smufl.accidental(note.accidental!);
         if (glyph != null) {
@@ -1757,21 +1823,59 @@ class PartitionPainter extends CustomPainter {
     }
     _drawRests(canvas, measure, rests, stems, occupied, (n) {
       final staffBottom = n.staff >= 2 && _twoStaff ? bassBottom : trebleBottom;
-      return Offset(xForPosition(n.positionDivisions), staffBottom - 2 * _s);
+      return Offset(restX(n), staffBottom - 2 * _s);
     });
+    for (final (:ornament, :staff, :head) in ornamented) {
+      final kind = ornament.kind;
+      final x = head.dx + .15 * _s;
+      final staffTop = staffBottomOf(staff) - _staffHeight;
+      // What stands over the staff above belongs to it.
+      final own = [
+        for (final ink in occupied)
+          if (staffTop == trebleBottom - _staffHeight ||
+              ink.top > trebleBottom + _s)
+            ink,
+      ];
+      final baseline = ornamentBaseline(
+        kind,
+        x: x,
+        headY: head.dy,
+        noteTop: [
+          for (final ink in own)
+            if (ink.left <= head.dx + .8 * _s && ink.right >= head.dx - .8 * _s)
+              ink.top,
+        ].fold(head.dy, math.min),
+        staffTop: staffTop,
+        around: own,
+        staffSpace: _s,
+      );
+      drawOrnament(canvas, kind, x, baseline, _s, _ink);
+      _record(
+        ornamentInk(kind, x, baseline, _s),
+        SymbolDescriptor.ornament(ornament: ornament),
+      );
+    }
+    struckNow.paint(canvas, _s, palette.accent);
     return cursorX;
   }
 
-  void _drawRest(Canvas canvas, NoteEvent rest, double x, double y) {
-    Smufl.draw(canvas, _restGlyph(rest), x, y, _s, _ink, centerX: true);
+  /// A rest the file does not print: it takes its time and nothing else.
+  static bool _isHiddenRest(NoteEvent n) => n.isRest && n.isHidden;
+
+  void _drawRest(
+    Canvas canvas,
+    NoteEvent rest,
+    String sign,
+    double x,
+    double y,
+  ) {
+    Smufl.draw(canvas, sign, x, y, _s, _ink, centerX: true);
     _record(
-      Rect.fromCenter(
-        center: Offset(x, y - 0.5 * _s),
-        width: _s * 1.6,
-        height: _s * 2.4,
-      ),
+      restPressZone(sign, Offset(x, y), _s),
       SymbolDescriptor.rest(noteType: rest.noteType),
     );
+    final dots = drawRestDots(canvas, sign, Offset(x, y), _s, rest.dots, _ink);
+    if (dots != null) _record(dots, const SymbolDescriptor.augmentationDot());
   }
 
   /// Draws the [rests] of a measure, each in the [middleOf] its staff unless
@@ -1790,7 +1894,8 @@ class PartitionPainter extends CustomPainter {
         a.staff == b.staff &&
         a.positionDivisions == b.positionDivisions &&
         a.durationDivisions == b.durationDivisions &&
-        a.noteType == b.noteType;
+        (a.noteType == b.noteType ||
+            (_fillsMeasure(a, measure) && _fillsMeasure(b, measure)));
     for (final (i, rest) in rests.indexed) {
       if (rests.take(i).any((r) => same(r, rest))) continue;
       final voices = {
@@ -1801,37 +1906,36 @@ class PartitionPainter extends CustomPainter {
         (n) =>
             n.staff == rest.staff &&
             !n.isGrace &&
+            !_isHiddenRest(n) &&
             !voices.contains(n.voice) &&
             n.positionDivisions <
                 rest.positionDivisions + rest.durationDivisions &&
             rest.positionDivisions < n.positionDivisions + n.durationDivisions,
       );
-      final middle = middleOf(rest);
-      final (:top, :bottom, :halfWidth) = restExtent(_restGlyph(rest));
-      final glyph = Rect.fromLTRB(
-        middle.dx - halfWidth * _s,
-        middle.dy - top * _s,
-        middle.dx + halfWidth * _s,
-        middle.dy + bottom * _s,
-      );
+      final sign = _restGlyph(rest, measure);
+      final place = middleOf(rest).translate(0, restStand(sign) * _s);
+      final glyph = restInk(sign, place, _s, dots: rest.dots);
       final offset = shared
           ? clearRestOffset(
-              glyph: glyph,
+              // In the middle of its measure it falls beside a note: more air.
+              glyph: _fillsMeasure(rest, measure)
+                  ? glyph.inflate(_s * .2)
+                  : glyph,
               side: _restSide(rest, measure, stems),
               occupied: occupied,
               staffSpace: _s,
             )
           : 0;
       occupied.add(glyph.translate(0, offset * _s));
-      final y = middle.dy + offset * _s;
-      _drawRest(canvas, rest, middle.dx, y);
+      final y = place.dy + offset * _s;
+      _drawRest(canvas, rest, sign, place.dx, y);
       // A whole or half rest hangs from, or sits on, a line of its own when it
       // leaves the staff.
-      if (offset.abs() > 2 &&
-          (rest.noteType == 'whole' || rest.noteType == 'half')) {
+      if ((offset + restStand(sign)).abs() > 2 &&
+          (sign == Smufl.restWhole || sign == Smufl.restHalf)) {
         canvas.drawLine(
-          Offset(middle.dx - _s, y),
-          Offset(middle.dx + _s, y),
+          Offset(place.dx - _s, y),
+          Offset(place.dx + _s, y),
           Paint()
             ..color = palette.staffLine.withValues(alpha: 0.8)
             ..strokeWidth = Smufl.legerLineThickness * _s,
@@ -1857,7 +1961,10 @@ class PartitionPainter extends CustomPainter {
     final up =
         nearest?.up ??
         !measure.notes.any(
-          (n) => n.staff == rest.staff && n.voice < rest.voice,
+          (n) =>
+              n.staff == rest.staff &&
+              n.voice < rest.voice &&
+              !_isHiddenRest(n),
         );
     return up ? RestSide.above : RestSide.below;
   }
@@ -2060,7 +2167,10 @@ class PartitionPainter extends CustomPainter {
           .firstOrNull;
       final highest = _column(measure, note).map(_stepOf).reduce(math.max);
       final top = stem != null
-          ? _tipOf(stem)
+          ? _tipOf(stem) -
+                (stem.notes.length == 1
+                    ? Smufl.flagOvershoot(stem.mostBeams) * _s
+                    : 0)
           : staffBottom - ((highest - (4 * 7 + 2)) / 2 + 0.6) * _s;
       canvas.drawCircle(
         Offset(xAt(note.positionDivisions), top - 0.95 * _s),
@@ -2140,7 +2250,6 @@ class PartitionPainter extends CustomPainter {
   void _separateFacingStems(List<_Stems> all, Set<(int, int, int)> chords) {
     // A flag needs most of the stem, and a chord may reach along it.
     double limit(_Stems s) {
-      final first = s.notes.first;
       if (s.notes.any(
         (n) =>
             n.scale != 1 ||
@@ -2153,8 +2262,10 @@ class PartitionPainter extends CustomPainter {
         return 0;
       }
       if (s.kneeY != null) return 0;
-      final flagged = s.notes.length == 1 && _flagCount(first.note) > 0;
-      return flagged ? 0.4 : 1.25;
+      final beams = s.mostBeams;
+      if (s.notes.length == 1 && beams > 0) return 0.4;
+      // Further beams need the stem for themselves.
+      return math.max(0, 1.25 - math.max(0, beams - 2) * beamStep);
     }
 
     for (final hanging in all.where((s) => !s.up && s.kneeY == null)) {
@@ -2184,7 +2295,7 @@ class PartitionPainter extends CustomPainter {
     final left = _stemAnchor(stems.notes.first).dx;
     final right = stems.notes.length > 1
         ? _stemAnchor(stems.notes.last).dx
-        : left + (_flagCount(stems.notes.single.note) > 0 ? 1.1 * _s : 0);
+        : left + (stems.mostBeams > 0 ? 1.1 * _s : 0);
     return (left: left - 0.1 * _s, right: right + 0.1 * _s);
   }
 
@@ -2200,22 +2311,21 @@ class PartitionPainter extends CustomPainter {
         math.max(anchor.dy, tip),
       );
     }
-    final beams = stems.notes
-        .map((n) => _flagCount(n.note))
-        .reduce(math.max)
-        .toDouble();
+    final beams = stems.mostBeams;
     if (beams == 0) return;
     final (:left, :right) = _spanOf(stems);
     // Beams stack toward the heads; a flag runs most of the stem.
-    final depth = (stems.notes.length > 1 ? 0.7 * math.min(beams, 2) : 3) * _s;
+    final lone = stems.notes.length == 1;
+    final depth = (lone ? 3 : beamStep * beams) * _s;
+    final past = (0.25 + (lone ? Smufl.flagOvershoot(beams) : 0)) * _s;
     yield stems.up
-        ? Rect.fromLTRB(left, tip - 0.25 * _s, right, tip + depth)
-        : Rect.fromLTRB(left, tip - depth, right, tip + 0.25 * _s);
+        ? Rect.fromLTRB(left, tip - past, right, tip + depth)
+        : Rect.fromLTRB(left, tip - depth, right, tip + past);
   }
 
   /// Draws a lone stem with its flag, or the notes of a beamed group: one
-  /// straight beam, stems of varying length reaching it, plus secondary beams
-  /// for 16th-or-shorter runs.
+  /// straight beam, stems of varying length reaching it, with the further
+  /// beams of its short notes.
   void _drawStems(Canvas canvas, _Stems stems) {
     final _Stems(notes: group, :up, :kneeY) = stems;
     for (final acc in stems.tuplets) {
@@ -2227,57 +2337,48 @@ class PartitionPainter extends CustomPainter {
       final n = group.single;
       final anchor = anchors.single;
       canvas.drawLine(anchor, Offset(anchor.dx, beamY), _stemPaint);
-      final flag = _flagGlyph(n.note, n.up);
+      final flag = Smufl.flag(n.beams, up: n.up);
       if (flag != null) {
         Smufl.draw(canvas, flag, anchor.dx, beamY, _s * n.scale, _stemInk);
       }
       return;
     }
-    // Secondary beams sit on the first stem's side, so a stem coming from the
-    // other side runs on to reach them.
-    final off = (up ? 1.0 : -1.0) * (Smufl.beamThickness + 0.2) * _s;
-    for (var i = 0; i < group.length; i++) {
-      final a = anchors[i];
-      final runsOn =
-          kneeY != null && group[i].up != up && _flagCount(group[i].note) >= 2;
-      canvas.drawLine(
-        a,
-        Offset(a.dx, runsOn ? beamY + off : beamY),
-        _stemPaint,
-      );
+    // The beams stack on the first stem's side, so a stem coming from the other
+    // side runs on to reach them.
+    final towardsHeads = (up ? 1.0 : -1.0) * _s;
+    for (final (i, a) in anchors.indexed) {
+      final runsOn = kneeY != null && group[i].up != up
+          ? beamDepth(group[i].beams) * towardsHeads
+          : 0;
+      canvas.drawLine(a, Offset(a.dx, beamY + runsOn), _stemPaint);
     }
     final beamPaint = Paint()
       ..color = _stemInk
       ..strokeWidth = Smufl.beamThickness * _s
       ..strokeCap = StrokeCap.butt;
-    canvas.drawLine(
-      Offset(anchors.first.dx, beamY),
-      Offset(anchors.last.dx, beamY),
-      beamPaint,
+    final spans = beamSpansOf(
+      [for (final n in group) n.beams],
+      struckWithPrevious: (i) =>
+          group[i].note.isChord &&
+          group[i].note.positionDivisions ==
+              group[i - 1].note.positionDivisions,
     );
+    final xs = [for (final a in anchors) a.dx];
+    for (final span in spans) {
+      final (from, to) = beamEdges(span, xs, _s);
+      final y = beamY + span.level * beamStep * towardsHeads;
+      canvas.drawLine(Offset(from, y), Offset(to, y), beamPaint);
+    }
+    final depth = beamDepth(stems.mostBeams);
     _record(
       Rect.fromLTRB(
         anchors.first.dx,
-        beamY - _s * 0.6,
+        beamY - _s * (0.6 + (up ? 0 : depth)),
         anchors.last.dx,
-        beamY + _s * 0.6,
+        beamY + _s * (0.6 + (up ? depth : 0)),
       ),
       const SymbolDescriptor.beam(),
     );
-    // Secondary beam for consecutive 16th-or-shorter notes.
-    final thin = Paint()
-      ..color = _stemInk
-      ..strokeWidth = Smufl.beamThickness * _s;
-    for (var i = 0; i < group.length - 1; i++) {
-      if (_flagCount(group[i].note) >= 2 &&
-          _flagCount(group[i + 1].note) >= 2) {
-        canvas.drawLine(
-          Offset(anchors[i].dx, beamY + off),
-          Offset(anchors[i + 1].dx, beamY + off),
-          thin,
-        );
-      }
-    }
   }
 
   void _drawDots(Canvas canvas, double x, double y, int dots) {
@@ -2342,28 +2443,16 @@ class PartitionPainter extends CustomPainter {
     }
   }
 
-  String? _flagGlyph(NoteEvent note, bool up) => switch (note.noteType) {
-    'eighth' => up ? Smufl.flag8thUp : Smufl.flag8thDown,
-    '16th' => up ? Smufl.flag16thUp : Smufl.flag16thDown,
-    '32nd' => up ? Smufl.flag32ndUp : Smufl.flag32ndDown,
-    _ => null,
-  };
+  int get _divisions => math.max(1, document.attributes.divisions);
 
-  int _flagCount(NoteEvent note) => switch (note.noteType) {
-    'eighth' => 1,
-    '16th' => 2,
-    '32nd' => 3,
-    '64th' => 4,
-    _ => 0,
-  };
+  bool _fillsMeasure(NoteEvent rest, NotationMeasure measure) =>
+      restFillsMeasure(rest, measure.time, _divisions);
 
-  String _restGlyph(NoteEvent note) => switch (note.noteType) {
-    'whole' => Smufl.restWhole,
-    'half' => Smufl.restHalf,
-    'eighth' => Smufl.rest8th,
-    '16th' => Smufl.rest16th,
-    _ => Smufl.restQuarter,
-  };
+  String _restGlyph(NoteEvent rest, NotationMeasure measure) => restGlyphOf(
+    rest.noteType,
+    quarters: rest.durationDivisions / _divisions,
+    fillsMeasure: _fillsMeasure(rest, measure),
+  );
 
   void _text(
     Canvas canvas,
@@ -2435,6 +2524,10 @@ class _Note {
 
   /// Glyph scale — 1.0 for ordinary notes, smaller for grace notes.
   final double scale;
+
+  /// Beams or flags it takes.
+  int get beams => beamCountOf(note.noteType);
+
   const _Note(this.x, this.y, this.up, this.note, [this.scale = 1.0]);
 }
 
@@ -2469,6 +2562,8 @@ class _Stems {
 
   /// What the stems gave up to another voice, in staff spaces.
   double shortening = 0;
+
+  int get mostBeams => notes.map((n) => n.beams).reduce(math.max);
 
   _Stems(this.notes, this.up, {this.kneeY, this.tuplets = const []});
 }

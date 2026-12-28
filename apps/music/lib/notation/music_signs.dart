@@ -12,8 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:ui' show Locale;
+
 import '../l10n/gen/app_localizations.dart';
+import '../state/note_ornament.dart';
 import '../state/search_text.dart';
+import 'notation_help_content.dart' show notationNameStyle;
+import 'ornament_copy.dart';
 
 /// A sign of the sign list ("Lire la musique", "Lire la batterie").
 ///
@@ -27,6 +32,10 @@ enum MusicSign {
   beamed,
   triplet,
   grace,
+  trill,
+  mordent,
+  lowerMordent,
+  turn,
   sharp,
   flat,
   natural,
@@ -94,6 +103,37 @@ enum MusicSign {
     _ => null,
   };
 
+  /// The ornament this sign asks for, on the C it is drawn over, or null.
+  NoteOrnament? get ornament {
+    const written = OrnamentNote(pitch: 72, diatonic: 35);
+    const above = OrnamentNote(pitch: 74, diatonic: 36);
+    const below = OrnamentNote(pitch: 71, diatonic: 34);
+    return switch (this) {
+      trill => const NoteOrnament(
+        kind: OrnamentKind.trill,
+        note: written,
+        above: above,
+      ),
+      mordent => const NoteOrnament(
+        kind: OrnamentKind.mordent,
+        note: written,
+        above: above,
+      ),
+      lowerMordent => const NoteOrnament(
+        kind: OrnamentKind.lowerMordent,
+        note: written,
+        below: below,
+      ),
+      turn => const NoteOrnament(
+        kind: OrnamentKind.turn,
+        note: written,
+        above: above,
+        below: below,
+      ),
+      _ => null,
+    };
+  }
+
   bool get isAccidental => this == sharp || this == flat || this == natural;
 }
 
@@ -141,6 +181,10 @@ enum SignGroup {
               MusicSign.beamed,
               MusicSign.triplet,
               MusicSign.grace,
+              MusicSign.trill,
+              MusicSign.mordent,
+              MusicSign.lowerMordent,
+              MusicSign.turn,
             ],
     accidentals => const [
       MusicSign.sharp,
@@ -300,6 +344,23 @@ SignCopy signCopy(
       copy(name, beats, l10n.signRestText(beats));
   SignCopy piece(String name, String hint) =>
       copy(name, hint, l10n.notationHelpDrumNoteBody);
+  SignCopy ornament(String hint) {
+    final naming = notationNameStyle(Locale(l10n.localeName));
+    final copy = ornamentCopy(
+      l10n,
+      sign.ornament!,
+      solfege: naming.solfege,
+      frenchRe: naming.frenchRe,
+    );
+    return (
+      name: copy.name,
+      hint: hint,
+      text: copy.text.replaceAll('*', ''),
+      shortText: null,
+      listen: copy.listen,
+    );
+  }
+
   SignCopy repeat(String name, String hint, String text) =>
       copy(name, hint, text, listen: l10n.signListenPassage);
   SignCopy dynamic(String name, String hint, [String? text]) => copy(
@@ -334,6 +395,10 @@ SignCopy signCopy(
       l10n.signGraceHint,
       l10n.notationHelpGraceBody,
     ),
+    MusicSign.trill => ornament(l10n.ornamentTrillHint),
+    MusicSign.mordent => ornament(l10n.ornamentMordentHint),
+    MusicSign.lowerMordent => ornament(l10n.ornamentLowerMordentHint),
+    MusicSign.turn => ornament(l10n.ornamentTurnHint),
     MusicSign.sharp => copy(
       l10n.signSharpName,
       l10n.signSharpHint,

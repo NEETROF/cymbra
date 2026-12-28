@@ -22,6 +22,8 @@ import 'play_palette.dart';
 /// Sizes a button takes in the drawings. The theme uses [medium]; a
 /// `ButtonScale` changes it for a subtree.
 enum ButtonSize {
+  /// On the row at the foot of a sheet (`Refonte-ouverture-portee-*`).
+  strip(large: (52, TextSize.s16), phone: (40, TextSize.s14)),
   small(large: (44, TextSize.s15), phone: (44, TextSize.s14)),
   medium(large: (52, TextSize.s17), phone: (44, TextSize.s15)),
   large(large: (56, TextSize.s18), phone: (48, TextSize.s16)),

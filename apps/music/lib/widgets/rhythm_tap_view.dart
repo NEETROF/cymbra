@@ -270,7 +270,7 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
   /// The complete SMuFL glyph for one pattern element: full note (head, stem,
   /// flag) via [FigureToken], or the rest glyph — dots appended either way.
   String _glyphFor(RhythmFigure f) {
-    if (!f.rest) return FigureToken(f.figure, f.dots, null).glyphWithDots;
+    if (!f.rest) return FigureToken(f.figure, f.dots).glyphWithDots;
     final rest = switch (f.figure) {
       NoteFigure.whole => Smufl.restWhole,
       NoteFigure.half => Smufl.restHalf,

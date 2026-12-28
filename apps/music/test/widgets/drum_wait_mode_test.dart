@@ -29,6 +29,7 @@ import 'package:music/state/drum_kit.dart';
 import 'package:music/state/performance_scoring.dart';
 import 'package:music/state/player_notifier.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/widgets/reading_aid.dart';
 
 import '../support/fakes.dart';
 import '../support/localized.dart';
@@ -463,7 +464,14 @@ void main() {
       // No overlay and no banner over the play surface: the strip IS the
       // indicator (and the pitch-naming reading aid has nothing to say about a
       // kit, so it stays away too).
-      expect(find.byKey(const Key('reading-aid-figure')), findsNothing);
+      expect(
+        readingAidNames(
+          c.read(playerProvider),
+          solfege: false,
+          frenchRe: false,
+        ),
+        isEmpty,
+      );
       expect(find.byType(Dialog), findsNothing);
 
       // Releasing the gate stops the pulse: the outline returns to steady.

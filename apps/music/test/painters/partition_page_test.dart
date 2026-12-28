@@ -26,8 +26,18 @@ import 'package:music/widgets/player_page.dart';
 
 import '../support/notation_fakes.dart';
 
-List<(int, bool)> _page(int current, {int rows = 3, int count = 8}) => [
-  for (final l in pageOf(current: current, rows: rows, count: count))
+List<(int, bool)> _page(
+  int current, {
+  int rows = 3,
+  int count = 8,
+  int origin = 0,
+}) => [
+  for (final l in pageOf(
+    current: current,
+    rows: rows,
+    count: count,
+    origin: origin,
+  ))
     (l.system, l.coming),
 ];
 
@@ -52,6 +62,16 @@ void main() {
     expect(_page(6), [(6, false), (7, false), (5, false)]);
     expect(_page(7), [(6, false), (7, false), (5, false)]);
     expect(_page(1, count: 2), [(0, false), (1, false)]);
+  });
+
+  test('a page can start with another line than the first', () {
+    expect(_page(2, origin: 2), [(2, false), (3, false), (4, false)]);
+    // The lines keep their places while the piece plays.
+    expect(_page(3, origin: 2), [(5, true), (3, false), (4, false)]);
+    expect(_page(5, origin: 2), [(5, false), (6, false), (7, false)]);
+    // A piece of one page shows all its lines, once each.
+    expect(_page(2, count: 3, origin: 2), [(2, false), (0, false), (1, false)]);
+    expect(_page(0, count: 3, origin: 2), _page(2, count: 3, origin: 2));
   });
 
   test('the page shows three lines of two staves, and never one alone', () {
