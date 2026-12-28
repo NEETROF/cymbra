@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/screens/player_screen.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
@@ -29,6 +30,8 @@ import 'package:music/state/player_data.dart';
 import 'package:music/state/player_notifier.dart';
 import 'package:music/state/score_catalog.dart';
 
+import '../state/music_data_erasure_test.mocks.dart'
+    show MockConnectivityService;
 import '../support/fakes.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import '../support/notation_fakes.dart';
@@ -118,6 +121,8 @@ Future<void> _shoot(
       midiServiceProvider.overrideWithValue(FakeMidiService()),
       scoreSourceProvider.overrideWithValue(FakeScoreSource()),
       audioServiceProvider.overrideWithValue(RecordingAudioService()),
+      // The real one fails at random when the test closes.
+      connectivityServiceProvider.overrideWithValue(MockConnectivityService()),
       playerProvider.overrideWith(() => _StubPlayer(data)),
     ],
   );
