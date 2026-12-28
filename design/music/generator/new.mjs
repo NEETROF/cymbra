@@ -326,8 +326,8 @@ function prof(f,t,suf,col,title){const p=f==='P',D=f==='D',g={D:{x:248,r:1408,y:
  const ax=p?x+36:x,as=p?44:av,nx=p?x+90:x+av+20; // on a phone the page is opened from the home: an arrow leads back
  if(p)b+=B(x+12,y+24,24,'back',t.tx,'Retour à l’accueil');
  b+=R(ax,y+(av-as)/2,as,as,`border-radius: 50%; background: ${t.ac}; color: ${t.on}; ${flex} justify-content: center; font-family: ${DISP}; font-weight: 800; font-size: ${p?24:36}px`,'C')+T(nx,y+(p?14:25),'Camille',{z:p?22:38,w:800,f:DISP,c:t.tx,ls:p?-.4:-1,tag:'h1'})+T(nx,y+(p?37:57),'@camille',{z:p?13:16,c:t.mu});
- const priv=(X,w,h)=>`<button aria-label="Profil privé. Changer qui voit ton profil" style="position: absolute; left: ${X}px; top: ${y+(av-h)/2}px; width: ${w}px; height: ${h}px; ${flex} justify-content: center; gap: 8px; border-radius: ${h/2}px; background: ${t.acs}; color: ${t.ac}; font-size: ${p?14:15}px; font-weight: 700">${G('lockr',18,t.ac)}Profil privé</button>`;
- b+=p?priv(x+lw-190,138,44)+B(x+lw-22,y+24,24,'gears',t.tx,'Réglages'):priv(r-226,164,48)+B(r-24,y+av/2,28,'gears',t.tx,'Réglages',48);
+ const priv=(X,w,h)=>`<button aria-label="Profil privé. Changer qui voit ton profil" style="position: absolute; left: ${X}px; top: ${y+(av-h)/2}px; width: ${w}px; height: ${h}px; ${flex} justify-content: center; gap: 8px; border-radius: ${h/2}px; background: ${t.acs}; color: ${t.ac}; font-size: ${p?14:15}px; font-weight: 700">${G('lockr',p?22:18,t.ac)}${p?'':'Profil privé'}</button>`; // on a phone the lock alone leaves its room to the name
+ b+=p?priv(x+lw-96,44,44)+B(x+lw-22,y+24,24,'gears',t.tx,'Réglages'):priv(r-226,164,48)+B(r-24,y+av/2,28,'gears',t.tx,'Réglages',48);
  // practice
  const py=y+av+(p?12:26),ph=(p?g.b:D?py+400:py+420)-py,m=p?16:28;let k='';
  k+=T(m-2,p?36:62,'5',{z:p?58:104,w:800,f:DISP,c:t.ac,ls:-3,lh:p?58:104})+T(p?58:100,p?27:46,'jours d’affilée',{z:p?18:28,w:700,f:DISP,c:t.tx,ls:-.4,tag:'h2'})+T(p?58:100,p?50:78,'Ton record : 9 jours',{z:p?13:16,c:t.mu});
