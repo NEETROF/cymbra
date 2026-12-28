@@ -48,6 +48,9 @@ landscape, which the drawings assume.
    The profile keeps its own gear. (Decided on 2026-12-28: a player looking for the language had not
    found the settings, then only in the profile.) On a phone, where the rail does not show it, the
    player's own profile has an arrow back to the home. (Decided on 2026-12-28, after a phone trial.)
+   Beside it, the visibility button is a lock or a globe alone: with its text, short names were cut.
+   An icon does not say that a tap would make the profile public, so it opens the privacy group of the
+   settings instead of changing anything.
 5. **Migrate by screen on a long branch, `final/music-redesign`, without a switch.** The branch
    alone keeps the unfinished redesign out of the releases, which would otherwise show two looks
    side by side; it reaches `main` in one pull request, once everything is validated. Inside the
