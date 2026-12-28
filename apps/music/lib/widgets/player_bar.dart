@@ -12,12 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/buttons.dart';
 import '../components/piece_heading.dart';
 import '../components/player_controls.dart';
+import '../components/text_height.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../screens/play_settings_panel.dart';
 import '../state/player_data.dart';
@@ -34,8 +37,15 @@ import 'live_score.dart';
 /// Width under which a window has no room for the words of the bar.
 const double _kWordsWidth = 1000;
 
+/// What is left for the title in a window of that width.
+const double _kTitleWidth = 200;
+
 /// What a full score ("100 %") and its margin take in the bar of a phone.
 const double _kPhoneScoreWidth = 72;
+
+/// What drives the piece may be a little wider than its drawn width. That room
+/// is kept once the parts beside it take all of theirs, with larger text.
+const double _kDriveSpare = 12;
 
 /// The bar of the player: the piece, what drives it, the view and the settings.
 ///
@@ -70,17 +80,25 @@ class PlayerBar extends ConsumerWidget {
       height: compact ? 54 : 72,
       child: LayoutBuilder(
         builder: (context, box) {
-          final iconsOnly = compact || box.maxWidth < _kWordsWidth;
+          final enlarged = isTextEnlarged(context);
+          final growth = BarToggle.growthOf(context, l10n.playerWaitForMe);
+          final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+          // The words give up before the title, which needs more room too.
+          final wordsWidth =
+              _kWordsWidth + growth + _kTitleWidth * math.max(0, textScale - 1);
+          final iconsOnly = compact || box.maxWidth < wordsWidth;
           final views = _Views(iconsOnly: iconsOnly);
           final viewCount = (percussion ? 3 : 2) + (compact ? 0 : 1);
           final viewsWidth = 8.0 + viewCount * (iconsOnly ? 44 : 86);
           // What drives the piece stands in the middle, or as near to it as the
           // two sides allow.
-          final driveWidth = compact
-              ? 262.0
-              : iconsOnly
-              ? 310.0
-              : 402.0;
+          final driveWidth =
+              (compact
+                  ? 262.0
+                  : iconsOnly
+                  ? 310.0
+                  : 402.0 + growth) +
+              (enlarged ? _kDriveSpare : 0);
           // On a phone the score stands beside the views.
           final rightWidth =
               viewsWidth + (compact ? 46 + _kPhoneScoreWidth : 60);
@@ -103,7 +121,8 @@ class PlayerBar extends ConsumerWidget {
                 top: 0,
                 bottom: 0,
                 width: (driveLeft - (compact ? 0 : 12)).clamp(
-                  44,
+                  // The way back and the gap beside it.
+                  compact ? 52 : 58,
                   double.infinity,
                 ),
                 child: Row(
@@ -120,10 +139,8 @@ class PlayerBar extends ConsumerWidget {
                         padding: iconsOnly
                             ? const EdgeInsets.only(left: 8, right: 12)
                             : const EdgeInsets.only(left: 12, right: 40),
-                        child: LiveScore(
-                          size: iconsOnly
-                              ? LiveScoreSize.phone
-                              : LiveScoreSize.bar,
+                        child: _Score(
+                          iconsOnly ? LiveScoreSize.phone : LiveScoreSize.bar,
                         ),
                       ),
                   ],
@@ -173,9 +190,27 @@ class PlayerBar extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (compact)
-                      const Padding(
-                        padding: EdgeInsets.only(right: 12),
-                        child: LiveScore(size: LiveScoreSize.phone),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: enlarged
+                                ? math.max(
+                                    0,
+                                    box.maxWidth -
+                                        driveLeft -
+                                        driveWidth -
+                                        (rightWidth - _kPhoneScoreWidth) -
+                                        12 -
+                                        Gaps.sm,
+                                  )
+                                : double.infinity,
+                          ),
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: _Score(LiveScoreSize.phone),
+                          ),
+                        ),
                       ),
                     CoachTarget(anchor: CoachAnchor.views, child: views),
                     SizedBox(width: compact ? 2 : 6),
@@ -192,6 +227,20 @@ class PlayerBar extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The score of the bar. It grows less than the other texts: it is drawn large,
+/// and leaps at each level.
+class _Score extends StatelessWidget {
+  const _Score(this.size);
+
+  final LiveScoreSize size;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.3,
+    child: LiveScore(size: size),
+  );
 }
 
 /// The name of the piece and where the player is in it, or the way out of the
@@ -265,9 +314,8 @@ class _Lead extends ConsumerWidget {
     final composer = entry?.displayComposer(l10n) ?? '';
     return PieceHeading(
       title: title ?? '—',
-      detail: compact
-          ? _capital(place)
-          : [composer, place].where((s) => s.isNotEmpty).join(' · '),
+      about: compact ? '' : composer,
+      detail: compact ? capitalized(place) : place,
     );
   }
 
@@ -277,9 +325,6 @@ class _Lead extends ConsumerWidget {
     final here = d.measureAt(d.referenceMs);
     return here == null ? null : d.writtenMeasureAt(here.index);
   }
-
-  static String _capital(String text) =>
-      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 }
 
 /// Back to the first note. Held down, back by one measure.

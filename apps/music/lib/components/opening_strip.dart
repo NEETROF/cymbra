@@ -22,6 +22,7 @@ import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'buttons.dart';
 import 'opening_message.dart';
+import 'text_height.dart';
 
 /// What to do now that a piece is ready, on one row at the foot of its sheet:
 /// a title over a sentence, then the actions at the end.
@@ -87,7 +88,7 @@ class OpeningStrip extends StatelessWidget {
       compact ? TitleSize.s17 : TitleSize.s25,
     );
     final textStyle = context.type.muted(compact ? TextSize.s13 : TextSize.s16);
-    final titleSize = _sizeOf(context, title, titleStyle);
+    final titleSize = textLineSize(context, title, titleStyle);
 
     // The words of an action go before the title is cut in two.
     var bare = 0;
@@ -109,7 +110,7 @@ class OpeningStrip extends StatelessWidget {
     String? sentence;
     if (onOneLine) {
       for (final candidate in sentences) {
-        final size = _sizeOf(context, candidate, textStyle);
+        final size = textLineSize(context, candidate, textStyle);
         if (size.width <= width &&
             titleSize.height + size.height <= constraints.maxHeight) {
           sentence = candidate;
@@ -167,22 +168,6 @@ class OpeningStrip extends StatelessWidget {
     return Size(math.max(height, CymbraMetrics.touch), height);
   }
 
-  static Size _sizeOf(BuildContext context, String text, TextStyle? style) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: DefaultTextStyle.of(context).style.merge(style),
-      ),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final size = painter.size;
-    painter.dispose();
-    // Rounded up: the text is laid out in whole pixels.
-    return Size(size.width.ceilToDouble() + 1, size.height);
-  }
-
   /// What the button of [action] takes, read from the theme that draws it.
   static double _widthOf(
     BuildContext context,
@@ -196,6 +181,10 @@ class OpeningStrip extends StatelessWidget {
     return style.padding!.resolve(none)!.horizontal +
         icon +
         Gaps.sm +
-        _sizeOf(context, action.label, style.textStyle!.resolve(none)).width;
+        textLineSize(
+          context,
+          action.label,
+          style.textStyle!.resolve(none),
+        ).width;
   }
 }

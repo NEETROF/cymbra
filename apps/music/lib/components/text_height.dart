@@ -23,3 +23,30 @@ double heightForText(BuildContext context, double drawn) {
   final scale = MediaQuery.textScalerOf(context).scale(reference) / reference;
   return drawn * math.max(1, scale);
 }
+
+/// Whether the player asked for text larger than the drawings have.
+bool isTextEnlarged(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(16) > 16;
+
+/// The room [text] takes on one line in [style], at the size the player asked
+/// for or with [scaler].
+Size textLineSize(
+  BuildContext context,
+  String text,
+  TextStyle? style, {
+  TextScaler? scaler,
+}) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: DefaultTextStyle.of(context).style.merge(style),
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: scaler ?? MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final size = painter.size;
+  painter.dispose();
+  // Rounded up: the text is laid out in whole pixels.
+  return Size(size.width.ceilToDouble() + 1, size.height);
+}
