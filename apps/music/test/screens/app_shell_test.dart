@@ -18,7 +18,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/components/area_rail.dart';
@@ -174,7 +173,7 @@ void main() {
     final profiles = MockProfileService();
     when(
       profiles.getPlayerProfile(any),
-    ).thenThrow(const GrpcError.unavailable());
+    ).thenThrow(const AuthException(AuthError.unavailable));
     final uploads = MockScoreUploadService();
     when(uploads.listMyScores()).thenAnswer((_) async => const []);
     final container = ProviderContainer(
@@ -318,7 +317,9 @@ void main() {
     final profile = MockProfileService();
     when(
       profile.setProfileVisibility(any, dateOfBirth: anyNamed('dateOfBirth')),
-    ).thenAnswer((_) async => throw const GrpcError.failedPrecondition());
+    ).thenAnswer(
+      (_) async => throw const AuthException(AuthError.failedPrecondition),
+    );
     await pump(
       tester,
       overrides: [

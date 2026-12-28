@@ -51,7 +51,8 @@ abstract class ProfileService {
   /// Set the caller's own visibility. Going `public` needs [dateOfBirth] the
   /// first time (the neutral age gate); it is sent once and discarded server-side
   /// (only the derived eligibility date is kept). Returns the visibility now in
-  /// effect; a `failedPrecondition` failure means the user is not old enough.
+  /// effect. An [AuthException] with [AuthError.failedPrecondition] means that
+  /// the date is needed, or, when it was sent, that the user is not old enough.
   Future<String> setProfileVisibility(
     String visibility, {
     DateTime? dateOfBirth,

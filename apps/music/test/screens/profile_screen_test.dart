@@ -18,7 +18,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/badges_screen.dart';
 import 'package:music/screens/points_screen.dart';
@@ -795,7 +794,7 @@ class _KeptProfile extends _FakeProfile {
   }) async {
     asked.add((visibility, dateOfBirth));
     if (visibility == 'public' && dateOfBirth == null) {
-      throw const GrpcError.failedPrecondition();
+      throw const AuthException(AuthError.failedPrecondition);
     }
     return _visibility = visibility;
   }
@@ -814,7 +813,7 @@ class _TooYoungProfile extends _FakeProfile {
     DateTime? dateOfBirth,
   }) async {
     asked.add((visibility, dateOfBirth));
-    throw const GrpcError.failedPrecondition();
+    throw const AuthException(AuthError.failedPrecondition);
   }
 }
 
