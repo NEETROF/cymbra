@@ -3,7 +3,7 @@
     "piano": {
       "id": "94332e6a-c1ba-4500-bc95-1d731d3154c5",
       "title": "Cymbra Music, écrans et refonte",
-      "version": "1798445721-d144"
+      "version": "1798448542-a9ef"
     },
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
@@ -13,12 +13,12 @@
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
       "title": "Cymbra Music, refonte, suite des écrans",
-      "version": "1798445746-bfe8"
+      "version": "1798448544-9c82"
     },
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798445532-7f0c"
+      "version": "1798448545-a824"
     }
   },
   "approved_on": "2026-12-28",
@@ -890,7 +890,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "76adfb0fdcb1db7996c502340e34dc89f39fd7b8ded655bc909535cdbf627565",
+      "sha256": "1c785906a64f9afcc56ba9569ab69fdf48faf509958614e0b40678580aa037f7",
       "document": "piano"
     },
     {
@@ -901,7 +901,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "ec8b51efd1d36fc9f1e53ce8289c600f51be392d4aa87e76d75634db9a5d04e1",
+      "sha256": "420223c684ebe66a4d46f394f896721e6d4dd6c945126e92d6ee5a55a78e7722",
       "document": "piano"
     },
     {
@@ -8096,7 +8096,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "f4586ced8ef799cfd3699843386d38693733908f048e5e8432970ea3fc1691dc",
+      "sha256": "a1fb341e6468f8bcc10d007f505621c11a15583603404f10f8ce89cbcc328d87",
       "document": "more"
     },
     {
@@ -14498,7 +14498,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "f95fdc2fd17d1e7e423c33a9e026bd5558ece55919e25af378767a9c141cf53c",
+      "sha256": "fb6a350363a0ded1b88d0e748174b43c7658a3bd9ecbb624f00fdd6c3a69b4c6",
       "document": "light"
     },
     {

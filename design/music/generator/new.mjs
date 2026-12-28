@@ -323,7 +323,9 @@ function prof(f,t,suf,col,title){const p=f==='P',D=f==='D',g={D:{x:248,r:1408,y:
  if(!p)b=b.replace(new RegExp(`color: ${t.tx}; font-size: 15px; font-weight: 600">`),`background: ${t.acs}; border-radius: 14px; color: ${t.ac}; font-size: 15px; font-weight: 700">`);
  const av=p?48:72,pan=(X,Y,w,h,inner)=>R(X,Y,w,h,`background: ${t.sf}; border-radius: ${p?16:24}px; overflow: hidden`,inner);
  // identity
- b+=R(x,y,av,av,`border-radius: 50%; background: ${t.ac}; color: ${t.on}; ${flex} justify-content: center; font-family: ${DISP}; font-weight: 800; font-size: ${p?24:36}px`,'C')+T(x+av+(p?12:20),y+(p?14:25),'Camille',{z:p?22:38,w:800,f:DISP,c:t.tx,ls:p?-.4:-1,tag:'h1'})+T(x+av+(p?12:20),y+(p?37:57),'@camille',{z:p?13:16,c:t.mu});
+ const ax=p?x+36:x,as=p?44:av,nx=p?x+90:x+av+20; // on a phone the page is opened from the home: an arrow leads back
+ if(p)b+=B(x+12,y+24,24,'back',t.tx,'Retour à l’accueil');
+ b+=R(ax,y+(av-as)/2,as,as,`border-radius: 50%; background: ${t.ac}; color: ${t.on}; ${flex} justify-content: center; font-family: ${DISP}; font-weight: 800; font-size: ${p?24:36}px`,'C')+T(nx,y+(p?14:25),'Camille',{z:p?22:38,w:800,f:DISP,c:t.tx,ls:p?-.4:-1,tag:'h1'})+T(nx,y+(p?37:57),'@camille',{z:p?13:16,c:t.mu});
  const priv=(X,w,h)=>`<button aria-label="Profil privé. Changer qui voit ton profil" style="position: absolute; left: ${X}px; top: ${y+(av-h)/2}px; width: ${w}px; height: ${h}px; ${flex} justify-content: center; gap: 8px; border-radius: ${h/2}px; background: ${t.acs}; color: ${t.ac}; font-size: ${p?14:15}px; font-weight: 700">${G('lockr',18,t.ac)}Profil privé</button>`;
  b+=p?priv(x+lw-190,138,44)+B(x+lw-22,y+24,24,'gears',t.tx,'Réglages'):priv(r-226,164,48)+B(r-24,y+av/2,28,'gears',t.tx,'Réglages',48);
  // practice
