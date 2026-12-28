@@ -15,9 +15,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grpc/grpc.dart' show GrpcError;
+import 'package:music/components/round_button.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/badges_screen.dart';
 import 'package:music/screens/points_screen.dart';
@@ -461,56 +463,126 @@ void main() {
             '$scale', (tester) async {
           tester.platformDispatcher.textScaleFactorTestValue = scale;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          const name = 'Maximilien de La Tour-Maubourg';
+          // Whether each name fits, by the width of the page.
+          final names = {
+            'mickyoun': true,
+            'Marie-Christine': size.width < 600 || scale == 1,
+            'Maximilien de La Tour-Maubourg de Beaumont-Laval': false,
+          };
           for (final locale in AppLocalizations.supportedLocales) {
             for (final visibility in ['private', 'public']) {
-              tester.view.padding = FakeViewPadding(
-                right: size.width > 600 ? 62 : 0,
-              );
-              await pumpProfilePage(
-                tester,
-                const ProfileScreen(),
-                size: size,
-                locale: locale,
-                overrides: profileOverrides(
+              for (final MapEntry(key: name, value: whole) in names.entries) {
+                tester.view.padding = FakeViewPadding(
+                  right: size.width > 600 ? 62 : 0,
+                );
+                await pumpProfilePage(
+                  tester,
+                  const ProfileScreen(),
+                  size: size,
                   locale: locale,
-                  profile: PlayerProfile(
-                    userId: 'me',
-                    handle: 'maximilien_de_la_tour',
-                    displayName: name,
-                    visibility: visibility,
+                  overrides: profileOverrides(
+                    locale: locale,
+                    profile: PlayerProfile(
+                      userId: 'me',
+                      handle: name.toLowerCase(),
+                      displayName: name,
+                      visibility: visibility,
+                    ),
                   ),
-                ),
-              );
-              final reason = '$locale $visibility';
-              expect(tester.takeException(), isNull, reason: reason);
-              final line = [
-                find.byKey(const Key('page-back')),
-                find.byType(CircleAvatar),
-                find.text(name),
-                find.byKey(const Key('profile-visibility')),
-                find.byKey(const Key('profile-settings')),
-              ].map(tester.getRect).toList();
-              expect(line[0].size, const Size.square(44), reason: reason);
-              expect(line[0].left, 6, reason: reason);
-              expect(line[1].left, 52, reason: reason);
-              expect(line[2].left, 106, reason: reason);
-              // Enough for a letter and its ellipsis.
-              expect(line[2].width, greaterThan(50), reason: reason);
-              for (final (i, rect) in line.skip(1).indexed) {
-                expect(line[i].right, lessThan(rect.left), reason: reason);
+                );
+                final reason = '$locale $visibility $name';
+                expect(tester.takeException(), isNull, reason: reason);
+                final [back, picture, text, circle, gear] = [
+                  find.byKey(const Key('page-back')),
+                  find.byType(CircleAvatar),
+                  find.text(name),
+                  find.byKey(const Key('profile-visibility')),
+                  find.byIcon(Icons.settings),
+                ].map(tester.getRect).toList();
+                // The circle, without the room it keeps for the finger.
+                final lock = circle.deflate(2);
+                final right = size.width - (size.width > 600 ? 424 : 0);
+                expect(back.size, const Size.square(44), reason: reason);
+                expect(back.left, 6, reason: reason);
+                expect(picture.left, 52, reason: reason);
+                expect(text.left, 106, reason: reason);
+                expect(lock.size, const Size.square(44), reason: reason);
+                // The gear is drawn 44 wide around its sign.
+                expect(gear.center.dx, right - 32, reason: reason);
+                expect(gear.center.dx - 22 - lock.right, 8, reason: reason);
+                expect(text.right, lessThanOrEqualTo(lock.left - 8));
+                expect(
+                  tester
+                      .renderObject<RenderParagraph>(find.text(name))
+                      .didExceedMaxLines,
+                  !whole,
+                  reason: reason,
+                );
+                await tester.pumpWidget(const SizedBox());
               }
-              expect(
-                line.last.right,
-                lessThanOrEqualTo(size.width),
-                reason: reason,
-              );
-              await tester.pumpWidget(const SizedBox());
             }
           }
         });
       }
     }
+
+    testWidgets('the visibility button of a phone is an icon that says its '
+        'state, and waits while it changes', (tester) async {
+      final service = _SlowProfile();
+      await pumpProfilePage(
+        tester,
+        const ProfileScreen(),
+        size: drawnPhone,
+        overrides: [
+          ...profileOverrides(locale: const Locale('en')),
+          profileServiceProvider.overrideWithValue(service),
+          playerProfileProvider('me').overrideWith(
+            (ref) async => PlayerProfile(
+              userId: 'me',
+              handle: 'camille',
+              displayName: 'Camille',
+              visibility: service.current,
+            ),
+          ),
+        ],
+      );
+      final button = find.byKey(const Key('profile-visibility'));
+      VoidCallback? action() => tester.widget<RoundButton>(button).onPressed;
+      for (final (icon, label) in [
+        (Icons.lock, 'Private profile, Change who sees your profile'),
+        (Icons.public, 'Public profile, Change who sees your profile'),
+      ]) {
+        expect(find.text('Private profile'), findsNothing);
+        expect(
+          find.descendant(of: button, matching: find.byIcon(icon)),
+          findsOneWidget,
+        );
+        expect(find.byTooltip(label), findsOneWidget);
+        expect(
+          tester.getSemantics(find.byTooltip(label)).tooltip,
+          label,
+          reason: 'read aloud',
+        );
+        await tester.tap(button);
+        await tester.pump();
+        expect(action(), isNull);
+        service.answer();
+        await tester.pumpAndSettle();
+        expect(action(), isNotNull);
+      }
+      expect(service.asked.map((ask) => ask.$1), ['public', 'private']);
+
+      // Refused: told, and the button is as it was.
+      await tester.tap(button);
+      service.refuse();
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(
+        find.descendant(of: button, matching: find.byIcon(Icons.lock)),
+        findsOneWidget,
+      );
+      expect(action(), isNotNull);
+    });
 
     testWidgets('a public profile goes private at once', (tester) async {
       final service = _FakeProfile();
@@ -679,6 +751,24 @@ void main() {
       expect(find.byKey(const Key('profile-retry')), findsNothing);
     });
   });
+}
+
+/// Answers when told to.
+class _SlowProfile extends _FakeProfile {
+  String current = 'private';
+  late Completer<String> _pending;
+
+  @override
+  Future<String> setProfileVisibility(
+    String visibility, {
+    DateTime? dateOfBirth,
+  }) {
+    asked.add((visibility, dateOfBirth));
+    return (_pending = Completer()).future;
+  }
+
+  void answer() => _pending.complete(current = asked.last.$1);
+  void refuse() => _pending.completeError(const GrpcError.unavailable());
 }
 
 /// The server refuses a player whose age it does not know.

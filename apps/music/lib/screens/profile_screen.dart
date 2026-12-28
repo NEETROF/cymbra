@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../analytics/usage_actions.dart';
 import '../components/buttons.dart';
+import '../components/round_button.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/curator_rewards_service.dart';
 import '../services/profile_service.dart';
@@ -346,7 +347,6 @@ class _PhoneLayout extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        final stacked = constraints.maxWidth < 620;
         final height = constraints.maxHeight - margin.vertical;
         Widget fill(double above, Widget child) => ConstrainedBox(
           constraints: BoxConstraints(
@@ -359,14 +359,7 @@ class _PhoneLayout extends StatelessWidget {
           children: [
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: _headerHeight),
-              // Beside the other column there is no room for larger texts: the
-              // name would vanish before the visibility button.
-              child: stacked
-                  ? header
-                  : MediaQuery.withClampedTextScaling(
-                      maxScaleFactor: 1,
-                      child: header,
-                    ),
+              child: header,
             ),
             inMargin(fill(_headerHeight, activity)),
           ],
@@ -380,7 +373,7 @@ class _PhoneLayout extends StatelessWidget {
         );
         return SingleChildScrollView(
           padding: margin.copyWith(left: _phoneArrowLeft),
-          child: stacked
+          child: constraints.maxWidth < 620
               ? Column(spacing: _gap, children: [left, inMargin(right)])
               : Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -523,7 +516,8 @@ class _Header extends StatelessWidget {
           ),
         ),
         if (isSelf) ...[
-          const SizedBox(width: Gaps.sm),
+          // The round button of a phone has 2 of its own around it.
+          SizedBox(width: compact ? 6 : Gaps.sm),
           _VisibilityButton(current: profile.visibility),
           SizedBox(width: compact ? 4 : 12),
           const _SettingsButton(),
@@ -535,6 +529,7 @@ class _Header extends StatelessWidget {
 
 /// Says who sees the profile and changes it (change: profile-ux). The date of
 /// birth is asked for when the server needs it ([AccountActionsListener]).
+/// A phone keeps the room for the name: the button there is its icon alone.
 class _VisibilityButton extends ConsumerWidget {
   const _VisibilityButton({required this.current});
 
@@ -545,27 +540,34 @@ class _VisibilityButton extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final isPublic = current == 'public';
     final changing = ref.watch(profileVisibilityControllerProvider).isLoading;
+    final state = isPublic
+        ? l10n.profilePublicButton
+        : l10n.profilePrivateButton;
+    final description = '$state, ${l10n.profileVisibilityChange}';
+    final icon = isPublic ? Icons.public : Icons.lock;
+    final onPressed = changing
+        ? null
+        : () => ref
+              .read(profileVisibilityControllerProvider.notifier)
+              .setVisibility(isPublic ? 'private' : 'public');
+    const key = Key('profile-visibility');
+    if (context.metrics.compact) {
+      return RoundButton(
+        key: key,
+        icon: icon,
+        label: description,
+        onPressed: onPressed,
+      );
+    }
     return Tooltip(
       message: isPublic ? l10n.profilePublicHint : l10n.profileGoPublicHint,
       child: ButtonScale(
         size: ButtonSize.small,
         child: ElevatedButton.icon(
-          key: const Key('profile-visibility'),
-          icon: Icon(
-            isPublic ? Icons.public : Icons.lock,
-            size: context.metrics.compact ? 20 : 18,
-          ),
-          label: Text(
-            isPublic ? l10n.profilePublicButton : l10n.profilePrivateButton,
-            semanticsLabel:
-                '${isPublic ? l10n.profilePublicButton : l10n.profilePrivateButton}, '
-                '${l10n.profileVisibilityChange}',
-          ),
-          onPressed: changing
-              ? null
-              : () => ref
-                    .read(profileVisibilityControllerProvider.notifier)
-                    .setVisibility(isPublic ? 'private' : 'public'),
+          key: key,
+          icon: Icon(icon, size: 18),
+          label: Text(state, semanticsLabel: description),
+          onPressed: onPressed,
         ),
       ),
     );

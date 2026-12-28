@@ -19,7 +19,8 @@ import '../theme/cymbra_tokens.dart';
 /// An icon alone in a circle on the soft accent, or on the full one while what
 /// it opens is on screen.
 ///
-/// Drawings: `Refonte-catalogue-mobile` ("Mes partitions", "Ajouter").
+/// Drawings: `Refonte-catalogue-mobile` ("Mes partitions", "Ajouter"),
+/// `Refonte-profil-mobile` (who sees the profile).
 class RoundButton extends StatelessWidget {
   const RoundButton({
     super.key,
@@ -33,7 +34,7 @@ class RoundButton extends StatelessWidget {
 
   /// Read aloud, and shown when the pointer rests on it.
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   /// `null` for a button that stays the same.
   final bool? on;
@@ -52,6 +53,8 @@ class RoundButton extends StatelessWidget {
           fixedSize: const Size.square(CymbraMetrics.touch),
           backgroundColor: active ? tokens.accent : tokens.accentSoft,
           foregroundColor: active ? tokens.onAccent : tokens.accent,
+          disabledBackgroundColor: tokens.raised,
+          disabledForegroundColor: tokens.mutedText,
         ),
         icon: Icon(icon),
       ),
