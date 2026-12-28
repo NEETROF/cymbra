@@ -157,10 +157,12 @@ class _BigKitPainter extends CustomPainter {
       math.min(size.width / drawn.width, size.height / drawn.height),
     );
     final scale = (compact ? .7586 : 1.0) * fit;
-    // The cymbals and the snare hang from the top, the bass drum stands on the
-    // bottom: a taller card shows more of the stands.
-    final crash = compact ? 18.77 : 40.68;
+    // The bass drum and the stands are on the floor, the bottom of the card. The
+    // drawings show more or less of the stands, up to the tallest of them;
+    // beyond, the kit stays whole and the room is left above it.
     final floor = size.height / scale;
+    final tallest = compact ? 109 / .7586 : 170.0;
+    final crash = (compact ? 18.77 : 40.68) + math.max(0.0, floor - tallest);
     canvas
       ..clipRect(Offset.zero & size)
       ..translate(size.width / 2, 0)
