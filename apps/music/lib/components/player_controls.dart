@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'text_height.dart';
 
 /// Slower and faster around the speed, with the tempo it gives under it.
 ///
@@ -83,42 +84,46 @@ class SpeedStepper extends StatelessWidget {
         step(Icons.remove, slowerLabel, onSlower),
         Expanded(
           child: MergeSemantics(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  speedText,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.visible,
-                  style: context.type
-                      .text(
-                        small ? TextSize.s14 : TextSize.s15,
-                        weight: FontWeight.w700,
-                        height: small ? 17 / 14 : 18 / 15,
-                      )
-                      .copyWith(fontFeatures: figures),
-                ),
-                Semantics(
-                  label: bpmLabel,
-                  excludeSemantics: true,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 3,
-                    children: [
-                      CustomPaint(
-                        size: const Size(6.6, 12),
-                        painter: QuarterNotePainter(tokens.mutedText),
-                      ),
-                      Text(
-                        '= $bpm',
-                        maxLines: 1,
-                        style: mark.copyWith(fontFeatures: figures),
-                      ),
-                    ],
+            // Larger text grows as far as the two buttons leave room.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    speedText,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                    style: context.type
+                        .text(
+                          small ? TextSize.s14 : TextSize.s15,
+                          weight: FontWeight.w700,
+                          height: small ? 17 / 14 : 18 / 15,
+                        )
+                        .copyWith(fontFeatures: figures),
                   ),
-                ),
-              ],
+                  Semantics(
+                    label: bpmLabel,
+                    excludeSemantics: true,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 3,
+                      children: [
+                        CustomPaint(
+                          size: const Size(6.6, 12),
+                          painter: QuarterNotePainter(tokens.mutedText),
+                        ),
+                        Text(
+                          '= $bpm',
+                          maxLines: 1,
+                          style: mark.copyWith(fontFeatures: figures),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -244,6 +249,17 @@ class BarToggle extends StatelessWidget {
   final bool value;
   final VoidCallback onTap;
 
+  /// What [label] adds to the width drawn, at the text size the player asked for.
+  static double growthOf(BuildContext context, String label) {
+    if (!isTextEnlarged(context)) return 0;
+    final style = _style(context);
+    return textLineSize(context, label, style).width -
+        textLineSize(context, label, style, scaler: TextScaler.noScaling).width;
+  }
+
+  static TextStyle _style(BuildContext context) =>
+      context.type.text(TextSize.s15, weight: FontWeight.w700);
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
@@ -276,11 +292,7 @@ class BarToggle extends StatelessWidget {
                       Text(
                         label,
                         maxLines: 1,
-                        style: context.type.text(
-                          TextSize.s15,
-                          weight: FontWeight.w700,
-                          color: color,
-                        ),
+                        style: _style(context).copyWith(color: color),
                       ),
                   ],
                 ),

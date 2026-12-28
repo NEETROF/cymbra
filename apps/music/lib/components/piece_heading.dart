@@ -12,50 +12,121 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
+import 'text_height.dart';
 
 /// The piece an open page is about, in its bar: the title, and one line under
 /// it.
 ///
+/// Larger text grows as far as the bar is high. The title may end in dots, but
+/// never inside a number: "No. 1…" is not No. 10. The line under it never does:
+/// [about] leaves it first, then it is written as small as drawn, then it leaves.
+///
 /// Drawings: `Refonte-lecteur-*`, `Refonte-etat-lecteur-*`, `Refonte-revoir-*`.
 class PieceHeading extends StatelessWidget {
-  const PieceHeading({super.key, required this.title, required this.detail});
+  const PieceHeading({
+    super.key,
+    required this.title,
+    this.about = '',
+    required this.detail,
+  });
 
   final String title;
+
+  /// What comes before [detail] when there is room for both.
+  final String about;
   final String detail;
 
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
-    return Column(
+    final titleStyle = context.type.title(
+      compact ? TitleSize.s16 : TitleSize.s20,
+      weight: FontWeight.w700,
+    );
+    final detailStyle = context.type.muted(
+      compact ? TextSize.s12 : TextSize.s14,
+      weight: FontWeight.w500,
+    );
+    final line = [about, detail].where((s) => s.isNotEmpty).join(' · ');
+    Widget lines(Widget? under, {String? cut}) => Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(
           header: true,
           child: Text(
-            title,
+            cut ?? title,
+            semanticsLabel: cut == null ? null : title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.type.title(
-              compact ? TitleSize.s16 : TitleSize.s20,
-              weight: FontWeight.w700,
-            ),
+            style: titleStyle,
           ),
         ),
-        Text(
-          detail,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.type.muted(
-            compact ? TextSize.s12 : TextSize.s14,
-            weight: FontWeight.w500,
-          ),
-        ),
+        ?under,
       ],
     );
+    Widget whole(String text) => Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: detailStyle,
+    );
+    if (!isTextEnlarged(context)) return lines(whole(line));
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        Size drawn(String text, TextStyle style) =>
+            textLineSize(context, text, style, scaler: TextScaler.noScaling);
+        final height =
+            drawn(title, titleStyle).height + drawn(line, detailStyle).height;
+        return MediaQuery.withClampedTextScaling(
+          // Lines are laid out in whole pixels: one is kept for each.
+          maxScaleFactor: math.max(1, (box.maxHeight - 2) / height),
+          child: Builder(
+            builder: (context) {
+              bool fits(String text) =>
+                  textLineSize(context, text, detailStyle).width <=
+                  box.maxWidth;
+              return lines(
+                cut: _cut(
+                  title,
+                  (text) =>
+                      textLineSize(context, text, titleStyle).width <=
+                      box.maxWidth,
+                ),
+                fits(line)
+                    ? whole(line)
+                    : fits(detail)
+                    ? whole(detail)
+                    : drawn(detail, detailStyle).width <= box.maxWidth
+                    ? FittedBox(fit: BoxFit.scaleDown, child: whole(detail))
+                    : null,
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  /// The start of [title] that [fits], with dots, or null when all of it does.
+  static String? _cut(String title, bool Function(String text) fits) {
+    if (fits(title)) return null;
+    final digit = RegExp(r'\d');
+    var kept = title.characters;
+    while (kept.length > 1) {
+      final next = title.characters.elementAt(kept.length - 1);
+      kept = kept.skipLast(1);
+      if (digit.hasMatch(next) && digit.hasMatch(kept.last)) continue;
+      final text = '${kept.string.trimRight()}…';
+      if (fits(text)) return text;
+    }
+    return '…';
   }
 }
