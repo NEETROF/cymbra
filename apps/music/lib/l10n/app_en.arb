@@ -4,6 +4,10 @@
   "@midiMonitorOpen": {
     "description": "Settings action that opens the MIDI monitor."
   },
+  "backToHome": "Back to home",
+  "@backToHome": {
+    "description": "Label of the arrow of the player's own profile, on a phone."
+  },
   "backToLibrary": "Back to library",
   "@backToLibrary": {
     "description": "Tooltip on the player back button."
@@ -7171,6 +7175,18 @@
   "playerMeasureOf": "measure {measure} of {total}",
   "@playerMeasureOf": {
     "description": "Measure being played, under the name of the piece. A phone shows it alone, with a capital added by the app.",
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "playerMeasureOfShort": "{measure} / {total}",
+  "@playerMeasureOfShort": {
+    "description": "Same as playerMeasureOf, where the bar has no room for the words. A screen reader still says the whole sentence.",
     "placeholders": {
       "measure": {
         "type": "int"

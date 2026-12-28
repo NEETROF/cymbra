@@ -19,7 +19,8 @@ import '../theme/cymbra_tokens.dart';
 /// An icon alone in a circle on the soft accent, or on the full one while what
 /// it opens is on screen.
 ///
-/// Drawings: `Refonte-catalogue-mobile` ("Mes partitions", "Ajouter").
+/// Drawings: `Refonte-catalogue-mobile` ("Mes partitions", "Ajouter"),
+/// `Refonte-profil-mobile` (who sees the profile).
 class RoundButton extends StatelessWidget {
   const RoundButton({
     super.key,

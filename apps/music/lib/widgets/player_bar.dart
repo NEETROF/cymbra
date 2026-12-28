@@ -35,17 +35,17 @@ import 'coach_target.dart';
 import 'live_score.dart';
 
 /// Width under which a window has no room for the words of the bar.
-const double _kWordsWidth = 1000;
+const double _kWordsWidth = 1100;
+
+/// The same with larger text, before what the words and the title gain.
+const double _kLargeWordsWidth = 1000;
 
 /// What is left for the title in a window of that width.
 const double _kTitleWidth = 200;
 
-/// What a full score ("100 %") and its margin take in the bar of a phone.
-const double _kPhoneScoreWidth = 72;
-
-/// What drives the piece may be a little wider than its drawn width. That room
-/// is kept once the parts beside it take all of theirs, with larger text.
-const double _kDriveSpare = 12;
+/// Where what drives the piece begins at the soonest beside icons, as far as
+/// the views allow: the title and the measure need the room before it.
+const double _kDriveLeftBesideIcons = 340;
 
 /// The bar of the player: the piece, what drives it, the view and the settings.
 ///
@@ -81,39 +81,48 @@ class PlayerBar extends ConsumerWidget {
       child: LayoutBuilder(
         builder: (context, box) {
           final enlarged = isTextEnlarged(context);
-          final growth = BarToggle.growthOf(context, l10n.playerWaitForMe);
+          final waitWidth = BarToggle.widthOf(context, l10n.playerWaitForMe);
+          final growth =
+              waitWidth -
+              BarToggle.widthOf(
+                context,
+                l10n.playerWaitForMe,
+                scaler: TextScaler.noScaling,
+              );
           final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
           // The words give up before the title, which needs more room too.
-          final wordsWidth =
-              _kWordsWidth + growth + _kTitleWidth * math.max(0, textScale - 1);
+          final wordsWidth = math.max(
+            _kWordsWidth,
+            _kLargeWordsWidth +
+                growth +
+                _kTitleWidth * math.max(0, textScale - 1),
+          );
           final iconsOnly = compact || box.maxWidth < wordsWidth;
           final views = _Views(iconsOnly: iconsOnly);
           final viewCount = (percussion ? 3 : 2) + (compact ? 0 : 1);
           final viewsWidth = 8.0 + viewCount * (iconsOnly ? 44 : 86);
           // What drives the piece stands in the middle, or as near to it as the
           // two sides allow.
-          final driveWidth =
-              (compact
-                  ? 262.0
-                  : iconsOnly
-                  ? 310.0
-                  : 402.0 + growth) +
-              (enlarged ? _kDriveSpare : 0);
-          // On a phone the score stands beside the views.
-          final rightWidth =
-              viewsWidth + (compact ? 46 + _kPhoneScoreWidth : 60);
+          final driveWidth = compact
+              ? 274.0
+              : 270.0 + (iconsOnly ? CymbraMetrics.touch : waitWidth);
+          final driveGap = compact ? 6.0 : 8.0;
+          final besideViews = viewsWidth + (compact ? 50 : 64);
+          // On a phone the score ("100 %" at most, and its margin) stands
+          // beside the views.
+          final scoreWidth = compact ? (enlarged ? 72.0 : 66.0) : 0.0;
           final wanted = compact
               ? (percussion ? 178.0 : 188.0)
-              : box.maxWidth / 2 - (percussion ? 220 : 192);
-          final driveLeft = wanted
-              .clamp(
-                0,
-                (box.maxWidth - rightWidth - driveWidth - 8).clamp(
-                  0,
-                  double.infinity,
-                ),
-              )
-              .toDouble();
+              : math.max(
+                  box.maxWidth / 2 - (percussion ? 220 : 192),
+                  iconsOnly ? _kDriveLeftBesideIcons : 0.0,
+                );
+          final besideDrive =
+              box.maxWidth - besideViews - driveWidth - driveGap;
+          final driveLeft = math.max(
+            0.0,
+            math.min(wanted, besideDrive - scoreWidth),
+          );
           return Stack(
             children: [
               Positioned(
@@ -191,19 +200,11 @@ class PlayerBar extends ConsumerWidget {
                   children: [
                     if (compact)
                       Padding(
-                        padding: const EdgeInsets.only(right: 12),
+                        padding: const EdgeInsets.only(right: Gaps.md),
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
                             maxWidth: enlarged
-                                ? math.max(
-                                    0,
-                                    box.maxWidth -
-                                        driveLeft -
-                                        driveWidth -
-                                        (rightWidth - _kPhoneScoreWidth) -
-                                        12 -
-                                        Gaps.sm,
-                                  )
+                                ? math.max(0, besideDrive - driveLeft - Gaps.md)
                                 : double.infinity,
                           ),
                           child: const FittedBox(
@@ -316,6 +317,9 @@ class _Lead extends ConsumerWidget {
       title: title ?? '—',
       about: compact ? '' : composer,
       detail: compact ? capitalized(place) : place,
+      shortDetail: total == 0 || measure == null
+          ? ''
+          : l10n.playerMeasureOfShort(measure + 1, total),
     );
   }
 
