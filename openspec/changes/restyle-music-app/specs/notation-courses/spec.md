@@ -37,6 +37,44 @@ colour. Neither SHALL undo the progress already made, and the way to skip an exe
 - **WHEN** a rhythm is not passed although every note was tapped
 - **THEN** the sentence says that there were too many taps, and no note is marked
 
+### Requirement: An exercise accepts what the learner did right
+
+A lesson exercise SHALL NOT refuse a right answer because of how it was given. A tap within the
+tolerance of the first note counts even when it comes before the start. A chord played on an
+instrument adds to the notes already found and takes none away. When middle C is asked for, the
+on-screen keyboard SHALL show it as the C nearest the middle.
+
+#### Scenario: First tap a little early
+
+- **WHEN** the first note of a rhythm is tapped slightly before the count-in ends
+- **THEN** it counts as that note, while taps earlier in the count-in are ignored
+
+#### Scenario: Whole chord played again
+
+- **WHEN** a wrong chord was played on the instrument and the player then plays the right one whole
+- **THEN** the chord is accepted at once
+
+#### Scenario: Middle C on the screen
+
+- **WHEN** a step asks for middle C alone
+- **THEN** no other C of the on-screen keyboard is nearer its middle
+
+### Requirement: An answer is not given away
+
+The place or the look of an answer SHALL NOT tell that it is the right one. The answers of a
+question are shown in an order that does not depend on which one is right, the same each time. A
+note with a sharp or a flat SHALL NOT be the only name offered with that sign.
+
+#### Scenario: Questions written with the right answer first
+
+- **WHEN** a player takes the shipped lessons, whose right answers are written first
+- **THEN** the right answers appear in different places from one question to another
+
+#### Scenario: Naming F sharp
+
+- **WHEN** the note to name is F sharp
+- **THEN** F and another sharp are among the names offered
+
 ## MODIFIED Requirements
 
 ### Requirement: Courses are stored on the server and delivered to the app

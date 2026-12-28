@@ -86,6 +86,9 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
   double get _beatMs => 60000.0 / widget.block.bpm;
   double get _barMs => widget.block.beats * _beatMs;
 
+  /// How far from its note a tap still counts, before or after.
+  double get _windowMs => (0.25 * _beatMs).clamp(120.0, 260.0);
+
   _Phase _phase = _Phase.intro;
 
   /// A demo replay is running (intro only) — driven by the same ticker.
@@ -245,7 +248,7 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
   ({List<bool> hit, int extras}) _grade() => gradeRhythmTaps(
     onsetsMs: _resolved.onsetsMs,
     tapsMs: _taps,
-    windowMs: (0.25 * _beatMs).clamp(120.0, 260.0),
+    windowMs: _windowMs,
   );
 
   void _finish() {
@@ -275,7 +278,14 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
   }
 
   void _padTap({bool sound = true}) {
-    if (_phase != _Phase.tapping) return;
+    final open = switch (_phase) {
+      _Phase.tapping => true,
+      // A first note played a little ahead falls in the last beat counted.
+      // Anything earlier is the player counting along.
+      _Phase.countIn => _clockMs >= _resolved.onsetsMs.first - _windowMs,
+      _ => false,
+    };
+    if (!open) return;
     _taps.add(_clockMs);
     if (sound) _sounder.tap(_tapPitch, durationMs: 90);
     // The notes tapped in time are marked at once; the others wait for the end.
@@ -306,7 +316,8 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
       Answer(
         key: const Key('rhythm-count-in'),
         label: '$_left',
-        onPressed: null,
+        onPressed: _padTap,
+        onTouched: _padTap,
         tone: AnswerTone.main,
       ),
     ],

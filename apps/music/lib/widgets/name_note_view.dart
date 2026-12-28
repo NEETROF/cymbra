@@ -25,6 +25,7 @@ import '../courses/lesson_sounder.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/audio_service.dart';
 import '../state/note_label.dart' show NoteFigure;
+import '../painters/piano_layout.dart';
 import 'lesson_frame.dart';
 import 'lesson_staff.dart';
 
@@ -33,7 +34,7 @@ import 'lesson_staff.dart';
 ///
 /// The choices are **deterministic** — the correct name plus the adjacent
 /// *degrees* as naturals (degree −1, +1, +2, octave-adjusted to stay on the
-/// piano), rotated by the queue position so the correct chip moves around
+/// piano), after the look-alikes of a note with a sign, rotated by the queue position so the correct chip moves around
 /// without any randomness. Tapping **any** chip sounds its pitch (browsing the
 /// answers is ear training), through the [LessonSounder] audition seam
 /// captured in `initState` — the sanctioned audition-widget pattern — so no
@@ -120,17 +121,37 @@ class _NameNoteViewState extends ConsumerState<NameNoteView> {
     return LessonPitch(diatonic - octave * 7, 0, octave);
   }
 
-  /// The chips for the current note: the target (keeping its spelling) plus
-  /// its neighbor degrees as naturals, rotated by the queue position so the
+  /// What an altered [target] is mistaken for: the same note without its sign,
+  /// and a neighbour with the same sign. Were it the only answer with a sign, it
+  /// could be picked without reading the staff.
+  static List<LessonPitch> _lookalikes(LessonPitch target) {
+    LessonPitch altered(int offset) {
+      final near = _neighborOf(target, offset);
+      return LessonPitch(near.step, target.alter, near.octave);
+    }
+
+    return [
+      _neighborOf(target, 0),
+      [1, -1, 2, -2]
+          .map(altered)
+          .firstWhere(
+            (pitch) => PianoLayout.isBlack(pitch.midi),
+            orElse: () => altered(1),
+          ),
+    ];
+  }
+
+  /// The chips for the current note: the target (keeping its spelling), the
+  /// look-alikes of an altered one, then its neighbor degrees as naturals, rotated by the queue position so the
   /// correct chip moves around — all deterministic, no randomness.
   List<({LessonPitch pitch, bool correct})> _choices() {
     final target = _current;
     final count = widget.block.choiceCount.clamp(2, 4);
-    final list = <LessonPitch>[target];
-    for (final offset in const [-1, 1, 2]) {
-      if (list.length >= count) break;
-      list.add(_neighborOf(target, offset));
-    }
+    final list = [
+      target,
+      if (target.alter != 0) ..._lookalikes(target),
+      for (final offset in const [-1, 1, 2]) _neighborOf(target, offset),
+    ].take(count).toList();
     final rot = _queueIndex % list.length;
     final rotated = [...list.sublist(rot), ...list.sublist(0, rot)];
     return [for (final p in rotated) (pitch: p, correct: p == target)];

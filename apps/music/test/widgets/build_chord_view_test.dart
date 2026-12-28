@@ -171,24 +171,44 @@ void main() {
     expect(completions, [false]);
   });
 
-  testWidgets('a MIDI note toggles the selection without an app-synth tap', (
-    tester,
-  ) async {
+  testWidgets(
+    'a MIDI note is added without an app-synth tap, and never taken away',
+    (tester) async {
+      await pump(tester);
+
+      // The instrument already sounds, so no synth tap is layered on top.
+      // (Two pumps: one delivers the stream event, one renders the toggle.)
+      midi.emit(noteOnEvent(60));
+      await tester.pump();
+      await tester.pump();
+      expect(painter(tester).selected, {60});
+      expect(audio.noteOns, isEmpty);
+
+      midi.emit(noteOnEvent(60));
+      await tester.pump();
+      await tester.pump();
+      expect(painter(tester).selected, {60});
+      expect(audio.noteOns, isEmpty);
+    },
+  );
+
+  testWidgets('after a wrong chord, the whole chord played again on the piano '
+      'is right the first time', (tester) async {
     await pump(tester);
+    Future<void> play(List<int> chord) async {
+      for (final pitch in chord) {
+        midi.emit(noteOnEvent(pitch));
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 1500));
+    }
 
-    // The instrument already sounds, so no synth tap is layered on top.
-    // (Two pumps: one delivers the stream event, one renders the toggle.)
-    midi.emit(noteOnEvent(60));
-    await tester.pump();
-    await tester.pump();
-    expect(painter(tester).selected, {60});
-    expect(audio.noteOns, isEmpty);
+    await play([60, 64, 69]);
+    expect(completions, isEmpty);
+    expect(painter(tester).selected, {60, 64});
 
-    midi.emit(noteOnEvent(60));
-    await tester.pump();
-    await tester.pump();
-    expect(painter(tester).selected, isEmpty);
-    expect(audio.noteOns, isEmpty);
+    await play([60, 64, 67]);
+    expect(completions, [false]);
   });
 
   testWidgets('the second wrong chord names the stray key', (tester) async {

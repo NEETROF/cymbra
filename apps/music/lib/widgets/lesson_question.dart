@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/answer_tiles.dart';
+import '../courses/answer_order.dart';
 import '../courses/course_manifest.dart';
 import '../courses/lesson_sounder.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -112,10 +113,10 @@ class _LessonQuestionState extends ConsumerState<LessonQuestion> {
       noteTone: right ? LessonNoteTone.right : LessonNoteTone.wrong,
       answer: AnswerTiles(
         answers: [
-          for (final (i, option) in b.options.indexed)
+          for (final i in shownAnswers(b))
             Answer(
               key: Key('lesson-option-$i'),
-              label: resolveInline(option, lang),
+              label: resolveInline(b.options[i], lang),
               onPressed: () => _choose(i),
               tone: selected != null && i == b.answerIndex
                   ? AnswerTone.right

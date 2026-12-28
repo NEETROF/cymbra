@@ -120,6 +120,27 @@ void main() {
     expect(h.completions, [false]);
   });
 
+  testWidgets('a note with a sign is never the only answer with one', (
+    tester,
+  ) async {
+    for (final (note, others) in const [
+      ('F#4', ['fa', 'sol♯']),
+      ('C#4', ['do', 'ré♯']),
+      ('G#4', ['sol', 'la♯']),
+      ('Bb4', ['si', 'la♭']),
+      ('Eb4', ['mi', 'ré♭']),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await pumpView(tester, _block(notes: [note]));
+      final shown = [
+        for (final answer
+            in tester.widget<AnswerTiles>(find.byType(AnswerTiles)).answers)
+          answer.label,
+      ];
+      expect(shown.skip(1), others, reason: note);
+    }
+  });
+
   testWidgets('a wrong chip flashes the error fill and never completes', (
     tester,
   ) async {

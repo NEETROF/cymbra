@@ -163,6 +163,33 @@ void main() {
     expect(audio.noteOns.where((n) => n.pitch == 84).length, 1);
   });
 
+  testWidgets('a first tap a little ahead of the beat counts, once', (
+    tester,
+  ) async {
+    final completions = <bool>[];
+    await pumpView(
+      tester,
+      audio: RecordingAudioService(),
+      completions: completions,
+    );
+    await tester.tap(find.byKey(const Key('rhythm-start')));
+    await tester.pump();
+    await advance(tester, 900);
+    // Counting along with the metronome is not playing the rhythm.
+    await tester.tap(find.byKey(const Key('rhythm-count-in')));
+    await advance(tester, 1000);
+    // 100 ms ahead, the finger still down when the rhythm starts.
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('rhythm-count-in'))),
+    );
+    await advance(tester, 200);
+    await finger.up();
+    await advance(tester, 900);
+    await tester.tap(find.byKey(const Key('rhythm-pad')));
+    await advance(tester, 2500);
+    expect(completions, [true]);
+  });
+
   testWidgets('a pass out of time shows the missed taps, and retrying then '
       'tapping correctly completes with flawless: false', (tester) async {
     final audio = RecordingAudioService();

@@ -91,11 +91,12 @@ class _BuildChordViewState extends ConsumerState<BuildChordView> {
   void initState() {
     super.initState();
     _sounder = LessonSounder(ref.read(audioServiceProvider));
-    // A connected MIDI instrument toggles too; it makes its own sound, so no
-    // app-synth tap is layered on top.
+    // A connected MIDI instrument only adds keys: a chord is played whole, so
+    // the notes already found come again and must not be taken away. It makes
+    // its own sound, so no app-synth tap is layered on top.
     _sub = ref.read(midiServiceProvider).events().listen((e) {
       if (e.kind == MidiEventKind.noteOn && e.velocity > 0) {
-        _toggle(e.pitch, sound: false);
+        _add(e.pitch);
       }
     });
   }
@@ -120,13 +121,24 @@ class _BuildChordViewState extends ConsumerState<BuildChordView> {
     _timers.add(t);
   }
 
-  void _toggle(int pitch, {required bool sound}) {
+  void _toggle(int pitch) {
     if (_done || _validating) return;
-    if (sound) _sounder.tap(pitch);
-    setState(() {
-      _selection = _selection.contains(pitch)
+    _sounder.tap(pitch);
+    _select(
+      _selection.contains(pitch)
           ? ({..._selection}..remove(pitch))
-          : {..._selection, pitch};
+          : {..._selection, pitch},
+    );
+  }
+
+  void _add(int pitch) {
+    if (_done || _validating || _selection.contains(pitch)) return;
+    _select({..._selection, pitch});
+  }
+
+  void _select(Set<int> selection) {
+    setState(() {
+      _selection = selection;
       _strays = const {};
     });
     if (_selection.length >= _targets.length) _validate();
@@ -243,7 +255,7 @@ class _BuildChordViewState extends ConsumerState<BuildChordView> {
           for (final pitch in {..._selection, if (named) ..._strays})
             pitch: _nameOf(context, pitch),
         },
-        onKeyDown: (pitch) => _toggle(pitch, sound: true),
+        onKeyDown: _toggle,
       ),
     );
   }
