@@ -105,6 +105,9 @@ void _checkTexts(
 }
 
 void main() {
+  // A small tablet held upright: the home is beside the menu, in one column.
+  const upright = Size(744, 1133);
+
   Future<List<String>> pump(
     WidgetTester tester, {
     required Size size,
@@ -143,25 +146,28 @@ void main() {
             size.shortestSide < 600 ? CymbraMetrics.phone : CymbraMetrics.large,
           ),
           home: Scaffold(
-            body: first != null
-                ? sampleFirstPieces(
-                    drums: drums,
-                    played: first,
-                    connected: connected,
-                    guest: guest,
-                    offline: offline,
-                    lesson: lesson,
-                    onAction: actions.add,
-                  )
-                : sampleHome(
-                    drums: drums,
-                    connected: connected,
-                    offline: offline,
-                    onDevice: onDevice,
-                    scored: scored,
-                    latest: latest,
-                    onAction: actions.add,
-                  ),
+            body: Padding(
+              padding: EdgeInsets.only(left: size == upright ? 200 : 0),
+              child: first != null
+                  ? sampleFirstPieces(
+                      drums: drums,
+                      played: first,
+                      connected: connected,
+                      guest: guest,
+                      offline: offline,
+                      lesson: lesson,
+                      onAction: actions.add,
+                    )
+                  : sampleHome(
+                      drums: drums,
+                      connected: connected,
+                      offline: offline,
+                      onDevice: onDevice,
+                      scored: scored,
+                      latest: latest,
+                      onAction: actions.add,
+                    ),
+            ),
           ),
         ),
       ),
@@ -447,6 +453,7 @@ void main() {
     (Size(589, 375), [1.0, 1.3]),
     (Size(824, 768), [1.0, 1.3]),
     (Size(624, 768), [1.0, 1.3]),
+    (upright, [1.0, 1.3]),
   ]) {
     for (final textScale in textScales) {
       testWidgets('on the first day at $size with texts at $textScale, the '
@@ -517,8 +524,9 @@ void main() {
     }
   }
 
-  // A small tablet and a narrower window, without the menu.
-  for (final size in const [Size(824, 768), Size(624, 768)]) {
+  // A small tablet and a narrower window, without the menu, and a small tablet
+  // held upright.
+  for (final size in const [Size(824, 768), Size(624, 768), upright]) {
     for (final textScale in [1.0, 1.3]) {
       testWidgets('with the first pieces at $size with texts at $textScale, '
           'the lesson and the kit keep a picture and nothing is cut', (
@@ -604,8 +612,9 @@ void main() {
     }
   }
 
-  // A small tablet and a narrower window, without the menu.
-  for (final size in const [Size(824, 768), Size(624, 768)]) {
+  // A small tablet and a narrower window, without the menu, and a small tablet
+  // held upright.
+  for (final size in const [Size(824, 768), Size(624, 768), upright]) {
     for (final textScale in [1.0, 1.3]) {
       testWidgets('at $size with texts at $textScale, the latest piece keeps '
           'its staff, its score and a whole button', (tester) async {
@@ -734,6 +743,50 @@ void main() {
     expect(await below(const Size(824, 768), long), isNonNegative);
   });
 
+  testWidgets('on a small tablet held upright the cards are one under the '
+      'other', (tester) async {
+    for (final drums in [false, true]) {
+      for (final first in [null, 0, 1, 3]) {
+        for (final offline in [false, true]) {
+          for (final textScale in [1.0, 1.3]) {
+            await pump(
+              tester,
+              size: upright,
+              language: 'es',
+              drums: drums,
+              first: first,
+              offline: offline,
+              textScale: textScale,
+            );
+            final reason =
+                'drums: $drums, first: $first, offline: $offline, x$textScale';
+            expect(tester.takeException(), isNull, reason: reason);
+            final top = find.byType(first == 0 ? EmptyState : PaperSurface);
+            expect(tester.getSize(top.first).width, 492, reason: reason);
+            expect(
+              find.byType(DiscordInvitation),
+              offline ? findsNothing : findsOneWidget,
+              reason: reason,
+            );
+            // The names of the small pieces keep at least their first words.
+            for (final paper in tester.widgetList(find.byType(PaperSurface))) {
+              expect(
+                tester.getSize(find.byWidget(paper)).width,
+                greaterThan(140),
+                reason: reason,
+              );
+            }
+          }
+        }
+      }
+    }
+    // The button of the kit does not stand on a picture there.
+    await pump(tester, size: upright, drums: true);
+    expect(find.byType(DrumKitPicture), findsNothing);
+    await pump(tester, size: const Size(824, 768), drums: true);
+    expect(find.byType(DrumKitPicture), findsOneWidget);
+  });
+
   // The names of the pieces are cut at the usual text size, as before.
   for (final textScale in [1.0, 1.15, 1.3]) {
     testWidgets('on a phone with texts at $textScale, nothing overflows, '
@@ -780,7 +833,13 @@ void main() {
   }
 
   testWidgets('fits with texts at 130 %', (tester) async {
-    for (final size in const [Size(662, 360), phone, Size(824, 768), desktop]) {
+    for (final size in const [
+      Size(662, 360),
+      phone,
+      Size(824, 768),
+      upright,
+      desktop,
+    ]) {
       for (final drums in [false, true]) {
         for (final first in [null, 0, 1, 3]) {
           await pump(

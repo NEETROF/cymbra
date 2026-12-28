@@ -9,16 +9,25 @@ either, "41 / 41" SHALL stand for it, and a screen reader SHALL still say the wh
 SHALL never be cut inside a number.
 
 #### Scenario: Little room for the piece
-- **WHEN** the player renders on an upright tablet 744 points wide, in the last of 41 measures
-- **THEN** the buttons leave more room to the title, the line under it reads "41 / 41" without the
-  composer, and a screen reader says "Measure 41 of 41"
+- **WHEN** the player renders a drum piece on a phone 667 points wide, in the last of 41 measures
+- **THEN** the line under the title reads "41 / 41", and a screen reader says "Measure 41 of 41"
+
+### Requirement: Player Bar On Two Lines
+On a tablet or in a desktop window under 900 points wide, the bar SHALL take two lines, in every view and
+for both instruments: the way back, the title, the line under it, the score and the settings above; the
+transport, the speed, Wait Mode and the view modes below. Wait Mode SHALL keep its name there while it
+fits.
+
+#### Scenario: Upright small tablet
+- **WHEN** the player renders on a tablet 744 points wide and 1133 high, in the full score of a drum piece
+- **THEN** the title, the composer, the measure and the score are whole, above the buttons
 
 ## MODIFIED Requirements
 
 ### Requirement: Adaptive Player Chrome
 The player SHALL have a single bar at its top, holding the way back, the title, the transport, the speed
 with its tempo, Wait Mode, the view modes and the settings. On phones, and in a window under 1100 points
-wide, Wait Mode and the view modes SHALL show icons only. On phones the bar SHALL be lower and use
+wide, Wait Mode and the view modes SHALL show icons only, except Wait Mode in a bar on two lines. On phones the bar SHALL be lower and use
 smaller type. No control SHALL overflow, touch another or disappear at any supported size.
 
 #### Scenario: Compact top bar on phones
