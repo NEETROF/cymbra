@@ -23,6 +23,7 @@ import '../services/update/desktop_update_service.dart';
 import '../services/update/rollout_bucket.dart';
 import '../services/update/update_installer.dart';
 import 'now_provider.dart';
+import 'screen_wake.dart';
 import 'update_state.dart';
 
 part 'update_notifier.g.dart';
@@ -42,11 +43,15 @@ const kDesktopUpdateFlag = 'desktop.auto_update.enabled';
 
 /// Whether a play or practice session is running right now (task 8.6).
 ///
-/// Plain `false` by default; `main.dart` wires it to the player. Interrupting
-/// someone mid-piece with an update prompt is the fastest way to make the prompt
-/// something people learn to dismiss without reading.
+/// Interrupting someone mid-piece with an update prompt is the fastest way to
+/// make the prompt something people learn to dismiss without reading.
+///
+/// A session lasts as long as a play surface is on screen. It must not watch the
+/// player: this provider lives as long as the app, so the player would never be
+/// torn down, and its last notes and its microphone would outlive its screen.
 @Riverpod(keepAlive: true)
-bool updateSessionActive(Ref ref) => false;
+bool updateSessionActive(Ref ref) =>
+    ref.watch(screenWakeProvider.select((s) => s.holders > 0));
 
 /// How long a launch check is suppressed after the previous one.
 const kUpdateCheckThrottle = Duration(hours: 24);

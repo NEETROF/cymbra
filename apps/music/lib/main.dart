@@ -43,7 +43,6 @@ import 'state/acoustic_input_access.dart';
 import 'state/session_notifier.dart';
 import 'state/drums_access.dart';
 import 'state/screen_wake.dart';
-import 'state/player_notifier.dart';
 import 'state/update_listener.dart';
 import 'state/update_notifier.dart';
 import 'state/usage_tracking_notifier.dart';
@@ -103,11 +102,6 @@ Future<void> main() async {
       desktopUpdateEnabledProvider.overrideWith(
         (ref) =>
             ref.watch(flagsProvider).getBool(kDesktopUpdateFlag, or: false),
-      ),
-      // Never interrupt a play or practice session with an update prompt: the
-      // offer waits for the session to end (plain `false` in tests).
-      updateSessionActiveProvider.overrideWith(
-        (ref) => ref.watch(playerProvider.select((p) => p.isPlaying)),
       ),
     ],
   );

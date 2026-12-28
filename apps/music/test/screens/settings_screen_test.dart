@@ -14,7 +14,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/components/floating_notices.dart';
@@ -399,9 +398,9 @@ void main() {
 
     MockProfileService asksForDate() {
       final profile = _profile('private');
-      when(
-        profile.setProfileVisibility('public'),
-      ).thenAnswer((_) async => throw const GrpcError.failedPrecondition());
+      when(profile.setProfileVisibility('public')).thenAnswer(
+        (_) async => throw const AuthException(AuthError.failedPrecondition),
+      );
       return profile;
     }
 
@@ -458,7 +457,9 @@ void main() {
           'public',
           dateOfBirth: argThat(isNotNull, named: 'dateOfBirth'),
         ),
-      ).thenAnswer((_) async => throw const GrpcError.failedPrecondition());
+      ).thenAnswer(
+        (_) async => throw const AuthException(AuthError.failedPrecondition),
+      );
       await pumpAccountPage(
         tester,
         const SettingsScreen(),
@@ -493,9 +494,9 @@ void main() {
       tester,
     ) async {
       final profile = _profile('private');
-      when(
-        profile.setProfileVisibility('public'),
-      ).thenAnswer((_) async => throw const GrpcError.unavailable('boom'));
+      when(profile.setProfileVisibility('public')).thenAnswer(
+        (_) async => throw const AuthException(AuthError.unavailable),
+      );
       await pumpAccountPage(tester, const SettingsScreen(), profile: profile);
       await tapKey(tester, 'settings-public-profile');
       expect(find.text(_l10n.profileVisibilityError), findsOneWidget);

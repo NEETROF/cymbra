@@ -15,9 +15,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:grpc/grpc.dart' show GrpcError;
+import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/badges_screen.dart';
 import 'package:music/screens/points_screen.dart';
 import 'package:music/screens/profile_screen.dart';
@@ -38,6 +39,7 @@ import 'package:music/services/grpc_client.dart';
 import 'package:music/services/oidc_token_source.dart';
 import 'package:music/services/token_store.dart';
 import 'package:music/state/session_notifier.dart';
+import 'package:music/state/session_state.dart';
 import 'package:music/widgets/global_standing_section.dart';
 import 'package:music/widgets/play_heatmap.dart';
 import 'package:music/widgets/section_retry.dart';
@@ -389,9 +391,8 @@ void main() {
       expect(find.byKey(const Key('profile-streak')), findsOneWidget);
     });
 
-    testWidgets('only a page opened over another has an arrow back', (
-      tester,
-    ) async {
+    testWidgets('on a large screen, only a page opened over another has an '
+        'arrow back', (tester) async {
       await pumpProfilePage(tester, const SizedBox.shrink());
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
       // An area of the menu: the home is under it, yet one does not go back.
@@ -408,6 +409,202 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('page-back')), findsOneWidget);
     });
+
+    testWidgets('on a phone, the arrow is there once, also over another page', (
+      tester,
+    ) async {
+      await pumpProfilePage(
+        tester,
+        const ProfileScreen(),
+        size: drawnPhone,
+        overrides: [
+          ...profileOverrides(locale: const Locale('en')),
+          playerProfileProvider('other').overrideWith(
+            (ref) async => const PlayerProfile(
+              userId: 'other',
+              handle: 'bob',
+              displayName: null,
+              visibility: 'public',
+            ),
+          ),
+          playActivityProvider(
+            'other',
+          ).overrideWith((ref) async => _activity()),
+        ],
+      );
+      final back = find.byKey(const Key('page-back'));
+      expect(find.byTooltip('Back to home'), findsOneWidget);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      for (final id in [null, 'other']) {
+        unawaited(
+          navigator.push(
+            MaterialPageRoute<void>(builder: (_) => ProfileScreen(userId: id)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(back, findsOneWidget);
+        expect(find.byTooltip('Back'), findsOneWidget);
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Back to home'), findsOneWidget);
+      }
+      // Another player's, as an area, has nothing to go back to.
+      unawaited(
+        navigator.push(_AreaRoute(const ProfileScreen(userId: 'other'))),
+      );
+      await tester.pumpAndSettle();
+      expect(back, findsNothing);
+    });
+
+    for (final size in const [Size(820, 440), Size(589, 375)]) {
+      for (final scale in [1.0, 1.3]) {
+        testWidgets('the header of a phone ${size.width} wide holds, text at '
+            '$scale', (tester) async {
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          // Whether each name fits, by the width of the page.
+          final names = {
+            'mickyoun': true,
+            'Marie-Christine': size.width < 600 || scale == 1,
+            'Maximilien de La Tour-Maubourg de Beaumont-Laval': false,
+          };
+          for (final locale in AppLocalizations.supportedLocales) {
+            for (final visibility in ['private', 'public']) {
+              for (final MapEntry(key: name, value: whole) in names.entries) {
+                tester.view.padding = FakeViewPadding(
+                  right: size.width > 600 ? 62 : 0,
+                );
+                await pumpProfilePage(
+                  tester,
+                  const ProfileScreen(),
+                  size: size,
+                  locale: locale,
+                  overrides: profileOverrides(
+                    locale: locale,
+                    profile: PlayerProfile(
+                      userId: 'me',
+                      handle: name.toLowerCase(),
+                      displayName: name,
+                      visibility: visibility,
+                    ),
+                  ),
+                );
+                final reason = '$locale $visibility $name';
+                expect(tester.takeException(), isNull, reason: reason);
+                final [back, picture, text, circle, gear] = [
+                  find.byKey(const Key('page-back')),
+                  find.byType(CircleAvatar),
+                  find.text(name),
+                  find.byKey(const Key('profile-visibility')),
+                  find.byIcon(Icons.settings),
+                ].map(tester.getRect).toList();
+                // The circle, without the room it keeps for the finger.
+                final lock = circle.deflate(2);
+                final right = size.width - (size.width > 600 ? 424 : 0);
+                expect(back.size, const Size.square(44), reason: reason);
+                expect(back.left, 6, reason: reason);
+                expect(picture.left, 52, reason: reason);
+                expect(text.left, 106, reason: reason);
+                expect(lock.size, const Size.square(44), reason: reason);
+                // The gear is drawn 44 wide around its sign.
+                expect(gear.center.dx, right - 32, reason: reason);
+                expect(gear.center.dx - 22 - lock.right, 8, reason: reason);
+                expect(text.right, lessThanOrEqualTo(lock.left - 8));
+                expect(
+                  tester
+                      .renderObject<RenderParagraph>(find.text(name))
+                      .didExceedMaxLines,
+                  !whole,
+                  reason: reason,
+                );
+                await tester.pumpWidget(const SizedBox());
+              }
+            }
+          }
+        });
+      }
+    }
+
+    for (final size in const [drawnPhone, Size(667, 375)]) {
+      testWidgets('on a phone ${size.width} wide, the lock changes nothing: it '
+          'opens the choice, and follows it', (tester) async {
+        final service = _KeptProfile();
+        await pumpProfilePage(
+          tester,
+          const ProfileScreen(),
+          size: size,
+          overrides: [
+            ...profileOverrides(locale: const Locale('en')),
+            profileServiceProvider.overrideWithValue(service),
+            playerProfileProvider(
+              'me',
+            ).overrideWith((ref) => service.getPlayerProfile('me')),
+            sessionNotifierProvider.overrideWith(_SignedIn.new),
+          ],
+        );
+        final button = find.byKey(const Key('profile-visibility'));
+        final choice = find.byKey(const Key('settings-public-profile'));
+        Future<void> tap(Finder finder) async {
+          await tester.ensureVisible(finder);
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> pick(String key, String value) async {
+          await tap(find.byKey(Key(key)));
+          await tap(find.text(value).last);
+        }
+
+        void shows(IconData icon, String label) {
+          expect(
+            find.descendant(of: button, matching: find.byIcon(icon)),
+            findsOneWidget,
+          );
+          expect(
+            tester.getSemantics(find.byTooltip(label)).tooltip,
+            label,
+            reason: 'read aloud',
+          );
+        }
+
+        shows(Icons.lock, 'Private profile, Change who sees your profile');
+        await tap(button);
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        expect(choice, findsOneWidget);
+        expect(service.asked, isEmpty);
+
+        // The server wants the age first.
+        await tap(choice);
+        expect(find.byType(BirthDateDialog), findsOneWidget);
+        await pick('birth-day', '3');
+        await pick('birth-month', 'March');
+        await pick('birth-year', '2000');
+        await tap(find.byKey(const Key('birth-continue')));
+        expect(find.byType(BirthDateDialog), findsNothing);
+        expect(service.asked, [
+          ('public', null),
+          ('public', DateTime(2000, 3, 3)),
+        ]);
+        expect(tester.takeException(), isNull);
+
+        await tap(find.byKey(const Key('page-back')));
+        expect(find.byType(SettingsScreen), findsNothing);
+        shows(Icons.public, 'Public profile, Change who sees your profile');
+
+        // And back to private, from the same place.
+        service.asked.clear();
+        await tap(button);
+        expect(service.asked, isEmpty);
+        await tap(choice);
+        await tap(find.byKey(const Key('page-back')));
+        shows(Icons.lock, 'Private profile, Change who sees your profile');
+
+        // The gear still opens the first group.
+        await tap(find.byKey(const Key('profile-settings')));
+        expect(choice, findsNothing);
+        expect(find.byKey(const Key('settings-theme')), findsOneWidget);
+      });
+    }
 
     testWidgets('a public profile goes private at once', (tester) async {
       final service = _FakeProfile();
@@ -578,6 +775,36 @@ void main() {
   });
 }
 
+/// Keeps what it is told, once it knows the age.
+class _KeptProfile extends _FakeProfile {
+  String _visibility = 'private';
+
+  @override
+  Future<PlayerProfile> getPlayerProfile(String userId) async => PlayerProfile(
+    userId: userId,
+    handle: 'camille',
+    displayName: 'Camille',
+    visibility: _visibility,
+  );
+
+  @override
+  Future<String> setProfileVisibility(
+    String visibility, {
+    DateTime? dateOfBirth,
+  }) async {
+    asked.add((visibility, dateOfBirth));
+    if (visibility == 'public' && dateOfBirth == null) {
+      throw const AuthException(AuthError.failedPrecondition);
+    }
+    return _visibility = visibility;
+  }
+}
+
+class _SignedIn extends SessionNotifier {
+  @override
+  SessionState build() => const SessionState.authenticated();
+}
+
 /// The server refuses a player whose age it does not know.
 class _TooYoungProfile extends _FakeProfile {
   @override
@@ -586,7 +813,7 @@ class _TooYoungProfile extends _FakeProfile {
     DateTime? dateOfBirth,
   }) async {
     asked.add((visibility, dateOfBirth));
-    throw const GrpcError.failedPrecondition();
+    throw const AuthException(AuthError.failedPrecondition);
   }
 }
 

@@ -4,6 +4,10 @@
   "@midiMonitorOpen": {
     "description": "Settings action that opens the MIDI monitor."
   },
+  "backToHome": "Back to home",
+  "@backToHome": {
+    "description": "Label of the arrow of the player's own profile, on a phone."
+  },
   "backToLibrary": "Back to library",
   "@backToLibrary": {
     "description": "Tooltip on the player back button."

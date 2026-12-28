@@ -14,9 +14,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 
 import '../../l10n/gen/app_localizations.dart';
+import '../../services/auth_service.dart' show AuthError, AuthException;
 import '../../state/music_data_erasure.dart';
 import '../../state/profile_notifier.dart';
 import '../../state/session_notifier.dart';
@@ -108,7 +108,7 @@ class _AccountActionsListenerState
     required bool dateSent,
   }) async {
     final aboutAge =
-        error is GrpcError && error.code == StatusCode.failedPrecondition;
+        error is AuthException && error.error == AuthError.failedPrecondition;
     if (!aboutAge) return _tell((l10n) => l10n.profileVisibilityError);
     if (dateSent) return _tell((l10n) => l10n.profileTooYoung);
     final date = await askBirthDate(context);
