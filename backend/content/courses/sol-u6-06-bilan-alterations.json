@@ -127,10 +127,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Right — that is F major's signature: every B becomes B♭ until the end.",
-          "fr": "C'est ça — c'est l'armure de fa majeur : chaque si devient si♭ jusqu'à la fin.",
-          "es": "Eso es — es la armadura de fa mayor: cada si se vuelve si♭ hasta el final.",
-          "it": "Proprio così — è l'armatura di fa maggiore: ogni si diventa si♭ fino alla fine."
+          "en": "That is F major's signature: every B becomes B♭ until the end.",
+          "fr": "C'est l'armure de fa majeur : chaque si devient si♭ jusqu'à la fin.",
+          "es": "Es la armadura de fa mayor: cada si se vuelve si♭ hasta el final.",
+          "it": "È l'armatura di fa maggiore: ogni si diventa si♭ fino alla fine."
         }
       },
       {

@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Stack a third on top of a third and you get a chord: the major triad. It is the sound at the heart of most songs you know.",
-          "fr": "Empile une tierce sur une tierce et tu obtiens un accord : la triade majeure. C'est le son au cœur de presque toutes les chansons que tu connais.",
-          "es": "Apila una tercera sobre otra tercera y obtienes un acorde: la tríada mayor. Es el sonido en el corazón de casi todas las canciones que conoces.",
-          "it": "Impila una terza sopra un'altra terza e ottieni un accordo: la triade maggiore. È il suono al cuore di quasi tutte le canzoni che conosci."
+          "en": "Three notes played together make a chord. For the simplest major chord, start on C and skip one white key each time: C, E, G.",
+          "fr": "Trois notes jouées ensemble forment un accord. Pour l'accord majeur le plus simple, pars de do et saute une touche blanche à chaque fois : do, mi, sol.",
+          "es": "Tres notas tocadas a la vez forman un acorde. Para el acorde mayor más sencillo, empieza en do y sáltate una tecla blanca cada vez: do, mi, sol.",
+          "it": "Tre note suonate insieme formano un accordo. Per l'accordo maggiore più semplice, parti da do e salta un tasto bianco ogni volta: do, mi, sol."
         }
       },
       {
@@ -57,10 +57,10 @@
           { "p": "G4", "fig": "quarter" }
         ],
         "caption": {
-          "en": "C, E, G — the pillars: degrees 1, 3 and 5 of the scale.",
-          "fr": "Do, mi, sol — les piliers : les degrés 1, 3 et 5 de la gamme.",
-          "es": "Do, mi, sol — los pilares: los grados 1, 3 y 5 de la escala.",
-          "it": "Do, mi, sol — i pilastri: i gradi 1, 3 e 5 della scala."
+          "en": "C, E, G: notes 1, 3 and 5 of the C scale. A three-note chord like this one is called a triad.",
+          "fr": "Do, mi, sol : la 1re, la 3e et la 5e note de la gamme de do. Un accord de trois notes comme celui-ci s'appelle une triade.",
+          "es": "Do, mi, sol: la 1.ª, la 3.ª y la 5.ª nota de la escala de do. Un acorde de tres notas como este se llama tríada.",
+          "it": "Do, mi, sol: la 1ª, la 3ª e la 5ª nota della scala di do. Un accordo di tre note come questo si chiama triade."
         }
       },
       {
@@ -76,31 +76,31 @@
       {
         "type": "question",
         "prompt": {
-          "en": "A triad stacks which degrees of the scale?",
-          "fr": "Une triade empile quels degrés de la gamme ?",
-          "es": "¿Qué grados de la escala apila una tríada?",
-          "it": "Quali gradi della scala impila una triade?"
+          "en": "Which notes of the scale make a triad?",
+          "fr": "Dans la gamme, quelles notes forment une triade ?",
+          "es": "¿Qué notas de la escala forman una tríada?",
+          "it": "Quali note della scala formano una triade?"
         },
         "options": [
           {
-            "en": "1, 3 and 5",
-            "fr": "1, 3 et 5",
-            "es": "1, 3 y 5",
-            "it": "1, 3 e 5"
+            "en": "Notes 1, 3 and 5",
+            "fr": "La 1re, la 3e et la 5e",
+            "es": "La 1.ª, la 3.ª y la 5.ª",
+            "it": "La 1ª, la 3ª e la 5ª"
           },
           {
-            "en": "1, 2 and 3",
-            "fr": "1, 2 et 3",
-            "es": "1, 2 y 3",
-            "it": "1, 2 e 3"
+            "en": "Notes 1, 2 and 3",
+            "fr": "La 1re, la 2e et la 3e",
+            "es": "La 1.ª, la 2.ª y la 3.ª",
+            "it": "La 1ª, la 2ª e la 3ª"
           }
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Right — you skip a step each time, and that stack of thirds is what makes it a chord.",
-          "fr": "Exact — on saute un degré à chaque fois, et c'est cet empilement de tierces qui fait l'accord.",
-          "es": "Exacto: se salta un grado cada vez, y ese apilado de terceras es lo que hace el acorde.",
-          "it": "Esatto: si salta un grado ogni volta, ed è quella pila di terze a fare l'accordo."
+          "en": "Start on note 1 and skip one each time: 1, 3, 5.",
+          "fr": "On part de la 1re note et on en saute une à chaque fois : 1, 3, 5.",
+          "es": "Se empieza en la 1.ª nota y se salta una cada vez: 1, 3, 5.",
+          "it": "Si parte dalla 1ª nota e se ne salta una ogni volta: 1, 3, 5."
         }
       },
       {
@@ -120,10 +120,10 @@
         "labels": "never",
         "notes": ["C4", "E4", "G4", "E4", "C4"],
         "prompt": {
-          "en": "Play the triad as a melody: climb the pillars, then come back down.",
-          "fr": "Joue la triade en mélodie : grimpe les piliers, puis redescends.",
-          "es": "Toca la tríada como melodía: sube por los pilares y vuelve a bajar.",
-          "it": "Suona la triade come melodia: sali sui pilastri, poi ridiscendi."
+          "en": "Play the notes of the chord one after the other: go up, then come back down.",
+          "fr": "Joue les notes de l'accord l'une après l'autre : monte, puis redescends.",
+          "es": "Toca las notas del acorde una tras otra: sube y vuelve a bajar.",
+          "it": "Suona le note dell'accordo una dopo l'altra: sali, poi ridiscendi."
         }
       },
       {

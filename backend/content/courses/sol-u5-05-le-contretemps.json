@@ -35,16 +35,16 @@
       "en": "Tap offbeats: rests on the beat, notes on the 'and'",
       "fr": "Taper le contretemps : silences sur le temps, notes sur le « et »",
       "es": "Tocar el contratiempo: silencios en el tiempo, notas en el 'y'",
-      "it": "Battere il controtempo: pause sul movimento, note sul 'e'"
+      "it": "Battere il controtempo: pause sul tempo, note sul 'e'"
     },
     "blocks": [
       {
         "type": "text",
         "text": {
-          "en": "Sometimes the music breathes on the beat and answers just after it. That answer on the 'and' is the offbeat.",
-          "fr": "Parfois la musique respire sur le temps et répond juste après. Cette réponse sur le « et », c'est le contretemps.",
-          "es": "A veces la música respira en el tiempo y responde justo después. Esa respuesta en el 'y' es el contratiempo.",
-          "it": "A volte la musica respira sul movimento e risponde subito dopo. Quella risposta sul 'e' è il controtempo."
+          "en": "Usually you tap on the click. On the offbeat you do the opposite: silence on the click, and a note halfway between two clicks.",
+          "fr": "D'habitude, on tape sur le clic. Au contretemps, on fait l'inverse : silence sur le clic, note juste au milieu entre deux clics.",
+          "es": "Normalmente se toca en el clic. A contratiempo se hace lo contrario: silencio en el clic y nota a medio camino entre dos clics.",
+          "it": "Di solito si batte sul clic. In controtempo si fa il contrario: silenzio sul clic, nota esattamente a metà tra due clic."
         }
       },
       {
@@ -60,10 +60,10 @@
           { "p": "E4", "fig": "quarter" }
         ],
         "caption": {
-          "en": "The eighth rests sit on beats one and two — the notes answer just after, on the 'and'.",
-          "fr": "Les demi-soupirs tombent sur les temps un et deux — les notes répondent juste après, sur le « et ».",
-          "es": "Los silencios de corchea caen en los tiempos uno y dos: las notas responden justo después, en el 'y'.",
-          "it": "Le pause di croma cadono sui movimenti uno e due: le note rispondono subito dopo, sul 'e'."
+          "en": "The little sign before C and before E is an eighth rest: half a beat of silence. The note comes right after it.",
+          "fr": "Le petit signe devant do et devant mi est un demi-soupir : un silence d'un demi-temps. La note arrive juste après.",
+          "es": "El pequeño signo delante de do y delante de mi es un silencio de corchea: medio tiempo de silencio. La nota llega justo después.",
+          "it": "Il piccolo segno davanti a do e davanti a mi è una pausa di croma: mezzo tempo di silenzio. La nota arriva subito dopo."
         }
       },
       {
@@ -80,10 +80,10 @@
         "beatType": 4,
         "bpm": 60,
         "prompt": {
-          "en": "Tap BETWEEN the clicks: the rest takes each beat, you answer on the 'and'.",
-          "fr": "Tape ENTRE les clics : le silence prend le temps, toi tu réponds sur le « et ».",
-          "es": "Toca ENTRE los clics: el silencio ocupa el tiempo y tú respondes en el 'y'.",
-          "it": "Batti TRA i clic: la pausa occupa il movimento, tu rispondi sul 'e'."
+          "en": "Wait for the click, then tap between 1 and 2, and between 2 and 3. After that, tap on 3 and on 4.",
+          "fr": "Attends le clic, puis tape entre 1 et 2, et entre 2 et 3. Ensuite, tape sur 3 et sur 4.",
+          "es": "Espera el clic y toca entre el 1 y el 2, y entre el 2 y el 3. Después, toca en el 3 y en el 4.",
+          "it": "Aspetta il clic, poi batti tra 1 e 2, e tra 2 e 3. Dopo, batti su 3 e su 4."
         }
       },
       {
@@ -99,13 +99,13 @@
             "en": "Just after the beat, on the 'and'",
             "fr": "Juste après le temps, sur le « et »",
             "es": "Justo después del tiempo, en el 'y'",
-            "it": "Subito dopo il movimento, sul 'e'"
+            "it": "Subito dopo il tempo, sul 'e'"
           },
           {
             "en": "Right on the beat",
             "fr": "Pile sur le temps",
             "es": "Justo en el tiempo",
-            "it": "Esattamente sul movimento"
+            "it": "Esattamente sul tempo"
           }
         ],
         "answerIndex": 0,
@@ -113,7 +113,7 @@
           "en": "The rest takes the beat — your note answers on the 'and'.",
           "fr": "Le silence prend le temps — ta note répond sur le « et ».",
           "es": "El silencio ocupa el tiempo: tu nota responde en el 'y'.",
-          "it": "La pausa occupa il movimento: la tua nota risponde sul 'e'."
+          "it": "La pausa occupa il tempo: la tua nota risponde sul 'e'."
         }
       },
       {
@@ -128,10 +128,10 @@
         "beatType": 4,
         "bpm": 60,
         "prompt": {
-          "en": "Start on the beat this time: 'ONE', slip onto 'and-of-two', then land on the long 'THREE'.",
-          "fr": "Cette fois pars sur le temps : « UN », glisse sur « et-de-deux », puis pose-toi sur le long « TROIS ».",
-          "es": "Esta vez empieza en el tiempo: 'UN', salta al 'y-de-dos' y aterriza en el 'TRES' largo.",
-          "it": "Questa volta parti sul movimento: 'UNO', scivola su 'e-di-due', poi posati sul lungo 'TRE'."
+          "en": "Tap on 1, then between 2 and 3, then on 3.",
+          "fr": "Tape sur 1, puis entre 2 et 3, puis sur 3.",
+          "es": "Toca en el 1, luego entre el 2 y el 3, y luego en el 3.",
+          "it": "Batti su 1, poi tra 2 e 3, poi su 3."
         }
       },
       {
@@ -150,10 +150,10 @@
         "beatType": 4,
         "bpm": 60,
         "prompt": {
-          "en": "The full offbeat groove: four answers in a row, always just after the click.",
-          "fr": "Le contretemps complet : quatre réponses d'affilée, toujours juste après le clic.",
-          "es": "El contratiempo completo: cuatro respuestas seguidas, siempre justo después del clic.",
-          "it": "Il controtempo completo: quattro risposte di fila, sempre subito dopo il clic."
+          "en": "Tap four times, always between two clicks, never on them.",
+          "fr": "Tape quatre fois, toujours entre deux clics, jamais dessus.",
+          "es": "Toca cuatro veces, siempre entre dos clics, nunca encima.",
+          "it": "Batti quattro volte, sempre tra due clic, mai sul clic."
         }
       },
       {
@@ -162,7 +162,7 @@
           "en": "Offbeats: the rest takes the beat, your note answers on the 'and'. That little push drives dance music everywhere.",
           "fr": "Le contretemps : le silence prend le temps, ta note répond sur le « et ». Ce petit élan fait danser des musiques du monde entier.",
           "es": "El contratiempo: el silencio ocupa el tiempo y tu nota responde en el 'y'. Ese pequeño impulso hace bailar músicas de todo el mundo.",
-          "it": "Il controtempo: la pausa occupa il movimento, la tua nota risponde sul 'e'. Quella piccola spinta fa ballare musiche di tutto il mondo."
+          "it": "Il controtempo: la pausa occupa il tempo, la tua nota risponde sul 'e'. Quella piccola spinta fa ballare musiche di tutto il mondo."
         }
       }
     ]

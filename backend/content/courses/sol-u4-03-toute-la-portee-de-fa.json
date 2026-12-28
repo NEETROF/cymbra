@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "The bass staff has five lines and four spaces, just like the treble one — only the note names change. Let's map them all.",
-          "fr": "La portée de fa a cinq lignes et quatre interlignes, comme celle de sol — seuls les noms des notes changent. Cartographions-les toutes.",
-          "es": "La clave de fa tiene cinco líneas y cuatro espacios, igual que la de sol — solo cambian los nombres de las notas. Vamos a trazarlos todos.",
-          "it": "Il pentagramma in chiave di basso ha cinque righe e quattro spazi, proprio come quello in chiave di violino — cambiano solo i nomi delle note. Mappiamoli tutti."
+          "en": "With the bass clef, the lines have other names. Let's start with the five lines, then the spaces: no need to remember it all today.",
+          "fr": "Avec la clé de fa, les lignes portent d'autres noms. Commençons par les cinq lignes, puis les interlignes : pas besoin de tout retenir aujourd'hui.",
+          "es": "Con la clave de fa, las líneas tienen otros nombres. Empecemos por las cinco líneas y luego los espacios: no hace falta recordarlo todo hoy.",
+          "it": "Con la chiave di basso, le righe hanno altri nomi. Cominciamo dalle cinque righe, poi gli spazi: non serve ricordare tutto oggi."
         }
       },
       {
@@ -68,12 +68,23 @@
       {
         "type": "nameNote",
         "clef": "bass",
-        "notes": ["D3", "F3", "C3"],
+        "notes": ["D3", "F3", "A3"],
         "prompt": {
-          "en": "Line or space — what is this note called? Tap a name to hear it.",
-          "fr": "Ligne ou interligne — comment s'appelle cette note ? Touche un nom pour l'entendre.",
-          "es": "¿Línea o espacio? ¿Cómo se llama esta nota? Toca un nombre para oírla.",
-          "it": "Riga o spazio — come si chiama questa nota? Tocca un nome per sentirla."
+          "en": "Three notes on the lines: D, F and A. Name each one. Tap a name to hear it.",
+          "fr": "Trois notes sur les lignes : ré, fa et la. Nomme chacune. Touche un nom pour l'entendre.",
+          "es": "Tres notas en las líneas: re, fa y la. Nombra cada una. Toca un nombre para oírla.",
+          "it": "Tre note sulle righe: re, fa e la. Dai un nome a ciascuna. Tocca un nome per sentirla."
+        }
+      },
+      {
+        "type": "placeNote",
+        "clef": "bass",
+        "targets": ["B2", "D3"],
+        "prompt": {
+          "en": "Place B on the second line, then D on the third. Count from the bottom.",
+          "fr": "Pose si sur la deuxième ligne, puis ré sur la troisième. Compte à partir du bas.",
+          "es": "Coloca si en la segunda línea y luego re en la tercera. Cuenta desde abajo.",
+          "it": "Metti il si sulla seconda riga, poi il re sulla terza. Conta dal basso."
         }
       },
       {
@@ -94,6 +105,17 @@
         }
       },
       {
+        "type": "nameNote",
+        "clef": "bass",
+        "notes": ["C3", "E3", "G3"],
+        "prompt": {
+          "en": "Name these three notes in the spaces: C, E or G.",
+          "fr": "Nomme ces trois notes des interlignes : do, mi ou sol.",
+          "es": "Nombra estas tres notas de los espacios: do, mi o sol.",
+          "it": "Dai un nome a queste tre note negli spazi: do, mi o sol."
+        }
+      },
+      {
         "type": "readPlay",
         "mode": "drill",
         "clef": "bass",
@@ -104,17 +126,6 @@
           "fr": "Joue la note affichée : ré et fa sur leurs lignes, mi dans l'interligne entre les deux.",
           "es": "Toca la nota que aparece: re y fa en sus líneas, mi en el espacio entre ellas.",
           "it": "Suona la nota mostrata: re e fa sulle loro righe, mi nello spazio in mezzo."
-        }
-      },
-      {
-        "type": "placeNote",
-        "clef": "bass",
-        "targets": ["B2", "D3"],
-        "prompt": {
-          "en": "Tap the right line for the note asked — remember: G, B, D, F, A from the bottom.",
-          "fr": "Touche la bonne ligne pour la note demandée — souviens-toi : sol, si, ré, fa, la depuis le bas.",
-          "es": "Toca la línea correcta para la nota pedida — recuerda: sol, si, re, fa, la desde abajo.",
-          "it": "Tocca la riga giusta per la nota richiesta — ricorda: sol, si, re, fa, la dal basso."
         }
       },
       {
@@ -132,19 +143,19 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Yes — D holds the middle of the bass staff, a handy landmark for your left hand.",
-          "fr": "Oui — le ré tient le milieu de la portée de fa, un repère bien pratique pour ta main gauche.",
-          "es": "Sí — el re ocupa el centro de la clave de fa, una referencia muy útil para tu mano izquierda.",
-          "it": "Sì — il re occupa il centro della chiave di basso, un punto di riferimento comodo per la tua mano sinistra."
+          "en": "D holds the middle of the bass staff, a handy landmark for your left hand.",
+          "fr": "Le ré tient le milieu de la portée de fa, un repère bien pratique pour ta main gauche.",
+          "es": "El re ocupa el centro de la clave de fa, una referencia muy útil para tu mano izquierda.",
+          "it": "Il re occupa il centro della chiave di basso, un punto di riferimento comodo per la tua mano sinistra."
         }
       },
       {
         "type": "text",
         "text": {
-          "en": "You've mapped the whole bass staff: lines G, B, D, F, A and spaces A, C, E, G.",
-          "fr": "Tu as cartographié toute la portée de fa : les lignes sol, si, ré, fa, la et les interlignes la, do, mi, sol.",
-          "es": "Has trazado toda la clave de fa: las líneas sol, si, re, fa, la y los espacios la, do, mi, sol.",
-          "it": "Hai mappato tutta la chiave di basso: le righe sol, si, re, fa, la e gli spazi la, do, mi, sol."
+          "en": "On the lines: G, B, D, F, A. In the spaces: A, C, E, G. Keep two landmarks: F between the two dots, and D in the middle.",
+          "fr": "Sur les lignes : sol, si, ré, fa, la. Dans les interlignes : la, do, mi, sol. Garde deux repères : le fa entre les deux points, et le ré au milieu.",
+          "es": "En las líneas: sol, si, re, fa, la. En los espacios: la, do, mi, sol. Quédate con dos referencias: el fa entre los dos puntos y el re en el centro.",
+          "it": "Sulle righe: sol, si, re, fa, la. Negli spazi: la, do, mi, sol. Tieni due punti di riferimento: il fa tra i due puntini e il re al centro."
         }
       }
     ]

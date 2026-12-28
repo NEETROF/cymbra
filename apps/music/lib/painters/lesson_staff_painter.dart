@@ -215,11 +215,21 @@ class LessonStaffPainter extends CustomPainter {
         tokens.text,
       );
     }
+    final signs = lessonAccidentals([
+      for (final element in elements) element.fig.rest ? null : element.pitch,
+    ], keyFifths);
     for (var i = 0; i < elements.length; i++) {
       final element = elements[i];
       final centre = geometry.centreOf(_slotOf(i));
       if (element.pitch case final pitch? when !element.fig.rest) {
-        _paintNote(canvas, pitch, element.fig, centre, colors[i] ?? _hand);
+        _paintNote(
+          canvas,
+          pitch,
+          element.fig,
+          centre,
+          colors[i] ?? _hand,
+          sign: signs[i],
+        );
       } else {
         _paintRest(canvas, element.fig, centre, colors[i] ?? tokens.mutedText);
       }
@@ -231,6 +241,7 @@ class LessonStaffPainter extends CustomPainter {
         const RhythmFigure(NoteFigure.quarter),
         geometry.centreOf(ghostSlot),
         tokens.error,
+        sign: lessonAccidentals([ghost], keyFifths).single,
       );
     }
     _paintNames(canvas);
@@ -288,8 +299,9 @@ class LessonStaffPainter extends CustomPainter {
     LessonPitch pitch,
     RhythmFigure figure,
     double x,
-    Color color,
-  ) {
+    Color color, {
+    required int? sign,
+  }) {
     final s = geometry.space;
     final bottom = geometry.bottom;
     final step = pitch.staffStep(clef);
@@ -315,10 +327,8 @@ class LessonStaffPainter extends CustomPainter {
       ledgerAt(l);
     }
 
-    // What the key signature already says is not written again: that is what
-    // the lessons about it teach.
-    if (pitch.alter != keySignatureAlter(keyFifths, pitch.step)) {
-      final glyph = switch (pitch.alter) {
+    if (sign != null) {
+      final glyph = switch (sign) {
         -2 => Smufl.accidentalDoubleFlat,
         -1 => Smufl.accidentalFlat,
         0 => Smufl.accidentalNatural,

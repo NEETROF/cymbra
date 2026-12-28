@@ -151,3 +151,25 @@ class LessonPitch {
     return '${letters[step]}$alt$octave';
   }
 }
+
+/// The alteration to write in front of each of [pitches], or null for none; a
+/// rest is null in [pitches].
+///
+/// What the key signature already says is not written again: that is what the
+/// lessons about it teach. A note that was altered earlier on the same line or
+/// space gets its sign back, a natural most often.
+List<int?> lessonAccidentals(List<LessonPitch?> pitches, int keyFifths) {
+  final heard = <(int, int), int>{};
+  return [
+    for (final pitch in pitches)
+      if (pitch == null) null else _accidental(pitch, keyFifths, heard),
+  ];
+}
+
+int? _accidental(LessonPitch pitch, int keyFifths, Map<(int, int), int> heard) {
+  final place = (pitch.step, pitch.octave);
+  final signature = keySignatureAlter(keyFifths, pitch.step);
+  final before = heard[place] ?? signature;
+  heard[place] = pitch.alter;
+  return pitch.alter == signature && pitch.alter == before ? null : pitch.alter;
+}

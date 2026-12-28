@@ -56,10 +56,10 @@
           { "p": "F#4", "fig": "quarter" }
         ],
         "caption": {
-          "en": "F and F♯ sit in the same spot on the staff — only the ♯ tells you to play a half step higher.",
-          "fr": "Fa et fa♯ occupent la même place sur la portée — seul le ♯ t'indique de jouer un demi-ton plus haut.",
-          "es": "Fa y fa♯ ocupan el mismo lugar en el pentagrama — solo el ♯ te indica tocar un semitono más alto.",
-          "it": "Fa e fa♯ occupano lo stesso posto sul pentagramma — solo il ♯ ti dice di suonare un semitono più in alto."
+          "en": "F and F♯ sit in the same place on the staff. It is the ♯ sign, in front of the note, that tells you to play the black key.",
+          "fr": "Fa et fa♯ sont à la même place sur la portée. C'est le signe ♯, devant la note, qui te dit de jouer la touche noire.",
+          "es": "Fa y fa♯ están en el mismo lugar del pentagrama. Es el signo ♯, delante de la nota, el que te dice que toques la tecla negra.",
+          "it": "Fa e fa♯ sono nello stesso posto sul pentagramma. È il segno ♯, davanti alla nota, a dirti di suonare il tasto nero."
         }
       },
       {
@@ -141,10 +141,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Right — the sharp always pushes the note a half step up.",
-          "fr": "C'est ça — le dièse pousse toujours la note un demi-ton plus haut.",
-          "es": "Eso es — el sostenido siempre empuja la nota un semitono hacia arriba.",
-          "it": "Proprio così — il diesis spinge sempre la nota un semitono più in alto."
+          "en": "The sharp always pushes the note a half step up.",
+          "fr": "Le dièse pousse toujours la note un demi-ton plus haut.",
+          "es": "El sostenido siempre empuja la nota un semitono hacia arriba.",
+          "it": "Il diesis spinge sempre la nota un semitono più in alto."
         }
       },
       {

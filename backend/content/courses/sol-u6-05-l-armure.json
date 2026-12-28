@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Start the scale recipe on G and you need one F♯; start on F and you need one B♭. Instead of rewriting the sign every time, the key signature writes it once, right after the clef.",
-          "fr": "Commence la recette de la gamme sur sol et il te faut un fa♯ ; commence sur fa et il te faut un si♭. Plutôt que de réécrire le signe à chaque fois, l'armure l'écrit une seule fois, juste après la clé.",
-          "es": "Empieza la receta de la escala en sol y necesitas un fa♯; empieza en fa y necesitas un si♭. En vez de reescribir el signo cada vez, la armadura lo escribe una sola vez, justo después de la clave.",
-          "it": "Inizia la ricetta della scala da sol e ti serve un fa♯; inizia da fa e ti serve un si♭. Invece di riscrivere il segno ogni volta, l'armatura lo scrive una sola volta, subito dopo la chiave."
+          "en": "Starting from G, you need F♯ instead of F to keep the same distances. Rather than writing ♯ every time, it is written once at the start: the key signature.",
+          "fr": "En partant de sol, il faut jouer fa♯ au lieu de fa pour garder les mêmes écarts. Plutôt que d'écrire ♯ à chaque fois, on l'écrit une seule fois au début : c'est l'armure.",
+          "es": "Si empiezas en sol, hay que tocar fa♯ en vez de fa para mantener las mismas distancias. En lugar de escribir ♯ cada vez, se escribe una sola vez al principio: es la armadura.",
+          "it": "Partendo da sol, bisogna suonare fa♯ al posto di fa per mantenere le stesse distanze. Invece di scrivere ♯ ogni volta, lo si scrive una volta sola all'inizio: è l'armatura."
         }
       },
       {
@@ -151,10 +151,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Right — one sharp at the clef and every F in the piece is F♯, in every octave.",
-          "fr": "C'est ça — un dièse à la clé, et chaque fa de la pièce devient fa♯, à toutes les octaves.",
-          "es": "Eso es — un sostenido junto a la clave y cada fa de la pieza es fa♯, en todas las octavas.",
-          "it": "Proprio così — un diesis alla chiave e ogni fa del brano è fa♯, in tutte le ottave."
+          "en": "One sharp at the clef and every F in the piece is F♯, in every octave.",
+          "fr": "Un dièse à la clé, et chaque fa de la pièce devient fa♯, à toutes les octaves.",
+          "es": "Un sostenido junto a la clave y cada fa de la pieza es fa♯, en todas las octavas.",
+          "it": "Un diesis alla chiave e ogni fa del brano è fa♯, in tutte le ottave."
         }
       },
       {

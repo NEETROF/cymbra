@@ -257,7 +257,8 @@ void main() {
   lesson('lecon-schema', 'sol-u1-02-la-portee', 1);
   lesson('lecon-schema-cle', 'sol-u1-03-la-cle-de-sol', 1);
   lesson('lecon-schema-noire', 'sol-u2-02-noire-et-blanche', 1);
-  lesson('lecon-portee', 'sol-u2-02-noire-et-blanche', 2);
+  lesson('lecon-portee', 'sol-u2-02-noire-et-blanche', 3);
+  lesson('lecon-portee-becarre', 'sol-u6-03-le-bemol-et-le-becarre', 1);
   lesson('lecon-touche', 'sol-u1-01-le-piano-et-le-do-central', 1, skipShown);
   lesson('lecon-touche-trois', 'sol-u1-01-le-piano-et-le-do-central', 3);
   lesson('lecon-jouer', 'sol-u1-04-do-re-mi', 2, (driver) async {
@@ -288,21 +289,21 @@ void main() {
     await driver.tester.pump(const Duration(milliseconds: 400));
   });
   lesson('lecon-oreille', 'sol-u1-04-do-re-mi', 4, skipShown);
-  lesson('lecon-rythme-pret', 'sol-u2-02-noire-et-blanche', 3, skipShown);
-  lesson('lecon-rythme-jeu', 'sol-u2-02-noire-et-blanche', 3, (driver) async {
+  lesson('lecon-rythme-pret', 'sol-u2-02-noire-et-blanche', 4, skipShown);
+  lesson('lecon-rythme-jeu', 'sol-u2-02-noire-et-blanche', 4, (driver) async {
     await _tapRhythm(driver, taps: 1);
   });
-  lesson('lecon-rythme-presque', 'sol-u2-02-noire-et-blanche', 3, (
+  lesson('lecon-rythme-presque', 'sol-u2-02-noire-et-blanche', 4, (
     driver,
   ) async {
     await skipShown(driver);
     await _tapRhythm(driver, taps: 1);
     await driver.tester.pump(const Duration(seconds: 8));
   });
-  lesson('lecon-question', 'sol-u2-02-noire-et-blanche', 4, (driver) async {
+  lesson('lecon-question', 'sol-u2-02-noire-et-blanche', 5, (driver) async {
     await driver.tester.tap(find.byKey(const Key('lesson-option-0')));
   });
-  lesson('lecon-question-faux', 'sol-u2-02-noire-et-blanche', 4, (
+  lesson('lecon-question-faux', 'sol-u2-02-noire-et-blanche', 5, (
     driver,
   ) async {
     await driver.tester.tap(find.byKey(const Key('lesson-option-1')));
@@ -317,7 +318,7 @@ void main() {
     await driver.press('buildchord-keyboard', 60);
     await driver.press('buildchord-keyboard', 64);
   });
-  lesson('lecon-finie', 'sol-u2-02-noire-et-blanche', 8);
+  lesson('lecon-finie', 'sol-u2-02-noire-et-blanche', 9);
 }
 
 /// Starts the rhythm, waits for the end of the count-in and taps the first

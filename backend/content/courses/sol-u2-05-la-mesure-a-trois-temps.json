@@ -74,10 +74,10 @@
         "beatType": 4,
         "bpm": 80,
         "prompt": {
-          "en": "Tap all three beats and feel ONE-two-three, with the first beat strongest.",
-          "fr": "Tape les trois temps et sens UN-deux-trois, avec le premier temps plus appuyé.",
-          "es": "Toca los tres tiempos y siente UN-dos-tres, con el primer tiempo más marcado.",
-          "it": "Tocca tutti e tre i tempi e senti UN-due-tre, con il primo tempo più marcato."
+          "en": "Tap the three beats: 1, 2, 3. The first beat is the strongest: it carries the accent.",
+          "fr": "Tape les trois temps : 1, 2, 3. Le premier temps est le plus fort : c'est le temps accentué.",
+          "es": "Toca los tres tiempos: 1, 2, 3. El primer tiempo es el más fuerte: lleva el acento.",
+          "it": "Batti i tre tempi: 1, 2, 3. Il primo tempo è il più forte: porta l'accento."
         }
       },
       {
@@ -104,10 +104,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Yes — the top number of 3/4 tells you: three beats per measure.",
-          "fr": "Oui — le chiffre du haut du 3/4 te le dit : trois temps par mesure.",
-          "es": "Sí: el número de arriba del 3/4 te lo dice, tres tiempos por compás.",
-          "it": "Sì — il numero in alto del 3/4 te lo dice: tre tempi per battuta."
+          "en": "The top number of 3/4 tells you: three beats per measure.",
+          "fr": "Le chiffre du haut du 3/4 te le dit : trois temps par mesure.",
+          "es": "El número de arriba del 3/4 te lo dice, tres tiempos por compás.",
+          "it": "Il numero in alto del 3/4 te lo dice: tre tempi per battuta."
         }
       },
       {
@@ -120,46 +120,46 @@
         "beatType": 4,
         "bpm": 70,
         "prompt": {
-          "en": "Tap on one and hold two beats, then tap again on three — a real waltz swing.",
-          "fr": "Tape sur un et tiens deux temps, puis retape sur trois — un vrai balancement de valse.",
-          "es": "Toca en el uno y mantén dos tiempos, luego toca otra vez en el tres: un auténtico vaivén de vals.",
-          "it": "Tocca sull'uno e tieni due tempi, poi tocca di nuovo sul tre — un vero dondolio di valzer."
+          "en": "A half note, then a quarter note: tap on 1 and on 3. On 2, count without tapping.",
+          "fr": "Une blanche, puis une noire : tape sur 1 et sur 3. Sur 2, compte sans taper.",
+          "es": "Una blanca y luego una negra: toca en el 1 y en el 3. En el 2, cuenta sin tocar.",
+          "it": "Una minima, poi una semiminima: batti su 1 e su 3. Sul 2, conta senza battere."
         }
       },
       {
         "type": "question",
         "prompt": {
-          "en": "In 3/4, which beat carries the accent?",
-          "fr": "En 3/4, quel temps porte l'accent ?",
-          "es": "En 3/4, ¿qué tiempo lleva el acento?",
-          "it": "In 3/4, quale tempo porta l'accento?"
+          "en": "In a 3/4 measure, which beat is the strongest?",
+          "fr": "Dans une mesure à 3/4, quel temps est le plus fort ?",
+          "es": "En un compás de 3/4, ¿qué tiempo es el más fuerte?",
+          "it": "In una battuta di 3/4, quale tempo è il più forte?"
         },
         "options": [
           {
             "en": "Beat 1",
             "fr": "Le 1er temps",
-            "es": "El tiempo 1",
-            "it": "Il primo tempo"
+            "es": "El 1.er tiempo",
+            "it": "Il 1º tempo"
           },
           {
             "en": "Beat 2",
             "fr": "Le 2e temps",
-            "es": "El tiempo 2",
-            "it": "Il secondo tempo"
+            "es": "El 2.º tiempo",
+            "it": "Il 2º tempo"
           },
           {
             "en": "Beat 3",
             "fr": "Le 3e temps",
-            "es": "El tiempo 3",
-            "it": "Il terzo tempo"
+            "es": "El 3.er tiempo",
+            "it": "Il 3º tempo"
           }
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Yes — the downbeat: ONE-two-three, ONE-two-three, that's what makes it dance.",
-          "fr": "Oui — le premier temps : UN-deux-trois, UN-deux-trois, c'est ça qui fait danser.",
-          "es": "Sí: el primer tiempo. UN-dos-tres, UN-dos-tres, eso es lo que hace bailar.",
-          "it": "Sì — il primo tempo: UN-due-tre, UN-due-tre, è questo che fa ballare."
+          "en": "The downbeat: ONE-two-three, ONE-two-three, that's what makes it dance.",
+          "fr": "Le premier temps : UN-deux-trois, UN-deux-trois, c'est ça qui fait danser.",
+          "es": "El primer tiempo. UN-dos-tres, UN-dos-tres, eso es lo que hace bailar.",
+          "it": "Il primo tempo: UN-due-tre, UN-due-tre, è questo che fa ballare."
         }
       },
       {

@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "A flat (♭) lowers a note by a half step — usually the black key just to the left. And the natural sign (♮) cancels any sharp or flat.",
-          "fr": "Le bémol (♭) descend la note d'un demi-ton — souvent la touche noire juste à gauche. Et le bécarre (♮) annule tout dièse ou bémol.",
-          "es": "El bemol (♭) baja la nota un semitono — a menudo la tecla negra justo a la izquierda. Y el becuadro (♮) anula cualquier sostenido o bemol.",
-          "it": "Il bemolle (♭) abbassa la nota di un semitono — spesso il tasto nero subito a sinistra. E il bequadro (♮) annulla qualsiasi diesis o bemolle."
+          "en": "A flat (♭) lowers a note by a half step. A natural (♮) cancels the sharp or flat that came before it.",
+          "fr": "Le bémol (♭) descend la note d'un demi-ton. Le bécarre (♮) annule le dièse ou le bémol qui précède.",
+          "es": "El bemol (♭) baja la nota un semitono. El becuadro (♮) anula el sostenido o el bemol anterior.",
+          "it": "Il bemolle (♭) abbassa la nota di un semitono. Il bequadro (♮) annulla il diesis o il bemolle che lo precede."
         }
       },
       {
@@ -53,13 +53,14 @@
         "labels": true,
         "elements": [
           { "p": "B4", "fig": "quarter" },
-          { "p": "Bb4", "fig": "quarter" }
+          { "p": "Bb4", "fig": "quarter" },
+          { "p": "B4", "fig": "quarter" }
         ],
         "caption": {
-          "en": "B and B♭ share the middle line — the ♭ tells you to slide a half step down.",
-          "fr": "Si et si♭ partagent la ligne du milieu — le ♭ t'invite à glisser un demi-ton plus bas.",
-          "es": "Si y si♭ comparten la línea central — el ♭ te pide bajar un semitono.",
-          "it": "Si e si♭ condividono la linea centrale — il ♭ ti chiede di scendere di un semitono."
+          "en": "B, then B♭ a half step lower, then B again: the natural ♮ cancels the flat.",
+          "fr": "Si, puis si♭ un demi-ton plus bas, puis de nouveau si : le bécarre ♮ annule le bémol.",
+          "es": "Si, luego si♭ un semitono más abajo, y otra vez si: el becuadro ♮ anula el bemol.",
+          "it": "Si, poi si♭ un semitono più in basso, poi di nuovo si: il bequadro ♮ annulla il bemolle."
         }
       },
       {
@@ -121,7 +122,7 @@
         "type": "question",
         "prompt": {
           "en": "What does the natural sign (♮) do?",
-          "fr": "Que fait le bécarre (♮) ?",
+          "fr": "Que fait le bécarre (♮) ?",
           "es": "¿Qué hace el becuadro (♮)?",
           "it": "Che cosa fa il bequadro (♮)?"
         },
@@ -133,27 +134,27 @@
             "it": "Annulla un diesis o un bemolle"
           },
           {
-            "en": "It doubles the alteration",
-            "fr": "Il double l'altération",
-            "es": "Duplica la alteración",
-            "it": "Raddoppia l'alterazione"
+            "en": "It raises the note by an octave",
+            "fr": "Il monte la note d'une octave",
+            "es": "Sube la nota una octava",
+            "it": "Alza la nota di un'ottava"
           }
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Exactly — a natural brings the note back to its plain, unaltered self.",
-          "fr": "Exactement — le bécarre ramène la note à sa version naturelle, sans altération.",
-          "es": "Exacto — el becuadro devuelve la nota a su versión natural, sin alteración.",
-          "it": "Esatto — il bequadro riporta la nota alla sua versione naturale, senza alterazione."
+          "en": "A natural brings the note back to its plain, unaltered self.",
+          "fr": "Le bécarre ramène la note à sa version naturelle, sans altération.",
+          "es": "El becuadro devuelve la nota a su versión natural, sin alteración.",
+          "it": "Il bequadro riporta la nota alla sua versione naturale, senza alterazione."
         }
       },
       {
         "type": "text",
         "text": {
-          "en": "Flats go down, sharps go up, naturals cancel. You can now read B♭ and E♭ — and hear what the flat does.",
-          "fr": "Le bémol descend, le dièse monte, le bécarre annule. Tu sais maintenant lire si♭ et mi♭ — et entendre l'effet du bémol.",
-          "es": "El bemol baja, el sostenido sube, el becuadro anula. Ya sabes leer si♭ y mi♭ — y oír el efecto del bemol.",
-          "it": "Il bemolle scende, il diesis sale, il bequadro annulla. Ora sai leggere si♭ e mi♭ — e sentire l'effetto del bemolle."
+          "en": "Sharps go up, flats go down, naturals cancel. These three signs are called accidentals.",
+          "fr": "Le dièse monte, le bémol descend, le bécarre annule. Ces trois signes s'appellent des altérations.",
+          "es": "El sostenido sube, el bemol baja, el becuadro anula. Estos tres signos se llaman alteraciones.",
+          "it": "Il diesis sale, il bemolle scende, il bequadro annulla. Questi tre segni si chiamano alterazioni."
         }
       }
     ]

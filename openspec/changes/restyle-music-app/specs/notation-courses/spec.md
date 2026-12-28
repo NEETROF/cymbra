@@ -75,6 +75,16 @@ note with a sharp or a flat SHALL NOT be the only name offered with that sign.
 - **WHEN** the note to name is F sharp
 - **THEN** F and another sharp are among the names offered
 
+### Requirement: A lesson staff cancels a sharp or a flat
+
+A lesson staff SHALL draw a natural sign in front of a plain note when the same line or space was
+altered earlier on that staff. A note the key signature already describes gets no sign.
+
+#### Scenario: B, B flat, then B
+
+- **WHEN** a staff shows B, B flat and B again
+- **THEN** the last B carries a natural sign, and the first one none
+
 ## MODIFIED Requirements
 
 ### Requirement: Courses are stored on the server and delivered to the app

@@ -58,10 +58,10 @@
           { "p": "G4", "fig": "quarter" }
         ],
         "caption": {
-          "en": "C, then a quarter rest on beat two, then E and G — the silence counts just like a note.",
-          "fr": "Do, puis un soupir sur le deuxième temps, puis mi et sol — le silence compte comme une note.",
-          "es": "Do, luego un silencio de negra en el segundo tiempo, y después mi y sol: el silencio cuenta como una nota.",
-          "it": "Do, poi una pausa sul secondo tempo, quindi mi e sol — il silenzio conta proprio come una nota."
+          "en": "C, one beat of silence, then E and G. The sign between C and E is the quarter rest: you count that beat but you don't play.",
+          "fr": "Do, un silence d'un temps, puis mi et sol. Ce signe entre do et mi est le soupir : on compte ce temps, mais on ne joue pas.",
+          "es": "Do, un tiempo de silencio, y luego mi y sol. El signo entre do y mi es el silencio de negra: ese tiempo se cuenta, pero no se toca.",
+          "it": "Do, un tempo di silenzio, poi mi e sol. Il segno tra do e mi è la pausa di semiminima: quel tempo si conta, ma non si suona."
         }
       },
       {
@@ -76,10 +76,10 @@
         "beatType": 4,
         "bpm": 70,
         "prompt": {
-          "en": "Tap beats one, three and four — but do NOT tap the rest on beat two.",
-          "fr": "Tape les temps un, trois et quatre — mais ne tape PAS le soupir du deuxième temps.",
-          "es": "Toca los tiempos uno, tres y cuatro, pero NO toques el silencio del segundo tiempo.",
-          "it": "Tocca i tempi uno, tre e quattro — ma NON toccare la pausa sul secondo tempo."
+          "en": "Tap on 1, on 3 and on 4. On 2 there is a rest: count without tapping.",
+          "fr": "Tape sur 1, sur 3 et sur 4. Sur 2, c'est un soupir : compte sans taper.",
+          "es": "Toca en el 1, en el 3 y en el 4. En el 2 hay un silencio: cuenta sin tocar.",
+          "it": "Batti su 1, su 3 e su 4. Sul 2 c'è una pausa: conta senza battere."
         }
       },
       {
@@ -106,10 +106,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Exactly — the pulse never stops; a rest is a beat you count without playing.",
-          "fr": "Exactement — la pulsation ne s'arrête jamais : le soupir est un temps que tu comptes sans jouer.",
-          "es": "Exacto: el pulso nunca se detiene; el silencio es un tiempo que cuentas sin tocar.",
-          "it": "Esatto — la pulsazione non si ferma mai: la pausa è un tempo che conti senza suonare."
+          "en": "The pulse never stops; a rest is a beat you count without playing.",
+          "fr": "La pulsation ne s'arrête jamais : le soupir est un temps que tu comptes sans jouer.",
+          "es": "El pulso nunca se detiene; el silencio es un tiempo que cuentas sin tocar.",
+          "it": "La pulsazione non si ferma mai: la pausa è un tempo che conti senza suonare."
         }
       },
       {
@@ -124,10 +124,10 @@
         "beatType": 4,
         "bpm": 70,
         "prompt": {
-          "en": "Two taps, two silences: tap, wait, tap, wait — keep the pulse through the gaps.",
-          "fr": "Deux frappes, deux silences : tape, attends, tape, attends — garde la pulsation pendant les vides.",
-          "es": "Dos toques, dos silencios: toca, espera, toca, espera; mantén el pulso en los huecos.",
-          "it": "Due tocchi, due pause: tocca, aspetta, tocca, aspetta — mantieni la pulsazione nei vuoti."
+          "en": "Tap on 1 and on 3. On 2 and on 4, count without tapping.",
+          "fr": "Tape sur 1 et sur 3. Sur 2 et sur 4, compte sans taper.",
+          "es": "Toca en el 1 y en el 3. En el 2 y en el 4, cuenta sin tocar.",
+          "it": "Batti su 1 e su 3. Su 2 e su 4, conta senza battere."
         }
       },
       {
@@ -154,19 +154,19 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Yes — every rest lasts as long as its matching note.",
-          "fr": "Oui — chaque silence dure aussi longtemps que la note qui lui correspond.",
-          "es": "Sí: cada silencio dura lo mismo que su nota correspondiente.",
-          "it": "Sì — ogni pausa dura quanto la nota corrispondente."
+          "en": "Every rest lasts as long as its matching note.",
+          "fr": "Chaque silence dure aussi longtemps que la note qui lui correspond.",
+          "es": "Cada silencio dura lo mismo que su nota correspondiente.",
+          "it": "Ogni pausa dura quanto la nota corrispondente."
         }
       },
       {
         "type": "text",
         "text": {
-          "en": "You now count silence as carefully as sound: the quarter rest is one silent beat. That little pause gives your music room to breathe.",
-          "fr": "Tu comptes maintenant le silence aussi précisément que le son : le soupir est un temps muet. Cette petite pause donne à ta musique l'espace pour respirer.",
-          "es": "Ya cuentas el silencio con el mismo cuidado que el sonido: el silencio de negra es un tiempo mudo. Esa pequeña pausa deja respirar tu música.",
-          "it": "Ora conti il silenzio con la stessa cura del suono: la pausa di semiminima è un tempo muto. Quella piccola pausa fa respirare la tua musica."
+          "en": "The quarter rest is one beat of silence: you count it, but you don't play it.",
+          "fr": "Le soupir est un silence d'un temps : on le compte, mais on ne le joue pas.",
+          "es": "El silencio de negra dura un tiempo: se cuenta, pero no se toca.",
+          "it": "La pausa di semiminima è un silenzio di un tempo: si conta, ma non si suona."
         }
       }
     ]

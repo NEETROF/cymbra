@@ -64,6 +64,7 @@
 - [x] 4.4a Sign-in, account creation, emailed codes, forgotten password, invitation
 - [x] 4.4b Lessons: the question on the paper, the answer below; a repeated wrong key named, a missed tap shown
 - [x] 4.4c Lessons: an early first tap and a whole chord accepted, middle C in the middle, no answer given away by its place or its sign
+- [x] 4.4d Lessons: plainer texts in the four languages, every note asked for shown first, natural sign on the lesson staff
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 
 ## 5. Verification
