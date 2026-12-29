@@ -8,20 +8,20 @@
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798491902-83f7"
+      "version": "1798535309-b008"
     },
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
       "title": "Cymbra Music, refonte, suite des écrans",
-      "version": "1798500418-1fef"
+      "version": "1798535304-92e5"
     },
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798501249-5a08"
+      "version": "1798535305-0d68"
     }
   },
-  "approved_on": "2026-12-28",
+  "approved_on": "2026-12-29",
   "drawings": [
     {
       "file": "project/Refonte-accueil-ordinateur.dc.html",
@@ -9988,7 +9988,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "7a204d840861c7f19b39ad024c70cc693c21476b6df54d12d107239d28e624fd",
+      "sha256": "d31c3fcde7e5a2eaadc788f2bc9fa63e878a189dd0d4732a07b08418d87e6e90",
       "document": "more"
     },
     {
@@ -9999,7 +9999,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "511a084743ecfd809aa6eae1cf901ee5aba88e35da7b083991c853d4e1bc9ef3",
+      "sha256": "cd647c57f4f9bdfd6b6d62bb9127afda880d2d27a6e36e20eef133767a63f758",
       "document": "more"
     },
     {
@@ -10010,73 +10010,73 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "c79135d27c0acde958e148eae3e32be0890b44a8f856a01157d8d0825319b9ea",
+      "sha256": "b265fc14077abd6786a4ecfbd2d3fcf8404f562de3e86f0ad82ada2c7be9c3ea",
       "document": "more"
     },
     {
       "file": "project/Refonte-collection-ajouter-ordinateur.dc.html",
-      "title": "265. Ajouter à une collection · Ordinateur",
+      "title": "265. Les collections d’une partition · Ordinateur",
       "page": "collections",
       "x": 3040,
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "87ea8518591f8bdf0f1fa737478b37be0327833271fe161e5957a998de3c3f4d",
+      "sha256": "4516a49572f43acefbbb4b1f18e3d709105670bf28a1becfcdca28c05985e026",
       "document": "more"
     },
     {
       "file": "project/Refonte-collection-ajouter-tablette.dc.html",
-      "title": "265. Ajouter à une collection · Tablette",
+      "title": "265. Les collections d’une partition · Tablette",
       "page": "collections",
       "x": 3040,
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "8551c351e40f3657cda6cf4391d1e50fa43ad1c165f2676202f9ccce6bae541b",
+      "sha256": "39833797aa0675bfd340a1da498825e1f8caa2320daff9d4f0f4e95a6c78fdd2",
       "document": "more"
     },
     {
       "file": "project/Refonte-collection-ajouter-mobile.dc.html",
-      "title": "265. Ajouter à une collection · Mobile",
+      "title": "265. Les collections d’une partition · Mobile",
       "page": "collections",
       "x": 3040,
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "7d9e1be95b83cd406d927b183ad8ef513874dd7f3e6489d23222e5bc0ec4bb7c",
+      "sha256": "cbbe165ed8df03e8eeb9686f4854d395b496649e34be5645a977b5896734d172",
       "document": "more"
     },
     {
       "file": "project/Refonte-collection-ajouter-clair-ordinateur.dc.html",
-      "title": "266. Ajouter à une collection, thème clair · Ordinateur",
+      "title": "266. Les collections d’une partition, thème clair · Ordinateur",
       "page": "collections",
       "x": 4560,
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "7c5d58035137af582d613a034c23eab363ba873d7a17dd2a6c6ada8316601f5b",
+      "sha256": "5301d5c9e1b64756437d3cc0519603fc692a59e8125f7499f4699e1ad27e321c",
       "document": "more"
     },
     {
       "file": "project/Refonte-collection-ajouter-clair-tablette.dc.html",
-      "title": "266. Ajouter à une collection, thème clair · Tablette",
+      "title": "266. Les collections d’une partition, thème clair · Tablette",
       "page": "collections",
       "x": 4560,
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "d9d26a49caa49c0e48e8c10f3687f056023f5d658a71a194d0bc4a1f3b61594e",
+      "sha256": "6246240445df15969dc9b349a3aa7ec0d27011f984f9074a910547b8e3c1aa7e",
       "document": "more"
     },
     {
       "file": "project/Refonte-collection-ajouter-clair-mobile.dc.html",
-      "title": "266. Ajouter à une collection, thème clair · Mobile",
+      "title": "266. Les collections d’une partition, thème clair · Mobile",
       "page": "collections",
       "x": 4560,
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "45f089288a734ac8a63df32aaa3ce026b96e5631f9a8d0d6f61458db1e65fd07",
+      "sha256": "5f275d5bc3b085042d7cf6622e0b23ffada74b74734b22434e77e935b1832978",
       "document": "more"
     },
     {
@@ -12518,7 +12518,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "7ae7f2bc3f02744b4bd102d6a31035b11f3d8cd725fde67748a5b0a5e1710be7",
+      "sha256": "7013995fedb9d9e23bcc6537dbd15e67034d654344f61f0c87e39fb9f63ce159",
       "document": "light"
     },
     {
@@ -12529,7 +12529,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "36bc624239795980d9e024855d637d79d495ba8ca45d0ce0b6cd6e95244114a2",
+      "sha256": "ed19b1383758e85d35c3c211058585fe4511348a4a2e82ddfbadd01945d8f7ef",
       "document": "light"
     },
     {
@@ -12540,7 +12540,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "9d55c5238d04f670182f6bf0498612e5fbe9942f4304224f1dc2242422728bee",
+      "sha256": "ce69ba51b5108ae768c713da4088512da2a61cbb6ca783aee39b6b96716d0f2c",
       "document": "light"
     },
     {
@@ -18460,6 +18460,204 @@
       "h": 440,
       "sha256": "170d2d7cfdfcdeb53b00ee8281560643b5aadc1d29b6d847314c811c67ad3096",
       "document": "light"
+    },
+    {
+      "file": "project/Refonte-collection-enlevee-ordinateur.dc.html",
+      "title": "265. Mes partitions, partition enlevée de la collection · Ordinateur",
+      "page": "collections",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "290b7e2eae71a46e52155970d051ed35c7de7d13445a47a0558b5def39528410",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-enlevee-tablette.dc.html",
+      "title": "265. Mes partitions, partition enlevée de la collection · Tablette",
+      "page": "collections",
+      "x": 0,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "bb052467f299dcf96e35090f9f1fb7bde856e26a14cbd0c41fc21341f68ea644",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-enlevee-mobile.dc.html",
+      "title": "265. Mes partitions, partition enlevée de la collection · Mobile",
+      "page": "collections",
+      "x": 0,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "30ede84068a826a1e95daf88646487232ce0c4295d059b3fb37dfc2b5a56bac9",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-enlevee-clair-ordinateur.dc.html",
+      "title": "266. Mes partitions, partition enlevée de la collection, thème clair · Ordinateur",
+      "page": "collections",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "d75833119537d127f33b7bcf1ec539ce45bdc985d76233172c7df4b4b43b6641",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-enlevee-clair-tablette.dc.html",
+      "title": "266. Mes partitions, partition enlevée de la collection, thème clair · Tablette",
+      "page": "collections",
+      "x": 1520,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "ced300f416def88303704789ac43a4c3682128726caebc2dee1548ad4ec9ccec",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-enlevee-clair-mobile.dc.html",
+      "title": "266. Mes partitions, partition enlevée de la collection, thème clair · Mobile",
+      "page": "collections",
+      "x": 1520,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "9bc741f680ab96a5c180c7c7baba52b968da3de935b4a1c0d8dd89c7a9866641",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-dix-ordinateur.dc.html",
+      "title": "269. Mes partitions, partition dans dix collections · Ordinateur",
+      "page": "collections",
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "eb6d521aec9f69c19dd5fee03bb5fe0e99079496248dc28a90f26b99227436c7",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-dix-tablette.dc.html",
+      "title": "269. Mes partitions, partition dans dix collections · Tablette",
+      "page": "collections",
+      "x": 3040,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "54d9487a601f3079148078a15f06007cf4283a48bc13a5b531c351fe1e689375",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-dix-mobile.dc.html",
+      "title": "269. Mes partitions, partition dans dix collections · Mobile",
+      "page": "collections",
+      "x": 3040,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "820c1d89ed9a4e78add833cd65d673e4bf03c7aeeed9ce34f8989f5d7055cd55",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-dix-clair-ordinateur.dc.html",
+      "title": "270. Mes partitions, partition dans dix collections, thème clair · Ordinateur",
+      "page": "collections",
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "fc475ec4be29beaf340cb79e79208efacac68fee8bf69bed65170e60e79e7f56",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-dix-clair-tablette.dc.html",
+      "title": "270. Mes partitions, partition dans dix collections, thème clair · Tablette",
+      "page": "collections",
+      "x": 4560,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "bebf67301031fd8d727bc8fa93a63296d865440c1b0a4171b3860023366dad23",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-dix-clair-mobile.dc.html",
+      "title": "270. Mes partitions, partition dans dix collections, thème clair · Mobile",
+      "page": "collections",
+      "x": 4560,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "ae0569db6a1435fda06d0bd31ee4faadbd8b9bc691c33100c390b896a1b7b1f2",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-ajouter-dix-ordinateur.dc.html",
+      "title": "271. Les collections d’une partition, dix collections · Ordinateur",
+      "page": "collections",
+      "x": 6080,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "468103a62c5f71ab4a48eb36736c1985eb2aa6c782dbb870b62d27dd281cd347",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-ajouter-dix-tablette.dc.html",
+      "title": "271. Les collections d’une partition, dix collections · Tablette",
+      "page": "collections",
+      "x": 6080,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "f396a6c04bf081c0886562c99fabd965e577970b831d62f91a5378e42f27b796",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-ajouter-dix-mobile.dc.html",
+      "title": "271. Les collections d’une partition, dix collections · Mobile",
+      "page": "collections",
+      "x": 6080,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "7d63f63e98d1818cc2c650cb2f090fd5c2a9129ae49c472342d10aa4d431827b",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-ajouter-dix-clair-ordinateur.dc.html",
+      "title": "272. Les collections d’une partition, dix collections, thème clair · Ordinateur",
+      "page": "collections",
+      "x": 7600,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "7cc0f08bb78e5e6b3c23d9ed4cf2713b4c10b68eb09cfdc2290f18451f3214bc",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-ajouter-dix-clair-tablette.dc.html",
+      "title": "272. Les collections d’une partition, dix collections, thème clair · Tablette",
+      "page": "collections",
+      "x": 7600,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "a87d6df03c49dc03c2079520afccd8846cdeab30376f490e1277a3556a914724",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-ajouter-dix-clair-mobile.dc.html",
+      "title": "272. Les collections d’une partition, dix collections, thème clair · Mobile",
+      "page": "collections",
+      "x": 7600,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "7e97aef31fa51ed7a57895b1b5de894eaf48872fe698a0c452be37f9b7b71c70",
+      "document": "drums"
     }
   ]
 }
