@@ -23,7 +23,9 @@ import '../components/opening_staff.dart';
 import '../components/piece_panel.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/content_report_service.dart';
+import '../services/score_upload_service.dart' show ScoreCollection;
 import '../state/catalog_search_notifier.dart';
+import '../state/collection_changes.dart';
 import '../state/contributed_scores.dart';
 import '../state/score_catalog.dart';
 import '../state/score_collections.dart';
@@ -63,7 +65,11 @@ class CataloguePiecePanel extends ConsumerWidget {
     final own = entry.isContributed;
     final collections = own
         ? ref.watch(scoreCollectionsProvider).valueOrNull ?? const []
-        : const <Never>[];
+        : const <ScoreCollection>[];
+    final shown = ref.watch(
+      catalogSearchProvider.select((s) => s.collectionId),
+    );
+    final collection = collections.where((c) => c.id == shown).firstOrNull;
     return PiecePanel(
       openingNotes: entry.openingNotes,
       drums: entry.instrument == ScoreInstrument.percussion,
@@ -71,7 +77,8 @@ class CataloguePiecePanel extends ConsumerWidget {
       title: entry.displayTitle(l10n),
       subtitle: scoreSubtitle(entry, l10n),
       facts: pieceFacts(context, entry, collections: collections),
-      notes: own && compact ? ownNotes(l10n, entry, collections) : const [],
+      notes: own && compact ? _notes(l10n, collections, collection) : const [],
+      apart: collection == null ? null : _takeOut(l10n, ref, collection),
       corner: own || entry.catalogId != null
           ? _Heart(
               on: favorite,
@@ -91,6 +98,38 @@ class CataloguePiecePanel extends ConsumerWidget {
       links: own ? _ownLinks(context, ref) : _links(context, ref),
     );
   }
+
+  /// The button that takes the score out of [shown] already names it, and the
+  /// one that proposes the score already says that it was not.
+  List<String> _notes(
+    AppLocalizations l10n,
+    List<ScoreCollection> collections,
+    ScoreCollection? shown,
+  ) => switch (shown) {
+    null => ownNotes(l10n, entry, collections),
+    _ when entry.proposalStatus == null && !entry.isPrivateUse => const [],
+    _ => [ownState(l10n, entry).sentence],
+  };
+
+  /// Takes the score out of the collection on screen. Nothing is deleted and
+  /// the message takes it back, so nothing is asked first.
+  Widget _takeOut(
+    AppLocalizations l10n,
+    WidgetRef ref,
+    ScoreCollection collection,
+  ) => QuietLink(
+    key: const Key('hub-take-out'),
+    icon: Icons.remove_circle_outline,
+    label: l10n.collectionsTakeOut(collection.name),
+    stands: true,
+    onPressed: ref.watch(collectionChangesProvider.select((s) => s.busy))
+        ? null
+        : () => unawaited(
+            ref
+                .read(collectionChangesProvider.notifier)
+                .file(entry.contributedId!, removed: [collection]),
+          ),
+  );
 
   Widget? _extract(BuildContext context, WidgetRef ref) {
     final id = entry.catalogId;

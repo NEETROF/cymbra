@@ -29,7 +29,9 @@ Under "Mes partitions", the catalogue SHALL list the scores the player added and
 they marked as favourite, with a filter for the favourites and one for each collection. Each SHALL open,
 be removed or be deleted as before. The favourites SHALL NOT take a practice place. In the panel of a
 score, the heart SHALL only mean "favourite", full or empty, and "Supprimer", with a bin, SHALL only be
-offered for a score the player added, which it deletes for good once confirmed.
+offered for a score the player added, which it deletes for good once confirmed. While a collection is on
+screen, the panel SHALL offer to take the score out of it, by its name, without asking first and with a way
+to take it back. The panel SHALL name the collection of a score, and only count them from two.
 
 #### Scenario: A favourite
 - **WHEN** a player marks a catalogue score as favourite
@@ -42,6 +44,18 @@ offered for a score the player added, which it deletes for good once confirmed.
 #### Scenario: Deleting an added score
 - **WHEN** a player presses "Supprimer" on a score they added
 - **THEN** the app asks for a confirmation before deleting it, whether it is a favourite or not
+
+#### Scenario: Taking a score out of a collection
+- **WHEN** a player looks at a collection and presses "Enlever de « Concert de juin »" on one of its scores
+- **THEN** the score leaves that collection only, stays in "Mes partitions", and a message offers "Annuler"
+
+#### Scenario: Taking a score out without a network
+- **WHEN** the server cannot be reached as the player takes a score out of a collection
+- **THEN** the score stays in the collection and a short message says that it did not work
+
+#### Scenario: A score in ten collections
+- **WHEN** a player opens a score filed in ten collections
+- **THEN** the panel says "Dans 10 collections", and "Ranger" lists them ticked, with a bar when the list scrolls
 
 #### Scenario: Scores saved before the update
 - **WHEN** a player who had saved catalogue scores updates the app

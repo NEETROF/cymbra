@@ -107,7 +107,8 @@ class CollectionBar extends ConsumerWidget {
   }
 }
 
-/// Says that a score was put in a collection, and lets the player undo it.
+/// Says that a score was put in a collection or left one, and lets the player
+/// undo it. Says as well a failure that no window is there to show.
 class CollectionMessages extends ConsumerWidget {
   const CollectionMessages({super.key, required this.child});
 
@@ -121,14 +122,24 @@ class CollectionMessages extends ConsumerWidget {
       final l10n = AppLocalizations.of(context);
       showShortMessage(
         context,
-        change.added.length == 1 && change.removed.isEmpty
-            ? l10n.collectionsFiled(change.added.single.name)
-            : l10n.collectionsUpdated,
+        switch ((change.added, change.removed)) {
+          ([final one], []) => l10n.collectionsFiled(one.name),
+          ([], [final one]) => l10n.collectionsTakenOut(one.name),
+          _ => l10n.collectionsUpdated,
+        },
         action: l10n.commonCancel,
         onAction: () => unawaited(
           ref.read(collectionChangesProvider.notifier).takeBack(change),
         ),
       );
+    });
+    ref.listen(collectionChangesProvider.select((s) => s.error), (_, error) {
+      if (error == null || !(ModalRoute.isCurrentOf(context) ?? true)) return;
+      showShortMessage(
+        context,
+        collectionErrorMessage(AppLocalizations.of(context), error),
+      );
+      ref.read(collectionChangesProvider.notifier).forgetError();
     });
     return child;
   }
@@ -419,7 +430,7 @@ class _FilingState extends ConsumerState<_Filing> {
     });
     return _CloseOn<CollectionFiled>(
       child: FormWindow(
-        title: l10n.collectionsAddTo,
+        title: l10n.collectionsOfScore,
         text: widget.entry.displayTitle(l10n),
         width: 560,
         phoneWidth: 520,

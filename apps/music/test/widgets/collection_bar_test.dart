@@ -26,30 +26,36 @@ import '../support/hub_harness.dart';
 ScoreCollection _c(String id, String name) =>
     ScoreCollection(id: id, name: name, createdAt: DateTime.utc(2026));
 
-ContributedScore _score({List<String> collections = const []}) =>
-    ContributedScore(
-      id: 's1',
-      level: PracticeLevel.beginner,
-      createdAt: DateTime.utc(2026),
-      measureCount: 4,
-      timeSig: '4/4',
-      keyFifths: 0,
-      title: 'Sunday waltz',
-      collectionIds: collections,
-    );
+ContributedScore _score({
+  List<String> collections = const [],
+  String? proposalStatus,
+}) => ContributedScore(
+  id: 's1',
+  level: PracticeLevel.beginner,
+  createdAt: DateTime.utc(2026),
+  measureCount: 4,
+  timeSig: '4/4',
+  keyFifths: 0,
+  title: 'Sunday waltz',
+  collectionIds: collections,
+  proposalStatus: proposalStatus,
+);
 
 /// The player's shelf, on screen.
 Future<FakeHubUploads> _pumpShelf(
   WidgetTester tester, {
   List<ScoreCollection> collections = const [],
   List<String> filed = const [],
+  String? proposalStatus,
+  bool namesCollections = true,
+  Size size = hubTablet,
 }) async {
   final uploads = FakeHubUploads(
-    mine: [_score(collections: filed)],
+    mine: [_score(collections: filed, proposalStatus: proposalStatus)],
     collections: collections,
-  );
+  )..namesCollections = namesCollections;
   final c = hubContainer(uploads: uploads);
-  await pumpHub(tester, c);
+  await pumpHub(tester, c, size: size);
   c.read(catalogSearchProvider.notifier).setMyScoresOnly(true);
   await settleHub(tester);
   return uploads;
@@ -143,6 +149,100 @@ void main() {
     expect(uploads.calls.last, 'take s1 from c1');
     await tester.pump(const Duration(seconds: 10));
   });
+
+  final takeOut = find.byKey(const Key('hub-take-out'));
+
+  for (final (server, namesCollections) in [('new', true), ('old', false)]) {
+    testWidgets('a score leaves the collection on screen, $server server', (
+      tester,
+    ) async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      final uploads = await _pumpShelf(
+        tester,
+        collections: [_c('c1', 'Chopin'), _c('c2', 'Etudes')],
+        filed: ['c1', 'c2'],
+        namesCollections: namesCollections,
+      );
+      expect(takeOut, findsNothing, reason: 'no collection is on screen');
+      await _tap(tester, find.byKey(const Key('hub-shelf-c1')));
+      expect(find.text(l10n.collectionsTakeOut('Chopin')), findsOneWidget);
+      await _tap(tester, takeOut);
+      expect(uploads.calls, ['take s1 from c1']);
+      expect(uploads.mine.single.collectionIds, ['c2']);
+      expect(find.text('Sunday waltz'), findsNothing);
+      expect(find.text(l10n.collectionsTakenOut('Chopin')), findsOneWidget);
+
+      await _tap(tester, find.text(l10n.commonCancel));
+      expect(uploads.calls.last, 'add s1 to c1');
+      expect(find.text('Sunday waltz'), findsWidgets);
+      await tester.pump(const Duration(seconds: 10));
+    });
+  }
+
+  testWidgets('a score that could not leave stays, and the app says so', (
+    tester,
+  ) async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    final uploads = await _pumpShelf(
+      tester,
+      collections: [_c('c1', 'Chopin')],
+      filed: ['c1'],
+    );
+    await _tap(tester, find.byKey(const Key('hub-shelf-c1')));
+    uploads.changeError = StateError('offline');
+    await _tap(tester, takeOut);
+    expect(find.text(l10n.collectionsErrorFailed), findsOneWidget);
+    expect(find.text('Sunday waltz'), findsWidgets);
+    await tester.pump(const Duration(seconds: 10));
+    await settleHub(tester);
+    await _tap(tester, find.byKey(const Key('hub-file')));
+    expect(find.text(l10n.collectionsErrorFailed), findsNothing);
+  });
+
+  testWidgets('on a phone the button leaves room for a pending proposal', (
+    tester,
+  ) async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    await _pumpShelf(
+      tester,
+      collections: [_c('c1', 'Chopin')],
+      filed: ['c1'],
+      proposalStatus: 'pending',
+      size: hubPhone,
+    );
+    await _tap(tester, find.byKey(const Key('hub-shelf-c1')));
+    expect(takeOut, findsOneWidget);
+    expect(find.text(l10n.catalogueNotePending), findsOneWidget);
+    expect(find.text(l10n.catalogueInCollection('Chopin')), findsNothing);
+  });
+
+  for (final (format, size) in [('phone', hubPhone), ('tablet', hubTablet)]) {
+    testWidgets('ten collections are counted, one is named, $format', (
+      tester,
+    ) async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      final ten = [for (var i = 1; i <= 10; i++) _c('c$i', 'Shelf $i')];
+      final uploads = await _pumpShelf(
+        tester,
+        collections: ten,
+        filed: [for (final c in ten) c.id],
+        size: size,
+      );
+      expect(
+        find.text(size == hubPhone ? l10n.catalogueInCollections(10) : '10'),
+        findsOneWidget,
+      );
+      await _tap(tester, find.byKey(const Key('hub-file')));
+      expect(find.text(l10n.collectionsOfScore), findsOneWidget);
+      final last = find.byKey(const Key('collection-c10'));
+      await tester.ensureVisible(last);
+      await _tap(tester, last);
+      await _tap(tester, find.byKey(const Key('collection-file')));
+      expect(uploads.calls, ['take s1 from c10']);
+      expect(find.text(l10n.collectionsTakenOut('Shelf 10')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+    });
+  }
 
   testWidgets('filing that fails says so and stays open', (tester) async {
     final uploads = await _pumpShelf(tester, collections: [_c('c1', 'Chopin')]);

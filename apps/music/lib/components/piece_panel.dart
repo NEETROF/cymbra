@@ -63,6 +63,7 @@ class PiecePanel extends StatelessWidget {
     required this.main,
     this.timeSignature,
     this.notes = const [],
+    this.apart,
     this.corner,
     this.secondary,
     this.links = const [],
@@ -79,6 +80,10 @@ class PiecePanel extends StatelessWidget {
   /// Sentences that stand for the facts where they have no room. The first one
   /// is the stronger.
   final List<String> notes;
+
+  /// An action about what is said of the piece, below it. On a phone it takes
+  /// the place of the facts, and comes before the [notes].
+  final Widget? apart;
 
   /// At the end of the title, such as the heart.
   final Widget? corner;
@@ -125,10 +130,12 @@ class PiecePanel extends StatelessWidget {
                   SizedBox(height: compact ? 6 : 16),
                   _titleLine(context),
                   SizedBox(height: compact ? 4 : 18),
+                  if (compact) ?_apart,
                   if (notes.isNotEmpty)
                     _notes(context)
-                  else
+                  else if (!compact || apart == null)
                     _Facts(facts: facts),
+                  if (!compact) ?_apart,
                 ],
               ),
             ),
@@ -141,6 +148,14 @@ class PiecePanel extends StatelessWidget {
       ),
     );
   }
+
+  Widget? get _apart => switch (apart) {
+    final action? => Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: action,
+    ),
+    null => null,
+  };
 
   Widget _titleLine(BuildContext context) {
     final compact = context.metrics.compact;
@@ -310,32 +325,42 @@ class _Facts extends StatelessWidget {
 
 /// A quiet action in words, with its icon.
 ///
-/// Drawings: `Refonte-catalogue-*` ("Classement", "Signaler").
+/// Drawings: `Refonte-catalogue-*` ("Classement", "Signaler"),
+/// `Refonte-collection-*` ("Enlever de…", which [stands] out).
 class QuietLink extends StatelessWidget {
   const QuietLink({
     super.key,
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.stands = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
 
+  /// In the ink of the text, where the action is on its own.
+  final bool stands;
+
   @override
-  Widget build(BuildContext context) => TextButton.icon(
-    onPressed: onPressed,
-    style: TextButton.styleFrom(
-      foregroundColor: context.tokens.mutedText,
-      iconColor: context.tokens.mutedText,
-      padding: EdgeInsets.zero,
-      minimumSize: const Size.square(CymbraMetrics.touch),
-      textStyle: context.type.text(TextSize.s14, weight: FontWeight.w600),
-    ),
-    icon: Icon(icon, size: 20),
-    label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-  );
+  Widget build(BuildContext context) {
+    final ink = stands
+        ? Theme.of(context).colorScheme.onSurface
+        : context.tokens.mutedText;
+    return TextButton.icon(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: ink,
+        iconColor: ink,
+        padding: EdgeInsets.zero,
+        minimumSize: const Size.square(CymbraMetrics.touch),
+        textStyle: context.type.text(TextSize.s14, weight: FontWeight.w600),
+      ),
+      icon: Icon(icon, size: 20),
+      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+  }
 }
 
 /// The state of a piece, at the end of its card.

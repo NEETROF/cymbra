@@ -62,6 +62,23 @@ final piecePanelSamples = CatalogueEntry(
             ),
           ],
         ),
+        PiecePanel(
+          openingNotes: _notes,
+          drums: false,
+          title: 'Valse du dimanche',
+          subtitle: 'Ajoutée par toi',
+          facts: [
+            (label: 'Niveau', value: 'Débutant'),
+            (label: 'Collections', value: '10'),
+          ],
+          apart: QuietLink(
+            icon: Icons.remove_circle_outline,
+            label: 'Enlever de « Concert de juin »',
+            stands: true,
+            onPressed: nothing,
+          ),
+          main: FilledButton(onPressed: nothing, child: Text('Jouer')),
+        ),
         PieceGhost(panel: true),
       ])
         SizedBox(

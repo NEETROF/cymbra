@@ -154,20 +154,48 @@ class FakeHubUploads implements ScoreUploadService {
   /// Thrown when the collections are read, while set.
   Object? collectionsError;
 
+  /// A server from before the scores named their collections.
+  bool namesCollections = true;
+
   void _change(String call) {
     if (changeError case final error?) throw error;
     calls.add(call);
   }
 
+  void _refile(String id, List<String> Function(List<String> inside) change) {
+    final i = mine.indexWhere((s) => s.id == id);
+    if (i >= 0) mine[i] = _filed(mine[i], change(mine[i].collectionIds));
+  }
+
+  ContributedScore _filed(ContributedScore s, List<String> collectionIds) =>
+      ContributedScore(
+        id: s.id,
+        title: s.title,
+        composer: s.composer,
+        level: s.level,
+        createdAt: s.createdAt,
+        measureCount: s.measureCount,
+        timeSig: s.timeSig,
+        keyFifths: s.keyFifths,
+        favorite: s.favorite,
+        proposalStatus: s.proposalStatus,
+        rightsBasis: s.rightsBasis,
+        openingNotes: s.openingNotes,
+        collectionIds: collectionIds,
+      );
+
   @override
-  Future<List<ContributedScore>> listMyScores() async => [...mine];
+  Future<List<ContributedScore>> listMyScores() async => [
+    for (final s in mine) namesCollections ? s : _filed(s, const []),
+  ];
 
   @override
   Future<List<ContributedScore>> listMyScoresInCollection(
     String collectionId,
   ) async => [
     for (final s in mine)
-      if (s.collectionIds.contains(collectionId)) s,
+      if (s.collectionIds.contains(collectionId))
+        namesCollections ? s : _filed(s, const []),
   ];
 
   @override
@@ -199,14 +227,22 @@ class FakeHubUploads implements ScoreUploadService {
   }
 
   @override
-  Future<void> addToCollection(String collectionId, String scoreId) async =>
-      _change('add $scoreId to $collectionId');
+  Future<void> addToCollection(String collectionId, String scoreId) async {
+    _change('add $scoreId to $collectionId');
+    _refile(scoreId, (inside) => [...inside, collectionId]);
+  }
 
   @override
-  Future<void> removeFromCollection(
-    String collectionId,
-    String scoreId,
-  ) async => _change('take $scoreId from $collectionId');
+  Future<void> removeFromCollection(String collectionId, String scoreId) async {
+    _change('take $scoreId from $collectionId');
+    _refile(
+      scoreId,
+      (inside) => [
+        for (final id in inside)
+          if (id != collectionId) id,
+      ],
+    );
+  }
 
   @override
   Future<UploadAllowance> uploadAllowance() async =>

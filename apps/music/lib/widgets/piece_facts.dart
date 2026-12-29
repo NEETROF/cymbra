@@ -55,10 +55,7 @@ List<PieceFact> pieceFacts(
   if (compact) return [level, ?tempo, ?rhythm];
   final range = drums ? null : _range(l10n, entry);
   final source = scoreSource(entry, l10n);
-  final inside = [
-    for (final c in collections)
-      if (entry.collectionIds.contains(c.id)) c.name,
-  ];
+  final inside = _collectionsOf(entry, collections);
   return [
     level,
     ?tempo,
@@ -68,8 +65,10 @@ List<PieceFact> pieceFacts(
       (label: l10n.catalogueKit, value: l10n.catalogueKitFact(pieces)),
     if (entry.measureCount case final measures?)
       (label: l10n.catalogueLength, value: l10n.catalogueLengthFact(measures)),
-    if (inside.isNotEmpty)
-      (label: l10n.catalogueCollection, value: inside.join(', ')),
+    if (inside.length == 1)
+      (label: l10n.catalogueCollection, value: inside.single)
+    else if (inside.isNotEmpty)
+      (label: l10n.collectionsShort, value: '${inside.length}'),
     if (entry.isContributed)
       (label: l10n.cataloguePublic, value: ownState(l10n, entry).label)
     else if (source != null)
@@ -77,14 +76,26 @@ List<PieceFact> pieceFacts(
   ];
 }
 
-/// The two sentences a phone has room for about one of the player's scores.
+List<String> _collectionsOf(
+  CatalogEntry entry,
+  List<ScoreCollection> collections,
+) => [
+  for (final c in collections)
+    if (entry.collectionIds.contains(c.id)) c.name,
+];
+
+/// The two sentences a phone has room for about one of the player's scores:
+/// the names of several collections are left to the window that ticks them.
 List<String> ownNotes(
   AppLocalizations l10n,
   CatalogEntry entry,
   List<ScoreCollection> collections,
 ) => [
-  for (final c in collections)
-    if (entry.collectionIds.contains(c.id)) l10n.catalogueInCollection(c.name),
+  ...switch (_collectionsOf(entry, collections)) {
+    [] => const [],
+    [final name] => [l10n.catalogueInCollection(name)],
+    final several => [l10n.catalogueInCollections(several.length)],
+  },
   ownState(l10n, entry).sentence,
 ];
 
