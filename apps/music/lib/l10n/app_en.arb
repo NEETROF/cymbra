@@ -1889,13 +1889,13 @@
   "@scoreHubAllLevels": {
     "description": "Default option of the difficulty filter (no difficulty constraint)."
   },
-  "scoreHubAddToLibrary": "Add to my library",
+  "scoreHubAddToLibrary": "Add to favourites",
   "@scoreHubAddToLibrary": {
-    "description": "Tooltip/label for saving a catalog score to the library."
+    "description": "Read aloud for the empty heart of a score: marks it as a favourite."
   },
-  "scoreHubRemoveFromLibrary": "Remove from my library",
+  "scoreHubRemoveFromLibrary": "Remove from favourites",
   "@scoreHubRemoveFromLibrary": {
-    "description": "Tooltip/label for removing a saved catalog score from the library."
+    "description": "Read aloud for the full heart of a score: it is a favourite no more."
   },
   "scoreHubLoadMore": "Load more",
   "@scoreHubLoadMore": {
@@ -6357,10 +6357,6 @@
   "catalogueFile": "File",
   "@catalogueFile": {
     "description": "Puts a score in collections"
-  },
-  "catalogueRemove": "Remove",
-  "@catalogueRemove": {
-    "description": "Takes a score out of the player’s list"
   },
   "catalogueNothingForLevel": "Nothing for “{query}” at {level} level",
   "@catalogueNothingForLevel": {

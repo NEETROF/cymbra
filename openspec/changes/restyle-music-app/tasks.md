@@ -67,6 +67,8 @@
 - [x] 4.4c Lessons: an early first tap and a whole chord accepted, middle C in the middle, no answer given away by its place or its sign
 - [x] 4.4d Lessons: plainer texts in the four languages, every note asked for shown first, natural sign on the lesson staff
 - [x] 4.4e Lessons: the words of a diagram on its step, the notes of a question over its answers
+- [x] 4.4f Shelf: the heart only means favourite, "Supprimer" only deletes an added score; the clock of the device readable in both themes
+- [x] 4.4g Rankings: the row of the player is a rounded block inside the card, never against its edges
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 
 ## 5. Verification

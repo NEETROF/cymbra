@@ -3,7 +3,7 @@
     "piano": {
       "id": "94332e6a-c1ba-4500-bc95-1d731d3154c5",
       "title": "Cymbra Music, écrans et refonte",
-      "version": "1798491899-97d0"
+      "version": "1798500412-0fba"
     },
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
@@ -13,12 +13,12 @@
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
       "title": "Cymbra Music, refonte, suite des écrans",
-      "version": "1798481028-542b"
+      "version": "1798500418-1fef"
     },
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798493557-b39a"
+      "version": "1798501249-5a08"
     }
   },
   "approved_on": "2026-12-28",
@@ -708,7 +708,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "d4268de1115c2044a259a128bc7cc6fe88b23ff5a31c37db33af63ecc678303d",
+      "sha256": "7f5fd892c0d3d920e28d9fbbee5370a7275dde556b497a81b369a252b2240bba",
       "document": "piano"
     },
     {
@@ -719,7 +719,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "e16e48c4ef07c8ea191a7888d702dc2c41dd087bac05fac2eb4289faf5362bef",
+      "sha256": "070fd2b170a0dcb3d9668effbf871a41753c1d08fa96fdd2ff381d1b90a6c9c2",
       "document": "piano"
     },
     {
@@ -730,7 +730,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "651d14e5062c3c600dc779160b9fbde439ea596e0fb7ef7a7a3a0871883fe9e7",
+      "sha256": "2e09fd9e834dc91380cf2271f3eeef79077151d0130f8b84198b753a0bb23bbb",
       "document": "piano"
     },
     {
@@ -741,7 +741,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "7f3814591702ad38c7ed8e3f5826767f70cbb095f87b38727b5be72719a9e19c",
+      "sha256": "2050de030b0125bdd01c9ed7d5419ada5b6f785577f4034e85adb3180d81d204",
       "document": "piano"
     },
     {
@@ -752,7 +752,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "5310bcde67c8db0f21ee933bcf20590fd1721d9d04e9e3d4802a2352b853ba7c",
+      "sha256": "8724bf75867633b79b238998c58a00862833ee1a2a03722da4c3806ecffc3677",
       "document": "piano"
     },
     {
@@ -763,7 +763,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "810d76d6746868c18143d6ee06e9071067916db6b30bd1628bb1cb49b9fdd599",
+      "sha256": "fa145e43465a5fef3b1342455b9bf21d90375e7f2a7802967f78f7fffd50e3ca",
       "document": "piano"
     },
     {
@@ -9493,7 +9493,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "eb1492335d527a36f89168ebdd5bd5dea795a39f7959d299c3624ac583f1d346",
+      "sha256": "d763f4bb7887a52a66f51ac6811104550afef9215534541ff983bddc29180cb0",
       "document": "more"
     },
     {
@@ -9504,7 +9504,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "a627b9a46bcc81fb609e52796982ad354b6e6453056e801e17f9d772f5f99a4d",
+      "sha256": "b6186fac534d798eac553878ded41167a2a0f9dfe2faa28d488e8909e8def779",
       "document": "more"
     },
     {
@@ -9515,7 +9515,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "a45141b4db8d8021708e23c20a28c06beb27668f6626e62baa328bba627520d9",
+      "sha256": "8cdb839d5eef69258b5ba9d45877d22b3ae611c63d2a1d3f7196e5314f0aa581",
       "document": "more"
     },
     {
@@ -9955,7 +9955,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "44459d6757bc717151a122278b313627e42b8c36b853887ed4c5e6ec91f2d759",
+      "sha256": "160e4bcaa679918d2e735a9a21a29329616b1e66f8273854e73b511b3f482441",
       "document": "more"
     },
     {
@@ -9966,7 +9966,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "3c86c7421971540f25a0843ccdc82304c19cc7c54e5eed53c01af6f870872229",
+      "sha256": "92b0f7fe6e004f98a4d61da50c0abf658a3b11c82e954b940a933e73d11991ed",
       "document": "more"
     },
     {
@@ -9977,7 +9977,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "92714c8ce210f1f62cba044f7f369f79969d66b8b0e96dcde780073ac5bc13c3",
+      "sha256": "23a950d2e112a04267cbd008bc54a0424433c8321f97ccda9882b0f21dd8bcf3",
       "document": "more"
     },
     {
@@ -9988,7 +9988,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "84fa6bea7f53e3caad31acdb07927fbfe62488517c01a3efd1110792bbc06533",
+      "sha256": "7a204d840861c7f19b39ad024c70cc693c21476b6df54d12d107239d28e624fd",
       "document": "more"
     },
     {
@@ -9999,7 +9999,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "f8b10aa3c52a7ae6ef6a81d1e60155fbd3eec45ba62c3846b1924a9c3b046d4f",
+      "sha256": "511a084743ecfd809aa6eae1cf901ee5aba88e35da7b083991c853d4e1bc9ef3",
       "document": "more"
     },
     {
@@ -10010,7 +10010,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "df3059e80d5ad19757971ad73788c8238478a2a71541214ea413e05fa2462fee",
+      "sha256": "c79135d27c0acde958e148eae3e32be0890b44a8f856a01157d8d0825319b9ea",
       "document": "more"
     },
     {
@@ -10021,7 +10021,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "e38d20d6d99deb26a9a2bed2abf7a9bef81524c3a9f1348183b58a8e87808ca8",
+      "sha256": "87ea8518591f8bdf0f1fa737478b37be0327833271fe161e5957a998de3c3f4d",
       "document": "more"
     },
     {
@@ -10032,7 +10032,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "452d94772851d7807cc4e9fa8bdd94d0a023f5a226f2576e1102f78e85dbaed6",
+      "sha256": "8551c351e40f3657cda6cf4391d1e50fa43ad1c165f2676202f9ccce6bae541b",
       "document": "more"
     },
     {
@@ -10043,7 +10043,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "ef8105b64d2d7db7c77ccd32d38a1bda967c891ccd854980df589377849a0965",
+      "sha256": "7d9e1be95b83cd406d927b183ad8ef513874dd7f3e6489d23222e5bc0ec4bb7c",
       "document": "more"
     },
     {
@@ -10054,7 +10054,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "fb6f3fb4bf2f07498e8504a44b293acf72111900d5a70de9a724116eec2df8b7",
+      "sha256": "7c5d58035137af582d613a034c23eab363ba873d7a17dd2a6c6ada8316601f5b",
       "document": "more"
     },
     {
@@ -10065,7 +10065,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "1b1b8d27f0e5f8728615a882232fa635e3f5d105f8317b2ccac6d49da5f0b952",
+      "sha256": "d9d26a49caa49c0e48e8c10f3687f056023f5d658a71a194d0bc4a1f3b61594e",
       "document": "more"
     },
     {
@@ -10076,7 +10076,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "2118231d4424bd3f2d5abff8084421fb749c9af011e61618710eda8f0b6004bc",
+      "sha256": "45f089288a734ac8a63df32aaa3ce026b96e5631f9a8d0d6f61458db1e65fd07",
       "document": "more"
     },
     {
@@ -10087,7 +10087,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "89ad5d75f879c43b308f02407ffefd19a58fb4a8126122b7d5d643ea353fad15",
+      "sha256": "f5c0de24187710c7aeb6e9db5ac160bd01d90bc75dc3eb289b5f68ee17b84fb1",
       "document": "more"
     },
     {
@@ -10098,7 +10098,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "97e1402c768b0246e63de9f453b5311a1381ff0a80514c5509db632deb4cbe0d",
+      "sha256": "af345d51f58dd0c5ff86324888fb8b63829b3d14b95b9a7e98dbeca982a5490c",
       "document": "more"
     },
     {
@@ -10109,7 +10109,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "5f07d821bff2cab6cb582f0fd5dabb18c3050253733be1c1172223c489d50c80",
+      "sha256": "e20c4c6c3c13b3c00321dc6d08e99051749c13b3c17ed7752d18f7b6f1126b58",
       "document": "more"
     },
     {
@@ -10120,7 +10120,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "b93018bd31e9667888f4423c877a7bb4269b30701124355645d1770bf16648de",
+      "sha256": "70e1bef8232dd4ca854a11479ab51dbdb90789bd2b054e81d09a768486e19fb3",
       "document": "more"
     },
     {
@@ -10131,7 +10131,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "353ef9cad965842d2b0966ec2f69ad460e891f1729e5bc6306d3896f100ff782",
+      "sha256": "d0a2f95dc5339a573a312ba816bbc5cfc65ef4cdb866326a9919aaa61848768b",
       "document": "more"
     },
     {
@@ -10142,7 +10142,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "2819dd9fc3dd5ace86eb6a0cb615d922ea9cbe6221493d01d3f7505137f35bdd",
+      "sha256": "7301be20396f19c45563d6e3d42446e93c02906313a929647b5acab2194f3d92",
       "document": "more"
     },
     {
@@ -10153,7 +10153,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "a80c22fd1d9ec906229ef15c1590efcce1406a6a71d3e8544eebb26179871007",
+      "sha256": "759463ec09b89c43beaefe80f83a62b790f09103ffbc0c3543ad82f905c241f0",
       "document": "more"
     },
     {
@@ -10164,7 +10164,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "035aea71711c926dbe46c9f10250840b33f385c7e3da52f907712d84c65e6116",
+      "sha256": "0fc0dab616585473558526aa1802696d3650db0580dc2004e5a09b598b00d067",
       "document": "more"
     },
     {
@@ -10175,7 +10175,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "94196a0a78c5cb57acfb525e72875ff92428bd72c7fba4871063d5ef450f8fc8",
+      "sha256": "0cad4a619b4b8644d36101dadebc4d29f26f1d7b8b1b32cf4cb8134e1279a91d",
       "document": "more"
     },
     {
@@ -10186,7 +10186,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "d9e7355eac32d69f1d18f445005e7f636d824c9d8b68a481d91c92b91c3cb2a4",
+      "sha256": "8815fc510aeb810dcedb6ac10c9cd78323c504c9233ccec0adbeebc8bc97c51b",
       "document": "more"
     },
     {
@@ -10197,7 +10197,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "d93a94140700eb3de41bf6cc8278c65d7487c9904d9c09447d612c2e9f6660c7",
+      "sha256": "15502fbd2b88d15d8c25ce4215426afc89bfb22e9dcde42e070c6863ba8bcefe",
       "document": "more"
     },
     {
@@ -10208,7 +10208,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "59a5cccbbec18706827e88e3fa110d51d486036a73936d430ba9bed05ce7c38e",
+      "sha256": "111c44a4eb436718454d69f93d2000bedc2a0a75e9c87da4232155340005f8ba",
       "document": "more"
     },
     {
@@ -10219,7 +10219,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "b766d951e4004ba255438f4f80c65a992742a0e4a24c8093b9a83e5bc882d3a0",
+      "sha256": "ebde3c2cc5c01a7834d7d06a9bf9756811a77a248de55f35106129b9575cbcb2",
       "document": "more"
     },
     {
@@ -10230,7 +10230,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "709f79819c78c70fe63000dde86584b60633b1a7e4604698cde33840ae0b030a",
+      "sha256": "48e02f3283c503f688cd764ae093c332bff686acdab6687b40db4c072c7469ce",
       "document": "more"
     },
     {
@@ -10241,7 +10241,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "b772204be70d5f944fdf73dd5346cb381f6f95d4247a335968e6d1cbf0726f03",
+      "sha256": "2a015c0307e78a470845ecf301f34095974313659364ff60d31ed1ae29d96561",
       "document": "more"
     },
     {
@@ -10615,7 +10615,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "f945a3b3599bd8937537406a77117531a1b80c9c8391b440423f9613a082e037",
+      "sha256": "64e09522b28fcda5019b9dc14e258768c1eb93dfaea94dd6580ebbcae2f35748",
       "document": "more"
     },
     {
@@ -10626,7 +10626,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "091ee568c1fa7b1567f7295d0b4b42106390b5800cd6b6d628dcf3386752866d",
+      "sha256": "4501f10d4fd3987bb13aaec2dac14ed2f2b229aa6bfcc6d8df80a70dca2b0560",
       "document": "more"
     },
     {
@@ -10637,7 +10637,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "fa6bddee8fb9b85f6fe98b66c8dbd0008e192b498be566a997e4ea614eaed7bc",
+      "sha256": "fe3a94ec34935f89cd1a345cb0a9ab28c2b43684f112f20909e9599c699fa8a7",
       "document": "more"
     },
     {
@@ -10648,7 +10648,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "54544c49ac536b3223946b0079279f5e87bc573b54172fe45dcfa5b02ec24d2f",
+      "sha256": "66ffad54cfae7db28df2452b39c374f0703f5002635e22fc2a49bef503a95650",
       "document": "more"
     },
     {
@@ -10659,7 +10659,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "f4ee1e7a431d9381f2460c5d2eb87f6143d4b2f2759cd73893d981f0f3e2cd47",
+      "sha256": "a63ef7dafedc1d435c65cd0b2e0502feace47fc08337d9c2806743618f1bda71",
       "document": "more"
     },
     {
@@ -10670,7 +10670,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "0e215aa00b61a0f7a14bbf5d5b650a7f304dfc90fda9d61e7603e45691d06c34",
+      "sha256": "7ac8edd011579f03f205d14894256ba2d0a87443f50c6f46bde738713ac251c1",
       "document": "more"
     },
     {
@@ -10681,7 +10681,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "8b0d5107b1d3882f3f5c259fa160a2e844a0ffc2f2ac94ac20185d053beaa16f",
+      "sha256": "9f03129f486f5fa6e7b623cd472306f4a18aa488d08536dadb44ecee7fdb4d89",
       "document": "more"
     },
     {
@@ -10692,7 +10692,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "d1202e511831d491173829c70820a7a8fdae3be58ed883401d2e60551fb377f4",
+      "sha256": "a0bb83fca4e3f14bec96855765b720095025d481a4b4e3f278973ae0bd23ee55",
       "document": "more"
     },
     {
@@ -10703,7 +10703,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "71e511a39db5ebaca32b240b969a29925ed334f035666d271c0b5d6d12fa9e68",
+      "sha256": "94e48e17ba73734c4bd6a70ad3b6b5649c2a3ec20e0d008d703e97ecd0a44642",
       "document": "more"
     },
     {
@@ -12518,7 +12518,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "b670115eaab54699d38f2716709437d361bf893e9530b5c5b5ca0518075a819a",
+      "sha256": "7ae7f2bc3f02744b4bd102d6a31035b11f3d8cd725fde67748a5b0a5e1710be7",
       "document": "light"
     },
     {
@@ -12529,7 +12529,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "e5294acef1dc08f18ef2a04bc4df7ebb721e113b500d68fa05c180f582da8f3d",
+      "sha256": "36bc624239795980d9e024855d637d79d495ba8ca45d0ce0b6cd6e95244114a2",
       "document": "light"
     },
     {
@@ -12540,7 +12540,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "8d6433674127517526fe31173178ed58ab7a96f27c5e91804e73cb23549d8582",
+      "sha256": "9d55c5238d04f670182f6bf0498612e5fbe9942f4304224f1dc2242422728bee",
       "document": "light"
     },
     {
@@ -12551,7 +12551,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "ecef2396c8d2c7f2093c75605b8b714de02a604a7ca4cfd0aebf5907db322df2",
+      "sha256": "8b2fb4f5030935de03f312ceca46bf878a8bdc8768a4170600da3788bbc62f7a",
       "document": "light"
     },
     {
@@ -12562,7 +12562,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "a306a69834a819ab76e8457c5d9b5be1fb2b6a5ddcd956a850ad21b006e3320d",
+      "sha256": "a48a1c377e36fa4d2dc014b959e744c9e5e707223ed26bd576bb654bf000b9fd",
       "document": "light"
     },
     {
@@ -12573,7 +12573,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "17f38728ea6f138c1320a3aad0262968cb59824c480757a90f57680462020a87",
+      "sha256": "377aa4a9459695863703b7be6ba7693d5dc12550775a1f316a49b1f29b294c45",
       "document": "light"
     },
     {
@@ -12584,7 +12584,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "39afcf785a0ed2f1cf1f25ebaf697c64d488e5a47acb4c29df7fe1ddcddf7077",
+      "sha256": "946f282be3b0d2780fd1f1f74f9c23ae2e9827a954a4c7674d2928ea43458e61",
       "document": "light"
     },
     {
@@ -12595,7 +12595,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "4786d94bc1da228c4fb892d75edb9efeecf6395bde57df7f1ca31a50d4761255",
+      "sha256": "90c6382434f5e1adf67ff9855aa2a685c420ce4cdf8ab14b45dff86f82005ec0",
       "document": "light"
     },
     {
@@ -12606,7 +12606,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "8213c8e715ff47bf8551f99aded7ad7e300aab8d2a50be265d8429e914f99d05",
+      "sha256": "d603940db5b97ffc455b5359ec6c65d4ef1b236ee3a881081128a86f675f31d3",
       "document": "light"
     },
     {
@@ -12617,7 +12617,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "eac009bb86a184ce201fca9c4f47ad0283d75f1d5a730340634d04f5e7ce2664",
+      "sha256": "63a61651a1f59d945dc8ebbfdc1b8c247002051fd7d7c451c311e95616eb4eb5",
       "document": "light"
     },
     {
@@ -12628,7 +12628,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "94e88fca2304ef1891e598af22f973e2aa3f74bd9559264b44f36dccfac474ed",
+      "sha256": "7fb9315d3362e40e9cff645e21c0fc1a13a6b94f8bf8a935b14b3bb0ce87fd65",
       "document": "light"
     },
     {
@@ -12639,7 +12639,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "8733d8fe8a9f62fce2f9f4287384c4c6eb8923d17c63a61b984a45118c11c60e",
+      "sha256": "2309813a29fe8e70f04a3b5213d8f720573c55680fd553f8a2b5c512c098fd80",
       "document": "light"
     },
     {
@@ -12650,7 +12650,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "c0e68d7d30bce3d2ce47c509158c19c513f4ccaad3c4ae458412e3943e26c7c6",
+      "sha256": "1f6ad6ad7061d02e1b94317376db69d640ef582abd6b536e94440c5f9a242e86",
       "document": "light"
     },
     {
@@ -12661,7 +12661,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "09cde2266291082543b581a07c1a1b75601b8775a9f54efd53d596556da8998d",
+      "sha256": "ea6a3c676bef4fd0c8d59ce6f334af1be8d38e54cb102d47589051dc77fe1760",
       "document": "light"
     },
     {
@@ -12672,7 +12672,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "a6b0c7bc885a01f3ed149f27d0d1b48b69b9918e5bd5e6a768b98024aa85a795",
+      "sha256": "83636b03e86f1926b51bcb612ee98005678e8bcb3c8b3f6c37de7f6d35651a13",
       "document": "light"
     },
     {
@@ -12683,7 +12683,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "8c010697ac5b5fd602ae0a3dea91b058dc7d51fd2d109c501780b6e004e2b721",
+      "sha256": "94f157d4f41efc3bb9d91dbe509543b6ebf6135838cf01a3631171e210e6ee7c",
       "document": "light"
     },
     {
@@ -12694,7 +12694,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "95663c2c9ae7efea34a43bee1d3f7cd256f4b324b106df6562fe3bab683ad1ee",
+      "sha256": "065d9d2935eb83cc9c37df33b7e7036dc2e11041759d12ce694e8f3f89702b82",
       "document": "light"
     },
     {
@@ -12705,7 +12705,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "bcfc80fc78a13811c9c64cf83c91631b1dda309054700248b2740aed3839bd5f",
+      "sha256": "26762fb068b851f7079f1511dbea7656043f5dfba03a4b52e7d5de8e0aacfbbc",
       "document": "light"
     },
     {
@@ -13189,7 +13189,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "b970b0cd2463b39b53e1e3a8fbb06d0ad0d3c770e711aae26b76e2fb019c63e9",
+      "sha256": "836783ef3f93a8e51bcedc4aaaac59455bcbcecf5222520b54b6a397b25de1ed",
       "document": "light"
     },
     {
@@ -13200,7 +13200,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "57922bbd1c67fd3cd96e85e32b67043c9099b81cce59cbc2e7ef2cd2448a4405",
+      "sha256": "76745ba2a16516c091b7877ec33de626b535f82c72f6e7a923974db56bf27525",
       "document": "light"
     },
     {
@@ -13211,7 +13211,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "76efb0af9ef9e6f5804c0cac5dfa0ec6a60ebb1baeb0d0acc9ef5f433d2c1049",
+      "sha256": "c2303e6aa776d890fde2e33d69bed1458f195124ddbfda3fc03632100d4ed982",
       "document": "light"
     },
     {
@@ -13904,7 +13904,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "03613aaac9b0c195577a292e8f8242a990d7b4b03a48bbc76e4574f9b3e3aaf7",
+      "sha256": "d20834a5a8f386eab3076dc857a85205453fec15050f8d98d2915a321eb6e9d9",
       "document": "light"
     },
     {
@@ -13915,7 +13915,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "38049f6b8c8003d97a55ac1a9e665552b23c5b108ae13cd1cc43fd2775f6b30c",
+      "sha256": "0b153cb4fb4f08f4a56e162f38a1c4bc50a30ffe050381a9d99acd18d0ebdbf8",
       "document": "light"
     },
     {
@@ -13926,7 +13926,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "436c9ad32a091a00259a96e5c45fc7e18fda272e4eafc05fe762ee86555b9b70",
+      "sha256": "50796948c609e032fb628d3a8c10c08022118ad0e76abb0f40285e11242c3923",
       "document": "light"
     },
     {
@@ -14531,7 +14531,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "495869f1795ad37b5498c2f8fdb6fa9714fffe1ea70b18fa40d1919e88135706",
+      "sha256": "c45eacc4f302e5a5b7d4f2b0f23928a04ef032e61c2bd8ca6fe8550a90c41960",
       "document": "light"
     },
     {
@@ -14542,7 +14542,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "b8d74ab494e55beca9e1e5a297118edd0c7f3cf1ab1e06bcec08ec99a385e625",
+      "sha256": "a435faf551b0982c48792359ddab0e05a29721aae7a7f88cd372925441d40172",
       "document": "light"
     },
     {
@@ -14553,7 +14553,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "e017dc9f42558ed1900e0618e06d3071ad1b9004c2af6d654e9568df29b19be6",
+      "sha256": "c184a18cd660dbdce51c2176bbd8857a46dc41ba6eed0a347f68a8fee21e69d7",
       "document": "light"
     },
     {
@@ -17765,7 +17765,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "5e05eaa85497e2f91aa7892668dae38a07cecf663675641c14d912a698118764",
+      "sha256": "24ee409c0270b48a317ea0fc724c4328224469c46b55e4016d4a11a79f8fd32f",
       "document": "light"
     },
     {
@@ -17776,7 +17776,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "88170b7a2998420fead9aa85aaf9798ebfbb04460284edb979a048732e3af6a9",
+      "sha256": "d81f5fe9421cb4a664accaf9ca965b903ef72602edfdf15b76730137ab8756ae",
       "document": "light"
     },
     {
@@ -17787,7 +17787,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "bfc5e24fe119f4f2b422c6f274b0a56ff79d4b618378c9d679d8aa34224b19bd",
+      "sha256": "7ece55cd13a3b82871bebf019bd5bf8ff66cef461d7aeccea327819127b2dc3c",
       "document": "light"
     },
     {
@@ -17798,7 +17798,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "f38d3162c5d31e74321e5983f007b5814b4a1e69017d49af0a6523e73578acd8",
+      "sha256": "a147b0d12ef7e138049f251d5032060c34959e20779912aaece3515f90a705e3",
       "document": "light"
     },
     {
@@ -17809,7 +17809,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "5faacbfdf5b4b50f4cd7a7dba4b3253c5d214e5061952bd041fec39054c35a06",
+      "sha256": "4c54533db79ffec16102a3e53f2c4556daa3f6f24c6dae5ff1fc5b9b92a39f51",
       "document": "light"
     },
     {
@@ -17820,7 +17820,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "5891b6970293c063795859287346b3248461c44c1a76132eff721da75a7be969",
+      "sha256": "ab62146ea47aa1e92eb58577a53173c87fb9bf3297880aed6b3e6875dc2eecaf",
       "document": "light"
     },
     {
@@ -18261,6 +18261,204 @@
       "w": 956,
       "h": 440,
       "sha256": "ae5aa7c1ed97e37b18e1227db2ffbad933fe96a84599ca4fcc8b5b532567ce31",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-catalogue-mes-garde-ordinateur.dc.html",
+      "title": "382. Mes partitions, un morceau du catalogue · Ordinateur",
+      "page": "etats",
+      "x": 30400,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "08be807055b0b929e8c0a5dad04ee4fc9a4620e9d4a61d2726fccc3f4aaf741a",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-catalogue-mes-garde-tablette.dc.html",
+      "title": "382. Mes partitions, un morceau du catalogue · Tablette",
+      "page": "etats",
+      "x": 30400,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "dacc2e4d625fc48bcdf6dbd663b524325e2bb78807fd453e74940fde668ffa6d",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-catalogue-mes-garde-mobile.dc.html",
+      "title": "382. Mes partitions, un morceau du catalogue · Mobile",
+      "page": "etats",
+      "x": 30400,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "9aeffe90afd7ea33682ab5b8d0e72a168a7d3f15e6a96738dfb237ca5abb1345",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-catalogue-mes-garde-clair-ordinateur.dc.html",
+      "title": "383. Mes partitions, un morceau du catalogue, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 31920,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "6566fa0497d461452df94e30fea48234a44d4fc4e176d86f1422e5cd8204fed3",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-catalogue-mes-garde-clair-tablette.dc.html",
+      "title": "383. Mes partitions, un morceau du catalogue, thème clair · Tablette",
+      "page": "etats",
+      "x": 31920,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "75bce47cce6943b9e6ff658b78676ace41ff7fb9e7f8399d657a65f8e1eda9f3",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-catalogue-mes-garde-clair-mobile.dc.html",
+      "title": "383. Mes partitions, un morceau du catalogue, thème clair · Mobile",
+      "page": "etats",
+      "x": 31920,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "0e22588baf740c24846bee55af0bf2b0a0420daee3f3d0a9a0b817a9b035795f",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-toi-ordinateur.dc.html",
+      "title": "384. Classements, ta ligne dans la liste · Ordinateur",
+      "page": "etats",
+      "x": 33440,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "125bca4316adb26296e9f48dbe60485a2069d60c6e1aee880f7f2d8658dd19d0",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-toi-tablette.dc.html",
+      "title": "384. Classements, ta ligne dans la liste · Tablette",
+      "page": "etats",
+      "x": 33440,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "1edbef4faf311f2176244b8cbbb22df916d6b151227e76f565b3ab850746ec40",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-toi-mobile.dc.html",
+      "title": "384. Classements, ta ligne dans la liste · Mobile",
+      "page": "etats",
+      "x": 33440,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "82a79683427cbb417750a9711746f88456302782889021a0b6820e9eaf0540be",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-toi-clair-ordinateur.dc.html",
+      "title": "385. Classements, ta ligne dans la liste, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 34960,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "7e364bada84006258d243108e8934a28465528a05c9b8d5499eec865a11b4343",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-toi-clair-tablette.dc.html",
+      "title": "385. Classements, ta ligne dans la liste, thème clair · Tablette",
+      "page": "etats",
+      "x": 34960,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "3df5e62ec65edbc782f7fc845987aef9ecbf29e699eef3eb8ba0d6f026143c25",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-toi-clair-mobile.dc.html",
+      "title": "385. Classements, ta ligne dans la liste, thème clair · Mobile",
+      "page": "etats",
+      "x": 34960,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "79360f2a6b374faaf02eb61672eb0ea6b1893dbbb4804ed4cd06ffdfae26519a",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-seul-ordinateur.dc.html",
+      "title": "386. Classements, seul au classement · Ordinateur",
+      "page": "etats",
+      "x": 36480,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "b836ccab6a3f6984fdf0c9cd991a9ce7871adb09b7c25a62a5467c7e00937c40",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-seul-tablette.dc.html",
+      "title": "386. Classements, seul au classement · Tablette",
+      "page": "etats",
+      "x": 36480,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "267c9f2691aa713a1fdbf57dd641fb282d86c2aa2f555d504d45c1ba279bf4a3",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-seul-mobile.dc.html",
+      "title": "386. Classements, seul au classement · Mobile",
+      "page": "etats",
+      "x": 36480,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "db1323c54bcf2d66f98a2bf67c2b5b7fce2d312c1accbb7c4a6171392a528854",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-seul-clair-ordinateur.dc.html",
+      "title": "387. Classements, seul au classement, thème clair · Ordinateur",
+      "page": "etats",
+      "x": 38000,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "5a0cf0118da0cbb3f3ab15c38af77f90e7fe71db8a8c7a97eaa7d0566b309a8d",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-seul-clair-tablette.dc.html",
+      "title": "387. Classements, seul au classement, thème clair · Tablette",
+      "page": "etats",
+      "x": 38000,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "4192c452fc4d854e860410413467a2276bc70e43675e2af90ac83a320288335a",
+      "document": "light"
+    },
+    {
+      "file": "project/Refonte-classements-seul-clair-mobile.dc.html",
+      "title": "387. Classements, seul au classement, thème clair · Mobile",
+      "page": "etats",
+      "x": 38000,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "170d2d7cfdfcdeb53b00ee8281560643b5aadc1d29b6d847314c811c67ad3096",
       "document": "light"
     }
   ]

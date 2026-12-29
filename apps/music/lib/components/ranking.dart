@@ -70,7 +70,7 @@ class InitialDisc extends StatelessWidget {
 
 /// One player of a ranking: place, name, what the score comes from, score.
 ///
-/// Drawings: `Refonte-classements-saison-*`, `Refonte-classements-morceau-*`.
+/// Drawings: `Refonte-classements-{saison,toi,seul,morceau}-*`.
 class RankRow extends StatelessWidget {
   const RankRow({
     super.key,
@@ -104,68 +104,87 @@ class RankRow extends StatelessWidget {
     final tokens = context.tokens;
     final compact = context.metrics.compact;
     final figures = compact ? TitleSize.s17 : TitleSize.s22;
+    // The coloured row stands inside the rounded card, away from its corners;
+    // its words stay in line with those of the others.
+    final inset = !isPlayer
+        ? EdgeInsets.zero
+        : compact
+        ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
+        : const EdgeInsets.symmetric(horizontal: 8, vertical: 6);
     return MergeSemantics(
       child: Semantics(
         button: onTap != null,
         onTapHint: onTap == null ? null : tapHint,
-        child: Material(
-          color: isPlayer ? tokens.accentSoft : Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: minHeight),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 22),
-                child: Row(
-                  spacing: compact ? 10 : 16,
-                  children: [
-                    ConstrainedBox(
-                      constraints: BoxConstraints(minWidth: compact ? 28 : 38),
-                      child: Text(
-                        '$rank',
+        child: Padding(
+          padding: inset,
+          child: Material(
+            color: isPlayer ? tokens.accentSoft : Colors.transparent,
+            borderRadius: isPlayer
+                ? BorderRadius.circular(compact ? 10 : 16)
+                : null,
+            child: InkWell(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: minHeight - inset.vertical,
+                ),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: (compact ? 14 : 22) - inset.left,
+                  ),
+                  child: Row(
+                    spacing: compact ? 10 : 16,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: compact ? 28 : 38,
+                        ),
+                        child: Text(
+                          '$rank',
+                          style: context.type.title(
+                            figures,
+                            weight: FontWeight.w700,
+                            color: isPlayer ? tokens.accent : tokens.mutedText,
+                          ),
+                        ),
+                      ),
+                      InitialDisc(name: initialOf, diameter: compact ? 30 : 40),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.type.text(
+                                compact ? TextSize.s15 : TextSize.s18,
+                                weight: FontWeight.w600,
+                                height: compact ? 1.2 : 1.28,
+                              ),
+                            ),
+                            if (detail case final detail?)
+                              Text(
+                                detail,
+                                style: context.type.muted(
+                                  compact ? TextSize.s12 : TextSize.s14,
+                                  height: 1.34,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        value,
                         style: context.type.title(
                           figures,
                           weight: FontWeight.w700,
-                          color: isPlayer ? tokens.accent : tokens.mutedText,
+                          color: isPlayer ? tokens.accent : null,
                         ),
                       ),
-                    ),
-                    InitialDisc(name: initialOf, diameter: compact ? 30 : 40),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.type.text(
-                              compact ? TextSize.s15 : TextSize.s18,
-                              weight: FontWeight.w600,
-                              height: compact ? 1.2 : 1.28,
-                            ),
-                          ),
-                          if (detail case final detail?)
-                            Text(
-                              detail,
-                              style: context.type.muted(
-                                compact ? TextSize.s12 : TextSize.s14,
-                                height: 1.34,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      value,
-                      style: context.type.title(
-                        figures,
-                        weight: FontWeight.w700,
-                        color: isPlayer ? tokens.accent : null,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

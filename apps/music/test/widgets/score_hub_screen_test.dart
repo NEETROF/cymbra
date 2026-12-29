@@ -169,7 +169,8 @@ void main() {
     await _tap(tester, find.text(l10n.catalogueKeep));
     expect(uploads.calls, isEmpty);
     await _tap(tester, _key('hub-delete'));
-    await _tap(tester, find.text(l10n.catalogueDelete));
+    // The button under the piece says the same.
+    await _tap(tester, find.text(l10n.catalogueDelete).last);
     expect(uploads.calls, ['delete score u1']);
     expect(find.text(l10n.catalogueMineEmpty), findsOneWidget);
   });
@@ -461,6 +462,10 @@ void main() {
     ) async {
       await openFavorites(tester);
       await _tap(tester, find.text('Clair de Lune'));
+      // Only the heart takes it away: nothing speaks of deleting it.
+      expect(find.byIcon(Icons.favorite), findsWidgets);
+      expect(_key('hub-delete'), findsNothing);
+      expect(_key('hub-report'), findsOneWidget);
       await _tap(tester, _key('hub-heart'));
       expect(catalog.saved, {'c2'});
       expect(find.text('Clair de Lune'), findsNothing);

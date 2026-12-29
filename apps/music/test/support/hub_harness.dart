@@ -257,8 +257,9 @@ class FakeHubUploads implements ScoreUploadService {
   }) async => throw UnimplementedError();
 }
 
-class _Network implements ConnectivityService {
-  const _Network({required this.offline});
+/// A network that never changes.
+class FixedNetwork implements ConnectivityService {
+  const FixedNetwork({required this.offline});
   final bool offline;
 
   @override
@@ -292,7 +293,9 @@ ProviderContainer hubContainer({
       ),
       scoreUploadServiceProvider.overrideWithValue(uploads ?? FakeHubUploads()),
       canUseOnlineServicesProvider.overrideWithValue(signedIn),
-      connectivityServiceProvider.overrideWithValue(_Network(offline: offline)),
+      connectivityServiceProvider.overrideWithValue(
+        FixedNetwork(offline: offline),
+      ),
       preferencesServiceProvider.overrideWithValue(
         preferences ?? FakePreferencesService(),
       ),
