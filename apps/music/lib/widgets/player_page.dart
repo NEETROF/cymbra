@@ -339,7 +339,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                     rowHeight: rowHeight,
                   );
                   return NotationHelpArea(
-                    onOrnament: () =>
+                    onExplain: () =>
                         ref.read(playerProvider.notifier).setPlaying(false),
                     drumLanes: data.isPercussion
                         ? data.presentedDrumLanes

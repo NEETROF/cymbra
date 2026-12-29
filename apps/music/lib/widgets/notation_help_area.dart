@@ -34,8 +34,8 @@ import 'sign_help.dart';
 /// painter through [builder] so the painter refills it every frame — and adds a
 /// [LongPressGestureRecognizer] over the canvas. On a long-press it resolves the
 /// symbol under the finger and opens a help bubble (via
-/// [notationHelpBubbleControllerProvider]); it never touches playback and does not claim
-/// taps or drags, so playing/scrubbing is unaffected. The gesture is only wired
+/// [notationHelpBubbleControllerProvider]); [onExplain] lets the screen pause the piece. It does
+/// not claim taps or drags, so scrubbing is unaffected. The gesture is only wired
 /// when [enabled] (off for the in-card preview, which is not interactive).
 class NotationHelpArea extends ConsumerStatefulWidget {
   const NotationHelpArea({
@@ -43,7 +43,7 @@ class NotationHelpArea extends ConsumerStatefulWidget {
     required this.builder,
     this.enabled = true,
     this.drumLanes,
-    this.onOrnament,
+    this.onExplain,
     this.measureOf,
     this.moving = false,
   });
@@ -61,8 +61,8 @@ class NotationHelpArea extends ConsumerStatefulWidget {
   /// widget explains a staff, it does not follow playback.
   final List<DrumLane>? drumLanes;
 
-  /// Called when the explanation of an ornament opens: the piece pauses.
-  final VoidCallback? onOrnament;
+  /// Called when an explanation opens: the piece pauses, the time to read it.
+  final VoidCallback? onExplain;
 
   /// The played bar a sign is in, null when it cannot be heard. Asked when the
   /// sign is pressed.
@@ -140,7 +140,7 @@ class _NotationHelpAreaState extends ConsumerState<NotationHelpArea> {
       controller.dismiss();
       return;
     }
-    if (entry.descriptor is OrnamentSymbol) widget.onOrnament?.call();
+    widget.onExplain?.call();
     controller.show(
       entry.descriptor,
       details.localPosition,

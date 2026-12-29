@@ -1549,7 +1549,7 @@
   "tourSettingsBody": "Une seule main, la vitesse, le métronome et le son sont ici.",
   "tourSettingsDrumsBody": "Les pièces à travailler, la vitesse, le métronome et le son sont ici.",
   "tourSignTitle": "Un signe inconnu ?",
-  "tourSignBody": "Appuie longtemps dessus : Cymbra te l’explique. Le morceau ne s’arrête pas.",
+  "tourSignBody": "Appuie longtemps dessus : Cymbra te l’explique. Le morceau se met en pause.",
   "homeLatest": "Mes derniers morceaux",
   "homeResume": "Reprendre",
   "homeResumePiece": "Reprendre {title}",

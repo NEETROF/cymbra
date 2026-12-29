@@ -84,23 +84,26 @@ void main() {
     }
   }
 
-  testWidgets('the piece goes on until its bar is listened to', (t) async {
-    final h = PlayerHarness(t);
-    await h.open();
-    h.player.setMode(RenderMode.staff);
-    h.player.setPlaying(true);
-    await h.settle(4);
-    await t.longPressAt(sign(t, SymbolKind.clef).center);
-    await h.settle(2);
-    expect(bubble, findsOneWidget);
-    expect(h.data.isPlaying, isTrue);
-    // The sheet scrolls: nothing points to where the sign was.
-    expect(ring(), findsNothing);
-    await h.tap('help-listen');
-    expect(h.data.isPlaying, isFalse);
-    expect(ring(), findsWidgets);
-    await h.close();
-  });
+  for (final mode in [RenderMode.staff, RenderMode.partition]) {
+    testWidgets('the piece pauses while a sign is explained: ${mode.name}', (
+      t,
+    ) async {
+      final h = PlayerHarness(t);
+      await h.open();
+      h.player.setMode(mode);
+      h.player.setPlaying(true);
+      await h.settle(4);
+      expect(h.data.isPlaying, isTrue);
+      await t.longPressAt(sign(t, SymbolKind.clef).center);
+      await h.settle(2);
+      expect(bubble, findsOneWidget);
+      expect(h.data.isPlaying, isFalse);
+      expect(ring(), findsWidgets);
+      await h.tap('notation-help-close');
+      expect(h.data.isPlaying, isFalse);
+      await h.close();
+    });
+  }
 
   testWidgets('the circle over an open hi-hat explains itself', (t) async {
     final h = PlayerHarness(t);

@@ -7417,7 +7417,7 @@
   "@tourSignTitle": {
     "description": "Guided tour of the player."
   },
-  "tourSignBody": "Press and hold it: Cymbra explains it. The piece does not stop.",
+  "tourSignBody": "Press and hold it: Cymbra explains it. The piece pauses.",
   "@tourSignBody": {
     "description": "Guided tour of the player."
   },

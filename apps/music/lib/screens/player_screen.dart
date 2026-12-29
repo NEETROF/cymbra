@@ -717,7 +717,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 children: [
                   Positioned.fill(
                     child: NotationHelpArea(
-                      onOrnament: () =>
+                      onExplain: () =>
                           ref.read(playerProvider.notifier).setPlaying(false),
                       drumLanes: data.isPercussion
                           ? data.presentedDrumLanes
