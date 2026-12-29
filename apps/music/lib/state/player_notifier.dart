@@ -1823,6 +1823,23 @@ class Player extends _$Player {
     }
   }
 
+  /// Whether [n] starts close enough to the playhead to be attacked now.
+  static bool _startsNear(TimedNote n, PlayerData s) =>
+      (n.startMs - s.elapsedMs).abs() <= 300;
+
+  /// The keys of the ornaments under way or about to start.
+  static Iterable<int> _ornamentPitches(PlayerData s) sync* {
+    for (final n in s.visibleNotes) {
+      final ornament = n.ornament;
+      if (ornament == null) continue;
+      final sounding =
+          n.startMs <= s.elapsedMs && s.elapsedMs < n.startMs + n.durationMs;
+      if (!sounding && !_startsNear(n, s)) continue;
+      yield n.pitch;
+      yield* ornament.neighbours.map((other) => other.pitch);
+    }
+  }
+
   /// Pushes the score's active window to the presence stage: the shared
   /// expected set ([PlayerData.expectedKeys] — the Wait gate / playhead
   /// notes), widened in free run by the onsets the binding tolerance lets a
@@ -1832,22 +1849,13 @@ class Player extends _$Player {
     final s = state;
     final expected = <int>{
       ...s.expectedKeys,
-      for (final n in s.visibleNotes)
-        if ((n.startMs - s.elapsedMs).abs() <= 300 ||
-            (n.startMs <= s.elapsedMs &&
-                s.elapsedMs < n.startMs + n.durationMs))
-          if (n.ornament case final o?) ...[
-            n.pitch,
-            for (final other in o.neighbours) other.pitch,
-          ],
+      ..._ornamentPitches(s),
       for (final g in splitGraceNotes(s.visibleNotes).graces)
         if (g.isPlayableAt(s.elapsedMs)) g.note.pitch,
+      if (!s.waitMode)
+        for (final n in s.visibleNotes)
+          if (_startsNear(n, s)) n.pitch,
     };
-    if (!s.waitMode) {
-      for (final n in s.visibleNotes) {
-        if ((n.startMs - s.elapsedMs).abs() <= 300) expected.add(n.pitch);
-      }
-    }
     if (expected.length == _lastExpected.length &&
         expected.containsAll(_lastExpected)) {
       return;

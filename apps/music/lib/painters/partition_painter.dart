@@ -1607,11 +1607,12 @@ class PartitionPainter extends CustomPainter {
           !_isPercussion &&
           isAtPlayhead &&
           !activeNotes.contains(soundId);
-      final headColor = playedNow
-          ? palette.playing
-          : isAtPlayhead
-          ? _playheadHeadColor(soundId, handColor)
-          : handColor;
+      var headColor = handColor;
+      if (playedNow) {
+        headColor = palette.playing;
+      } else if (isAtPlayhead) {
+        headColor = _playheadHeadColor(soundId, handColor);
+      }
 
       // Note head, centred on x.
       final headLeft = x - Smufl.noteheadWidth * _s * glyphScale / 2;
