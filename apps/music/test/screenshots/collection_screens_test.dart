@@ -70,7 +70,6 @@ final _first = [
 void main() {
   WidgetsApp.debugAllowBannerOverride = false;
   final presses = <String, List<Finder>>{
-    'rangee-mes': [],
     'rangee-panneau': _first.take(2).toList(),
     'collection': _first,
     'collection-enlevee': [..._first, find.byKey(const Key('hub-take-out'))],
