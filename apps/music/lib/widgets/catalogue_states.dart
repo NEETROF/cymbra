@@ -274,22 +274,24 @@ class CatalogueEmptyShelf extends ConsumerWidget {
                 : l10n.instrumentKeyboard,
           )
         : null;
+    final seeCatalogue = FilledButton.icon(
+      onPressed: () =>
+          ref.read(catalogSearchProvider.notifier).setMyScoresOnly(false),
+      icon: const Icon(Icons.search),
+      label: Text(l10n.catalogueSee),
+    );
     if (state.collectionId != null) {
       return EmptyState(
         title: forInstrument ?? l10n.collectionsEmptyTitle,
         text: l10n.collectionsEmptyText,
+        actions: [seeCatalogue],
       );
     }
     return EmptyState(
       title: forInstrument ?? l10n.catalogueMineEmpty,
       text: l10n.catalogueMineEmptyText,
       actions: [
-        FilledButton.icon(
-          onPressed: () =>
-              ref.read(catalogSearchProvider.notifier).setMyScoresOnly(false),
-          icon: const Icon(Icons.search),
-          label: Text(l10n.catalogueSee),
-        ),
+        seeCatalogue,
         ElevatedButton.icon(
           onPressed: onAdd,
           icon: const Icon(Icons.add),

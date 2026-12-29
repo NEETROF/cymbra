@@ -42,6 +42,9 @@ part 'catalog_search_notifier.g.dart';
 /// Why the catalogue could not be read, in the two ways the player is told.
 enum CatalogProblem { offline, outage }
 
+/// The parts of the catalogue, side by side above the list.
+enum CatalogPlace { catalogue, favorites, mine }
+
 /// What would be found without one filter, when nothing is with it.
 typedef WithoutFilter = ({
   CatalogFilter filter,
@@ -96,6 +99,21 @@ abstract class CatalogSearchState with _$CatalogSearchState {
     return entries.where((e) => e.isContributed).length + total;
   }
 
+  CatalogPlace get place => switch ((myScoresOnly, favoritesOnly)) {
+    (false, _) => CatalogPlace.catalogue,
+    (true, true) => CatalogPlace.favorites,
+    (true, false) => CatalogPlace.mine,
+  };
+
+  /// The filters that act on the part shown.
+  CatalogCriteria get activeCriteria =>
+      myScoresOnly ? criteria.forShelf : criteria;
+
+  /// How many filters are set, the collection being one.
+  int get filterCount =>
+      CatalogFilter.values.where(activeCriteria.isSet).length +
+      (collectionId == null ? 0 : 1);
+
   bool get isEmptyResult => !loading && entries.isEmpty && problem == null;
 
   /// The piece whose details are shown: the one chosen, else the first.
@@ -138,6 +156,23 @@ class CatalogSearch extends _$CatalogSearch {
       }
       unawaited(ref.read(scorePreviewPlaybackProvider.notifier).stop());
     });
+    _followOwn();
+    _followCollections();
+    ref.listen(catalogInstrumentProvider, (previous, next) {
+      if (previous == next) return;
+      state = state.copyWith(
+        instrument: next,
+        criteria: state.criteria.forAnyInstrument,
+        selectedId: null,
+      );
+      unawaited(_reload());
+    });
+    Future.microtask(_reload);
+    return CatalogSearchState(instrument: ref.read(catalogInstrumentProvider));
+  }
+
+  /// The scores the player added and their favourites.
+  void _followOwn() {
     // What the player owns may change here, on another screen or, for the
     // moderation, on the server: the list follows, without a loading state.
     ref.listen(myContributedScoresProvider, (_, next) {
@@ -154,23 +189,23 @@ class CatalogSearch extends _$CatalogSearch {
     // Kept alive: it writes the list of favourites read back without a network,
     // and drops the offline copy of the ones given up.
     ref.listen(favoriteScoresProvider, (_, _) {});
+  }
+
+  /// The collections, and what is filed in them.
+  void _followCollections() {
+    // A piece filed or taken out changes what is on the shelf.
+    ref.listen(filedCataloguePiecesProvider, (_, next) {
+      if (next.isLoading || next.hasError || !state.myScoresOnly) return;
+      unawaited(_reload(quiet: true));
+    });
     // A collection deleted while it is shown.
     ref.listen(scoreCollectionsProvider, (_, next) {
       final id = state.collectionId;
       if (id == null || next.isLoading || !next.hasValue) return;
-      if (next.requireValue.every((c) => c.id != id)) showShelf();
+      if (next.requireValue.every((c) => c.id != id)) {
+        goTo(CatalogPlace.mine);
+      }
     });
-    ref.listen(catalogInstrumentProvider, (previous, next) {
-      if (previous == next) return;
-      state = state.copyWith(
-        instrument: next,
-        criteria: state.criteria.forAnyInstrument,
-        selectedId: null,
-      );
-      unawaited(_reload());
-    });
-    Future.microtask(_reload);
-    return CatalogSearchState(instrument: ref.read(catalogInstrumentProvider));
   }
 
   /// Searches by title or composer, once the typing pauses.
@@ -189,34 +224,50 @@ class CatalogSearch extends _$CatalogSearch {
   void removeFilter(CatalogFilter filter) =>
       setCriteria(state.criteria.without(filter));
 
-  void clearFilters() => setCriteria(const CatalogCriteria());
+  void clearFilters() {
+    if (state.filterCount == 0 && state.criteria.first == null) return;
+    state = state.copyWith(
+      criteria: const CatalogCriteria(),
+      collectionId: null,
+    );
+    unawaited(_reload());
+  }
 
   /// Shows the player's scores, or the catalogue, from another screen. The whole
   /// shelf is shown: what was just added must not be hidden by an old search.
   void setMyScoresOnly(bool value) {
-    if (!value) return switchTo(mine: false);
-    state = state.copyWith(query: '', criteria: const CatalogCriteria());
-    if (!state.myScoresOnly) return switchTo(mine: true);
-    showShelf();
+    if (!value) return goTo(CatalogPlace.catalogue);
+    state = state.copyWith(
+      query: '',
+      criteria: const CatalogCriteria(),
+      selectedId: null,
+    );
+    if (state.place == CatalogPlace.mine && state.collectionId == null) {
+      unawaited(_reload());
+    } else {
+      goTo(CatalogPlace.mine);
+    }
   }
 
-  /// Between the whole catalogue and "Mes partitions", for the same search.
-  void switchTo({required bool mine}) {
-    if (mine == state.myScoresOnly) return;
+  /// The whole catalogue, the favourites or "Mes partitions", for the same
+  /// search. A collection chosen is left.
+  void goTo(CatalogPlace place) {
+    if (place == state.place && state.collectionId == null) return;
     state = state.copyWith(
-      myScoresOnly: mine,
-      favoritesOnly: false,
+      myScoresOnly: place != CatalogPlace.catalogue,
+      favoritesOnly: place == CatalogPlace.favorites,
       collectionId: null,
       selectedId: null,
     );
     unawaited(_reload());
   }
 
-  /// Within "Mes partitions": everything, the favourites, or one collection.
-  void showShelf({bool favorites = false, String? collectionId}) {
+  /// One collection of the player.
+  void showCollection(String id) {
     state = state.copyWith(
-      favoritesOnly: favorites,
-      collectionId: collectionId,
+      myScoresOnly: true,
+      favoritesOnly: false,
+      collectionId: id,
       selectedId: null,
     );
     unawaited(_reload());
@@ -321,24 +372,29 @@ class CatalogSearch extends _$CatalogSearch {
         offset: offset,
       );
 
+  /// What is in one collection: scores the player added, then pieces filed.
+  Future<List<CatalogEntry>> _inCollection(
+    String id,
+    List<CatalogEntry> filed,
+  ) async => [
+    for (final s in await ref.read(scoresInCollectionProvider(id).future))
+      contributedEntry(s),
+    for (final e in filed)
+      if (e.collectionIds.contains(id)) e,
+  ];
+
   /// The player's own shelf, with the filters the app can judge itself.
   Future<CatalogSearchState Function(CatalogSearchState)> _shelf() async {
     final own = await ref.read(myContributedScoresProvider.future);
     final saved = await ref.read(savedCatalogScoresProvider.future);
+    final filed = await ref.read(filedCataloguePiecesProvider.future);
     final collectionId = state.collectionId;
-    final List<CatalogEntry> shelf;
-    if (collectionId != null) {
-      final inside = await ref.read(
-        scoresInCollectionProvider(collectionId).future,
-      );
-      shelf = [for (final s in inside) contributedEntry(s)];
-    } else {
-      shelf = [
-        for (final e in own)
-          if (!state.favoritesOnly || e.favorite) e,
-        ...saved,
-      ];
-    }
+    final shelf = switch (state.place) {
+      _ when collectionId != null => await _inCollection(collectionId, filed),
+      CatalogPlace.favorites => [...own.where((e) => e.favorite), ...saved],
+      // Filed is on the shelf as well, without being a favourite.
+      _ => [...own, ...saved, ...filed.where((e) => !saved.contains(e))],
+    };
     final criteria = state.criteria.forShelf;
     return (CatalogSearchState state) => state.copyWith(
       savedIds: _idsOf(saved),

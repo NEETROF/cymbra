@@ -66,6 +66,24 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await settleHub(tester);
 }
 
+/// Chooses, or gives up, the collection [id] among the filters.
+Future<void> _choose(WidgetTester tester, String id) async {
+  await _openFilters(tester);
+  await _tap(tester, find.byKey(Key('hub-shelf-$id')));
+  await _tap(tester, find.byKey(const Key('hub-filters-apply')));
+}
+
+Future<void> _openFilters(WidgetTester tester) => _tap(
+  tester,
+  find.byKey(
+    Key(
+      find.byKey(const Key('hub-filters')).evaluate().isEmpty
+          ? 'hub-pill-level'
+          : 'hub-filters',
+    ),
+  ),
+);
+
 void main() {
   testWidgets('a collection shows its scores only', (tester) async {
     await _pumpShelf(
@@ -73,12 +91,12 @@ void main() {
       collections: [_c('c1', 'Chopin'), _c('c2', 'Etudes')],
       filed: ['c1'],
     );
-    await _tap(tester, find.byKey(const Key('hub-shelf-c1')));
+    await _choose(tester, 'c1');
     expect(find.text('Sunday waltz'), findsWidgets);
-    await _tap(tester, find.byKey(const Key('hub-shelf-c2')));
+    await _choose(tester, 'c2');
     expect(find.text('Sunday waltz'), findsNothing);
     expect(find.text('No scores here'), findsNothing);
-    await _tap(tester, find.byKey(const Key('hub-shelf-all')));
+    await _tap(tester, find.byKey(const Key('hub-collection')));
     expect(find.text('Sunday waltz'), findsWidgets);
   });
 
@@ -87,6 +105,7 @@ void main() {
   ) async {
     final uploads = await _pumpShelf(tester);
     uploads.changeError = AuthException(AuthError.alreadyExists);
+    await _openFilters(tester);
     await _tap(tester, find.byKey(const Key('hub-collections')));
     await _tap(tester, find.byKey(const Key('collection-new')));
     await tester.enterText(find.byType(TextField).last, 'Chopin');
@@ -106,6 +125,7 @@ void main() {
 
   testWidgets('a collection is renamed, or left as it is', (tester) async {
     final uploads = await _pumpShelf(tester, collections: [_c('c1', 'Chopin')]);
+    await _openFilters(tester);
     await _tap(tester, find.byKey(const Key('hub-collections')));
     await _tap(tester, find.byIcon(Icons.edit));
     await _tap(tester, find.widgetWithText(OutlinedButton, 'Cancel'));
@@ -123,6 +143,7 @@ void main() {
       filed: ['c1'],
     );
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    await _openFilters(tester);
     await _tap(tester, find.byKey(const Key('hub-collections')));
     final bin = find.byTooltip(l10n.collectionsDelete);
     await _tap(tester, bin);
@@ -164,7 +185,7 @@ void main() {
         namesCollections: namesCollections,
       );
       expect(takeOut, findsNothing, reason: 'no collection is on screen');
-      await _tap(tester, find.byKey(const Key('hub-shelf-c1')));
+      await _choose(tester, 'c1');
       expect(find.text(l10n.collectionsTakeOut('Chopin')), findsOneWidget);
       await _tap(tester, takeOut);
       expect(uploads.calls, ['take s1 from c1']);
@@ -188,7 +209,7 @@ void main() {
       collections: [_c('c1', 'Chopin')],
       filed: ['c1'],
     );
-    await _tap(tester, find.byKey(const Key('hub-shelf-c1')));
+    await _choose(tester, 'c1');
     uploads.changeError = StateError('offline');
     await _tap(tester, takeOut);
     expect(find.text(l10n.collectionsErrorFailed), findsOneWidget);
@@ -210,7 +231,7 @@ void main() {
       proposalStatus: 'pending',
       size: hubPhone,
     );
-    await _tap(tester, find.byKey(const Key('hub-shelf-c1')));
+    await _choose(tester, 'c1');
     expect(takeOut, findsOneWidget);
     expect(find.text(l10n.catalogueNotePending), findsOneWidget);
     expect(find.text(l10n.catalogueInCollection('Chopin')), findsNothing);

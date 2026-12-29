@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
+import 'package:music/components/chips.dart';
 import 'package:music/components/filter_panel.dart';
 import 'package:music/components/opening_staff.dart';
 import 'package:music/components/piece_card.dart';
@@ -228,20 +229,25 @@ void main() {
   });
 
   for (final size in [hubTablet, hubPhone]) {
-    testWidgets('a filter is chosen in the panel, removed on its pill '
+    testWidgets('a filter is chosen in the panel, then removed '
         '(${size.width})', (tester) async {
+      final phone = size == hubPhone;
       final catalog = FakeHubCatalog([_hit('c1', 'Clair de Lune')]);
       await pumpHub(
         tester,
         hubContainer(catalog: catalog, instrument: AppInstrument.keyboard),
         size: size,
       );
-      await _tap(tester, _key('hub-pill-rhythm'));
+      final opener = _key(phone ? 'hub-filters' : 'hub-pill-rhythm');
+      await _tap(tester, opener);
       await _tap(tester, find.text(l10n.catalogueUpToEighth));
       expect(catalog.searches.last.filters.maxNoteValue, 8);
       await _tap(tester, _key('hub-filters-apply'));
       expect(_key('hub-filters-apply'), findsNothing);
-      await _tap(tester, _key('hub-pill-rhythm'));
+      // On a phone the button says how many are set, and the panel removes them.
+      if (phone) expect(find.text(l10n.catalogueFiltersSet(1)), findsOneWidget);
+      await _tap(tester, opener);
+      if (phone) await _tap(tester, find.text(l10n.catalogueClearAll));
       expect(catalog.searches.last.filters.maxNoteValue, isNull);
     });
   }
@@ -259,7 +265,26 @@ void main() {
     expect(find.text(l10n.catalogueNothingFilters), findsOneWidget);
     await _tap(tester, _key('hub-pill-level'));
     expect(find.byType(PieceCard), findsOneWidget);
-    expect(_key('hub-pill-level'), findsNothing);
+    expect(tester.widget<FilterPill>(_key('hub-pill-level')).selected, isFalse);
+  });
+
+  testWidgets('on a phone the three places are one press away, the search '
+      'always there', (tester) async {
+    final c = hubContainer(
+      catalog: FakeHubCatalog([_hit('c1', 'Clair de Lune')])..saved.add('c1'),
+      uploads: FakeHubUploads(mine: [_upload()]),
+    );
+    await pumpHub(tester, c, size: hubPhone);
+    for (final place in [
+      CatalogPlace.favorites,
+      CatalogPlace.mine,
+      CatalogPlace.catalogue,
+    ]) {
+      await _tap(tester, _key('hub-place-${place.name}'));
+      expect(c.read(catalogSearchProvider).place, place);
+      expect(_key('hub-search').hitTestable(), findsOneWidget);
+      expect(_key('hub-add').hitTestable(), findsOneWidget);
+    }
   });
 
   testWidgets('scores for the other instrument are not said to be missing', (
@@ -345,7 +370,8 @@ void main() {
             ComposerSuggestion(name: 'Franz Schubert', author: 'Schubert, F.'),
           ];
     await pumpHub(tester, hubContainer(catalog: catalog));
-    await _tap(tester, _key('hub-pill-composer'));
+    await _tap(tester, _key('hub-pill-level'));
+    await _tap(tester, _key('hub-filter-composer'));
     await tester.enterText(_key('hub-composer-field'), 'sch');
     await settleHub(tester);
     await _tap(tester, find.byType(NameLine));
@@ -431,8 +457,7 @@ void main() {
 
     Future<void> openFavorites(WidgetTester tester) async {
       await pumpHub(tester, container);
-      await _tap(tester, find.text(l10n.scoreHubMyScores));
-      await _tap(tester, _key('hub-shelf-favorites'));
+      await _tap(tester, find.text(l10n.catalogueFavorites));
     }
 
     testWidgets('all are listed, from the catalogue and from the player', (
@@ -523,8 +548,7 @@ void main() {
       catalog.error = null;
       await _tap(tester, _key('hub-retry'));
       expect(find.byType(PieceTile), findsNothing);
-      await _tap(tester, find.text(l10n.scoreHubMyScores));
-      await _tap(tester, _key('hub-shelf-favorites'));
+      await _tap(tester, find.text(l10n.catalogueFavorites));
       expect(find.byType(PieceCard), findsNWidgets(3));
     });
   });
@@ -651,7 +675,10 @@ void main() {
         );
         await pumpHub(tester, c, size: size, locale: locale);
         final search = c.read(catalogSearchProvider.notifier);
-        await _tap(tester, _key('hub-pill-level'));
+        await _tap(
+          tester,
+          _key(size == hubPhone ? 'hub-filters' : 'hub-pill-level'),
+        );
         await _tap(tester, _key('hub-filters-apply'));
         search.setMyScoresOnly(true);
         await settleHub(tester);

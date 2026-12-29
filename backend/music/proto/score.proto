@@ -861,6 +861,28 @@ message RemoveScoreFromCollectionRequest {
 }
 message RemoveScoreFromCollectionResponse {}
 
+// Pieces of the public catalogue filed in the same collections (change:
+// restyle-music-app). Filing is not saving: it never makes the piece a favourite.
+message AddCatalogScoreToCollectionRequest {
+  string collection_id = 1;
+  string catalog_id = 2;
+}
+message AddCatalogScoreToCollectionResponse {}
+
+message RemoveCatalogScoreFromCollectionRequest {
+  string collection_id = 1;
+  string catalog_id = 2;
+}
+message RemoveCatalogScoreFromCollectionResponse {}
+
+message FiledCatalogScore {
+  CatalogHit hit = 1;
+  repeated string collection_ids = 2; // never empty, newest collection first
+}
+message ListFiledCatalogScoresRequest {}
+// Each filed piece once, last filed first.
+message ListFiledCatalogScoresResponse { repeated FiledCatalogScore scores = 1; }
+
 // --- private-score takedown (change: add-private-score-catalog) -------------
 // The in-repo half of notice-and-takedown: a music-scope admin finds a reported
 // private score and removes it with a mandatory reason, leaving an audit trail.
@@ -942,6 +964,12 @@ service ScoreService {
   rpc ListScoreCollections(ListScoreCollectionsRequest) returns (ListScoreCollectionsResponse);
   rpc AddScoreToCollection(AddScoreToCollectionRequest) returns (AddScoreToCollectionResponse);
   rpc RemoveScoreFromCollection(RemoveScoreFromCollectionRequest) returns (RemoveScoreFromCollectionResponse);
+  // Same collections, for pieces of the public catalogue (change: restyle-music-app).
+  // Adding is idempotent and refuses a piece the caller cannot see; removing one that
+  // is not there is a success.
+  rpc AddCatalogScoreToCollection(AddCatalogScoreToCollectionRequest) returns (AddCatalogScoreToCollectionResponse);
+  rpc RemoveCatalogScoreFromCollection(RemoveCatalogScoreFromCollectionRequest) returns (RemoveCatalogScoreFromCollectionResponse);
+  rpc ListFiledCatalogScores(ListFiledCatalogScoresRequest) returns (ListFiledCatalogScoresResponse);
 
   // Offline cache secret (change: add-offline-score-cache). Owner-scoped: issues
   // (create-on-first, stable thereafter) the caller's per-user offline-cache secret.

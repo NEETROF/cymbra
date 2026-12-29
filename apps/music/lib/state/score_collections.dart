@@ -15,10 +15,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' show Ref;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/auth_service.dart';
+import '../services/catalogue_filing_service.dart';
 import '../services/score_upload_service.dart';
 import 'session_notifier.dart';
 
 import 'music_data_epoch.dart';
+import 'saved_catalog_scores.dart';
+import 'score_catalog.dart';
 
 part 'score_collections.g.dart';
 
@@ -79,4 +82,44 @@ Future<List<ContributedScore>> scoresInCollection(
   return ref
       .watch(scoreUploadServiceProvider)
       .listMyScoresInCollection(collectionId);
+}
+
+/// The pieces of the public catalogue the player filed, each with the
+/// collections it is in. One that is in none any more is not listed.
+@riverpod
+Future<List<CatalogEntry>> filedCataloguePieces(Ref ref) async {
+  ref.watch(musicDataEpochProvider);
+  ref.watch(collectionsRevisionProvider);
+  if (!ref.watch(canUseOnlineServicesProvider)) return const [];
+  final service = ref.watch(catalogueFilingServiceProvider);
+  final collections = await ref.watch(scoreCollectionsProvider.future);
+  final pieces = await service.list();
+  return [
+    for (final piece in pieces)
+      if ([
+            for (final c in collections)
+              if (piece.collectionIds.contains(c.id)) c.id,
+          ]
+          case final ids when ids.isNotEmpty)
+        piece.filedIn(ids),
+  ];
+}
+
+/// How many catalogue pieces leave "Mes partitions" if this collection is
+/// deleted: the ones in no other collection that are not favourites either.
+/// Null while the favourites are not known and could make a difference.
+@riverpod
+int? piecesLeavingWith(Ref ref, String collectionId) {
+  final only = [
+    for (final piece
+        in ref.watch(filedCataloguePiecesProvider).valueOrNull ??
+            const <CatalogEntry>[])
+      if (piece.collectionIds.every((id) => id == collectionId))
+        piece.catalogId,
+  ];
+  if (only.isEmpty) return 0;
+  final saved = ref.watch(savedCatalogScoresProvider).valueOrNull;
+  if (saved == null) return null;
+  final favorites = {for (final piece in saved) piece.catalogId};
+  return only.where((id) => !favorites.contains(id)).length;
 }

@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music/screens/score_hub_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/catalog_service.dart';
+import 'package:music/services/catalogue_filing_service.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
@@ -311,6 +312,31 @@ class FixedNetwork implements ConnectivityService {
   Stream<bool> get onlineStatus => const Stream.empty();
 }
 
+/// Keeps the filed pieces in memory.
+class FakeHubFiling implements CatalogueFilingService {
+  final Map<String, CatalogEntry> _filed = {};
+
+  @override
+  Future<List<CatalogEntry>> list() async => [
+    for (final piece in _filed.values)
+      if (piece.collectionIds.isNotEmpty) piece,
+  ];
+
+  @override
+  Future<void> add(String collectionId, CatalogEntry piece) async =>
+      _filed[piece.id] = piece.filedIn([
+        collectionId,
+        ...?_filed[piece.id]?.collectionIds,
+      ]);
+
+  @override
+  Future<void> remove(String collectionId, CatalogEntry piece) async =>
+      _filed[piece.id] = piece.filedIn([
+        for (final id in _filed[piece.id]?.collectionIds ?? const <String>[])
+          if (id != collectionId) id,
+      ]);
+}
+
 ProviderContainer hubContainer({
   FakeHubCatalog? catalog,
   FakeHubUploads? uploads,
@@ -329,6 +355,7 @@ ProviderContainer hubContainer({
       ),
       scoreUploadServiceProvider.overrideWithValue(uploads ?? FakeHubUploads()),
       canUseOnlineServicesProvider.overrideWithValue(signedIn),
+      catalogueFilingServiceProvider.overrideWithValue(FakeHubFiling()),
       connectivityServiceProvider.overrideWithValue(
         FixedNetwork(offline: offline),
       ),

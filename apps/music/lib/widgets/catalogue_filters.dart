@@ -11,6 +11,8 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,9 +24,10 @@ import '../state/catalog_search_notifier.dart';
 import '../state/catalogue_panel.dart';
 import '../state/composer_suggestions.dart';
 import '../state/score_catalog.dart';
+import '../state/score_collections.dart';
 import '../state/search_text.dart';
 import '../theme/cymbra_metrics.dart';
-import '../theme/cymbra_tokens.dart';
+import 'collection_bar.dart';
 
 /// The answer of [filter] in words, as its pill and the message that removes it
 /// say it.
@@ -69,7 +72,12 @@ class CatalogueFilterPills extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final criteria = ref.watch(catalogSearchProvider.select((s) => s.criteria));
+    final criteria = ref.watch(
+      catalogSearchProvider.select((s) => s.activeCriteria),
+    );
+    final inCollection = ref.watch(
+      catalogSearchProvider.select((s) => s.collectionId != null),
+    );
     final drums = ref.watch(
       catalogSearchProvider.select(
         (s) => s.instrument == ScoreInstrument.percussion,
@@ -83,8 +91,6 @@ class CatalogueFilterPills extends ConsumerWidget {
       else
         CatalogFilter.span: l10n.catalogueRange,
       CatalogFilter.tempo: l10n.scoreHubTempo,
-      if (!drums && !context.metrics.compact)
-        CatalogFilter.composer: l10n.scoreHubComposerFilter,
     };
     final shown = [
       ...names.keys,
@@ -92,11 +98,22 @@ class CatalogueFilterPills extends ConsumerWidget {
       for (final filter in CatalogFilter.values)
         if (!names.containsKey(filter) && criteria.isSet(filter)) filter,
     ];
-    void open(CataloguePanelPage page) =>
-        ref.read(cataloguePanelProvider.notifier).show(page);
+    void open() => ref
+        .read(cataloguePanelProvider.notifier)
+        .show(CataloguePanelPage.filters);
     return Row(
       spacing: Gaps.sm,
       children: [
+        if (inCollection)
+          const CollectionPill()
+        else
+          FilterPill(
+            key: const Key('hub-pill-collection'),
+            label: l10n.catalogueCollection,
+            selected: false,
+            trailing: Icons.keyboard_arrow_down,
+            onPressed: open,
+          ),
         for (final filter in shown)
           if (criteria.isSet(filter))
             _SetPill(criteria, filter)
@@ -106,47 +123,53 @@ class CatalogueFilterPills extends ConsumerWidget {
               label: names[filter]!,
               selected: false,
               trailing: Icons.keyboard_arrow_down,
-              onPressed: () => open(
-                filter == CatalogFilter.composer
-                    ? CataloguePanelPage.composer
-                    : CataloguePanelPage.filters,
-              ),
+              onPressed: open,
             ),
       ],
     );
   }
 }
 
-/// The filters set, before the parts of "Mes partitions": they apply there too,
-/// and each is removed on its pill. A thin line parts them.
+/// Opens every filter, and says how many are set.
 ///
-/// Drawings: `Refonte-catalogue-mes-filtre-*`.
-class CatalogueShelfFilterPills extends ConsumerWidget {
-  const CatalogueShelfFilterPills({super.key});
+/// Drawings: `Refonte-rangee-*-mobile`.
+class CatalogueFiltersButton extends ConsumerWidget {
+  const CatalogueFiltersButton({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final criteria = ref.watch(
-      catalogSearchProvider.select((s) => s.criteria.forShelf),
+    final l10n = AppLocalizations.of(context);
+    final count = ref.watch(catalogSearchProvider.select((s) => s.filterCount));
+    return FilterPill(
+      key: const Key('hub-filters'),
+      label: count == 0
+          ? l10n.catalogueFilters
+          : l10n.catalogueFiltersSet(count),
+      selected: count > 0,
+      leading: Icons.tune,
+      onPressed: () => ref
+          .read(cataloguePanelProvider.notifier)
+          .show(CataloguePanelPage.filters),
     );
-    return Row(
-      children: [
-        for (final filter in CatalogFilter.values)
-          if (criteria.isSet(filter))
-            Padding(
-              padding: const EdgeInsets.only(right: Gaps.sm),
-              child: _SetPill(criteria, filter),
-            ),
-        if (criteria.first != null)
-          Container(
-            width: 1,
-            height: 24,
-            margin: context.metrics.compact
-                ? const EdgeInsets.only(left: 2, right: 10)
-                : const EdgeInsets.only(left: 4, right: 12),
-            color: context.tokens.mutedText,
-          ),
-      ],
+  }
+}
+
+/// The collection shown, by its name; pressing it goes back to "Mes partitions".
+class CollectionPill extends ConsumerWidget {
+  const CollectionPill({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = ref.watch(catalogSearchProvider.select((s) => s.collectionId));
+    final collections = ref.watch(scoreCollectionsProvider).valueOrNull;
+    final chosen = collections?.where((c) => c.id == id).firstOrNull;
+    return FilterPill(
+      key: const Key('hub-collection'),
+      label: chosen?.name ?? AppLocalizations.of(context).catalogueCollection,
+      selected: true,
+      trailing: Icons.close,
+      onPressed: () =>
+          ref.read(catalogSearchProvider.notifier).goTo(CatalogPlace.mine),
     );
   }
 }
@@ -175,6 +198,47 @@ class _SetPill extends ConsumerWidget {
 class CatalogueFilters extends ConsumerWidget {
   const CatalogueFilters({super.key});
 
+  /// What a piece has in it, for the instrument played.
+  FilterGroup _contains(
+    AppLocalizations l10n,
+    CatalogSearchState state,
+    Widget Function(String, bool, CatalogCriteria) answer,
+  ) {
+    final criteria = state.criteria;
+    final drums = state.instrument == ScoreInstrument.percussion;
+    final shelf = state.myScoresOnly;
+    return (
+      label: l10n.catalogueContains,
+      answers: [
+        if (drums)
+          answer(
+            l10n.catalogueOpenHiHat,
+            criteria.openHiHat,
+            criteria.copyWith(openHiHat: !criteria.openHiHat),
+          )
+        // The app is not told these about what is on the player's shelf.
+        else if (!shelf)
+          answer(
+            l10n.scoreHubChords,
+            criteria.chords,
+            criteria.copyWith(chords: !criteria.chords),
+          ),
+        if (!shelf)
+          answer(
+            l10n.scoreHubTuplets,
+            criteria.tuplets,
+            criteria.copyWith(tuplets: !criteria.tuplets),
+          ),
+        if (!drums && !shelf)
+          answer(
+            l10n.catalogueDotted,
+            criteria.dotted,
+            criteria.copyWith(dotted: !criteria.dotted),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -183,6 +247,8 @@ class CatalogueFilters extends ConsumerWidget {
     final panel = ref.read(cataloguePanelProvider.notifier);
     final criteria = state.criteria;
     final drums = state.instrument == ScoreInstrument.percussion;
+    final collections =
+        ref.watch(scoreCollectionsProvider).valueOrNull ?? const [];
 
     Widget answer(String label, bool selected, CatalogCriteria next) =>
         OptionChip(
@@ -254,34 +320,7 @@ class CatalogueFilters extends ConsumerWidget {
         (v) => criteria.copyWith(tempo: v),
       ),
     );
-    final contains = (
-      label: l10n.catalogueContains,
-      answers: [
-        if (drums)
-          answer(
-            l10n.catalogueOpenHiHat,
-            criteria.openHiHat,
-            criteria.copyWith(openHiHat: !criteria.openHiHat),
-          )
-        else
-          answer(
-            l10n.scoreHubChords,
-            criteria.chords,
-            criteria.copyWith(chords: !criteria.chords),
-          ),
-        answer(
-          l10n.scoreHubTuplets,
-          criteria.tuplets,
-          criteria.copyWith(tuplets: !criteria.tuplets),
-        ),
-        if (!drums)
-          answer(
-            l10n.catalogueDotted,
-            criteria.dotted,
-            criteria.copyWith(dotted: !criteria.dotted),
-          ),
-      ],
-    );
+    final contains = _contains(l10n, state, answer);
     final composer = (
       label: l10n.scoreHubComposerFilter,
       answers: <Widget>[
@@ -297,15 +336,35 @@ class CatalogueFilters extends ConsumerWidget {
     return FilterPanel(
       title: l10n.catalogueFilters,
       onClose: () => panel.show(CataloguePanelPage.details),
+      lead: (
+        label: l10n.catalogueCollection,
+        answers: [
+          for (final c in collections)
+            OptionChip(
+              key: Key('hub-shelf-${c.id}'),
+              label: c.name,
+              selected: c.id == state.collectionId,
+              onPressed: () => c.id == state.collectionId
+                  ? search.goTo(CatalogPlace.mine)
+                  : search.showCollection(c.id),
+            ),
+        ],
+      ),
+      leadAction: TextButton.icon(
+        key: const Key('hub-collections'),
+        onPressed: () => unawaited(showCollectionManager(context)),
+        icon: const Icon(Icons.settings, size: 18),
+        label: Text(l10n.collectionsManageShort),
+      ),
       groups: [
         level,
         if (drums) ...[size, rhythm] else ...[rhythm, size],
         tempo,
-        contains,
+        if (contains.answers.isNotEmpty) contains,
         composer,
       ],
       clear: TextButton(
-        onPressed: criteria.first == null ? null : search.clearFilters,
+        onPressed: state.filterCount == 0 ? null : search.clearFilters,
         child: Text(l10n.catalogueClearAll),
       ),
       apply: FilledButton(

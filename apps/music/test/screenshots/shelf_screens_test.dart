@@ -81,11 +81,7 @@ void main() {
           size: size,
           locale: const Locale('fr'),
         );
-        await tester.tap(
-          format == 'mobile'
-              ? find.byTooltip('Mes partitions')
-              : find.text('Mes partitions'),
-        );
+        await tester.tap(find.text('Mes partitions'));
         await settleHub(tester);
         await tester.tap(find.text(title).first);
         await settleHub(tester);

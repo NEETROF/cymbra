@@ -59,17 +59,21 @@ class CataloguePiecePanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
+    final own = this.entry.isContributed;
+    final entry = own ? this.entry : _filed(ref);
     final favorite = ref.watch(
       catalogSearchProvider.select((s) => s.isFavorite(entry)),
     );
-    final own = entry.isContributed;
-    final collections = own
-        ? ref.watch(scoreCollectionsProvider).valueOrNull ?? const []
-        : const <ScoreCollection>[];
+    final collections =
+        ref.watch(scoreCollectionsProvider).valueOrNull ?? const [];
     final shown = ref.watch(
       catalogSearchProvider.select((s) => s.collectionId),
     );
-    final collection = collections.where((c) => c.id == shown).firstOrNull;
+    final collection = collections
+        .where(
+          (c) => c.id == shown && (own || entry.collectionIds.contains(shown)),
+        )
+        .firstOrNull;
     return PiecePanel(
       openingNotes: entry.openingNotes,
       drums: entry.instrument == ScoreInstrument.percussion,
@@ -97,6 +101,13 @@ class CataloguePiecePanel extends ConsumerWidget {
       ),
       links: own ? _ownLinks(context, ref) : _links(context, ref),
     );
+  }
+
+  /// The piece of the catalogue, with the collections the player put it in.
+  CatalogEntry _filed(WidgetRef ref) {
+    final filed = ref.watch(filedCataloguePiecesProvider).valueOrNull;
+    final ids = filed?.where((e) => e.id == entry.id).firstOrNull;
+    return entry.filedIn(ids?.collectionIds ?? const []);
   }
 
   /// The button that takes the score out of [shown] already names it, and the
@@ -127,7 +138,7 @@ class CataloguePiecePanel extends ConsumerWidget {
         : () => unawaited(
             ref
                 .read(collectionChangesProvider.notifier)
-                .file(entry.contributedId!, removed: [collection]),
+                .file(entry, removed: [collection]),
           ),
   );
 
@@ -174,7 +185,9 @@ class CataloguePiecePanel extends ConsumerWidget {
     final id = entry.catalogId;
     if (id == null) return const [];
     final l10n = AppLocalizations.of(context);
+    final filed = _filed(ref);
     return [
+      _file(context, filed),
       QuietLink(
         key: const Key('hub-ranking'),
         icon: Icons.emoji_events_outlined,
@@ -199,15 +212,17 @@ class CataloguePiecePanel extends ConsumerWidget {
     ];
   }
 
+  Widget _file(BuildContext context, CatalogEntry entry) => QuietLink(
+    key: const Key('hub-file'),
+    icon: Icons.folder_outlined,
+    label: AppLocalizations.of(context).catalogueFile,
+    onPressed: () => showAddToCollection(context, entry),
+  );
+
   List<Widget> _ownLinks(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return [
-      QuietLink(
-        key: const Key('hub-file'),
-        icon: Icons.folder_outlined,
-        label: l10n.catalogueFile,
-        onPressed: () => showAddToCollection(context, entry),
-      ),
+      _file(context, entry),
       QuietLink(
         key: const Key('hub-delete'),
         icon: Icons.delete_outline,

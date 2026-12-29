@@ -18,6 +18,7 @@ import 'package:mockito/mockito.dart';
 import 'package:music/services/auth_service.dart';
 import 'package:music/services/score_upload_service.dart';
 import 'package:music/state/collection_changes.dart';
+import 'package:music/state/score_catalog.dart';
 import 'package:music/state/score_collections.dart';
 import 'package:music/state/session_notifier.dart';
 
@@ -84,7 +85,13 @@ void main() {
     final c = _make(service);
     final changes = c.read(collectionChangesProvider.notifier);
     await changes.file(
-      's1',
+      const CatalogEntry(
+        id: 'contrib-s1',
+        title: 'Mine',
+        composer: '',
+        level: PracticeLevel.beginner,
+        contributedId: 's1',
+      ),
       added: [_collection('c1', 'A')],
       removed: [_collection('c2', 'B')],
     );
