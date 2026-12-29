@@ -1381,7 +1381,7 @@
   "collectionsTakenOut": "Partitura tolta da {name}",
   "collectionsUpdated": "Raccolte aggiornate",
   "collectionsEmptyTitle": "Questa raccolta è vuota",
-  "collectionsEmptyText": "Apri una delle tue partiture, poi archiviala qui.",
+  "collectionsEmptyText": "Apri un brano del catalogo o una delle tue partiture, poi premi «Archivia».",
   "reportPieceTitle": "Segnala questo brano",
   "reportFailedTitle": "La segnalazione non è partita",
   "reportFailedText": "Controlla la connessione e riprova.",

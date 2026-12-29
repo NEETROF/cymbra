@@ -232,6 +232,40 @@ class CatalogEntry {
   /// catalog) rather than a bundled or contributed score.
   bool get isCatalog => catalogId != null;
 
+  /// The same piece, in the collections [ids].
+  CatalogEntry filedIn(List<String> ids) => CatalogEntry(
+    id: id,
+    title: title,
+    composer: composer,
+    level: level,
+    localizedNames: localizedNames,
+    assetPath: assetPath,
+    contributedId: contributedId,
+    catalogId: catalogId,
+    source: source,
+    arranger: arranger,
+    minNoteValue: minNoteValue,
+    tempoBpm: tempoBpm,
+    noteCount: noteCount,
+    lowestMidi: lowestMidi,
+    highestMidi: highestMidi,
+    timeSig: timeSig,
+    keyFifths: keyFifths,
+    instrument: instrument,
+    favorite: favorite,
+    uploaderHandle: uploaderHandle,
+    rightsBasis: rightsBasis,
+    proposalStatus: proposalStatus,
+    proposalRejectionReason: proposalRejectionReason,
+    contributorCredit: contributorCredit,
+    hasPreview: hasPreview,
+    openingNotes: openingNotes,
+    measureCount: measureCount,
+    collectionIds: ids,
+    kitPieces: kitPieces,
+    hasOpenHiHat: hasOpenHiHat,
+  );
+
   @override
   int get hashCode => id.hashCode;
 

@@ -6621,7 +6621,7 @@
   "@collectionsEmptyTitle": {
     "description": "No score in the collection shown"
   },
-  "collectionsEmptyText": "Open one of your scores, then file it here.",
+  "collectionsEmptyText": "Open a piece of the catalogue or one of your scores, then press “File”.",
   "@collectionsEmptyText": {
     "description": "How to fill a collection"
   },

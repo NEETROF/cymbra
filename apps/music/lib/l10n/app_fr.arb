@@ -1381,7 +1381,7 @@
   "collectionsTakenOut": "Partition enlevée de {name}",
   "collectionsUpdated": "Collections mises à jour",
   "collectionsEmptyTitle": "Cette collection est vide",
-  "collectionsEmptyText": "Ouvre une de tes partitions, puis range-la ici.",
+  "collectionsEmptyText": "Ouvre un morceau du catalogue ou une de tes partitions, puis appuie sur « Ranger ».",
   "reportPieceTitle": "Signaler ce morceau",
   "reportFailedTitle": "Le signalement n’est pas parti",
   "reportFailedText": "Vérifie ta connexion et réessaie.",

@@ -17,7 +17,9 @@ import 'package:flutter/foundation.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../services/catalogue_filing_service.dart';
 import '../services/score_upload_service.dart';
+import 'score_catalog.dart';
 import 'score_collections.dart';
 
 part 'collection_changes.freezed.dart';
@@ -33,7 +35,7 @@ sealed class CollectionChange with _$CollectionChange {
 
   /// A score put in and taken out of collections.
   const factory CollectionChange.filed({
-    required String scoreId,
+    required CatalogEntry entry,
     required List<ScoreCollection> added,
     required List<ScoreCollection> removed,
 
@@ -80,20 +82,27 @@ class CollectionChanges extends _$CollectionChanges {
     return const CollectionChange.deleted();
   });
 
+  /// Files one of the player's scores, or a piece of the public catalogue.
   Future<void> file(
-    String scoreId, {
+    CatalogEntry entry, {
     List<ScoreCollection> added = const [],
     List<ScoreCollection> removed = const [],
     bool undo = false,
   }) => _run((service) async {
+    final own = entry.contributedId;
+    final catalogue = ref.read(catalogueFilingServiceProvider);
     for (final c in added) {
-      await service.addToCollection(c.id, scoreId);
+      await (own == null
+          ? catalogue.add(c.id, entry)
+          : service.addToCollection(c.id, own));
     }
     for (final c in removed) {
-      await service.removeFromCollection(c.id, scoreId);
+      await (own == null
+          ? catalogue.remove(c.id, entry)
+          : service.removeFromCollection(c.id, own));
     }
     return CollectionChange.filed(
-      scoreId: scoreId,
+      entry: entry,
       added: added,
       removed: removed,
       undo: undo,
@@ -102,7 +111,7 @@ class CollectionChanges extends _$CollectionChanges {
 
   /// Puts a score back where it was.
   Future<void> takeBack(CollectionFiled change) => file(
-    change.scoreId,
+    change.entry,
     added: change.removed,
     removed: change.added,
     undo: true,

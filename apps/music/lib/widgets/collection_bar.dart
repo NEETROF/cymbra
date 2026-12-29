@@ -46,10 +46,15 @@ String collectionErrorMessage(AppLocalizations l10n, CollectionError e) =>
 /// not say which collections a score is in.
 Map<String, int> _countsOf(WidgetRef ref) {
   final uploads = ref.watch(myUploadsProvider).valueOrNull ?? const [];
-  if (uploads.every((s) => s.collectionIds.isEmpty)) return const {};
+  final filed = ref.watch(filedCataloguePiecesProvider).valueOrNull ?? const [];
+  if (filed.isEmpty && uploads.every((s) => s.collectionIds.isEmpty)) {
+    return const {};
+  }
   return {
     for (final c in ref.watch(scoreCollectionsProvider).valueOrNull ?? const [])
-      c.id: uploads.where((s) => s.collectionIds.contains(c.id)).length,
+      c.id:
+          uploads.where((s) => s.collectionIds.contains(c.id)).length +
+          filed.where((e) => e.collectionIds.contains(c.id)).length,
   };
 }
 
@@ -411,7 +416,7 @@ class _FilingState extends ConsumerState<_Filing> {
     unawaited(
       ref
           .read(collectionChangesProvider.notifier)
-          .file(widget.entry.contributedId!, added: added, removed: removed),
+          .file(widget.entry, added: added, removed: removed),
     );
   }
 

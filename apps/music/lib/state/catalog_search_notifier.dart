@@ -154,6 +154,11 @@ class CatalogSearch extends _$CatalogSearch {
     // Kept alive: it writes the list of favourites read back without a network,
     // and drops the offline copy of the ones given up.
     ref.listen(favoriteScoresProvider, (_, _) {});
+    // A piece filed or taken out changes what is on the shelf.
+    ref.listen(filedCataloguePiecesProvider, (_, next) {
+      if (next.isLoading || next.hasError || !state.myScoresOnly) return;
+      unawaited(_reload(quiet: true));
+    });
     // A collection deleted while it is shown.
     ref.listen(scoreCollectionsProvider, (_, next) {
       final id = state.collectionId;
@@ -325,18 +330,27 @@ class CatalogSearch extends _$CatalogSearch {
   Future<CatalogSearchState Function(CatalogSearchState)> _shelf() async {
     final own = await ref.read(myContributedScoresProvider.future);
     final saved = await ref.read(savedCatalogScoresProvider.future);
+    final filed = await ref.read(filedCataloguePiecesProvider.future);
     final collectionId = state.collectionId;
     final List<CatalogEntry> shelf;
     if (collectionId != null) {
       final inside = await ref.read(
         scoresInCollectionProvider(collectionId).future,
       );
-      shelf = [for (final s in inside) contributedEntry(s)];
+      shelf = [
+        for (final s in inside) contributedEntry(s),
+        for (final e in filed)
+          if (e.collectionIds.contains(collectionId)) e,
+      ];
     } else {
       shelf = [
         for (final e in own)
           if (!state.favoritesOnly || e.favorite) e,
         ...saved,
+        // Filed is on the shelf as well, without being a favourite.
+        if (!state.favoritesOnly)
+          for (final e in filed)
+            if (!saved.contains(e)) e,
       ];
     }
     final criteria = state.criteria.forShelf;
