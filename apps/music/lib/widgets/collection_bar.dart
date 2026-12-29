@@ -17,7 +17,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/buttons.dart';
-import '../components/chips.dart';
 import '../components/form_dialog.dart';
 import '../components/form_window.dart';
 import '../components/message_dialog.dart';
@@ -26,12 +25,10 @@ import '../components/window_blocks.dart';
 import '../components/window_rows.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/score_upload_service.dart';
-import '../state/catalog_search_notifier.dart';
 import '../state/collection_changes.dart';
 import '../state/contributed_scores.dart';
 import '../state/score_catalog.dart';
 import '../state/score_collections.dart';
-import '../theme/cymbra_metrics.dart';
 import '../theme/redesign_theme.dart';
 
 /// Localized wording for a collection failure — the raw error never shows.
@@ -56,60 +53,6 @@ Map<String, int> _countsOf(WidgetRef ref) {
           uploads.where((s) => s.collectionIds.contains(c.id)).length +
           filed.where((e) => e.collectionIds.contains(c.id)).length,
   };
-}
-
-/// What to show of the player's shelf: everything, the favourites, one
-/// collection; and the way to their collections.
-///
-/// Drawings: `Refonte-catalogue-mes-*`, `Refonte-favoris-*`,
-/// `Refonte-collection-*`.
-class CollectionBar extends ConsumerWidget {
-  const CollectionBar({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final (favorites, current) = ref.watch(
-      catalogSearchProvider.select((s) => (s.favoritesOnly, s.collectionId)),
-    );
-    final search = ref.read(catalogSearchProvider.notifier);
-    // The list is an aid: while it loads or fails, the shelf is still there.
-    final collections =
-        ref.watch(scoreCollectionsProvider).valueOrNull ?? const [];
-    return Row(
-      spacing: Gaps.sm,
-      children: [
-        FilterPill(
-          key: const Key('hub-shelf-all'),
-          label: l10n.catalogueShelfAll,
-          selected: !favorites && current == null,
-          onPressed: search.showShelf,
-        ),
-        FilterPill(
-          key: const Key('hub-shelf-favorites'),
-          label: l10n.catalogueFavorites,
-          selected: favorites,
-          onPressed: () => search.showShelf(favorites: true),
-        ),
-        for (final c in collections)
-          FilterPill(
-            key: Key('hub-shelf-${c.id}'),
-            label: c.name,
-            selected: current == c.id,
-            onPressed: () => search.showShelf(collectionId: c.id),
-          ),
-        FilterPill(
-          key: const Key('hub-collections'),
-          label: context.metrics.compact
-              ? l10n.collectionsShort
-              : l10n.collectionsManage,
-          selected: false,
-          leading: Icons.settings,
-          onPressed: () => unawaited(showCollectionManager(context)),
-        ),
-      ],
-    );
-  }
 }
 
 /// Says that a score was put in a collection or left one, and lets the player

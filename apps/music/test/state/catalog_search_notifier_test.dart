@@ -176,11 +176,11 @@ void main() {
     final search = c.read(catalogSearchProvider.notifier)
       ..setMyScoresOnly(true);
     expect(_ids(await _settled(c)), ['u1', 'u2', 'c2']);
-    search.showShelf(favorites: true);
+    search.goTo(CatalogPlace.favorites);
     expect(_ids(await _settled(c)), ['u2', 'c2']);
-    search.showShelf(collectionId: 'k1');
+    search.showCollection('k1');
     expect(_ids(await _settled(c)), ['u1']);
-    search.showShelf();
+    search.goTo(CatalogPlace.mine);
     expect(_ids(await _settled(c)), hasLength(3));
   });
 
@@ -195,7 +195,7 @@ void main() {
     await _settled(c);
     final search = c.read(catalogSearchProvider.notifier)
       ..setCriteria(const CatalogCriteria(level: PracticeLevel.beginner))
-      ..switchTo(mine: true);
+      ..goTo(CatalogPlace.mine);
     expect(_ids(await _settled(c)), ['u1', 'u2']);
     search.setCriteria(const CatalogCriteria(tempo: TempoBand.fast));
     expect(_ids(await _settled(c)), ['u2']);
@@ -216,8 +216,8 @@ void main() {
     );
     await _settled(c);
     final search = c.read(catalogSearchProvider.notifier)
-      ..switchTo(mine: true)
-      ..showShelf(favorites: true)
+      ..goTo(CatalogPlace.mine)
+      ..goTo(CatalogPlace.favorites)
       ..setCriteria(const CatalogCriteria(level: PracticeLevel.advanced))
       ..setQuery('nothing');
     expect(_ids(await _settled(c)), isEmpty);

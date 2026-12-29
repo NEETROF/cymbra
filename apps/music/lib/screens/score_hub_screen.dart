@@ -12,11 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/buttons.dart';
+import '../components/chips.dart';
 import '../components/piece_card.dart';
 import '../components/piece_tile.dart';
 import '../components/round_button.dart';
@@ -29,7 +31,6 @@ import '../state/catalog_search_notifier.dart';
 import '../state/catalogue_panel.dart';
 import '../state/contributed_scores.dart';
 import '../state/score_catalog.dart';
-import '../state/score_collections.dart';
 import '../state/session_notifier.dart';
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
@@ -183,7 +184,6 @@ class _LargeBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(catalogSearchProvider);
-    final search = ref.read(catalogSearchProvider.notifier);
     return Padding(
       // The cards of the list keep a frame around them; the bars do not.
       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -218,18 +218,12 @@ class _LargeBar extends ConsumerWidget {
           Row(
             spacing: Gaps.xl,
             children: [
-              SegmentedTabs<bool>(
+              SegmentedTabs<CatalogPlace>(
                 key: const Key('hub-tabs'),
-                values: const [false, true],
-                selected: state.myScoresOnly,
-                labelOf: (mine) =>
-                    mine ? l10n.scoreHubMyScores : l10n.catalogueAll,
-                onSelected: (mine) {
-                  ref
-                      .read(cataloguePanelProvider.notifier)
-                      .show(CataloguePanelPage.details);
-                  search.switchTo(mine: mine);
-                },
+                values: CatalogPlace.values,
+                selected: state.place,
+                labelOf: (place) => _placeName(l10n, place),
+                onSelected: (place) => _goTo(ref, place),
               ),
               const Expanded(child: _Pills()),
               if (!state.loading && state.problem == null)
@@ -256,35 +250,69 @@ class _PhoneBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(catalogSearchProvider);
-    final pills = _Pills.shownIn(state);
-    final search = _Search(hint: l10n.catalogueSearchShort);
-    return Row(
-      spacing: 10,
-      children: [
-        ?_BackButton.maybe(context),
-        if (pills) ...[
-          SizedBox(width: state.myScoresOnly ? 190 : 206, child: search),
-          const Expanded(child: _Pills()),
-        ] else
-          Expanded(child: search),
-        RoundButton(
-          key: const Key('hub-mine'),
-          icon: Icons.library_music_outlined,
-          label: l10n.scoreHubMyScores,
-          on: state.myScoresOnly,
-          onPressed: () => ref
-              .read(catalogSearchProvider.notifier)
-              .switchTo(mine: !state.myScoresOnly),
-        ),
-        RoundButton(
-          key: const Key('hub-add'),
-          icon: Icons.add,
-          label: l10n.catalogueAddScore,
-          onPressed: () => _addScore(context),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        spacing: Gaps.sm,
+        children: [
+          ?_BackButton.maybe(context),
+          Expanded(child: _Search(hint: l10n.catalogueSearchShort)),
+          ConstrainedBox(
+            // What is typed keeps some room; the places scroll before that.
+            constraints: BoxConstraints(
+              maxWidth: math.max(0, constraints.maxWidth - _searchRoom),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: Gaps.sm,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      spacing: Gaps.sm,
+                      children: [
+                        for (final place in CatalogPlace.values)
+                          if (place == state.place &&
+                              state.collectionId != null)
+                            const CollectionPill()
+                          else
+                            FilterPill(
+                              key: Key('hub-place-${place.name}'),
+                              label: _placeName(l10n, place),
+                              selected: place == state.place,
+                              onPressed: () => _goTo(ref, place),
+                            ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (_Pills.shownIn(state)) const CatalogueFiltersButton(),
+                RoundButton(
+                  key: const Key('hub-add'),
+                  icon: Icons.add,
+                  label: l10n.catalogueAddScore,
+                  onPressed: () => _addScore(context),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
+
+  static const double _searchRoom = 170;
+}
+
+String _placeName(AppLocalizations l10n, CatalogPlace place) => switch (place) {
+  CatalogPlace.catalogue => l10n.catalogueTitle,
+  CatalogPlace.favorites => l10n.catalogueFavorites,
+  CatalogPlace.mine => l10n.scoreHubMyScores,
+};
+
+void _goTo(WidgetRef ref, CatalogPlace place) {
+  ref.read(cataloguePanelProvider.notifier).show(CataloguePanelPage.details);
+  ref.read(catalogSearchProvider.notifier).goTo(place);
 }
 
 class _Search extends ConsumerWidget {
@@ -302,7 +330,7 @@ class _Search extends ConsumerWidget {
   );
 }
 
-/// The filters, or the parts of the shelf, on a line that scrolls.
+/// The filters, on a line that scrolls.
 class _Pills extends ConsumerWidget {
   const _Pills();
 
@@ -319,15 +347,12 @@ class _Pills extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (shown, mine) = ref.watch(
-      catalogSearchProvider.select((s) => (shownIn(s), s.myScoresOnly)),
-    );
-    if (!shown) return const SizedBox.shrink();
-    return SingleChildScrollView(
+    if (!ref.watch(catalogSearchProvider.select(shownIn))) {
+      return const SizedBox.shrink();
+    }
+    return const SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: mine
-          ? const Row(children: [CatalogueShelfFilterPills(), CollectionBar()])
-          : const CatalogueFilterPills(),
+      child: CatalogueFilterPills(),
     );
   }
 }
@@ -518,14 +543,8 @@ class _Mark extends ConsumerWidget {
         tone: PieceMarkTone.accent,
       );
     }
-    if (collectionId != null) {
-      final collections =
-          ref.watch(scoreCollectionsProvider).valueOrNull ?? const [];
-      final name = collections.where((c) => c.id == collectionId).firstOrNull;
-      if (name != null) {
-        return PieceMark(icon: Icons.folder_outlined, label: name.name);
-      }
-    }
+    // Its name is already in the bar.
+    if (collectionId != null) return const SizedBox.shrink();
     if (entry.isContributed) {
       final state = ownState(l10n, entry);
       return PieceMark(icon: state.icon, label: state.label, tone: state.tone);

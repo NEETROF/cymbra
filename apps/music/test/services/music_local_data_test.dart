@@ -65,6 +65,7 @@ const _keptFiles = {
 };
 
 const _erasedFiles = {
+  'services/catalogue_filing_service.dart',
   'state/achievements_notifier.dart',
   'state/course_completion_notifier.dart',
   'state/curator_profile_notifier.dart',

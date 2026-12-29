@@ -124,20 +124,7 @@ class PiecePanel extends StatelessWidget {
               padding: EdgeInsets.symmetric(
                 horizontal: margin - (compact ? 8 : 12),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(height: compact ? 6 : 16),
-                  _titleLine(context),
-                  SizedBox(height: compact ? 4 : 18),
-                  if (compact) ?_apart,
-                  if (notes.isNotEmpty)
-                    _notes(context)
-                  else if (!compact || apart == null)
-                    _Facts(facts: facts),
-                  if (!compact) ?_apart,
-                ],
-              ),
+              child: _said(context),
             ),
           ],
         ),
@@ -146,6 +133,25 @@ class PiecePanel extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(margin, 0, margin, compact ? 14 : 18),
         child: _actions(context),
       ),
+    );
+  }
+
+  /// What is said of the piece, under its first notes.
+  Widget _said(BuildContext context) {
+    final compact = context.metrics.compact;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(height: compact ? 6 : 16),
+        _titleLine(context),
+        SizedBox(height: compact ? 4 : 18),
+        if (compact) ?_apart,
+        if (notes.isNotEmpty)
+          _notes(context)
+        else if (!compact || apart == null)
+          _Facts(facts: facts),
+        if (!compact) ?_apart,
+      ],
     );
   }
 

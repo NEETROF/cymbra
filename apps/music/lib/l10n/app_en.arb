@@ -2354,10 +2354,6 @@
   "@collectionsFilterLabel": {
     "description": "Label of the collection filter."
   },
-  "collectionsManage": "Manage collections",
-  "@collectionsManage": {
-    "description": "Opens collection management."
-  },
   "collectionsNew": "New collection",
   "@collectionsNew": {
     "description": "Creates a collection."
@@ -6063,10 +6059,6 @@
   "@catalogueAddScore": {
     "description": "Button that opens the import of a file"
   },
-  "catalogueAll": "All",
-  "@catalogueAll": {
-    "description": "Tab with the whole catalogue, beside the player’s own scores"
-  },
   "catalogueSearchShort": "Title, composer",
   "@catalogueSearchShort": {
     "description": "Hint of the search field where there is little room"
@@ -6102,6 +6094,19 @@
   "cataloguePublic": "Public catalogue",
   "@cataloguePublic": {
     "description": "Whether the player’s score was proposed to everyone"
+  },
+  "collectionsManageShort": "Manage",
+  "@collectionsManageShort": {
+    "description": "Opens the list of the collections, beside the word Collection"
+  },
+  "catalogueFiltersSet": "Filters · {count}",
+  "@catalogueFiltersSet": {
+    "description": "Button that opens the filters, with how many are set",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "catalogueFilters": "Filters",
   "@catalogueFilters": {
@@ -6307,10 +6312,6 @@
   "catalogueFavorites": "Favourites",
   "@catalogueFavorites": {
     "description": "Shows the favourites only"
-  },
-  "catalogueShelfAll": "All",
-  "@catalogueShelfAll": {
-    "description": "Shows every score of the player"
   },
   "catalogueNoteNotProposed": "Not proposed to the catalogue yet.",
   "@catalogueNoteNotProposed": {

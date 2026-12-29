@@ -13,6 +13,7 @@
 // limitations under the License.
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
@@ -35,9 +36,18 @@ class FilterPanel extends StatelessWidget {
     required this.clear,
     required this.apply,
     required this.onClose,
+    this.lead,
+    this.leadAction,
   });
 
   final String title;
+
+  /// Comes first, over the whole width: its answers are the player's own, so
+  /// they stay on one line that scrolls.
+  final FilterGroup? lead;
+
+  /// At the end of the line of the [lead]'s name.
+  final Widget? leadAction;
   final List<FilterGroup> groups;
   final Widget clear;
   final Widget apply;
@@ -79,7 +89,10 @@ class FilterPanel extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: compact ? 2 : 8),
+            if (lead case final lead?)
+              _Lead(lead, action: leadAction)
+            else
+              SizedBox(height: compact ? 2 : 8),
             if (compact)
               for (var i = 0; i < groups.length; i += 2)
                 Row(
@@ -118,6 +131,63 @@ class FilterPanel extends StatelessWidget {
   }
 }
 
+/// The space under a group. A phone and a computer have less height.
+EdgeInsets _under(BuildContext context) => EdgeInsets.only(
+  bottom: context.metrics.compact || isDesktopOrWebPlatform ? 8 : 21,
+);
+
+TextStyle _nameStyle(BuildContext context) => context.type.text(
+  TextSize.s14,
+  weight: FontWeight.w600,
+  color: context.tokens.mutedText,
+);
+
+class _Lead extends StatelessWidget {
+  const _Lead(this.group, {this.action});
+
+  final FilterGroup group;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: _under(context),
+    child: Semantics(
+      container: true,
+      label: group.label,
+      explicitChildNodes: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: CymbraMetrics.touch),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ExcludeSemantics(
+                  child: Text(group.label, style: _nameStyle(context)),
+                ),
+                if (action case final action?)
+                  // Its words end on the margin, not its padding.
+                  Transform.translate(
+                    offset: const Offset(16, 0),
+                    child: ButtonScale(size: ButtonSize.small, child: action),
+                  ),
+              ],
+            ),
+          ),
+          if (group.answers.isNotEmpty)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              // The panel cuts them at its edge, not at its margin.
+              clipBehavior: Clip.none,
+              child: Row(spacing: 6, children: group.answers),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
 class _Group extends StatelessWidget {
   const _Group(this.group);
 
@@ -125,7 +195,7 @@ class _Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: context.metrics.compact ? 16 : 22),
+    padding: _under(context),
     child: Semantics(
       container: true,
       label: group.label,
@@ -135,14 +205,7 @@ class _Group extends StatelessWidget {
         spacing: 6,
         children: [
           ExcludeSemantics(
-            child: Text(
-              group.label,
-              style: context.type.text(
-                TextSize.s14,
-                weight: FontWeight.w600,
-                color: context.tokens.mutedText,
-              ),
-            ),
+            child: Text(group.label, style: _nameStyle(context)),
           ),
           Wrap(spacing: 6, runSpacing: 6, children: group.answers),
         ],

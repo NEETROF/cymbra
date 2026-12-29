@@ -60,14 +60,20 @@ ContributedScore _score(
   collectionIds: [for (var i = 0; i < collections; i++) 'c$i'],
 );
 
+/// Chooses the first collection among the filters.
+final _first = [
+  find.byKey(const Key('hub-filters')),
+  find.byKey(const Key('hub-shelf-c0')),
+  find.byKey(const Key('hub-filters-apply')),
+];
+
 void main() {
   WidgetsApp.debugAllowBannerOverride = false;
   final presses = <String, List<Finder>>{
-    'collection': [find.byKey(const Key('hub-shelf-c0'))],
-    'collection-enlevee': [
-      find.byKey(const Key('hub-shelf-c0')),
-      find.byKey(const Key('hub-take-out')),
-    ],
+    'rangee-mes': [],
+    'rangee-panneau': _first.take(2).toList(),
+    'collection': _first,
+    'collection-enlevee': [..._first, find.byKey(const Key('hub-take-out'))],
     'collection-dix': [],
     'collection-ajouter-dix': [find.byKey(const Key('hub-file'))],
   };
@@ -114,14 +120,14 @@ void main() {
             size: size,
             locale: const Locale('fr'),
           );
-          await tester.tap(
-            size == hubPhone
-                ? find.byTooltip('Mes partitions')
-                : find.text('Mes partitions'),
-          );
+          await tester.tap(find.text('Mes partitions'));
           await settleHub(tester);
           for (final button in buttons) {
-            await tester.tap(button);
+            await tester.tap(
+              button.evaluate().isEmpty
+                  ? find.byKey(const Key('hub-pill-collection'))
+                  : button,
+            );
             await settleHub(tester);
           }
           await expectLater(

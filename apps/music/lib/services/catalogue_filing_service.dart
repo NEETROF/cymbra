@@ -67,14 +67,14 @@ class OnDeviceFilingService implements CatalogueFilingService {
 
   final PreferencesService _preferences;
 
-  static const _key = 'trial.filed_catalogue_pieces';
+  static const prefsKey = 'trial.filed_catalogue_pieces';
 
   @override
   bool get available => true;
 
   @override
   Future<List<CatalogEntry>> list() async {
-    final stored = await _preferences.getString(_key);
+    final stored = await _preferences.getString(prefsKey);
     if (stored == null) return const [];
     return [
       for (final piece in jsonDecode(stored) as List<dynamic>)
@@ -103,7 +103,7 @@ class OnDeviceFilingService implements CatalogueFilingService {
         if (e.id != piece.id) e,
     ];
     await _preferences.setString(
-      _key,
+      prefsKey,
       jsonEncode([for (final e in next) _write(e)]),
     );
   }

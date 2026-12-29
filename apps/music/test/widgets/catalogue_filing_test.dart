@@ -78,14 +78,14 @@ void main() {
       await settleHub(tester);
       expect(shown().map((e) => e.catalogId), ['k1']);
       expect(find.byKey(const Key('hub-take-out')), findsNothing);
-      search.showShelf(favorites: true);
+      search.goTo(CatalogPlace.favorites);
       await settleHub(tester);
       expect(shown(), isEmpty);
-      search.showShelf(collectionId: 'c2');
+      search.showCollection('c2');
       await settleHub(tester);
       expect(shown(), isEmpty);
       expect(find.text(l10n.catalogueSee), findsOneWidget);
-      search.showShelf(collectionId: 'c1');
+      search.showCollection('c1');
       await settleHub(tester);
       expect(shown().map((e) => e.catalogId), ['k1']);
       expect(shown().single.hasPreview, isTrue);
@@ -93,7 +93,7 @@ void main() {
       // Taken out of its last collection, it leaves "All" as well.
       await tap(tester, find.byKey(const Key('hub-take-out')));
       expect(shown(), isEmpty);
-      search.showShelf();
+      search.goTo(CatalogPlace.mine);
       await settleHub(tester);
       expect(shown(), isEmpty);
 
@@ -122,10 +122,10 @@ void main() {
       ..setMyScoresOnly(true);
     await settleHub(tester);
     expect(c.read(catalogSearchProvider).entries, hasLength(1));
-    search.showShelf(collectionId: 'c1');
+    search.showCollection('c1');
     await settleHub(tester);
     await tap(tester, find.byKey(const Key('hub-take-out')));
-    search.showShelf();
+    search.goTo(CatalogPlace.mine);
     await settleHub(tester);
     expect(c.read(catalogSearchProvider).entries, hasLength(1));
     await tester.pump(const Duration(seconds: 10));
