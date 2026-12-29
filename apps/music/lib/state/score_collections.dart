@@ -91,7 +91,6 @@ Future<List<CatalogEntry>> filedCataloguePieces(Ref ref) async {
   ref.watch(collectionsRevisionProvider);
   if (!ref.watch(canUseOnlineServicesProvider)) return const [];
   final service = ref.watch(catalogueFilingServiceProvider);
-  if (!service.available) return const [];
   final collections = await ref.watch(scoreCollectionsProvider.future);
   final pieces = await service.list();
   return [

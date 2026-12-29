@@ -256,6 +256,34 @@ Map<String, LocalizedName> localizedNamesFromWire(
     ),
 };
 
+/// A piece of the catalogue as the server describes it.
+CatalogHit catalogHitFromWire(score.CatalogHit h) => CatalogHit(
+  id: h.id,
+  title: h.hasTitle() ? h.title : null,
+  composer: h.hasComposer() ? h.composer : null,
+  localizedNames: localizedNamesFromWire(h.localizedNames),
+  level: h.hasLevel() ? practiceLevelFromWire(h.level) : null,
+  license: h.license,
+  source: h.source,
+  arranger: h.hasArranger() ? h.arranger : null,
+  minNoteValue: h.hasMinNoteValue() ? h.minNoteValue : null,
+  tempoBpm: h.hasTempoBpm() ? h.tempoBpm : null,
+  noteCount: h.hasNoteCount() ? h.noteCount : null,
+  lowestMidi: h.hasLowestMidi() ? h.lowestMidi : null,
+  highestMidi: h.hasHighestMidi() ? h.highestMidi : null,
+  timeSig: h.timeSig,
+  keyFifths: h.keyFifths,
+  contributorCredit: h.hasContributorCredit() && h.contributorCredit.isNotEmpty
+      ? h.contributorCredit
+      : null,
+  hasPreview: h.hasPreview,
+  instrument: scoreInstrumentFromWire(h.hasInstrument() ? h.instrument : null),
+  openingNotes: h.hasOpeningNotes() ? h.openingNotes : null,
+  measureCount: h.hasMeasureCount() && h.measureCount > 0
+      ? h.measureCount
+      : null,
+);
+
 /// Production [CatalogService] over the generated `ScoreServiceClient`. Protected
 /// calls run through [authedCall] so a stale access token is refreshed once and
 /// the call retried transparently (mirrors [GrpcScoreUploadService]).
@@ -269,36 +297,6 @@ class GrpcCatalogService implements CatalogService {
 
   final score.ScoreServiceClient _client;
   final AuthedRunner _authed;
-
-  CatalogHit _toHit(score.CatalogHit h) => CatalogHit(
-    id: h.id,
-    title: h.hasTitle() ? h.title : null,
-    composer: h.hasComposer() ? h.composer : null,
-    localizedNames: localizedNamesFromWire(h.localizedNames),
-    level: h.hasLevel() ? practiceLevelFromWire(h.level) : null,
-    license: h.license,
-    source: h.source,
-    arranger: h.hasArranger() ? h.arranger : null,
-    minNoteValue: h.hasMinNoteValue() ? h.minNoteValue : null,
-    tempoBpm: h.hasTempoBpm() ? h.tempoBpm : null,
-    noteCount: h.hasNoteCount() ? h.noteCount : null,
-    lowestMidi: h.hasLowestMidi() ? h.lowestMidi : null,
-    highestMidi: h.hasHighestMidi() ? h.highestMidi : null,
-    timeSig: h.timeSig,
-    keyFifths: h.keyFifths,
-    contributorCredit:
-        h.hasContributorCredit() && h.contributorCredit.isNotEmpty
-        ? h.contributorCredit
-        : null,
-    hasPreview: h.hasPreview,
-    instrument: scoreInstrumentFromWire(
-      h.hasInstrument() ? h.instrument : null,
-    ),
-    openingNotes: h.hasOpeningNotes() ? h.openingNotes : null,
-    measureCount: h.hasMeasureCount() && h.measureCount > 0
-        ? h.measureCount
-        : null,
-  );
 
   @override
   Future<CatalogSearchPage> search({
@@ -333,7 +331,7 @@ class GrpcCatalogService implements CatalogService {
       options: bearerOptions(bearer),
     );
     return CatalogSearchPage(
-      hits: resp.hits.map(_toHit).toList(),
+      hits: resp.hits.map(catalogHitFromWire).toList(),
       nextOffset: resp.nextOffset,
       total: resp.total,
     );
@@ -376,7 +374,7 @@ class GrpcCatalogService implements CatalogService {
       score.ListSavedCatalogScoresRequest(),
       options: bearerOptions(bearer),
     );
-    return resp.hits.map(_toHit).toList();
+    return resp.hits.map(catalogHitFromWire).toList();
   });
 
   @override

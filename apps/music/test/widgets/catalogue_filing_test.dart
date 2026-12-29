@@ -130,11 +130,4 @@ void main() {
     expect(c.read(catalogSearchProvider).entries, hasLength(1));
     await tester.pump(const Duration(seconds: 10));
   });
-
-  testWidgets('without a server for it, nothing is offered', (tester) async {
-    final c = hubContainer(catalog: FakeHubCatalog([_hit]));
-    await pumpHub(tester, c);
-    expect(find.byKey(const Key('hub-ranking')), findsOneWidget);
-    expect(find.byKey(const Key('hub-file')), findsNothing);
-  });
 }

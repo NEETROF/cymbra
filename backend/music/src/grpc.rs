@@ -42,36 +42,39 @@ use crate::erasure::{ErasureMarks, missed_erasure};
 use crate::module::{PieceName, PlayerCaller, PlayerOpen};
 use crate::module::{ScoreModule, UploadInput};
 use crate::proto::{
-    AchievementBadge, AddScoreToCollectionRequest, AddScoreToCollectionResponse,
-    AdminListSoundFontsRequest, AdminListSoundFontsResponse, AdminRemoveUserScoreRequest,
-    AdminRemoveUserScoreResponse, AdminSearchUserScoresRequest, AdminSearchUserScoresResponse,
-    AdminSoundFont, AdminUserScore, CatalogAccessState as ProtoAccessState,
-    CatalogHit as ProtoCatalogHit, CatalogLocalizedName, ComposerSuggestion, Course as ProtoCourse,
-    CourseProgress as ProtoCourseProgress, CourseSummary as ProtoCourseSummary,
-    CreateScoreCollectionRequest, CreateScoreCollectionResponse, CuratorBadge, CuratorReliability,
+    AchievementBadge, AddCatalogScoreToCollectionRequest, AddCatalogScoreToCollectionResponse,
+    AddScoreToCollectionRequest, AddScoreToCollectionResponse, AdminListSoundFontsRequest,
+    AdminListSoundFontsResponse, AdminRemoveUserScoreRequest, AdminRemoveUserScoreResponse,
+    AdminSearchUserScoresRequest, AdminSearchUserScoresResponse, AdminSoundFont, AdminUserScore,
+    CatalogAccessState as ProtoAccessState, CatalogHit as ProtoCatalogHit, CatalogLocalizedName,
+    ComposerSuggestion, Course as ProtoCourse, CourseProgress as ProtoCourseProgress,
+    CourseSummary as ProtoCourseSummary, CreateScoreCollectionRequest,
+    CreateScoreCollectionResponse, CuratorBadge, CuratorReliability,
     CuratorRewards as ProtoRewards, DeleteScoreCollectionRequest, DeleteScoreCollectionResponse,
     DeleteScoreRequest, DeleteScoreResponse, DeleteSoundFontRequest, DeleteSoundFontResponse,
-    GetAchievementsRequest, GetAchievementsResponse, GetCatalogDailyAccessRequest,
-    GetCatalogDailyAccessResponse, GetCatalogScoreBytesRequest, GetCatalogScoreBytesResponse,
-    GetCatalogScoreRequest, GetCourseProgressRequest, GetCourseProgressResponse, GetCourseRequest,
-    GetCourseResponse, GetCuratorReliabilityRequest, GetCuratorRewardsRequest,
-    GetMyScoreRatingRequest, GetMyScoreRatingResponse, GetOfflineCacheKeyRequest,
-    GetOfflineCacheKeyResponse, GetRatingPreviewBytesRequest, GetRatingPreviewBytesResponse,
-    GetScoreBytesRequest, GetScoreBytesResponse, GetUploadAllowanceRequest,
-    GetUploadAllowanceResponse, ListCoursesRequest, ListCoursesResponse, ListMyScoresRequest,
+    FiledCatalogScore, GetAchievementsRequest, GetAchievementsResponse,
+    GetCatalogDailyAccessRequest, GetCatalogDailyAccessResponse, GetCatalogScoreBytesRequest,
+    GetCatalogScoreBytesResponse, GetCatalogScoreRequest, GetCourseProgressRequest,
+    GetCourseProgressResponse, GetCourseRequest, GetCourseResponse, GetCuratorReliabilityRequest,
+    GetCuratorRewardsRequest, GetMyScoreRatingRequest, GetMyScoreRatingResponse,
+    GetOfflineCacheKeyRequest, GetOfflineCacheKeyResponse, GetRatingPreviewBytesRequest,
+    GetRatingPreviewBytesResponse, GetScoreBytesRequest, GetScoreBytesResponse,
+    GetUploadAllowanceRequest, GetUploadAllowanceResponse, ListCoursesRequest, ListCoursesResponse,
+    ListFiledCatalogScoresRequest, ListFiledCatalogScoresResponse, ListMyScoresRequest,
     ListMyScoresResponse, ListRatingDeckRequest, ListRatingDeckResponse, ListRewardShopRequest,
     ListRewardShopResponse, ListSavedCatalogScoresRequest, ListSavedCatalogScoresResponse,
     ListScoreCollectionsRequest, ListScoreCollectionsResponse, ListSoundFontsRequest,
     ListSoundFontsResponse, ProposeScoreRequest, ProposeScoreResponse,
     RecordCourseCompletionRequest, RecordCourseCompletionResponse, RedeemRewardRequest,
-    RedeemRewardResponse, RemoveSavedCatalogScoreRequest, RemoveSavedCatalogScoreResponse,
-    RemoveScoreFromCollectionRequest, RemoveScoreFromCollectionResponse,
-    RenameScoreCollectionRequest, RenameScoreCollectionResponse, ReportContentRequest,
-    ReportContentResponse, RewardActivity, RewardShopItem, SaveCatalogScoreRequest,
-    SaveCatalogScoreResponse, ScoreCollection, ScoreRecord, SearchCatalogRequest,
-    SearchCatalogResponse, SetCatalogScoreIncludedRequest, SetCatalogScoreIncludedResponse,
-    SetModerationStatusRequest, SetModerationStatusResponse, SetScoreFavoriteRequest,
-    SetScoreFavoriteResponse, SetSoundFontModerationStatusRequest,
+    RedeemRewardResponse, RemoveCatalogScoreFromCollectionRequest,
+    RemoveCatalogScoreFromCollectionResponse, RemoveSavedCatalogScoreRequest,
+    RemoveSavedCatalogScoreResponse, RemoveScoreFromCollectionRequest,
+    RemoveScoreFromCollectionResponse, RenameScoreCollectionRequest, RenameScoreCollectionResponse,
+    ReportContentRequest, ReportContentResponse, RewardActivity, RewardShopItem,
+    SaveCatalogScoreRequest, SaveCatalogScoreResponse, ScoreCollection, ScoreRecord,
+    SearchCatalogRequest, SearchCatalogResponse, SetCatalogScoreIncludedRequest,
+    SetCatalogScoreIncludedResponse, SetModerationStatusRequest, SetModerationStatusResponse,
+    SetScoreFavoriteRequest, SetScoreFavoriteResponse, SetSoundFontModerationStatusRequest,
     SetSoundFontModerationStatusResponse, SetSoundFontPricingRequest, SetSoundFontPricingResponse,
     SoundFont as ProtoSoundFont, SubmitScoreRatingRequest, SubmitScoreRatingResponse,
     SuggestComposersRequest, SuggestComposersResponse, UnlockCatalogScoreForTodayRequest,
@@ -1206,6 +1209,56 @@ impl ScoreService for ScoreGrpc {
         Ok(Response::new(RemoveScoreFromCollectionResponse {}))
     }
 
+    async fn add_catalog_score_to_collection(
+        &self,
+        req: Request<AddCatalogScoreToCollectionRequest>,
+    ) -> Result<Response<AddCatalogScoreToCollectionResponse>, Status> {
+        let owner_id = owner(&req)?;
+        let eligible = self.drums_eligible(&identity(&req)?).await;
+        let r = req.into_inner();
+        self.module
+            .file_catalog_score(&owner_id, &r.collection_id, &r.catalog_id, eligible)
+            .await?;
+        Ok(Response::new(AddCatalogScoreToCollectionResponse {}))
+    }
+
+    async fn remove_catalog_score_from_collection(
+        &self,
+        req: Request<RemoveCatalogScoreFromCollectionRequest>,
+    ) -> Result<Response<RemoveCatalogScoreFromCollectionResponse>, Status> {
+        let owner_id = owner(&req)?;
+        let r = req.into_inner();
+        self.module
+            .unfile_catalog_score(&owner_id, &r.collection_id, &r.catalog_id)
+            .await?;
+        Ok(Response::new(RemoveCatalogScoreFromCollectionResponse {}))
+    }
+
+    async fn list_filed_catalog_scores(
+        &self,
+        req: Request<ListFiledCatalogScoresRequest>,
+    ) -> Result<Response<ListFiledCatalogScoresResponse>, Status> {
+        let owner_id = owner(&req)?;
+        let eligible = self.drums_eligible(&identity(&req)?).await;
+        let (mut hits, mut filed) = self
+            .module
+            .list_filed_catalog_scores(&owner_id, eligible)
+            .await?;
+        // Public read: sanitise privileged proposer fields, add any opt-in credit.
+        self.module
+            .attach_public_credit(&mut hits, today_utc())
+            .await;
+        Ok(Response::new(ListFiledCatalogScoresResponse {
+            scores: hits
+                .into_iter()
+                .map(|h| FiledCatalogScore {
+                    collection_ids: filed.remove(&h.id).unwrap_or_default(),
+                    hit: Some(to_hit(h)),
+                })
+                .collect(),
+        }))
+    }
+
     // --- private-score takedown (change: add-private-score-catalog) ----------
     // Music-scope admin only, on BOTH handlers. Never serves bytes.
 
@@ -1793,6 +1846,10 @@ mod tests {
     /// add-score-moderation-gating / rate-pending-scores), so the moderation gate and
     /// the rating/preview paths can be exercised at the handler layer.
     async fn grpc() -> ScoreGrpc {
+        ScoreGrpc::new(Arc::new(catalogue_module().await))
+    }
+
+    async fn catalogue_module() -> ScoreModule {
         let store = Arc::new(FakeStore::default());
         for id in [DEBUSSY, SATIE, PENDING, REJECTED] {
             store
@@ -1810,7 +1867,7 @@ mod tests {
             FakeCatalogRow::new(REJECTED, "Rejected Piece", "Anon", Some("beginner"))
                 .with_moderation_status("rejected"),
         ]));
-        let module = Arc::new(ScoreModule::new(
+        ScoreModule::new(
             Arc::new(FakeUserScoreRepo::default()),
             catalog,
             Arc::new(FakeUserLibraryRepo::default()),
@@ -1819,8 +1876,7 @@ mod tests {
             5,
             7,
             8 * 1024 * 1024,
-        ));
-        ScoreGrpc::new(module)
+        )
     }
 
     /// Like [`grpc`] but with the per-user access limiter enabled at tiny thresholds
@@ -3864,6 +3920,63 @@ mod tests {
         ))
         .await
         .unwrap();
+    }
+
+    /// The catalogue pieces of a collection (change: restyle-music-app), and that only
+    /// their owner sees them.
+    #[tokio::test]
+    async fn filed_catalogue_pieces_round_trip_for_their_owner() {
+        let collections = Arc::new(crate::user_collections::FakeUserCollectionRepo::default());
+        let g = ScoreGrpc::new(Arc::new(
+            catalogue_module().await.with_collections(collections),
+        ));
+        let mut ids = Vec::new();
+        for name in ["A", "B"] {
+            let request = CreateScoreCollectionRequest { name: name.into() };
+            let created = g.create_score_collection(authed(request, "u1")).await;
+            ids.push(created.unwrap().into_inner().collection.unwrap().id);
+        }
+        let add = |collection_id: &String, catalog_id: &str| AddCatalogScoreToCollectionRequest {
+            collection_id: collection_id.clone(),
+            catalog_id: catalog_id.into(),
+        };
+        for id in &ids {
+            g.add_catalog_score_to_collection(authed(add(id, SATIE), "u1"))
+                .await
+                .unwrap();
+        }
+        // Not validated yet: unknown to a player.
+        let refused = g
+            .add_catalog_score_to_collection(authed(add(&ids[0], PENDING), "u1"))
+            .await
+            .unwrap_err();
+        assert_eq!(refused.code(), tonic::Code::NotFound);
+
+        g.remove_catalog_score_from_collection(authed(
+            RemoveCatalogScoreFromCollectionRequest {
+                collection_id: ids[0].clone(),
+                catalog_id: SATIE.into(),
+            },
+            "u1",
+        ))
+        .await
+        .unwrap();
+        for (user, expected) in [("u1", vec![(SATIE, vec![ids[1].clone()])]), ("u2", vec![])] {
+            let listed = g
+                .list_filed_catalog_scores(authed(ListFiledCatalogScoresRequest {}, user))
+                .await
+                .unwrap()
+                .into_inner()
+                .scores;
+            let seen: Vec<_> = listed
+                .iter()
+                .map(|s| {
+                    let hit = s.hit.as_ref().unwrap();
+                    (hit.id.as_str(), s.collection_ids.clone())
+                })
+                .collect();
+            assert_eq!(seen, expected);
+        }
     }
 
     #[tokio::test]

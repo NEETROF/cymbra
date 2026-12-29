@@ -72,7 +72,8 @@
 - [x] 4.4h Collections: a score is taken out from its panel, with a way back; several collections are counted; a long window shows that it scrolls
 - [x] 4.4i Catalogue: its three places on one row, the collections in the "Filtres" panel
 - [x] 4.4j Catalogue scores filed in a collection, kept on the device for a trial (off unless `FILING_ON_DEVICE` is set)
-- [ ] 4.4k Catalogue scores filed on the server, and the trial kept on the device removed
+- [x] 4.4k Catalogue scores filed on the server: additive migration and calls, used by the app
+- [ ] 4.4l Trial kept on the device removed, once the server with those calls is deployed
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 
 ## 5. Verification

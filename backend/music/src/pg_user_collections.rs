@@ -258,4 +258,83 @@ impl UserCollectionRepo for PgUserCollectionRepo {
             })
             .collect())
     }
+
+    async fn add_catalog_item(
+        &self,
+        collection_id: &str,
+        catalog_id: &str,
+        owner_id: &str,
+    ) -> Result<()> {
+        let (cid, owner) = (parse_uuid(collection_id)?, parse_uuid(owner_id)?);
+        let piece = parse_uuid(catalog_id)?;
+        if !self.owns(cid, owner).await? {
+            return Err(AppError::NotFound("collection not found".into()));
+        }
+        sqlx::query(
+            "INSERT INTO music.user_collection_catalog_items (collection_id, catalog_id) \
+             VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        )
+        .bind(cid)
+        .bind(piece)
+        .execute(&self.pool)
+        .await
+        .map_err(|e| {
+            // The collection or the piece went away since it was checked.
+            let gone = e
+                .as_database_error()
+                .is_some_and(|d| d.is_foreign_key_violation());
+            if gone {
+                AppError::NotFound("catalog score not found".into())
+            } else {
+                internal(e)
+            }
+        })?;
+        Ok(())
+    }
+
+    async fn remove_catalog_item(
+        &self,
+        collection_id: &str,
+        catalog_id: &str,
+        owner_id: &str,
+    ) -> Result<()> {
+        let (cid, owner) = (parse_uuid(collection_id)?, parse_uuid(owner_id)?);
+        if !self.owns(cid, owner).await? {
+            return Err(AppError::NotFound("collection not found".into()));
+        }
+        sqlx::query(
+            "DELETE FROM music.user_collection_catalog_items \
+             WHERE collection_id = $1 AND catalog_id = $2",
+        )
+        .bind(cid)
+        .bind(parse_uuid(catalog_id)?)
+        .execute(&self.pool)
+        .await
+        .map_err(internal)?;
+        Ok(())
+    }
+
+    async fn list_catalog_memberships(&self, owner_id: &str) -> Result<Vec<(String, String)>> {
+        let rows = sqlx::query(
+            "SELECT i.catalog_id, i.collection_id \
+             FROM music.user_score_collections c \
+             JOIN music.user_collection_catalog_items i ON i.collection_id = c.id \
+             WHERE c.owner_id = $1 \
+             ORDER BY max(i.added_at) OVER (PARTITION BY i.catalog_id) DESC, i.catalog_id, \
+                c.created_at DESC, c.id DESC",
+        )
+        .bind(parse_uuid(owner_id)?)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(internal)?;
+        Ok(rows
+            .iter()
+            .map(|r| {
+                (
+                    r.get::<uuid::Uuid, _>("catalog_id").to_string(),
+                    r.get::<uuid::Uuid, _>("collection_id").to_string(),
+                )
+            })
+            .collect())
+    }
 }

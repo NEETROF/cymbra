@@ -14,28 +14,35 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart' show Ref;
+import 'package:grpc/grpc.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../src/grpc/score.pbgrpc.dart' as score;
 import '../state/catalog_entry_json.dart';
+import '../state/saved_catalog_scores.dart' show catalogEntryFromHit;
 import '../state/score_catalog.dart';
+import 'catalog_service.dart' show catalogHitFromWire;
+import 'grpc_client.dart';
 import 'preferences_service.dart';
+import 'rpc_deadlines.dart';
 
 part 'catalogue_filing_service.g.dart';
 
-/// Keeps the filed pieces on this device, to try the screens before the server
-/// can. Only builds made for a trial set it.
+/// Keeps the filed pieces on this device, to try the screens against a server
+/// that does not have the calls yet. Only builds made for a trial set it.
 const _onDevice = bool.fromEnvironment('FILING_ON_DEVICE');
 
 @riverpod
 CatalogueFilingService catalogueFilingService(Ref ref) => _onDevice
     ? OnDeviceFilingService(ref.watch(preferencesServiceProvider))
-    : const NoFilingService();
+    : GrpcCatalogueFilingService(
+        channel: ref.watch(cymbraChannelProvider),
+        authed: ref.watch(authedRunnerProvider),
+        deadlines: ref.watch(rpcDeadlinesProvider),
+      );
 
 /// The pieces of the public catalogue that the player put in collections.
 abstract class CatalogueFilingService {
-  /// Whether a piece of the catalogue can be filed at all.
-  bool get available;
-
   /// Each filed piece once, with the collections it is in, last filed first.
   Future<List<CatalogEntry>> list();
 
@@ -44,22 +51,60 @@ abstract class CatalogueFilingService {
   Future<void> remove(String collectionId, CatalogEntry piece);
 }
 
-class NoFilingService implements CatalogueFilingService {
-  const NoFilingService();
+class GrpcCatalogueFilingService implements CatalogueFilingService {
+  GrpcCatalogueFilingService({
+    required ClientChannel channel,
+    required AuthedRunner authed,
+    RpcDeadlines deadlines = const RpcDeadlines(),
+  }) : _client = score.ScoreServiceClient(channel, interceptors: [deadlines]),
+       _authed = authed;
+
+  final score.ScoreServiceClient _client;
+  final AuthedRunner _authed;
 
   @override
-  bool get available => false;
-
-  @override
-  Future<List<CatalogEntry>> list() async => const [];
+  Future<List<CatalogEntry>> list() => _authed((bearer) async {
+    try {
+      final answer = await _client.listFiledCatalogScores(
+        score.ListFiledCatalogScoresRequest(),
+        options: bearerOptions(bearer),
+      );
+      return [
+        for (final filed in answer.scores)
+          catalogEntryFromHit(
+            catalogHitFromWire(filed.hit),
+          ).filedIn([...filed.collectionIds]),
+      ];
+    } on GrpcError catch (e) {
+      // A server without this call holds no filed piece; the shelf still shows.
+      if (e.code == StatusCode.unimplemented) return const [];
+      rethrow;
+    }
+  });
 
   @override
   Future<void> add(String collectionId, CatalogEntry piece) =>
-      throw UnsupportedError('filing a piece of the catalogue');
+      _authed<void>((bearer) async {
+        await _client.addCatalogScoreToCollection(
+          score.AddCatalogScoreToCollectionRequest(
+            collectionId: collectionId,
+            catalogId: piece.catalogId,
+          ),
+          options: bearerOptions(bearer),
+        );
+      });
 
   @override
   Future<void> remove(String collectionId, CatalogEntry piece) =>
-      throw UnsupportedError('filing a piece of the catalogue');
+      _authed<void>((bearer) async {
+        await _client.removeCatalogScoreFromCollection(
+          score.RemoveCatalogScoreFromCollectionRequest(
+            collectionId: collectionId,
+            catalogId: piece.catalogId,
+          ),
+          options: bearerOptions(bearer),
+        );
+      });
 }
 
 class OnDeviceFilingService implements CatalogueFilingService {
@@ -68,9 +113,6 @@ class OnDeviceFilingService implements CatalogueFilingService {
   final PreferencesService _preferences;
 
   static const prefsKey = 'trial.filed_catalogue_pieces';
-
-  @override
-  bool get available => true;
 
   @override
   Future<List<CatalogEntry>> list() async {

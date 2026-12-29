@@ -22,7 +22,6 @@ import '../components/short_message.dart';
 import '../components/opening_staff.dart';
 import '../components/piece_panel.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../services/catalogue_filing_service.dart';
 import '../services/content_report_service.dart';
 import '../services/score_upload_service.dart' show ScoreCollection;
 import '../state/catalog_search_notifier.dart';
@@ -188,8 +187,7 @@ class CataloguePiecePanel extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final filed = _filed(ref);
     return [
-      if (ref.watch(catalogueFilingServiceProvider).available)
-        _file(context, filed),
+      _file(context, filed),
       QuietLink(
         key: const Key('hub-ranking'),
         icon: Icons.emoji_events_outlined,

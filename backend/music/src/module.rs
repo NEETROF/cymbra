@@ -758,6 +758,61 @@ impl ScoreModule {
             .await
     }
 
+    /// File a piece of the public catalogue in one of the caller's collections (change:
+    /// restyle-music-app). It does not become a favourite. A piece the caller cannot see
+    /// is refused as an unknown one, exactly like saving it.
+    pub async fn file_catalog_score(
+        &self,
+        owner_id: &str,
+        collection_id: &str,
+        catalog_id: &str,
+        eligible_for_percussion: bool,
+    ) -> Result<()> {
+        let collections = self.collections()?;
+        self.guard_visible_catalog(catalog_id, eligible_for_percussion)
+            .await?;
+        collections
+            .add_catalog_item(collection_id, catalog_id, owner_id)
+            .await
+    }
+
+    /// Take a catalogue piece out of one of the caller's collections. Idempotent, and
+    /// open to a piece that is no longer visible.
+    pub async fn unfile_catalog_score(
+        &self,
+        owner_id: &str,
+        collection_id: &str,
+        catalog_id: &str,
+    ) -> Result<()> {
+        self.collections()?
+            .remove_catalog_item(collection_id, catalog_id, owner_id)
+            .await
+    }
+
+    /// The caller's filed catalogue pieces and the collections each is in, last filed
+    /// first. A piece the caller cannot see any more is left out; its filing is kept.
+    pub async fn list_filed_catalog_scores(
+        &self,
+        owner_id: &str,
+        eligible_for_percussion: bool,
+    ) -> Result<(Vec<CatalogHit>, HashMap<String, Vec<String>>)> {
+        let mut ids: Vec<String> = Vec::new();
+        let mut filed: HashMap<String, Vec<String>> = HashMap::new();
+        for (piece, collection) in self
+            .collections()?
+            .list_catalog_memberships(owner_id)
+            .await?
+        {
+            let of_piece = filed.entry(piece.clone()).or_default();
+            if of_piece.is_empty() {
+                ids.push(piece);
+            }
+            of_piece.push(collection);
+        }
+        let hits = self.visible_hits(&ids, eligible_for_percussion).await?;
+        Ok((hits, filed))
+    }
+
     /// The caller's scores in one collection, in the collection's own
     /// newest-added-first order. Built by intersecting the collection's ids with the
     /// owner's own scores, so a membership that outlived its score (or was never
@@ -1481,6 +1536,17 @@ impl ScoreModule {
         catalog_id: &str,
         eligible_for_percussion: bool,
     ) -> Result<()> {
+        self.guard_visible_catalog(catalog_id, eligible_for_percussion)
+            .await?;
+        self.library.save(owner_id, catalog_id).await
+    }
+
+    /// Refuse, as an unknown id, a catalogue piece the caller cannot see.
+    async fn guard_visible_catalog(
+        &self,
+        catalog_id: &str,
+        eligible_for_percussion: bool,
+    ) -> Result<()> {
         // The drum gate first (change: add-drums-access): saving is an
         // existence oracle, so an ineligible caller gets the unknown-id answer.
         self.guard_catalog_drums(catalog_id, eligible_for_percussion)
@@ -1490,7 +1556,7 @@ impl ScoreModule {
         if self.catalog.object_key(catalog_id, false).await?.is_none() {
             return Err(AppError::NotFound("catalog score not found".into()));
         }
-        self.library.save(owner_id, catalog_id).await
+        Ok(())
     }
 
     /// Remove a saved catalog score from the caller's library (idempotent no-op if
@@ -1722,11 +1788,20 @@ impl ScoreModule {
         eligible_for_percussion: bool,
     ) -> Result<Vec<CatalogHit>> {
         let ids = self.library.list_ids(owner_id).await?;
+        self.visible_hits(&ids, eligible_for_percussion).await
+    }
+
+    /// The catalogue pieces of `ids` the caller may see, in the order of `ids`.
+    async fn visible_hits(
+        &self,
+        ids: &[String],
+        eligible_for_percussion: bool,
+    ) -> Result<Vec<CatalogHit>> {
         if ids.is_empty() {
             return Ok(Vec::new());
         }
-        let hits = self.catalog.hits_by_ids(&ids).await?;
-        // Preserve the saved (newest-first) order and drop missing entries. A
+        let hits = self.catalog.hits_by_ids(ids).await?;
+        // Preserve the order of the ids and drop missing entries. A
         // percussion save is withheld from a caller who lost the drum feature
         // (change: add-drums-access) — absent from the list, exactly like a
         // row whose entry is gone; the save itself is kept, so regaining the
@@ -4252,6 +4327,57 @@ mod tests {
         assert_eq!(listed[0].id, rec.id);
     }
 
+    /// Filing a catalogue piece (change: restyle-music-app): once per collection, never a
+    /// favourite, last filed first, and gone from the list out of its last collection.
+    #[tokio::test]
+    async fn a_catalogue_piece_is_filed_listed_and_taken_out() {
+        let (m, _cat, library) = catalog_module();
+        let m = m.with_collections(Arc::new(
+            crate::user_collections::FakeUserCollectionRepo::default(),
+        ));
+        let c = m.create_collection("u1", "June concert").await.unwrap();
+        for piece in [SATIE, DEBUSSY_1, DEBUSSY_1] {
+            m.file_catalog_score("u1", &c.id, piece, false)
+                .await
+                .unwrap();
+        }
+        assert_eq!(library.count("u1"), 0, "filing is not saving");
+
+        let (hits, filed) = m.list_filed_catalog_scores("u1", false).await.unwrap();
+        let ids: Vec<_> = hits.iter().map(|h| h.id.as_str()).collect();
+        assert_eq!(ids, [DEBUSSY_1, SATIE]);
+        assert_eq!(filed[SATIE], std::slice::from_ref(&c.id));
+
+        for _ in 0..2 {
+            m.unfile_catalog_score("u1", &c.id, SATIE).await.unwrap();
+        }
+        let (hits, _) = m.list_filed_catalog_scores("u1", false).await.unwrap();
+        assert_eq!(hits.len(), 1);
+        m.delete_collection("u1", &c.id).await.unwrap();
+        let (hits, _) = m.list_filed_catalog_scores("u1", false).await.unwrap();
+        assert!(hits.is_empty());
+    }
+
+    #[tokio::test]
+    async fn filing_refuses_an_unknown_piece_and_a_foreign_collection() {
+        let (m, _cat, _library) = catalog_module();
+        let m = m.with_collections(Arc::new(
+            crate::user_collections::FakeUserCollectionRepo::default(),
+        ));
+        let mine = m.create_collection("u1", "Mine").await.unwrap();
+        let unknown = "99999999-9999-7999-8999-999999999999";
+        let refused = [
+            m.file_catalog_score("u1", &mine.id, unknown, false).await,
+            m.file_catalog_score("u2", &mine.id, SATIE, false).await,
+            m.unfile_catalog_score("u2", &mine.id, SATIE).await,
+        ];
+        for r in refused {
+            assert!(matches!(r, Err(AppError::NotFound(_))));
+        }
+        let (hits, _) = m.list_filed_catalog_scores("u1", false).await.unwrap();
+        assert!(hits.is_empty());
+    }
+
     /// An unwired deployment refuses loudly rather than reporting "no collections".
     #[tokio::test]
     async fn collections_refuse_when_the_store_is_unwired() {
@@ -4947,6 +5073,27 @@ mod tests {
         // …and comes back with the feature, because the save itself was kept.
         let hits = m.list_saved_catalog_scores("u1", true).await.unwrap();
         assert!(hits.iter().any(|h| h.id == DRUM_ID));
+    }
+
+    #[tokio::test]
+    async fn drum_gate_filing_hides_percussion_but_keeps_it_filed() {
+        let (m, _c) = drum_module().await;
+        let m = m.with_collections(Arc::new(
+            crate::user_collections::FakeUserCollectionRepo::default(),
+        ));
+        let c = m.create_collection("u1", "A").await.unwrap();
+        assert!(not_found(
+            m.file_catalog_score("u1", &c.id, DRUM_ID, false)
+                .await
+                .unwrap_err()
+        ));
+        m.file_catalog_score("u1", &c.id, DRUM_ID, true)
+            .await
+            .unwrap();
+        for (eligible, shown) in [(false, 0), (true, 1)] {
+            let (hits, _) = m.list_filed_catalog_scores("u1", eligible).await.unwrap();
+            assert_eq!(hits.len(), shown);
+        }
     }
 
     #[tokio::test]

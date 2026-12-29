@@ -75,6 +75,29 @@ pub trait UserCollectionRepo: Send + Sync {
     /// Every `(score id, collection id)` pair of the caller's own collections, newest
     /// collection first (change: extend-music-list-details).
     async fn list_memberships(&self, owner_id: &str) -> Result<Vec<(String, String)>>;
+
+    /// File a piece of the public catalogue in one of the caller's collections (change:
+    /// restyle-music-app). Idempotent. [`AppError::NotFound`] if the collection is absent
+    /// or not theirs, or if the piece does not exist.
+    async fn add_catalog_item(
+        &self,
+        collection_id: &str,
+        catalog_id: &str,
+        owner_id: &str,
+    ) -> Result<()>;
+
+    /// Take a catalogue piece out of a collection. Idempotent. [`AppError::NotFound`] if
+    /// the collection is absent or not theirs.
+    async fn remove_catalog_item(
+        &self,
+        collection_id: &str,
+        catalog_id: &str,
+        owner_id: &str,
+    ) -> Result<()>;
+
+    /// Every `(catalogue id, collection id)` pair of the caller's own collections: last
+    /// filed piece first, and for each piece its newest collection first.
+    async fn list_catalog_memberships(&self, owner_id: &str) -> Result<Vec<(String, String)>>;
 }
 
 /// In-memory [`UserCollectionRepo`] for unit tests. A monotonic counter stands in
@@ -83,6 +106,7 @@ pub trait UserCollectionRepo: Send + Sync {
 pub struct FakeUserCollectionRepo {
     rows: Mutex<Vec<Collection>>,
     items: Mutex<Vec<(String, String, u64)>>, // (collection_id, score_id, seq)
+    catalog_items: Mutex<Vec<(String, String)>>, // (collection_id, catalog_id), oldest first
     /// Score ids per owner, seeded by tests so ownership validation has something
     /// to check without dragging the whole user-scores repo in.
     owned_scores: Mutex<Vec<(String, String)>>, // (owner_id, score_id)
@@ -172,6 +196,10 @@ impl UserCollectionRepo for FakeUserCollectionRepo {
             .lock()
             .expect("collections fake lock")
             .retain(|(c, _, _)| c != id);
+        self.catalog_items
+            .lock()
+            .expect("collections fake lock")
+            .retain(|(c, _)| c != id);
         Ok(())
     }
 
@@ -242,6 +270,56 @@ impl UserCollectionRepo for FakeUserCollectionRepo {
             .flat_map(|c| items.iter().filter(move |(id, _, _)| *id == c.id))
             .map(|(c, s, _)| (s.clone(), c.clone()))
             .collect())
+    }
+
+    async fn add_catalog_item(
+        &self,
+        collection_id: &str,
+        catalog_id: &str,
+        owner_id: &str,
+    ) -> Result<()> {
+        if !self.owns(collection_id, owner_id) {
+            return Err(AppError::NotFound("collection not found".into()));
+        }
+        let item = (collection_id.to_string(), catalog_id.to_string());
+        let mut items = self.catalog_items.lock().expect("collections fake lock");
+        if !items.contains(&item) {
+            items.push(item);
+        }
+        Ok(())
+    }
+
+    async fn remove_catalog_item(
+        &self,
+        collection_id: &str,
+        catalog_id: &str,
+        owner_id: &str,
+    ) -> Result<()> {
+        if !self.owns(collection_id, owner_id) {
+            return Err(AppError::NotFound("collection not found".into()));
+        }
+        self.catalog_items
+            .lock()
+            .expect("collections fake lock")
+            .retain(|(c, s)| !(c == collection_id && s == catalog_id));
+        Ok(())
+    }
+
+    async fn list_catalog_memberships(&self, owner_id: &str) -> Result<Vec<(String, String)>> {
+        let mine = self.list(owner_id).await?;
+        let items = self.catalog_items.lock().expect("collections fake lock");
+        let mut out: Vec<(String, String)> = Vec::new();
+        for (_, piece) in items.iter().rev() {
+            if out.iter().any(|(p, _)| p == piece) {
+                continue;
+            }
+            out.extend(
+                mine.iter()
+                    .filter(|c| items.contains(&(c.id.clone(), piece.clone())))
+                    .map(|c| (piece.clone(), c.id.clone())),
+            );
+        }
+        Ok(out)
     }
 }
 
