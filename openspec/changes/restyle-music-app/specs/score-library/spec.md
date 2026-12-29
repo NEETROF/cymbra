@@ -50,3 +50,20 @@ offered for a score the player added, which it deletes for good once confirmed.
 #### Scenario: No account
 - **WHEN** a guest opens "Mes partitions"
 - **THEN** the app explains what it is for and proposes to sign in
+
+### Requirement: A score is taken out of a collection where the collection is shown
+While a collection is on screen, the panel of a score SHALL offer to take the score out of it, by its name,
+without asking first and with a way to take it back. The panel SHALL name the collection a score is in, and
+only count them from two.
+
+#### Scenario: Taking a score out of a collection
+- **WHEN** a player looks at a collection and presses "Enlever de « Concert de juin »" on one of its scores
+- **THEN** the score leaves that collection only, stays in "Mes partitions", and a message offers "Annuler"
+
+#### Scenario: Taking a score out without a network
+- **WHEN** the server cannot be reached as the player takes a score out of a collection
+- **THEN** the score stays in the collection and a short message says that it did not work
+
+#### Scenario: A score in ten collections
+- **WHEN** a player opens a score filed in ten collections
+- **THEN** the panel says "Dans 10 collections", and "Ranger" lists them ticked, with a bar when the list scrolls

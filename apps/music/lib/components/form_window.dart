@@ -74,8 +74,8 @@ class FormWindow extends StatelessWidget {
           children: [
             _TitleLine(title: title, margin: margin, closable: closable),
             Flexible(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: margin),
+              child: _Scrolled(
+                margin: margin,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -130,6 +130,47 @@ class FormWindow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What is between the title and the buttons. It scrolls when it is too tall,
+/// with a bar that stays: a list cut between two lines looks complete.
+class _Scrolled extends StatefulWidget {
+  const _Scrolled({required this.margin, required this.child});
+
+  final double margin;
+  final Widget child;
+
+  @override
+  State<_Scrolled> createState() => _ScrolledState();
+}
+
+class _ScrolledState extends State<_Scrolled> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RawScrollbar(
+    controller: _controller,
+    thumbVisibility: true,
+    thickness: 4,
+    radius: const Radius.circular(2),
+    thumbColor: context.tokens.mutedText,
+    crossAxisMargin: context.metrics.compact ? 9 : 16,
+    child: ScrollConfiguration(
+      // A computer draws its own bar as well.
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: SingleChildScrollView(
+        controller: _controller,
+        padding: EdgeInsets.symmetric(horizontal: widget.margin),
+        child: widget.child,
+      ),
+    ),
+  );
 }
 
 class _TitleLine extends StatelessWidget {

@@ -2370,9 +2370,9 @@
   "@collectionsDelete": {
     "description": "Deletes a collection."
   },
-  "collectionsAddTo": "Add to a collection",
-  "@collectionsAddTo": {
-    "description": "Adds a score to a collection."
+  "collectionsOfScore": "This score’s collections",
+  "@collectionsOfScore": {
+    "description": "Title of the window that ticks the collections a score is in"
   },
   "collectionsErrorNameTaken": "You already have a collection with that name.",
   "@collectionsErrorNameTaken": {
@@ -6341,6 +6341,15 @@
       }
     }
   },
+  "catalogueInCollections": "In {count} collections",
+  "@catalogueInCollections": {
+    "description": "How many collections a score is in, from two",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cataloguePlay": "Play",
   "@cataloguePlay": {
     "description": "Opens a piece to play it"
@@ -6586,9 +6595,27 @@
       }
     }
   },
+  "collectionsTakeOut": "Remove from “{name}”",
+  "@collectionsTakeOut": {
+    "description": "Takes the score out of the collection shown; the score itself stays",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionsTakenOut": "Score removed from {name}",
+  "@collectionsTakenOut": {
+    "description": "Said once a score left one collection",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "collectionsUpdated": "Collections updated",
   "@collectionsUpdated": {
-    "description": "Said once a score changed several collections or left one"
+    "description": "Said once a score changed several collections"
   },
   "collectionsEmptyTitle": "This collection is empty",
   "@collectionsEmptyTitle": {

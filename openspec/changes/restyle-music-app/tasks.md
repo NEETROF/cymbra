@@ -69,6 +69,7 @@
 - [x] 4.4e Lessons: the words of a diagram on its step, the notes of a question over its answers
 - [x] 4.4f Shelf: the heart only means favourite, "Supprimer" only deletes an added score; the clock of the device readable in both themes
 - [x] 4.4g Rankings: the row of the player is a rounded block inside the card, never against its edges
+- [x] 4.4h Collections: a score is taken out from its panel, with a way back; several collections are counted; a long window shows that it scrolls
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 
 ## 5. Verification
