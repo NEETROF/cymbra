@@ -127,10 +127,10 @@ void main() {
     final uploads = await _pumpShelf(tester, collections: [_c('c1', 'Chopin')]);
     await _openFilters(tester);
     await _tap(tester, find.byKey(const Key('hub-collections')));
-    await _tap(tester, find.byIcon(Icons.edit));
+    await _tap(tester, find.byIcon(Icons.edit_outlined));
     await _tap(tester, find.widgetWithText(OutlinedButton, 'Cancel'));
     expect(uploads.calls, isEmpty);
-    await _tap(tester, find.byIcon(Icons.edit));
+    await _tap(tester, find.byIcon(Icons.edit_outlined));
     await tester.enterText(find.byType(TextField).last, 'Nocturnes');
     await _tap(tester, find.byKey(const Key('collection-save')));
     expect(uploads.calls, ['rename c1 Nocturnes']);

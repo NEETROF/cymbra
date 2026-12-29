@@ -28,8 +28,8 @@ import '../state/player_preferences.dart';
 import '../state/sign_player.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
-import '../theme/redesign_theme.dart';
 import 'reading_aid.dart';
+import 'sheet_help_overlay.dart';
 
 OrnamentWords _wordsOf(AppLocalizations l10n) => (
   easier: l10n.ornamentEasier,
@@ -104,9 +104,8 @@ class NewOrnamentsWindow extends ConsumerWidget {
   }
 }
 
-/// The explanation of [ornament], over the whole screen: it is taller than the
-/// sheet of a phone. In the theme of the app, not in that of the sheet.
-class OrnamentHelp extends StatefulWidget {
+/// The explanation of [ornament], over the whole screen.
+class OrnamentHelp extends StatelessWidget {
   const OrnamentHelp({
     super.key,
     required this.ornament,
@@ -116,36 +115,17 @@ class OrnamentHelp extends StatefulWidget {
 
   final NoteOrnament ornament;
 
-  /// Where the sign is in the sheet, which this widget is laid over.
+  /// Where the sign is in the sheet, which does not move: its piece is paused.
   final Rect sign;
   final VoidCallback onClose;
 
   @override
-  State<OrnamentHelp> createState() => _OrnamentHelpState();
-}
-
-class _OrnamentHelpState extends State<OrnamentHelp> {
-  // One for each opening: a controller does not show again once unmounted.
-  final _portal = OverlayPortalController()..show();
-
-  @override
-  Widget build(BuildContext context) => OverlayPortal(
-    controller: _portal,
-    overlayChildBuilder: (overlay) {
-      // The sheet does not move while its piece is paused.
-      final sheet = context.findAncestorRenderObjectOfType<RenderBox>()!;
-      final screen = Overlay.of(overlay).context.findRenderObject();
-      return RedesignTheme(
-        child: _OrnamentHelpOverlay(
-          ornament: widget.ornament,
-          sign: MatrixUtils.transformRect(
-            sheet.getTransformTo(screen),
-            widget.sign,
-          ),
-          onClose: widget.onClose,
-        ),
-      );
-    },
+  Widget build(BuildContext context) => SheetHelpOverlay(
+    builder: (context, sheet) => _OrnamentHelpOverlay(
+      ornament: ornament,
+      sign: sign.shift(sheet.topLeft),
+      onClose: onClose,
+    ),
   );
 }
 

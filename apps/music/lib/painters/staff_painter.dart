@@ -359,7 +359,11 @@ class StaffPainter extends CustomPainter {
     // Refill the hit index from scratch every frame so it always matches what is
     // currently on screen (side channel; no effect on drawing).
     final hits = hitIndex?..clear();
-    void record(Rect r, SymbolDescriptor d) => hits?.add(r, d);
+    // What has gone behind the clef is no longer seen, so it does not answer.
+    var seenFrom = double.negativeInfinity;
+    void record(Rect r, SymbolDescriptor d) {
+      if (r.right > seenFrom) hits?.add(r, d);
+    }
 
     if (notes.isEmpty && rests.isEmpty) return;
 
@@ -443,6 +447,9 @@ class StaffPainter extends CustomPainter {
     // after the head.
     if (drums != null) playLineX = start + drums.beatMs * pxPerMs;
     double xForTime(double tMs) => playLineX + (tMs - elapsedMs) * pxPerMs;
+    final now = elapsedMs;
+    final line = playLineX;
+    hitIndex?.timeAt = (x) => now + (x - line) / pxPerMs;
 
     // Vertical placement of the staff/staves. Stems follow the notation, so a
     // note can carry its stem and beam either above or below its head: reserve
@@ -1067,6 +1074,7 @@ class StaffPainter extends CustomPainter {
     // slide under the clef/armature instead of painting over it.
     canvas.save();
     canvas.clipRect(Rect.fromLTRB(headEnd, 0, size.width, size.height));
+    seenFrom = headEnd;
 
     // Clef changes scroll with the music, ahead of the first note they apply
     // to: that note is already placed by its new clef, while the head keeps the
@@ -1562,13 +1570,18 @@ class StaffPainter extends CustomPainter {
             : highest -
                   (up ? _stemLen + Smufl.flagOvershoot(_flagsOf(n)) : 0.6) *
                       lineGap;
+        final mark = Offset(x, tip - 0.95 * lineGap);
         canvas.drawCircle(
-          Offset(x, tip - 0.95 * lineGap),
+          mark,
           0.36 * lineGap,
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = math.max(1.3, 0.11 * lineGap)
             ..color = palette.ink,
+        );
+        record(
+          Rect.fromCircle(center: mark, radius: 0.5 * lineGap),
+          const SymbolDescriptor.openHiHat(),
         );
       }
     }
@@ -1599,6 +1612,7 @@ class StaffPainter extends CustomPainter {
     }
 
     canvas.restore(); // end the scrolling-glyph clip
+    seenFrom = double.negativeInfinity;
   }
 
   /// Staff space of the drum staff, as drawn: the names, the notes and the

@@ -81,7 +81,9 @@ class _LiveScoreState extends ConsumerState<LiveScore>
         (s) => (s.active, s.syncPercent.round(), s.combo),
       ),
     );
-    if (!active) return const SizedBox.shrink();
+    // Nothing is judged before the first note.
+    final counting = ref.watch(playerProvider.select((d) => d.countdownMs > 0));
+    if (!active || counting) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final percussion = ref.watch(playerProvider.select((d) => d.isPercussion));
     final figure = Text(

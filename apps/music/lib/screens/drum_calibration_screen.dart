@@ -129,7 +129,7 @@ class _Pass extends ConsumerWidget {
         textAlign: compact ? TextAlign.start : TextAlign.center,
         style: context.type.title(
           context.byFormat(
-            phone: taken == null ? TitleSize.s36 : TitleSize.s30,
+            phone: taken == null ? TitleSize.s38 : TitleSize.s30,
             tablet: TitleSize.s68,
             desktop: TitleSize.s60,
           ),
@@ -208,6 +208,7 @@ class _Pass extends ConsumerWidget {
     return FullPage(
       title: l10n.kitSetupTitle,
       quietTitle: true,
+      gap: context.byFormat(phone: 4, tablet: 10, desktop: 14),
       closes: true,
       leaveLabel: l10n.kitSetupLeave,
       onLeave: () {
@@ -265,7 +266,7 @@ class _Pass extends ConsumerWidget {
                         SizedBox(
                           height: context.byFormat(
                             phone: 0,
-                            tablet: 64,
+                            tablet: 59,
                             desktop: 40,
                           ),
                         ),
@@ -273,10 +274,27 @@ class _Pass extends ConsumerWidget {
                         const SizedBox(height: Gaps.sm),
                         text,
                         Expanded(child: _KitFrame(child: picture)),
-                        const SizedBox(height: Gaps.md),
-                        if (taken == null)
-                          _ThreeActions(left: back, middle: none, right: finish)
-                        else
+                        SizedBox(
+                          height: context.byFormat(
+                            phone: 0,
+                            tablet: 36,
+                            desktop: 16,
+                          ),
+                        ),
+                        if (taken == null) ...[
+                          _ThreeActions(
+                            left: back,
+                            middle: none,
+                            right: finish,
+                          ),
+                          SizedBox(
+                            height: context.byFormat(
+                              phone: 0,
+                              tablet: 8,
+                              desktop: 0,
+                            ),
+                          ),
+                        ] else
                           _TwoActions(main: again, other: mine, note: then!),
                       ],
                     ),
@@ -354,16 +372,16 @@ class _PhoneSide extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: box.maxHeight),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            SizedBox(height: roomy ? 30 : 14),
             title,
             const SizedBox(height: Gaps.sm),
             text,
-            SizedBox(height: roomy ? 44 : Gaps.xl),
+            SizedBox(height: roomy ? 74 : Gaps.xl),
             for (final action in actions) ...[
               action,
-              const SizedBox(height: Gaps.md),
+              SizedBox(height: roomy ? Gaps.md : 10),
             ],
           ],
         ),
@@ -497,6 +515,7 @@ class _Kit extends ConsumerWidget {
                 ),
                 SizedBox(height: gap),
                 _TryHint(compact ? l10n.kitTryHintShort : l10n.kitTryHint),
+                if (!compact) const SizedBox(height: Gaps.sm),
               ],
             ),
           ),

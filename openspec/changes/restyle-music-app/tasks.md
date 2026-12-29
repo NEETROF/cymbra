@@ -82,7 +82,8 @@
 - [ ] 5.1 Golden images refreshed in both themes; rail and settings in the four languages
 - [ ] 5.2 Text at 130 %, screen reader labels, reduced motion, tall window on iPad
 - [ ] 5.3 Frame times of the cascade on a mid-range Android device, no worse than before
-- [ ] 5.4 Every screen compared with its approved drawing, in three formats and both themes
+- [x] 5.4 Every screen compared with its approved drawing, in three formats and both themes
+      (the screens of `add-music-practice-places` are compared with that change)
 - [ ] 5.5 Format, analyze, custom_lint, tests with coverage at or above 80 %
 - [ ] 5.5a Usage actions listed in the design, without a title or a name
 - [ ] 5.6 Store screenshots and the site showcase

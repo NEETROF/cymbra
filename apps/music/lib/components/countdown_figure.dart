@@ -22,14 +22,17 @@ import '../theme/cymbra_type.dart';
 ///
 /// Drawings: `Refonte-compte-a-rebours-*`.
 class CountdownFigure extends StatelessWidget {
-  const CountdownFigure({super.key, required this.label});
+  const CountdownFigure({super.key, required this.label, this.behind});
 
   final String label;
+
+  /// What the notes fall on; the page of the app when not given.
+  final Color? behind;
 
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
-    final background = context.tokens.background;
+    final background = behind ?? context.tokens.background;
     return SizedBox.square(
       dimension: compact ? 240 : 480,
       child: DecoratedBox(

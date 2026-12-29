@@ -80,6 +80,7 @@ class PieceTile extends StatelessWidget {
               children: [
                 if (compact)
                   PaperSurface(
+                    radius: 12,
                     child: Row(
                       children: [
                         Expanded(child: staff),

@@ -136,6 +136,16 @@ void main() {
     expect(DrumStaff.spread([10, 14, 24], 20), [-4, 16, 36]);
   });
 
+  test('the first name goes up, and leaves the others at their notes', () {
+    List<double> place(List<double> heights, double space) =>
+        DrumStaff.placeNames(heights, 20, staffSpace: space);
+    expect(place([10, 60], 30), [10, 60]);
+    expect(place([50, 60, 90], 40), [18, 60, 90]);
+    // On a small staff, by the height of a name.
+    expect(place([50, 60, 90], 10), [40, 60, 90]);
+    expect(place([50], 10), [50]);
+  });
+
   test('two measures a line, unless one of them needs the whole line', () {
     System line(List<int> measures) =>
         System(measures: Uint32List.fromList(measures), staves: 1);

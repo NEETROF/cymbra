@@ -117,7 +117,7 @@ class FirstTimeSettings extends ConsumerWidget {
       row(_InstrumentRow(open: open, onPlay: onPlay, short: true)),
       if (percussion) ...[
         row(_SoundRow(open: open)),
-        const _InvertedKit(),
+        _InvertedKit(hint: l10n.invertedKitHint),
       ] else if (hands)
         const _Hands(),
       _Speed(hint: l10n.playSpeedFirstHint),
@@ -145,7 +145,7 @@ class DisplayTab extends ConsumerWidget {
     return _UnderTabs(
       EdgePanelBlocks([
         if (percussion)
-          const _InvertedKit()
+          _InvertedKit(hint: l10n.invertedKitScoreHint)
         else ...[
           SettingSwitch(
             key: const Key('keyboard-visible'),
@@ -186,7 +186,7 @@ class DisplayTab extends ConsumerWidget {
         ),
         SettingBlock(
           title: l10n.settingsCategoryScoreTheme,
-          hint: l10n.scoreThemeHint,
+          hint: percussion ? null : l10n.scoreThemeHint,
           child: SettingSegments(
             key: const Key('score-background'),
             values: const [NotationTheme.paper, NotationTheme.dark],
@@ -343,7 +343,9 @@ class _Metronome extends ConsumerWidget {
 }
 
 class _InvertedKit extends ConsumerWidget {
-  const _InvertedKit();
+  const _InvertedKit({required this.hint});
+
+  final String hint;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -351,7 +353,7 @@ class _InvertedKit extends ConsumerWidget {
     return SettingSwitch(
       key: const Key('inverted-kit-switch'),
       title: l10n.invertedKitLabel,
-      hint: l10n.invertedKitHint,
+      hint: hint,
       value: ref.watch(playerProvider.select((d) => d.invertedKit)),
       onChanged: (on) =>
           ref.read(playerProvider.notifier).setInvertedKit(enabled: on),
@@ -565,7 +567,7 @@ class _DrumPieces extends ConsumerWidget {
     final muted = context.type.muted(compact ? TextSize.s12 : TextSize.s14);
     final list = SettingBlock(
       title: l10n.drumFocusTitle,
-      gap: compact ? 3 : 0,
+      gap: compact ? 3 : 5,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -595,6 +597,7 @@ class _DrumPieces extends ConsumerWidget {
               padding: const EdgeInsets.only(top: Gaps.sm),
               child: Text(l10n.drumFocusHint, style: muted),
             ),
+          SizedBox(height: compact ? 7 : 20),
           // Why some rows are out of reach, said once.
           if (pieces.any((p) => data.unplayablePieces.contains(p.id)))
             Padding(

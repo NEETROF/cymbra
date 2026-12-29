@@ -299,7 +299,7 @@ class _Panel extends StatelessWidget {
       child: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 16 : 28,
-          vertical: compact ? 14 : 28,
+          vertical: context.byFormat(phone: 14, desktop: 24, tablet: 36),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -327,7 +327,9 @@ class _Panel extends StatelessWidget {
                 ),
               ),
             ],
-            SizedBox(height: compact ? 24 : 56),
+            SizedBox(
+              height: context.byFormat(phone: 24, desktop: 72, tablet: 96),
+            ),
             StepLadder(
               steps: [for (final level in tile.ladder) _step(l10n, level)],
             ),

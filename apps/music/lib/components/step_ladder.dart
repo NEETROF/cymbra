@@ -69,7 +69,9 @@ class _Step extends StatelessWidget {
     };
     return ConstrainedBox(
       constraints: BoxConstraints(
-        minHeight: isLast ? disc : (compact ? 62 : 112),
+        minHeight: isLast
+            ? disc
+            : context.byFormat(phone: 62, desktop: 112, tablet: 120),
       ),
       child: Stack(
         children: [

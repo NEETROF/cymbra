@@ -52,9 +52,7 @@ class DeviceRow extends StatelessWidget {
       checked: selected,
       enabled: reachable,
       child: Material(
-        color: selected
-            ? Color.alphaBlend(tokens.accentSoft, tokens.surface)
-            : tokens.surface,
+        color: selected ? tokens.accentSoft : tokens.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(compact ? 16 : 24),
           side: selected
@@ -88,6 +86,7 @@ class DeviceRow extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: compact ? 3 : 8,
                       children: [
                         Text(
                           name,
@@ -109,12 +108,24 @@ class DeviceRow extends StatelessWidget {
                     ),
                   ),
                   if (reachable)
-                    Icon(
-                      selected
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked,
-                      color: selected ? tokens.accent : tokens.mutedText,
-                      size: compact ? 24 : 32,
+                    SizedBox.square(
+                      dimension: compact ? 22 : 28,
+                      child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                          shape: CircleBorder(
+                            side: BorderSide(
+                              color: selected
+                                  ? tokens.accent
+                                  : tokens.mutedText,
+                              width: !selected
+                                  ? 2
+                                  : compact
+                                  ? 7
+                                  : 9,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                 ],
               ),

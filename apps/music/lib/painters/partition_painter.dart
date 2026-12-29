@@ -2167,13 +2167,18 @@ class PartitionPainter extends CustomPainter {
                     ? Smufl.flagOvershoot(stem.mostBeams) * _s
                     : 0)
           : staffBottom - ((highest - (4 * 7 + 2)) / 2 + 0.6) * _s;
+      final mark = Offset(xAt(note.positionDivisions), top - 0.95 * _s);
       canvas.drawCircle(
-        Offset(xAt(note.positionDivisions), top - 0.95 * _s),
+        mark,
         0.36 * _s,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = math.max(1.3, 0.11 * _s)
           ..color = _ink,
+      );
+      _record(
+        Rect.fromCircle(center: mark, radius: 0.5 * _s),
+        const SymbolDescriptor.openHiHat(),
       );
     }
   }

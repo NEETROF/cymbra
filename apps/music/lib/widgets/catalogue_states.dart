@@ -56,24 +56,25 @@ class EntryTile extends StatelessWidget {
 
 /// A title over a list, and what is said at the end of its line.
 class _Heading extends StatelessWidget {
-  const _Heading(this.title, {this.end});
+  const _Heading(this.title, {this.end, this.size = TitleSize.s26});
 
   final String title;
   final String? end;
+  final TitleSize size;
 
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: compact ? 6 : 16),
+      padding: compact
+          ? const EdgeInsets.symmetric(vertical: 6)
+          : const EdgeInsets.only(top: 21, bottom: 12),
       child: Row(
         children: [
           Expanded(
             child: Text(
               title,
-              style: context.type.title(
-                compact ? TitleSize.s16 : TitleSize.s24,
-              ),
+              style: context.type.title(compact ? TitleSize.s16 : size),
             ),
           ),
           if (end case final end?)
@@ -177,6 +178,7 @@ class CatalogueNoResult extends ConsumerWidget {
         : filterValue(l10n, state.criteria, hint.filter);
     final notice = EmptyState(
       small: hint != null,
+      staffAt: hint == null ? .3 : (compact ? .21 : .27),
       title: _title(l10n, state),
       text: hint == null
           ? l10n.catalogueTryOther
@@ -199,9 +201,11 @@ class CatalogueNoResult extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(child: notice),
-        _Heading(l10n.catalogueWithoutFilter),
+        _Heading(l10n.catalogueWithoutFilter, size: TitleSize.s24),
         SizedBox(
-          height: (compact ? 82 : 226) + PieceTile.wordsHeight(context),
+          height:
+              context.byFormat(phone: 82, tablet: 224, desktop: 170) +
+              PieceTile.wordsHeight(context),
           child: Row(
             spacing: compact ? 10 : 18,
             children: [
@@ -218,7 +222,7 @@ class CatalogueNoResult extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: Gaps.lg),
+        const SizedBox(height: Gaps.xs),
       ],
     );
   }

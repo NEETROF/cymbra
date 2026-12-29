@@ -12,8 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,11 +20,12 @@ import '../notation/notation_help_content.dart';
 import '../painters/staff_hit_index.dart';
 import '../state/drum_kit.dart';
 import '../state/notation_help_notifier.dart';
+import '../state/sign_player.dart';
 import '../theme/cymbra_metrics.dart';
 import 'coach_target.dart';
 import 'kit_piece_labels.dart';
-import 'notation_help_bubble.dart';
 import 'ornament_help.dart';
+import 'sign_help.dart';
 
 /// Wraps a staff renderer (the scrolling player staff or the engraved partition)
 /// to make its symbols long-pressable for help (change: add-notation-help, D3).
@@ -45,6 +44,8 @@ class NotationHelpArea extends ConsumerStatefulWidget {
     this.enabled = true,
     this.drumLanes,
     this.onOrnament,
+    this.measureOf,
+    this.moving = false,
   });
 
   /// Builds the canvas child, receiving the hit index to give the painter.
@@ -62,6 +63,13 @@ class NotationHelpArea extends ConsumerStatefulWidget {
 
   /// Called when the explanation of an ornament opens: the piece pauses.
   final VoidCallback? onOrnament;
+
+  /// The played bar a sign is in, null when it cannot be heard. Asked when the
+  /// sign is pressed.
+  final int? Function(StaffHitEntry sign, StaffHitIndex signs)? measureOf;
+
+  /// Whether the piece runs under the explanation.
+  final bool moving;
 
   @override
   ConsumerState<NotationHelpArea> createState() => _NotationHelpAreaState();
@@ -138,6 +146,7 @@ class _NotationHelpAreaState extends ConsumerState<NotationHelpArea> {
       details.localPosition,
       _areaSize,
       region: entry.region,
+      measure: widget.measureOf?.call(entry, _hits),
     );
   }
 
@@ -165,23 +174,13 @@ class _NotationHelpAreaState extends ConsumerState<NotationHelpArea> {
                 .read(notationHelpBubbleControllerProvider.notifier)
                 .dismiss,
           )
-        else if (bubble != null) ...[
-          // Tap anywhere outside the bubble to dismiss it.
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: () => ref
-                  .read(notationHelpBubbleControllerProvider.notifier)
-                  .dismiss(),
-            ),
-          ),
-          _positioned(context, bubble),
-        ],
+        else if (bubble != null)
+          _explained(context, bubble),
       ],
     );
   }
 
-  Widget _positioned(BuildContext context, NotationHelpBubbleState bubble) {
+  Widget _explained(BuildContext context, NotationHelpBubbleState bubble) {
     final l10n = AppLocalizations.of(context);
     final style = notationNameStyle(Localizations.localeOf(context));
     // On a percussion score the help speaks the kit's vocabulary: the symbol
@@ -201,68 +200,18 @@ class _NotationHelpAreaState extends ConsumerState<NotationHelpArea> {
             },
     );
 
-    final card = NotationHelpBubble(
-      title: help.title,
-      body: help.body,
-      onClose: () =>
-          ref.read(notationHelpBubbleControllerProvider.notifier).dismiss(),
-    );
-
-    // Size-aware placement: the delegate lays the card out first, so it knows
-    // its real height and keeps the whole bubble inside the staff area — above
-    // the finger when it fits, otherwise below, always clamped off the edges.
-    // (Fixes a phone bug where a tall bubble ran off the top, under the app bar.)
-    return Positioned.fill(
-      child: CustomSingleChildLayout(
-        delegate: _BubbleLayoutDelegate(anchor: bubble.anchor),
-        child: card,
-      ),
+    final measure = bubble.measure;
+    return SignHelp(
+      // Pressed again elsewhere, it opens anew.
+      key: ValueKey(bubble),
+      help: help,
+      region: bubble.region,
+      pressed: bubble.anchor,
+      moving: widget.moving,
+      onListen: measure == null
+          ? null
+          : () => ref.read(signPlayerProvider.notifier).playMeasure(measure),
+      onClose: ref.read(notationHelpBubbleControllerProvider.notifier).dismiss,
     );
   }
-}
-
-/// Positions the help card near the pressed [anchor] while guaranteeing it stays
-/// fully on screen: measured against the staff area's real size, it prefers the
-/// space above the finger, falls back below, and clamps into a safe margin on
-/// every side so no edge (especially the top) ever clips the bubble.
-class _BubbleLayoutDelegate extends SingleChildLayoutDelegate {
-  _BubbleLayoutDelegate({required this.anchor});
-
-  final Offset anchor;
-
-  static const double _margin = 10;
-  static const double _gap = 16;
-  static const double _maxWidth = 300;
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
-    final w = math.min(_maxWidth, constraints.maxWidth - 2 * _margin);
-    return BoxConstraints(
-      maxWidth: math.max(0, w),
-      maxHeight: math.max(0, constraints.maxHeight - 2 * _margin),
-    );
-  }
-
-  @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final maxX = math.max(_margin, size.width - childSize.width - _margin);
-    final dx = (anchor.dx - childSize.width / 2).clamp(_margin, maxX);
-
-    final above = anchor.dy - _gap - childSize.height;
-    final below = anchor.dy + _gap;
-    double dy;
-    if (above >= _margin) {
-      dy = above; // fits above the finger
-    } else if (below + childSize.height <= size.height - _margin) {
-      dy = below; // otherwise below
-    } else {
-      dy = _margin; // neither fits cleanly — pin under the top margin
-    }
-    final maxY = math.max(_margin, size.height - childSize.height - _margin);
-    return Offset(dx, dy.clamp(_margin, maxY));
-  }
-
-  @override
-  bool shouldRelayout(_BubbleLayoutDelegate oldDelegate) =>
-      oldDelegate.anchor != anchor;
 }

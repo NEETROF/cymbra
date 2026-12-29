@@ -46,6 +46,7 @@ const _oneOfEachKind = <SymbolDescriptor>[
   SymbolDescriptor.segno(),
   SymbolDescriptor.coda(),
   SymbolDescriptor.jump(words: 'D.C. al Fine'),
+  SymbolDescriptor.openHiHat(),
   SymbolDescriptor.ornament(
     ornament: NoteOrnament(
       kind: OrnamentKind.trill,

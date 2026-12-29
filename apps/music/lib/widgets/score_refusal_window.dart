@@ -13,7 +13,8 @@
 // limitations under the License.
 import 'package:flutter/material.dart';
 
-import '../components/message_dialog.dart';
+import '../components/form_window.dart';
+import '../components/message_dialog.dart' show showCymbraDialog;
 import '../l10n/gen/app_localizations.dart';
 import '../state/notation_data.dart';
 import '../theme/redesign_theme.dart';
@@ -46,10 +47,14 @@ Future<void> showScoreRefusal(
   final gone = ScoreRefusal.of(failure) == ScoreRefusal.gone;
   return showCymbraDialog<void>(
     context,
+    // ignore: repeated_structure, FormWindow is the shared part
     builder: (dialog) => RedesignTheme(
-      child: MessageDialog(
+      child: FormWindow(
         title: gone ? l10n.scoreGoneTitle : l10n.scorePauseTitle,
         text: gone ? l10n.scoreGoneText : l10n.scorePauseText,
+        width: 620,
+        phoneWidth: gone ? 560 : 580,
+        closable: false,
         actions: [
           OutlinedButton(
             onPressed: () => Navigator.of(dialog).pop(),

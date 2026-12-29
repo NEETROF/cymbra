@@ -123,7 +123,10 @@ class WindowAnswers<T extends Object> extends StatelessWidget {
               value: value,
               dense: true,
               visualDensity: VisualDensity.standard,
-              minTileHeight: compact ? 46 : 50,
+              minTileHeight: compact ? 42 : 50,
+              minVerticalPadding: 0,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              radioScaleFactor: compact ? 1 : 22 / 18,
               horizontalTitleGap: compact ? 2 : 6,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: compact ? 4 : 10,

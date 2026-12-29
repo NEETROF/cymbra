@@ -50,6 +50,7 @@ enum SymbolKind {
   coda,
   jump,
   ornament,
+  openHiHat,
 }
 
 /// A single staff symbol resolved under a long-press: its [kind] plus the
@@ -161,6 +162,16 @@ sealed class SymbolDescriptor with _$SymbolDescriptor {
   const factory SymbolDescriptor.ornament({required NoteOrnament ornament}) =
       OrnamentSymbol;
 
+  /// The circle over an open hi-hat stroke.
+  const factory SymbolDescriptor.openHiHat() = OpenHiHatSymbol;
+
+  /// Whether it stands at the head of the staff, which does not scroll.
+  bool get atHead => switch (this) {
+    ClefSymbol(:final isChange) => !isChange,
+    KeySignatureSymbol() || TimeSignatureSymbol() || BraceSymbol() => true,
+    _ => false,
+  };
+
   /// Stable kind key, for content lookup and the totality test.
   SymbolKind get kind => switch (this) {
     NoteSymbol() => SymbolKind.note,
@@ -187,6 +198,7 @@ sealed class SymbolDescriptor with _$SymbolDescriptor {
     BraceSymbol() => SymbolKind.brace,
     DynamicsSymbol() => SymbolKind.dynamics,
     OrnamentSymbol() => SymbolKind.ornament,
+    OpenHiHatSymbol() => SymbolKind.openHiHat,
   };
 }
 
@@ -228,7 +240,14 @@ class StaffHitIndex {
 
   /// Drops all entries — called by the painter at the start of each frame so the
   /// index always reflects what is currently on screen.
-  void clear() => _entries.clear();
+  void clear() {
+    _entries.clear();
+    timeAt = null;
+  }
+
+  /// The moment of the piece drawn at a given place across the staff, when time
+  /// runs along it.
+  double Function(double x)? timeAt;
 
   /// Resolves [point] to the symbol under (or nearest) it, or null when the
   /// press is in empty staff area.

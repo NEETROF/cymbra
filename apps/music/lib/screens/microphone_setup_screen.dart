@@ -130,6 +130,7 @@ class _Setup extends ConsumerWidget {
       failed: true,
       main: (label: l10n.micRetry, onPressed: notifier.runCalibration),
       other: (label: l10n.micPlayWaiting, onPressed: playWaiting),
+      otherWidth: 320,
       child: AdviceCards([
         (
           icon: Icons.headset_off,
@@ -181,6 +182,7 @@ class _Setup extends ConsumerWidget {
               leave(null);
             },
           ),
+          otherWidth: 320,
           child: AdviceCards([
             (
               icon: Icons.settings,
@@ -197,6 +199,7 @@ class _Setup extends ConsumerWidget {
         ),
         CalibrationStatus.refusedBluetooth => OutcomePage(
           key: const Key('mic-wireless'),
+          kind: OutcomeKind.choices,
           title: l10n.micWireless,
           text: l10n.micWirelessText,
           main: (
@@ -209,7 +212,7 @@ class _Setup extends ConsumerWidget {
                 maxWidth: context.metrics.compact ? double.infinity : 900,
               ),
               child: Column(
-                spacing: context.metrics.compact ? 8 : 16,
+                spacing: context.metrics.compact ? 8 : 14,
                 children: [
                   DeviceRow(
                     icon: Icons.mic,
@@ -291,7 +294,7 @@ class _Listening extends StatelessWidget {
                 Expanded(
                   child: SingleChildScrollView(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 440),
+                      constraints: const BoxConstraints(maxWidth: 420),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: Gaps.sm,
@@ -313,7 +316,7 @@ class _Listening extends StatelessWidget {
     return Column(
       key: const Key('mic-listening'),
       children: [
-        const SizedBox(height: Gaps.lg),
+        const SizedBox(height: 50),
         Expanded(
           child: Center(
             child: ConstrainedBox(
@@ -330,10 +333,11 @@ class _Listening extends StatelessWidget {
         ),
         const SizedBox(height: Gaps.sm),
         title,
-        const SizedBox(height: Gaps.sm),
+        SizedBox(height: context.byFormat(phone: 0, tablet: 8, desktop: 2)),
         text,
-        SizedBox(height: context.byFormat(phone: 0, tablet: 120, desktop: 76)),
+        SizedBox(height: context.byFormat(phone: 0, tablet: 90, desktop: 114)),
         cancel,
+        SizedBox(height: context.byFormat(phone: 0, tablet: 16, desktop: 0)),
       ],
     );
   }
@@ -358,6 +362,7 @@ class _Result extends ConsumerWidget {
     final limit = kMicFreePlayLimitMs.round();
     return OutcomePage(
       key: Key(free ? 'mic-ready' : 'mic-slow'),
+      kind: OutcomeKind.gauge,
       title: free ? l10n.micReady : l10n.micSlow,
       text: free ? l10n.micReadyText : l10n.micSlowText,
       main: free
@@ -374,9 +379,10 @@ class _Result extends ConsumerWidget {
           ),
           child: Card(
             child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: compact ? 24 : 56,
-                vertical: compact ? 10 : 26,
+              padding: context.byFormat(
+                phone: const EdgeInsets.fromLTRB(24, 10, 24, 9),
+                tablet: const EdgeInsets.fromLTRB(56, 19, 56, 25),
+                desktop: const EdgeInsets.fromLTRB(56, 19, 56, 25),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -395,7 +401,7 @@ class _Result extends ConsumerWidget {
                       Text(
                         l10n.micDelayValue(ms.round()),
                         style: context.type.title(
-                          compact ? TitleSize.s26 : TitleSize.s42,
+                          compact ? TitleSize.s26 : TitleSize.s44,
                           color: free
                               ? context.tokens.success
                               : context.tokens.leftHand,
@@ -403,7 +409,13 @@ class _Result extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  SizedBox(height: compact ? 12 : 36),
+                  SizedBox(
+                    height: context.byFormat(
+                      phone: 22,
+                      tablet: 72,
+                      desktop: 46,
+                    ),
+                  ),
                   DelayGauge(
                     ms: ms,
                     limitMs: kMicFreePlayLimitMs,
@@ -416,7 +428,9 @@ class _Result extends ConsumerWidget {
                       free ? l10n.micZoneBoth : l10n.micZoneWait,
                     ),
                   ),
-                  SizedBox(height: compact ? 6 : 14),
+                  SizedBox(
+                    height: context.byFormat(phone: 9, tablet: 25, desktop: 12),
+                  ),
                   Text(
                     free
                         ? l10n.micOnceNote

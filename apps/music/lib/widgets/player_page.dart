@@ -27,6 +27,7 @@ import '../painters/notation_palette.dart';
 import '../painters/partition_painter.dart';
 import '../painters/staff_hit_index.dart';
 import '../src/rust/api/musicxml.dart' show System;
+import '../state/measure_sounds.dart';
 import '../state/notation_notifier.dart';
 import '../state/player_data.dart';
 import '../state/player_notifier.dart';
@@ -343,6 +344,12 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                     drumLanes: data.isPercussion
                         ? data.presentedDrumLanes
                         : null,
+                    measureOf: (sign, _) {
+                      final written = measureNearest(_hits, sign.region.center);
+                      return written == null
+                          ? null
+                          : soundingWrittenMeasure(data, written);
+                    },
                     builder: (context, hitIndex) => GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTapUp: _onScoreTap,

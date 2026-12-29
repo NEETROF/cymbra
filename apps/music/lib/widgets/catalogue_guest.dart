@@ -86,7 +86,7 @@ class CatalogueGuest extends ConsumerWidget {
                   ),
                 ],
               ),
-              SizedBox(height: compact ? 10 : 34),
+              SizedBox(height: compact ? 14 : 30),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -122,7 +122,7 @@ class CatalogueGuest extends ConsumerWidget {
         ),
         Padding(
           padding: EdgeInsets.only(
-            top: compact ? 46 : 93,
+            top: compact ? 50 : 89,
             bottom: compact ? 14 : 32,
           ),
           child: SizedBox(

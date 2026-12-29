@@ -30,6 +30,7 @@ class FilterPill extends StatelessWidget {
     this.count,
     this.leading,
     this.trailing,
+    this.roomy = false,
   });
 
   final String label;
@@ -45,10 +46,20 @@ class FilterPill extends StatelessWidget {
   /// Usually an arrow while the filter is not set, and a cross once it is.
   final IconData? trailing;
 
+  /// A little larger on a large screen, where the pills are alone on their row.
+  final bool roomy;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final compact = context.metrics.compact;
+    final large = roomy && !compact;
+    final side = compact ? 14.0 : (large ? 20.0 : 18.0);
+    final size = compact
+        ? TextSize.s14
+        : large
+        ? TextSize.s16
+        : TextSize.s15;
     final foreground = selected ? tokens.background : tokens.text;
     final quiet = selected ? tokens.background : tokens.mutedText;
     return _ChipShell(
@@ -56,16 +67,17 @@ class FilterPill extends StatelessWidget {
       onPressed: onPressed,
       background: selected ? tokens.text : tokens.surface,
       padding: EdgeInsets.only(
-        left: compact ? 14 : 18,
-        right: trailing == null ? (compact ? 14 : 18) : 12,
+        left: side,
+        right: trailing == null ? side : (compact ? 12 : 14),
       ),
-      gap: count == null ? Gaps.xs : Gaps.sm,
+      height: large ? 46 : CymbraMetrics.touch,
+      gap: leading != null ? 6 : (count == null ? Gaps.xs : Gaps.sm),
       children: [
-        if (leading case final icon?) Icon(icon, size: 18, color: quiet),
+        if (leading case final icon?) Icon(icon, size: 20, color: quiet),
         Text(
           label,
           style: context.type.text(
-            compact ? TextSize.s14 : TextSize.s15,
+            size,
             weight: FontWeight.w600,
             color: foreground,
           ),
@@ -74,7 +86,7 @@ class FilterPill extends StatelessWidget {
           Text(
             '$count',
             style: context.type.text(
-              compact ? TextSize.s14 : TextSize.s15,
+              size,
               weight: FontWeight.w600,
               color: quiet,
             ),
@@ -223,6 +235,7 @@ class _ChipShell extends StatelessWidget {
     required this.padding,
     required this.gap,
     required this.children,
+    this.height = CymbraMetrics.touch,
   });
 
   final bool selected;
@@ -230,6 +243,7 @@ class _ChipShell extends StatelessWidget {
   final Color background;
   final EdgeInsets padding;
   final double gap;
+  final double height;
   final List<Widget> children;
 
   @override
@@ -244,8 +258,8 @@ class _ChipShell extends StatelessWidget {
       child: InkWell(
         onTap: onPressed,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: CymbraMetrics.touch,
+          constraints: BoxConstraints(
+            minHeight: height,
             minWidth: CymbraMetrics.touch,
           ),
           child: Padding(

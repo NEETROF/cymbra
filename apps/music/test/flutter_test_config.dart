@@ -13,7 +13,11 @@
 // limitations under the License.
 
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/places.dart';
 import 'support/test_fonts.dart';
 
 /// Suite-wide setup, picked up automatically by `flutter test` for every test
@@ -24,7 +28,13 @@ import 'support/test_fonts.dart';
 /// rectangles — you can see the layout but never what it says. Text metrics also
 /// get closer to a real device, so a layout that overflows here is more likely
 /// to be one that overflows in the app.
+///
+/// With `PLACES=<folder>` in the environment, the golden tests also write where
+/// each text of a picture is, for comparison with the drawings.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   await loadTestFonts();
+  if (Platform.environment['PLACES'] case final folder?) {
+    goldenFileComparator = PlacesRecorder(goldenFileComparator, folder);
+  }
   await testMain();
 }

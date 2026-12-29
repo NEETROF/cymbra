@@ -83,9 +83,15 @@ class _HelpPage extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: compact ? 12 : 20,
           children: [
-            // 480 beside 660, and 286 beside 436 on a phone.
-            Expanded(flex: compact ? 40 : 42, child: const _Guides()),
-            Expanded(flex: compact ? 60 : 58, child: _Questions(question)),
+            // As drawn: 286 beside 436 on a phone.
+            Expanded(
+              flex: context.byFormat(phone: 392, tablet: 416, desktop: 420),
+              child: const _Guides(),
+            ),
+            Expanded(
+              flex: context.byFormat(phone: 608, tablet: 584, desktop: 580),
+              child: _Questions(question),
+            ),
           ],
         ),
       ),
@@ -152,7 +158,7 @@ class _ReadingCard extends ConsumerWidget {
               titleSize: compact ? TitleSize.s22 : TitleSize.s36,
               text: compact ? l10n.helpSignsTextShort : l10n.helpSignsTextLong,
               textSize: compact ? TextSize.s14 : TextSize.s18,
-              gap: compact ? 6 : 19,
+              gap: compact ? 6 : 25,
               action: FilledButton(
                 key: const Key('help-open-notation-glossary'),
                 onPressed: () => openNotationGlossary(context),
@@ -189,7 +195,8 @@ class _TourCard extends ConsumerWidget {
           text: armed ? l10n.helpTourArmed : l10n.helpTourText,
           textSize: compact ? TextSize.s13 : TextSize.s18,
           top: compact ? 10 : 22,
-          gap: compact ? 8 : 20,
+          between: compact ? 2 : 11,
+          gap: compact ? 6 : 9,
           action: OutlinedButton(
             key: const Key('help-replay-player-tour'),
             onPressed: armed
@@ -220,6 +227,7 @@ class _GuideText extends StatelessWidget {
     required this.action,
     this.titleWeight = FontWeight.w800,
     this.top = 0,
+    this.between = 0,
   });
 
   final String title;
@@ -228,6 +236,9 @@ class _GuideText extends StatelessWidget {
   final String text;
   final TextSize textSize;
   final double top;
+
+  /// Space around the sentence.
+  final double between;
 
   /// The least space above the button.
   final double gap;
@@ -243,15 +254,21 @@ class _GuideText extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: context.type.title(titleSize, weight: titleWeight),
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: between,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: context.type.title(titleSize, weight: titleWeight),
+                ),
+              ),
+              Text(text, style: context.type.muted(textSize)),
+              SizedBox(height: gap),
+            ],
           ),
-          Text(text, style: context.type.muted(textSize)),
-          SizedBox(height: gap),
           SizedBox(width: compact ? double.infinity : 220, child: action),
         ],
       ),

@@ -147,7 +147,7 @@ class _Manager extends ConsumerWidget {
                 text: _count(l10n, counts[c.id]),
                 buttons: [
                   IconButton(
-                    icon: const Icon(Icons.edit),
+                    icon: const Icon(Icons.edit_outlined),
                     tooltip: l10n.collectionsRename,
                     onPressed: () =>
                         unawaited(_open(context, _Naming(collection: c))),

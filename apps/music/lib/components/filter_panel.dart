@@ -13,7 +13,6 @@
 // limitations under the License.
 import 'package:flutter/material.dart';
 
-import '../layout/device_class.dart';
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
@@ -77,16 +76,31 @@ class FilterPanel extends StatelessWidget {
         ),
       ),
       footer: Padding(
-        padding: EdgeInsets.fromLTRB(margin, 0, margin, compact ? 14 : 24),
+        padding: EdgeInsets.fromLTRB(
+          margin,
+          0,
+          margin,
+          context.byFormat(phone: 14, tablet: 28, desktop: 20),
+        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(
-              child: ButtonScale(size: ButtonSize.small, child: clear),
+              child: ButtonScale(
+                size: ButtonSize.small,
+                side: 16,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: compact ? 140 : 124),
+                  child: clear,
+                ),
+              ),
             ),
             ButtonScale(
               size: compact ? ButtonSize.large : ButtonSize.medium,
-              child: SizedBox(width: compact ? 260 : null, child: apply),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: compact ? 260 : 200),
+                child: apply,
+              ),
             ),
           ],
         ),
@@ -102,31 +116,33 @@ class _Heading extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) =>
-      // ignore: repeated_structure, a panel in the page has no route to close
-      Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
-                style: context.type.title(
-                  context.metrics.compact ? TitleSize.s22 : TitleSize.s24,
-                ),
+  Widget build(BuildContext context) => SizedBox(
+    height: context.metrics.compact ? CymbraMetrics.touch : 48,
+    // ignore: repeated_structure, a panel in the page has no route to close
+    child: Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: context.type.title(
+                context.metrics.compact ? TitleSize.s22 : TitleSize.s26,
               ),
             ),
           ),
-          Transform.translate(
-            offset: const Offset(10, 0),
-            child: IconButton(
-              icon: const Icon(Icons.close),
-              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-              onPressed: onClose,
-            ),
+        ),
+        Transform.translate(
+          offset: const Offset(10, 0),
+          child: IconButton(
+            icon: const Icon(Icons.close),
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            onPressed: onClose,
           ),
-        ],
-      );
+        ),
+      ],
+    ),
+  );
 }
 
 /// Two groups side by side, or one and its empty half.
@@ -153,9 +169,8 @@ class _Pair extends StatelessWidget {
 }
 
 /// The space under a group. A phone and a computer have less height.
-EdgeInsets _under(BuildContext context) => EdgeInsets.only(
-  bottom: context.metrics.compact || isDesktopOrWebPlatform ? 8 : 21,
-);
+EdgeInsets _under(BuildContext context) =>
+    EdgeInsets.only(bottom: context.byFormat(phone: 8, tablet: 21, desktop: 7));
 
 TextStyle _nameStyle(BuildContext context) => context.type.text(
   TextSize.s14,
@@ -176,32 +191,43 @@ class _Lead extends StatelessWidget {
       container: true,
       label: group.label,
       explicitChildNodes: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      // The action is taller than its line, and reaches over the answers.
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: CymbraMetrics.touch),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Padding(
+            padding: EdgeInsets.only(top: context.metrics.compact ? 8 : 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
               children: [
                 ExcludeSemantics(
                   child: Text(group.label, style: _nameStyle(context)),
                 ),
-                if (action case final action?)
-                  // Its words end on the margin, not its padding.
-                  Transform.translate(
-                    offset: const Offset(16, 0),
-                    child: ButtonScale(size: ButtonSize.small, child: action),
-                  ),
+                if (group.answers.isNotEmpty)
+                  SizedBox(
+                    width: double.infinity,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      // The panel cuts them at its edge, not at its margin.
+                      clipBehavior: Clip.none,
+                      child: Row(spacing: 6, children: group.answers),
+                    ),
+                  )
+                else
+                  const SizedBox(width: double.infinity, height: 14),
               ],
             ),
           ),
-          if (group.answers.isNotEmpty)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              // The panel cuts them at its edge, not at its margin.
-              clipBehavior: Clip.none,
-              child: Row(spacing: 6, children: group.answers),
+          if (action case final action?)
+            PositionedDirectional(
+              top: context.metrics.compact ? -4 : -2,
+              end: 0,
+              // Its words end on the margin, not its padding.
+              child: Transform.translate(
+                offset: Offset(context.metrics.compact ? 16 : 24, 0),
+                child: ButtonScale(size: ButtonSize.small, child: action),
+              ),
             ),
         ],
       ),
@@ -285,7 +311,7 @@ class NamePanel extends StatelessWidget {
                 spacing: Gaps.sm,
                 children: [
                   Transform.translate(offset: const Offset(-8, 0), child: back),
-                  Text(title, style: context.type.title(TitleSize.s24)),
+                  Text(title, style: context.type.title(TitleSize.s26)),
                 ],
               ),
               const SizedBox(height: Gaps.sm),

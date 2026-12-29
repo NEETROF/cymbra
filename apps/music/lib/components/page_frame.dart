@@ -54,7 +54,7 @@ class PageFrame extends StatelessWidget {
     final compact = context.metrics.compact;
     // Header height and side margins of the drawings, per format.
     final (double header, double left, double right) = context.byFormat(
-      phone: (70, 16, 8),
+      phone: (70, 16, 16),
       tablet: (112, 28, 24),
       desktop: (112, 32, 32),
     );
