@@ -62,3 +62,20 @@ the current one, and SHALL NOT say that the player has no scores.
 #### Scenario: Scores for the other instrument only
 - **WHEN** a player who only added piano scores opens "Mes partitions" with the drums chosen
 - **THEN** the app says there is nothing for the drums, not that they have no scores
+
+### Requirement: The places of the catalogue are one press away
+The catalogue SHALL show its three places, "Catalogue", "Favoris" and "Mes partitions", on one row, in every
+format. The collections SHALL be chosen in the "Filtres" panel, first, with "Gérer" beside them, and SHALL
+NOT add a row of their own. On a phone, "Filtres" SHALL count the filters set.
+
+#### Scenario: Reaching the favourites
+- **WHEN** a player on the catalogue presses "Favoris"
+- **THEN** their favourites are listed, without going through "Mes partitions"
+
+#### Scenario: Choosing a collection on a phone
+- **WHEN** a player chooses "Concert de juin" in the "Filtres" panel
+- **THEN** its scores are listed, and "Concert de juin", with a cross, takes the place of "Mes partitions"
+
+#### Scenario: Leaving a collection
+- **WHEN** a player presses the cross of the collection shown
+- **THEN** the whole of "Mes partitions" is listed again
