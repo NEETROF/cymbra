@@ -1374,6 +1374,7 @@
   "collectionsItsName": "Son nom",
   "collectionsCreate": "Créer",
   "collectionsRenameTitle": "Renommer la collection",
+  "collectionsDeleteLeaves": "{count, plural, =1{Seule la collection disparaît. 1 morceau quitte Mes partitions et reste dans le catalogue.} other{Seule la collection disparaît. {count} morceaux quittent Mes partitions et restent dans le catalogue.}}",
   "collectionsDeleteText": "{count, plural, =0{Seule la collection disparaît.} =1{Ta partition reste dans Mes partitions. Seule la collection disparaît.} other{Tes {count} partitions restent dans Mes partitions. Seule la collection disparaît.}}",
   "collectionsFiled": "Partition ajoutée à {name}",
   "collectionsTakeOut": "Enlever de « {name} »",

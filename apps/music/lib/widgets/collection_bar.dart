@@ -293,6 +293,10 @@ class _Cancel extends StatelessWidget {
   );
 }
 
+/// Asks before deleting a collection, and says what leaves the shelf with it.
+///
+/// Drawings: `Refonte-collection-supprimer-*`,
+/// `Refonte-collection-supprimer-catalogue-*`.
 class _Deletion extends ConsumerWidget {
   const _Deletion({required this.collection, required this.count});
 
@@ -306,7 +310,12 @@ class _Deletion extends ConsumerWidget {
     return _CloseOn<CollectionDeleted>(
       child: MessageDialog(
         title: l10n.catalogueDeleteTitle(collection.name),
-        text: l10n.collectionsDeleteText(count ?? 0),
+        text: switch (ref.watch(piecesLeavingWithProvider(collection.id))) {
+          0 => l10n.collectionsDeleteText(count ?? 0),
+          final leaving? => l10n.collectionsDeleteLeaves(leaving),
+          // Said of an empty collection, and true of any.
+          null => l10n.collectionsDeleteText(0),
+        },
         note: switch (state.error) {
           final error? => collectionErrorMessage(l10n, error),
           null => null,

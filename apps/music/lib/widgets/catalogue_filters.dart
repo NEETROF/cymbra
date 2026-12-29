@@ -198,6 +198,47 @@ class _SetPill extends ConsumerWidget {
 class CatalogueFilters extends ConsumerWidget {
   const CatalogueFilters({super.key});
 
+  /// What a piece has in it, for the instrument played.
+  FilterGroup _contains(
+    AppLocalizations l10n,
+    CatalogSearchState state,
+    Widget Function(String, bool, CatalogCriteria) answer,
+  ) {
+    final criteria = state.criteria;
+    final drums = state.instrument == ScoreInstrument.percussion;
+    final shelf = state.myScoresOnly;
+    return (
+      label: l10n.catalogueContains,
+      answers: [
+        if (drums)
+          answer(
+            l10n.catalogueOpenHiHat,
+            criteria.openHiHat,
+            criteria.copyWith(openHiHat: !criteria.openHiHat),
+          )
+        // The app is not told these about what is on the player's shelf.
+        else if (!shelf)
+          answer(
+            l10n.scoreHubChords,
+            criteria.chords,
+            criteria.copyWith(chords: !criteria.chords),
+          ),
+        if (!shelf)
+          answer(
+            l10n.scoreHubTuplets,
+            criteria.tuplets,
+            criteria.copyWith(tuplets: !criteria.tuplets),
+          ),
+        if (!drums && !shelf)
+          answer(
+            l10n.catalogueDotted,
+            criteria.dotted,
+            criteria.copyWith(dotted: !criteria.dotted),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -208,7 +249,6 @@ class CatalogueFilters extends ConsumerWidget {
     final drums = state.instrument == ScoreInstrument.percussion;
     final collections =
         ref.watch(scoreCollectionsProvider).valueOrNull ?? const [];
-    final shelf = state.myScoresOnly;
 
     Widget answer(String label, bool selected, CatalogCriteria next) =>
         OptionChip(
@@ -280,36 +320,7 @@ class CatalogueFilters extends ConsumerWidget {
         (v) => criteria.copyWith(tempo: v),
       ),
     );
-    final contains = (
-      label: l10n.catalogueContains,
-      answers: [
-        if (drums)
-          answer(
-            l10n.catalogueOpenHiHat,
-            criteria.openHiHat,
-            criteria.copyWith(openHiHat: !criteria.openHiHat),
-          )
-        // The app is not told these about what is on the player's shelf.
-        else if (!shelf)
-          answer(
-            l10n.scoreHubChords,
-            criteria.chords,
-            criteria.copyWith(chords: !criteria.chords),
-          ),
-        if (!shelf)
-          answer(
-            l10n.scoreHubTuplets,
-            criteria.tuplets,
-            criteria.copyWith(tuplets: !criteria.tuplets),
-          ),
-        if (!drums && !shelf)
-          answer(
-            l10n.catalogueDotted,
-            criteria.dotted,
-            criteria.copyWith(dotted: !criteria.dotted),
-          ),
-      ],
-    );
+    final contains = _contains(l10n, state, answer);
     final composer = (
       label: l10n.scoreHubComposerFilter,
       answers: <Widget>[

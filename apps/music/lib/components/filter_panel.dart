@@ -63,50 +63,14 @@ class FilterPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ignore: repeated_structure, a panel in the page has no route to close
-            Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: context.type.title(
-                        compact ? TitleSize.s22 : TitleSize.s24,
-                      ),
-                    ),
-                  ),
-                ),
-                Transform.translate(
-                  offset: const Offset(10, 0),
-                  child: IconButton(
-                    icon: const Icon(Icons.close),
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).closeButtonTooltip,
-                    onPressed: onClose,
-                  ),
-                ),
-              ],
-            ),
+            _Heading(title, onClose: onClose),
             if (lead case final lead?)
               _Lead(lead, action: leadAction)
             else
               SizedBox(height: compact ? 2 : 8),
             if (compact)
               for (var i = 0; i < groups.length; i += 2)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 24,
-                  children: [
-                    Expanded(child: _Group(groups[i])),
-                    Expanded(
-                      child: i + 1 < groups.length
-                          ? _Group(groups[i + 1])
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
-                )
+                _Pair(groups[i], groups.elementAtOrNull(i + 1))
             else
               for (final group in groups) _Group(group),
           ],
@@ -129,6 +93,63 @@ class FilterPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.title, {required this.onClose});
+
+  final String title;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) =>
+      // ignore: repeated_structure, a panel in the page has no route to close
+      Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: context.type.title(
+                  context.metrics.compact ? TitleSize.s22 : TitleSize.s24,
+                ),
+              ),
+            ),
+          ),
+          Transform.translate(
+            offset: const Offset(10, 0),
+            child: IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              onPressed: onClose,
+            ),
+          ),
+        ],
+      );
+}
+
+/// Two groups side by side, or one and its empty half.
+class _Pair extends StatelessWidget {
+  const _Pair(this.first, this.second);
+
+  final FilterGroup first;
+  final FilterGroup? second;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 24,
+    children: [
+      Expanded(child: _Group(first)),
+      Expanded(
+        child: switch (second) {
+          final second? => _Group(second),
+          null => const SizedBox.shrink(),
+        },
+      ),
+    ],
+  );
 }
 
 /// The space under a group. A phone and a computer have less height.

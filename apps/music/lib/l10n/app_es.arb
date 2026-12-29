@@ -1374,6 +1374,7 @@
   "collectionsItsName": "Su nombre",
   "collectionsCreate": "Crear",
   "collectionsRenameTitle": "Cambiar el nombre de la colección",
+  "collectionsDeleteLeaves": "{count, plural, =1{Solo desaparece la colección. 1 pieza sale de Mis partituras y sigue en el catálogo.} other{Solo desaparece la colección. {count} piezas salen de Mis partituras y siguen en el catálogo.}}",
   "collectionsDeleteText": "{count, plural, =0{Solo desaparece la colección.} =1{Tu partitura se queda en Mis partituras. Solo desaparece la colección.} other{Tus {count} partituras se quedan en Mis partituras. Solo desaparece la colección.}}",
   "collectionsFiled": "Partitura añadida a {name}",
   "collectionsTakeOut": "Quitar de «{name}»",

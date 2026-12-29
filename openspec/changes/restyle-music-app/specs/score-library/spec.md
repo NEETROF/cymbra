@@ -83,3 +83,7 @@ that is not a favourite SHALL leave "Mes partitions". It SHALL always stay in th
 #### Scenario: Out of its last collection, but a favourite
 - **WHEN** a player takes a favourite catalogue score out of its last collection
 - **THEN** it stays under "Mes partitions" and under "Favoris"
+
+#### Scenario: Deleting the collection of a filed score
+- **WHEN** a player deletes a collection holding catalogue scores that are neither favourites nor in another one
+- **THEN** the window says first how many leave "Mes partitions" and stay in the catalogue

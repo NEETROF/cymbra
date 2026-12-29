@@ -23,6 +23,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/services/catalogue_filing_service.dart';
 import 'package:music/services/score_upload_service.dart';
 import 'package:music/state/app_theme_choice.dart';
 import 'package:music/state/score_catalog.dart';
@@ -75,6 +76,11 @@ void main() {
     'collection-enlevee': [..._first, find.byKey(const Key('hub-take-out'))],
     'collection-dix': [],
     'collection-ajouter-dix': [find.byKey(const Key('hub-file'))],
+    'collection-supprimer-catalogue': [
+      find.byKey(const Key('hub-filters')),
+      find.byKey(const Key('hub-collections')),
+      find.byTooltip('Supprimer'),
+    ],
   };
   for (final MapEntry(key: name, value: buttons) in presses.entries) {
     for (final (format, size) in [
@@ -86,7 +92,25 @@ void main() {
         final file = 'Refonte-$name-$light$format';
         testWidgets(file, (tester) async {
           final many = name.endsWith('dix') ? 10 : 1;
+          final filing = FakeHubFiling();
+          if (name.endsWith('catalogue')) {
+            for (final id in ['k1', 'k2']) {
+              await filing.add(
+                'c0',
+                CatalogEntry(
+                  id: id,
+                  catalogId: id,
+                  title: id,
+                  composer: '',
+                  level: PracticeLevel.beginner,
+                ),
+              );
+            }
+          }
           final container = hubContainer(
+            overrides: [
+              catalogueFilingServiceProvider.overrideWithValue(filing),
+            ],
             uploads: FakeHubUploads(
               mine: [
                 _score(

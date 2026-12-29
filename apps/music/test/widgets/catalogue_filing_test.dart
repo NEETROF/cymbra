@@ -11,6 +11,8 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
@@ -18,7 +20,9 @@ import 'package:music/services/catalog_service.dart';
 import 'package:music/services/catalogue_filing_service.dart';
 import 'package:music/services/score_upload_service.dart';
 import 'package:music/state/catalog_search_notifier.dart';
+import 'package:music/state/saved_catalog_scores.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/widgets/collection_bar.dart';
 
 import '../support/hub_harness.dart';
 import '../support/prefs_fakes.dart';
@@ -101,6 +105,54 @@ void main() {
       await tap(tester, find.text(l10n.commonCancel));
       expect(shown().map((e) => e.catalogId), ['k1']);
       await tester.pump(const Duration(seconds: 10));
+    });
+  }
+
+  // A piece filed only there leaves; a favourite, or one filed elsewhere, stays.
+  for (final (name, ids, saved, leaves) in [
+    ('filed nowhere else', ['c1'], false, true),
+    ('a favourite', ['c1'], true, false),
+    ('in another collection', ['c1', 'c2'], false, false),
+  ]) {
+    testWidgets('deleting its collection says where a piece goes, $name', (
+      tester,
+    ) async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      final catalog = FakeHubCatalog([_hit]);
+      if (saved) catalog.saved.add('k1');
+      final filing = FakeHubFiling();
+      for (final id in ids) {
+        await filing.add(id, catalogEntryFromHit(_hit));
+      }
+      final c = hubContainer(
+        catalog: catalog,
+        uploads: FakeHubUploads(
+          collections: [_c('c1', 'Chopin'), _c('c2', 'Etudes')],
+        ),
+        overrides: [catalogueFilingServiceProvider.overrideWithValue(filing)],
+      );
+      await pumpHub(tester, c, size: hubTablet);
+      unawaited(
+        showCollectionManager(
+          tester.element(find.byKey(const Key('hub-file'))),
+        ),
+      );
+      await settleHub(tester);
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byKey(const Key('collection-c1')),
+          matching: find.byTooltip(l10n.collectionsDelete),
+        ),
+      );
+      expect(
+        find.text(
+          leaves
+              ? l10n.collectionsDeleteLeaves(1)
+              : l10n.collectionsDeleteText(1),
+        ),
+        findsOneWidget,
+      );
     });
   }
 

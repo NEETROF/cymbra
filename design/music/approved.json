@@ -8,7 +8,7 @@
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798549618-b472"
+      "version": "1798556671-9aae"
     },
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
@@ -19053,6 +19053,72 @@
       "w": 956,
       "h": 440,
       "sha256": "706e8047832a34ce54c1e7d9307b215c87524631394999c7a5c386b8c167f103",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-supprimer-catalogue-ordinateur.dc.html",
+      "title": "400. Supprimer une collection, morceaux du catalogue · Ordinateur",
+      "page": "collections",
+      "x": 27360,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "38ed587ddf6d634691b506c5faeaf6f7d21776599509e47352a21b8fe2e0231c",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-supprimer-catalogue-tablette.dc.html",
+      "title": "400. Supprimer une collection, morceaux du catalogue · Tablette",
+      "page": "collections",
+      "x": 27360,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "370befc2dc640e42f3c90c6f7dde483327de2b82aa01c36284608e7a9fae88ce",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-supprimer-catalogue-mobile.dc.html",
+      "title": "400. Supprimer une collection, morceaux du catalogue · Mobile",
+      "page": "collections",
+      "x": 27360,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "abc7fe94a18dbca9574eebd87e0b01bc33f0661ad79b81a4b948bd156013a194",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-supprimer-catalogue-clair-ordinateur.dc.html",
+      "title": "401. Supprimer une collection, morceaux du catalogue, thème clair · Ordinateur",
+      "page": "collections",
+      "x": 28880,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "af129faaad54fd88b6ad7e453b5f2dfdbfe87475f536d2c171d1f7fa39e5dda3",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-supprimer-catalogue-clair-tablette.dc.html",
+      "title": "401. Supprimer une collection, morceaux du catalogue, thème clair · Tablette",
+      "page": "collections",
+      "x": 28880,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "bed47e4d960748dcdc7bad5839ddedf3cd21d1f32d23f349be1de3440f7db46a",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-collection-supprimer-catalogue-clair-mobile.dc.html",
+      "title": "401. Supprimer une collection, morceaux du catalogue, thème clair · Mobile",
+      "page": "collections",
+      "x": 28880,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "4ce16e77536193f77619e317ea9a3478a0e2615567297f7c46bb3643109331ac",
       "document": "drums"
     }
   ]

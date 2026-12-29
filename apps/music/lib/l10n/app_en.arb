@@ -6577,6 +6577,16 @@
   "@collectionsRenameTitle": {
     "description": "Title of the window"
   },
+  "collectionsDeleteLeaves": "{count, plural, =1{Only the collection goes away. 1 piece leaves My scores and stays in the catalogue.} other{Only the collection goes away. {count} pieces leave My scores and stay in the catalogue.}}",
+  "@collectionsDeleteLeaves": {
+    "description": "What deleting a collection does when some catalogue pieces are filed nowhere else and are not favourites",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "collectionsDeleteText": "{count, plural, =0{Only the collection goes away.} =1{Your score stays in My scores. Only the collection goes away.} other{Your {count} scores stay in My scores. Only the collection goes away.}}",
   "@collectionsDeleteText": {
     "description": "What deleting a collection does",
