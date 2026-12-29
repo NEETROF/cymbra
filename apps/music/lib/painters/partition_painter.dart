@@ -34,7 +34,6 @@ import '../state/player_data.dart' show Hand, playedMeasureAt;
 import '../state/printed_notes.dart';
 import '../state/tempo_timeline.dart';
 import '../state/tuplet_groups.dart';
-import 'awaited_outline.dart';
 import 'beam_groups.dart';
 import 'drum_staff.dart';
 import 'label_cache.dart';
@@ -1386,19 +1385,6 @@ class PartitionPainter extends CustomPainter {
 
     // The playhead rides the same column mapping as the note heads.
     final cursorX = cursorDiv == null ? null : xForPosition(cursorDiv);
-    // A long note still sounding is not one to play again: only the last ones
-    // reached are outlined.
-    var lastOnset = 0;
-    if (cursorDiv != null) {
-      for (final n in measure.notes) {
-        if (!n.isRest &&
-            n.positionDivisions <= cursorDiv &&
-            n.positionDivisions > lastOnset &&
-            _showsStaff(n.staff)) {
-          lastOnset = n.positionDivisions;
-        }
-      }
-    }
 
     for (final dir in measure.directions) {
       final x = xForPosition(dir.positionDivisions);
@@ -1494,7 +1480,6 @@ class PartitionPainter extends CustomPainter {
     final occupied = <Rect>[];
     // The heads that carry an ornament sign, drawn last, over everything.
     final ornamented = <({NoteOrnament ornament, int staff, Offset head})>[];
-    final struckNow = StruckChords();
     final chords = {
       for (final n in measure.notes)
         if (n.isChord) (n.staff, n.voice, n.positionDivisions),
@@ -1617,9 +1602,17 @@ class PartitionPainter extends CustomPainter {
           cursorDiv != null &&
           note.positionDivisions <= cursorDiv &&
           cursorDiv < note.positionDivisions + note.durationDivisions;
-      final headColor = isAtPlayhead
-          ? _playheadHeadColor(soundId, handColor)
-          : handColor;
+      final playedNow =
+          palette.crafted &&
+          !_isPercussion &&
+          isAtPlayhead &&
+          !activeNotes.contains(soundId);
+      var headColor = handColor;
+      if (playedNow) {
+        headColor = palette.playing;
+      } else if (isAtPlayhead) {
+        headColor = _playheadHeadColor(soundId, handColor);
+      }
 
       // Note head, centred on x.
       final headLeft = x - Smufl.noteheadWidth * _s * glyphScale / 2;
@@ -1631,19 +1624,6 @@ class PartitionPainter extends CustomPainter {
         _s * glyphScale,
         headColor,
       );
-      if (palette.crafted &&
-          !_isPercussion &&
-          isAtPlayhead &&
-          note.positionDivisions >= lastOnset &&
-          // Held from the note before it, not struck again.
-          !note.tieStop) {
-        struckNow.add(
-          note.staff,
-          Offset(x, y),
-          altered: note.accidental != null,
-          held: activeNotes.contains(soundId),
-        );
-      }
       // The conventional open mark on an open hi-hat stroke (GM 46, the
       // bridged xOpen class): a small circle above the x head, keeping the
       // open/closed distinction readable as it is in the cascade.
@@ -1750,8 +1730,19 @@ class PartitionPainter extends CustomPainter {
           (!note.isChord || (_drumPage && beamGroupOf[note] != null))) {
         final midY = staffBottom - 2 * _s;
         final up = _stemUp(note, y, midY);
-        final n = _Note(columnX, y, up, note, glyphScale);
         final group = beamGroupOf[note];
+        final head = _Note(columnX, y, up, note, glyphScale);
+        // On the drum page, each piece of a beamed group has its own stem.
+        final n = _isPercussion && (!_drumPage || group != null)
+            ? head
+            : _throughColumn(canvas, measure, head, (o) {
+                final pitch = o.pitch;
+                final step = pitch != null
+                    ? pitch.octave * 7 + (_stepOrder[pitch.step] ?? 0)
+                    : _stepOf(o);
+                return staffBottom -
+                    (step - _clefBottomDiatonic(clef)) * _s / 2;
+              });
         group?.shown.add(n);
         // Under a cross-staff beam the tuplet number is drawn with the beam.
         final tuplet = tupletOf[note];
@@ -1764,11 +1755,7 @@ class PartitionPainter extends CustomPainter {
           }
         }
         if (group == null) {
-          stems.add(
-            _Stems([
-              _drumPage ? _throughColumn(canvas, measure, n, staffBottom) : n,
-            ], up),
-          );
+          stems.add(_Stems([n], up));
         }
       }
 
@@ -1850,7 +1837,6 @@ class PartitionPainter extends CustomPainter {
         SymbolDescriptor.ornament(ornament: ornament),
       );
     }
-    struckNow.paint(canvas, _s, palette.accent);
     return cursorX;
   }
 
@@ -2089,12 +2075,15 @@ class PartitionPainter extends CustomPainter {
       n.unpitched!.displayOctave * 7 +
       (_stepOrder[n.unpitched!.displayStep] ?? 0);
 
-  /// The pieces struck together by one limb with [note].
+  /// The heads that share the stem of [note]: its chord, or the pieces struck
+  /// together by one limb.
   static Iterable<NoteEvent> _column(NotationMeasure measure, NoteEvent note) =>
       measure.notes.where(
         (n) =>
-            n.unpitched != null &&
-            !n.isGrace &&
+            (n.unpitched != null ||
+                n.pitch != null && (n.isChord || identical(n, note))) &&
+            n.isGrace == note.isGrace &&
+            n.staff == note.staff &&
             n.voice == note.voice &&
             n.positionDivisions == note.positionDivisions,
       );
@@ -2107,19 +2096,16 @@ class PartitionPainter extends CustomPainter {
       !note.isGrace &&
       _column(measure, note).any((n) => _stepOf(n) == step - 1);
 
-  /// Runs the stem of [n] through every piece struck with it, and gives the
-  /// head its tip starts from.
+  /// Runs the stem of [n] through every head struck with it, each at its
+  /// [heightOf], and gives the head its tip starts from.
   _Note _throughColumn(
     Canvas canvas,
     NotationMeasure measure,
     _Note n,
-    double staffBottom,
+    double Function(NoteEvent) heightOf,
   ) {
-    if (n.note.isGrace) return n;
-    final ys = [
-      for (final o in _column(measure, n.note))
-        staffBottom - (_stepOf(o) - (4 * 7 + 2)) * _s / 2,
-    ];
+    if (n.note.isGrace && n.note.unpitched != null) return n;
+    final ys = _column(measure, n.note).map(heightOf).toList();
     final tip = ys.reduce(n.up ? math.min : math.max);
     final tail = ys.reduce(n.up ? math.max : math.min);
     final reaching = _Note(n.x, tip, n.up, n.note, n.scale);

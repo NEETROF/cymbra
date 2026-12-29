@@ -316,9 +316,6 @@ class _Heart extends StatelessWidget {
     return IconButton(
       key: const Key('hub-heart'),
       isSelected: on,
-      // The icon ends where the words under it do.
-      padding: EdgeInsets.zero,
-      alignment: Alignment.centerRight,
       icon: const Icon(Icons.favorite_border),
       selectedIcon: const Icon(Icons.favorite),
       tooltip: on ? l10n.scoreHubRemoveFromLibrary : l10n.scoreHubAddToLibrary,

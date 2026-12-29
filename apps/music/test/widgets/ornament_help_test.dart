@@ -286,6 +286,27 @@ void main() {
       });
     }
 
+    for (final mode in [RenderMode.staff, RenderMode.partition]) {
+      testWidgets('a small note is explained in ${mode.name}', (t) async {
+        final h = PlayerHarness(t);
+        await h.open(document: graceNoteDocument(), locale: const Locale('fr'));
+        h.player.setMode(mode);
+        await h.settle(12);
+        final (finder, hits) = sheet(t);
+        final small = hits.entries.singleWhere(
+          (e) => switch (e.descriptor) {
+            NoteSymbol(:final isGrace) => isGrace,
+            _ => false,
+          },
+        );
+        await t.longPressAt(small.region.shift(t.getTopLeft(finder)).center);
+        await h.settle(2);
+        expect(find.text('Appoggiature (Si4)'), findsOneWidget);
+        expect(find.textContaining('Elle est facultative'), findsOneWidget);
+        await h.close();
+      });
+    }
+
     testWidgets('pauses the piece', (t) async {
       final h = await atTheTrill(t);
       h.player.setPlaying(true);

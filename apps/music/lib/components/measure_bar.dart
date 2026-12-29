@@ -55,7 +55,8 @@ class MeasureBar extends StatefulWidget {
   /// The passage being practised: the other measures fade.
   final (int, int)? range;
 
-  /// Called when the finger leaves, with the first and last measures.
+  /// Called when the finger leaves, with the first and last measures: the same
+  /// one after a mere touch.
   final void Function(int first, int last)? onRange;
 
   /// What a screen reader says.
@@ -101,6 +102,12 @@ class _MeasureBarState extends State<MeasureBar> {
             behavior: HitTestBehavior.opaque,
             // The passage starts where the finger came down.
             dragStartBehavior: DragStartBehavior.down,
+            onTapUp: onRange == null
+                ? null
+                : (tap) {
+                    final at = _at(tap.localPosition.dx, box.maxWidth);
+                    onRange(at, at);
+                  },
             onHorizontalDragStart: onRange == null
                 ? null
                 : (drag) => setState(() {

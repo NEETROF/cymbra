@@ -34,8 +34,16 @@ PianoLayout _keys(double key) =>
 class _Drawn implements Canvas {
   final shapes = <(RRect, Color)>[];
 
-  /// Each word, and the box of its line.
+  /// Each word, and the box of its line. Written upwards, its box is turned.
   final words = <Rect>[];
+  var turned = 0;
+  Offset? _moved;
+
+  @override
+  void translate(double dx, double dy) => _moved = Offset(dx, dy);
+
+  @override
+  void restore() => _moved = null;
 
   @override
   void drawRRect(RRect rrect, Paint paint) {
@@ -47,7 +55,18 @@ class _Drawn implements Canvas {
   @override
   void drawParagraph(Object? paragraph, Offset offset) {
     final p = paragraph! as dynamic;
-    words.add(offset & Size(p.longestLine as double, p.height as double));
+    final box = offset & Size(p.longestLine as double, p.height as double);
+    final at = _moved;
+    if (at == null) return words.add(box);
+    turned++;
+    words.add(
+      Rect.fromLTRB(
+        at.dx + box.top,
+        at.dy - box.right,
+        at.dx + box.bottom,
+        at.dy - box.left,
+      ),
+    );
   }
 
   @override
@@ -146,8 +165,8 @@ void main() {
         expect(widths(true), widths(false));
         expect(widths(true), [
           closeTo(key * .94, .01),
-          closeTo(key * .84, .01),
-          closeTo(key * .84, .01),
+          closeTo(key * .62, .01),
+          closeTo(key * .62, .01),
         ]);
       }
     }
@@ -222,20 +241,39 @@ void main() {
   test('an accidental goes under its letter when the note is narrow', () {
     for (final pitch in [61, 68, 70]) {
       final letters = _names[pitch]!.indexOf(RegExp('[♯♭]'));
-      final two = draw([_note(pitch, 500)], key: letters * 12).words;
+      final two = draw([_note(pitch, 500)], key: letters * 16).words;
       expect(two, hasLength(2), reason: _names[pitch]);
       expect(two.first.center.dx, closeTo(two.last.center.dx, .1));
       expect(two.last.center.dy, greaterThan(two.first.center.dy + 6));
-      expect(draw([_note(pitch, 500)], key: 80).words, hasLength(1));
+      expect(draw([_note(pitch, 500)], key: 110).words, hasLength(1));
     }
+  });
+
+  test('on the narrow black keys of a phone, every name is read upwards', () {
+    for (final key in [19.0, 23.0, 28.0]) {
+      for (final palette in [dark, light]) {
+        for (final pitch in [61, 68, 70]) {
+          final drawn = draw([_note(pitch, 500)], key: key, palette: palette);
+          final word = drawn.words.single;
+          expect(drawn.turned, 1);
+          expect(word.center.dx, closeTo(centre(pitch, key), 2.5));
+          expect(word.height, greaterThan(word.width));
+          expect(word.bottom, lessThan(_height - 50));
+        }
+        expect(draw([_note(60, 500)], key: key).turned, 0);
+      }
+    }
+    // Wide enough, or on a larger screen, they are read across.
+    expect(draw([_note(61, 500)], key: 30).turned, 0);
+    expect(draw([_note(61, 500)], key: 19, compact: false).turned, 0);
   });
 
   test('a note too short for its name is bare', () {
     expect(draw([_note(60, 500, 60)]).words, isEmpty);
     expect(draw([_note(60, 500, 200)]).words, hasLength(1));
     // Room for one line, not for two.
-    expect(draw([_note(61, 500, 130)], key: 24).words, isEmpty);
-    expect(draw([_note(61, 500, 300)], key: 24).words, hasLength(2));
+    expect(draw([_note(61, 500, 130)], key: 33).words, isEmpty);
+    expect(draw([_note(61, 500, 300)], key: 33).words, hasLength(2));
   });
 
   test('in a tight chord, each name is on the part of its note that shows', () {
@@ -244,9 +282,9 @@ void main() {
       [_note(60, 500), _note(61, 500)],
       [_note(61, 500), _note(60, 500)],
     ]) {
-      final words = draw(notes, key: 50).words;
+      final words = draw(notes, key: 66).words;
       expect(words, hasLength(2));
-      final black = centre(61, 50) - 50 * .42;
+      final black = centre(61, 66) - 66 * .31;
       expect(words.first.right, lessThan(black));
       expect(words.last.left, greaterThan(black));
     }

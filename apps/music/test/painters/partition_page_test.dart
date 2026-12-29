@@ -102,12 +102,12 @@ void main() {
     expect(handles.end, isNull);
   });
 
-  test('both notations draw the ring until the note is held', () async {
+  test('the staff colours the note to play in both themes', () async {
     const size = Size(800, 320);
     for (final theme in NotationTheme.values) {
       final palette = NotationPalette.drawn(theme, CymbraTokens.light);
-      Future<bool> ringed(void Function(Canvas) paint) async {
-        final wanted = palette.accent.toARGB32();
+      Future<bool> coloured(void Function(Canvas) paint) async {
+        final wanted = palette.playing.toARGB32();
         // toByteData gives ABGR words on a little-endian machine.
         final abgr =
             (wanted & 0xFF00FF00) |
@@ -139,8 +139,8 @@ void main() {
         measureStartMs: const [0, 2000],
         palette: palette,
       );
-      expect(await ringed((c) => staff({}).paint(c, size)), isTrue);
-      expect(await ringed((c) => staff({72}).paint(c, size)), isFalse);
+      expect(await coloured((c) => staff({}).paint(c, size)), isTrue);
+      expect(await coloured((c) => staff({72}).paint(c, size)), isFalse);
     }
   });
 

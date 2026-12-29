@@ -20,6 +20,7 @@ import '../painters/keyboard_range.dart';
 import '../src/rust/api/musicxml.dart' show BeamState, HeadClass, TimeSignature;
 import '../src/rust/api/score.dart';
 import 'drum_kit.dart';
+import 'grace_notes.dart';
 import 'note_density_core.dart';
 import 'note_ornament.dart';
 import 'performance_scoring_core.dart';
@@ -200,6 +201,31 @@ class TimedNote {
     this.tuplet,
     this.tupletFromMs,
   });
+
+  /// This note as one to play for [durationMs], tied to none before it.
+  TimedNote lasting(int durationMs, {int? sustainFromMs}) => TimedNote(
+    pitch: pitch,
+    startMs: startMs,
+    quarters: quarters,
+    staff: staff,
+    voice: voice,
+    beams: beams,
+    clefSign: clefSign,
+    clefLine: clefLine,
+    noteType: noteType,
+    dots: dots,
+    diatonic: diatonic,
+    accidental: accidental,
+    stemUp: stemUp,
+    isGrace: isGrace,
+    isChord: isChord,
+    headClass: headClass,
+    ornament: ornament,
+    tuplet: tuplet,
+    tupletFromMs: tupletFromMs,
+    durationMs: durationMs,
+    sustainFromMs: sustainFromMs ?? this.sustainFromMs,
+  );
 }
 
 /// A rest in the score, time-positioned like a [TimedNote] but carrying no
@@ -393,7 +419,10 @@ double effectiveEndMs(
 ///
 /// Held by the `Player` Riverpod notifier; the UI watches it and mutates it via
 /// `copyWith` only.
-@freezed
+///
+/// Its lists are given as they are: wrapped, each reading would give another
+/// object, and what is kept for a list from frame to frame would never be found.
+@Freezed(makeCollectionsUnmodifiable: false)
 abstract class PlayerData with _$PlayerData {
   const PlayerData._();
 
@@ -500,6 +529,9 @@ abstract class PlayerData with _$PlayerData {
     /// it (change: open-music-pieces-directly). The transport is stopped, the
     /// playhead rests on [openingMs], and any other key only sounds.
     @Default(false) bool armed,
+
+    /// Whether the passage being practised was played through at least once.
+    @Default(false) bool lapDone,
 
     /// Remaining pre-start countdown in ms (0 = none). While > 0, playback is
     /// "armed" ([isPlaying] is true) but the playhead is frozen so the player has
@@ -915,9 +947,72 @@ abstract class PlayerData with _$PlayerData {
   /// see where the passage ends, and the Wait-Mode gate would otherwise hold at
   /// an onset outside the loop. Restricting at this single source keeps the
   /// display, the gate and the score audio in agreement by construction.
-  List<TimedNote> get visibleNotes => notes
-      .where((n) => _showsNote(n) && _withinRun(n.startMs.toDouble()))
-      .toList();
+  ///
+  /// A note tied over the first bar line of the passage has nothing to be held
+  /// from there: it is played like any other.
+  List<TimedNote> get visibleNotes => _selected(
+    _shownNotes,
+    notes,
+    (n) => _showsNote(n) && _withinRun(n.startMs.toDouble()),
+    first: () => isSelectiveRun
+        ? notesTiedInto(measureStartMs[practiceStartMeasure!])
+        : const [],
+  );
+
+  /// The notes held over [ms], where a passage starts, as notes to play from
+  /// there until their end. In the hands or pieces chosen.
+  List<TimedNote> notesTiedInto(int ms) {
+    bool sameKey(TimedNote a, TimedNote b) =>
+        a.pitch == b.pitch && a.staff == b.staff && a.voice == b.voice;
+    return [
+      for (final tied in tieContinuations)
+        if (tied.startMs == ms && tied.tieFromMs! < ms && _showsNote(tied))
+          if (notes
+                  .where(
+                    (n) =>
+                        sameKey(n, tied) &&
+                        n.startMs < ms &&
+                        n.startMs + n.durationMs > ms,
+                  )
+                  .firstOrNull
+              case final struck?)
+            tied.lasting(
+              struck.startMs + struck.durationMs - ms,
+              sustainFromMs: tieContinuations
+                  .where((n) => sameKey(n, tied) && n.tieFromMs == ms)
+                  .firstOrNull
+                  ?.startMs,
+            ),
+    ];
+  }
+
+  /// The part of [all] that is shown. The same list is given as long as the
+  /// choices of the player are the same: it is read at every frame, over the
+  /// whole piece, and the painters keep what they work out from it.
+  List<T> _selected<T extends Object>(
+    Expando<(Object, List<Object>)> known,
+    List<T> all,
+    bool Function(T) shows, {
+    List<T> Function()? first,
+  }) {
+    final choices = (
+      isPercussion,
+      selectedHands,
+      isPercussion ? (mutedDrumPieces.toList()..sort()).join(' ') : '',
+      isSelectiveRun ? (practiceStartMeasure, practiceEndMeasure) : null,
+      isSelectiveRun ? songEndMs : null,
+      identityHashCode(measureStartMs),
+      identityHashCode(tieContinuations),
+    );
+    final last = known[all];
+    if (last != null && last.$1 == choices) return last.$2 as List<T>;
+    final shown = List<T>.unmodifiable([
+      ...?first?.call(),
+      ...all.where(shows),
+    ]);
+    known[all] = (choices, shown);
+    return shown;
+  }
 
   /// What the app sounds when it plays: [visibleNotes] and, in the same hands,
   /// the notes the file does not print.
@@ -948,6 +1043,10 @@ abstract class PlayerData with _$PlayerData {
             if (kitCanPlay(n.pitch)) n,
         ];
 
+  /// The [awaitedNotes] the player has to play: the small notes before another
+  /// one are theirs to play or to leave out. What the gate waits for.
+  List<TimedNote> get askedNotes => splitGraceNotes(awaitedNotes).asked;
+
   /// Whether the connected kit can produce [gm] at all (design D13).
   ///
   /// Both grains are consulted, and both are needed: a kit may lack the whole
@@ -972,17 +1071,24 @@ abstract class PlayerData with _$PlayerData {
   /// Rests the current selection asks for — the render-only companion to
   /// [visibleNotes], so the Staff painter hides a muted hand's rests with its
   /// notes (and, in a selective run, everything outside the passage).
-  List<TimedRest> get visibleRests => rests
-      .where((r) => _showsRest(r) && _withinRun(r.startMs.toDouble()))
-      .toList();
+  List<TimedRest> get visibleRests => _selected(
+    _shownRests,
+    rests,
+    (r) => _showsRest(r) && _withinRun(r.startMs.toDouble()),
+  );
 
   /// Tie continuations the current selection asks for — the render-only
   /// companion to [visibleNotes] (same filter, per-piece on percussion), so a
   /// muted piece's tied notation hides with its notes (and, in a selective run,
   /// everything outside the passage).
-  List<TimedNote> get visibleTieContinuations => tieContinuations
-      .where((n) => _showsNote(n) && _withinRun(n.startMs.toDouble()))
-      .toList();
+  List<TimedNote> get visibleTieContinuations => _selected(
+    _shownContinuations,
+    tieContinuations,
+    (n) =>
+        _showsNote(n) &&
+        _withinRun(n.startMs.toDouble()) &&
+        _withinRun(n.tieFromMs!.toDouble()),
+  );
 
   /// Whether onset [t] falls inside the run. Always true for a full run; for a
   /// selective one, the half-open span of the chosen measures. Deliberately keyed
@@ -1050,7 +1156,7 @@ abstract class PlayerData with _$PlayerData {
   /// player for, or null when it asks for none.
   double? get openingOnsetMs {
     double? first;
-    for (final n in awaitedNotes) {
+    for (final n in askedNotes) {
       if (first == null || n.startMs < first) first = n.startMs.toDouble();
     }
     return first;
@@ -1064,6 +1170,12 @@ abstract class PlayerData with _$PlayerData {
     if (onset == null) return startMs;
     return waitMode ? onset : onset + outputOffsetMs;
   }
+
+  /// Whether leaving now would cut something short: the piece went past its
+  /// first note and not to its end, or a passage is between two laps.
+  bool get isUnderWay =>
+      (isSelectiveRun && lapDone) ||
+      (!armed && elapsedMs > openingMs && elapsedMs < endMs);
 
   /// Whether the player's next note is awaited with the playhead still: at a
   /// Wait Mode gate, or before an [armed] piece starts.
@@ -1122,7 +1234,7 @@ abstract class PlayerData with _$PlayerData {
   /// [visibleNotes] so a hidden hand is neither awaited nor shown as expected.
   Set<int> requiredNotesAt(double t) {
     final result = <int>{};
-    for (final n in awaitedNotes) {
+    for (final n in askedNotes) {
       if (n.startMs <= t + 1 && t < n.startMs + n.durationMs) {
         result.add(n.pitch);
       }
@@ -1133,11 +1245,11 @@ abstract class PlayerData with _$PlayerData {
   /// Pitches of notes whose onset is at instant [t] (their start coincides with
   /// the playhead, within a 1ms tolerance). This is the Wait Mode gate set: the
   /// notes that must be *attacked* here, regardless of their duration.
-  /// Restricted to [awaitedNotes] so neither the hidden hand nor a pad the kit
+  /// Restricted to [askedNotes] so neither the hidden hand nor a pad the kit
   /// does not have can freeze the cascade.
   Set<int> onsetPitchesAt(double t) {
     final result = <int>{};
-    for (final n in awaitedNotes) {
+    for (final n in askedNotes) {
       if ((n.startMs - t).abs() <= 1.0) result.add(n.pitch);
     }
     return result;
@@ -1207,7 +1319,7 @@ abstract class PlayerData with _$PlayerData {
   /// hand's onset in Wait Mode.
   double? nextOnsetAfter(double t) {
     double? best;
-    for (final n in visibleNotes) {
+    for (final n in splitGraceNotes(visibleNotes).asked) {
       if (n.startMs > t + 1 && (best == null || n.startMs < best)) {
         best = n.startMs.toDouble();
       }
@@ -1252,7 +1364,7 @@ abstract class PlayerData with _$PlayerData {
     final t = expectedTimeMs;
     if (t == null) return const [];
     return [
-      for (final n in visibleNotes)
+      for (final n in splitGraceNotes(visibleNotes).asked)
         if (_isExpectedAt(n, t)) n,
     ];
   }
@@ -1263,7 +1375,7 @@ abstract class PlayerData with _$PlayerData {
     final t = expectedTimeMs;
     if (t == null) return const {};
     final result = <int>{};
-    for (final n in visibleNotes) {
+    for (final n in splitGraceNotes(visibleNotes).asked) {
       final isRight = n.staff == 1;
       if (rightHand != isRight) continue;
       if (_isExpectedAt(n, t)) result.add(n.pitch);
@@ -1275,7 +1387,10 @@ abstract class PlayerData with _$PlayerData {
   /// must not answer a later onset of the same key: unless that one is so close
   /// that the press was aimed at it.
   bool spentOnOrnament(int pitch) =>
-      visibleNotes.any((n) => n.ornamentTakes(pitch, elapsedMs, early: 1)) &&
+      (visibleNotes.any((n) => n.ornamentTakes(pitch, elapsedMs, early: 1)) ||
+          splitGraceNotes(visibleNotes).graces.any(
+            (g) => g.note.pitch == pitch && g.isPlayableAt(elapsedMs),
+          )) &&
       !awaitedNotes.any(
         (n) =>
             n.pitch == pitch &&
@@ -1283,8 +1398,9 @@ abstract class PlayerData with _$PlayerData {
             n.startMs - elapsedMs <= ScoringWindows.freeBindMs,
       );
 
-  /// The neighbour of each ornamented note that is awaited or being played, which
-  /// the player may play and never has to: shown apart from the [expectedKeys].
+  /// The neighbour of each ornamented note that is awaited or being played, and
+  /// the small notes before it, which the player may play and never has to:
+  /// shown apart from the [expectedKeys].
   List<({TimedNote of, OrnamentNote note})> get optionalNotes {
     final t = expectedTimeMs;
     final expected = expectedKeys;
@@ -1297,6 +1413,17 @@ abstract class PlayerData with _$PlayerData {
                         n.startMs <= elapsedMs + 1 &&
                         elapsedMs < n.startMs + n.durationMs)))
           (of: n, note: note),
+      for (final g in splitGraceNotes(visibleNotes).graces)
+        if (g.note.diatonic case final diatonic?
+            when !expected.contains(g.note.pitch) &&
+                ((t != null && (t - g.decoratedMs).abs() <= 1) ||
+                    (!armed &&
+                        g.note.startMs <= elapsedMs + 1 &&
+                        elapsedMs < g.decoratedMs)))
+          (
+            of: g.note,
+            note: OrnamentNote(pitch: g.note.pitch, diatonic: diatonic),
+          ),
     ];
   }
 
@@ -1480,3 +1607,8 @@ int nearMissPitch(
   }
   return expected;
 }
+
+/// What [PlayerData] shows of each list, with the choices it was made for.
+final _shownNotes = Expando<(Object, List<Object>)>();
+final _shownRests = Expando<(Object, List<Object>)>();
+final _shownContinuations = Expando<(Object, List<Object>)>();

@@ -104,6 +104,11 @@ Future<void> _pause(PlayerHarness h) async {
   await h.settle();
 }
 
+Future<void> _leave(PlayerHarness h) async {
+  await h.tester.binding.handlePopRoute();
+  await h.settle(20);
+}
+
 /// Chooses the second and third bars, by sliding along the measures.
 Future<void> _passage(PlayerHarness h) async {
   final box = h.tester.getRect(find.byType(MeasureBar));
@@ -188,6 +193,8 @@ final _scenes = <String, _Scene>{
   'lecteur-pause': _piano(RenderMode.synthesia, phone: false, go: _pause),
   'compte-a-rebours': _piano(RenderMode.synthesia, at: -1),
   'passage': _piano(RenderMode.staff, at: 0, go: _passage),
+  'lecteur-quitter': _piano(RenderMode.synthesia, go: _leave),
+  'batterie-quitter': _drums(RenderMode.synthesia, go: _leave),
   'reglages-jouer': _piano(RenderMode.synthesia, go: _settings('Jouer')),
   'reglages-affichage': _piano(
     RenderMode.synthesia,

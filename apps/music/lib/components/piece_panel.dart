@@ -100,17 +100,17 @@ class PiecePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
     final margin = compact ? 14.0 : 24.0;
+    final edge = compact ? 8.0 : 12.0;
     final paper = compact ? 88.0 : (isDesktopOrWebPlatform ? 150.0 : 178.0);
     return ColumnPanel(
       body: Padding(
-        padding: compact
-            ? const EdgeInsets.fromLTRB(8, 8, 8, 0)
-            : const EdgeInsets.all(12),
+        padding: EdgeInsets.only(top: edge, bottom: compact ? 0 : edge),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
+            Container(
               height: paper,
+              margin: EdgeInsets.symmetric(horizontal: edge),
               child: OpeningStaff(
                 openingNotes: openingNotes,
                 drums: drums,
@@ -121,9 +121,18 @@ class PiecePanel extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: margin - (compact ? 8 : 12),
+              padding: EdgeInsets.fromLTRB(
+                margin,
+                compact ? 11 : 22,
+                // The icon ends where the words under it do, and what answers
+                // to the finger goes on around it.
+                margin - (corner == null ? 0 : _aroundIcon),
+                compact ? 3 : 20,
               ),
+              child: _titleLine(context),
+            ),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: margin),
               child: _said(context),
             ),
           ],
@@ -141,15 +150,15 @@ class PiecePanel extends StatelessWidget {
     );
   }
 
-  /// What is said of the piece, under its first notes.
+  /// Between an icon and the edge of its button.
+  static const double _aroundIcon = (CymbraMetrics.touch - 24) / 2;
+
+  /// What is said of the piece, under its title.
   Widget _said(BuildContext context) {
     final compact = context.metrics.compact;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: compact ? 11 : 22),
-        _titleLine(context),
-        SizedBox(height: compact ? 3 : 20),
         if (compact) ?_apart,
         if (notes.isNotEmpty)
           _notes(context)

@@ -56,6 +56,25 @@ for a later note of the piece.
 - **WHEN** the player presses a key that is neither awaited nor part of the ornament
 - **THEN** it counts as wrong, as anywhere else
 
+### Requirement: A grace note is never required and never punished
+
+A grace note SHALL be drawn small and heard when the app plays the piece, but SHALL NOT be awaited, scored or
+counted as missed. Its key SHALL be shown pale, like the second note of an ornament. Playing it around the
+note it decorates SHALL NOT count as wrong, nor stand for a later note of the piece. A long press on it SHALL
+name it, say how to play it and say that it is optional.
+
+#### Scenario: Left out
+- **WHEN** the player plays the decorated note without the grace note
+- **THEN** the piece goes on and nothing is missed
+
+#### Scenario: Played
+- **WHEN** the player plays the grace note just before the decorated note
+- **THEN** no press counts as wrong
+
+#### Scenario: Long press
+- **WHEN** the player holds a finger on a grace note, on the staff or on the full page
+- **THEN** a bubble names it and says that it may be left out
+
 ### Requirement: A new ornament is explained once before playing
 
 When a piece opened to be played holds an ornament the player has not been shown, a window SHALL explain each

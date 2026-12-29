@@ -44,6 +44,9 @@ class NotationPalette {
   /// Playhead cursor and current-measure wash.
   final Color accent;
 
+  /// The heads to play now, of either hand.
+  final Color playing;
+
   /// Lerp target that *emphasises* a note head at the playhead: towards white
   /// on a dark background, towards black on paper (towards white would fade
   /// into the page).
@@ -64,8 +67,8 @@ class NotationPalette {
   /// Measure numbers, rarer words.
   final Color number;
 
-  /// The drawing of the redesign: a band under the music being played, an
-  /// outline around the notes to play, measure numbers. Off, the notation keeps its
+  /// The drawing of the redesign: a band under the music being played, a colour
+  /// for the notes to play now, measure numbers. Off, the notation keeps its
   /// former look, for the screens that still have it.
   final bool crafted;
 
@@ -80,6 +83,7 @@ class NotationPalette {
     required this.handLeft,
     required this.correct,
     required this.accent,
+    required this.playing,
     required this.emphasisTint,
     required this.practiceWash,
     required this.stem,
@@ -98,6 +102,7 @@ class NotationPalette {
     handLeft: CymbraColors.handLeft,
     correct: CymbraColors.tertiary,
     accent: CymbraColors.secondary,
+    playing: CymbraColors.secondary,
     emphasisTint: Color(0xFFFFFFFF),
     practiceWash: Color(0x244EDEA3),
     stem: CymbraColors.onSurface,
@@ -114,6 +119,7 @@ class NotationPalette {
     handLeft: Color(0xFFA85E00), // 4.5:1
     correct: Color(0xFF0D704A), // 5.6:1
     accent: Color(0xFF0B8577), // darkened teal for cursor/wash
+    playing: Color(0xFF0B8577),
     emphasisTint: Color(0xFF000000),
     practiceWash: Color(0x244EDEA3),
     stem: Color(0xFF1A1A1A),
@@ -144,6 +150,7 @@ class NotationPalette {
       handLeft: sheet.leftHand,
       correct: sheet.success,
       accent: sheet.accent,
+      playing: onPaper ? const Color(0xFFE6006E) : const Color(0xFFFF5FA2),
       emphasisTint: sheet.text,
       practiceWash: sheet.rightHand.withValues(alpha: 0.13),
       stem: onPaper ? const Color(0xFF4A4252) : const Color(0xFFCFC7DB),

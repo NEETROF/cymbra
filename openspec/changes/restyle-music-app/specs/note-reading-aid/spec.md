@@ -17,12 +17,13 @@ next SHALL show their names; on a tablet and a computer every falling note SHALL
 ### Requirement: A name never changes its falling note
 
 A name SHALL stay inside its falling note, with a margin on both sides. The width of the note SHALL stay
-that of its key. When a name does not fit on one line, its accidental SHALL be written under the letter.
-A note too small for its name SHALL stay bare.
+that of its key, black or white. When a name does not fit on one line, its accidental SHALL be written
+under the letter. On a phone whose black keys are too narrow for that, their names SHALL be read upwards,
+along the note. A note too small for its name SHALL stay bare.
 
 #### Scenario: A black key on a phone
 - **WHEN** the next note is a C sharp and the whole keyboard is on screen
-- **THEN** its name is written on two lines inside the note, whose width is unchanged
+- **THEN** its name is read upwards inside the note, which is as wide as the black key
 
 ### Requirement: The note names are on or off
 

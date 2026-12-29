@@ -53,21 +53,22 @@ line leaves its place to a line to come instead of being dimmed.
 
 ### Requirement: Partition Note Highlighting
 
-In Partition mode the note(s) the player is expected to play now SHALL be
-emphasised: the last onset reached whose key is not held SHALL be outlined in the
-accent colour, and a note under the playhead whose key is held SHALL read as
-"correct" (green). A note already played and only held on SHALL NOT be outlined.
-Notes away from the playhead SHALL keep their normal rendering. (The base colour
-of each note head is set per hand by the hand-colour-coding capability.)
+In Partition mode every note sounding under the playhead SHALL be emphasised for as
+long as it lasts, including the notes tied to it and when other notes start
+meanwhile: bright pink while its key is not held, "correct" (green) while it is.
+Any other note SHALL keep the colour of its hand (hand-colour-coding capability).
 
 #### Scenario: Current note emphasised as correct when held
 - **WHEN** a note's time window contains the playhead and its key is held
 - **THEN** that note head is drawn in the correct (green) colour
 
 #### Scenario: Current note emphasised when not held
-- **WHEN** the playhead has reached a note's onset, no later onset, and its key is
-  not held
-- **THEN** that note head keeps its colour and is outlined in the accent colour
+- **WHEN** a note's time window contains the playhead and its key is not held
+- **THEN** that note head is bright pink
+
+#### Scenario: A long note while others start
+- **WHEN** a left-hand note lasts four beats and the right hand plays meanwhile
+- **THEN** it stays bright pink, or green while held, until its end
 
 #### Scenario: Other notes are not emphasised
 - **WHEN** a note is not at the playhead
@@ -146,8 +147,8 @@ them needs a whole line.
 When the file writes no beam, short notes SHALL be joined by half measure (eighths in
 4/4) or by beat, each limb on its own, and what one limb strikes together SHALL share
 a stem. The rests of the foot SHALL be left out while the hands play. An open hi-hat
-SHALL be marked by a circle above its stem. A stroke to play now SHALL NOT be ringed:
-the band of the playhead shows it.
+SHALL be marked by a circle above its stem. A stroke to play now SHALL keep its
+colour: the band of the playhead shows it.
 
 #### Scenario: Eighths joined
 
@@ -174,19 +175,33 @@ write the number of a tuplet beside its beam, over as many notes and rests as fi
 - **WHEN** a triplet starts with a rest, or holds a quarter and an eighth
 - **THEN** its number is over its own notes, and the next tuplet starts after it
 
-### Requirement: One outline for the notes a hand plays now
+### Requirement: The notes played now have their own colour
 
-On the staff and on the full page, the notes a hand has to play now SHALL share one thin outline, wide
-enough to leave every head readable, chords included. It SHALL tighten round the notes left to play as
-keys are held, and leave once all are held. It SHALL NOT cross the accidentals of these notes.
+On the staff and on the full page, the heads of the notes played now SHALL be bright pink, for both hands,
+for as long as they last, tied notes included, and nothing SHALL be drawn round them. Each SHALL be green
+while its key is held.
 
 #### Scenario: A close chord
 - **WHEN** the notes to play now are a chord of neighbouring lines and spaces
-- **THEN** one outline surrounds the chord and no line crosses its heads
+- **THEN** its heads are bright pink and no line surrounds or crosses them
 
 #### Scenario: One note of the chord is held
 - **WHEN** the player holds the highest key of the chord
-- **THEN** the outline surrounds the notes left to play
+- **THEN** that head is green and the notes left to play stay bright pink
+
+### Requirement: The scrolling staff stays readable at speed
+
+The scrolling staff of the player SHALL limit how far it moves between two images of a screen that shows
+sixty a second. A piece too fast for that limit SHALL show more music at once with a smaller staff, never
+smaller than the one of the full page, and the smaller staff SHALL stand in the middle of its sheet.
+
+#### Scenario: A slow piece
+- **WHEN** the notes of a piece are far enough apart in time
+- **THEN** its staff keeps its full size
+
+#### Scenario: A fast piece on a tablet
+- **WHEN** a piece in quick sixteenths is opened on the scrolling staff
+- **THEN** its staff is smaller, centred, and moves more slowly
 
 ### Requirement: Every beam, flag and rest shows its written value
 

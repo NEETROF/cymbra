@@ -18,6 +18,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/clock_service.dart';
 import 'drum_kit.dart';
+import 'grace_notes.dart';
 import 'performance_scoring_core.dart';
 import 'player_data.dart';
 import 'session_summary.dart';
@@ -125,6 +126,9 @@ const int _maxRecentHits = 8;
 @riverpod
 class PerformanceScorer extends _$PerformanceScorer {
   final List<_Tracked> _tracked = [];
+
+  /// The small notes of the run: played or left out, they are not judged.
+  List<GraceNote> _graces = const [];
   final Map<int, int> _heldBound = {}; // pitch -> tracked index
   final List<NoteJudgment> _wrong = [];
 
@@ -177,7 +181,11 @@ class PerformanceScorer extends _$PerformanceScorer {
   }) {
     _tracked
       ..clear()
-      ..addAll([for (var i = 0; i < notes.length; i++) _Tracked(i, notes[i])]);
+      ..addAll([
+        for (final (i, note) in notes.indexed)
+          if (!note.isGrace) _Tracked(i, note),
+      ]);
+    _graces = splitGraceNotes(notes).graces;
     _heldBound.clear();
     _held.clear();
     _wrong.clear();
@@ -226,6 +234,7 @@ class PerformanceScorer extends _$PerformanceScorer {
         return;
       }
     }
+    if (_playsGrace(pitch, playheadMs, match, waitMode: waitMode)) return;
     if (match == null) {
       // In Wait Mode a press only counts as wrong when a gate is actually open
       // (the frozen playhead sits on an onset); presses made while exploring
@@ -446,6 +455,24 @@ class PerformanceScorer extends _$PerformanceScorer {
     }
     return null;
   }
+
+  /// Whether an attack of [pitch] plays a small note rather than [match]: a
+  /// later note of the same key is not taken by it.
+  bool _playsGrace(
+    int pitch,
+    double playheadMs,
+    _Tracked? match, {
+    required bool waitMode,
+  }) => _graces.any(
+    (g) =>
+        g.isPlayableAt(playheadMs) &&
+        _satisfies(g.note, pitch) &&
+        (match == null ||
+            (!waitMode &&
+                match.note.startMs > g.decoratedMs &&
+                (g.note.startMs - playheadMs).abs() <
+                    (match.note.startMs - playheadMs).abs())),
+  );
 
   /// A note its ornament has started can still be played until it ends.
   double _missDeadline(_Tracked t) => t.started == null

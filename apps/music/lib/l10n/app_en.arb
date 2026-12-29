@@ -3863,7 +3863,7 @@
       }
     }
   },
-  "notationHelpGraceBody": "A small ornamental note played very quickly, just before the note it decorates. It takes no time of its own — brush it and land on the next note.",
+  "notationHelpGraceBody": "A small ornamental note played very quickly, just before the note it decorates. It takes no time of its own — brush it and land on the next note. You can leave it out: it is never counted as missed.",
   "@notationHelpGraceBody": {
     "description": "Help body for a grace note."
   },
@@ -4331,6 +4331,37 @@
   "measureSelectConfirm": "Practice",
   "@measureSelectConfirm": {
     "description": "Confirm action of the measure-selection screen: applies the drafted range as an unscored practice run."
+  },
+  "playSettingsWholePiece": "The whole piece",
+  "@playSettingsWholePiece": {
+    "description": "Value of the choice of a passage in the play settings, when the whole piece is played."
+  },
+  "leavePieceTitle": "Leave this piece?",
+  "@leavePieceTitle": {
+    "description": "Asked when the player goes back while a piece is under way; the piece is paused."
+  },
+  "leavePieceBody": "It is paused. If you leave, your run stops here and its score is not kept.",
+  "@leavePieceBody": {
+    "description": "What leaving a piece under way loses."
+  },
+  "leavePiecePassage": "It is paused. If you leave, your work on {span, select, one{bar {from}} two{bars {from} and {to}} other{bars {from} to {to}}} stops here.",
+  "@leavePiecePassage": {
+    "description": "The same while some bars are being practised, which has no score. span is one, two or other, for one bar, two or more.",
+    "placeholders": {
+      "span": {
+        "type": "String"
+      },
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "leavePieceConfirm": "Leave",
+  "@leavePieceConfirm": {
+    "description": "Leaves the piece under way."
   },
   "measureSelectWholePiece": "Whole piece",
   "@measureSelectWholePiece": {

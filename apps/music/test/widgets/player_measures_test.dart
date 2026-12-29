@@ -124,6 +124,23 @@ void main() {
     await h.close();
   });
 
+  testWidgets('a mere touch on a measure proposes it', (tester) async {
+    final h = PlayerHarness(tester);
+    await h.open(document: sampleFourMeasureDocument());
+    h.player.setPlaying(true);
+    final box = tester.getRect(find.byType(MeasureBar));
+    await tester.tapAt(Offset(box.left + box.width * 2.5 / 4, box.center.dy));
+    await h.settle();
+
+    expect(h.data.isPlaying, isFalse);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('measure-select-range'))).data,
+      'Bar 3',
+    );
+    expect(h.data.hasPracticeRange, isFalse, reason: 'only proposed');
+    await h.close();
+  });
+
   testWidgets('touching a hand turns it off, never both', (tester) async {
     final h = PlayerHarness(tester);
     await h.open(document: sampleGrandStaffDocument());

@@ -123,7 +123,7 @@ class SynthesiaPainter extends CustomPainter {
       final topY = rawTopY + sep;
 
       final black = PianoLayout.isBlack(n.pitch);
-      final width = layout.whiteWidth * (black ? .84 : .94);
+      final width = _widthOf(n.pitch);
       final left = layout.centerX(n.pitch) - width / 2;
       final playing =
           n.startMs <= elapsedMs && elapsedMs < n.startMs + n.durationMs;
@@ -215,6 +215,11 @@ class SynthesiaPainter extends CustomPainter {
       Paint()..color = palette.accent,
     );
   }
+
+  /// A note falls as wide as the key it lands on: a black one fills its lane, a
+  /// white one leaves a sliver on each side.
+  double _widthOf(int pitch) =>
+      layout.keyRect(pitch).width * (PianoLayout.isBlack(pitch) ? 1 : .94);
 
   /// Every black key darkens its lane, every C draws a line, and the light of
   /// the line rises from the bottom.
@@ -321,10 +326,11 @@ class SynthesiaPainter extends CustomPainter {
       ..drawRRect(shape, Paint()..color = b.fill);
     if (b.playing && palette.playingOutline != null) {
       canvas.drawRRect(
-        shape,
+        // Inside the note, which stays as wide as its key.
+        shape.deflate(compact ? 1 : 1.5),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
+          ..strokeWidth = compact ? 2 : 3
           ..color = palette.playingOutline!,
       );
     }
@@ -335,7 +341,7 @@ class SynthesiaPainter extends CustomPainter {
   void _paintNeighbour(Canvas canvas, _Bar b, double bottom, double height) {
     final pitch = b.n.ornament?.shownNeighbour?.pitch;
     if (pitch == null || !layout.contains(pitch)) return;
-    final width = layout.whiteWidth * (PianoLayout.isBlack(pitch) ? .84 : .94);
+    final width = _widthOf(pitch);
     final strip = RRect.fromRectAndRadius(
       Rect.fromLTWH(
         layout.centerX(pitch) - width / 2,
@@ -403,32 +409,18 @@ class SynthesiaPainter extends CustomPainter {
     final top = onTail ? b.topY : b.attackTopY;
     final bottom = math.min(b.bottomY, hitLineY - _lineHeight);
 
-    var left = b.left, right = b.right;
     // Chosen for the whole height of the note, so that nothing changes as it goes
     // down; and less the line, so that it is still there when the note is played.
     final whole = onTail ? b.attackTopY - b.topY : b.bottomY - b.attackTopY;
     final tallest = whole - _lineHeight - 2 * _leastAir;
-    var label = _labelIn(name, Size(right - left, tallest), b, color);
+    var label = _labelIn(name, Size(b.right - b.left, tallest), b, color);
     if (label == null) return null;
     final air = math.min(
       compact ? 4.4 : 8.6,
       (whole - _lineHeight - label.height) / 2,
     );
     final baseline = bottom - air;
-    // Beside another note of a tight chord, the name moves to the part of its
-    // note that shows.
-    for (final o in over) {
-      if (o.bottomY < baseline - label.height || o.attackTopY > baseline) {
-        continue;
-      }
-      if (o.left < right && o.right > left) {
-        if (o.left + o.right > b.left + b.right) {
-          right = math.min(right, o.left);
-        } else {
-          left = math.max(left, o.right);
-        }
-      }
-    }
+    final (left, right) = _shownOf(b, over, baseline - label.height, baseline);
     if (right - left < b.right - b.left) {
       if (right <= left) return null;
       label = _labelIn(
@@ -444,15 +436,51 @@ class SynthesiaPainter extends CustomPainter {
     if (baseline - label.height - _leastAir < math.max(top, 0) - .01) {
       return null;
     }
-    final x = (left + right) / 2;
-    final (:letter, :sign, :height) = label;
-    if (sign == null) {
+    _paintLabel(canvas, label, (left + right) / 2, baseline);
+    return baseline - label.height;
+  }
+
+  /// The sides of what shows of [b] between [top] and [bottom]: beside another
+  /// note of a tight chord, the name moves to the part of its note that shows.
+  static (double, double) _shownOf(
+    _Bar b,
+    Iterable<_Bar> over,
+    double top,
+    double bottom,
+  ) {
+    var left = b.left, right = b.right;
+    for (final o in over) {
+      if (o.bottomY < top || o.attackTopY > bottom) continue;
+      if (o.left >= right || o.right <= left) continue;
+      if (o.left + o.right > b.left + b.right) {
+        right = math.min(right, o.left);
+      } else {
+        left = math.max(left, o.right);
+      }
+    }
+    return (left, right);
+  }
+
+  static void _paintLabel(
+    Canvas canvas,
+    _Label label,
+    double x,
+    double baseline,
+  ) {
+    final (:letter, :sign, :height, :upright) = label;
+    if (upright) {
+      canvas
+        ..save()
+        ..translate(x + _capOf(letter) / 2, baseline)
+        ..rotate(-math.pi / 2);
+      _paintAt(canvas, letter, letter.width / 2, 0);
+      canvas.restore();
+    } else if (sign == null) {
       _paintAt(canvas, letter, x, baseline);
     } else {
       _paintAt(canvas, letter, x, baseline - height + _capOf(letter));
       _paintAt(canvas, sign, x, baseline);
     }
-    return baseline - height;
   }
 
   static void _paintAt(
@@ -487,30 +515,65 @@ class SynthesiaPainter extends CustomPainter {
   /// Least room over and under a name, inside its note.
   static const double _leastAir = 2;
 
-  /// [name] as it fits in the [space] of a note with a margin on both sides: on
-  /// one line, else with its accidental under it. Null when it does not fit.
-  /// [tight]: beside another note, where the margin is smaller.
+  /// The black keys of a phone under this width have their names written upwards,
+  /// all of them: across, the longest would be too small to read.
+  static const double _narrowKey = 17.5;
+
+  /// [name] as it fits in the [space] of a note with a margin on both sides:
+  /// across it, or along it on the narrow black keys of a phone. Null when it
+  /// does not fit. [tight]: beside another note, where the margin is smaller.
   _Label? _labelIn(
     String name,
     Size space,
     _Bar b,
     Color color, {
     bool tight = false,
+  }) =>
+      (compact && b.black && space.width < _narrowKey
+          ? _labelAlong(name, space, color)
+          : null) ??
+      _labelAcross(name, space, b, color, tight: tight);
+
+  /// [name] read upwards, along the note.
+  _Label? _labelAlong(String name, Size space, Color color) {
+    const most = 11.0;
+    // Clear of the outline a played note has in some themes. An accidental is a
+    // little taller than a capital.
+    final room = palette.playingOutline == null
+        ? space.width * .72
+        : space.width - 5;
+    final long = cachedLabel(name, nameStyle, most, color).width;
+    final fits = [most, room / .8, most * space.height / long].reduce(math.min);
+    final size = (fits * 5).floor() / 5;
+    if (size < _smallestName) return null;
+    final letter = cachedLabel(name, nameStyle, size, color);
+    return (letter: letter, sign: null, height: letter.width, upright: true);
+  }
+
+  /// The size a name has when its note leaves it the room.
+  double _wantedName(String name, _Bar b) {
+    if (compact) return 11;
+    if (name.length > 3) return 10.5;
+    return b.black ? 11.5 : 13;
+  }
+
+  /// The margin on each side of a name, as a part of the width of its note.
+  double _nameMargin(_Bar b, {required bool tight}) {
+    if (!compact) return .1;
+    if (!tight) return .14;
+    return b.playing && palette.playingOutline != null ? .11 : .1;
+  }
+
+  /// [name] across the note: on one line, else with its accidental under it.
+  _Label? _labelAcross(
+    String name,
+    Size space,
+    _Bar b,
+    Color color, {
+    bool tight = false,
   }) {
-    final wanted = compact
-        ? 11.0
-        : name.length > 3
-        ? 10.5
-        : b.black
-        ? 11.5
-        : 13.0;
-    final outlined = b.playing && palette.playingOutline != null;
-    final margin = !compact || (tight && !outlined)
-        ? .1
-        : tight
-        ? .11
-        : .14;
-    final room = space.width * (1 - 2 * margin);
+    final wanted = _wantedName(name, b);
+    final room = space.width * (1 - 2 * _nameMargin(b, tight: tight));
     TextPainter? fitting(String text, double most, double least) {
       if (most < least) return null;
       final usual = cachedLabel(text, nameStyle, most, color);
@@ -527,7 +590,7 @@ class SynthesiaPainter extends CustomPainter {
       cut > 0 ? _comfortableName : _smallestName,
     );
     if (line != null) {
-      return (letter: line, sign: null, height: _capOf(line));
+      return (letter: line, sign: null, height: _capOf(line), upright: false);
     }
     if (cut <= 0) return null;
     // Two lines take the height of 1.75 letters.
@@ -548,6 +611,7 @@ class SynthesiaPainter extends CustomPainter {
       letter: letter,
       sign: sign,
       height: _capOf(letter) + sign.text!.style!.fontSize! * _signLine,
+      upright: false,
     );
   }
 
@@ -567,8 +631,13 @@ class SynthesiaPainter extends CustomPainter {
 }
 
 /// A name laid out: [height] goes from the top of its letter to its lowest
-/// baseline.
-typedef _Label = ({TextPainter letter, TextPainter? sign, double height});
+/// baseline. [upright]: it is read upwards, along the note.
+typedef _Label = ({
+  TextPainter letter,
+  TextPainter? sign,
+  double height,
+  bool upright,
+});
 
 typedef _Bar = ({
   TimedNote n,

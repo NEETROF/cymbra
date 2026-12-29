@@ -144,14 +144,14 @@ StaffPainter _staff(
 
 /// Whether the ring of the note to play is drawn: nothing else has its plain
 /// colour.
-Future<bool> _ringed(CustomPainter painter) async {
+Future<bool> _showsNoteToPlay(CustomPainter painter) async {
   final recorder = PictureRecorder();
   painter.paint(Canvas(recorder), _size);
   final image = await recorder.endRecording().toImage(900, 400);
   final pixels = (await image.toByteData())!;
-  final ring = _paper.accent.toARGB32();
+  final wanted = _paper.playing.toARGB32();
   for (var i = 0; i < pixels.lengthInBytes; i += 4) {
-    if (pixels.getUint32(i) >> 8 == ring & 0xFFFFFF) return true;
+    if (pixels.getUint32(i) >> 8 == wanted & 0xFFFFFF) return true;
   }
   return false;
 }
@@ -268,7 +268,7 @@ void main() {
     }
   });
 
-  test('a note held over the bar is not shown as one to play', () async {
+  test('a note held over the bar keeps its colour there', () async {
     NoteEvent whole({bool start = false, bool stop = false}) => noteEvent(
       pitch: const Pitch(step: 'B', octave: 4, alter: 0),
       durationDivisions: 48,
@@ -280,10 +280,9 @@ void main() {
       [whole(start: true)],
       [whole(stop: true)],
     ]);
-    expect(await _ringed(_page(document, at: 100)), isTrue);
-    expect(await _ringed(_page(document, at: 4100)), isFalse);
-    expect(await _ringed(_staff(document, at: 100)), isTrue);
-    // By then the note struck has left the staff on the left.
-    expect(await _ringed(_staff(document, at: 7900)), isFalse);
+    expect(await _showsNoteToPlay(_page(document, at: 100)), isTrue);
+    expect(await _showsNoteToPlay(_page(document, at: 4100)), isTrue);
+    expect(await _showsNoteToPlay(_staff(document, at: 100)), isTrue);
+    expect(await _showsNoteToPlay(_staff(document, at: 4100)), isTrue);
   });
 }

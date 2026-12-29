@@ -31,6 +31,7 @@ NotationPalette notationOnPaper(BuildContext context) {
     handLeft: paper.leftHand,
     correct: paper.success,
     accent: paper.accent,
+    playing: paper.accent,
     emphasisTint: paper.text,
     practiceWash: paper.accentSoft,
     stem: paper.text,
