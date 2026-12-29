@@ -454,8 +454,7 @@ DerivedPlayback notationToTimedNotes(
           final channel = open.hidden ? hiddenNotes : notes;
           final first = channel[open.index];
           final endMs = timeline.at(endDiv);
-          channel[open.index] = _withDuration(
-            first,
+          channel[open.index] = first.lasting(
             endMs.round() - first.startMs,
             // The first continuation marks where the written attack ends and
             // the tied sustain begins (kept across later links of the chain).
@@ -519,34 +518,6 @@ DerivedPlayback notationToTimedNotes(
     measureDecors: measureDecors,
   );
 }
-
-/// [n] with its duration replaced — how a tie chain's first note absorbs each
-/// continuation while keeping its own onset, spelling and rhythmic figure.
-TimedNote _withDuration(TimedNote n, int durationMs, {int? sustainFromMs}) =>
-    TimedNote(
-      pitch: n.pitch,
-      startMs: n.startMs,
-      durationMs: durationMs,
-      quarters: n.quarters,
-      staff: n.staff,
-      voice: n.voice,
-      beams: n.beams,
-      clefSign: n.clefSign,
-      clefLine: n.clefLine,
-      noteType: n.noteType,
-      dots: n.dots,
-      diatonic: n.diatonic,
-      accidental: n.accidental,
-      stemUp: n.stemUp,
-      tieFromMs: n.tieFromMs,
-      isGrace: n.isGrace,
-      isChord: n.isChord,
-      sustainFromMs: sustainFromMs ?? n.sustainFromMs,
-      headClass: n.headClass,
-      ornament: n.ornament,
-      tuplet: n.tuplet,
-      tupletFromMs: n.tupletFromMs,
-    );
 
 /// For each note of a measure, how many grace slots *before its position* it
 /// occupies: 0 for ordinary notes; a run of consecutive pitched graces sharing

@@ -21,7 +21,6 @@ import '../state/drum_kit.dart' show isFootNote, spansMultipleVoices;
 import '../state/note_density_core.dart';
 import '../state/note_ornament.dart';
 import '../state/player_data.dart';
-import 'awaited_outline.dart';
 import 'beam_groups.dart';
 import 'drum_staff.dart';
 import 'label_cache.dart';
@@ -112,6 +111,12 @@ class StaffPainter extends CustomPainter {
   /// [lookAheadMs] verbatim, which is what the fixed-scale previews want.
   final double? onsetGapMs;
 
+  /// The scrolling speed (logical pixels per ms of score) a dense piece is
+  /// brought down to, with smaller and closer notes, as far as they stay
+  /// readable: past it the eye that follows them sees them blurred. `null`
+  /// keeps the size and the spacing whatever the speed.
+  final double? calmSpeed;
+
   /// The score's typical measure duration (ms), from [medianMeasureMs] — when
   /// supplied, [lookAheadMs] is also narrowed so no more than
   /// [kMaxVisibleMeasures] measures sit ahead of the playhead. Independent of
@@ -144,6 +149,7 @@ class StaffPainter extends CustomPainter {
     this.mistakeColors = const {},
     this.lookAheadMs = defaultLookAheadMs,
     this.onsetGapMs,
+    this.calmSpeed,
     this.measureMs,
     this.noteScale = 1.0,
     this.palette = NotationPalette.dark,
@@ -305,6 +311,11 @@ class StaffPainter extends CustomPainter {
   /// Line gaps between the top of the sheet and the first line, as drawn.
   static const double _drawnTop = 5.33;
 
+  /// The part of the sheet over its foot. The staff is placed in it whether
+  /// something is written there or not, so that it stays still when the piece
+  /// starts.
+  static const double _aboveFoot = .85;
+
   /// The staff stops growing there, on a tall window.
   static const double _largestSpace = 20;
 
@@ -354,6 +365,14 @@ class StaffPainter extends CustomPainter {
   static const double minOnsetSpaces =
       Smufl.noteheadWidth / 2 + _accidentalOffset + Smufl.noteheadWidth / 2;
 
+  /// The same when the notes are brought closer to slow the staff down: the
+  /// narrowest column of the engraved Partition.
+  static const double _closestOnsetSpaces = 1.83;
+
+  /// The [calmSpeed] of the player: three pixels from one image to the next on
+  /// a screen that shows sixty in a second.
+  static const double playerCalmSpeed = .18;
+
   @override
   void paint(Canvas canvas, Size size) {
     // Refill the hit index from scratch every frame so it always matches what is
@@ -372,10 +391,9 @@ class StaffPainter extends CustomPainter {
     // A grand staff needs both hands present in the (already hand-filtered)
     // notes/rests; when a single hand is shown only its staff is drawn and
     // recentred.
-    final hasTreble =
-        notes.any((n) => n.staff == 1) || rests.any((r) => r.staff == 1);
-    final hasBass =
-        notes.any((n) => n.staff >= 2) || rests.any((r) => r.staff >= 2);
+    final piece = _pieceOf();
+    final hasTreble = piece.treble || rests.any((r) => r.staff == 1);
+    final hasBass = piece.bass || rests.any((r) => r.staff >= 2);
     final twoStaff = hasTreble && hasBass;
     // The kept staff when a single hand is shown: its clef/armature are drawn on
     // the lone staff (bass when only staff 2+ remains, else treble).
@@ -384,14 +402,15 @@ class StaffPainter extends CustomPainter {
     // document's derived notes all carry the percussion clef, so the staff
     // engraves the percussion rules — no armature, written positions, x-form
     // cymbal heads, voice-keyed stems/rests and hands/feet colours.
-    final isPercussion =
-        notes.any((n) => n.clefSign == 'percussion') ||
-        tieContinuations.any((n) => n.clefSign == 'percussion');
-    final percMultiVoice = isPercussion && spansMultipleVoices(notes);
+    final isPercussion = piece.percussion;
+    final percMultiVoice = piece.multiVoice;
     // The staff line gap sizes ALL notation (notes, stems, glyphs, armature).
-    final reach = _reachPastSystem(twoStaff: twoStaff);
+    final reach = piece.reaches.putIfAbsent((
+      twoStaff,
+      palette.crafted,
+    ), () => _reachPastSystem(twoStaff: twoStaff));
     final drums = isPercussion ? this.drums : null;
-    final lineGap = drums != null
+    var lineGap = drums != null
         ? _drumSpace(
             size.height,
             compact: drums.compact,
@@ -406,6 +425,18 @@ class StaffPainter extends CustomPainter {
             filling: palette.crafted,
             foot: foot,
           );
+    final drawnGap = lineGap;
+    final calm = drums == null ? calmSpeed : null;
+    final gapMs = onsetGapMs;
+    if (calm != null && gapMs != null) {
+      lineGap = math.min(
+        lineGap,
+        math.max(
+          calm * gapMs / _closestOnsetSpaces,
+          _partitionStaffSpace * noteScale,
+        ),
+      );
+    }
     final stepGap = lineGap / 2;
 
     // Time origin: the player pins the playhead at the left quarter and time
@@ -434,7 +465,7 @@ class StaffPainter extends CustomPainter {
     // score's own density and by its measure length, so a fast 3/8 does not
     // engrave five cramped measures where a slow 4/2 gets one. Both bounds are
     // constants of the piece, so the scroll speed stays linear.
-    final window = densityCappedLookAheadMs(
+    var window = densityCappedLookAheadMs(
       requestedMs: lookAheadMs,
       trackPx: trackPx,
       lineGap: lineGap,
@@ -442,6 +473,14 @@ class StaffPainter extends CustomPainter {
       gapMs: onsetGapMs,
       measureMs: measureMs,
     );
+    if (calm != null) {
+      // More of the piece in view, as long as its notes keep apart.
+      final calmMs = trackPx / calm;
+      final closestMs = gapMs == null
+          ? calmMs
+          : trackPx * gapMs / (_closestOnsetSpaces * lineGap);
+      window = math.max(window, math.min(calmMs, closestMs));
+    }
     final pxPerMs = trackPx / window;
     // A narrowed window spreads the beats: the one already played still starts
     // after the head.
@@ -463,10 +502,12 @@ class StaffPainter extends CustomPainter {
     if (twoStaff) {
       // As drawn, the music stands at the top of the sheet: the switches of the
       // hands are under it. It uses the rest when it reaches far.
-      final wanted =
-          math.max(_drawnTop, reach.above) * lineGap +
-          16 * lineGap +
-          math.max(_stemClearance, reach.below) * lineGap;
+      // Made smaller to be calmer, it stands in the middle instead.
+      final wanted = lineGap < drawnGap
+          ? size.height * _aboveFoot
+          : math.max(_drawnTop, reach.above) * lineGap +
+                16 * lineGap +
+                math.max(_stemClearance, reach.below) * lineGap;
       final layout = grandStaffLayout(
         height: palette.crafted
             ? math.min(wanted, size.height - foot)
@@ -732,12 +773,12 @@ class StaffPainter extends CustomPainter {
     // beam groups keep their engraved member order — a continuation can open a
     // beam group whose remaining members are playable (e.g. an eighth tied from
     // the previous measure beamed with the sixteenths that follow it).
-    final drawNotes = _mergedByStart(notes, tieContinuations);
+    final drawNotes = piece.drawn;
 
     // Beam groups carried from the notation. Members get a beam instead of
     // individual flags.
-    final beamGroups = _beamGroupsOf(drawNotes);
-    final beamed = beamGroups.expand((g) => g).toSet();
+    final beamGroups = piece.beamGroups;
+    final beamed = piece.beamed;
 
     // Where the notation puts ink, so that rests, bar lines and brackets keep
     // clear of it. Abscissas are times scaled to pixels, not screen positions:
@@ -752,8 +793,25 @@ class StaffPainter extends CustomPainter {
       }
     }
 
+    // A chord has one stem, through every head struck with the note that carries
+    // it: from [tail], the head farthest from the beam or flag, past [tip].
+    ({double tail, double tip}) stemOf(TimedNote n) {
+      var low = noteY(n), high = low;
+      for (final o in notesBetween(n.startMs, n.startMs + 1)) {
+        if (o.voice != n.voice ||
+            o.staff != n.staff ||
+            o.isGrace != n.isGrace ||
+            (drums == null && !o.isChord)) {
+          continue;
+        }
+        low = math.max(low, noteY(o));
+        high = math.min(high, noteY(o));
+      }
+      return stemUpOf(n) ? (tail: low, tip: high) : (tail: high, tip: low);
+    }
+
     double beamYOf(List<TimedNote> group) {
-      final pts = [for (final n in group) Offset(0, noteY(n))];
+      final pts = [for (final n in group) Offset(0, stemOf(n).tip)];
       final knee = group.any((n) => n.staff != group.first.staff)
           ? kneeBeamY(pts, group.map(stemUpOf).toList(), lineGap)
           : null;
@@ -768,7 +826,7 @@ class StaffPainter extends CustomPainter {
       void stem(TimedNote n, double tipY, {double flag = 0}) {
         final x =
             inkX(n.startMs) + (stemUpOf(n) ? headHalfWidth : -headHalfWidth);
-        final y = noteY(n);
+        final y = stemOf(n).tail;
         rects.add(
           Rect.fromLTRB(
             x - lineGap * 0.1,
@@ -809,7 +867,7 @@ class StaffPainter extends CustomPainter {
           final flags = _flagsOf(n);
           stem(
             n,
-            y +
+            stemOf(n).tip +
                 (stemUpOf(n) ? -1 : 1) *
                     lineGap *
                     (_stemLen + Smufl.flagOvershoot(flags)),
@@ -1083,7 +1141,7 @@ class StaffPainter extends CustomPainter {
       (topStaff, trebleBottom),
       if (bassBottom != null) (2, bassBottom),
     ]) {
-      for (final change in _clefChanges(drawNotes, staff, barGapOf)) {
+      for (final change in _clefChanges(staff, barGapOf)) {
         final noteX = xForTime(change.note.startMs.toDouble());
         final right = noteX - change.clearance * lineGap;
         // Shrink towards the floor when the previous onset is too close.
@@ -1145,17 +1203,38 @@ class StaffPainter extends CustomPainter {
     // 4) Scrolling notes, routed to their staff. One body for both channels:
     // playable notes (which can carry a replay mistake ring) and the render-only
     // tie continuations (which cannot — the mistake overlay indexes [notes]).
-    // A long note still sounding is not one to play again.
-    final reached = _firstFrom(notes, elapsedMs + 0.001);
-    final lastOnset = reached == 0 ? 0 : notes[reached - 1].startMs;
-    final struckNow = StruckChords();
-    void drawNoteGlyphs(TimedNote n, {Color? mistake, bool struck = true}) {
+    // The part of a chord's stem between its heads. Gives the head its tip
+    // starts from.
+    double joinHeads(TimedNote n, double x, double gap, bool up, Color color) {
+      final (:tail, :tip) = stemOf(n);
+      if (tail != tip) {
+        canvas.drawLine(
+          _stemAnchor(Offset(x, tail), gap, up),
+          _stemAnchor(Offset(x, tip), gap, up),
+          Paint()
+            ..color = color
+            ..strokeWidth = Smufl.stemThickness * gap,
+        );
+      }
+      return tip;
+    }
+
+    void drawNoteGlyphs(TimedNote n, {Color? mistake}) {
       var x = xForTime(n.startMs.toDouble());
       if (!visible(x)) return;
       final y = noteY(n);
       final atPlayhead =
           n.startMs <= elapsedMs && elapsedMs < n.startMs + n.durationMs;
-      final color = colorFor(n);
+      // A note takes the colour of what is played now for as long as it lasts,
+      // green while it is held. A drum stroke does not last: the band shows it.
+      final color =
+          palette.crafted &&
+              !isPercussion &&
+              atPlayhead &&
+              showPlayhead &&
+              !activeNotes.contains(n.pitch)
+          ? palette.playing
+          : colorFor(n);
       // Two heads one step apart do not stand on each other: the upper one goes
       // to the other side of the stem.
       if (drums != null && _touchesHeadBelow(drawNotes, n)) {
@@ -1185,21 +1264,6 @@ class StaffPainter extends CustomPainter {
         color,
         head,
       );
-      // The notes to play now are outlined until they are held. A stroke is not held:
-      // the band alone shows it.
-      if (palette.crafted &&
-          !isPercussion &&
-          struck &&
-          atPlayhead &&
-          showPlayhead &&
-          n.startMs >= lastOnset - 2) {
-        struckNow.add(
-          n.staff,
-          Offset(x, y),
-          altered: n.accidental != null,
-          held: activeNotes.contains(n.pitch),
-        );
-      }
       // The conventional open mark on an open hi-hat stroke (GM 46, the
       // bridged xOpen class): a small circle above the x head, keeping the
       // open/closed distinction readable as it is in the cascade.
@@ -1257,30 +1321,12 @@ class StaffPainter extends CustomPainter {
           !n.isChord) {
         final up = stemUpOf(n);
         final stemX = xForTime(n.startMs.toDouble());
-        var tipHead = y;
-        if (drums != null) {
-          // The stem runs through every piece struck together.
-          final ys = [
-            for (final o in notesBetween(n.startMs, n.startMs + 1))
-              if (o.voice == n.voice) noteY(o),
-          ];
-          tipHead = ys.reduce(up ? math.min : math.max);
-          final tail = ys.reduce(up ? math.max : math.min);
-          if (tail != tipHead) {
-            canvas.drawLine(
-              _stemAnchor(Offset(stemX, tail), glyphGap, up),
-              _stemAnchor(Offset(stemX, tipHead), glyphGap, up),
-              Paint()
-                ..color = palette.stem
-                ..strokeWidth = Smufl.stemThickness * glyphGap,
-            );
-          }
-        }
+        final stemColor = palette.crafted ? palette.stem : color;
         _drawStemFlag(
           canvas,
-          Offset(stemX, tipHead),
+          Offset(stemX, joinHeads(n, stemX, glyphGap, up, stemColor)),
           glyphGap,
-          palette.crafted ? palette.stem : color,
+          stemColor,
           _flagsOf(n),
           up,
         );
@@ -1331,9 +1377,8 @@ class StaffPainter extends CustomPainter {
     // 4a) The engraved tie continuations, drawn identically (their beamed
     // members share the group pass below like everyone else's).
     for (final n in tieContinuations) {
-      drawNoteGlyphs(n, struck: false);
+      drawNoteGlyphs(n);
     }
-    struckNow.paint(canvas, lineGap, palette.accent);
 
     // 4b) Scrolling rests, routed to their staff and centred on its middle line
     // (two spaces above the bottom line), like the engraved Partition view.
@@ -1481,9 +1526,11 @@ class StaffPainter extends CustomPainter {
         if (group.length == 1 &&
             visible(xForTime(group.first.startMs.toDouble()))) {
           final n = group.first;
+          final x = xForTime(n.startMs.toDouble());
+          final up = stemUpOf(n);
           _drawStemFlag(
             canvas,
-            Offset(xForTime(n.startMs.toDouble()), noteY(n)),
+            Offset(x, joinHeads(n, x, lineGap, up, colorFor(n))),
             lineGap,
             colorFor(n),
             _flagsOf(n),
@@ -1492,20 +1539,33 @@ class StaffPainter extends CustomPainter {
         }
         continue;
       }
-      final pts = group
-          .map((n) => Offset(xForTime(n.startMs.toDouble()), noteY(n)))
-          .toList();
       // Cull only a group wholly past one edge: on a slow passage the beam can
       // cross the whole view while its notes sit on either side of it.
-      if (pts.every((p) => p.dx < margin - lineGap) ||
-          pts.every((p) => p.dx > size.width - margin + lineGap)) {
+      if (xForTime(group.last.startMs.toDouble()) < margin - lineGap ||
+          xForTime(group.first.startMs.toDouble()) >
+              size.width - margin + lineGap) {
         continue;
       }
+      final pts = [
+        for (final n in group)
+          Offset(xForTime(n.startMs.toDouble()), stemOf(n).tip),
+      ];
       final up = stemUpOf(group.first);
       final ups = group.map(stemUpOf).toList();
       final kneeY = group.any((n) => n.staff != group.first.staff)
           ? kneeBeamY(pts, ups, lineGap)
           : null;
+      for (final (i, n) in group.indexed) {
+        joinHeads(
+          n,
+          pts[i].dx,
+          lineGap,
+          kneeY == null ? up : ups[i],
+          palette.crafted
+              ? palette.stem
+              : palette.staffLine.withValues(alpha: .75),
+        );
+      }
       _drawBeam(
         canvas,
         pts,
@@ -1658,6 +1718,27 @@ class StaffPainter extends CustomPainter {
     return merged;
   }
 
+  /// What is read once from the notes of a piece, since they are painted again
+  /// at every frame. Kept with the list of notes.
+  static final _pieces = Expando<_Piece>();
+
+  _Piece _pieceOf() {
+    final known = _pieces[notes];
+    if (known != null &&
+        identical(known.continuations, tieContinuations) &&
+        identical(known.measures, measureStartMs)) {
+      return known;
+    }
+    final drawn = _mergedByStart(notes, tieContinuations);
+    return _pieces[notes] = _Piece(
+      notes: notes,
+      continuations: tieContinuations,
+      measures: measureStartMs,
+      drawn: drawn,
+      beamGroups: _beamGroupsOf(drawn),
+    );
+  }
+
   /// The beam groups of [drawNotes] (start-sorted).
   List<List<TimedNote>> _beamGroupsOf(List<TimedNote> drawNotes) =>
       beamGroupsOf(
@@ -1692,24 +1773,14 @@ class StaffPainter extends CustomPainter {
   /// (in staff spaces) to leave between the clef and that note's centre, and the
   /// onset before it on the staff.
   List<({TimedNote note, double clearance, int previousMs})> _clefChanges(
-    List<TimedNote> drawNotes,
     int staff,
     double Function(int) barGapOf,
   ) {
     final changes = <({TimedNote note, double clearance, int previousMs})>[];
-    final onStaff = drawNotes.where((n) => n.staff == staff).toList();
-    for (var i = 1; i < onStaff.length; i++) {
-      final n = onStaff[i];
-      final previous = onStaff[i - 1];
-      if (n.clefSign == previous.clefSign && n.clefLine == previous.clefLine) {
-        continue;
-      }
+    for (final (:note, :previousMs, :altered) in _pieceOf().newClefs(staff)) {
+      final n = note;
       var clearance = Smufl.noteheadWidth / 2;
-      final hasAccidental = onStaff
-          .skip(i)
-          .takeWhile((m) => m.startMs == n.startMs)
-          .any((m) => m.accidental != null);
-      if (hasAccidental) {
+      if (altered) {
         clearance = Smufl.noteheadWidth / 2 + _accidentalOffset;
       }
       // Printed music puts the clef before the bar line.
@@ -1723,7 +1794,7 @@ class StaffPainter extends CustomPainter {
       changes.add((
         note: n,
         clearance: clearance + 0.3,
-        previousMs: previous.startMs,
+        previousMs: previousMs,
       ));
     }
     return changes;
@@ -2049,10 +2120,12 @@ class StaffPainter extends CustomPainter {
   /// latest note at/before [elapsedMs], else the first note on that staff.
   (String, int) _clefAtPlayhead(int staff) {
     TimedNote? chosen;
-    for (final n in notes) {
-      if (n.staff != staff) continue;
-      chosen ??= n; // fallback: first note on the staff
-      if (n.startMs <= elapsedMs) chosen = n; // latest before the playhead
+    final next = _firstFrom(notes, elapsedMs.floor() + 1);
+    for (var i = next - 1; i >= 0 && chosen == null; i--) {
+      if (notes[i].staff == staff) chosen = notes[i];
+    }
+    for (var i = next; i < notes.length && chosen == null; i++) {
+      if (notes[i].staff == staff) chosen = notes[i];
     }
     if (chosen == null) return (staff >= 2 ? 'F' : 'G', staff >= 2 ? 4 : 2);
     return (chosen.clefSign, chosen.clefLine);
@@ -2213,10 +2286,7 @@ class StaffPainter extends CustomPainter {
       if (!twoStaff || n.staff < 2) above = math.max(above, (step - 8) / 2);
       if (!twoStaff || n.staff >= 2) below = math.max(below, -step / 2);
     }
-    // Room for the head, and for the outline of the notes to play.
-    final outlined =
-        palette.crafted && !notes.any((n) => n.clefSign == 'percussion');
-    final room = outlined ? awaitedReach : 0.7;
+    const room = 0.7; // for the head
     above += room;
     for (final n in notes) {
       final ornament = n.ornament;
@@ -2427,6 +2497,7 @@ class StaffPainter extends CustomPainter {
       old.mistakeColors != mistakeColors ||
       old.lookAheadMs != lookAheadMs ||
       old.onsetGapMs != onsetGapMs ||
+      old.calmSpeed != calmSpeed ||
       old.measureMs != measureMs ||
       old.noteScale != noteScale ||
       old.palette != palette ||
@@ -2436,3 +2507,59 @@ class StaffPainter extends CustomPainter {
       old.foot != foot ||
       old.timeOriginFraction != timeOriginFraction;
 }
+
+/// What a list of notes says, whatever the moment and the size it is drawn at.
+class _Piece {
+  _Piece({
+    required List<TimedNote> notes,
+    required this.continuations,
+    required this.measures,
+    required this.drawn,
+    required this.beamGroups,
+  }) : treble = notes.any((n) => n.staff == 1),
+       bass = notes.any((n) => n.staff >= 2),
+       percussion = drawn.any((n) => n.clefSign == 'percussion'),
+       beamed = {for (final g in beamGroups) ...g} {
+    multiVoice = percussion && spansMultipleVoices(notes);
+  }
+
+  final List<TimedNote> continuations;
+  final List<int> measures;
+
+  /// The notes and the tie continuations, by onset.
+  final List<TimedNote> drawn;
+  final List<List<TimedNote>> beamGroups;
+  final Set<TimedNote> beamed;
+  final bool treble;
+  final bool bass;
+  final bool percussion;
+  late final bool multiVoice;
+
+  /// How far the notes go past the staves, with two staves or one, and in the
+  /// drawn style or not.
+  final Map<(bool, bool), ({double above, double below})> reaches = {};
+
+  final Map<int, List<_NewClef>> _clefs = {};
+
+  /// The first note under each new clef of [staff].
+  List<_NewClef> newClefs(int staff) => _clefs.putIfAbsent(staff, () {
+    final onStaff = drawn.where((n) => n.staff == staff).toList();
+    return [
+      for (var i = 1; i < onStaff.length; i++)
+        if (onStaff[i].clefSign != onStaff[i - 1].clefSign ||
+            onStaff[i].clefLine != onStaff[i - 1].clefLine)
+          (
+            note: onStaff[i],
+            previousMs: onStaff[i - 1].startMs,
+            altered: onStaff
+                .skip(i)
+                .takeWhile((m) => m.startMs == onStaff[i].startMs)
+                .any((m) => m.accidental != null),
+          ),
+    ];
+  });
+}
+
+/// A note under a new clef, the onset before it on the staff, and whether an
+/// accidental stands before it.
+typedef _NewClef = ({TimedNote note, int previousMs, bool altered});

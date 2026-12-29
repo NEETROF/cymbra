@@ -20,12 +20,14 @@ import '../components/kit_piece_row.dart';
 import '../components/setting_controls.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../screens/input_choice_screen.dart';
+import '../screens/measure_select_screen.dart';
 import '../screens/microphone_setup_screen.dart';
 import '../screens/play_settings_panel.dart';
 import '../state/acoustic_input_access.dart';
 import '../state/audio_routing.dart';
 import '../state/drum_input_mapping_notifier.dart';
 import '../state/drum_kit.dart';
+import '../state/notation_notifier.dart';
 import '../state/piano_catalog.dart';
 import '../state/selected_kit.dart';
 import '../state/selected_piano.dart';
@@ -48,7 +50,10 @@ typedef OpenSettingsPage = void Function(PlaySettingsPage page);
 
 /// What is played, and how.
 class PlayTab extends ConsumerWidget {
-  const PlayTab({super.key});
+  const PlayTab({super.key, required this.onPassage});
+
+  /// Leaves the settings to choose the measures to practise.
+  final VoidCallback onPassage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,7 +62,12 @@ class PlayTab extends ConsumerWidget {
         (d) => (d.isPercussion, d.hasMultipleStaves, d.hasDrumPiecesToFocus),
       ),
     );
+    final document = ref.watch(notationProvider.select((n) => n.hasDocument));
+    final passage = ref.watch(
+      playerProvider.select((d) => canChoosePassage(d, document: document)),
+    );
     final blocks = EdgePanelBlocks([
+      if (passage) _Passage(onTap: onPassage),
       if (!percussion && hands) const _Hands(),
       if (pieces) const _DrumPieces(),
       const _Speed(),
@@ -65,7 +75,33 @@ class PlayTab extends ConsumerWidget {
       if (!percussion) const _NoteNames(),
     ]);
     // The list of pieces has a button beside its name, which needs that room.
-    return pieces ? blocks : _UnderTabs(blocks);
+    return pieces && !passage ? blocks : _UnderTabs(blocks);
+  }
+}
+
+/// The measures to practise, and the way to choose them.
+class _Passage extends ConsumerWidget {
+  const _Passage({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final (selective, from, to) = ref.watch(
+      playerProvider.select(
+        (d) => (d.isSelectiveRun, d.practiceStartMeasure, d.practiceEndMeasure),
+      ),
+    );
+    return SettingRow(
+      key: const Key('choose-passage'),
+      icon: Icons.repeat,
+      label: l10n.measureSelectTitle,
+      value: selective && from != null && to != null
+          ? passageName(l10n, (start: from, end: to))
+          : l10n.playSettingsWholePiece,
+      onTap: onTap,
+    );
   }
 }
 

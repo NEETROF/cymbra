@@ -6,6 +6,24 @@ One persistent rail gives access to the main areas of the Music app.
 
 ## ADDED Requirements
 
+### Requirement: Leaving a piece under way is confirmed
+
+Going back while a piece is under way SHALL pause it and ask before leaving, whichever way the player goes
+back. Going on SHALL resume the piece where it stood; closing the question SHALL leave it as it was. Nothing
+SHALL be asked before the first note nor once the piece is over.
+
+#### Scenario: Going on
+- **WHEN** the player goes back in the middle of a piece, then chooses to go on
+- **THEN** the piece resumes where it was paused
+
+#### Scenario: Leaving
+- **WHEN** the player goes back in the middle of a piece, then chooses to leave
+- **THEN** the previous screen is shown and the run is not kept
+
+#### Scenario: Not begun
+- **WHEN** the player goes back while the piece waits for its first note
+- **THEN** the previous screen is shown at once
+
 ### Requirement: A persistent rail reaches the main areas
 Outside the player and lessons, the app SHALL show a rail with Play, Path when the instrument has
 lessons, Catalogue, Community and Sounds, the instrument switch, the profile and the settings. On a

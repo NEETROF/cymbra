@@ -17,6 +17,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/painters/staff_hit_index.dart';
 import 'package:music/painters/staff_painter.dart';
 import 'package:music/src/rust/api/musicxml.dart' show BeamState;
 import 'package:music/state/player_data.dart';
@@ -111,5 +112,48 @@ void main() {
       }
     }
     expect(identical, isTrue, reason: 'render must be deterministic');
+  });
+
+  test('the beam of a chord is past its farthest head', () {
+    for (final up in [true, false]) {
+      final index = StaffHitIndex();
+      StaffPainter(
+        notes: [
+          for (final at in [1000, 1125])
+            for (final (pitch, step, member) in [
+              (57, 3 * 7 + 5, false),
+              (69, 4 * 7 + 5, true),
+            ])
+              TimedNote(
+                pitch: pitch,
+                startMs: at,
+                durationMs: 125,
+                noteType: '16th',
+                diatonic: step,
+                stemUp: up,
+                isChord: member,
+                beams: member
+                    ? const []
+                    : [at == 1000 ? BeamState.begin : BeamState.end],
+              ),
+        ],
+        elapsedMs: 900,
+        activeNotes: const {},
+        bpm: 120,
+        songEndMs: 4000,
+        measureStartMs: const [0, 2000],
+        hitIndex: index,
+      ).paint(Canvas(ui.PictureRecorder()), const Size(_w, _h));
+      Iterable<Rect> of(SymbolKind kind) => index.entries
+          .where((e) => e.descriptor.kind == kind)
+          .map((e) => e.region);
+      final beam = of(SymbolKind.beam).single;
+      for (final head in of(SymbolKind.note)) {
+        expect(
+          up ? head.top - beam.bottom : beam.top - head.bottom,
+          greaterThan(0),
+        );
+      }
+    }
   });
 }

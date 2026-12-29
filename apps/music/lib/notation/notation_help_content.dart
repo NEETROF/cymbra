@@ -219,7 +219,9 @@ NotationHelp notationHelpFor(
       // instead of quoting a hold duration its figure does not have.
       if (isGrace) {
         return (
-          title: l10n.notationHelpGraceTitle(name),
+          title: l10n.notationHelpGraceTitle(
+            drumPieceName?.call(pitch) ?? name,
+          ),
           body: l10n.notationHelpGraceBody,
         );
       }

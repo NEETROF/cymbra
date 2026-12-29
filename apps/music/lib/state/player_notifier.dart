@@ -37,6 +37,7 @@ import 'practice_settings_store.dart';
 import 'drum_input_mapping.dart';
 import 'drum_input_mapping_notifier.dart';
 import 'drum_kit.dart';
+import 'grace_notes.dart';
 import 'player_data.dart';
 import 'input_calibration_notifier.dart';
 import 'performance_scoring_core.dart';
@@ -398,7 +399,11 @@ class Player extends _$Player {
   /// Closes the in-flight practice session so the next one opens a fresh record.
   /// The record itself was already captured by [_markPracticeProgress]; this only
   /// re-arms the guard at a session boundary (a new range, a new piece).
-  void _endPracticeSession() => _practiceRecorded = false;
+  void _endPracticeSession() {
+    _practiceRecorded = false;
+    _playedInLap = false;
+    _openingStruckAt = null;
+  }
 
   /// Releases every sounding score voice (stop / restart / loop / hand switch),
   /// so no note is left hanging.
@@ -573,6 +578,7 @@ class Player extends _$Player {
       // as a full run. The per-score saved settings re-apply it if there are any.
       practiceStartMeasure: null,
       practiceEndMeasure: null,
+      lapDone: false,
     );
     // Start a short lead-in before the first note, skipping leading rests/empty
     // measures — computed from the newly-loaded notes and current hand selection.
@@ -790,6 +796,7 @@ class Player extends _$Player {
       _audio.noteOn(pitch);
     }
     if (state.armed) _startOnFirstNote(pitch);
+    _followLap(pitch);
     // A fresh attack starts a new, uncounted hold: drop any prior "consumed"
     // mark so this press can satisfy the onset it lands on (and only that one).
     final active = state.activeNotes.contains(pitch)
@@ -847,6 +854,36 @@ class Player extends _$Player {
   /// note: that note. A delay of the output or of the microphone places the
   /// playhead past it, and what lies between the two was not sounded yet.
   double? _openingSoundMs;
+
+  /// Whether the player struck anything since the passage last began.
+  bool _playedInLap = false;
+
+  /// Where the playhead was when the first note of the passage was last struck.
+  double? _openingStruckAt;
+
+  void _followLap(int pitch) {
+    if (!state.isPlaying || !state.isSelectiveRun) return;
+    _playedInLap = true;
+    final onset = state.openingOnsetMs;
+    if (onset != null &&
+        state.onsetPitchesSatisfiedBy(pitch, onset).isNotEmpty) {
+      _openingStruckAt = state.elapsedMs;
+    }
+  }
+
+  /// Starts the next lap of a passage. One the player plays waits for its first
+  /// note, which leaves the time to put the hands back. It goes straight on when
+  /// it is only listened to, or when that note was just struck a little early.
+  void _nextLap(PlayerData ended) {
+    final struckAt = _openingStruckAt;
+    final early =
+        struckAt != null && ended.endMs - struckAt <= ScoringWindows.freeBindMs;
+    final played = _playedInLap;
+    _playedInLap = false;
+    _openingStruckAt = null;
+    state = state.copyWith(lapDone: true);
+    if (played && !early && !state.waitMode) _standReady();
+  }
 
   /// Starts an armed piece when [pitch] is one of the notes it waits for. The
   /// caller then feeds the same press to the gate and to the scorer, so it is
@@ -1040,6 +1077,13 @@ class Player extends _$Player {
   /// (change: open-music-pieces-directly). Stops playback and discards any run
   /// in flight. A no-op while nothing is loaded.
   void arm() {
+    state = state.copyWith(lapDone: false);
+    _playedInLap = false;
+    _openingStruckAt = null;
+    _standReady();
+  }
+
+  void _standReady() {
     if (state.notes.isEmpty) return;
     if (state.isPlaying) setPlaying(false);
     _silenceAll();
@@ -1073,7 +1117,7 @@ class Player extends _$Player {
   /// it was playing, or when the player asked to [resume].
   void leaveSettings({required bool resume}) {
     if (state.elapsedMs <= state.openingMs) {
-      arm();
+      _standReady();
     } else if (resume || _playingBeforeSettings) {
       setPlaying(true);
     }
@@ -1087,8 +1131,6 @@ class Player extends _$Player {
   /// is needed. Resuming mid-piece plays immediately. Plain [setPlaying] stays
   /// countdown-free (used internally and in tests).
   void startPlayback() {
-    // A practice loop follows the same rule, on its first lap as on the next
-    // ones (see [advance]).
     final countIn = _atStart(state) && state.countdownMs == 0;
     // First, because it may steer the microphone to Wait Mode.
     setPlaying(true);
@@ -1291,6 +1333,7 @@ class Player extends _$Player {
     final updated = state.copyWith(
       practiceStartMeasure: range.start,
       practiceEndMeasure: range.end,
+      lapDone: false,
       countdownMs: 0,
       gateSatisfied: const {},
       consumedHeld: const {},
@@ -1312,6 +1355,7 @@ class Player extends _$Player {
     final updated = state.copyWith(
       practiceStartMeasure: null,
       practiceEndMeasure: null,
+      lapDone: false,
       countdownMs: 0,
       gateSatisfied: const {},
       consumedHeld: const {},
@@ -1658,14 +1702,8 @@ class Player extends _$Player {
       strokeAtMs: loop ? const {} : s.strokeAtMs,
       beatCount: beatCount,
       lastBeatAccent: lastBeatAccent,
-      // With Wait Mode off, every lap of a practice loop opens with its own
-      // 3…2…1, exactly like the first one: the player has just been thrown back
-      // to the start of the passage and needs the same beat to get their hands
-      // in place. With it on, the first note of the lap waits for them.
-      countdownMs: (loop && s.isSelectiveRun && !s.waitMode)
-          ? kCountdownStartMs
-          : s.countdownMs,
     );
+    if (loop && s.isSelectiveRun) _nextLap(s);
 
     // End of a scored run: finalize the result (drives the summary modal) and
     // pause at the last position rather than looping.
@@ -1802,6 +1840,8 @@ class Player extends _$Player {
             n.pitch,
             for (final other in o.neighbours) other.pitch,
           ],
+      for (final g in splitGraceNotes(s.visibleNotes).graces)
+        if (g.isPlayableAt(s.elapsedMs)) g.note.pitch,
     };
     if (!s.waitMode) {
       for (final n in s.visibleNotes) {

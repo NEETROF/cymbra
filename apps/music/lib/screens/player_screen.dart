@@ -44,6 +44,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/play_palette.dart';
 import '../state/coaching_notifier.dart';
 import '../widgets/keep_screen_awake.dart';
+import '../widgets/leave_piece_guard.dart';
 import '../widgets/countdown_overlay.dart';
 import '../widgets/mic_free_run_listener.dart';
 import '../widgets/notation_help_area.dart';
@@ -367,7 +368,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           child: MicFreeRunListener(
             child: PlayRewardListeners(
               child: PlayerOpeningListener(
-                child: RedesignTheme(child: Builder(builder: _buildPlayer)),
+                child: RedesignTheme(
+                  child: LeavePieceGuard(child: Builder(builder: _buildPlayer)),
+                ),
               ),
             ),
           ),
@@ -761,6 +764,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                               ? OpeningStrip.heightOf(context) - Gaps.sm
                               : OpeningStrip.heightOf(context) + Gaps.xs,
                           onsetGapMs: data.onsetGapMs,
+                          calmSpeed: StaffPainter.playerCalmSpeed,
                           measureMs: data.measureMs,
                           palette: palette,
                           hitIndex: hitIndex,

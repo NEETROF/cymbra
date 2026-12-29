@@ -121,6 +121,13 @@ void main() {
     expect(_key('hub-extract'), findsNothing);
     expect(find.byType(PlayerScreen), findsNothing);
 
+    // What answers to the finger is around the icon.
+    expect(
+      tester.getCenter(
+        find.descendant(of: _key('hub-heart'), matching: find.byType(Icon)),
+      ),
+      tester.getCenter(_key('hub-heart')),
+    );
     await _tap(tester, _key('hub-heart'));
     expect(catalog.saveCalls, ['c2']);
   });

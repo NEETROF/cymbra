@@ -21,6 +21,7 @@ import 'package:music/components/kit_piece_row.dart';
 import 'package:music/components/setting_controls.dart';
 import 'package:music/screens/input_choice_screen.dart';
 import 'package:music/screens/midi_monitor_screen.dart';
+import 'package:music/screens/measure_select_screen.dart';
 import 'package:music/screens/play_settings_panel.dart';
 import 'package:music/services/audio_capture_service.dart';
 import 'package:music/services/audio_routing_service.dart';
@@ -209,6 +210,37 @@ void main() {
       }
       expect(find.text('Name and rhythm'), findsNothing);
       await h.close();
+    });
+
+    testWidgets('the passage: chosen from there, then named', (t) async {
+      final h = PlayerHarness(t);
+      await h.open(document: sampleFourMeasureDocument());
+      await h.openSettings();
+      expect(find.text('The whole piece'), findsOneWidget);
+
+      await h.tap('choose-passage');
+      await h.settle();
+      expect(isOpen(), isFalse);
+      expect(find.byType(MeasureSelectScreen), findsOneWidget);
+      expect(h.data.isPlaying, isFalse);
+      // Leaving without a choice changes nothing.
+      await t.pageBack();
+      await h.settle();
+      expect(h.data.isSelectiveRun, isFalse);
+      expect(h.data.armed, isTrue);
+
+      h.player.setPracticeRange(1, 2);
+      await h.settle();
+      await h.openSettings();
+      expect(find.text('Bars 2 and 3'), findsOneWidget);
+      await h.close();
+    });
+
+    test('no passage without a score, or without its measures', () {
+      const piece = PlayerData(measureStartMs: [0, 1000]);
+      expect(canChoosePassage(piece, document: true), isTrue);
+      expect(canChoosePassage(piece, document: false), isFalse);
+      expect(canChoosePassage(const PlayerData(), document: true), isFalse);
     });
 
     testWidgets('the speed applies when the finger lifts', (t) async {

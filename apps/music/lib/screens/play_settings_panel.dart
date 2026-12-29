@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../components/buttons.dart';
 import '../components/edge_panel.dart';
 import '../l10n/gen/app_localizations.dart';
+import 'measure_select_screen.dart';
 import '../state/audio_routing.dart';
 import '../state/player_notifier.dart';
 import '../state/player_setup.dart';
@@ -34,9 +35,9 @@ import 'microphone_setup_screen.dart';
 /// What the panel shows: the three tabs, or one page of choices.
 enum PlaySettingsPage { tabs, sound, instrument, output }
 
-/// How the settings were left: to go on with the piece or not, or to play with
-/// the microphone that was just set up.
-typedef _Leaving = ({bool resume, MicrophonePlay? play});
+/// How the settings were left: to go on with the piece or not, to play with the
+/// microphone that was just set up, or to choose a passage.
+typedef _Leaving = ({bool resume, MicrophonePlay? play, bool passage});
 
 /// Opens the play settings beside the piece, which waits meanwhile (change:
 /// open-music-pieces-directly). Every setting applies at once.
@@ -54,6 +55,7 @@ Future<void> openPlaySettings(
   final player = ref.read(playerProvider.notifier);
   final setup = ref.read(playerSetupNotifierProvider.notifier);
   final piece = ModalRoute.of(context);
+  final navigator = Navigator.of(context);
   final percussion = ref.read(playerProvider).isPercussion;
   player.pauseForSettings();
   final leaving = await showGeneralDialog<_Leaving>(
@@ -75,6 +77,12 @@ Future<void> openPlaySettings(
   if (firstTime) setup.markDone(percussion: percussion);
   // The piece itself was left meanwhile: its player is gone with it.
   if (piece != null && !piece.isActive) return;
+  if (leaving?.passage ?? false) {
+    // Choosing a passage never starts the piece again by itself.
+    player.pauseForSettings();
+    await navigator.push(measureSelectRoute());
+    if (piece != null && !piece.isActive) return;
+  }
   player.leaveSettings(resume: leaving?.resume ?? false);
   if (leaving?.play case final play?) {
     player.playWithMicrophone(waitMode: play == MicrophonePlay.waiting);
@@ -121,14 +129,21 @@ class _PlaySettingsPanelState extends ConsumerState<PlaySettingsPanel>
 
   void _show(PlaySettingsPage page) => setState(() => _page = page);
 
-  void _leave({required bool resume}) =>
-      Navigator.of(context).pop<_Leaving>((resume: resume, play: null));
+  void _leave({required bool resume}) => Navigator.of(
+    context,
+  ).pop<_Leaving>((resume: resume, play: null, passage: false));
 
   /// The setup of the microphone ended on "play": nothing is left to set here.
   void _play(MicrophonePlay play) {
     if (!mounted) return;
-    Navigator.of(context).pop<_Leaving>((resume: true, play: play));
+    Navigator.of(
+      context,
+    ).pop<_Leaving>((resume: true, play: play, passage: false));
   }
+
+  void _choosePassage() => Navigator.of(
+    context,
+  ).pop<_Leaving>((resume: false, play: null, passage: true));
 
   @override
   Widget build(BuildContext context) {
@@ -205,7 +220,7 @@ class _PlaySettingsPanelState extends ConsumerState<PlaySettingsPanel>
       child: widget.firstTime
           ? FirstTimeSettings(open: _show, onPlay: _play)
           : switch (_tabs.index) {
-              0 => const PlayTab(),
+              0 => PlayTab(onPassage: _choosePassage),
               1 => const DisplayTab(),
               _ => SoundTab(open: _show, onPlay: _play),
             },

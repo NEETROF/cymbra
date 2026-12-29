@@ -52,22 +52,34 @@ void openMeasureSelect(
   WidgetRef ref, {
   (int, int)? draft,
 }) {
-  if (!ref.read(notationProvider).hasDocument) return;
-  if (ref.read(playerProvider).measureStartMs.isEmpty) return;
+  final document = ref.read(notationProvider).hasDocument;
+  if (!canChoosePassage(ref.read(playerProvider), document: document)) return;
   // Paused first: leaving this screen never starts the piece by itself.
   final player = ref.read(playerProvider.notifier)
     ..setPlaying(false)
     ..pauseForSettings();
   unawaited(
     Navigator.of(context)
-        .push(
-          MaterialPageRoute<void>(
-            builder: (_) => MeasureSelectScreen(draft: draft),
-          ),
-        )
+        .push(measureSelectRoute(draft: draft))
         .then((_) => player.leaveSettings(resume: false)),
   );
 }
+
+/// Whether the piece has measures to choose from.
+bool canChoosePassage(PlayerData data, {required bool document}) =>
+    document && data.measureStartMs.isNotEmpty;
+
+/// "Bar 3", "Bars 3 and 4", "Bars 3 to 6".
+String passageName(AppLocalizations l10n, ({int start, int end}) range) =>
+    switch (range.end - range.start) {
+      0 => l10n.measureSelectOne(range.start + 1),
+      1 => l10n.measureSelectTwo(range.start + 1, range.end + 1),
+      _ => l10n.measureSelectRange(range.start + 1, range.end + 1),
+    };
+
+/// The choice of a passage, for a piece already paused.
+Route<void> measureSelectRoute({(int, int)? draft}) =>
+    MaterialPageRoute<void>(builder: (_) => MeasureSelectScreen(draft: draft));
 
 /// Chooses the passage to work on: the engraved score alone, scrolling, and
 /// what will be played under it. Touching a measure starts a passage, touching
@@ -498,7 +510,7 @@ class _Footer extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _bars(l10n, range!),
+                          passageName(l10n, range!),
                           key: const Key('measure-select-range'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -555,13 +567,6 @@ class _Footer extends ConsumerWidget {
     );
   }
 
-  static String _bars(AppLocalizations l10n, ({int start, int end}) range) =>
-      switch (range.end - range.start) {
-        0 => l10n.measureSelectOne(range.start + 1),
-        1 => l10n.measureSelectTwo(range.start + 1, range.end + 1),
-        _ => l10n.measureSelectRange(range.start + 1, range.end + 1),
-      };
-
   static String _notes(
     AppLocalizations l10n,
     PlayerData data,
@@ -572,7 +577,13 @@ class _Footer extends ConsumerWidget {
         .skip(range.start)
         .take(range.end - range.start + 1)
         .fold(0, (a, b) => a + b);
-    final notes = l10n.measureSelectNotes(count);
+    final from = [
+      for (var slot = 0; slot < data.measureStartMs.length; slot++)
+        if (data.writtenMeasureAt(slot) == range.start)
+          data.measureStartMs[slot],
+    ].firstOrNull;
+    final tied = from == null ? 0 : data.notesTiedInto(from).length;
+    final notes = l10n.measureSelectNotes(count + tied);
     return data.hasMultipleStaves
         ? l10n.measureSelectNotesHands(notes, data.selectedHands.name)
         : notes;

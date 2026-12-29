@@ -1,5 +1,34 @@
 # Spec Delta
 
+## ADDED Requirements
+
+### Requirement: A passage may start on a tied note
+
+A note held over the first bar line of a selective run SHALL be a note to play from there, for the rest of its
+length: nothing before the passage was struck.
+
+#### Scenario: Tied notes on the first beat
+- **WHEN** the range starts on a bar whose first notes are tied to the bar before
+- **THEN** those notes are awaited, heard and shown as notes to play, until the end of their tie
+
+#### Scenario: Tie inside the passage
+- **WHEN** a note is tied over a later bar line of the range
+- **THEN** it stays held, and is not awaited again
+
+### Requirement: A lap of a passage waits for its first note
+
+With Wait Mode off, a passage the player just played SHALL come back to its start and wait for its first note,
+with no countdown. When nothing was struck during the lap, or when the first note was struck just before the
+end, the next lap SHALL begin at once, with no countdown either.
+
+#### Scenario: Played
+- **WHEN** a passage reaches its end and the player struck a note during the lap
+- **THEN** the playhead rests on the first note of the passage, which starts the next lap
+
+#### Scenario: Listened to
+- **WHEN** a passage reaches its end and nothing was struck during the lap
+- **THEN** it starts again at once
+
 ## MODIFIED Requirements
 
 ### Requirement: In-game transport measure rewind
@@ -56,7 +85,7 @@ from the active range; otherwise it SHALL pre-fill from the score's saved practi
 settings when present.
 
 #### Scenario: Long-press opens the selection mode paused
-- **WHEN** the user slides along the measures of the piece, or opens the choice of a
+- **WHEN** the user touches or slides along the measures of the piece, or opens the choice of a
   passage from the player, while a piece with notation is loaded
 - **THEN** playback pauses and a full-screen vertical score view opens with a title
   and no keyboard, the session otherwise unchanged

@@ -99,6 +99,22 @@ ScoreDocument ornamentsDocument(
     ),
 ]);
 
+/// An A, then a small B before a C.
+ScoreDocument graceNoteDocument() => _document([
+  noteEvent(pitch: const Pitch(step: 'A', octave: 4, alter: 0)),
+  noteEvent(
+    pitch: const Pitch(step: 'B', octave: 4, alter: 0),
+    positionDivisions: 4,
+    durationDivisions: 0,
+    noteType: 'eighth',
+    isGrace: true,
+  ),
+  noteEvent(
+    pitch: const Pitch(step: 'C', octave: 5, alter: 0),
+    positionDivisions: 4,
+  ),
+]);
+
 ScoreDocument _document(List<NoteEvent> notes, {String? title = 'Trill'}) {
   const time = TimeSignature(beats: 4, beatType: 4);
   return ScoreDocument(

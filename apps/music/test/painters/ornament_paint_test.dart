@@ -151,9 +151,9 @@ void main() {
           _cascade(null, compact: compact),
           // Clear of the strip, which shows around the note.
           where: Rect.fromLTRB(
-            fSharp.center.dx - 14,
+            fSharp.center.dx - 9,
             160,
-            fSharp.center.dx + 14,
+            fSharp.center.dx + 9,
             460,
           ),
         );
