@@ -353,7 +353,7 @@ class CatalogueFilters extends ConsumerWidget {
       leadAction: TextButton.icon(
         key: const Key('hub-collections'),
         onPressed: () => unawaited(showCollectionManager(context)),
-        icon: const Icon(Icons.settings, size: 18),
+        icon: const Icon(Icons.settings_outlined, size: 20),
         label: Text(l10n.collectionsManageShort),
       ),
       groups: [

@@ -138,6 +138,7 @@ class _LessonQuestionState extends ConsumerState<LessonQuestion> {
       },
       noteTone: right ? LessonNoteTone.right : LessonNoteTone.wrong,
       answer: AnswerTiles(
+        size: compact ? TitleSize.s20 : TitleSize.s30,
         answers: [
           for (final i in shownAnswers(b))
             Answer(

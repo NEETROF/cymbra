@@ -30,6 +30,7 @@ import '../painters/piano_keyboard_painter.dart';
 import '../painters/piano_layout.dart';
 import '../painters/staff_painter.dart';
 import '../painters/synthesia_painter.dart';
+import '../services/clock_service.dart';
 import '../state/drum_kit.dart';
 import '../state/run_review.dart';
 import '../state/performance_scoring.dart';
@@ -57,6 +58,7 @@ import '../widgets/drum_surface.dart';
 import '../widgets/hand_chips.dart';
 import '../widgets/live_score.dart';
 import '../state/measure_notes.dart';
+import '../state/measure_sounds.dart';
 import '../state/new_ornaments.dart';
 import '../state/note_label.dart';
 import '../theme/cymbra_type.dart';
@@ -123,7 +125,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   static const double _keyboardHeightFraction = 0.34;
   static const double _minKeyboardHeightPhone = 78;
   static const double _maxKeyboardHeightPhone = 111;
-  static const double _keyboardHeightFractionPhone = 0.28;
+  static const double _keyboardHeightFractionPhone = 0.302;
 
   /// Keyboard height for a render column of [availableHeight] pixels (the
   /// [LayoutBuilder] constraints below the top bar). The render area above the
@@ -620,6 +622,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   Widget _drumSurface(PlayerData data) => DrumSurface(
     data: data,
+    nowMs: ref.read(clockProvider).nowMs,
     flash: _padFlash,
     pulse: _waitPulse,
     onDown: _onKitPointerDown,
@@ -706,19 +709,27 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         Positioned.fill(
           child: Padding(
             padding: isPhone
-                ? const EdgeInsets.fromLTRB(0, 2, 0, 10)
-                : const EdgeInsets.fromLTRB(16, 6, 16, 18),
+                ? EdgeInsets.fromLTRB(0, 2, 0, drums == null ? 5 : 7)
+                : EdgeInsets.fromLTRB(16, 6, 16, drums == null ? 18 : 8),
             child: NotationSheet(
               dark: theme == NotationTheme.dark,
               child: Stack(
                 children: [
                   Positioned.fill(
                     child: NotationHelpArea(
-                      onOrnament: () =>
+                      onExplain: () =>
                           ref.read(playerProvider.notifier).setPlaying(false),
                       drumLanes: data.isPercussion
                           ? data.presentedDrumLanes
                           : null,
+                      moving: data.isPlaying,
+                      measureOf: (sign, signs) => soundingMeasureAt(
+                        data,
+                        sign.descriptor.atHead
+                            ? data.referenceMs
+                            : signs.timeAt?.call(sign.region.center.dx) ??
+                                  data.referenceMs,
+                      ),
                       builder: (context, hitIndex) => CustomPaint(
                         painter: StaffPainter(
                           notes: data.visibleNotes,

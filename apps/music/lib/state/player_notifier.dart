@@ -23,6 +23,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/audio_capture_service.dart';
 import '../services/audio_service.dart';
+import '../services/clock_service.dart';
 import '../services/midi_service.dart';
 import '../src/rust/api/midi.dart';
 import '../src/rust/api/musicxml.dart';
@@ -928,7 +929,7 @@ class Player extends _$Player {
     if (surface == null) return state.struckSurfacesMs;
     return {
       ...state.struckSurfacesMs,
-      surface: DateTime.now().millisecondsSinceEpoch.toDouble(),
+      surface: ref.read(clockProvider).nowMs().toDouble(),
     };
   }
 

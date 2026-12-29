@@ -25,9 +25,17 @@ import '../theme/cymbra_tokens.dart';
 ///
 /// Drawings: `Refonte-systeme`, `Refonte-supprimer-compte-*`.
 class ButtonScale extends StatelessWidget {
-  const ButtonScale({super.key, required this.size, required this.child});
+  const ButtonScale({
+    super.key,
+    required this.size,
+    this.side,
+    required this.child,
+  });
 
   final ButtonSize size;
+
+  /// The room on both sides of the words, where it is not the usual one.
+  final double? side;
   final Widget child;
 
   @override
@@ -37,6 +45,7 @@ class ButtonScale extends StatelessWidget {
       context.tokens,
       context.metrics,
       size,
+      side: side,
     ),
     child: child,
   );

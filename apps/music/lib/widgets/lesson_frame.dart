@@ -215,6 +215,7 @@ class LessonFrame extends StatelessWidget {
     final promptWidth = compact ? width - 60 : math.min(1000.0, width - 60);
     // On a phone, the sentence sits between "back" and "next".
     final noteWidth = compact ? width - 240 : math.min(900.0, width - 60);
+    final beside = compact && answer != null && footer == null;
     final size = promptSize ?? (compact ? TitleSize.s19 : TitleSize.s32);
     final promptSpan = TextSpan(
       style: context.type.lessonPrompt(size),
@@ -240,7 +241,11 @@ class LessonFrame extends StatelessWidget {
     );
     final hasPrompt = prompt.isNotEmpty || promptStart != null;
     // A large question stands alone: it starts lower.
-    final top = compact ? 12.0 : (size == TitleSize.s46 ? 68.0 : 40.0);
+    final top = switch (size) {
+      TitleSize.s46 => 70.0,
+      TitleSize.s25 => 20.0,
+      _ => compact ? 12.0 : 34.0,
+    };
     final promptHeight = hasPrompt
         ? _heightOf(context, promptSpan, promptWidth)
         : 0.0;
@@ -251,7 +256,11 @@ class LessonFrame extends StatelessWidget {
     // it stands between them.
     final bottom = note.isEmpty
         ? (compact ? 4.0 : (answer == null ? 20.0 : 64.0))
-        : (compact ? 62.0 : 104.0);
+        : beside
+        ? 39.0
+        : answer == null
+        ? (compact ? 72.0 : 150.0)
+        : (compact ? 62.0 : 116.0);
     final gap = compact ? 4.0 : 16.0;
     final taken =
         top +
@@ -280,20 +289,23 @@ class LessonFrame extends StatelessWidget {
           ),
           if (note.isNotEmpty) ...[
             SizedBox(height: gap),
-            SizedBox(
-              width: compact
-                  ? noteWidth
-                  : balancedWidth(
-                      context,
-                      TextSpan(text: note, style: noteStyle),
-                      noteWidth,
-                    ),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  note,
-                  textAlign: compact ? TextAlign.start : TextAlign.center,
-                  style: noteStyle,
+            Padding(
+              padding: EdgeInsets.only(right: beside ? 88 : 0),
+              child: SizedBox(
+                width: compact
+                    ? noteWidth
+                    : balancedWidth(
+                        context,
+                        TextSpan(text: note, style: noteStyle),
+                        noteWidth,
+                      ),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    note,
+                    textAlign: compact ? TextAlign.start : TextAlign.center,
+                    style: noteStyle,
+                  ),
                 ),
               ),
             ),

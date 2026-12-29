@@ -23,6 +23,7 @@ import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/score_asset_source.dart';
+import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/notation_data.dart';
 import 'package:music/state/notation_notifier.dart';
 import 'package:music/state/player_notifier.dart';
@@ -49,6 +50,7 @@ const _entry = CatalogEntry(
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   FakePreferencesService? prefs,
+  ScoreDocument? document,
 }) async {
   await tester.binding.setSurfaceSize(const Size(1400, 900));
   final container = ProviderContainer(
@@ -56,7 +58,7 @@ Future<ProviderContainer> _pump(
       scoreCatalogProvider.overrideWithValue(const [_entry]),
       scoreAssetSourceProvider.overrideWithValue(FakeScoreAssetSource()),
       notationEngineProvider.overrideWithValue(
-        FakeNotationEngine(document: sampleFourMeasureDocument()),
+        FakeNotationEngine(document: document ?? sampleFourMeasureDocument()),
       ),
       midiServiceProvider.overrideWithValue(FakeMidiService()),
       scoreSourceProvider.overrideWithValue(FakeScoreSource()),
@@ -312,6 +314,30 @@ void main() {
       expect(_title(tester), 'Bars 2 and 3');
       // Still a draft: nothing applies until confirmed.
       expect(container.read(playerProvider).hasPracticeRange, isFalse);
+      await _teardown(tester, container);
+    });
+
+    testWidgets('a passage further down is brought into view', (tester) async {
+      final container = await _pump(
+        tester,
+        document: sampleManyMeasureDocument(bars: 32),
+      );
+      final player = container.read(playerProvider.notifier)
+        ..setPracticeRange(29, 30);
+      await _openSelect(tester);
+      final page = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(MeasureSelectScreen),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(page.position.pixels, greaterThan(0));
+
+      // Once there, the page is the player's.
+      page.position.jumpTo(0);
+      await _frames(tester);
+      expect(page.position.pixels, 0);
+      player.clearPracticeRange();
       await _teardown(tester, container);
     });
 

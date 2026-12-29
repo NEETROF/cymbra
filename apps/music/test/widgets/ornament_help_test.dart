@@ -303,7 +303,7 @@ void main() {
       await t.longPressAt(sign(t).center);
       await h.settle(2);
       final before = h.audio.noteOns.length;
-      await h.tap('ornament-listen');
+      await h.tap('help-listen');
       await t.pump(const Duration(seconds: 2));
       expect(h.audio.noteOns.skip(before).map((n) => n.pitch).toSet(), {
         78,
@@ -319,7 +319,7 @@ void main() {
 
       await t.longPressAt(sign(t).center);
       await h.settle(2);
-      await h.tap('ornament-all-signs');
+      await h.tap('help-all-signs');
       expect(bubble, findsNothing);
       expect(find.byType(NotationGlossaryScreen), findsOneWidget);
       await h.close();

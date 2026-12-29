@@ -76,9 +76,11 @@ class DrumStaff {
     double? right,
   }) {
     final sorted = [...names]..sort((a, b) => b.diatonic - a.diatonic);
-    final heights = spread([
-      for (final name in sorted) yOf(name.diatonic),
-    ], size * 1.2);
+    final heights = placeNames(
+      [for (final name in sorted) yOf(name.diatonic)],
+      size * 1.2,
+      staffSpace: 2 * (yOf(0) - yOf(1)),
+    );
     for (final (i, name) in sorted.indexed) {
       final text = cachedLabel(
         name.label,
@@ -94,6 +96,24 @@ class DrumStaff {
         ),
       );
     }
+  }
+
+  /// Where the names of the increasing [heights] are written. There is room
+  /// above the staff: the first name leaves the others at their notes and goes
+  /// up by a little more than a [staffSpace].
+  @visibleForTesting
+  static List<double> placeNames(
+    List<double> heights,
+    double gap, {
+    required double staffSpace,
+  }) {
+    if (heights.length < 2) return heights;
+    final others = spread(heights.sublist(1), gap);
+    final free = others.first - heights.first >= gap;
+    return [
+      free ? heights.first : others.first - math.max(gap, 1.05 * staffSpace),
+      ...others,
+    ];
   }
 
   /// Moves the increasing [heights] apart until they are [gap] from each other,

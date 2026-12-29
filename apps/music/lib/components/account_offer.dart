@@ -53,10 +53,9 @@ class AccountOffer extends StatelessWidget {
         final compact = context.metrics.compact;
         final tokens = context.tokens;
         return Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 18 : 32,
-            vertical: compact ? 8 : 28,
-          ),
+          padding: compact
+              ? const EdgeInsets.fromLTRB(18, 8, 18, 14)
+              : const EdgeInsets.fromLTRB(32, 28, 32, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -66,7 +65,11 @@ class AccountOffer extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       SizedBox(
-                        height: compact ? 72 : 240,
+                        height: context.byFormat(
+                          phone: number == null ? 72 : 92,
+                          tablet: 240,
+                          desktop: 200,
+                        ),
                         child: ExcludeSemantics(
                           child: CustomPaint(
                             painter: RisingNotesPainter(
@@ -80,18 +83,21 @@ class AccountOffer extends StatelessWidget {
                       ),
                       if (number case final number?)
                         // On one line, whatever the language adds around it.
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            number,
-                            style: context.type
-                                .title(TitleSize.s56, color: tokens.accent)
-                                .copyWith(
-                                  fontSize: compact ? 52 : 104,
-                                  letterSpacing: compact ? -2 : -4,
-                                  height: 1.1,
-                                ),
+                        SizedBox(
+                          height: compact ? 64 : 136,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              number,
+                              style: context.type
+                                  .title(TitleSize.s56, color: tokens.accent)
+                                  .copyWith(
+                                    fontSize: compact ? 52 : 104,
+                                    letterSpacing: compact ? -2 : -4,
+                                    height: 1.1,
+                                  ),
+                            ),
                           ),
                         ),
                       Text(
@@ -100,7 +106,13 @@ class AccountOffer extends StatelessWidget {
                             .title(compact ? TitleSize.s17 : TitleSize.s28)
                             .copyWith(height: 1.25),
                       ),
-                      SizedBox(height: compact ? 4 : 24),
+                      SizedBox(
+                        height: context.byFormat(
+                          phone: 8,
+                          tablet: 26,
+                          desktop: 18,
+                        ),
+                      ),
                       Text(
                         text,
                         style: context.type.muted(
@@ -113,7 +125,7 @@ class AccountOffer extends StatelessWidget {
               ),
               SizedBox(height: compact ? 6 : 16),
               ButtonScale(size: ButtonSize.large, child: main),
-              SizedBox(height: compact ? 2 : 10),
+              SizedBox(height: compact ? 6 : 10),
               ButtonScale(size: ButtonSize.medium, child: quiet),
             ],
           ),

@@ -101,7 +101,11 @@ class EdgePanel extends StatelessWidget {
                       left: margin,
                       top: Gaps.sm,
                       right: right,
-                      bottom: compact ? 8 : 28,
+                      bottom: switch ((compact, safe.bottom > 0)) {
+                        (true, _) => 8,
+                        (false, true) => 36,
+                        (false, false) => 28,
+                      },
                     ),
                     child: footer,
                   ),
@@ -153,14 +157,17 @@ class EdgePanelTitle extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.type.title(
-                back == null
-                    ? (compact ? TitleSize.s16 : TitleSize.s28)
-                    : (compact ? TitleSize.s18 : TitleSize.s26),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                title,
+                maxLines: 1,
+                style: context.type.title(
+                  back == null
+                      ? (compact ? TitleSize.s16 : TitleSize.s28)
+                      : (compact ? TitleSize.s18 : TitleSize.s26),
+                ),
               ),
             ),
           ),

@@ -116,6 +116,7 @@ class FormWindow extends StatelessWidget {
               ),
               child: ButtonScale(
                 size: ButtonSize.large,
+                side: compact ? 24 : 34,
                 child: OverflowBar(
                   alignment: MainAxisAlignment.end,
                   overflowAlignment: OverflowBarAlignment.end,

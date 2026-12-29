@@ -130,7 +130,12 @@ class PiecePanel extends StatelessWidget {
         ),
       ),
       footer: Padding(
-        padding: EdgeInsets.fromLTRB(margin, 0, margin, compact ? 14 : 18),
+        padding: EdgeInsets.fromLTRB(
+          margin,
+          0,
+          margin,
+          context.byFormat(phone: 14, tablet: 22, desktop: 8),
+        ),
         child: _actions(context),
       ),
     );
@@ -142,9 +147,9 @@ class PiecePanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: compact ? 6 : 16),
+        SizedBox(height: compact ? 11 : 22),
         _titleLine(context),
-        SizedBox(height: compact ? 4 : 18),
+        SizedBox(height: compact ? 3 : 20),
         if (compact) ?_apart,
         if (notes.isNotEmpty)
           _notes(context)
@@ -219,9 +224,25 @@ class PiecePanel extends StatelessWidget {
     final compact = context.metrics.compact;
     final linkLine = links.isEmpty
         ? null
-        : Row(
+        : links.length < 3
+        ? Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [for (final link in links) Flexible(child: link)],
+          )
+        // Three words are longer than the line in some languages: they are
+        // written smaller, never cut.
+        : LayoutBuilder(
+            builder: (context, box) => FittedBox(
+              fit: BoxFit.scaleDown,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: box.maxWidth),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  spacing: Gaps.sm,
+                  children: links,
+                ),
+              ),
+            ),
           );
     final play = ButtonScale(size: ButtonSize.large, child: main);
     final other = secondary == null
@@ -250,7 +271,11 @@ class PiecePanel extends StatelessWidget {
           Row(
             spacing: 10,
             children: [
-              ?other,
+              if (other != null)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 126),
+                  child: other,
+                ),
               Expanded(
                 child: ButtonScale(size: ButtonSize.small, child: main),
               ),

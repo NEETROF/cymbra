@@ -22,6 +22,7 @@ import 'package:music/services/platform_info.dart';
 import 'package:music/state/best_score.dart';
 import 'package:music/state/player_data.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/widgets/live_score.dart';
 
 import '../support/notation_fakes.dart';
 import '../support/player_harness.dart';
@@ -66,6 +67,14 @@ void main() {
     await h.settle(2);
     expect(ready, findsNothing);
     expect(h.data.countdownMs, greaterThan(0));
+    final score = find.descendant(
+      of: find.byType(LiveScore),
+      matching: find.byType(Text),
+    );
+    expect(score, findsNothing, reason: 'nothing was judged yet');
+    h.player.advance(h.data.countdownMs + 1);
+    await h.settle(2);
+    expect(score, findsWidgets);
     await h.close();
   });
 

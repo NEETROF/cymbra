@@ -40,6 +40,7 @@ class DrumSurface extends StatelessWidget {
   const DrumSurface({
     super.key,
     required this.data,
+    required this.nowMs,
     required this.flash,
     required this.pulse,
     required this.onDown,
@@ -50,6 +51,9 @@ class DrumSurface extends StatelessWidget {
   static const surfaceKey = Key('drum-kit-surface');
 
   final PlayerData data;
+
+  /// The clock the strokes of [data] were stamped with.
+  final int Function() nowMs;
 
   /// Runs while a struck piece stays lit.
   final Animation<double> flash;
@@ -78,7 +82,7 @@ class DrumSurface extends StatelessWidget {
     DrumKitPaint kit() => DrumKitPaint(
       palette: palette,
       struck: data.struckSurfacesMs,
-      nowMs: DateTime.now().millisecondsSinceEpoch.toDouble(),
+      nowMs: nowMs().toDouble(),
       expected: data.expectedDrumSurfaces,
       waitPulse: data.awaitsNote
           ? 0.5 - 0.5 * math.cos(2 * math.pi * pulse.value)

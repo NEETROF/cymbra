@@ -78,7 +78,7 @@ class SignDetail extends StatelessWidget {
                           Padding(
                             padding: EdgeInsets.fromLTRB(
                               margin,
-                              compact ? 8 : 15,
+                              compact ? 8 : (_played ? 15 : 20),
                               margin,
                               compact ? 6 : 14,
                             ),
@@ -177,7 +177,12 @@ class SignDetail extends StatelessWidget {
     final compact = context.metrics.compact;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: compact ? 2 : 6,
+      spacing: switch ((compact, _played)) {
+        (true, true) => 2,
+        (true, false) => 7,
+        (false, true) => 6,
+        (false, false) => 12,
+      },
       children: [
         Semantics(
           header: true,

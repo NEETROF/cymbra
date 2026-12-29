@@ -15,6 +15,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,6 +103,9 @@ class _MeasureSelectScreenState extends ConsumerState<MeasureSelectScreen> {
   /// Whether the player chose something: the saved passage, read later, must
   /// not take its place.
   bool _touched = false;
+
+  /// Whether the passage found on arrival was brought into view.
+  bool _shown = false;
 
   /// Margin of the score in the sheet. It belongs to the touch area: a handle
   /// at the end of a line stands on its edge.
@@ -215,6 +219,25 @@ class _MeasureSelectScreenState extends ConsumerState<MeasureSelectScreen> {
     );
   }
 
+  /// Brings the passage found on arrival into view, once the lines are laid
+  /// out. The page is then left to the player.
+  void _showPassage(PartitionPainter page) {
+    final range = _range;
+    if (_shown || range == null) return;
+    // The new lines come with the next build.
+    if (!listEquals(ref.read(notationProvider).systems, page.systems)) return;
+    _shown = true;
+    final position = _scroll.position;
+    if (_touched || position.pixels > 0) return;
+    int lineOf(int measure) =>
+        page.systems.indexWhere((s) => s.measures.contains(measure));
+    final (first, last) = (lineOf(range.start), lineOf(range.end));
+    if (first < 0 || last < 0) return;
+    final bottom = page.systemTopY(last) + page.systemHeight;
+    if (bottom <= position.viewportDimension) return;
+    _scroll.jumpTo(math.min(page.systemTopY(first), position.maxScrollExtent));
+  }
+
   void _confirm() {
     final range = _range;
     if (range == null) return;
@@ -285,15 +308,6 @@ class _MeasureSelectScreenState extends ConsumerState<MeasureSelectScreen> {
               builder: (context, constraints) {
                 final width = constraints.maxWidth - 2 * _inset.dx;
                 final space = 12.0 * scale;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  // Closing: the player lays the lines out again for itself.
-                  if (!mounted || !(ModalRoute.isCurrentOf(context) ?? true)) {
-                    return;
-                  }
-                  ref
-                      .read(notationProvider.notifier)
-                      .setAvailableWidth(width / scale);
-                });
                 PartitionPainter painter([double top = 0]) => PartitionPainter(
                   document: notation.document!,
                   systems: notation.systems,
@@ -311,6 +325,16 @@ class _MeasureSelectScreenState extends ConsumerState<MeasureSelectScreen> {
                   handles: true,
                   hitRects: _hits,
                 );
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  // Closing: the player lays the lines out again for itself.
+                  if (!mounted || !(ModalRoute.isCurrentOf(context) ?? true)) {
+                    return;
+                  }
+                  ref
+                      .read(notationProvider.notifier)
+                      .setAvailableWidth(width / scale);
+                  _showPassage(painter());
+                });
                 final height = math.max(
                   constraints.maxHeight,
                   painter().heightFor(width),

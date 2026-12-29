@@ -15,10 +15,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/mockito.dart';
+import 'package:music/services/score_upload_service.dart';
+import 'package:music/state/contributed_scores.dart';
 import 'package:music/state/imported_soundfonts.dart'
     show libraryQuotaCueProvider;
+import 'package:music/state/session_notifier.dart';
 import 'package:music/widgets/library_listeners.dart';
 
+import '../state/contributed_scores_test.mocks.dart';
 import '../support/auth_harness.dart';
 import '../support/localized.dart';
 
@@ -43,5 +48,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Your library is full'), findsOneWidget);
     expect(find.byType(SnackBarAction), findsNothing);
+  });
+
+  testWidgets('a first read that fails is left to the screen, an action that '
+      'fails is said', (tester) async {
+    final uploads = MockScoreUploadService();
+    when(uploads.listMyScores()).thenThrow(StateError('offline'));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...authOverrides(),
+          canUseOnlineServicesProvider.overrideWithValue(true),
+          scoreUploadServiceProvider.overrideWithValue(uploads),
+        ],
+        child: localizedApp(
+          const Scaffold(body: LibraryListeners(child: SizedBox())),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LibraryListeners)),
+    );
+    expect(container.read(myUploadsProvider).hasError, isTrue);
+    expect(find.byType(SnackBar), findsNothing);
+
+    when(uploads.deleteScore(any)).thenThrow(StateError('offline'));
+    await container.read(myUploadsProvider.notifier).delete('a');
+    await tester.pump();
+    expect(find.byType(SnackBar), findsOneWidget);
+    // The message leaves by itself.
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
   });
 }

@@ -148,7 +148,10 @@ class TourStep extends StatelessWidget {
               SizedBox(height: compact ? 6 : 10),
               Text(
                 text,
-                style: context.type.text(compact ? TextSize.s15 : TextSize.s18),
+                style: context.type.text(
+                  compact ? TextSize.s15 : TextSize.s18,
+                  height: compact ? 21 / 15 : 26 / 18,
+                ),
               ),
               SizedBox(height: compact ? 14 : 24),
               ButtonScale(

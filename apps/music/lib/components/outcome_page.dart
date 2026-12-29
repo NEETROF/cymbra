@@ -25,6 +25,10 @@ import 'page_button.dart';
 /// An action at the bottom of an [OutcomePage].
 typedef OutcomeAction = ({String label, VoidCallback onPressed});
 
+/// What an [OutcomePage] holds under its title: its drawings do not leave the
+/// same room around each.
+enum OutcomeKind { advice, gauge, choices }
+
 /// One large sentence, what explains it, and what to do next. It fills a
 /// `FullPage`.
 ///
@@ -35,7 +39,9 @@ class OutcomePage extends StatelessWidget {
     required this.title,
     required this.text,
     required this.child,
+    this.kind = OutcomeKind.advice,
     this.failed = false,
+    this.otherWidth,
     this.main,
     this.other,
   });
@@ -43,6 +49,11 @@ class OutcomePage extends StatelessWidget {
   final String title;
   final String text;
   final Widget child;
+
+  final OutcomeKind kind;
+
+  /// The least width of [other], when its drawing makes it wider than usual.
+  final double? otherWidth;
 
   /// Whether the title takes the error colour.
   final bool failed;
@@ -54,15 +65,35 @@ class OutcomePage extends StatelessWidget {
     final compact = context.metrics.compact;
     final centred = !compact;
     final align = centred ? TextAlign.center : TextAlign.start;
+    final choices = kind == OutcomeKind.choices;
+    final (lead, gap) = switch (kind) {
+      OutcomeKind.advice => (
+        context.byFormat<double>(phone: 10, tablet: 88, desktop: 58),
+        context.byFormat<double>(phone: 14, tablet: 79, desktop: 52),
+      ),
+      OutcomeKind.gauge => (
+        context.byFormat<double>(phone: 10, tablet: 98, desktop: 68),
+        context.byFormat<double>(phone: 18, tablet: 69, desktop: 47),
+      ),
+      OutcomeKind.choices => (
+        context.byFormat<double>(phone: 0, tablet: 70, desktop: 44),
+        context.byFormat<double>(phone: 11, tablet: 50, desktop: 40),
+      ),
+    };
     final head = [
-      SizedBox(height: context.byFormat(phone: 10, tablet: 88, desktop: 62)),
+      SizedBox(height: lead),
       Semantics(
         header: true,
         child: Text(
           title,
           textAlign: align,
           style: context.type.title(
-            compact ? TitleSize.s30 : TitleSize.s60,
+            switch ((compact, choices)) {
+              (true, true) => TitleSize.s27,
+              (true, false) => TitleSize.s30,
+              (false, true) => TitleSize.s56,
+              (false, false) => TitleSize.s60,
+            },
             color: failed ? context.tokens.error : null,
             height: 1.2,
           ),
@@ -72,9 +103,15 @@ class OutcomePage extends StatelessWidget {
       Text(
         text,
         textAlign: align,
-        style: context.type.muted(compact ? TextSize.s16 : TextSize.s20),
+        style: context.type.muted(
+          !compact
+              ? TextSize.s20
+              : choices
+              ? TextSize.s15
+              : TextSize.s16,
+        ),
       ),
-      SizedBox(height: context.byFormat(phone: 14, tablet: 72, desktop: 52)),
+      SizedBox(height: gap),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -100,7 +137,9 @@ class OutcomePage extends StatelessWidget {
     final buttons = [
       if (other case final other?)
         ConstrainedBox(
-          constraints: BoxConstraints(minWidth: compact ? 220 : 280),
+          constraints: BoxConstraints(
+            minWidth: otherWidth ?? (compact ? 220 : 280),
+          ),
           child: PageButton(
             key: const Key('outcome-other'),
             label: other.label,
@@ -110,7 +149,13 @@ class OutcomePage extends StatelessWidget {
         ),
       if (main case final main?)
         ConstrainedBox(
-          constraints: BoxConstraints(minWidth: compact ? 240 : 300),
+          constraints: BoxConstraints(
+            minWidth: switch (kind) {
+              OutcomeKind.advice => compact ? 240 : 300,
+              OutcomeKind.gauge => compact ? 300 : 340,
+              OutcomeKind.choices => compact ? 260 : 340,
+            },
+          ),
           child: FilledButton(
             key: const Key('outcome-main'),
             onPressed: main.onPressed,
@@ -174,14 +219,26 @@ class AdviceCards extends StatelessWidget {
                           foregroundColor: context.tokens.text,
                           child: Icon(icon, size: compact ? 25 : 42),
                         ),
-                        SizedBox(height: compact ? 12 : 20),
+                        SizedBox(
+                          height: context.byFormat(
+                            phone: 12,
+                            tablet: 30,
+                            desktop: 20,
+                          ),
+                        ),
                         Text(
                           title,
                           style: context.type.title(
                             compact ? TitleSize.s19 : TitleSize.s30,
                           ),
                         ),
-                        SizedBox(height: compact ? 4 : 10),
+                        SizedBox(
+                          height: context.byFormat(
+                            phone: 4,
+                            tablet: 15,
+                            desktop: 10,
+                          ),
+                        ),
                         Text(
                           text,
                           style: context.type.muted(

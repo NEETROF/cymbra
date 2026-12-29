@@ -14,6 +14,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -104,10 +105,15 @@ class MyUploads extends _$MyUploads {
   /// Re-fetch the caller's uploads, keeping the current list visible while the fetch
   /// is in flight (no loading flicker). Used to pick up server-side changes the app
   /// can't observe locally — e.g. a moderator changing a contribution's proposal
-  /// status in the back office (change: add-score-catalog-proposal). A failure lands
-  /// in the state (surfaced by the listener), never thrown.
+  /// status in the back office (change: add-score-catalog-proposal). The player did not
+  /// ask for it: a failure keeps the list as it is, and is only logged.
   Future<void> refresh() async {
-    state = await AsyncValue.guard(_fetch);
+    final read = await AsyncValue.guard(_fetch);
+    if (read case AsyncError(:final error)) {
+      debugPrint('uploads not refreshed: $error');
+      return;
+    }
+    state = read;
   }
 
   /// Favorite / un-favorite one of the caller's uploads, then reload. A failure

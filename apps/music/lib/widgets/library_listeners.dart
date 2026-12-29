@@ -48,10 +48,10 @@ class LibraryListeners extends ConsumerWidget {
     // first piece opens (change: restyle-music-app).
     ref.listen(favoriteScoresProvider, (_, _) {});
     ref.listen(playerPreferencesProvider, (_, _) {});
-    ref.listen(myUploadsProvider, (_, next) => _surfaceError(context, next));
+    ref.listen(myUploadsProvider, (was, next) => _surface(context, was, next));
     ref.listen(
       savedCatalogScoresProvider,
-      (_, next) => _surfaceError(context, next),
+      (was, next) => _surface(context, was, next),
     );
     // The outcome of a public-catalog proposal (change: add-score-catalog-proposal):
     // its own channel, so a refusal is phrased for what it is instead of falling into
@@ -78,7 +78,14 @@ class LibraryListeners extends ConsumerWidget {
     );
   }
 
-  void _surfaceError(BuildContext context, AsyncValue<Object?> value) {
+  /// Says that an action failed. A list that could not be read the first time is
+  /// no action: the screen says so itself.
+  void _surface(
+    BuildContext context,
+    AsyncValue<Object?>? was,
+    AsyncValue<Object?> value,
+  ) {
+    if (was == null || was.isLoading && !was.hasValue) return;
     if (value case AsyncError(:final error)) {
       debugPrint('library action failed: $error'); // logged, never shown raw
       showAppSnackBar(

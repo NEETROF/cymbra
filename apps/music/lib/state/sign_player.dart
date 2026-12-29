@@ -19,7 +19,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../notation/music_signs.dart';
 import '../notation/sign_sounds.dart';
 import '../services/audio_service.dart';
+import 'measure_sounds.dart';
 import 'note_ornament.dart';
+import 'player_notifier.dart';
 import 'score_font.dart';
 
 part 'sign_player.g.dart';
@@ -61,6 +63,13 @@ class SignPlayer extends _$SignPlayer {
   /// Plays [ornament] alone, on the piano: whether an instrument is there or not.
   Future<void> playOrnament(NoteOrnament ornament) =>
       _play(ornamentSounds(ornament), percussion: false);
+
+  /// Plays the played bar [measure] of the open piece, which pauses.
+  Future<void> playMeasure(int measure) {
+    ref.read(playerProvider.notifier).setPlaying(false);
+    final piece = ref.read(playerProvider);
+    return _play(measureSounds(piece, measure), percussion: piece.isPercussion);
+  }
 
   Future<void> _play(List<SignSound> sounds, {required bool percussion}) async {
     _silence();

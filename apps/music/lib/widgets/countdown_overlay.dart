@@ -17,7 +17,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/countdown_figure.dart';
 import '../state/countdown.dart';
+import '../state/player_data.dart';
 import '../state/player_notifier.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/play_palette.dart';
 
 /// The countdown before a piece started with the play button in free run, over
 /// the player while the playhead is still: 3, 2, 1. Each figure grows and fades
@@ -31,20 +34,37 @@ class CountdownOverlay extends ConsumerWidget {
       playerProvider.select((d) => countdownLabel(d.countdownMs)),
     );
     if (label == null) return const SizedBox.shrink();
+    final falling = ref.watch(
+      playerProvider.select(
+        (d) => d.mode == RenderMode.synthesia || d.mode == RenderMode.stage,
+      ),
+    );
+    final drums = ref.watch(playerProvider.select((d) => d.isPercussion));
+    // In the middle of what is read, above the keys or the drums.
+    final raised = drums
+        ? context.byFormat<double>(phone: 30, tablet: 76, desktop: 70)
+        : context.byFormat<double>(phone: 20, tablet: 36, desktop: 30);
     return IgnorePointer(
-      child: Center(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 350),
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: ScaleTransition(
-              scale: Tween<double>(begin: .4, end: 1).animate(
-                CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+      child: Transform.translate(
+        offset: Offset(0, -raised),
+        child: Center(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: .4, end: 1).animate(
+                  CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+                ),
+                child: child,
               ),
-              child: child,
+            ),
+            child: CountdownFigure(
+              key: ValueKey(label),
+              label: label,
+              behind: falling ? PlayPalette.of(context).background : null,
             ),
           ),
-          child: CountdownFigure(key: ValueKey(label), label: label),
         ),
       ),
     );

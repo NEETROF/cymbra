@@ -232,7 +232,8 @@ OpeningLayout _layOut(OpeningNotes opening, Size size, double s, int? atMost) {
   final keyX = pad + s * 3.4;
   final signs = opening.keyFifths.abs();
   var x = keyX + signs * s * .95 + s * (signs > 0 ? .6 : .1);
-  if (drums) x = pad + s * 2;
+  // Without notes, the metre stands away from the clef.
+  if (drums) x = pad + s * (opening.hasNotes ? 2 : 3.2);
   // A metre such as 12/8 is centred on its wider figure.
   final wide = opening.beats > 9 || opening.beatType > 9;
   if (wide) x += s * .8;

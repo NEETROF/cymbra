@@ -27,6 +27,7 @@ import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import '../theme/play_palette.dart';
 import 'buttons.dart';
+import 'sign_bubble.dart';
 
 /// One ornament explained: its sign and its name, the notes to play in words and
 /// on a keyboard.
@@ -365,93 +366,55 @@ class OrnamentBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
-    final tokens = context.tokens;
-    final radius = BorderRadius.circular(compact ? 18 : 24);
     final margin = compact ? 16.0 : 24.0;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x660B0910),
-            offset: Offset(0, 18),
-            blurRadius: 44,
-          ),
-        ],
-      ),
-      child: Material(
-        color: tokens.surface,
-        borderRadius: radius,
-        clipBehavior: Clip.antiAlias,
-        child: SingleChildScrollView(
-          padding: compact
-              ? const EdgeInsets.fromLTRB(0, 10, 0, 12)
-              : const EdgeInsets.fromLTRB(0, 20, 0, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return HelpBubbleSurface(
+      padding: compact
+          ? const EdgeInsets.fromLTRB(0, 10, 0, 12)
+          : const EdgeInsets.fromLTRB(0, 20, 0, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Stack(
             children: [
-              Stack(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: margin),
-                    child: OrnamentExplanation(
-                      ornament: ornament,
-                      copy: copy,
-                      nameOf: nameOf,
-                      trailing: const SizedBox(width: 32),
-                    ),
-                  ),
-                  Positioned(
-                    right: compact ? 4 : 14,
-                    top: compact ? -5 : 4,
-                    child: IconButton(
-                      key: const Key('notation-help-close'),
-                      onPressed: onClose,
-                      tooltip: words.close,
-                      icon: Icon(
-                        Icons.close,
-                        size: 22,
-                        color: tokens.mutedText,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  margin,
-                  compact ? 6 : 10,
-                  margin,
-                  compact ? 14 : 22,
-                ),
-                child: _Easier(words.easier, small: true),
-              ),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: margin),
-                child: ButtonScale(
-                  size: compact ? ButtonSize.small : ButtonSize.medium,
-                  child: Wrap(
-                    spacing: 4,
-                    children: [
-                      FilledButton.icon(
-                        key: const Key('ornament-listen'),
-                        onPressed: onListen,
-                        icon: Icon(Icons.volume_up, size: compact ? 21 : 25),
-                        label: Text(copy.listen),
-                      ),
-                      TextButton(
-                        key: const Key('ornament-all-signs'),
-                        onPressed: onAllSigns,
-                        child: Text(words.allSigns),
-                      ),
-                    ],
-                  ),
+                child: OrnamentExplanation(
+                  ornament: ornament,
+                  copy: copy,
+                  nameOf: nameOf,
+                  trailing: const SizedBox(width: 32),
+                ),
+              ),
+              Positioned(
+                right: compact ? 4 : 14,
+                top: compact ? -5 : 4,
+                child: HelpBubbleClose(
+                  tooltip: words.close,
+                  onPressed: onClose,
                 ),
               ),
             ],
           ),
-        ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              margin,
+              compact ? 6 : 10,
+              margin,
+              compact ? 14 : 22,
+            ),
+            child: _Easier(words.easier, small: true),
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: margin),
+            child: HelpBubbleActions(
+              listen: copy.listen,
+              allSigns: words.allSigns,
+              onListen: onListen,
+              onAllSigns: onAllSigns,
+            ),
+          ),
+        ],
       ),
     );
   }

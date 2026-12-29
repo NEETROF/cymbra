@@ -190,9 +190,9 @@ void main() {
       expect(previous - x, closeTo(step, .01), reason: '$ms ms');
       previous = x;
     }
-    // Its beat has long left the screen when the sign reaches the edge.
+    // Its beat has long left the screen when the sign goes behind the clef.
     expect(gone, greaterThan(4000));
-    expect(previous, lessThan(60));
+    expect(previous, lessThan(75));
   });
 
   test('a whole rest of a longer bar stays at its beat', () {

@@ -73,34 +73,40 @@ class _ScoreHubScreenState extends ConsumerState<ScoreHubScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => LibraryListeners(
-    child: RedesignTheme(
-      child: CollectionMessages(
-        child: Builder(
-          builder: (context) => Scaffold(
-            body: SafeArea(
-              bottom: false,
-              minimum: _margins(context),
-              child: ref.watch(canUseOnlineServicesProvider)
-                  ? _Catalogue(onOpen: _open)
-                  : CatalogueGuest(
-                      onOpen: _open,
-                      leading: _BackButton.maybe(context),
-                    ),
+  Widget build(BuildContext context) {
+    final member = ref.watch(canUseOnlineServicesProvider);
+    return LibraryListeners(
+      child: RedesignTheme(
+        child: CollectionMessages(
+          child: Builder(
+            builder: (context) => Scaffold(
+              body: SafeArea(
+                bottom: false,
+                minimum: _margins(context, member: member),
+                child: member
+                    ? _Catalogue(onOpen: _open)
+                    : CatalogueGuest(
+                        onOpen: _open,
+                        leading: _BackButton.maybe(context),
+                      ),
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
-  static EdgeInsets _margins(BuildContext context) {
+  /// For a [member], the frame of a selected card reaches into the margins, and
+  /// on a phone so does the place around the round button.
+  static EdgeInsets _margins(BuildContext context, {required bool member}) {
     if (context.metrics.compact) {
-      return const EdgeInsets.fromLTRB(16, 14, 16, 0);
+      return EdgeInsets.fromLTRB(16, member ? 12 : 14, 16, 0);
     }
+    final frame = member ? PieceCard.frame : 0.0;
     return isDesktopOrWebPlatform
-        ? const EdgeInsets.fromLTRB(32, 28, 32, 0)
-        : const EdgeInsets.fromLTRB(28, 52, 24, 0);
+        ? EdgeInsets.fromLTRB(32 - frame, 28, 32 - frame, 0)
+        : EdgeInsets.fromLTRB(28 - frame, 52, 24 - frame, 0);
   }
 
   void _open(CatalogEntry entry) => unawaited(
@@ -148,7 +154,7 @@ class _Catalogue extends ConsumerWidget {
     final page = ref.watch(cataloguePanelProvider);
     if (compact && page != CataloguePanelPage.details) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.only(top: 2, bottom: 14),
         child: _FilterPage(page),
       );
     }
@@ -158,7 +164,7 @@ class _Catalogue extends ConsumerWidget {
         if (compact) const _PhoneBar() else const _LargeBar(),
         // Says how many free openings are left, while they are counted.
         const CatalogAccessChip(),
-        SizedBox(height: compact ? 8 : 14),
+        SizedBox(height: compact ? 14 : 22),
         Expanded(child: _Content(onOpen: onOpen)),
       ],
     );
@@ -186,7 +192,7 @@ class _LargeBar extends ConsumerWidget {
     final state = ref.watch(catalogSearchProvider);
     return Padding(
       // The cards of the list keep a frame around them; the bars do not.
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: PieceCard.frame),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -195,7 +201,7 @@ class _LargeBar extends ConsumerWidget {
               ?_BackButton.maybe(context),
               Text(
                 l10n.catalogueTitle,
-                style: context.type.title(TitleSize.s42),
+                style: context.type.title(TitleSize.s42).copyWith(height: 1.2),
               ),
               const SizedBox(width: 48),
               Expanded(child: _Search(hint: l10n.scoreHubSearchHint)),
@@ -204,6 +210,7 @@ class _LargeBar extends ConsumerWidget {
                 constraints: const BoxConstraints(minWidth: 210, minHeight: 52),
                 child: ButtonScale(
                   size: ButtonSize.small,
+                  side: 16,
                   child: ElevatedButton.icon(
                     key: const Key('hub-add'),
                     onPressed: () => _addScore(context),
@@ -214,9 +221,9 @@ class _LargeBar extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: Gaps.xl),
+          const SizedBox(height: 22),
           Row(
-            spacing: Gaps.xl,
+            spacing: 28,
             children: [
               SegmentedTabs<CatalogPlace>(
                 key: const Key('hub-tabs'),
@@ -226,13 +233,12 @@ class _LargeBar extends ConsumerWidget {
                 onSelected: (place) => _goTo(ref, place),
               ),
               const Expanded(child: _Pills()),
-              if (!state.loading && state.problem == null)
+              if (!state.loading &&
+                  state.problem == null &&
+                  !state.isEmptyResult)
                 Text(
                   l10n.scoreHubResultsCount(state.displayCount),
-                  style: context.type.muted(
-                    TextSize.s15,
-                    weight: FontWeight.w500,
-                  ),
+                  style: context.type.muted(TextSize.s15),
                 ),
             ],
           ),
@@ -368,19 +374,26 @@ class _Content extends ConsumerWidget {
     final compact = context.metrics.compact;
     final state = ref.watch(catalogSearchProvider);
     final page = ref.watch(cataloguePanelProvider);
-    final bottom = compact ? 14.0 : 32.0;
+    final bottom = context.byFormat<double>(phone: 14, tablet: 32, desktop: 28);
     Widget framed(Widget child) => Padding(
       padding: EdgeInsets.fromLTRB(
-        compact ? 0 : 4,
-        compact ? 0 : 8,
-        compact ? 0 : 4,
+        compact ? 0 : PieceCard.frame,
+        compact ? 0 : PieceCard.frame,
+        compact ? 0 : PieceCard.frame,
         bottom,
       ),
       child: child,
     );
     if (state.problem case final problem?) {
       return Padding(
-        padding: EdgeInsets.fromLTRB(compact ? 0 : 4, 8, compact ? 0 : 4, 0),
+        padding: compact
+            ? EdgeInsets.zero
+            : const EdgeInsets.fromLTRB(
+                PieceCard.frame,
+                PieceCard.frame,
+                PieceCard.frame,
+                0,
+              ),
         child: CatalogueUnreachable(problem: problem, onOpen: onOpen),
       );
     }
@@ -405,7 +418,7 @@ class _Content extends ConsumerWidget {
             Padding(
               padding: EdgeInsets.only(
                 top: compact ? 0 : 8,
-                right: compact ? 0 : 4,
+                right: compact ? 0 : PieceCard.frame,
                 bottom: bottom,
               ),
               child: SizedBox(
@@ -457,7 +470,7 @@ class _Pieces extends ConsumerWidget {
         final grid = SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: columns,
           crossAxisSpacing: 2,
-          mainAxisSpacing: compact ? 8 : 6,
+          mainAxisSpacing: compact ? 8 : (isDesktopOrWebPlatform ? 4 : 10),
           mainAxisExtent: PieceCard.heightOf(
             context,
             paper: isDesktopOrWebPlatform ? 130 : 146,

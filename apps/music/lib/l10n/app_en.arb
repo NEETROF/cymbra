@@ -3151,6 +3151,8 @@
   "@ornamentEasier": {
     "description": "Under the explanation of an ornament."
   },
+  "notationHelpOpenHiHatBody": "The small circle means: pedal up. The sound lasts longer.",
+  "notationHelpListen": "Hear the bar",
   "ornamentAllSigns": "All the signs",
   "@ornamentAllSigns": {
     "description": "Opens the list of the signs."
@@ -5140,6 +5142,10 @@
   "invertedKitHint": "Hi-hat on the right, for left-handed playing.",
   "@invertedKitHint": {
     "description": "One-line explanation under the inverted-kit switch."
+  },
+  "invertedKitScoreHint": "Hi-hat on the right. The score does not change.",
+  "@invertedKitScoreHint": {
+    "description": "One-line explanation under the inverted-kit switch, in the display settings of a piece."
   },
   "kitPieceHiHat": "Hi-hat",
   "kitPieceSnare": "Snare",
@@ -7411,7 +7417,7 @@
   "@tourSignTitle": {
     "description": "Guided tour of the player."
   },
-  "tourSignBody": "Press and hold it: Cymbra explains it. The piece does not stop.",
+  "tourSignBody": "Press and hold it: Cymbra explains it. The piece pauses.",
   "@tourSignBody": {
     "description": "Guided tour of the player."
   },

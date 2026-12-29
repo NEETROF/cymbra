@@ -53,13 +53,13 @@ class SettingBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        // On two lines when large texts do not fit on one.
+        OverflowBar(
+          alignment: MainAxisAlignment.spaceBetween,
           children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(title, style: _titleStyle(context)),
-              ),
+            Semantics(
+              header: true,
+              child: Text(title, style: _titleStyle(context)),
             ),
             ?trailing,
           ],

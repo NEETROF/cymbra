@@ -67,8 +67,8 @@ class RisingNotesPainter extends CustomPainter {
       ink,
     );
     final stem = Paint()
-      ..color = notes
-      ..strokeWidth = space * .16;
+      ..color = drums ? ink : notes
+      ..strokeWidth = space * (drums ? .09 : .16);
     for (var i = 0; i < 4; i++) {
       final x = size.width * (.34 + .166 * i);
       final y = top + (drums ? -.5 : 3.5 - i) * space;

@@ -76,6 +76,7 @@ import 'catalogue/setup_pages.dart';
 import 'catalogue/sheet_loading.dart';
 import 'catalogue/short_message.dart';
 import 'catalogue/side_panel.dart';
+import 'catalogue/sign_bubble.dart';
 import 'catalogue/sign_card.dart';
 import 'catalogue/sign_detail.dart';
 import 'catalogue/sound_card.dart';
@@ -163,6 +164,7 @@ final componentCatalogue = <CatalogueEntry>[
   sheetLoadingSamples,
   shortMessageSamples,
   sidePanelSamples,
+  signBubbleSamples,
   signCardSamples,
   signDetailSamples,
   soundCardSamples,

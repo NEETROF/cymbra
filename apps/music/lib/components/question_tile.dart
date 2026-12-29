@@ -88,7 +88,7 @@ class QuestionTile extends StatelessWidget {
                 onTap: onPressed,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    minHeight: open ? (compact ? 48 : 76) : height,
+                    minHeight: open ? (compact ? 48 : 84) : height,
                   ),
                   child: Align(heightFactor: 1, child: header),
                 ),
@@ -99,7 +99,7 @@ class QuestionTile extends StatelessWidget {
                 padding: EdgeInsets.only(
                   left: side,
                   right: compact ? side : side + 30,
-                  bottom: compact ? 14 : 24,
+                  bottom: compact ? 14 : 16,
                 ),
                 child: Text(
                   answer,

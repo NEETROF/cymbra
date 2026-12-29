@@ -138,7 +138,7 @@ class _SignListPage extends ConsumerWidget {
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 14,
+                  spacing: 16,
                   children: [
                     themes,
                     Expanded(
@@ -172,11 +172,15 @@ class _Search extends ConsumerWidget {
     final compact = context.metrics.compact;
     final list = ref.read(signListProvider.notifier);
     if (compact && !open) {
-      return IconButton(
-        key: const Key('signs-search-open'),
-        onPressed: list.openSearch,
-        tooltip: l10n.signsSearchHint,
-        icon: const Icon(Icons.search),
+      // The button stands out of the margin, as the arrow does.
+      return Transform.translate(
+        offset: const Offset(Gaps.sm, 0),
+        child: IconButton(
+          key: const Key('signs-search-open'),
+          onPressed: list.openSearch,
+          tooltip: l10n.signsSearchHint,
+          icon: const Icon(Icons.search),
+        ),
       );
     }
     return SizedBox(
@@ -216,6 +220,7 @@ class _Themes extends ConsumerWidget {
                     value?.label(l10n, percussion: percussion) ??
                     l10n.signGroupAll,
                 selected: value == group,
+                roomy: true,
                 onPressed: () {
                   ref.read(signListProvider.notifier).show(value);
                   Scrollable.ensureVisible(
@@ -267,7 +272,7 @@ class _Signs extends ConsumerWidget {
                       padding: EdgeInsets.only(
                         top: group == groups.first.$1
                             ? (compact ? 0 : 4)
-                            : (compact ? 12 : 26),
+                            : (compact ? 12 : 30),
                         bottom: compact ? 7 : 10,
                       ),
                       child: Semantics(

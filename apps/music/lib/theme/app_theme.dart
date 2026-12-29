@@ -58,6 +58,8 @@ ButtonStyle cymbraButtonStyle(
   required Color background,
   required Color foreground,
   FontWeight weight = FontWeight.w700,
+  double? icon,
+  double? side,
 }) {
   final (height, text) = size.of(metrics);
   final label = CymbraType(tokens).text(text, weight: weight);
@@ -71,9 +73,9 @@ ButtonStyle cymbraButtonStyle(
     visualDensity: VisualDensity.standard,
     minimumSize: WidgetStatePropertyAll(Size(CymbraMetrics.touch, height)),
     padding: WidgetStatePropertyAll(
-      EdgeInsets.symmetric(horizontal: metrics.compact ? 16 : 24),
+      EdgeInsets.symmetric(horizontal: side ?? (metrics.compact ? 16 : 24)),
     ),
-    iconSize: WidgetStatePropertyAll(metrics.compact ? 20 : 24),
+    iconSize: WidgetStatePropertyAll(icon ?? 22),
     textStyle: WidgetStatePropertyAll(label),
     backgroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled) && background.a > 0
@@ -101,8 +103,9 @@ ThemeData withButtonSize(
   ThemeData base,
   CymbraTokens tokens,
   CymbraMetrics metrics,
-  ButtonSize size,
-) {
+  ButtonSize size, {
+  double? side,
+}) {
   ButtonStyle style(Color background, Color foreground, [FontWeight? weight]) =>
       cymbraButtonStyle(
         tokens,
@@ -111,10 +114,19 @@ ThemeData withButtonSize(
         background: background,
         foreground: foreground,
         weight: weight ?? FontWeight.w700,
+        side: side,
       );
   return base.copyWith(
     filledButtonTheme: FilledButtonThemeData(
-      style: style(tokens.accent, tokens.onAccent),
+      style: cymbraButtonStyle(
+        tokens,
+        metrics,
+        size: size,
+        background: tokens.accent,
+        foreground: tokens.onAccent,
+        icon: size.of(metrics).$2.size + 8,
+        side: side,
+      ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: style(tokens.accentSoft, tokens.accent),

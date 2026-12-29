@@ -76,6 +76,11 @@ void main() {
     'collection-enlevee': [..._first, find.byKey(const Key('hub-take-out'))],
     'collection-dix': [],
     'collection-ajouter-dix': [find.byKey(const Key('hub-file'))],
+    'collection-renommer': [
+      find.byKey(const Key('hub-filters')),
+      find.byKey(const Key('hub-collections')),
+      find.byIcon(Icons.edit_outlined),
+    ],
     'collection-supprimer-catalogue': [
       find.byKey(const Key('hub-filters')),
       find.byKey(const Key('hub-collections')),

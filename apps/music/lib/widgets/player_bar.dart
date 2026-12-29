@@ -408,7 +408,7 @@ class _Drive extends ConsumerWidget {
           anchor: CoachAnchor.waitMode,
           child: BarToggle(
             key: const Key('wait-mode'),
-            icon: waitMode ? Icons.hourglass_top : Icons.hourglass_empty,
+            icon: Icons.hourglass_top,
             label: l10n.playerWaitForMe,
             showLabel: !iconsOnly,
             value: waitMode,
@@ -483,7 +483,8 @@ class _Lead extends ConsumerWidget {
 
   /// The written measure being played, or null while the piece has not begun.
   static int? _measure(PlayerData d) {
-    if (d.armed || d.countdownMs > 0) return null;
+    final waits = !d.isPlaying && d.elapsedMs <= d.startMs;
+    if (d.armed || waits || d.countdownMs > 0) return null;
     final here = d.measureAt(d.referenceMs);
     return here == null ? null : d.writtenMeasureAt(here.index);
   }

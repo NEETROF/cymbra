@@ -357,6 +357,11 @@ NotationHelp notationHelpFor(
         title: l10n.notationHelpVoltaTitle(label),
         body: l10n.notationHelpVoltaBody,
       );
+    case OpenHiHatSymbol():
+      return (
+        title: l10n.kitZoneHiHatOpen,
+        body: l10n.notationHelpOpenHiHatBody,
+      );
     case MeasureRepeatSymbol():
       return (
         title: l10n.notationHelpMeasureRepeatTitle,

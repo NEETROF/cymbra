@@ -104,7 +104,8 @@ class _SearchFieldState extends State<SearchField> {
       textInputAction: TextInputAction.search,
       constraints: BoxConstraints(minHeight: small ? 44 : 52),
       padding: WidgetStatePropertyAll(
-        EdgeInsets.only(left: small ? 14 : 18, right: 4),
+        // Flutter puts it before the icon, and again before the words.
+        EdgeInsets.only(left: small ? 10 : 12, right: 4),
       ),
       elevation: const WidgetStatePropertyAll(0),
       backgroundColor: WidgetStatePropertyAll(
@@ -117,7 +118,14 @@ class _SearchFieldState extends State<SearchField> {
       ),
       textStyle: WidgetStatePropertyAll(context.type.text(size)),
       hintStyle: WidgetStatePropertyAll(context.type.muted(size)),
-      leading: Icon(Icons.search, size: 22, color: tokens.mutedText),
+      leading: Padding(
+        padding: EdgeInsets.only(left: small ? 4 : 8),
+        child: Icon(
+          Icons.search,
+          size: small ? 20 : 24,
+          color: tokens.mutedText,
+        ),
+      ),
       trailing: [
         if (active || widget.onClosed != null)
           IconButton(

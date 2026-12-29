@@ -90,6 +90,7 @@ class MessageDialog extends StatelessWidget {
               SizedBox(height: compact ? 34 : 43),
               ButtonScale(
                 size: ButtonSize.large,
+                side: compact ? 28 : 32,
                 child: OverflowBar(
                   alignment: MainAxisAlignment.end,
                   overflowAlignment: OverflowBarAlignment.end,

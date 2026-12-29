@@ -13,16 +13,20 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/buttons.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
 import 'package:music/components/choice_menu.dart';
+import 'package:music/components/edge_panel.dart';
 import 'package:music/components/labelled_field.dart';
 import 'package:music/components/message_dialog.dart';
+import 'package:music/components/piece_panel.dart';
 import 'package:music/components/ranking.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/segmented_tabs.dart';
+import 'package:music/components/setting_controls.dart';
 import 'package:music/components/state_panels.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/painters/podium_painter.dart';
@@ -309,4 +313,94 @@ void main() {
     expect(painter.shouldRepaint(painter), isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  bool whole(WidgetTester tester, String text) {
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    );
+    return !paragraph.didExceedMaxLines &&
+        paragraph.getMinIntrinsicWidth(double.infinity) <=
+            paragraph.size.width + .5;
+  }
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    final l10n = lookupAppLocalizations(locale);
+    for (final (size, width) in const [
+      (Size(956, 440), 330.0),
+      (Size(1376, 1032), 340.0),
+    ]) {
+      for (final textScale in const [1.0, 1.3]) {
+        final on = '${locale.languageCode}, $size, text $textScale';
+
+        testWidgets('the actions on a piece are whole words: $on', (t) async {
+          final labels = [
+            l10n.catalogueFile,
+            l10n.leaderboardTitle,
+            l10n.reportAction,
+          ];
+          await show(
+            t,
+            Center(
+              child: SizedBox(
+                width: width,
+                child: PiecePanel(
+                  openingNotes: null,
+                  drums: false,
+                  title: 'Arabesque',
+                  subtitle: 'Claude Debussy',
+                  facts: const [],
+                  main: FilledButton(onPressed: () {}, child: const Text('▶')),
+                  links: [
+                    for (final label in labels)
+                      QuietLink(
+                        icon: Icons.outlined_flag,
+                        label: label,
+                        onPressed: () {},
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            size: size,
+            textScale: textScale,
+          );
+          for (final label in labels) {
+            expect(whole(t, label), isTrue, reason: label);
+          }
+        });
+
+        testWidgets('a setting has its whole name: $on', (t) async {
+          await show(
+            t,
+            Center(
+              child: SizedBox(
+                width: width,
+                child: Column(
+                  children: [
+                    EdgePanelTitle(title: l10n.playSettingsFirstTitle),
+                    SettingSlider(
+                      title: l10n.playSpeedTitle,
+                      valueText: '100 %',
+                      detail: l10n.playSpeedBeats(120),
+                      value: 1,
+                      min: .25,
+                      max: 2,
+                      divisions: 35,
+                      onChanged: (_) {},
+                      startLabel: '25 %',
+                      endLabel: '200 %',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            size: size,
+            textScale: textScale,
+          );
+          expect(whole(t, l10n.playSettingsFirstTitle), isTrue);
+          expect(whole(t, l10n.playSpeedTitle), isTrue);
+        });
+      }
+    }
+  }
 }

@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -103,7 +105,7 @@ class _Live extends ConsumerWidget {
       title: drums ? l10n.liveStrokesTitle : l10n.liveNotesTitle,
       actions: [
         _Status(connected: true, drums: drums),
-        const SizedBox(width: Gaps.sm),
+        SizedBox(width: compact ? 13 : 18),
         ButtonScale(
           size: ButtonSize.medium,
           child: TextButton(
@@ -152,7 +154,7 @@ class _Status extends StatelessWidget {
       children: [
         Icon(
           Icons.circle,
-          size: 10,
+          size: 12,
           color: connected ? tokens.success : tokens.leftHand,
         ),
         Text(
@@ -261,7 +263,7 @@ class _Nothing extends StatelessWidget {
             textAlign: TextAlign.center,
             style: context.type.muted(compact ? TextSize.s15 : TextSize.s18),
           ),
-          SizedBox(height: compact ? 14 : 26),
+          SizedBox(height: compact ? 14 : 31),
           ButtonScale(
             size: ButtonSize.medium,
             child: ElevatedButton(
@@ -280,6 +282,7 @@ class _Nothing extends StatelessWidget {
               child: Text(l10n.liveWhatToCheck),
             ),
           ),
+          if (!compact) const SizedBox(height: 17),
         ],
       ),
     );
@@ -341,6 +344,7 @@ class _Note extends StatelessWidget {
                     l10n.livePlayANoteText,
                     style: type.muted(compact ? TextSize.s16 : TextSize.s20),
                   ),
+                  SizedBox(height: compact ? 6 : 14),
                 ],
               ),
             ),
@@ -384,9 +388,16 @@ class _Note extends StatelessWidget {
                             style: type.title(
                               compact ? TitleSize.s96 : TitleSize.s200,
                               color: context.tokens.rightHand,
-                              height: 1.1,
+                              height: 1,
                             ),
                           ),
+                        ),
+                      ),
+                      SizedBox(
+                        height: context.byFormat(
+                          phone: 13,
+                          tablet: 45,
+                          desktop: 28,
                         ),
                       ),
                       Text(
@@ -396,7 +407,7 @@ class _Note extends StatelessWidget {
                           weight: FontWeight.w700,
                         ),
                       ),
-                      SizedBox(height: compact ? 6 : 12),
+                      SizedBox(height: compact ? 4 : 9),
                       SizedBox(
                         width: compact ? 130 : 250,
                         child: StrengthBar(
@@ -404,6 +415,14 @@ class _Note extends StatelessWidget {
                           color: context.tokens.rightHand,
                           track: context.tokens.line,
                           height: compact ? 8 : 12,
+                        ),
+                      ),
+                      // The drawings set it above the middle of a large paper.
+                      SizedBox(
+                        height: context.byFormat(
+                          phone: 0,
+                          tablet: 60,
+                          desktop: 60,
                         ),
                       ),
                     ],
@@ -494,20 +513,23 @@ class _Stroke extends ConsumerWidget {
         ? null
         : l10n.livePadDetail(last.pitch, last.velocity, last.channel + 1);
 
-    Text title(String text, {Color? color, TitleSize? large}) => Text(
+    Text title(String text, {Color? color, TitleSize? size}) => Text(
       text,
       key: const Key('midi-monitor-last'),
       textAlign: align,
       style: type.title(
-        compact
-            ? TitleSize.s34
-            : large ??
-                  context.byFormat(
-                    phone: TitleSize.s34,
-                    tablet: TitleSize.s80,
-                    desktop: TitleSize.s72,
-                  ),
+        size ??
+            context.byFormat(
+              phone: TitleSize.s34,
+              tablet: TitleSize.s80,
+              desktop: TitleSize.s72,
+            ),
         color: color,
+        height: size != null
+            ? 1.4
+            : compact
+            ? 1.3
+            : 1.2,
       ),
     );
     Text small(String text) => Text(
@@ -530,8 +552,7 @@ class _Stroke extends ConsumerWidget {
     final kit = Expanded(
       child: Align(
         alignment: Alignment.topCenter,
-        child: AspectRatio(
-          aspectRatio: 1 / .6,
+        child: _KitRoom(
           child: KitPicture(
             semanticLabel: name == null
                 ? l10n.kitPicture
@@ -552,13 +573,18 @@ class _Stroke extends ConsumerWidget {
           : CrossAxisAlignment.center,
       children: [
         if (unknown) ...[
-          if (compact) const SizedBox(height: Gaps.md),
+          SizedBox(
+            height: context.byFormat(phone: Gaps.md, tablet: 6, desktop: 0),
+          ),
           title(
             l10n.liveUnknownPad,
             color: context.tokens.error,
-            large: TitleSize.s60,
+            size: context.byFormat(
+              phone: TitleSize.s38,
+              tablet: TitleSize.s68,
+              desktop: TitleSize.s60,
+            ),
           ),
-          SizedBox(height: compact ? 4 : 10),
           Expanded(
             flex: compact ? 1 : 0,
             child: SingleChildScrollView(
@@ -577,7 +603,7 @@ class _Stroke extends ConsumerWidget {
                         height: 1.42,
                       ),
                     ),
-                    const SizedBox(height: Gaps.sm),
+                    SizedBox(height: compact ? 20 : 16),
                     small(detail!),
                   ],
                 ),
@@ -591,6 +617,8 @@ class _Stroke extends ConsumerWidget {
             child: setUp,
           ),
         ] else ...[
+          if (!compact)
+            SizedBox(height: context.byFormat(phone: 0, tablet: 6, desktop: 0)),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: title(
@@ -612,6 +640,28 @@ class _Stroke extends ConsumerWidget {
   }
 }
 
+/// The room of the kit on the page. On a phone it keeps its proportions;
+/// elsewhere the stands reach the bottom, as long as every drum is whole.
+class _KitRoom extends StatelessWidget {
+  const _KitRoom({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.metrics.compact) {
+      return AspectRatio(aspectRatio: 1 / .6, child: child);
+    }
+    return LayoutBuilder(
+      builder: (context, box) => SizedBox(
+        width: math.min(box.maxWidth, box.maxHeight / .6),
+        height: box.maxHeight,
+        child: child,
+      ),
+    );
+  }
+}
+
 class _Latest extends StatelessWidget {
   const _Latest({required this.notes, required this.drums});
 
@@ -622,6 +672,7 @@ class _Latest extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
+    final line = context.byFormat<double>(phone: 4, tablet: 1, desktop: 4);
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -650,8 +701,9 @@ class _Latest extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 10),
               itemCount: notes.length,
               separatorBuilder: (_, i) => i == 0
-                  ? const SizedBox(height: 1)
+                  ? SizedBox(height: line)
                   : Divider(
+                      height: line,
                       indent: compact ? 10 : 14,
                       endIndent: compact ? 10 : 14,
                     ),
@@ -690,7 +742,7 @@ class _RowFrame extends StatelessWidget {
       borderRadius: BorderRadius.circular(compact ? 12 : 16),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: context.byFormat(phone: 50, tablet: 66, desktop: 62),
+          minHeight: context.byFormat(phone: 53, tablet: 66, desktop: 62),
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),

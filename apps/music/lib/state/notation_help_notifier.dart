@@ -35,6 +35,9 @@ sealed class NotationHelpBubbleState with _$NotationHelpBubbleState {
 
     /// Where the symbol is drawn.
     @Default(Rect.zero) Rect region,
+
+    /// The played bar it is in, when that bar can be heard.
+    int? measure,
   }) = _NotationHelpBubbleState;
 }
 
@@ -54,12 +57,14 @@ class NotationHelpBubbleController extends _$NotationHelpBubbleController {
     Offset anchor,
     Size areaSize, {
     Rect region = Rect.zero,
+    int? measure,
   }) {
     state = NotationHelpBubbleState(
       descriptor: descriptor,
       anchor: anchor,
       areaSize: areaSize,
       region: region,
+      measure: measure,
     );
   }
 

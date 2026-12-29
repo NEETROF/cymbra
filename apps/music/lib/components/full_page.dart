@@ -32,6 +32,7 @@ class FullPage extends StatelessWidget {
     this.leaveLabel,
     this.onLeave,
     this.quietTitle = false,
+    this.gap,
     this.info,
     this.actions = const [],
     this.footer,
@@ -51,6 +52,9 @@ class FullPage extends StatelessWidget {
 
   /// A small title, when the page has a large sentence of its own.
   final bool quietTitle;
+
+  /// Space under the title line, when the content comes closer than usual.
+  final double? gap;
 
   /// Small text beside the title.
   final String? info;
@@ -100,7 +104,7 @@ class FullPage extends StatelessWidget {
               child: Row(
                 children: [
                   Transform.translate(
-                    offset: const Offset(-Gaps.md, 0),
+                    offset: Offset(compact ? -Gaps.md : -Gaps.sm, 0),
                     child: IconButton(
                       key: const Key('page-back'),
                       tooltip:
@@ -112,40 +116,43 @@ class FullPage extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: quietTitle
-                                  ? type.title(
-                                      compact ? TitleSize.s16 : TitleSize.s20,
-                                      weight: FontWeight.w700,
-                                    )
-                                  : type.title(
-                                      compact ? TitleSize.s20 : TitleSize.s30,
-                                    ),
-                            ),
-                          ),
-                        ),
-                        if (info case final info?) ...[
-                          SizedBox(width: compact ? Gaps.md : Gaps.xxl),
+                    child: Transform.translate(
+                      offset: Offset(compact ? -6 : 7, 0),
+                      child: Row(
+                        children: [
                           Flexible(
-                            child: Text(
-                              info,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: type.muted(
-                                compact ? TextSize.s14 : TextSize.s18,
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: quietTitle
+                                    ? type.title(
+                                        compact ? TitleSize.s16 : TitleSize.s20,
+                                        weight: FontWeight.w700,
+                                      )
+                                    : type.title(
+                                        compact ? TitleSize.s20 : TitleSize.s30,
+                                      ),
                               ),
                             ),
                           ),
+                          if (info case final info?) ...[
+                            SizedBox(width: compact ? Gaps.md : Gaps.xxl),
+                            Flexible(
+                              child: Text(
+                                info,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: type.muted(
+                                  compact ? TextSize.s14 : TextSize.s18,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                   ...actions,
@@ -153,7 +160,7 @@ class FullPage extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(height: compact ? 4 : 22),
+          SizedBox(height: gap ?? (compact ? 4 : 22)),
           Expanded(
             child: Padding(
               padding: sidesOf(context).copyWith(
