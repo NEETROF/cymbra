@@ -20,7 +20,8 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 
-/// The scores of a piece try after try, between the two steps to reach.
+/// The scores of a piece try after try, between the two steps to reach. One
+/// line for each colour: the ways of playing share the same time.
 ///
 /// Drawings: `Refonte-scores-*`, `Refonte-batterie-scores-*`,
 /// `Refonte-catalogue-scores-*`.
@@ -35,8 +36,8 @@ class ScoreCurve extends StatelessWidget {
     required this.semanticLabel,
   });
 
-  /// From 0 to 100, oldest first.
-  final List<int> scores;
+  /// From 0 to 100, oldest first. Without a colour, the best one stands out.
+  final List<({int score, Color? color})> scores;
 
   /// The scores that count, from 0 to 100.
   final List<int> steps;
@@ -70,6 +71,7 @@ class ScoreCurve extends StatelessWidget {
                   scores: scores,
                   steps: [for (final s in steps) (at: s, name: stepLabel(s))],
                   axis: axis,
+                  dot: compact ? 4 : 4.5,
                   line: tokens.line,
                   curve: tokens.accent,
                   behind: tokens.surface,
@@ -104,6 +106,7 @@ class _CurvePainter extends CustomPainter {
     required this.scores,
     required this.steps,
     required this.axis,
+    required this.dot,
     required this.line,
     required this.curve,
     required this.behind,
@@ -111,11 +114,14 @@ class _CurvePainter extends CustomPainter {
     required this.scaler,
   });
 
-  final List<int> scores;
+  final List<({int score, Color? color})> scores;
   final List<({int at, String name})> steps;
 
   /// The room of the names of the steps, on the left.
   final double axis;
+
+  /// The radius of a try among the lines of several colours.
+  final double dot;
   final Color line;
   final Color curve;
   final Color behind;
@@ -124,12 +130,22 @@ class _CurvePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final lowest = [30, for (final s in scores) s - 8].reduce(math.min);
+    final several = scores.any((s) => s.color != null);
+    final (floor, below) = several ? (40, 6) : (30, 8);
+    final lowest = [
+      floor,
+      for (final s in scores) s.score - below,
+    ].reduce(math.min);
+    final edge = several ? 8.0 : 10.0;
     double y(int score) =>
-        10 + (size.height - 20) * (100 - score) / (100 - lowest);
+        edge + (size.height - edge - 10) * (100 - score) / (100 - lowest);
     double x(int i) => scores.length < 2
         ? axis + (size.width - axis) / 2
-        : axis + 8 + i * (size.width - axis - 20) / (scores.length - 1);
+        : axis +
+              8 +
+              i *
+                  (size.width - axis - 10 - edge + (several ? 2 : 0)) /
+                  (scores.length - 1);
 
     final grid = Paint()
       ..color = line
@@ -154,22 +170,34 @@ class _CurvePainter extends CustomPainter {
     }
     if (scores.isEmpty) return;
 
-    final points = [for (final (i, s) in scores.indexed) Offset(x(i), y(s))];
-    canvas.drawPath(
-      Path()..addPolygon(points, false),
-      Paint()
-        ..color = curve
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..strokeJoin = StrokeJoin.round
-        ..strokeCap = StrokeCap.round,
-    );
-    final best = scores.indexOf(scores.reduce(math.max));
-    for (final (i, point) in points.indexed) {
-      final radius = i == best ? 7.0 : 4.0;
-      canvas
-        ..drawCircle(point, radius + 1, Paint()..color = behind)
-        ..drawCircle(point, radius - 1, Paint()..color = curve);
+    final lines = <Color?, List<Offset>>{};
+    for (final (i, s) in scores.indexed) {
+      (lines[s.color] ??= []).add(Offset(x(i), y(s.score)));
+    }
+    final top = scores.map((s) => y(s.score)).reduce(math.min);
+    for (final MapEntry(key: color, value: points) in lines.entries) {
+      final paint = Paint()..color = color ?? curve;
+      canvas.drawPath(
+        Path()..addPolygon(points, false),
+        Paint()
+          ..color = paint.color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = several ? 3 : 2.5
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round,
+      );
+      final best = points.indexWhere((p) => p.dy == top);
+      for (final (i, point) in points.indexed) {
+        final radius = switch (several) {
+          // Alone, it has no line to be seen by.
+          true when points.length == 1 => 6.5,
+          true => dot,
+          false => i == best ? 7.0 : 4.0,
+        };
+        canvas
+          ..drawCircle(point, radius + 1, Paint()..color = behind)
+          ..drawCircle(point, radius - 1, paint);
+      }
     }
   }
 
@@ -178,6 +206,7 @@ class _CurvePainter extends CustomPainter {
       old.scores != scores ||
       old.steps != steps ||
       old.axis != axis ||
+      old.dot != dot ||
       old.line != line ||
       old.curve != curve ||
       old.behind != behind ||

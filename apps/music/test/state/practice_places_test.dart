@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/preferences_service.dart';
@@ -132,7 +134,7 @@ void main() {
       expect(piece.best, isNull);
       expect(piece.partBest, (part: _right, score: 85.0));
       expect(piece.tryCount, 1);
-      expect(piece.tries, isEmpty);
+      expect(piece.tries.single.way, PlayedWay.rightHand);
       final lower = piece.withRun(
         _run(40, part: _right),
         DateTime(2026, 12, 29),
@@ -141,12 +143,54 @@ void main() {
       expect(lower.partBest!.score, 85);
     });
 
+    test(
+      'the best of each hand is kept, and nothing of one is the other’s',
+      () {
+        const RunPart left = (hand: 'left', muted: {});
+        var piece = _piece('a');
+        for (final (score, part) in [
+          (76.0, _right), (49.0, left), (92.0, _right), //
+          (81.0, left), (70.0, _right), (63.0, null),
+        ]) {
+          piece = piece.withRun(
+            _run(score, part: part),
+            DateTime(2026, 12, 29),
+            _steps,
+          );
+        }
+        expect(piece.bestOf(PlayedWay.rightHand), 92);
+        expect(piece.bestOf(PlayedWay.leftHand), 81);
+        expect(piece.bestOf(PlayedWay.whole), 63);
+        expect(piece.bestOf(PlayedWay.partOfKit), isNull);
+        expect(piece.partBest!.score, 92);
+        expect(piece.tries.map((t) => t.score), [76, 49, 92, 81, 70, 63]);
+      },
+    );
+
+    test('a good hand after the place was freed is not what freed it', () {
+      final freed = after(_run(64));
+      expect(freed.justFreed(_steps), isTrue);
+      final hand = freed.withRun(
+        _run(85, part: _right),
+        DateTime(2026, 12, 29),
+        _steps,
+      );
+      expect(hand.justFreed(_steps), isFalse);
+    });
+
+    test('a hand good enough first does not hide that the place is freed', () {
+      final piece = after(
+        _run(85, part: _right),
+      ).withRun(_run(64), DateTime(2026, 12, 29), _steps);
+      expect(piece.justFreed(_steps), isTrue);
+    });
+
     test('the last twenty tries are kept, and all are counted', () {
       var piece = _piece('a');
       for (var i = 1; i <= 34; i++) {
         piece = piece.withRun(_run(i / 1), DateTime(2026, 1, i), _steps);
       }
-      expect(piece.wholeTryCount, 34);
+      expect(piece.tryCount, 34);
       expect(piece.tries, hasLength(20));
       expect(piece.tries.first.score, 15);
       expect(piece.tries.last.score, 34);
@@ -324,8 +368,33 @@ void main() {
       expect(read.mastered, isTrue);
       expect(read.partBest!.part.muted, {'kick'});
       expect(read.partBest!.score, 85);
-      expect((read.tryCount, read.wholeTryCount), (2, 1));
-      expect(read.tries.single.score, 92);
+      expect(read.tryCount, 2);
+      expect(read.tries.map((t) => (t.score, t.way)), [
+        (85.0, PlayedWay.partOfKit),
+        (92.0, PlayedWay.whole),
+      ]);
+    });
+
+    test('a list from before the scores of each hand loses nothing', () async {
+      final prefs = FakePreferencesService();
+      await play(container(prefs), 'a');
+      final key = recentPiecesKey(null);
+      final list = jsonDecode((await prefs.getString(key))!) as List;
+      (list.single as Map<String, dynamic>).addAll({
+        'best': 64.0,
+        'part': {'hand': 'left', 'score': 85.0},
+        'tryCount': 3,
+        'wholeTryCount': 1,
+        'tries': [
+          [DateTime(2026, 12, 1).millisecondsSinceEpoch, 64.0],
+        ],
+      });
+      await prefs.setString(key, jsonEncode(list));
+      final read = (await pieces(container(prefs))).single;
+      expect(read.best, 64);
+      expect(read.bestOf(PlayedWay.leftHand), 85);
+      expect(read.tryCount, 3);
+      expect(read.tries.single.way, PlayedWay.whole);
     });
 
     test('a list from before the places gets its first ones', () async {

@@ -1731,5 +1731,12 @@
   "stepMyPieces": "Torna ai miei brani",
   "stepMyPiecesShort": "I miei brani",
   "stepPlayHands": "Suona a due mani",
-  "stepPlayKit": "Suona tutta la batteria"
+  "stepPlayKit": "Suona tutta la batteria",
+  "wayMark": "{hands, select, left{S} right{D} other{S+D}}",
+  "wayWhole": "{way, select, kit{Batteria intera} other{Entrambe}}",
+  "wayNotPlayed": "{part}: non ancora suonato",
+  "wayPartOfKit": "In parte",
+  "scoresBests": "I tuoi migliori punteggi",
+  "scoresWholeToMaster": "Ancora {left}% {way, select, kit{con tutta la batteria} other{a due mani}} per padroneggiarlo",
+  "scoresWholeFrees": "{way, select, kit{Con tutta la batteria} other{A due mani}}, il {step}% libera il posto."
 }

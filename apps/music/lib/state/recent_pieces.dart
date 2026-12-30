@@ -40,8 +40,8 @@ part 'recent_pieces.g.dart';
 /// Where the list of [userId] is stored, or that of a guest when null.
 String recentPiecesKey(String? userId) => 'recent_pieces:${userId ?? 'guest'}';
 
-/// A finished run of the whole piece.
-typedef PieceTry = ({DateTime at, double score});
+/// A finished run, and how the piece was played.
+typedef PieceTry = ({DateTime at, double score, PlayedWay way});
 
 /// The best score on a part of a piece.
 typedef PartBest = ({RunPart part, double score});
@@ -74,16 +74,17 @@ abstract class PlayedPiece with _$PlayedPiece {
     /// It stays so.
     @Default(false) bool mastered,
 
-    /// The best run of a part of it, null while there is none.
-    PartBest? partBest,
+    /// The best run of each hand, or of the kit without some of its pieces: one
+    /// at most for each [PlayedWay].
+    @Default(<PartBest>[]) List<PartBest> partBests,
+
+    /// Whether it is known to have nothing for a second hand.
+    @Default(false) bool oneHanded,
 
     /// How many runs were finished, those of a part included.
     @Default(0) int tryCount,
 
-    /// How many of them were of the whole piece.
-    @Default(0) int wholeTryCount,
-
-    /// The last of those, oldest first, at most [PlayedPiece.triesKept].
+    /// The last of them, oldest first, at most [PlayedPiece.triesKept].
     @Default(<PieceTry>[]) List<PieceTry> tries,
   }) = _PlayedPiece;
 
@@ -100,7 +101,6 @@ abstract class PlayedPiece with _$PlayedPiece {
     double? best,
   }) {
     final bests = [?best, for (final p in same) ?p.best];
-    final parts = [for (final p in same) ?p.partBest];
     final tries = [for (final p in same) ...p.tries]
       ..sort((a, b) => a.at.compareTo(b.at));
     return PlayedPiece(
@@ -114,13 +114,22 @@ abstract class PlayedPiece with _$PlayedPiece {
       best: bests.isEmpty ? null : bests.reduce((a, b) => a > b ? a : b),
       holdsPlace: same.any((p) => p.holdsPlace),
       mastered: same.any((p) => p.mastered),
-      partBest: parts.isEmpty
-          ? null
-          : parts.reduce((a, b) => a.score >= b.score ? a : b),
+      partBests: _bestOfEach([for (final p in same) ...p.partBests]),
+      oneHanded: same.any((p) => p.oneHanded),
       tryCount: same.fold(0, (sum, p) => sum + p.tryCount),
-      wholeTryCount: same.fold(0, (sum, p) => sum + p.wholeTryCount),
       tries: _lastOf(tries),
     );
+  }
+
+  /// One for each way of playing, the latest of equal ones.
+  static List<PartBest> _bestOfEach(List<PartBest> parts) {
+    final bests = <PlayedWay, PartBest>{};
+    for (final part in parts) {
+      final way = PlayedWay.of(part.part);
+      final former = bests[way];
+      if (former == null || part.score >= former.score) bests[way] = part;
+    }
+    return [for (final way in PlayedWay.values) ?bests[way]];
   }
 
   static List<PieceTry> _lastOf(List<PieceTry> tries) =>
@@ -131,21 +140,17 @@ abstract class PlayedPiece with _$PlayedPiece {
   /// With one more finished run, at [at].
   PlayedPiece withRun(RunCount run, DateTime at, PracticeSteps steps) {
     final best = this.best;
-    final partBest = this.partBest;
     final part = run.part;
     final joined = copyWith(
       tryCount: tryCount + 1,
-      wholeTryCount: wholeTryCount + (run.isWhole ? 1 : 0),
-      tries: run.isWhole
-          ? _lastOf([...tries, (at: at, score: run.score)])
-          : tries,
+      tries: _lastOf([...tries, (at: at, score: run.score, way: run.way)]),
+      oneHanded: run.oneHanded,
       best: run.isWhole && (best == null || run.score > best)
           ? run.score
           : best,
-      partBest:
-          part != null && (partBest == null || run.score >= partBest.score)
-          ? (part: part, score: run.score)
-          : partBest,
+      partBests: part == null
+          ? partBests
+          : _bestOfEach([...partBests, (part: part, score: run.score)]),
       mastered: mastered || run.masters(steps),
     );
     return isFreed(joined.best, steps)
@@ -153,13 +158,26 @@ abstract class PlayedPiece with _$PlayedPiece {
         : joined;
   }
 
+  /// The best run of a part of it, null while there is none.
+  PartBest? get partBest => partBests.isEmpty
+      ? null
+      : partBests.reduce((a, b) => a.score >= b.score ? a : b);
+
+  /// The best run played in this [way], null while there is none.
+  double? bestOf(PlayedWay way) => way == PlayedWay.whole
+      ? best
+      : partBests.where((p) => PlayedWay.of(p.part) == way).firstOrNull?.score;
+
   Set<String> get ids => {entry.id, ...otherIds};
 
   /// Whether its last run is the one that freed its place.
-  bool justFreed(PracticeSteps steps) =>
-      tries.isNotEmpty &&
-      isFreed(tries.last.score, steps) &&
-      !tries.take(tries.length - 1).any((t) => isFreed(t.score, steps));
+  bool justFreed(PracticeSteps steps) {
+    bool frees(PieceTry t) =>
+        t.way == PlayedWay.whole && isFreed(t.score, steps);
+    return tries.isNotEmpty &&
+        frees(tries.last) &&
+        !tries.take(tries.length - 1).any(frees);
+  }
 
   bool isAnyOf(Set<String> others) => ids.any(others.contains);
 }
@@ -375,22 +393,34 @@ class RecentPieces extends _$RecentPieces {
     'place': p.holdsPlace,
     if (p.onlyChosen) 'chosen': true,
     if (p.mastered) 'mastered': true,
-    if (p.partBest case final best?)
-      'part': {
-        'hand': ?best.part.hand,
-        if (best.part.muted.isNotEmpty) 'muted': best.part.muted.toList(),
-        'score': best.score,
-      },
+    if (p.partBests.isNotEmpty)
+      'parts': [
+        for (final best in p.partBests)
+          {
+            'hand': ?best.part.hand,
+            if (best.part.muted.isNotEmpty) 'muted': best.part.muted.toList(),
+            'score': best.score,
+          },
+      ],
+    if (p.oneHanded) 'oneHanded': true,
     if (p.tryCount > 0) 'tryCount': p.tryCount,
-    if (p.wholeTryCount > 0) 'wholeTryCount': p.wholeTryCount,
     if (p.tries.isNotEmpty)
       'tries': [
-        for (final t in p.tries) [t.at.millisecondsSinceEpoch, t.score],
+        for (final t in p.tries)
+          [
+            t.at.millisecondsSinceEpoch,
+            t.score,
+            if (t.way != PlayedWay.whole) t.way.name,
+          ],
       ],
   };
 
   static PlayedPiece _fromJson(Map<String, dynamic> j) {
-    final part = j['part'] as Map<String, dynamic>?;
+    // Only the best of all the parts was kept at first, under `part`.
+    final parts = [
+      ?j['part'],
+      ...?(j['parts'] as List?),
+    ].cast<Map<String, dynamic>>();
     return PlayedPiece(
       entry: catalogEntryFromJson(j['entry'] as Map<String, dynamic>),
       otherIds: {...?(j['otherIds'] as List?)?.cast<String>()},
@@ -400,22 +430,26 @@ class RecentPieces extends _$RecentPieces {
       holdsPlace: j['place'] as bool? ?? false,
       onlyChosen: j['chosen'] as bool? ?? false,
       mastered: j['mastered'] as bool? ?? false,
-      partBest: part == null
-          ? null
-          : (
-              part: (
-                hand: part['hand'] as String?,
-                muted: {...?(part['muted'] as List?)?.cast<String>()},
-              ),
-              score: (part['score'] as num).toDouble(),
+      partBests: [
+        for (final part in parts)
+          (
+            part: (
+              hand: part['hand'] as String?,
+              muted: {...?(part['muted'] as List?)?.cast<String>()},
             ),
+            score: (part['score'] as num).toDouble(),
+          ),
+      ],
+      oneHanded: j['oneHanded'] as bool? ?? false,
       tryCount: j['tryCount'] as int? ?? 0,
-      wholeTryCount: j['wholeTryCount'] as int? ?? 0,
       tries: [
         for (final t in (j['tries'] as List?) ?? const [])
           (
             at: DateTime.fromMillisecondsSinceEpoch((t as List)[0] as int),
             score: (t[1] as num).toDouble(),
+            way: t.length < 3
+                ? PlayedWay.whole
+                : PlayedWay.values.byName(t[2] as String),
           ),
       ],
     );

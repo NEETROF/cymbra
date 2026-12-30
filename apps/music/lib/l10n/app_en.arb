@@ -8564,5 +8564,64 @@
   "stepPlayKit": "Play the whole kit",
   "@stepPlayKit": {
     "description": "Button: play the whole piece, after a run without part of the kit."
+  },
+  "wayMark": "{hands, select, left{L} right{R} other{L+R}}",
+  "@wayMark": {
+    "description": "The initials of the hand, or of both, in a small mark next to a score: left hand, right hand.",
+    "placeholders": {
+      "hands": {
+        "type": "String"
+      }
+    }
+  },
+  "wayWhole": "{way, select, kit{Whole kit} other{Both}}",
+  "@wayWhole": {
+    "description": "The last of the scores of a piece, under those of each hand (summaryHands) or of a part of the kit (partWithout).",
+    "placeholders": {
+      "way": {
+        "type": "String"
+      }
+    }
+  },
+  "wayNotPlayed": "{part}: not played yet",
+  "@wayNotPlayed": {
+    "description": "Read aloud for a hand without a score. {part} is summaryHands or wayWhole.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "wayPartOfKit": "In part",
+  "@wayPartOfKit": {
+    "description": "Before the score of a drum piece only played without some pieces of the kit. Very short."
+  },
+  "scoresBests": "Your best scores",
+  "@scoresBests": {
+    "description": "Above the best score of each hand."
+  },
+  "scoresWholeToMaster": "{left}% more {way, select, kit{with the whole kit} other{with both hands}} to master it",
+  "@scoresWholeToMaster": {
+    "description": "Under scoresBests: what is missing.",
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "way": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresWholeFrees": "{way, select, kit{With the whole kit} other{With both hands}}, {step}% frees the spot.",
+  "@scoresWholeFrees": {
+    "description": "Under scoresBests in the catalogue, while the piece as a whole has not reached the step.",
+    "placeholders": {
+      "way": {
+        "type": "String"
+      },
+      "step": {
+        "type": "int"
+      }
+    }
   }
 }

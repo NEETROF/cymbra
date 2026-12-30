@@ -20,10 +20,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:music/widgets/catalogue_piece_panel.dart';
+import 'package:music/widgets/score_card.dart';
+import 'package:music/state/practice_places.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/points_movement.dart';
 import 'package:music/state/now_provider.dart';
 import 'package:music/components/score_curve.dart';
+import 'package:music/components/way_scores.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/piece_panel.dart';
 import 'package:music/components/chips.dart';
@@ -49,6 +52,7 @@ import 'package:music/state/score_preview_playback.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/usage_tracking_notifier.dart';
 
+import '../support/drawn_catalogue.dart';
 import '../support/played_samples.dart';
 import '../support/hub_harness.dart';
 import '../support/notation_fakes.dart';
@@ -760,10 +764,12 @@ void main() {
       playedAt: DateTime(2026, 12, 12),
       best: best,
       mastered: mastered,
-      partBest: part,
+      partBests: [?part],
       tryCount: tries.length,
-      wholeTryCount: tries.length,
-      tries: [for (final s in tries) (at: DateTime(2026, 12, 12), score: s)],
+      tries: [
+        for (final s in tries)
+          (at: DateTime(2026, 12, 12), score: s, way: PlayedWay.whole),
+      ],
     );
 
     CatalogHit hit(String id) => CatalogHit(
@@ -783,7 +789,9 @@ void main() {
       ) async {
         final c = hubContainer(
           catalog: FakeHubCatalog([
-            for (final id in ['tried', 'mastered', 'elsewhere', 'half', 'new'])
+            for (final id in [
+              'tried', 'mastered', 'elsewhere', 'half', 'single', 'new', //
+            ])
               hit(id),
           ]),
           overrides: [
@@ -798,6 +806,11 @@ void main() {
                   'half',
                   part: (part: (hand: 'right', muted: const {}), score: 85),
                 ),
+                played(
+                  'single',
+                  best: 40,
+                  tries: const [40],
+                ).copyWith(oneHanded: true),
               ]),
             ),
           ],
@@ -818,22 +831,52 @@ void main() {
           for (final mark in tester.widgetList<ScoreMark>(
             find.byType(ScoreMark),
           ))
-            '${mark.score}${mark.mastered ? ' ok' : ''}',
+            [
+              if (find
+                      .descendant(
+                        of: find.byWidget(mark),
+                        matching: find.byType(WayMark),
+                      )
+                      .evaluate()
+                      .firstOrNull
+                  case final hands?)
+                (hands.widget as WayMark).letters,
+              mark.score,
+              if (mark.mastered) 'ok',
+            ].join(' '),
         ];
-        expect(marks(), containsAllInOrder(['78%', '94% ok', '95%']));
-        expect(marks(), hasLength(3));
+        expect(marks(), [
+          'L+R 78%',
+          '94% ok',
+          'L+R 95%',
+          'R 85%',
+          // Further down on a phone.
+          if (!onPhone) '40%',
+        ]);
+        // A score leaves no room for the tempo.
+        final tempos = [
+          for (final card in tester.widgetList<EntryCard>(
+            find.byType(EntryCard),
+          ))
+            if (card.showTempo) card.entry.id,
+        ];
+        expect(tempos, [if (!onPhone) 'catalog-new']);
 
         await choose('tried');
         final panel = find.byKey(const Key('hub-score'));
         Finder inPanel(Type type) =>
             find.descendant(of: panel, matching: find.byType(type));
-        expect(find.text('Your best score'), findsOneWidget);
-        expect(inPanel(ScoreBar), onPhone ? findsOneWidget : findsNothing);
+        List<String?> scores() => [
+          for (final way in tester.widget<WayScores>(inPanel(WayScores)).ways)
+            way.score,
+        ];
+        expect(scores(), [null, null, '78%']);
+        final title = onPhone ? findsNothing : findsOneWidget;
+        expect(find.text('Your best scores'), title);
+        expect(inPanel(ScoreBar), findsNWidgets(3));
         expect(inPanel(ScoreCurve), onPhone ? findsNothing : findsOneWidget);
-        expect(
-          find.text('3 tries, the last one on Saturday'),
-          onPhone ? findsNothing : findsOneWidget,
-        );
+        expect(find.text('3 tries'), title);
+        expect(find.textContaining('frees the spot'), findsNothing);
         // The score takes the place of the facts; a filter has the same name.
         final rhythm = find.descendant(
           of: find.byType(CataloguePiecePanel),
@@ -842,21 +885,62 @@ void main() {
         expect(rhythm, findsNothing);
 
         await choose('elsewhere');
-        expect(inPanel(ScoreBar), findsOneWidget);
+        expect(inPanel(ScoreCurve), findsNothing);
         expect(
-          tester.widget<ScoreBar>(inPanel(ScoreBar)).masteredAt,
+          tester.widget<ScoreBar>(inPanel(ScoreBar).last).masteredAt,
           double.infinity,
         );
 
-        // One hand is not a score of the piece.
-        for (final id in ['half', 'new']) {
-          await choose(id);
-          expect(panel, findsNothing);
-          expect(rhythm, findsOneWidget);
-        }
+        await choose('half');
+        expect(scores(), ['85%', null, null]);
+        expect(find.text('With both hands, 60% frees the spot.'), title);
+
+        // Nothing for a second hand: one score.
+        await choose('single');
+        expect(find.text('Your best score'), findsOneWidget);
+        expect(inPanel(WayScores), findsNothing);
+        expect(inPanel(ScoreBar), onPhone ? findsOneWidget : findsNothing);
+
+        await choose('new');
+        expect(panel, findsNothing);
+        expect(rhythm, findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('of the drums, without part of the kit', (tester) async {
+      for (final size in [hubPhone, hubTablet]) {
+        final c = hubContainer(
+          catalog: FakeHubCatalog(drawnBeats),
+          instrument: AppInstrument.drums,
+          overrides: [
+            nowFnProvider.overrideWithValue(() => playedNow),
+            recentPiecesProvider.overrideWith(
+              () => SampleRecentPieces([
+                playedSample(
+                  drawnBeats.first.title!,
+                  playedNow,
+                  const [],
+                  mixed: mixedTries(playedNow, 'P62 P85'),
+                ),
+              ]),
+            ),
+          ],
+        );
+        await pumpHub(tester, c, size: size);
+        expect(find.text('In part'), findsOneWidget);
+        expect(find.byType(WayMark), findsNothing);
+        final cards = tester.widgetList<EntryCard>(find.byType(EntryCard));
+        expect(cards.first.barsOnly, size == hubPhone);
+        final ways = tester.widget<WayScores>(find.byType(WayScores)).ways;
+        expect(ways.map((w) => (w.name, w.score)), [
+          ('Without the kick', '85%'),
+          ('Whole kit', null),
+        ]);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
 
     test('says when the last try was, in words that fit', () async {
       final now = DateTime(2026, 12, 16);

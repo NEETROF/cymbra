@@ -30,7 +30,8 @@
 - [x] 4.4 Scores on cards; steps in the summary
 - [x] 4.5 Explain why a place stays taken, in its four locations, with its actions; one test each
 - [x] 4.5b Build the mark of a piece that needs the network, as drawn (My scores, home: drawings 198 to 201)
-- [ ] 4.6 Copy in the four app languages
+- [x] 4.5c Best score and tries of each hand, in My scores, the catalogue and the curves
+- [x] 4.6 Copy in the four app languages
 
 ## 5. Verification
 

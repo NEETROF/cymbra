@@ -44,6 +44,22 @@ int shownScore(double score) => score.round();
 /// that were not played.
 typedef RunPart = ({String? hand, Set<String> muted});
 
+/// The ways of playing a piece whose scores are kept apart: each hand, the kit
+/// without some of its pieces, and all of it.
+enum PlayedWay {
+  rightHand,
+  leftHand,
+  partOfKit,
+  whole;
+
+  static PlayedWay of(RunPart? part) => switch (part) {
+    null => whole,
+    (hand: 'left', muted: _) => leftHand,
+    (hand: null, muted: _) => partOfKit,
+    _ => rightHand,
+  };
+}
+
 /// What a finished run counts for.
 class RunCount {
   const RunCount({
@@ -51,6 +67,7 @@ class RunCount {
     this.part,
     required this.atSpeed,
     required this.withoutWait,
+    this.oneHanded = false,
   });
 
   /// [twoHands] is whether the piece is written for two: with one, choosing
@@ -64,6 +81,7 @@ class RunCount {
     part: _partOf(twoHands: twoHands, hand: result.hands, muted: muted),
     atSpeed: result.speed >= .995,
     withoutWait: result.waitOnsetCount == 0,
+    oneHanded: !twoHands,
   );
 
   /// From 0 to 100.
@@ -73,6 +91,11 @@ class RunCount {
   final RunPart? part;
   final bool atSpeed;
   final bool withoutWait;
+
+  /// Whether the piece has nothing to play with a second hand.
+  final bool oneHanded;
+
+  PlayedWay get way => PlayedWay.of(part);
 
   bool get isWhole => part == null;
 

@@ -13,13 +13,13 @@
 // limitations under the License.
 import 'package:flutter/material.dart';
 
-import '../layout/device_class.dart';
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'buttons.dart';
 import 'opening_staff.dart';
+import 'way_scores.dart';
 
 /// The panel at the right of a list: a part that scrolls, and actions that stay.
 ///
@@ -86,7 +86,7 @@ class PiecePanel extends StatelessWidget {
   final String subtitle;
   final List<PieceFact> facts;
 
-  /// A [PanelScore] that takes the place of the facts once the piece was played.
+  /// A [PanelScore] or [PanelWays] that takes the place of the facts once the piece was played.
   final Widget? score;
 
   /// Sentences that stand for the facts where they have no room. The first one
@@ -113,7 +113,12 @@ class PiecePanel extends StatelessWidget {
     final compact = context.metrics.compact;
     final margin = compact ? 14.0 : 24.0;
     final edge = compact ? 8.0 : 12.0;
-    final paper = compact ? 88.0 : (isDesktopOrWebPlatform ? 150.0 : 178.0);
+    final paper = context.byFormat<double>(
+      phone: 88,
+      tablet: 178,
+      // The scores of each hand need the room.
+      desktop: score is PanelWays ? 120 : 150,
+    );
     return ColumnPanel(
       body: Padding(
         padding: EdgeInsets.only(top: edge, bottom: compact ? 0 : edge),
@@ -139,7 +144,10 @@ class PiecePanel extends StatelessWidget {
                 // The icon ends where the words under it do, and what answers
                 // to the finger goes on around it.
                 margin - (corner == null ? 0 : _aroundIcon),
-                compact ? 3 : 20,
+                switch (score) {
+                  PanelWays() => compact ? 0 : 16,
+                  _ => compact ? 3 : 20,
+                },
               ),
               child: _titleLine(context),
             ),
@@ -491,18 +499,99 @@ class PanelScore extends StatelessWidget {
   }
 }
 
+/// The best score of each way of playing a piece, in its panel. A phone has room
+/// for the rows only.
+///
+/// Drawings: `Refonte-catalogue-scores-*`, `Refonte-catalogue-une-main-*`,
+/// `Refonte-batterie-catalogue-partiel-*`.
+class PanelWays extends StatelessWidget {
+  const PanelWays({
+    super.key,
+    required this.title,
+    required this.tries,
+    required this.ways,
+    required this.steps,
+    this.text,
+    this.curve,
+  });
+
+  final String title;
+
+  /// How many, null when unknown.
+  final String? tries;
+  final List<WayScore> ways;
+  final List<int> steps;
+
+  /// What frees the place, until it is done.
+  final String? text;
+  final Widget? curve;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = context.type;
+    final rows = WayScores(ways: ways, steps: steps);
+    if (context.metrics.compact) {
+      return Padding(
+        padding: EdgeInsets.only(top: ways.length < 3 ? 5 : 0),
+        child: rows,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ScoresTitle(title: title, tries: tries),
+        const SizedBox(height: Gaps.sm),
+        rows,
+        if (text case final text?)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(text, style: type.muted(TextSize.s14)),
+          ),
+        if (curve case final curve?)
+          Padding(
+            padding: EdgeInsets.only(
+              top: text == null ? 12 : 10,
+              bottom: Gaps.lg,
+            ),
+            child: SizedBox(
+              // What the rows and the sentence leave.
+              height:
+                  context.byFormat<double>(
+                    phone: 0,
+                    tablet: 166,
+                    desktop: 134,
+                  ) +
+                  36 * (3 - ways.length) -
+                  (text == null ? 0 : 24),
+              child: curve,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// The best score of a piece, at the end of its card.
 ///
-/// Drawings: `Refonte-catalogue-scores-*`.
+/// Drawings: `Refonte-catalogue-scores-*`, `Refonte-catalogue-une-main-*`,
+/// `Refonte-batterie-catalogue-partiel-*`.
 class ScoreMark extends StatelessWidget {
   const ScoreMark({
     super.key,
     required this.score,
     required this.semanticLabel,
     this.mastered = false,
+    this.mark,
+    this.part,
   });
 
   final String score;
+
+  /// The hands it was made with, a [WayMark].
+  final Widget? mark;
+
+  /// Says in words that it is not the score of the whole.
+  final String? part;
 
   /// Says that it is a score, and that the piece is mastered.
   final String semanticLabel;
@@ -520,6 +609,15 @@ class ScoreMark extends StatelessWidget {
         children: [
           if (mastered)
             Icon(Icons.check_circle, size: 16, color: tokens.success),
+          ?mark,
+          if (part case final part?)
+            Text(
+              part,
+              style: context.type.muted(
+                context.metrics.compact ? TextSize.s13 : TextSize.s15,
+                weight: FontWeight.w600,
+              ),
+            ),
           Text(
             score,
             style: context.type.text(

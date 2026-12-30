@@ -19,6 +19,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
 import 'opening_staff.dart';
 import 'piece_panel.dart';
+import 'way_scores.dart';
 
 /// A piece played, in detail: its best score, how it came, and what to do next.
 ///
@@ -32,6 +33,8 @@ class ScorePanel extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.score,
+    this.ways,
+    this.steps = const [],
     required this.scoreTitle,
     required this.scoreText,
     this.curve,
@@ -45,6 +48,12 @@ class ScorePanel extends StatelessWidget {
   final String title;
   final String subtitle;
   final String score;
+
+  /// The scores of each way of playing, that take the place of [score].
+  final List<WayScore>? ways;
+
+  /// The scores that count for the whole piece, from 0 to 100.
+  final List<int> steps;
 
   /// What [score] is, then what is still missing.
   final String scoreTitle;
@@ -102,40 +111,10 @@ class ScorePanel extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: type.muted(TextSize.s17),
                 ),
-              SizedBox(height: compact ? 2 : 14),
-              MergeSemantics(
-                child: Row(
-                  spacing: compact ? 10 : 14,
-                  children: [
-                    Text(
-                      score,
-                      style: type.title(
-                        compact ? TitleSize.s28 : TitleSize.s52,
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            scoreTitle,
-                            style: type.text(
-                              compact ? TextSize.s14 : TextSize.s16,
-                              weight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            scoreText,
-                            style: type.muted(
-                              compact ? TextSize.s13 : TextSize.s15,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              if (ways case final ways?)
+                _ways(context, ways)
+              else
+                _best(context),
             ],
           ),
         ),
@@ -194,6 +173,69 @@ class ScorePanel extends StatelessWidget {
                 spacing: 12,
                 children: [main, ?secondary],
               ),
+      ),
+    );
+  }
+
+  Widget _best(BuildContext context) {
+    final compact = context.metrics.compact;
+    final type = context.type;
+    return Padding(
+      padding: EdgeInsets.only(top: compact ? 2 : 14),
+      child: MergeSemantics(
+        child: Row(
+          spacing: compact ? 10 : 14,
+          children: [
+            Text(
+              score,
+              style: type.title(compact ? TitleSize.s28 : TitleSize.s52),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    scoreTitle,
+                    style: type.text(
+                      compact ? TextSize.s14 : TextSize.s16,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    scoreText,
+                    style: type.muted(compact ? TextSize.s13 : TextSize.s15),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _ways(BuildContext context, List<WayScore> ways) {
+    if (context.metrics.compact) {
+      return Container(
+        height: 43,
+        padding: const EdgeInsets.only(top: 5),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: WayScoresLine(ways: ways),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 13, right: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ScoresTitle(title: scoreTitle),
+          const SizedBox(height: 5),
+          WayScores(ways: ways, steps: steps),
+          const SizedBox(height: 6),
+          Text(scoreText, style: context.type.muted(TextSize.s14)),
+        ],
       ),
     );
   }

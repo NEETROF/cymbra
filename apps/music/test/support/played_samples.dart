@@ -15,6 +15,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music/state/home_pieces.dart';
 import 'package:music/state/instrument_context.dart';
+import 'package:music/state/practice_places.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/saved_catalog_scores.dart';
 import 'package:music/state/score_catalog.dart';
@@ -29,8 +30,8 @@ CatalogEntry drawnEntry(String title) => catalogEntryFromHit(
   [...drawnPieces, ...drawnBeats].firstWhere((hit) => hit.title == title),
 );
 
-/// A piece played [tries] times, each one on the whole piece, the last on
-/// [day].
+/// A piece played [tries] times on the whole piece, or as [mixed] says, the last
+/// on [day].
 PlayedPiece playedSample(
   String title,
   DateTime day,
@@ -39,43 +40,94 @@ PlayedPiece playedSample(
   bool holds = false,
   bool mastered = false,
   PartBest? part,
+  List<PieceTry>? mixed,
 }) {
   final entry = drawnEntry(title);
+  final all =
+      mixed ??
+      [
+        for (final t in tries)
+          (at: day, score: t.toDouble(), way: PlayedWay.whole),
+      ];
+  double? bestOf(PlayedWay way) => all
+      .where((t) => t.way == way)
+      .map((t) => t.score)
+      .fold(null, (a, b) => a == null || b > a ? b : a);
   return PlayedPiece(
     entry: entry,
     instrument: entry.instrument == ScoreInstrument.percussion
         ? AppInstrument.drums
         : AppInstrument.keyboard,
     playedAt: day,
-    best: tries.isEmpty
-        ? null
-        : tries.reduce((a, b) => a > b ? a : b).toDouble(),
+    best: bestOf(PlayedWay.whole),
     holdsPlace: holds,
     mastered: mastered,
-    partBest: part,
-    tryCount: count ?? (tries.length + (part == null ? 0 : 1)),
-    wholeTryCount: count ?? tries.length,
-    tries: [for (final t in tries) (at: day, score: t.toDouble())],
+    partBests: [
+      ?part,
+      for (final (way, hand) in const [
+        (PlayedWay.rightHand, 'right'),
+        (PlayedWay.leftHand, 'left'),
+      ])
+        if (bestOf(way) case final score?)
+          (part: (hand: hand, muted: const {}), score: score),
+      if (bestOf(PlayedWay.partOfKit) case final score?)
+        (part: (hand: null, muted: const {'kick'}), score: score),
+    ],
+    tryCount: count ?? (all.length + (part == null ? 0 : 1)),
+    tries: all,
   );
 }
 
+/// Tries in the order played: `D` for the right hand, `G` for the left one, `P`
+/// for the kit without its bass drum, nothing for the whole.
+List<PieceTry> mixedTries(DateTime day, String tries) => [
+  for (final t in tries.split(' '))
+    (
+      at: day,
+      score: double.parse(t.replaceAll(RegExp('[DGP]'), '')),
+      way: switch (t[0]) {
+        'D' => PlayedWay.rightHand,
+        'G' => PlayedWay.leftHand,
+        'P' => PlayedWay.partOfKit,
+        _ => PlayedWay.whole,
+      },
+    ),
+];
+
 DateTime _day(int month, int day) => DateTime(2026, month, day, 12);
 
+/// The tries of the minuet of the drawings, one hand after the other.
+const drawnMinuet = 'D58 D76 G49 D92 G81 63 70 78';
+
 /// The pieces of `Refonte-scores-*`, those of its catalogue at least.
-List<PlayedPiece> drawnPlayed({List<int>? minuet, int? minuetCount}) => [
+List<PlayedPiece> drawnPlayed({
+  String minuet = drawnMinuet,
+  int? minuetCount,
+}) => [
   playedSample('Arabesque n° 1', _day(12, 16), [
     20, 25, 30, 28, 35, 38, 40, 45, 41, //
   ], holds: true),
-  playedSample('Gymnopédie n° 1', _day(12, 15), [
-    30, 35, 40, 44, 48, 52, 50, //
-  ], holds: true),
+  playedSample(
+    'Gymnopédie n° 1',
+    _day(12, 15),
+    const [],
+    mixed: mixedTries(_day(12, 15), 'D30 D35 D40 D44 D48 D52 D50'),
+    holds: true,
+  ),
   playedSample(
     'Menuet en sol',
     _day(12, 10).add(const Duration(days: 1)),
-    minuet ?? [41, 48, 55, 52, 63, 70, 78, 74],
+    const [],
+    mixed: mixedTries(_day(12, 11), minuet),
     count: minuetCount,
   ),
-  playedSample('Frère Jacques', _day(12, 14), [20], holds: true),
+  playedSample(
+    'Frère Jacques',
+    _day(12, 14),
+    const [],
+    mixed: mixedTries(_day(12, 14), 'G20'),
+    holds: true,
+  ),
   playedSample('Prélude en do majeur', _day(12, 13), [
     40, 50, 55, 60, 71, 66, //
   ]),

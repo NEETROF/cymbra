@@ -22,8 +22,11 @@ import '../state/points_movement.dart' show shortDay;
 import '../state/practice_places.dart';
 import '../state/recent_pieces.dart';
 import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import 'way_scores_of.dart';
 
-/// The last scores of [piece] on the whole piece, between the two steps.
+/// The last scores of [piece], between the two steps: one line for each way of
+/// playing it.
 ///
 /// Drawings: `Refonte-scores-*`, `Refonte-catalogue-scores-*`.
 class TriesCurve extends ConsumerWidget {
@@ -41,8 +44,10 @@ class TriesCurve extends ConsumerWidget {
     final steps = ref.watch(practiceStepsProvider);
     final tries = piece.tries;
     final shown = tries.length;
-    final count = piece.wholeTryCount;
-    final scores = [for (final t in tries) shownScore(t.score)];
+    final count = piece.tryCount;
+    final ways = hasWays(piece);
+    String spoken(Iterable<PieceTry> tries) =>
+        tries.map((t) => l10n.homeScore(shownScore(t.score))).join(', ');
     String label({required bool short}) => switch (count) {
       <= 1 => l10n.scoresFirstTry,
       _ when count <= shown => l10n.scoresYourTries(count),
@@ -50,7 +55,13 @@ class TriesCurve extends ConsumerWidget {
       _ => l10n.scoresLastTries(shown, count),
     };
     return ScoreCurve(
-      scores: scores,
+      scores: [
+        for (final t in tries)
+          (
+            score: shownScore(t.score),
+            color: ways ? wayColor(context.tokens, t.way) : null,
+          ),
+      ],
       steps: [steps.mastered, steps.free],
       stepLabel: l10n.homeScore,
       label: named ? label(short: context.metrics.compact) : null,
@@ -59,7 +70,17 @@ class TriesCurve extends ConsumerWidget {
           : null,
       semanticLabel: l10n.scoresCurveSpoken(
         label(short: false),
-        scores.map(l10n.homeScore).join(', '),
+        ways
+            ? [
+                for (final way in PlayedWay.values)
+                  if (tries.where((t) => t.way == way).toList() case final own
+                      when own.isNotEmpty)
+                    l10n.scoresCurveSpoken(
+                      wayName(l10n, piece, way),
+                      spoken(own),
+                    ),
+              ].join(' ; ')
+            : spoken(tries),
       ),
     );
   }

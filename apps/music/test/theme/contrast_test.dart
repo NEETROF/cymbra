@@ -54,6 +54,9 @@ List<Pair> textPairs(CymbraTokens t) => [
   ],
   ('label on accent', t.onAccent, t.accent),
   ('label on error', t.onError, t.error),
+  ('letters of the right hand', t.onScore, t.rightScore),
+  ('letters of the left hand', t.onLeftScore, t.leftScore),
+  ('letters of both hands', t.onScore, t.wholeScore),
 ];
 
 List<Pair> controlPairs(CymbraTokens t) => [
@@ -65,6 +68,9 @@ List<Pair> controlPairs(CymbraTokens t) => [
     ('left hand on $name', t.leftHand, back),
     ('main button on $name', t.accent, back),
   ],
+  ('score of the right hand', t.rightScore, t.surface),
+  ('score of the left hand', t.leftScore, t.surface),
+  ('score of both hands', t.wholeScore, t.surface),
   ('success icon on raised', t.success, t.raised),
   ('warning icon on raised', t.leftHand, t.raised),
   ('progress on its track', t.accent, t.track),

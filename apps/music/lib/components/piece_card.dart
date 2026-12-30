@@ -70,6 +70,7 @@ class PieceCard extends StatelessWidget {
     required this.onPressed,
     this.timeSignature,
     this.selected = false,
+    this.barsOnly = false,
     this.trailing,
     this.corner,
   });
@@ -85,6 +86,9 @@ class PieceCard extends StatelessWidget {
 
   /// The level in words, with the tempo where there is room for it.
   final String levelLabel;
+
+  /// Whether [levelLabel] is only read aloud: [trailing] needs its room.
+  final bool barsOnly;
   final VoidCallback onPressed;
   final bool selected;
 
@@ -225,7 +229,8 @@ class PieceCard extends StatelessWidget {
           LevelBars(level: level),
           Expanded(
             child: Text(
-              levelLabel,
+              barsOnly ? '' : levelLabel,
+              semanticsLabel: levelLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.type.muted(levelSize),

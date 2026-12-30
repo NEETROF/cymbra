@@ -45,6 +45,7 @@ import '../theme/redesign_theme.dart';
 import '../widgets/leaderboard_view.dart';
 import '../widgets/run_part_name.dart';
 import '../widgets/tries_curve.dart';
+import '../widgets/way_scores_of.dart';
 import 'open_area.dart';
 import 'open_score.dart';
 
@@ -67,8 +68,7 @@ class MyScoresScreen extends StatelessWidget {
 enum _Order { latest, best, title }
 
 /// What a piece is listed with: its best on the whole piece, else on a part.
-int _scoreOf(PlayedPiece piece) =>
-    shownScore(piece.best ?? piece.partBest!.score);
+int _scoreOf(PlayedPiece piece) => listedScore(piece)!.score;
 
 class _Page extends ConsumerStatefulWidget {
   const _Page();
@@ -100,7 +100,7 @@ class _PageState extends ConsumerState<_Page> {
     }
     final scored = [
       for (final p in played)
-        if (p.best != null || p.partBest != null) p,
+        if (listedScore(p) != null) p,
     ];
     if (scored.isEmpty) return _empty(context);
 
@@ -362,14 +362,16 @@ class _PageState extends ConsumerState<_Page> {
       scoreLabel: l10n.homeScore(score),
       steps: [steps.free, steps.mastered],
       mastered: piece.mastered ? l10n.summaryMastered : null,
-      part: partName == null
+      mark: ListedWayMark.isFor(piece)
+          ? ListedWayMark(
+              way: listedScore(piece)!.way,
+              large: !context.metrics.compact,
+            )
+          : null,
+      // The drums have no mark.
+      part: partName == null || part!.hand != null
           ? null
-          : (
-              name: partName,
-              color: part!.hand == 'right'
-                  ? context.tokens.rightHand
-                  : context.tokens.leftHand,
-            ),
+          : (name: partName, color: context.tokens.leftHand),
       day: day,
       tries: tries,
       network: offline ? l10n.homeWithNetwork : null,
@@ -412,6 +414,7 @@ class _Detail extends ConsumerWidget {
     final score = _scoreOf(piece);
     final part = piece.best == null ? piece.partBest!.part : null;
     final drums = piece.instrument == AppInstrument.drums;
+    final ways = !drums && hasWays(piece);
     return ScorePanel(
       openingNotes: entry.openingNotes,
       drums: drums,
@@ -419,8 +422,14 @@ class _Detail extends ConsumerWidget {
       title: entry.displayTitle(l10n),
       subtitle: entry.displayComposer(l10n),
       score: l10n.homeScore(score),
-      scoreTitle: part == null ? l10n.scoresBest : runPartName(l10n, part),
-      scoreText: _missing(l10n, score, part, compact: compact),
+      ways: ways ? wayScores(context, piece) : null,
+      steps: [steps.free, steps.mastered],
+      scoreTitle: switch (part) {
+        _ when ways => l10n.scoresBests,
+        null => l10n.scoresBest,
+        final part => runPartName(l10n, part),
+      },
+      scoreText: _missing(l10n, score, part, compact: compact, ways: ways),
       curve: piece.tries.isEmpty ? null : TriesCurve(piece: piece),
       main: _play(context, ref),
       secondary: _ranking(context, ref),
@@ -432,6 +441,7 @@ class _Detail extends ConsumerWidget {
     int score,
     RunPart? part, {
     required bool compact,
+    required bool ways,
   }) {
     if (piece.mastered) return l10n.summaryMastered;
     if (part != null) {
@@ -444,6 +454,7 @@ class _Detail extends ConsumerWidget {
     if (left <= 0) {
       return l10n.summaryToMaster(l10n.homeScore(steps.mastered), 'speed');
     }
+    if (ways) return l10n.scoresWholeToMaster(left, wholeName(piece));
     return compact ? l10n.scoresToMasterShort(left) : l10n.scoresToMaster(left);
   }
 

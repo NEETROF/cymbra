@@ -1731,5 +1731,12 @@
   "stepMyPieces": "Volver a mis piezas",
   "stepMyPiecesShort": "Mis piezas",
   "stepPlayHands": "Tocar a dos manos",
-  "stepPlayKit": "Tocar toda la batería"
+  "stepPlayKit": "Tocar toda la batería",
+  "wayMark": "{hands, select, left{I} right{D} other{I+D}}",
+  "wayWhole": "{way, select, kit{Batería entera} other{Las dos}}",
+  "wayNotPlayed": "{part}: sin tocar todavía",
+  "wayPartOfKit": "En parte",
+  "scoresBests": "Tus mejores puntuaciones",
+  "scoresWholeToMaster": "{left} % más {way, select, kit{con toda la batería} other{a dos manos}} para dominarla",
+  "scoresWholeFrees": "{way, select, kit{Con toda la batería} other{Con las dos manos}}, el {step} % libera el lugar."
 }

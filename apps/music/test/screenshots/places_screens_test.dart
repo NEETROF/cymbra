@@ -77,10 +77,9 @@ final _scenes = <String, _Scene>{
   'scores': _scores(drawnPlayed(), tap: 'Menuet en sol'),
   'scores-longs': _scores(
     drawnPlayed(
-      minuet: [
-        52, 49, 55, 58, 54, 60, 63, 61, 66, 64, //
-        59, 68, 70, 67, 72, 71, 75, 73, 78, 74,
-      ],
+      minuet:
+          'D52 D61 D58 D70 G44 G57 D79 G63 G60 49 '
+          'D85 G72 58 55 D92 G81 66 73 71 78',
       minuetCount: 34,
     ),
     tap: 'Menuet en sol',

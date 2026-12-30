@@ -18,11 +18,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/score_curve.dart';
 import 'package:music/components/score_panel.dart';
 import 'package:music/components/score_rows.dart';
+import 'package:music/components/way_scores.dart';
 import 'package:music/screens/my_scores_screen.dart';
 import 'package:music/state/app_area.dart';
 import 'package:music/state/now_provider.dart';
+import 'package:music/state/practice_places.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/session_notifier.dart';
+import 'package:music/widgets/way_scores_of.dart';
 
 import '../support/localized.dart';
 import '../support/played_samples.dart';
@@ -155,7 +158,9 @@ void main() {
     }
   });
 
-  testWidgets('a score of one hand is under its name, and says what frees the '
+  WayScore way(WidgetTester tester, int index) => panel(tester).ways![index];
+
+  testWidgets('each hand has its score, and the panel says what frees the '
       'place', (tester) async {
     await pump(tester, [
       playedSample(
@@ -163,13 +168,74 @@ void main() {
         playedNow,
         [],
         holds: true,
-        part: (part: (hand: 'right', muted: const {}), score: 85),
+        mixed: mixedTries(playedNow, 'D70 D85 D80'),
       ),
     ]);
-    expect(panel(tester).scoreTitle, 'Right hand');
-    expect(panel(tester).score, '85%');
+    expect(way(tester, 0).score, '85%');
+    expect(way(tester, 0).name, 'Right hand');
+    expect(way(tester, 1).score, isNull);
+    expect(way(tester, 1).semanticLabel, 'Left hand: not played yet');
+    expect(way(tester, 2).score, isNull);
     expect(panel(tester).scoreText, 'With both hands, 60% frees the spot');
-    expect(find.byType(ScoreCurve), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('Right hand: 85%')), findsWidgets);
+    expect(
+      find.bySemanticsLabel('Your 3 tries: Right hand: 70%, 85%, 80%'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the score of both hands comes first in the list', (
+    tester,
+  ) async {
+    for (final size in [desktop, phone]) {
+      await pump(tester, [
+        playedSample(
+          'Arabesque n° 1',
+          playedNow,
+          [],
+          mixed: mixedTries(playedNow, 'D92 G81 63 78'),
+        ),
+        playedSample(
+          'Gymnopédie n° 1',
+          playedNow,
+          [],
+          mixed: mixedTries(playedNow, 'D41 G52'),
+        ),
+        playedSample('Lettre à Élise', playedNow, [94], mastered: true),
+      ], size: size);
+      final list = {
+        for (final row in tester.widgetList<ScoreRow>(
+          find.byType(ScoreRow, skipOffstage: false),
+        ))
+          row.title: (row.score, (row.mark as ListedWayMark?)?.way),
+      };
+      expect(list, {
+        'Arabesque n° 1': (78, PlayedWay.whole),
+        'Gymnopédie n° 1': (52, PlayedWay.leftHand),
+        'Lettre à Élise': (94, null),
+      });
+      expect(panel(tester).scoreText, '12% more with both hands to master it');
+      final colours = {
+        for (final s
+            in tester.widget<ScoreCurve>(find.byType(ScoreCurve)).scores)
+          s.color,
+      };
+      expect(colours, hasLength(3));
+    }
+  });
+
+  testWidgets('a piece of one hand has one score, without a mark', (
+    tester,
+  ) async {
+    await pump(tester, [
+      playedSample('Frère Jacques', playedNow, [
+        40,
+        52,
+      ]).copyWith(oneHanded: true),
+    ]);
+    expect(panel(tester).ways, isNull);
+    expect(panel(tester).score, '52%');
+    expect(find.byType(WayMark), findsNothing);
   });
 
   testWidgets('90 % slowly is not mastered, and says so', (tester) async {

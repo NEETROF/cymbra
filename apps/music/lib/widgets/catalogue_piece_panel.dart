@@ -46,6 +46,7 @@ import 'report_content_sheet.dart';
 import 'score_card.dart';
 import 'score_propose_sheet.dart';
 import 'tries_curve.dart';
+import 'way_scores_of.dart';
 
 /// The piece chosen in the catalogue, and everything one can do with it.
 ///
@@ -90,7 +91,10 @@ class CataloguePiecePanel extends ConsumerWidget {
       score: switch (ref.watch(
         playedByIdProvider.select((played) => played[entry.id]),
       )) {
-        final piece? when piece.best != null => _score(l10n, ref, piece),
+        final piece? when listedScore(piece) != null =>
+          hasWays(piece)
+              ? _ways(context, ref, piece)
+              : _score(l10n, ref, piece),
         _ => null,
       },
       notes: own && compact ? _notes(l10n, collections, collection) : const [],
@@ -137,6 +141,24 @@ class CataloguePiecePanel extends ConsumerWidget {
         masteredAt: piece.mastered ? 0 : double.infinity,
         semanticLabel: l10n.homeScoreSpoken(score),
       ),
+      curve: piece.tries.isEmpty
+          ? null
+          : TriesCurve(piece: piece, named: false),
+    );
+  }
+
+  Widget _ways(BuildContext context, WidgetRef ref, PlayedPiece piece) {
+    final l10n = AppLocalizations.of(context);
+    final steps = ref.watch(practiceStepsProvider);
+    return PanelWays(
+      key: const Key('hub-score'),
+      title: l10n.scoresBests,
+      tries: piece.tryCount == 0 ? null : l10n.scoresTries(piece.tryCount),
+      ways: wayScores(context, piece),
+      steps: [steps.free, steps.mastered],
+      text: isFreed(piece.best, steps)
+          ? null
+          : l10n.scoresWholeFrees(wholeName(piece), steps.free),
       curve: piece.tries.isEmpty
           ? null
           : TriesCurve(piece: piece, named: false),

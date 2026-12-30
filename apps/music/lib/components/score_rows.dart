@@ -84,6 +84,7 @@ class ScoreRow extends StatelessWidget {
     required this.steps,
     this.mastered,
     this.part,
+    this.mark,
     required this.day,
     required this.tries,
     this.network,
@@ -110,6 +111,9 @@ class ScoreRow extends StatelessWidget {
 
   /// The only part of the piece the score is about.
   final ({String name, Color color})? part;
+
+  /// The hands the score was made with, a `WayMark`.
+  final Widget? mark;
   final String day;
 
   /// How many, or null when it is not known.
@@ -192,11 +196,20 @@ class ScoreRow extends StatelessWidget {
       Expanded(child: _names(context, _said(context, subtitle))),
       const SizedBox(width: Gaps.sm),
       SizedBox(
-        width: context.byFormat(phone: 74, tablet: 160, desktop: 170),
+        width:
+            context.byFormat<double>(phone: 74, tablet: 160, desktop: 170) -
+            (mark == null ? 0 : 34),
         child: _bar(context),
       ),
+      if (mark case final mark?)
+        SizedBox(
+          width: 46,
+          child: Align(alignment: AlignmentDirectional.centerEnd, child: mark),
+        )
+      else
+        const SizedBox(width: 12),
       SizedBox(
-        width: 70,
+        width: 58,
         child: Text(
           scoreLabel,
           textAlign: TextAlign.end,
@@ -245,9 +258,19 @@ class ScoreRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 3,
           children: [
-            Text(
-              scoreLabel,
-              style: context.type.title(TitleSize.s15, weight: FontWeight.w700),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              spacing: Gaps.xs,
+              children: [
+                ?mark,
+                Text(
+                  scoreLabel,
+                  style: context.type.title(
+                    TitleSize.s15,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
             _bar(context),
           ],

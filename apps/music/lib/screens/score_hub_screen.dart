@@ -47,6 +47,7 @@ import '../widgets/collection_bar.dart';
 import '../widgets/library_listeners.dart';
 import '../widgets/piece_facts.dart';
 import '../widgets/score_card.dart';
+import '../widgets/way_scores_of.dart';
 import 'open_area.dart';
 import 'open_score.dart';
 import 'score_upload_screen.dart';
@@ -459,6 +460,13 @@ class _Pieces extends ConsumerWidget {
     final state = ref.watch(catalogSearchProvider);
     final search = ref.read(catalogSearchProvider.notifier);
     final entries = state.entries;
+    // Only this list ends its cards with the scores.
+    final played =
+        !state.favoritesOnly &&
+            state.collectionId == null &&
+            !state.myScoresOnly
+        ? ref.watch(playedByIdProvider)
+        : const <String, PlayedPiece>{};
     // The panel of the filters is about the whole list.
     final page = ref.watch(cataloguePanelProvider);
     final selected = page == CataloguePanelPage.details
@@ -519,7 +527,14 @@ class _Pieces extends ConsumerWidget {
                       entry: entries[i],
                       selected: entries[i].id == selected,
                       showTempo:
-                          !state.myScoresOnly && !entries[i].isContributed,
+                          !state.myScoresOnly &&
+                          !entries[i].isContributed &&
+                          listedScore(played[entries[i].id]) == null,
+                      // No room for its word beside "in part".
+                      barsOnly:
+                          compact &&
+                          listedScore(played[entries[i].id])?.way ==
+                              PlayedWay.partOfKit,
                       onPressed: () {
                         search.select(entries[i]);
                         ref
@@ -567,20 +582,24 @@ class _Mark extends ConsumerWidget {
     if (mine) {
       return PieceMark(icon: Icons.check_circle, label: l10n.catalogueAccepted);
     }
-    final (best, mastered) = ref.watch(
-      playedByIdProvider.select(
-        (played) =>
-            (played[entry.id]?.best, played[entry.id]?.mastered ?? false),
-      ),
+    final piece = ref.watch(
+      playedByIdProvider.select((played) => played[entry.id]),
     );
-    if (best != null) {
-      final score = shownScore(best);
+    if (listedScore(piece) case (:final score, :final way)) {
+      final compact = context.metrics.compact;
+      final whole = way == PlayedWay.whole;
       return ScoreMark(
         score: l10n.homeScore(score),
-        mastered: mastered,
+        mastered: piece!.mastered,
+        mark: ListedWayMark.isFor(piece)
+            ? ListedWayMark(way: way, large: !compact)
+            : null,
+        part: way == PlayedWay.partOfKit ? l10n.wayPartOfKit : null,
         semanticLabel: [
-          l10n.homeScoreSpoken(score),
-          if (mastered) l10n.summaryMastered,
+          whole
+              ? l10n.homeScoreSpoken(score)
+              : l10n.homePartScore(wayName(l10n, piece, way), score),
+          if (piece.mastered) l10n.summaryMastered,
         ].join(', '),
       );
     }

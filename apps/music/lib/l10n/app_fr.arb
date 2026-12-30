@@ -1731,5 +1731,12 @@
   "stepMyPieces": "Retour à mes morceaux",
   "stepMyPiecesShort": "Mes morceaux",
   "stepPlayHands": "Jouer à deux mains",
-  "stepPlayKit": "Jouer tout le kit"
+  "stepPlayKit": "Jouer tout le kit",
+  "wayMark": "{hands, select, left{G} right{D} other{G+D}}",
+  "wayWhole": "{way, select, kit{Kit entier} other{Les deux}}",
+  "wayNotPlayed": "{part} : pas encore joué",
+  "wayPartOfKit": "En partie",
+  "scoresBests": "Tes meilleurs scores",
+  "scoresWholeToMaster": "Encore {left} % {way, select, kit{avec tout le kit} other{à deux mains}} pour le maîtriser",
+  "scoresWholeFrees": "{way, select, kit{Avec tout le kit} other{À deux mains}}, {step} % libère la place."
 }

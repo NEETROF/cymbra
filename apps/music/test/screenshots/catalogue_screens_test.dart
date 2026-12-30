@@ -89,14 +89,56 @@ final _two = [
 final _tuesday = DateTime(2026, 12, 15, 12);
 
 final _played = [
-  playedSample('Menuet en sol', _tuesday, [
-    41, 48, 55, 52, 63, 70, 78, 74, //
-  ]),
-  playedSample('Gymnopédie n° 1', _tuesday, [52]),
+  playedSample(
+    'Menuet en sol',
+    _tuesday,
+    const [],
+    mixed: mixedTries(_tuesday, drawnMinuet),
+  ),
+  playedSample(
+    'Gymnopédie n° 1',
+    _tuesday,
+    const [],
+    mixed: mixedTries(_tuesday, 'D41 D47 D52'),
+  ),
   playedSample('Sonatine op. 36 n° 1', _tuesday, [66]),
   playedSample('Prélude en do majeur', _tuesday, [71]),
-  playedSample('Frère Jacques', _tuesday, [20]),
+  playedSample(
+    'Frère Jacques',
+    _tuesday,
+    const [],
+    mixed: mixedTries(_tuesday, 'G20'),
+  ),
   playedSample('Lettre à Élise', _tuesday, [94], mastered: true),
+];
+
+final _playedBeats = [
+  for (final (title, tries) in const [
+    ('Groove ouvert', 'P62 P85 42 48'),
+    ('Disco', 'P55'),
+    ('Autour des fûts', 'P15'),
+    ('Rock basique', '82'),
+    ('Marche', '35'),
+  ])
+    if (drawnBeats.any((h) => h.title == title))
+      playedSample(
+        title,
+        _tuesday,
+        const [],
+        mixed: mixedTries(_tuesday, tries),
+      ),
+  for (final (title, score) in const [
+    ('Premiers pas', 96),
+    ('Pop à la noire', 92),
+  ])
+    if (drawnBeats.any((h) => h.title == title))
+      playedSample(title, _tuesday, [score], mastered: true),
+];
+
+/// [all] with the piece [id] first: the one in the panel.
+List<CatalogHit> _first(String id, List<CatalogHit> all) => [
+  all.firstWhere((h) => h.id == id),
+  ...all.where((h) => h.id != id),
 ];
 
 Finder _key(String key) => find.byKey(Key(key));
@@ -138,12 +180,14 @@ void main() {
   final scenes = <String, _Scene Function()>{
     'catalogue': _scene,
     'batterie-catalogue': () => _scene(drums: true),
-    'catalogue-scores': () => _scene(
-      pieces: [
-        drawnPieces.firstWhere((h) => h.id == 'Menuet en sol'),
-        ...drawnPieces.where((h) => h.id != 'Menuet en sol'),
-      ],
-      played: _played,
+    'catalogue-scores': () =>
+        _scene(pieces: _first('Menuet en sol', drawnPieces), played: _played),
+    'catalogue-une-main': () =>
+        _scene(pieces: _first('Gymnopédie n° 1', drawnPieces), played: _played),
+    'batterie-catalogue-partiel': () => _scene(
+      drums: true,
+      pieces: _first('Groove ouvert', drawnBeats),
+      played: _playedBeats,
     ),
     'catalogue-simple': () =>
         _scene(pieces: _someWithoutNotes(drawnPieces, _simple)),
