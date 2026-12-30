@@ -19,6 +19,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
 import 'opening_staff.dart';
 import 'piece_panel.dart';
+import 'piece_title.dart';
 import 'way_scores.dart';
 
 /// A piece played, in detail: its best score, how it came, and what to do next.
@@ -72,53 +73,61 @@ class ScorePanel extends StatelessWidget {
     final type = context.type;
     final margin = compact ? 16.0 : 24.0;
     final edge = compact ? 8.0 : 12.0;
-    final head = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          height: compact ? 64 : (isDesktopOrWebPlatform ? 140 : 168),
-          margin: EdgeInsets.fromLTRB(edge, edge, edge, compact ? 6 : 16),
-          child: OpeningStaff(
-            openingNotes: openingNotes,
-            drums: drums,
-            timeSignature: timeSignature,
-            title: title,
-            space: compact ? 5 : 9.6,
-            radius: compact ? 10 : 16,
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.only(left: margin, right: edge),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                maxLines: compact ? 1 : 2,
-                overflow: TextOverflow.ellipsis,
-                style: type
-                    .title(
-                      compact
-                          ? TitleSize.s18
-                          : (title.length > 20 ? TitleSize.s24 : TitleSize.s30),
-                    )
-                    .copyWith(height: 1.2),
+    final longSize = compact ? TitleSize.s17 : TitleSize.s26;
+    final paper = compact ? 64.0 : (isDesktopOrWebPlatform ? 140.0 : 168.0);
+    final head = LayoutBuilder(
+      builder: (context, box) {
+        final long = PieceTitle.isLong(
+          context,
+          title,
+          longSize,
+          box.maxWidth - margin - edge,
+          weight: FontWeight.w800,
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              height: paper - (long && !compact ? PiecePanel.longTitleRoom : 0),
+              margin: EdgeInsets.fromLTRB(edge, edge, edge, compact ? 6 : 16),
+              child: OpeningStaff(
+                openingNotes: openingNotes,
+                drums: drums,
+                timeSignature: timeSignature,
+                title: title,
+                space: compact ? 5 : 9.6,
+                radius: compact ? 10 : 16,
               ),
-              if (!compact)
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: type.muted(TextSize.s17),
-                ),
-              if (ways case final ways?)
-                _ways(context, ways)
-              else
-                _best(context),
-            ],
-          ),
-        ),
-      ],
+            ),
+            Padding(
+              padding: EdgeInsets.only(left: margin, right: edge),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PieceTitle(
+                    title,
+                    size: compact ? TitleSize.s18 : TitleSize.s30,
+                    longSize: longSize,
+                    weight: FontWeight.w800,
+                    height: 1.2,
+                  ),
+                  if (!compact)
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: type.muted(TextSize.s17),
+                    ),
+                  if (ways case final ways?)
+                    _ways(context, ways)
+                  else
+                    _best(context),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
     return ColumnPanel(
       scrolls: false,

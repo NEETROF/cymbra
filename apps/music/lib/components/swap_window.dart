@@ -20,6 +20,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
 import 'buttons.dart';
 import 'opening_staff.dart';
+import 'piece_title.dart';
 
 /// The window that changes one of the pieces in progress: a title, a sentence
 /// with a piece in bold, the pieces to choose from, and the way out.
@@ -171,14 +172,10 @@ class SwapRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: compact ? 2 : 6,
               children: [
-                Text(
+                PieceTitle(
                   title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.type.title(
-                    compact ? TitleSize.s16 : TitleSize.s20,
-                    weight: FontWeight.w700,
-                  ),
+                  size: compact ? TitleSize.s16 : TitleSize.s20,
+                  longSize: compact ? TitleSize.s15 : TitleSize.s19,
                 ),
                 ?state,
                 if (note case (:final text, :final color))

@@ -30,6 +30,18 @@ CatalogEntry drawnEntry(String title) => catalogEntryFromHit(
   [...drawnPieces, ...drawnBeats].firstWhere((hit) => hit.title == title),
 );
 
+/// The same under its long title.
+CatalogEntry longEntry(String title) => catalogEntryFromHit(
+  longTitled(
+    [...drawnPieces, ...drawnBeats].firstWhere((hit) => hit.title == title),
+  ),
+);
+
+/// The same pieces under their long titles.
+List<PlayedPiece> longPlayed(List<PlayedPiece> pieces) => [
+  for (final p in pieces) p.copyWith(entry: longEntry(p.entry.title)),
+];
+
 /// A piece played [tries] times on the whole piece, or as [mixed] says, the last
 /// on [day].
 PlayedPiece playedSample(

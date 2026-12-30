@@ -73,6 +73,11 @@ List<PlayedPiece> _three({bool part = false}) => [
   playedSample('Prélude en mi mineur', _day, [35]),
 ];
 
+final _beats = [
+  playedSample('Rock syncopé', _day, [30, 45], holds: true),
+  playedSample('Disco', _day, [50, 66, 72]),
+];
+
 final _scenes = <String, _Scene>{
   'scores': _scores(drawnPlayed(), tap: 'Menuet en sol'),
   'scores-longs': _scores(
@@ -92,10 +97,12 @@ final _scenes = <String, _Scene>{
   ),
   'scores-vide': _scores(const []),
   'scores-partiel': _scores(_three(part: true), tap: 'Arabesque n° 1'),
-  'batterie-scores': _scores([
-    playedSample('Rock syncopé', _day, [30, 45], holds: true),
-    playedSample('Disco', _day, [50, 66, 72]),
-  ], drums: true),
+  'titres-longs-scores': _scores(
+    longPlayed(drawnPlayed()),
+    tap: 'Menuet en sol',
+  ),
+  'batterie-scores': _scores(_beats, drums: true),
+  'batterie-titres-longs-scores': _scores(longPlayed(_beats), drums: true),
   'batterie-scores-partiel': _scores([
     playedSample(
       'Groove ouvert',
@@ -116,6 +123,14 @@ final _scenes = <String, _Scene>{
   ], drums: true),
   'echange': (
     pieces: _three(),
+    drums: false,
+    offline: const {},
+    window: (context, ref) =>
+        unawaited(askForPlace(context, ref, drawnEntry('Lettre à Élise'))),
+    tap: null,
+  ),
+  'titres-longs-echange': (
+    pieces: longPlayed(_three()),
     drums: false,
     offline: const {},
     window: (context, ref) =>

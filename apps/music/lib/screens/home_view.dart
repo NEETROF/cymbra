@@ -26,6 +26,7 @@ import '../components/drum_kit_picture.dart';
 import '../components/ghost_block.dart';
 import '../components/header_icon.dart';
 import '../components/piece_card.dart';
+import '../components/piece_title.dart';
 import '../components/player_controls.dart';
 import '../components/progress_marks.dart';
 import '../components/round_button.dart';
@@ -302,7 +303,21 @@ class HomeView extends StatelessWidget {
       column: (width) => [
         (_columnTopHeight(topHeight(width)), top),
         (190 + 40 * _extraText(context), _Beside(others)),
-        (_columnTilesHeight(context), _row(l10n, compact, _columnPaper)),
+        (
+          _columnTilesHeight(
+            context,
+            long: replay.any(
+              (tile) => PieceTitle.isLong(
+                context,
+                tile.title,
+                TitleSize.s17,
+                (width - 2 * 16) / 3 - 62,
+                scaler: TextScaler.noScaling,
+              ),
+            ),
+          ),
+          _row(l10n, compact, _columnPaper),
+        ),
         (
           136 + 60 * _extraText(context),
           _Beside([
@@ -649,8 +664,11 @@ double _columnTopHeight(double needed) => math.max(290, needed);
 const _columnPaper = 116.0;
 
 /// The title of their row and what goes with them, in one column.
-double _columnTilesHeight(BuildContext context) =>
-    50 + _columnPaper + _tileFoot(context) + 20 * _extraText(context);
+double _columnTilesHeight(BuildContext context, {bool long = false}) =>
+    50 +
+    _columnPaper +
+    _tileFoot(context, long: long) +
+    20 * _extraText(context);
 
 /// Fills the height it is given, and scrolls when it is lower than [minHeight],
 /// which receives the width inside [padding].
@@ -867,7 +885,7 @@ class _HomeFrame extends StatelessWidget {
     );
     return _FillOrScroll(
       minHeight: (width) => [
-        426 + 240 * _extraText(context),
+        428 + 240 * _extraText(context),
         // What the cards hold when their larger texts take several lines.
         if (isTextEnlarged(context)) 574.0,
         if (topHeight case final needed?)
@@ -1054,6 +1072,7 @@ class _Heading extends StatelessWidget {
     this.size, {
     this.weight = FontWeight.w800,
     this.lines = 1,
+    this.longSize,
   });
 
   final String text;
@@ -1063,6 +1082,9 @@ class _Heading extends StatelessWidget {
   /// See [_FittingText.lines].
   final int lines;
 
+  /// The size of the title of a piece that takes two lines.
+  final TitleSize? longSize;
+
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
@@ -1070,14 +1092,24 @@ class _Heading extends StatelessWidget {
       text,
       style: context.type.title(size, weight: weight),
       lines: lines,
+      long: switch (longSize) {
+        final size? => PieceTitle.longStyle(context, size, weight: weight),
+        null => null,
+      },
     ),
   );
 }
 
 /// One line of text, as large as the player asked for while it fits, and never
-/// under the drawn size. At the usual text size it is cut beyond the line.
+/// under the drawn size. It is cut beyond the line, or beyond the second one when
+/// it has a style for them.
 class _FittingText extends StatelessWidget {
-  const _FittingText(this.text, {required this.style, this.lines = 1});
+  const _FittingText(
+    this.text, {
+    required this.style,
+    this.lines = 1,
+    this.long,
+  });
 
   final String text;
   final TextStyle style;
@@ -1085,6 +1117,9 @@ class _FittingText extends StatelessWidget {
   /// How many it may take on a phone, at the drawn size, when the player asked
   /// for larger texts.
   final int lines;
+
+  /// On two lines, when the drawn size does not hold on one.
+  final TextStyle? long;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -1099,10 +1134,18 @@ class _FittingText extends StatelessWidget {
         textScaler: scaler,
         style: style,
       );
-      if (!isTextEnlarged(context) || width(asked) <= box.maxWidth) {
-        return shown(asked);
-      }
+      if (width(asked) <= box.maxWidth) return shown(asked);
       final drawn = width(TextScaler.noScaling);
+      if (long case final long? when drawn > box.maxWidth) {
+        return Text(
+          unbroken(text),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textScaler: TextScaler.noScaling,
+          style: long,
+        );
+      }
+      if (!isTextEnlarged(context)) return shown(asked);
       if (drawn > box.maxWidth) {
         return shown(TextScaler.noScaling, context.metrics.compact ? lines : 1);
       }
@@ -1164,8 +1207,8 @@ class _LatestCard extends StatelessWidget {
 }
 
 /// The title with its composer beside it, and what was played of it in part at the
-/// end. On the larger screens each goes under the title when one line does not
-/// hold them.
+/// end. Each goes under the title when one line does not hold them; a title too
+/// long for one line takes two.
 class _LatestHeading extends StatelessWidget {
   const _LatestHeading(this.piece, this.steps);
 
@@ -1179,6 +1222,28 @@ class _LatestHeading extends StatelessWidget {
 
   static TextStyle _composer(BuildContext context) =>
       context.type.muted(TextSize.s16, weight: FontWeight.w500);
+
+  /// What the title takes, on one line or on two.
+  static double _titleHeight(
+    BuildContext context,
+    HomePiece piece,
+    double width,
+  ) =>
+      PieceTitle.isLong(
+        context,
+        piece.title,
+        TitleSize.s32,
+        width,
+        scaler: TextScaler.noScaling,
+      )
+      ? 2 *
+            textLineSize(
+              context,
+              piece.title,
+              PieceTitle.longStyle(context, TitleSize.s30),
+              scaler: TextScaler.noScaling,
+            ).height
+      : textLineSize(context, piece.title, _title(context)).height;
 
   static bool _onOneLine(BuildContext context, HomePiece piece, double width) =>
       textLineSize(context, piece.title, _title(context)).width +
@@ -1205,7 +1270,7 @@ class _LatestHeading extends StatelessWidget {
     PracticeSteps steps,
     double width,
   ) {
-    final title = textLineSize(context, piece.title, _title(context)).height;
+    final title = _titleHeight(context, piece, width);
     final part = switch (piece.part) {
       final part? => _PartNote.sizeOf(context, part, steps).height,
       null => 0.0,
@@ -1232,7 +1297,8 @@ class _LatestHeading extends StatelessWidget {
       null => null,
     };
     if (context.metrics.compact) {
-      final title = _Heading(piece.title, TitleSize.s20, lines: 2);
+      const size = TitleSize.s20;
+      final title = _Heading(piece.title, size, longSize: size);
       if (part != null) {
         // In place of the composer.
         return LayoutBuilder(
@@ -1249,19 +1315,34 @@ class _LatestHeading extends StatelessWidget {
           ),
         );
       }
-      return _row(14, [
-        Flexible(child: title),
-        Flexible(
-          child: _FittingText(
-            piece.composer,
-            lines: 2,
-            style: context.type.muted(TextSize.s13, weight: FontWeight.w500),
-          ),
-        ),
-      ]);
+      final style = context.type.muted(TextSize.s13, weight: FontWeight.w500);
+      final composer = _FittingText(piece.composer, lines: 2, style: style);
+      double drawn(String text, TextStyle style) => textLineSize(
+        context,
+        text,
+        style,
+        scaler: TextScaler.noScaling,
+      ).width;
+      final widths = [
+        drawn(piece.title, context.type.title(size)),
+        drawn(piece.composer, style),
+      ];
+      return LayoutBuilder(
+        builder: (context, box) =>
+            widths.first + widths.last + 14 <= box.maxWidth
+            ? _row(14, [
+                // Each has at least the room it needs at the drawn size.
+                Flexible(flex: widths.first.ceil(), child: title),
+                Flexible(flex: widths.last.ceil(), child: composer),
+              ])
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [title, composer],
+              ),
+      );
     }
     final texts = [
-      _Heading(piece.title, TitleSize.s32),
+      _Heading(piece.title, TitleSize.s32, longSize: TitleSize.s30),
       _FittingText(piece.composer, style: _composer(context)),
     ];
     return LayoutBuilder(
@@ -1719,161 +1800,205 @@ class _OtherCard extends StatelessWidget {
       child: _Staff(piece.notes),
     );
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Gaps.sm),
-        child: compact
-            ? LayoutBuilder(
-                builder: (context, box) => Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(
+      child: compact
+          ? LayoutBuilder(
+              builder: (context, box) => Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(Gaps.sm).copyWith(right: 0),
+                    child: SizedBox(
                       // As drawn. A narrower or a higher card leaves the width
                       // to its texts and its button.
                       width: math.min(
-                        box.maxHeight * 104 / 96,
-                        box.maxWidth * .4,
+                        (box.maxHeight - 2 * Gaps.sm) * 104 / 96,
+                        (box.maxWidth - 2 * Gaps.sm) * .4,
                       ),
                       child: paper,
                     ),
-                    Expanded(child: _phoneSide(context)),
-                  ],
-                ),
-              )
-            : Column(
+                  ),
+                  Expanded(child: _phoneSide(context, box.maxHeight)),
+                ],
+              ),
+            )
+          : Padding(
+              padding: const EdgeInsets.all(Gaps.sm),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(child: paper),
                   _largeFoot(context),
                 ],
               ),
-      ),
+            ),
     );
   }
 
-  Widget _largeFoot(BuildContext context) => SizedBox(
-    height: 96 + 40 * _extraText(context),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(12, 6, 8, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Heading(piece.title, TitleSize.s20, weight: FontWeight.w700),
-          const SizedBox(height: Gaps.xs),
-          Row(
-            children: [
-              if (piece.score case final score?) ...[
-                SizedBox(
-                  width: 52,
-                  child: _Score(score, TitleSize.s18, weight: FontWeight.w700),
-                ),
-                Expanded(child: _Bar(score, steps)),
-              ] else
-                const Expanded(child: _NoScore(TextSize.s15)),
-              const SizedBox(width: Gaps.md),
-              if (piece.onSwap != null) ...[
-                _SwapButton(piece, size: 48),
-                const SizedBox(width: Gaps.xs),
+  Widget _largeFoot(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => SizedBox(
+      height:
+          96 +
+          40 * _extraText(context) +
+          (_isLong(context, TitleSize.s19, box.maxWidth - 20) ? 18 : 0),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 8, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Heading(
+              piece.title,
+              TitleSize.s20,
+              weight: FontWeight.w700,
+              longSize: TitleSize.s19,
+            ),
+            const SizedBox(height: Gaps.xs),
+            Row(
+              children: [
+                if (piece.score case final score?) ...[
+                  SizedBox(
+                    width: 52,
+                    child: _Score(
+                      score,
+                      TitleSize.s18,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
+                  Expanded(child: _Bar(score, steps)),
+                ] else
+                  const Expanded(child: _NoScore(TextSize.s15)),
+                const SizedBox(width: Gaps.md),
+                if (piece.onSwap != null) ...[
+                  _SwapButton(piece, size: 48),
+                  const SizedBox(width: Gaps.xs),
+                ],
+                if (piece.onPlay case final onPlay?)
+                  DiscButton(
+                    icon: Icons.play_arrow,
+                    label: AppLocalizations.of(
+                      context,
+                    ).homeResumePiece(piece.title),
+                    onPressed: onPlay,
+                    size: 48,
+                    behind: context.tokens.surface,
+                  )
+                else
+                  const _NeedsNetwork(),
               ],
-              if (piece.onPlay case final onPlay?)
-                DiscButton(
-                  icon: Icons.play_arrow,
-                  label: AppLocalizations.of(
-                    context,
-                  ).homeResumePiece(piece.title),
-                  onPressed: onPlay,
-                  size: 48,
-                  behind: context.tokens.surface,
-                )
-              else
-                const _NeedsNetwork(),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     ),
   );
 
+  bool _isLong(BuildContext context, TitleSize size, double width) =>
+      PieceTitle.isLong(
+        context,
+        piece.title,
+        size,
+        width,
+        scaler: TextScaler.noScaling,
+      );
+
   /// Under this width, the button that plays has no room for its word.
   static const _wordsFrom = 130.0;
 
-  Widget _phoneSide(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: Gaps.sm, right: Gaps.xs),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: Gaps.xs, top: 5),
-          child: _Heading(
-            piece.title,
-            TitleSize.s15,
-            weight: FontWeight.w700,
-            lines: 2,
-          ),
+  /// The lowest card that holds a title on two lines, its score and its button.
+  static const _twoLinesFrom = 106.0;
+
+  Widget _phoneSide(BuildContext context, double height) => LayoutBuilder(
+    builder: (context, box) {
+      final long =
+          height >= _twoLinesFrom &&
+          _isLong(context, TitleSize.s15, box.maxWidth - 24);
+      // Two lines take the margins of a low card.
+      final left = long ? (height - _twoLinesFrom).clamp(0.0, 4.0) : 0.0;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          Gaps.sm,
+          long ? 3 + left / 4 : 13,
+          Gaps.md,
+          long ? 5 + left * 3 / 4 : 8,
         ),
-        Padding(
-          padding: const EdgeInsets.only(left: Gaps.xs),
-          child: Row(
-            children: [
-              if (piece.score case final score?) ...[
-                SizedBox(
-                  width: 38,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: ExcludeSemantics(
-                      child: Text(
-                        AppLocalizations.of(context).homeScore(score),
-                        style: context.type.muted(
-                          TextSize.s13,
-                          weight: FontWeight.w700,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: Gaps.xs),
+              child: _Heading(
+                piece.title,
+                TitleSize.s15,
+                weight: FontWeight.w700,
+                lines: 2,
+                longSize: long ? TitleSize.s15 : null,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: Gaps.xs),
+              child: Row(
+                children: [
+                  if (piece.score case final score?) ...[
+                    SizedBox(
+                      width: 38,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: ExcludeSemantics(
+                          child: Text(
+                            AppLocalizations.of(context).homeScore(score),
+                            style: context.type.muted(
+                              TextSize.s13,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-                Expanded(child: _Bar(score, steps)),
-              ] else
-                const Expanded(child: _NoScore(TextSize.s13)),
-            ],
-          ),
-        ),
-        const Spacer(),
-        LayoutBuilder(
-          builder: (context, box) => Row(
-            spacing: 8,
-            children: [
-              if (piece.onSwap != null) _SwapButton(piece, size: 44),
-              if (piece.onPlay == null)
-                const _NeedsNetwork()
-              else if (piece.onSwap != null && box.maxWidth < _wordsFrom)
-                RoundButton(
-                  size: CymbraMetrics.touch,
-                  icon: Icons.play_arrow,
-                  label: AppLocalizations.of(
-                    context,
-                  ).homeResumePiece(piece.title),
-                  onPressed: piece.onPlay!,
-                )
-              else
-                Expanded(
-                  child: ButtonScale(
-                    size: ButtonSize.small,
-                    side: Gaps.sm,
-                    child: ElevatedButton.icon(
-                      onPressed: piece.onPlay,
-                      icon: const Icon(Icons.play_arrow),
-                      label: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(AppLocalizations.of(context).navPlay),
+                    Expanded(child: _Bar(score, steps)),
+                  ] else
+                    const Expanded(child: _NoScore(TextSize.s13)),
+                ],
+              ),
+            ),
+            const Spacer(),
+            LayoutBuilder(
+              builder: (context, box) => Row(
+                spacing: 8,
+                children: [
+                  if (piece.onSwap != null) _SwapButton(piece, size: 44),
+                  if (piece.onPlay == null)
+                    const _NeedsNetwork()
+                  else if (piece.onSwap != null && box.maxWidth < _wordsFrom)
+                    RoundButton(
+                      size: CymbraMetrics.touch,
+                      icon: Icons.play_arrow,
+                      label: AppLocalizations.of(
+                        context,
+                      ).homeResumePiece(piece.title),
+                      onPressed: piece.onPlay!,
+                    )
+                  else
+                    Expanded(
+                      child: ButtonScale(
+                        size: ButtonSize.small,
+                        side: Gaps.sm,
+                        child: ElevatedButton.icon(
+                          onPressed: piece.onPlay,
+                          icon: const Icon(Icons.play_arrow),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(AppLocalizations.of(context).navPlay),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-            ],
-          ),
+                ],
+              ),
+            ),
+          ],
         ),
-      ],
-    ),
+      );
+    },
   );
 }
 
@@ -1922,11 +2047,12 @@ class _PieceRow extends StatelessWidget {
 }
 
 /// Under the paper of a [_PieceTile]. On a phone, larger texts may take several
-/// lines there, at the drawn size.
-double _tileFoot(BuildContext context) {
+/// lines there, at the drawn size. Higher under a [long] title.
+double _tileFoot(BuildContext context, {bool long = false}) {
   final extra = 40 * _extraText(context);
-  if (!context.metrics.compact) return 58 + extra;
-  return isTextEnlarged(context) ? math.max(110, 42 + extra) : 42;
+  if (!context.metrics.compact) return (long ? 74 : 58) + extra;
+  final drawn = long ? 54.0 : 42.0;
+  return isTextEnlarged(context) ? math.max(110, drawn + extra) : drawn;
 }
 
 /// A piece on its paper, with its name and a line below.
@@ -1956,84 +2082,97 @@ class _PieceTile extends StatelessWidget {
     final label = piece is HomePiece
         ? l10n.homeReplayPiece(piece.title)
         : l10n.homePlayPiece(piece.title);
+    final size = compact ? TitleSize.s13 : TitleSize.s17;
+    // The button ends above the line under the title.
+    final beside = compact || onPlay == null ? 0.0 : 62.0;
     // The button overflows the paper by 22 on the larger screens.
     return GestureDetector(
       onTap: onPlay,
       excludeFromSemantics: true,
       behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        height: paper + _tileFoot(context),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              bottom: null,
-              child: SizedBox(
-                height: paper,
-                child: PaperSurface(
-                  radius: compact ? 10 : 16,
-                  child: Row(
-                    children: [
-                      Expanded(child: _Staff(piece.notes)),
-                      if (compact && onPlay != null)
-                        Builder(
-                          builder: (context) => DiscButton(
-                            icon: Icons.play_arrow,
-                            label: label,
-                            onPressed: onPlay,
-                            size: 30,
-                            behind: context.tokens.paper,
+      child: LayoutBuilder(
+        builder: (context, box) => SizedBox(
+          height:
+              paper +
+              _tileFoot(
+                context,
+                long: PieceTitle.isLong(
+                  context,
+                  piece.title,
+                  size,
+                  box.maxWidth - beside,
+                  scaler: TextScaler.noScaling,
+                ),
+              ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                bottom: null,
+                child: SizedBox(
+                  height: paper,
+                  child: PaperSurface(
+                    radius: compact ? 10 : 16,
+                    child: Row(
+                      children: [
+                        Expanded(child: _Staff(piece.notes)),
+                        if (compact && onPlay != null)
+                          Builder(
+                            builder: (context) => DiscButton(
+                              icon: Icons.play_arrow,
+                              label: label,
+                              onPressed: onPlay,
+                              size: 30,
+                              behind: context.tokens.paper,
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: paper + (compact ? 3 : 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    // The button ends above the line under the title.
-                    padding: EdgeInsets.only(
-                      right: compact || onPlay == null ? 0 : 62,
-                    ),
-                    child: _Heading(
-                      piece.title,
-                      compact ? TitleSize.s13 : TitleSize.s17,
-                      weight: FontWeight.w700,
-                      lines: 2,
-                    ),
-                  ),
-                  switch (piece) {
-                    HomePiece() => _ReplayScore(piece: piece, steps: steps),
-                    HomeSuggestion(:final level) => _FittingText(
-                      discover ? '${l10n.homeDiscover} · $level' : level,
-                      lines: 2,
-                      style: context.type.muted(
-                        compact ? TextSize.s12 : TextSize.s14,
-                        weight: FontWeight.w600,
+              Positioned(
+                left: 0,
+                right: 0,
+                top: paper + (compact ? 3 : 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(right: beside),
+                      child: _Heading(
+                        piece.title,
+                        size,
+                        weight: FontWeight.w700,
+                        longSize: size,
                       ),
                     ),
-                  },
-                ],
-              ),
-            ),
-            if (!compact && onPlay != null)
-              Positioned(
-                right: 2,
-                top: paper - 30,
-                child: DiscButton(
-                  icon: Icons.play_arrow,
-                  label: label,
-                  onPressed: onPlay,
-                  size: 48,
+                    switch (piece) {
+                      HomePiece() => _ReplayScore(piece: piece, steps: steps),
+                      HomeSuggestion(:final level) => _FittingText(
+                        discover ? '${l10n.homeDiscover} · $level' : level,
+                        lines: 2,
+                        style: context.type.muted(
+                          compact ? TextSize.s12 : TextSize.s14,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
+                    },
+                  ],
                 ),
               ),
-          ],
+              if (!compact && onPlay != null)
+                Positioned(
+                  right: 2,
+                  top: paper - 30,
+                  child: DiscButton(
+                    icon: Icons.play_arrow,
+                    label: label,
+                    onPressed: onPlay,
+                    size: 48,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

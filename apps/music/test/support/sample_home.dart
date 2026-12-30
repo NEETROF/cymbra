@@ -16,6 +16,8 @@ import 'package:music/screens/home_view.dart';
 import 'package:music/state/home_pieces.dart' show PathStep;
 import 'package:music/state/practice_places.dart' show PracticeSteps;
 
+import 'long_titles.dart';
+
 /// Not on the device in the offline drawings.
 const _absent = {'Menuet en sol', 'Pop à la noire'};
 
@@ -50,6 +52,7 @@ const PracticeSteps _steps = (free: 60, mastered: 90);
 /// [onAction] receives the name of what was tapped, "swap" before that of a piece
 /// to set aside. [partial] when the latest piece reached 85 % in part only.
 /// Not in the drawings: none [scored], and another title for the [latest].
+/// [long] gives the pieces their long titles.
 /// [onDevice] is false when every piece played needs the network, and
 /// [pathDone] true once every lesson is done.
 HomeView sampleHome({
@@ -63,7 +66,9 @@ HomeView sampleHome({
   bool scored = true,
   bool pathDone = false,
   String? latest,
+  bool long = false,
 }) {
+  String named(String title) => long ? longTitles[title] ?? title : title;
   void Function() act(String name) =>
       () => onAction?.call(name);
   HomeNotes notes(String title) =>
@@ -71,7 +76,7 @@ HomeView sampleHome({
   HomeSuggestion toTry(String title, [String level = 'Débutant']) =>
       HomeSuggestion(
         notes: notes(title),
-        title: title,
+        title: named(title),
         level: level,
         onPlay: act(title),
       );
@@ -95,7 +100,7 @@ HomeView sampleHome({
     HomePart? part,
     bool freed = false,
   }) => HomePiece(
-    title: title,
+    title: named(title),
     notes: notes(title),
     composer: composer,
     score: scored ? score : null,

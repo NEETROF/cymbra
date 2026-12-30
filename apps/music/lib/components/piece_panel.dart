@@ -19,6 +19,7 @@ import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'buttons.dart';
 import 'opening_staff.dart';
+import 'piece_title.dart';
 import 'way_scores.dart';
 
 /// The panel at the right of a list: a part that scrolls, and actions that stay.
@@ -119,43 +120,58 @@ class PiecePanel extends StatelessWidget {
       // The scores of each hand need the room.
       desktop: score is PanelWays ? 120 : 150,
     );
+    final right = margin - (corner == null ? 0 : _aroundIcon);
     return ColumnPanel(
       body: Padding(
         padding: EdgeInsets.only(top: edge, bottom: compact ? 0 : edge),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              height: paper,
-              margin: EdgeInsets.symmetric(horizontal: edge),
-              child: OpeningStaff(
-                openingNotes: openingNotes,
-                drums: drums,
-                timeSignature: timeSignature,
-                title: title,
-                space: compact ? 6 : 10,
-                radius: compact ? 12 : 16,
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                margin,
-                compact ? 11 : 22,
-                // The icon ends where the words under it do, and what answers
-                // to the finger goes on around it.
-                margin - (corner == null ? 0 : _aroundIcon),
-                switch (score) {
-                  PanelWays() => compact ? 0 : 16,
-                  _ => compact ? 3 : 20,
-                },
-              ),
-              child: _titleLine(context),
-            ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: margin),
-              child: _said(context),
-            ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final long = PieceTitle.isLong(
+              context,
+              title,
+              _longSize(compact),
+              box.maxWidth -
+                  margin -
+                  right -
+                  (corner == null ? 0 : CymbraMetrics.touch),
+              weight: FontWeight.w800,
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  height: paper - (long && !compact ? longTitleRoom : 0),
+                  margin: EdgeInsets.symmetric(horizontal: edge),
+                  child: OpeningStaff(
+                    openingNotes: openingNotes,
+                    drums: drums,
+                    timeSignature: timeSignature,
+                    title: title,
+                    space: compact ? 6 : 10,
+                    radius: compact ? 12 : 16,
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    margin,
+                    compact ? (long ? 7 : 11) : (long ? 18 : 22),
+                    // The icon ends where the words under it do, and what answers
+                    // to the finger goes on around it.
+                    right,
+                    switch (score) {
+                      PanelWays() => compact ? 0 : 16,
+                      _ => compact ? 3 : 20,
+                    },
+                  ),
+                  child: _titleLine(context),
+                ),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: margin),
+                  child: _said(context),
+                ),
+              ],
+            );
+          },
         ),
       ),
       footer: Padding(
@@ -169,6 +185,15 @@ class PiecePanel extends StatelessWidget {
       ),
     );
   }
+
+  static TitleSize _titleSize(bool compact) =>
+      compact ? TitleSize.s19 : TitleSize.s30;
+
+  static TitleSize _longSize(bool compact) =>
+      compact ? TitleSize.s18 : TitleSize.s26;
+
+  /// What the staff of a large panel leaves to a title on two lines.
+  static const double longTitleRoom = 24;
 
   /// Between an icon and the edge of its button.
   static const double _aroundIcon = (CymbraMetrics.touch - 24) / 2;
@@ -207,17 +232,12 @@ class PiecePanel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              PieceTitle(
                 title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: context.type
-                    .title(
-                      compact
-                          ? TitleSize.s19
-                          : (title.length > 20 ? TitleSize.s24 : TitleSize.s30),
-                    )
-                    .copyWith(height: 1.2),
+                size: _titleSize(compact),
+                longSize: _longSize(compact),
+                weight: FontWeight.w800,
+                height: 1.2,
               ),
               Text(
                 subtitle,

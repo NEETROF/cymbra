@@ -20,6 +20,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'opening_staff.dart';
+import 'piece_title.dart';
 
 /// Difficulty as one, two or three bars. The words next to it say it too.
 ///
@@ -106,10 +107,15 @@ class PieceCard extends StatelessWidget {
   /// text size of the device; [paper] is the height of the staff of a tile.
   static double heightOf(BuildContext context, {double paper = 146}) =>
       context.metrics.compact
-      ? 2 * frame + math.max(_rowPaper, _scaled(context, 62))
+      // The words of a long title go beside the frame of the paper.
+      ? math.max(
+          2 * frame + math.max(_rowPaper, _scaled(context, 62)),
+          2 * _border + _scaled(context, 74),
+        )
       : 2 * frame + paper + _wordsHeight(context);
 
   static const double _rowPaper = 68;
+  static const double _border = 2;
 
   /// Under the paper of a tile.
   static double _wordsHeight(BuildContext context) => 16 + _scaled(context, 84);
@@ -135,11 +141,13 @@ class PieceCard extends StatelessWidget {
             borderRadius: radius,
             border: Border.all(
               color: selected ? tokens.accent : Colors.transparent,
-              width: 2,
+              width: _border,
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(frame - 2),
+            padding: compact
+                ? const EdgeInsets.symmetric(horizontal: frame - _border)
+                : const EdgeInsets.all(frame - _border),
             child: compact ? _row(context) : _tile(context),
           ),
         ),
@@ -172,6 +180,7 @@ class PieceCard extends StatelessWidget {
           child: _words(
             context,
             title.length > 22 ? TitleSize.s16 : TitleSize.s18,
+            TitleSize.s16,
             TextSize.s14,
             TextSize.s13,
           ),
@@ -185,7 +194,13 @@ class PieceCard extends StatelessWidget {
     children: [
       SizedBox(width: 146, height: 68, child: _staff(space: 4.7, radius: 10)),
       Expanded(
-        child: _words(context, TitleSize.s15, TextSize.s13, TextSize.s12),
+        child: _words(
+          context,
+          TitleSize.s15,
+          TitleSize.s15,
+          TextSize.s13,
+          TextSize.s12,
+        ),
       ),
     ],
   );
@@ -202,44 +217,47 @@ class PieceCard extends StatelessWidget {
   Widget _words(
     BuildContext context,
     TitleSize titleSize,
+    TitleSize longSize,
     TextSize subtitleSize,
     TextSize levelSize,
-  ) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisAlignment: context.metrics.compact
-        ? MainAxisAlignment.center
-        : MainAxisAlignment.start,
-    children: [
-      Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: context.type.title(titleSize, weight: FontWeight.w700),
-      ),
-      Text(
-        subtitle,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: context.type.muted(subtitleSize),
-      ),
-      const SizedBox(height: Gaps.xs),
-      Row(
-        spacing: Gaps.sm,
+  ) => LayoutBuilder(
+    builder: (context, box) {
+      final tight =
+          context.metrics.compact &&
+          PieceTitle.isLong(context, title, titleSize, box.maxWidth);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: context.metrics.compact
+            ? MainAxisAlignment.center
+            : MainAxisAlignment.start,
         children: [
-          LevelBars(level: level),
-          Expanded(
-            child: Text(
-              barsOnly ? '' : levelLabel,
-              semanticsLabel: levelLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.type.muted(levelSize),
-            ),
+          PieceTitle(title, size: titleSize, longSize: longSize),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.type.muted(subtitleSize, height: tight ? 1.25 : 1.4),
           ),
-          ?trailing,
+          SizedBox(height: tight ? 1 : Gaps.xs),
+          Row(
+            spacing: Gaps.sm,
+            children: [
+              LevelBars(level: level),
+              Expanded(
+                child: Text(
+                  barsOnly ? '' : levelLabel,
+                  semanticsLabel: levelLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.muted(levelSize),
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
         ],
-      ),
-    ],
+      );
+    },
   );
 }
 

@@ -19,6 +19,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'opening_staff.dart';
+import 'piece_title.dart';
 import 'score_bar.dart';
 
 /// The name of a group of [ScoreRow]s, with what is still to reach in it.
@@ -159,7 +160,8 @@ class ScoreRow extends StatelessWidget {
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: height),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(6, 5, compact ? 10 : 14, 5),
+                // A title on two lines goes as high as the row.
+                padding: EdgeInsets.fromLTRB(6, 1, compact ? 10 : 14, 1),
                 child: LayoutBuilder(
                   builder: (context, box) => Row(
                     children: [
@@ -285,14 +287,10 @@ class ScoreRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
+        PieceTitle(
           title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.type.title(
-            compact ? TitleSize.s14 : TitleSize.s17,
-            weight: FontWeight.w700,
-          ),
+          size: compact ? TitleSize.s14 : TitleSize.s17,
+          longSize: compact ? TitleSize.s14 : TitleSize.s16,
         ),
         under,
       ],

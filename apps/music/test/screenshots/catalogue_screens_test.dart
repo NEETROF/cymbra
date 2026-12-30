@@ -182,6 +182,16 @@ void main() {
     'batterie-catalogue': () => _scene(drums: true),
     'catalogue-scores': () =>
         _scene(pieces: _first('Menuet en sol', drawnPieces), played: _played),
+    'titres-longs-catalogue': () => _scene(
+      pieces: [
+        for (final h in _first('Menuet en sol', drawnPieces)) longTitled(h),
+      ],
+      played: _played,
+    ),
+    'batterie-titres-longs-catalogue': () => _scene(
+      drums: true,
+      pieces: [for (final h in drawnBeats) longTitled(h)],
+    ),
     'catalogue-une-main': () =>
         _scene(pieces: _first('Gymnopédie n° 1', drawnPieces), played: _played),
     'batterie-catalogue-partiel': () => _scene(

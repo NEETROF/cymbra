@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/piece_title.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
 import 'package:music/components/discord_invitation.dart';
@@ -28,6 +29,7 @@ import 'package:music/state/community_invite.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/redesign_theme.dart';
 
+import '../support/long_titles.dart';
 import '../support/sample_home.dart';
 
 /// No word is broken, no text stands on another or on a button, and, unless
@@ -125,6 +127,7 @@ void main() {
     bool lesson = true,
     bool pathDone = false,
     String? latest,
+    bool long = false,
   }) async {
     final actions = <String>[];
     tester.view
@@ -168,6 +171,7 @@ void main() {
                       onDevice: onDevice,
                       scored: scored,
                       pathDone: pathDone,
+                      long: long,
                       latest: latest,
                       onAction: actions.add,
                     ),
@@ -706,8 +710,12 @@ void main() {
                 expect(tester.takeException(), isNull, reason: reason);
                 final title =
                     latest ?? (drums ? 'Groove ouvert' : 'Arabesque n° 1');
+                // On two lines when it is long.
+                final shown = find.text(title).evaluate().isEmpty
+                    ? unbroken(title)
+                    : title;
                 final card = find.ancestor(
-                  of: find.text(title),
+                  of: find.text(shown),
                   matching: find.byType(PaperSurface),
                 );
                 Finder inCard(Finder what) =>
@@ -732,7 +740,7 @@ void main() {
                 );
                 if (size.width > 800 && latest == null) {
                   expect(
-                    words(title).didExceedMaxLines,
+                    words(shown).didExceedMaxLines,
                     isFalse,
                     reason: reason,
                   );
@@ -782,6 +790,44 @@ void main() {
       });
     }
   }
+
+  testWidgets('a long title takes two lines, and nothing overflows', (
+    tester,
+  ) async {
+    for (final size in [
+      const Size(589, 320),
+      const Size(662, 360),
+      phone,
+      const Size(624, 768),
+      const Size(824, 768),
+      upright,
+      desktop,
+    ]) {
+      for (final drums in [false, true]) {
+        for (final textScale in [1.0, 1.3]) {
+          await pump(
+            tester,
+            size: size,
+            drums: drums,
+            textScale: textScale,
+            long: true,
+          );
+          final reason = '$size, drums: $drums, texts: $textScale';
+          expect(tester.takeException(), isNull, reason: reason);
+          for (final short in [
+            drums ? 'Groove ouvert' : 'Arabesque n° 1',
+            drums ? 'Disco' : 'Gymnopédie n° 1',
+            drums ? 'Rock basique' : 'Menuet en sol',
+          ]) {
+            final title = tester.widget<Text>(
+              find.text(unbroken(longTitles[short]!)),
+            );
+            expect(title.maxLines, 2, reason: '$short, $reason');
+          }
+        }
+      }
+    }
+  });
 
   testWidgets('the composer goes under a title that needs the line', (
     tester,

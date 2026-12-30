@@ -31,6 +31,7 @@ final _states = <(String, Widget)>[
       ('_offline', sampleHome(drums: drums, offline: true)),
       ('_none_here', sampleHome(drums: drums, offline: true, onDevice: false)),
       ('_partial', sampleHome(drums: drums, partial: true)),
+      ('_long', sampleHome(drums: drums, long: true)),
       ('_free', sampleHome(drums: drums, places: 2)),
       ('_one', sampleHome(drums: drums, places: 1)),
       ('_none', sampleHome(drums: drums, places: 0)),
