@@ -27,6 +27,12 @@ enum BundledLicence {
 const Map<String, BundledLicence> bundledPieceLicences = {
   'assets/scores/beginner/ode_to_joy.musicxml': BundledLicence.publicDomain,
   'assets/scores/beginner/twinkle.musicxml': BundledLicence.publicDomain,
+  'assets/scores/beginner/au_clair_de_la_lune.musicxml':
+      BundledLicence.publicDomain,
+  'assets/scores/beginner/mary_had_a_little_lamb.musicxml':
+      BundledLicence.publicDomain,
+  'assets/scores/beginner/twinkle_simple.musicxml': BundledLicence.publicDomain,
+  'assets/scores/beginner/frere_jacques.musicxml': BundledLicence.publicDomain,
   'assets/scores/intermediate/minuet_in_g.musicxml':
       BundledLicence.publicDomain,
   'assets/scores/intermediate/arabesque-l-66-no-1-in-e-major.musicxml':

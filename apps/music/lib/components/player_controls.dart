@@ -45,6 +45,9 @@ class SpeedStepper extends StatelessWidget {
   final String bpmLabel;
   final String slowerLabel;
   final String fasterLabel;
+
+  /// Null at an end of the range. Without either, the speed cannot be changed
+  /// and the buttons are not there.
   final VoidCallback? onSlower;
   final VoidCallback? onFaster;
 
@@ -58,6 +61,7 @@ class SpeedStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final small = context.metrics.compact && !roomy;
+    final fixed = onSlower == null && onFaster == null;
     final mark = context.type.muted(
       TextSize.s12,
       weight: FontWeight.w600,
@@ -82,7 +86,7 @@ class SpeedStepper extends StatelessWidget {
     );
     final content = Row(
       children: [
-        step(Icons.remove, slowerLabel, onSlower),
+        if (!fixed) step(Icons.remove, slowerLabel, onSlower),
         Expanded(
           child: MergeSemantics(
             // Larger text grows as far as the two buttons leave room.
@@ -128,7 +132,7 @@ class SpeedStepper extends StatelessWidget {
             ),
           ),
         ),
-        step(Icons.add, fasterLabel, onFaster),
+        if (!fixed) step(Icons.add, fasterLabel, onFaster),
       ],
     );
     return SizedBox(
@@ -248,7 +252,9 @@ class BarToggle extends StatelessWidget {
   final String label;
   final bool showLabel;
   final bool value;
-  final VoidCallback onTap;
+
+  /// Null when it only tells its state.
+  final VoidCallback? onTap;
 
   static const _labelPadding = EdgeInsets.fromLTRB(14, 0, 18, 0);
   static const double _iconSize = 20;
@@ -273,7 +279,7 @@ class BarToggle extends StatelessWidget {
     final tokens = context.tokens;
     final color = value ? tokens.accent : tokens.mutedText;
     return Semantics(
-      button: true,
+      button: onTap != null,
       toggled: value,
       child: Tooltip(
         message: showLabel ? '' : label,

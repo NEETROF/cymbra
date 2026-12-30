@@ -22,26 +22,9 @@ import 'package:music/state/course_completion_notifier.dart';
 import 'package:music/state/music_data_erasure.dart';
 import 'package:music/state/session_notifier.dart';
 
+import '../support/course_progress_fake.dart';
 import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
-
-class _FakeProgress implements CourseProgressService {
-  _FakeProgress({Set<String> server = const {}}) : serverIds = {...server};
-  Set<String> serverIds;
-  final List<String> recorded = [];
-  final List<int> marks = [];
-  @override
-  Future<Set<String>> completedCourseIds() async => serverIds;
-  @override
-  Future<void> recordCompletion(
-    String courseId, {
-    int knownErasedAt = 0,
-  }) async {
-    marks.add(knownErasedAt);
-    recorded.add(courseId);
-    serverIds = {...serverIds, courseId};
-  }
-}
 
 /// Only what this test looks at: the rest needs the storage of a device.
 class _ForgetsCourses implements MusicLocalData {
@@ -49,13 +32,17 @@ class _ForgetsCourses implements MusicLocalData {
   final PreferencesService _prefs;
 
   @override
-  Future<void> erase(String userId) => _prefs.remove(CourseCompletion.prefsKey);
+  Future<void> erase(String userId) async {
+    for (final key in DeviceMusicLocalData.keys) {
+      if (key.startsWith('courses.')) await _prefs.remove(key);
+    }
+  }
 }
 
 ProviderContainer _container({
   required bool online,
   required FakePreferencesService prefs,
-  required _FakeProgress progress,
+  required FakeCourseProgress progress,
   FakeMusicDataService? musicData,
 }) {
   final c = ProviderContainer(
@@ -83,7 +70,7 @@ Future<void> _settle() =>
 
 void main() {
   test('lessons from before an erasure are forgotten, not sent', () async {
-    final progress = _FakeProgress();
+    final progress = FakeCourseProgress();
     final prefs = FakePreferencesService({'courses.completed.v1': '["old"]'});
     final c = _container(
       online: true,
@@ -102,18 +89,44 @@ void main() {
     expect(prefs.store[MusicDataErasure.markKey('u1')], '5000');
   });
 
+  test('the pieces of lessons follow the same rule', () async {
+    final progress = FakeCourseProgress();
+    final c = _container(
+      online: true,
+      prefs: FakePreferencesService({
+        'courses.passed.v1': '["old"]',
+        'courses.best.v1': '{"old": 90}',
+        'courses.stepbest.v1': '{"old#1": 90}',
+      }),
+      progress: progress,
+      musicData: FakeMusicDataService(mark: 5000),
+    );
+    await _settle();
+    expect(progress.pieceRecorded, isEmpty);
+    final state = c.read(courseCompletionProvider);
+    expect(state.passed, isEmpty);
+    expect(state.bestPct, isEmpty);
+    expect(state.stepBest, isEmpty);
+
+    await c
+        .read(courseCompletionProvider.notifier)
+        .recordPieceResult('new', stepIndex: 1, passed: true, syncPct: 84);
+    expect(progress.pieceRecorded, [('new', true, 84.0)]);
+    expect(progress.marks, [5000]);
+  });
+
   test('signed in, server completions merge into local state', () async {
     final c = _container(
       online: true,
       prefs: FakePreferencesService(),
-      progress: _FakeProgress(server: {'x'}),
+      progress: FakeCourseProgress(completed: {'x'}),
     );
     await _settle();
     expect(c.read(courseCompletionProvider).isCompleted('x'), isTrue);
   });
 
   test('a guest stays local (no server call)', () async {
-    final progress = _FakeProgress();
+    final progress = FakeCourseProgress();
     final c = _container(
       online: false,
       prefs: FakePreferencesService(),
@@ -126,7 +139,7 @@ void main() {
   });
 
   test('signed in, completing a course records it on the server', () async {
-    final progress = _FakeProgress();
+    final progress = FakeCourseProgress();
     final c = _container(
       online: true,
       prefs: FakePreferencesService(),
@@ -141,7 +154,7 @@ void main() {
     'local guest completions are pushed to the server after sign-in',
     () async {
       // The device already has a local completion; the server has none.
-      final progress = _FakeProgress();
+      final progress = FakeCourseProgress();
       final c = _container(
         online: true,
         prefs: FakePreferencesService({'courses.completed.v1': '["y"]'}),

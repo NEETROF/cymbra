@@ -48,10 +48,15 @@ Future<PracticePassage?> showMistakeReplay(
   BuildContext context,
   RunReview review, {
   PracticePassage? passage,
+  bool canPractise = true,
 }) => Navigator.of(context).push(
   MaterialPageRoute<PracticePassage>(
     builder: (_) => RedesignTheme(
-      child: MistakeReviewPage(review: review, passage: passage),
+      child: MistakeReviewPage(
+        review: review,
+        passage: passage,
+        canPractise: canPractise,
+      ),
     ),
   ),
 );
@@ -63,10 +68,18 @@ enum _Source { mine, score }
 ///
 /// Drawings: `Refonte-revoir-*`, `Refonte-batterie-revoir-*`.
 class MistakeReviewPage extends ConsumerStatefulWidget {
-  const MistakeReviewPage({super.key, required this.review, this.passage});
+  const MistakeReviewPage({
+    super.key,
+    required this.review,
+    this.passage,
+    this.canPractise = true,
+  });
 
   final RunReview review;
   final PracticePassage? passage;
+
+  /// Whether the measures can be practised alone: a lesson plays the whole piece.
+  final bool canPractise;
 
   @override
   ConsumerState<MistakeReviewPage> createState() => _MistakeReviewPageState();
@@ -423,25 +436,26 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
               SizedBox(width: compact ? 20 : 40),
             ] else
               const SizedBox(width: Gaps.sm),
-            ButtonScale(
-              size: compact ? ButtonSize.small : ButtonSize.large,
-              child: compact
-                  ? WideButton(
-                      width: 158,
-                      child: FilledButton(
-                        onPressed: () => Navigator.of(context).pop(passage),
-                        child: Text(texts.practise(passage)),
+            if (widget.canPractise)
+              ButtonScale(
+                size: compact ? ButtonSize.small : ButtonSize.large,
+                child: compact
+                    ? WideButton(
+                        width: 158,
+                        child: FilledButton(
+                          onPressed: () => Navigator.of(context).pop(passage),
+                          child: Text(texts.practise(passage)),
+                        ),
+                      )
+                    : WideButton(
+                        width: 230,
+                        child: FilledButton.icon(
+                          onPressed: () => Navigator.of(context).pop(passage),
+                          icon: const Icon(Icons.repeat_rounded),
+                          label: Text(texts.practise(passage)),
+                        ),
                       ),
-                    )
-                  : WideButton(
-                      width: 230,
-                      child: FilledButton.icon(
-                        onPressed: () => Navigator.of(context).pop(passage),
-                        icon: const Icon(Icons.repeat_rounded),
-                        label: Text(texts.practise(passage)),
-                      ),
-                    ),
-            ),
+              ),
           ],
         ),
       ),

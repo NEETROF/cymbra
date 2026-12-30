@@ -1,0 +1,133 @@
+{
+  "id": "sol-u5-07-frere-jacques",
+  "status": "published",
+  "instrument": "piano",
+  "track": "solfege",
+  "level": "intermediate",
+  "unit": "u5",
+  "unitTitle": {
+    "en": "Eighth notes and new meters",
+    "fr": "Croches et nouvelles mesures",
+    "es": "Corcheas y nuevos compases",
+    "it": "Crome e nuovi tempi"
+  },
+  "sortOrder": 507,
+  "schemaVersion": 2,
+  "title": {
+    "en": "Your turn",
+    "fr": "À toi de jouer",
+    "es": "Te toca",
+    "it": "Tocca a te"
+  },
+  "content": {
+    "schemaVersion": 2,
+    "id": "sol-u5-07-frere-jacques",
+    "instrument": "piano",
+    "track": "solfege",
+    "level": "intermediate",
+    "title": {
+      "en": "Your turn",
+      "fr": "À toi de jouer",
+      "es": "Te toca",
+      "it": "Tocca a te"
+    },
+    "summary": {
+      "en": "Eighth notes in a tune, both hands.",
+      "fr": "Des croches dans un air, à deux mains.",
+      "es": "Corcheas en una melodía, a dos manos.",
+      "it": "Crome in una melodia, a due mani."
+    },
+    "blocks": [
+      {
+        "type": "text",
+        "text": {
+          "en": "\"Sonnez les matines\" runs on eighth notes. Frère Jacques is the tune to feel them: right hand first, then both hands with the left hand holding the bass.",
+          "fr": "« Sonnez les matines » court sur des croches. Frère Jacques est l’air idéal pour les sentir : main droite d’abord, puis les deux mains, la gauche tenant la basse.",
+          "es": "«Sonnez les matines» corre en corcheas. Frère Jacques es la melodía para sentirlas: primero la mano derecha, luego las dos manos con la izquierda sosteniendo el bajo.",
+          "it": "«Sonnez les matines» corre sulle crome. Frère Jacques è la melodia per sentirle: prima la mano destra, poi le due mani con la sinistra che tiene il basso."
+        }
+      },
+      {
+        "type": "piece",
+        "score": {
+          "bundled": "frere-jacques"
+        },
+        "hands": "right",
+        "speed": 0.5,
+        "waitMode": true,
+        "metronome": false,
+        "readingAid": "name",
+        "passPct": 60,
+        "title": {
+          "en": "Frère Jacques",
+          "fr": "Frère Jacques",
+          "es": "Frère Jacques",
+          "it": "Frère Jacques"
+        },
+        "prompt": {
+          "en": "With your right hand, slowly. The piano waits for each note.",
+          "fr": "Avec la main droite, lentement. Le piano attend chaque note.",
+          "es": "Con la mano derecha, despacio. El piano espera cada nota.",
+          "it": "Con la mano destra, lentamente. Il piano aspetta ogni nota."
+        }
+      },
+      {
+        "type": "piece",
+        "score": {
+          "bundled": "frere-jacques"
+        },
+        "hands": "both",
+        "speed": 0.5,
+        "waitMode": true,
+        "metronome": false,
+        "readingAid": "name",
+        "passPct": 60,
+        "title": {
+          "en": "Frère Jacques",
+          "fr": "Frère Jacques",
+          "es": "Frère Jacques",
+          "it": "Frère Jacques"
+        },
+        "prompt": {
+          "en": "With both hands, slowly. The piano waits for each note.",
+          "fr": "Avec les deux mains, lentement. Le piano attend chaque note.",
+          "es": "Con las dos manos, despacio. El piano espera cada nota.",
+          "it": "Con le due mani, lentamente. Il piano aspetta ogni nota."
+        }
+      },
+      {
+        "type": "piece",
+        "score": {
+          "bundled": "frere-jacques"
+        },
+        "hands": "both",
+        "speed": 1.0,
+        "waitMode": false,
+        "metronome": true,
+        "readingAid": "name",
+        "passPct": 60,
+        "title": {
+          "en": "Frère Jacques",
+          "fr": "Frère Jacques",
+          "es": "Frère Jacques",
+          "it": "Frère Jacques"
+        },
+        "prompt": {
+          "en": "With both hands, in time, with the metronome. The piano no longer waits for you.",
+          "fr": "Avec les deux mains, en rythme, avec le métronome. Le piano ne t’attend plus.",
+          "es": "Con las dos manos, a tempo, con el metrónomo. El piano ya no te espera.",
+          "it": "Con le due mani, a tempo, con il metronomo. Il piano non ti aspetta più."
+        }
+      },
+      {
+        "type": "text",
+        "text": {
+          "en": "Eighths are now in your hands, not only in your head.",
+          "fr": "Les croches sont maintenant dans tes mains, pas seulement dans ta tête.",
+          "es": "Las corcheas ya están en tus manos, no solo en tu cabeza.",
+          "it": "Le crome ora sono nelle tue mani, non solo nella tua testa."
+        }
+      }
+    ]
+  }
+}

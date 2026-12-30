@@ -136,7 +136,17 @@ void main() {
     );
     when(plays.playedPieces()).thenAnswer((_) => onServer ?? Future.value([]));
     final progress = MockCourseProgressService();
-    when(progress.completedCourseIds()).thenAnswer((_) async => lessonsDone);
+    when(progress.progress()).thenAnswer(
+      (_) async => [
+        for (final id in lessonsDone)
+          CourseProgressRecord(
+            courseId: id,
+            completed: true,
+            passed: false,
+            bestSyncPct: null,
+          ),
+      ],
+    );
     final streaks = MockStreakService();
     when(
       streaks.getStreak(),
@@ -611,8 +621,8 @@ void main() {
         plays.getPlayActivity(any),
       ).thenAnswer((_) async => const PlayActivity(days: [], totalSessions: 0));
       when(
-        container.read(courseProgressServiceProvider).completedCourseIds(),
-      ).thenAnswer((_) async => const {});
+        container.read(courseProgressServiceProvider).progress(),
+      ).thenAnswer((_) async => const []);
       when(
         container.read(streakServiceProvider).getStreak(),
       ).thenAnswer((_) async => StreakView.none);

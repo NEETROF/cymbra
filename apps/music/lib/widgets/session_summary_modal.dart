@@ -13,7 +13,6 @@
 // limitations under the License.
 
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,6 +47,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import '../theme/redesign_theme.dart';
+import 'end_of_piece_page.dart';
 import 'kit_parts.dart';
 import 'kit_piece_labels.dart';
 import 'leaderboard_view.dart';
@@ -258,116 +258,19 @@ class _SessionSummaryPageState extends ConsumerState<SessionSummaryPage> {
           );
     return AnnouncementPresenter(
       ready: _announce,
-      child: Material(
-        color: context.tokens.background,
-        child: SafeArea(
-          bottom: false,
-          minimum: EdgeInsets.symmetric(horizontal: compact ? 16 : 0),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final header = _Header(
-                result: widget.result,
-                percussion: widget.score.isPercussion,
-                part: _count.part,
-                onClose: _close,
-              );
-              if (box.maxWidth < (compact ? 640 : 960)) {
-                return _stacked(header, column, card, bar);
-              }
-              final wide = box.maxWidth >= 1400;
-              final side = compact ? 0.0 : (wide ? 36.0 : 32.0);
-              return Column(
-                children: [
-                  header,
-                  Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(width: compact ? 8 : side + 4),
-                        SizedBox(
-                          width: compact
-                              ? math.min(240, box.maxWidth * .3)
-                              : (wide
-                                    ? 376
-                                    : math.min(360, box.maxWidth * .28)),
-                          child: _filled(column),
-                        ),
-                        SizedBox(width: compact ? 22 : side + 4),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              SizedBox(height: compact ? 0 : 16),
-                              Expanded(child: card),
-                              ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minHeight: compact ? 66 : (wide ? 120 : 136),
-                                ),
-                                child: Padding(
-                                  padding: EdgeInsets.only(
-                                    bottom: compact ? 8 : (wide ? 0 : 20),
-                                  ),
-                                  child: bar,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(width: side),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
+      child: EndOfPiecePage(
+        header: _Header(
+          result: widget.result,
+          percussion: widget.score.isPercussion,
+          part: _count.part,
+          onClose: _close,
         ),
+        column: column,
+        card: card,
+        bar: bar,
       ),
     );
   }
-
-  /// As high as the screen, and scrolling when it does not fit.
-  static Widget _filled(Widget column) => LayoutBuilder(
-    builder: (context, box) => SingleChildScrollView(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: box.maxHeight),
-        child: column,
-      ),
-    ),
-  );
-
-  /// A narrow window: the score, then the card under it.
-  Widget _stacked(Widget header, Widget column, Widget card, Widget bar) =>
-      Column(
-        children: [
-          header,
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(Gaps.xl, 0, Gaps.xl, Gaps.xl),
-              children: [
-                column,
-                const SizedBox(height: Gaps.xl),
-                SizedBox(
-                  height: heightForText(
-                    context,
-                    context.metrics.compact ? 320 : 640,
-                  ),
-                  child: card,
-                ),
-              ],
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Gaps.xl,
-                vertical: Gaps.md,
-              ),
-              child: bar,
-            ),
-          ),
-        ],
-      );
 }
 
 class _Header extends ConsumerWidget {
@@ -386,68 +289,23 @@ class _Header extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final compact = context.metrics.compact;
-    final wide = MediaQuery.widthOf(context) >= 1400;
     final points = ref.watch(playRewardCueProvider.select((s) => s.points));
-    return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: compact ? 54 : (wide ? 76 : 80)),
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: compact ? 0 : 12,
-          right: compact ? 0 : 36,
-        ),
-        child: Row(
-          children: [
-            Transform.translate(
-              offset: Offset(compact ? -2 : 0, 0),
-              child: IconButton(
-                tooltip: l10n.summaryClose,
-                onPressed: onClose,
-                icon: const Icon(Icons.close),
-              ),
-            ),
-            SizedBox(width: compact ? 0 : 10),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      result.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.type.title(
-                        compact ? TitleSize.s16 : TitleSize.s22,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    l10n.summaryRunInfo(switch (part) {
-                      final part? => runPartName(l10n, part),
-                      null when percussion => l10n.summaryDrums,
-                      null => l10n.summaryHands(result.hands),
-                    }, l10n.summaryPercent((result.speed * 100).round())),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.type.muted(
-                      compact ? TextSize.s12 : TextSize.s14,
-                      weight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (points > 0)
-              PointsPill(
-                key: const Key('summary-points-cue'),
-                label: l10n.playPointsCue(points),
-                won: true,
-              ),
-          ],
-        ),
-      ),
+    return EndOfPieceHeader(
+      title: result.title,
+      detail: l10n.summaryRunInfo(switch (part) {
+        final part? => runPartName(l10n, part),
+        null when percussion => l10n.summaryDrums,
+        null => l10n.summaryHands(result.hands),
+      }, l10n.summaryPercent((result.speed * 100).round())),
+      closeLabel: l10n.summaryClose,
+      onClose: onClose,
+      trailing: points > 0
+          ? PointsPill(
+              key: const Key('summary-points-cue'),
+              label: l10n.playPointsCue(points),
+              won: true,
+            )
+          : null,
     );
   }
 }

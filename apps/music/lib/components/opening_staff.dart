@@ -23,7 +23,8 @@ import '../theme/cymbra_tokens.dart';
 ///
 /// Drawings: `Refonte-catalogue-*`, `Refonte-batterie-catalogue-*`,
 /// `Refonte-accueil-provisoire-*`; without notes, `Refonte-catalogue-simple-*`
-/// and `Refonte-batterie-catalogue-simple-*`.
+/// and `Refonte-batterie-catalogue-simple-*`; as played,
+/// `Refonte-lecon-morceau-avant-*`, `Refonte-parcours-morceau-*`.
 class OpeningStaff extends StatefulWidget {
   const OpeningStaff({
     super.key,
@@ -34,6 +35,7 @@ class OpeningStaff extends StatefulWidget {
     this.space = 8.2,
     this.radius = 18,
     this.atMost,
+    this.asPlayed = false,
   });
 
   /// The text sent with the piece. Absent, unreadable or of an unknown version,
@@ -56,6 +58,9 @@ class OpeningStaff extends StatefulWidget {
   /// For a narrow paper: only this many signs of a melody, well apart. A rest, a
   /// note, the notes under one beam and a bar line count for one each.
   final int? atMost;
+
+  /// See [OpeningNotesPainter.asPlayed].
+  final bool asPlayed;
 
   @override
   State<OpeningStaff> createState() => _OpeningStaffState();
@@ -95,6 +100,7 @@ class _OpeningStaffState extends State<OpeningStaff> {
             opening: _opening,
             space: widget.space,
             atMost: widget.atMost,
+            asPlayed: widget.asPlayed,
             colors: (
               staff: CymbraTokens.staffLine,
               barline: const Color(0xFF8D8478),

@@ -20,10 +20,12 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../state/lesson_context.dart';
 import '../state/app_area.dart';
 import '../state/practice_places.dart';
 import '../state/recent_pieces.dart';
 import '../state/score_catalog.dart';
+import '../widgets/lesson_run_summary.dart';
 import '../widgets/run_step_view.dart';
 import '../components/notation_sheet.dart';
 import '../components/opening_bar.dart';
@@ -578,6 +580,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// Persists the finished run and presents the summary modal, then clears the
   /// result and applies the player's chosen action.
   Future<void> _onScoredRunFinished(SessionResult result) async {
+    if (ref.read(playerProvider).lessonContext case final lesson?) {
+      return _onLessonRunFinished(result, lesson);
+    }
     // Before anything waits: the piece as it was before this run.
     final step = _stepOf(result);
     await ref.read(sessionSummaryStoreProvider).save(result);
@@ -645,6 +650,35 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         if (next != null) ref.read(nextAfterPieceProvider.notifier).go(next);
         // Quit: leave play mode and return to the previous screen (library).
         unawaited(Navigator.of(context).maybePop());
+    }
+  }
+
+  /// A piece of a lesson: its result goes to the lesson only. It keeps the streak,
+  /// but names no piece: it takes no place and enters no ranking (change:
+  /// add-music-piece-lessons).
+  Future<void> _onLessonRunFinished(
+    SessionResult result,
+    LessonContext lesson,
+  ) async {
+    unawaited(
+      ref
+          .read(playSyncNotifierProvider.notifier)
+          .capturePractice()
+          .catchError((Object _) {}),
+    );
+    lesson.onResult(result);
+    final replay = await showLessonRunSummary(
+      context,
+      result,
+      score: ReplayScore.fromPlayer(ref.read(playerProvider)),
+      lesson: lesson,
+    );
+    if (!mounted) return;
+    ref.read(performanceScorerProvider.notifier).clearLastResult();
+    if (replay) {
+      ref.read(playerProvider.notifier).restartFromTop();
+    } else {
+      unawaited(Navigator.of(context).maybePop());
     }
   }
 
@@ -925,10 +959,14 @@ class _Hands extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scored = ref.watch(performanceScorerProvider.select((s) => s.active));
+    final lesson = ref.watch(
+      playerProvider.select((d) => d.lessonContext != null),
+    );
     final player = ref.read(playerProvider.notifier);
     return HandChips(
       selected: selected,
-      onSelected: scored
+      others: !lesson,
+      onSelected: scored || lesson
           ? null
           : (hand) {
               player.setSelectedHands(hand);

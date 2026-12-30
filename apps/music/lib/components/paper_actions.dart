@@ -91,6 +91,34 @@ class DiscreetButton extends StatelessWidget {
   );
 }
 
+/// A second action on the paper, in the soft accent of a [RoundAction].
+///
+/// Drawings: `Refonte-lecon-morceau-deja-*` ("Rejouer").
+class SoftButton extends StatelessWidget {
+  const SoftButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+    onPressed: onPressed,
+    style: FilledButton.styleFrom(
+      backgroundColor: context.tokens.accentSoft,
+      foregroundColor: context.tokens.accent,
+      iconColor: context.tokens.accent,
+    ),
+    icon: Icon(icon),
+    label: Text(label),
+  );
+}
+
 /// One of the things to find: full once found, a dashed outline before.
 ///
 /// Drawings: `Refonte-lecon-accord-*`.

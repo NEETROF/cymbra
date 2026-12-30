@@ -384,8 +384,10 @@ class _Drive extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
-    final (playing, waitMode) = ref.watch(
-      playerProvider.select((d) => (d.isPlaying, d.waitMode)),
+    final (playing, waitMode, lesson) = ref.watch(
+      playerProvider.select(
+        (d) => (d.isPlaying, d.waitMode, d.lessonContext != null),
+      ),
     );
     final player = ref.read(playerProvider.notifier);
     return Row(
@@ -412,7 +414,7 @@ class _Drive extends ConsumerWidget {
             label: l10n.playerWaitForMe,
             showLabel: !iconsOnly,
             value: waitMode,
-            onTap: player.toggleWaitMode,
+            onTap: lesson ? null : player.toggleWaitMode,
           ),
         ),
       ],
@@ -470,6 +472,18 @@ class _Lead extends ConsumerWidget {
       null => l10n.playerMeasures(total),
       _ => l10n.playerMeasureOf(measure + 1, total),
     };
+    if (ref.watch(playerProvider.select((d) => d.lessonContext != null))) {
+      final begun = total > 0 && measure != null;
+      return PieceHeading(
+        title: title ?? '—',
+        about: l10n.playerLesson,
+        // A phone has no room for the word "measure".
+        detail: compact && begun
+            ? l10n.playerLessonPlace(measure + 1, total)
+            : place,
+        shortDetail: begun ? l10n.playerMeasureOfShort(measure + 1, total) : '',
+      );
+    }
     final composer = entry?.displayComposer(l10n) ?? '';
     return PieceHeading(
       title: title ?? '—',
@@ -598,8 +612,10 @@ class _SpeedState extends ConsumerState<_Speed>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final (speed, bpm) = ref.watch(
-      playerProvider.select((d) => (d.speed, d.playedBpm)),
+    final (speed, bpm, lesson) = ref.watch(
+      playerProvider.select(
+        (d) => (d.speed, d.playedBpm, d.lessonContext != null),
+      ),
     );
     final player = ref.read(playerProvider.notifier);
     return SpeedStepper(
@@ -609,8 +625,12 @@ class _SpeedState extends ConsumerState<_Speed>
       bpmLabel: l10n.playSpeedBeats(bpm),
       slowerLabel: l10n.playerSlower,
       fasterLabel: l10n.playerFaster,
-      onSlower: speed > kMinSpeed ? () => player.setSpeed(speed - .25) : null,
-      onFaster: speed < kMaxSpeed ? () => player.setSpeed(speed + .25) : null,
+      onSlower: !lesson && speed > kMinSpeed
+          ? () => player.setSpeed(speed - .25)
+          : null,
+      onFaster: !lesson && speed < kMaxSpeed
+          ? () => player.setSpeed(speed + .25)
+          : null,
       beat: _pulse.drive(Tween(begin: _strength, end: 0)),
     );
   }

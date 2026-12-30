@@ -21,6 +21,7 @@ import '../src/rust/api/musicxml.dart' show BeamState, HeadClass, TimeSignature;
 import '../src/rust/api/score.dart';
 import 'drum_kit.dart';
 import 'grace_notes.dart';
+import 'lesson_context.dart';
 import 'note_density_core.dart';
 import 'note_ornament.dart';
 import 'performance_scoring_core.dart';
@@ -668,6 +669,12 @@ abstract class PlayerData with _$PlayerData {
     /// from the persisted play preferences (like [metronomeEnabled]) and changed
     /// through the setup modal / in-game settings.
     @Default(NoteReadingAid.name) NoteReadingAid readingAid,
+
+    /// The lesson this run belongs to, when a `piece` step opened the player
+    /// (change: add-music-piece-lessons): the imposed settings are a per-run
+    /// override, so the setters leave the preferences alone while it is set
+    /// and the first settings are not shown. Null for free play.
+    LessonContext? lessonContext,
 
     /// Whether the connected MIDI instrument produces its own sound, so the app
     /// must not duplicate it (change: add-audio-output-routing). Seeded from the

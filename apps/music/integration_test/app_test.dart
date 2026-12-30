@@ -28,6 +28,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:music/main.dart';
 import 'package:music/services/connectivity_service.dart';
+import 'package:music/courses/course_manifest.dart';
+import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/file_picker_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/score_asset_source.dart';
@@ -271,6 +273,75 @@ void main() {
     await watch(tester);
   });
 
+  // A lesson sends the learner to the REAL player — real Rust parse and layout —
+  // and takes them back. Courses come from the server, which this offline run
+  // cannot reach: the lesson is served by hand (change: add-music-piece-lessons).
+  testWidgets('a lesson opens its piece in the player and takes it back', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          scoreAssetSourceProvider.overrideWithValue(
+            const FixtureScoreAssetSource(),
+          ),
+          courseCatalogServiceProvider.overrideWithValue(
+            const _PieceLessonCatalog(),
+          ),
+          tokenStoreProvider.overrideWithValue(const _GuestTokenStore()),
+          connectivityServiceProvider.overrideWithValue(
+            const _FakeConnectivity(),
+          ),
+          deviceLocaleProvider.overrideWithValue(const Locale('en')),
+          // Without an account, the lessons are those the device has kept.
+          preferencesServiceProvider.overrideWithValue(
+            _MemoryPrefs({
+              Onboarding.welcomePrefsKey: 'true',
+              'courses.listing.v1':
+                  '[{"id":"it-piece","schemaVersion":2,"instrument":"piano",'
+                  '"unit":"u1","unitTitle":{"en":"First notes"},'
+                  '"sortOrder":107,"title":{"en":"Your turn"}}]',
+            }),
+          ),
+        ],
+        child: const CymbraApp(),
+      ),
+    );
+    Future<void> settle([int frames = 8]) async {
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await settle(12);
+    await tester.tap(find.text('Path').first);
+    await settle(12);
+    await watch(tester);
+    await tester.tap(find.byKey(const Key('path-start')));
+    await settle();
+    await tester.tap(find.byKey(const Key('lesson-next')));
+    await settle(4);
+    expect(find.text('Goal: 60%'), findsOneWidget);
+    await watch(tester);
+    await tester.tap(find.byKey(const Key('piece-play')));
+    await settle(25);
+
+    // The player at once, without its first settings.
+    expect(find.byKey(const Key('onscreen-keyboard')), findsOneWidget);
+    expect(find.byKey(const Key('play-settings-done')), findsNothing);
+    expect(find.textContaining('Lesson · '), findsOneWidget);
+    await watch(tester);
+
+    // Left before it begins, the step waits where it was.
+    await tester.tap(find.byTooltip('Back to library'));
+    await settle(12);
+    expect(find.byKey(const Key('piece-play')), findsOneWidget);
+    expect(find.text('Goal: 60%'), findsOneWidget);
+  });
+
   testWidgets('score import: pick → check, declare and add', (tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -487,4 +558,34 @@ class _GuestTokenStore implements TokenStore {
 
   @override
   Future<void> clear() async {}
+}
+
+/// One lesson with the piece of the fixture.
+class _PieceLessonCatalog implements CourseCatalogService {
+  const _PieceLessonCatalog();
+
+  @override
+  Future<List<CourseListing>> listCourses() async => const [
+    CourseListing(
+      id: 'it-piece',
+      schemaVersion: 2,
+      unit: 'u1',
+      unitTitle: {'en': 'First notes'},
+      sortOrder: 107,
+      title: {'en': 'Your turn'},
+    ),
+  ];
+
+  @override
+  Future<String?> getCourseManifestJson(String id) async => '''
+{
+  "schemaVersion": 2, "id": "it-piece", "title": {"en": "Your turn"},
+  "blocks": [
+    {"type": "text", "text": {"en": "Your turn."}},
+    {"type": "piece", "score": {"bundled": "ode-to-joy"}, "hands": "right",
+     "speed": 0.5, "waitMode": true, "title": {"en": "Ode to Joy"}},
+    {"type": "text", "text": {"en": "Well done."}}
+  ]
+}
+''';
 }

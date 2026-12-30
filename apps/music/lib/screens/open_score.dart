@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import '../state/lesson_context.dart';
 import '../state/notation_data.dart';
 import '../state/score_catalog.dart';
 import '../state/score_preview_playback.dart';
@@ -78,4 +79,45 @@ Future<void> openScore(
     return;
   }
   showAppSnackBar(messenger, scoreLoadFailureMessage(l10n, failure));
+}
+
+/// How a step of a lesson could open its piece (change: add-music-piece-lessons).
+enum PieceOpenOutcome {
+  /// The player opened, and has been left since.
+  opened,
+
+  /// The piece could not be loaded.
+  missing,
+
+  /// The piece needs a network.
+  offline,
+}
+
+/// Opens [entry] with what [lesson] decides for that run. A lesson takes no place
+/// and asks nothing. Completes when the player is left, or could not open.
+Future<PieceOpenOutcome> openScoreForLesson(
+  BuildContext context,
+  WidgetRef ref,
+  CatalogEntry entry, {
+  required LessonContext lesson,
+}) async {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final pending = ref.read(pendingLessonContextProvider.notifier);
+  unawaited(ref.read(scorePreviewPlaybackProvider.notifier).stop());
+  pending.arm(lesson);
+  ref.read(selectedScoreProvider.notifier).select(entry);
+  try {
+    final failure = await navigator.push<ScoreLoadFailure>(
+      MaterialPageRoute(
+        builder: (_) => PieceScreen(entry: entry, inLesson: true),
+      ),
+    );
+    return switch (failure) {
+      null => PieceOpenOutcome.opened,
+      ScoreLoadFailure.offlineUnavailable => PieceOpenOutcome.offline,
+      _ => PieceOpenOutcome.missing,
+    };
+  } finally {
+    pending.clear();
+  }
 }

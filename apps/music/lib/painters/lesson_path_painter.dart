@@ -57,10 +57,10 @@ class LessonNote {
 /// for every other unit. Only a decoration, so it says nothing of a lesson.
 int lessonLine({required int unit, required int lesson}) {
   const tunes = [
-    [10, 8, 6, 5, 4, 2],
-    [8, 6, 4, 5, 3, 2],
+    [10, 8, 6, 5, 4, 2, 3],
+    [8, 6, 4, 5, 3, 2, 1],
   ];
-  return tunes[unit % 2][lesson % 6];
+  return tunes[unit % 2][lesson % 7];
 }
 
 /// Lessons as the notes of a staff: a check when done, an arrow on the next.

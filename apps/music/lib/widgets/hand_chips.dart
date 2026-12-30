@@ -29,6 +29,7 @@ class HandChips extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onSelected,
+    this.others = true,
   });
 
   final Hand selected;
@@ -36,6 +37,9 @@ class HandChips extends StatelessWidget {
   /// Null when the hands cannot be changed now: the chips then only name the
   /// colours.
   final ValueChanged<Hand>? onSelected;
+
+  /// Whether a hand that is not played is there too.
+  final bool others;
 
   @override
   Widget build(BuildContext context) {
@@ -49,21 +53,22 @@ class HandChips extends StatelessWidget {
           (Hand.right, l10n.handLeft, tokens.leftHand),
           (Hand.left, l10n.handRight, tokens.rightHand),
         ])
-          ColorToggle(
-            color: color,
-            label: label,
-            value: selected != other,
-            onTap: switch (onSelected) {
-              null => null,
-              final select => () {
-                if (selected == Hand.both) {
-                  select(other);
-                } else if (selected == other) {
-                  select(Hand.both);
-                }
+          if (others || selected != other)
+            ColorToggle(
+              color: color,
+              label: label,
+              value: selected != other,
+              onTap: switch (onSelected) {
+                null => null,
+                final select => () {
+                  if (selected == Hand.both) {
+                    select(other);
+                  } else if (selected == other) {
+                    select(Hand.both);
+                  }
+                },
               },
-            },
-          ),
+            ),
       ],
     );
   }
