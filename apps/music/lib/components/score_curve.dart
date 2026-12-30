@@ -32,7 +32,6 @@ class ScoreCurve extends StatelessWidget {
     required this.steps,
     required this.stepLabel,
     this.label,
-    this.last,
     required this.semanticLabel,
   });
 
@@ -43,11 +42,8 @@ class ScoreCurve extends StatelessWidget {
   final List<int> steps;
   final String Function(int step) stepLabel;
 
-  /// What the points are; with [last], under the curve.
+  /// What the points are, under the curve.
   final String? label;
-
-  /// When the last one was.
-  final String? last;
 
   /// Says every score in words.
   final String semanticLabel;
@@ -83,16 +79,10 @@ class ScoreCurve extends StatelessWidget {
                 ),
               ),
             ),
-            if (label != null || last != null)
+            if (label case final label?)
               Padding(
                 padding: EdgeInsets.only(left: axis),
-                child: Row(
-                  spacing: Gaps.sm,
-                  children: [
-                    Expanded(child: Text(label ?? '', style: style)),
-                    if (last case final last?) Text(last, style: style),
-                  ],
-                ),
+                child: Text(label, style: style),
               ),
           ],
         ),

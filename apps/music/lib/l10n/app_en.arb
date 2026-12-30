@@ -8240,16 +8240,16 @@
   "@scoresSortTitle": {
     "description": "Order: by title."
   },
-  "scoresTries": "{count, plural, =1{1 try} other{{count} tries}}",
+  "scoresTries": "{count, plural, =1{played once} other{played {count} times}}",
   "@scoresTries": {
-    "description": "How many times a piece was finished.",
+    "description": "How many times a piece was finished, after a day: yesterday · played 7 times.",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "scoresTriesLast": "{count, plural, =1{1 try,} other{{count} tries, the last one}} {kind, select, near{{day}} other{on {day}}}",
+  "scoresTriesLast": "{count, plural, =1{Played once,} other{Played {count} times, last}} {kind, select, near{{day}} other{on {day}}}",
   "@scoresTriesLast": {
     "description": "How many times a piece was played to its end, and when the last one was. kind says how day is written: near is today or yesterday, week the name of a day, far a day and a month.",
     "placeholders": {
@@ -8280,34 +8280,18 @@
       }
     }
   },
-  "scoresFirstTry": "Your first try",
-  "@scoresFirstTry": {
-    "description": "Under the curve, for a single try."
-  },
-  "scoresYourTries": "Your {count} tries",
-  "@scoresYourTries": {
-    "description": "Under the curve.",
+  "scoresPlayed": "{count, plural, =1{Played once} other{Played {count} times}}",
+  "@scoresPlayed": {
+    "description": "scoresTries as a line of its own: under the curve, or above the best scores.",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "scoresLastTries": "Your last {shown} tries of {count}",
+  "scoresLastTries": "The last {shown} times of {count}",
   "@scoresLastTries": {
     "description": "Under the curve, when there were more tries than it shows.",
-    "placeholders": {
-      "shown": {
-        "type": "int"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "scoresLastTriesShort": "Last {shown} of {count}",
-  "@scoresLastTriesShort": {
-    "description": "scoresLastTries where there is less room.",
     "placeholders": {
       "shown": {
         "type": "int"

@@ -875,7 +875,7 @@ void main() {
         expect(find.text('Your best scores'), title);
         expect(inPanel(ScoreBar), findsNWidgets(3));
         expect(inPanel(ScoreCurve), onPhone ? findsNothing : findsOneWidget);
-        expect(find.text('3 tries'), title);
+        expect(find.text('Played 3 times'), title);
         expect(find.textContaining('frees the spot'), findsNothing);
         // The score takes the place of the facts; a filter has the same name.
         final rhythm = find.descendant(
@@ -946,28 +946,28 @@ void main() {
       final now = DateTime(2026, 12, 16);
       final spoken = {
         'en': [
-          '1 try, today',
-          '3 tries, the last one yesterday',
-          '3 tries, the last one on Saturday',
-          '3 tries, the last one on Nov 9',
+          'Played once, today',
+          'Played 3 times, last yesterday',
+          'Played 3 times, last on Saturday',
+          'Played 3 times, last on Nov 9',
         ],
         'fr': [
-          '1 essai, aujourd’hui',
-          '3 essais, le dernier hier',
-          '3 essais, le dernier samedi',
-          '3 essais, le dernier le 9 nov.',
+          'Joué 1 fois, aujourd’hui',
+          'Joué 3 fois, la dernière hier',
+          'Joué 3 fois, la dernière samedi',
+          'Joué 3 fois, la dernière le 9 nov.',
         ],
         'es': [
-          '1 intento, hoy',
-          '3 intentos, el último ayer',
-          '3 intentos, el último el sábado',
-          '3 intentos, el último el 9 nov',
+          'Tocada 1 vez, hoy',
+          'Tocada 3 veces, la última ayer',
+          'Tocada 3 veces, la última el sábado',
+          'Tocada 3 veces, la última el 9 nov',
         ],
         'it': [
-          '1 tentativo, oggi',
-          '3 tentativi, l’ultimo ieri',
-          '3 tentativi, l’ultimo sabato',
-          '3 tentativi, l’ultimo il 9 nov',
+          'Suonato 1 volta, oggi',
+          'Suonato 3 volte, l’ultima ieri',
+          'Suonato 3 volte, l’ultima sabato',
+          'Suonato 3 volte, l’ultima il 9 nov',
         ],
       };
       for (final MapEntry(key: language, value: words) in spoken.entries) {

@@ -17,11 +17,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/score_curve.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../state/now_provider.dart';
-import '../state/points_movement.dart' show shortDay;
 import '../state/practice_places.dart';
 import '../state/recent_pieces.dart';
-import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import 'way_scores_of.dart';
 
@@ -35,7 +32,7 @@ class TriesCurve extends ConsumerWidget {
   /// With one try at least.
   final PlayedPiece piece;
 
-  /// Whether words under the curve say how many tries, and when the last was.
+  /// Whether words under the curve say how many times it was played.
   final bool named;
 
   @override
@@ -48,12 +45,9 @@ class TriesCurve extends ConsumerWidget {
     final ways = hasWays(piece);
     String spoken(Iterable<PieceTry> tries) =>
         tries.map((t) => l10n.homeScore(shownScore(t.score))).join(', ');
-    String label({required bool short}) => switch (count) {
-      <= 1 => l10n.scoresFirstTry,
-      _ when count <= shown => l10n.scoresYourTries(count),
-      _ when short => l10n.scoresLastTriesShort(shown, count),
-      _ => l10n.scoresLastTries(shown, count),
-    };
+    final label = count <= shown
+        ? l10n.scoresPlayed(count)
+        : l10n.scoresLastTries(shown, count);
     return ScoreCurve(
       scores: [
         for (final t in tries)
@@ -64,12 +58,9 @@ class TriesCurve extends ConsumerWidget {
       ],
       steps: [steps.mastered, steps.free],
       stepLabel: l10n.homeScore,
-      label: named ? label(short: context.metrics.compact) : null,
-      last: named
-          ? shortDay(l10n, tries.last.at, ref.watch(nowFnProvider)())
-          : null,
+      label: named ? label : null,
       semanticLabel: l10n.scoresCurveSpoken(
-        label(short: false),
+        label,
         ways
             ? [
                 for (final way in PlayedWay.values)

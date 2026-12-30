@@ -179,7 +179,7 @@ void main() {
     expect(panel(tester).scoreText, 'With both hands, 60% frees the spot');
     expect(find.bySemanticsLabel(RegExp('Right hand: 85%')), findsWidgets);
     expect(
-      find.bySemanticsLabel('Your 3 tries: Right hand: 70%, 85%, 80%'),
+      find.bySemanticsLabel('Played 3 times: Right hand: 70%, 85%, 80%'),
       findsOneWidget,
     );
   });

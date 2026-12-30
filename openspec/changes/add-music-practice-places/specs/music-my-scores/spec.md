@@ -56,7 +56,7 @@ The tries SHALL also be available as text to assistive technologies.
 
 #### Scenario: A single try
 - **WHEN** the player selects a piece played once
-- **THEN** one point is shown, named as the first try
+- **THEN** one point is shown, named as played once
 
 ### Requirement: Scores are shown where a piece is chosen
 Catalogue and home cards SHALL show the best score of a piece already played and nothing for a

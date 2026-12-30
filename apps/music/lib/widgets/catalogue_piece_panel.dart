@@ -153,7 +153,7 @@ class CataloguePiecePanel extends ConsumerWidget {
     return PanelWays(
       key: const Key('hub-score'),
       title: l10n.scoresBests,
-      tries: piece.tryCount == 0 ? null : l10n.scoresTries(piece.tryCount),
+      tries: piece.tryCount == 0 ? null : l10n.scoresPlayed(piece.tryCount),
       ways: wayScores(context, piece),
       steps: [steps.free, steps.mastered],
       text: isFreed(piece.best, steps)
