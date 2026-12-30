@@ -73,7 +73,12 @@ class _SoundChoicesState extends ConsumerState<SoundChoices> {
     super.initState();
     // So that a sound added to the catalogue appears without a restart.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.invalidate(serverSoundFontsProvider);
+      if (!mounted) return;
+      ref.invalidate(serverSoundFontsProvider);
+      // Prices that could not be read are asked for again.
+      if (ref.read(rewardShopProvider).hasError) {
+        ref.invalidate(rewardShopProvider);
+      }
     });
   }
 
@@ -86,10 +91,10 @@ class _SoundChoicesState extends ConsumerState<SoundChoices> {
         ? ref.watch(selectedKitProvider)
         : ref.watch(selectedPianoProvider);
     final shop = ref.watch(rewardShopItemsByKeyProvider);
-    final unobtainable = ref.watch(unobtainableSoundIdsProvider);
+    final hidden = ref.watch(hiddenSoundIdsProvider);
     final sounds = [
       for (final sound in ref.watch(pianoCatalogProvider))
-        if (sound.family == family && !unobtainable.contains(sound.id)) sound,
+        if (sound.family == family && !hidden.contains(sound.id)) sound,
     ];
     if (sounds.isEmpty) {
       return Text(l10n.kitPickerEmpty, style: _noteStyle(context));

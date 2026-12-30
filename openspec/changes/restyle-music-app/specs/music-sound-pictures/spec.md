@@ -50,6 +50,26 @@ model, SHALL be titled with their own name. A sound the player added SHALL keep 
 - **WHEN** the app is in French and the sound "Upright Piano KW" has the upright model
 - **THEN** its card is titled "Piano droit", with "Upright Piano KW" below
 
+#### Scenario: Sound proposed by a member, with a known author
+- **WHEN** a sound has an author and was proposed by a member with a public profile
+- **THEN** its card names the author and the licence, not the member
+
 #### Scenario: Two grand pianos
 - **WHEN** two listed sounds have the grand model
 - **THEN** each card is titled with its own name
+
+### Requirement: A waived price is shown crossed out
+
+For an account whose plan opens every sound, the app SHALL show the price in points of each costed sound crossed
+out on its picture, and list these sounds with those to choose, the cheapest first. A sound that costs nothing and
+a sound added by the player SHALL show no price. The app SHALL NOT name the plan.
+
+#### Scenario: Account with every sound
+
+- **WHEN** an account whose plan opens every sound looks at a sound that costs 80 points
+- **THEN** "80 points" is crossed out on its picture, and the sound can be chosen
+
+#### Scenario: Account without such a plan
+
+- **WHEN** an account unlocked a sound with its points
+- **THEN** no crossed-out price is shown

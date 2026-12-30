@@ -20,8 +20,9 @@ import 'catalogue_entry.dart';
 final pointsSamples = CatalogueEntry(
   'points',
   (context) => [
-    const CatalogueSection('PointsPill, TitleAction', [
+    const CatalogueSection('PointsPill, WaivedPrice, TitleAction', [
       PointsPill(label: '140 points'),
+      WaivedPrice(label: '80 points', semanticLabel: '80 points, offert'),
       TitleAction(
         label: 'Comment gagner des points',
         icon: Icons.chevron_right,

@@ -132,6 +132,35 @@ void main() {
     expect(find.text('200 points, 60 to go'), findsOneWidget);
   });
 
+  _test('the author is named, whoever proposed the sound', (tester) async {
+    SoundsScene scene() => SoundsScene(
+      catalogue: [
+        fakeDownloadPiano(
+          id: 'grand',
+          label: 'Grand Piano',
+          attribution: 'Zenph Studios',
+          contributorCredit: 'Cymbra',
+        ),
+        fakeDownloadPiano(
+          id: 'organ',
+          label: 'Organ',
+          license: 'CC0-1.0',
+          attribution: ' ',
+          contributorCredit: 'leo',
+        ),
+      ],
+      shop: [shopItem('grand', 40), shopItem('organ', 20)],
+    );
+    await _open(tester, scene());
+    expect(find.text('Zenph Studios · CC-BY 3.0'), findsOneWidget);
+    expect(find.text('Proposed by @leo · CC0'), findsOneWidget);
+    expect(find.textContaining('Cymbra'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, scene(), format: 'phone');
+    expect(find.text('Zenph Studios, CC-BY'), findsOneWidget);
+  });
+
   _test('a phone says the same in fewer words', (tester) async {
     await _open(tester, SoundsScene.drawnPianos(), format: 'phone');
     expect(find.text('Chosen'), findsOneWidget);
@@ -140,6 +169,18 @@ void main() {
     expect(find.text('60 points to go'), findsOneWidget);
     expect(find.text('Alexander Holm, CC-BY'), findsOneWidget);
     expect(find.text('How to earn points'), findsNothing);
+  });
+
+  _test('an account that has every sound sees the price of each, crossed out', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _open(tester, SoundsScene.drawnPianos().allOpen());
+    expect(find.text('To unlock'), findsNothing);
+    final price = tester.widget<Text>(find.text('80 points'));
+    expect(price.style?.decoration, TextDecoration.lineThrough);
+    expect(find.bySemanticsLabel('80 points, free for you'), findsOneWidget);
+    handle.dispose();
   });
 
   _test('without anything to unlock, that part is not there; without known '

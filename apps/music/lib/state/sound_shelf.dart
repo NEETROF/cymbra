@@ -22,6 +22,7 @@ import 'drums_access.dart';
 import 'imported_soundfonts.dart';
 import 'instrument_context.dart';
 import 'piano_catalog.dart';
+import 'plan_notifier.dart';
 import 'reward_shop_notifier.dart';
 import 'selected_kit.dart';
 import 'selected_piano.dart';
@@ -45,6 +46,9 @@ abstract class ShelfSound with _$ShelfSound {
 
     /// Points it costs, while the player has not unlocked it.
     int? price,
+
+    /// Points it costs, when the player has it without paying: shown crossed out.
+    int? waivedPrice,
 
     /// Whether the player paid for it with points.
     @Default(false) bool unlocked,
@@ -101,11 +105,17 @@ SoundShelf soundShelf(Ref ref) {
   final family = ref.watch(shelfFamilyProvider);
   final keys = ref.watch(soundModelKeysProvider);
   final shop = ref.watch(rewardShopItemsByKeyProvider);
-  final hidden = ref.watch(unobtainableSoundIdsProvider);
+  final hidden = ref.watch(hiddenSoundIdsProvider);
   final selectedId = switch (family) {
     SoundFamily.keyboard => ref.watch(selectedPianoProvider),
     SoundFamily.percussion => ref.watch(selectedKitProvider),
   };
+
+  // A paid plan opens every sound; the server does not tell which were also paid
+  // for with points.
+  final paidPlan =
+      ref.watch(planProvider.select((p) => p.valueOrNull?.plan ?? 'free')) !=
+      'free';
 
   // Without the drums there is no other place to rename or delete an added kit.
   final showKits =
@@ -130,7 +140,8 @@ SoundShelf soundShelf(Ref ref) {
                 : SoundModel.defaultOf(family)),
         namedByModel: named != null,
         price: costs && !item.owned ? item.pointCost : null,
-        unlocked: costs && item.owned,
+        waivedPrice: costs && item.owned && paidPlan ? item.pointCost : null,
+        unlocked: costs && item.owned && !paidPlan,
         selected: entry.id == selectedId,
         usable: usable,
       ),
@@ -149,7 +160,13 @@ SoundShelf soundShelf(Ref ref) {
       ),
   ];
 
-  final mine = named.where((s) => !s.locked).toList();
+  final open = named.where((s) => !s.locked).toList();
+  final mine = [
+    ...open.where((s) => s.waivedPrice == null && !s.added),
+    ...open.where((s) => s.waivedPrice != null).toList()
+      ..sort((a, b) => a.waivedPrice!.compareTo(b.waivedPrice!)),
+    ...open.where((s) => s.added),
+  ];
   return SoundShelf(
     family: family,
     current: mine.firstWhere(

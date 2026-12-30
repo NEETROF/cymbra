@@ -71,6 +71,7 @@ const _erasedFiles = {
   'state/curator_profile_notifier.dart',
   'state/favorites_index_store.dart',
   'state/imported_soundfonts.dart',
+  'state/owned_sounds_store.dart',
   'state/play_outbox_store.dart',
   'state/post_play_rating_notifier.dart',
   'state/practice_settings_store.dart',
@@ -108,6 +109,8 @@ void main() {
       'playOutbox': jsonEncode([_played('u1'), _played('u2')]),
       'favorites-index:u1': 'x',
       'recent_pieces:u1': 'x',
+      'sounds_owned:u1': 'x',
+      'sounds_owned:u2': 'x',
       'recent_pieces:u2': 'x',
       'recent_pieces:guest': 'x',
       'music_erased_at:u1': '5',
@@ -133,6 +136,7 @@ void main() {
   test('forgets the data and the files, keeps the settings', () async {
     await erase();
     expect(prefs.store, {
+      'sounds_owned:u2': 'x',
       'playOutbox': jsonEncode([_played('u2')]),
       'favorites-index:u2': 'x',
       'recent_pieces:u2': 'x',

@@ -8,7 +8,7 @@
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798657467-cb2b"
+      "version": "1798665438-aa39"
     },
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
@@ -20901,6 +20901,138 @@
       "w": 956,
       "h": 440,
       "sha256": "c8d321f8ba164f1310ed86647bdfb07498a85b36d54d5bc4e4429ff27fbdcfdf",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-sons-offerts-ordinateur.dc.html",
+      "title": "456. Sons offerts, prix barré · Ordinateur",
+      "page": "places",
+      "x": 72960,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "2ecd4948cefe4dfd30ec402cec6ac95526364caaafc99e22272f30b15a395903",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-sons-offerts-tablette.dc.html",
+      "title": "456. Sons offerts, prix barré · Tablette",
+      "page": "places",
+      "x": 72960,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "fab2d7a83f196e4eec70301d7da9ff0c0081352b0769a96056cc4c8b38d5da29",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-sons-offerts-mobile.dc.html",
+      "title": "456. Sons offerts, prix barré · Mobile",
+      "page": "places",
+      "x": 72960,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "af739dfeaddd6b455ebd2c97dd5abc7f330bb31e911ca32deb9a18a8811b4d07",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-sons-offerts-clair-ordinateur.dc.html",
+      "title": "457. Sons offerts, prix barré, thème clair · Ordinateur",
+      "page": "places",
+      "x": 74480,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "10a07febc505eecadb054a18460f6467c0426403893de0e185e23ee9d86664dc",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-sons-offerts-clair-tablette.dc.html",
+      "title": "457. Sons offerts, prix barré, thème clair · Tablette",
+      "page": "places",
+      "x": 74480,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "a236a2cffafdb43a0139ab51cd1b6e578a52e9a985c837f1ad78067cdc0274f1",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-sons-offerts-clair-mobile.dc.html",
+      "title": "457. Sons offerts, prix barré, thème clair · Mobile",
+      "page": "places",
+      "x": 74480,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "d2a93c99432c848d6eaa194f39d7575ada600f712ef2d19dc7e3b477aaa80133",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-sons-offerts-ordinateur.dc.html",
+      "title": "458. Sons de batterie offerts, prix barré · Ordinateur",
+      "page": "places",
+      "x": 76000,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "f9876139b16bfbaf38b1d76202299b1075e6991f57e4c1bc54a6e0bdf11ad7fd",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-sons-offerts-tablette.dc.html",
+      "title": "458. Sons de batterie offerts, prix barré · Tablette",
+      "page": "places",
+      "x": 76000,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "046115499e13506f402fa963188393e0ba31b0de7ab0c3a49a39ea46200d1292",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-sons-offerts-mobile.dc.html",
+      "title": "458. Sons de batterie offerts, prix barré · Mobile",
+      "page": "places",
+      "x": 76000,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "ce13177eba619cd4f36357c4f432505bc5993fad4f1e225207e587fd6089c46e",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-sons-offerts-clair-ordinateur.dc.html",
+      "title": "459. Sons de batterie offerts, prix barré, thème clair · Ordinateur",
+      "page": "places",
+      "x": 77520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "9a93e83c8e1c1096b21d9762dadc00155f69481aa536e029fa3c1448c50a401a",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-sons-offerts-clair-tablette.dc.html",
+      "title": "459. Sons de batterie offerts, prix barré, thème clair · Tablette",
+      "page": "places",
+      "x": 77520,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "f9333a66672d5b92e9ec81ad1967e8219f12e2fd6407f081a058356433cc2ab7",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-sons-offerts-clair-mobile.dc.html",
+      "title": "459. Sons de batterie offerts, prix barré, thème clair · Mobile",
+      "page": "places",
+      "x": 77520,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "8262c53aacf0a44c462b248233c7d7c123b5122934aa244bf2e0215dd12c115c",
       "document": "drums"
     }
   ]

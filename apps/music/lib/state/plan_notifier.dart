@@ -21,9 +21,10 @@ import 'session_notifier.dart';
 
 part 'plan_notifier.g.dart';
 
-/// The caller's plan and betas as the server decided them. No screen shows it:
-/// Cymbra Music sells nothing (change: make-music-free). It only tells the flags
-/// and the sounds that what the server answers for this account has changed.
+/// The caller's plan and betas as the server decided them. No screen names it:
+/// Cymbra Music sells nothing (change: make-music-free). It tells the flags and
+/// the sounds that what the server answers for this account has changed, and
+/// which prices in points the sounds show crossed out.
 /// `PlanSnapshotView.free` when signed out or unreachable.
 @Riverpod(keepAlive: true)
 class Plan extends _$Plan {

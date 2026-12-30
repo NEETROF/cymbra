@@ -17,7 +17,9 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/audio_service.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/curator_rewards_service.dart';
+import 'package:music/services/music_data_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/private_soundfont_service.dart';
 import 'package:music/services/soundfont_catalog_service.dart';
@@ -25,11 +27,14 @@ import 'package:music/services/soundfont_storage.dart';
 import 'package:music/services/soundfont_importer.dart';
 import 'package:music/services/soundfont_source.dart';
 import 'package:music/state/imported_soundfonts.dart';
+import 'package:music/state/owned_sounds_store.dart';
 import 'package:music/state/piano_catalog.dart';
 import 'package:music/state/reward_shop_notifier.dart';
 import 'package:music/state/selected_piano.dart';
+import 'package:music/state/session_notifier.dart';
 
 import '../support/fakes.dart';
+import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
 import '../support/soundfont_fakes.dart';
 
@@ -42,7 +47,10 @@ class _ShopFake implements CuratorRewardsService {
   List<RewardShopItemView> items;
 
   @override
-  Future<List<RewardShopItemView>> listShop() async => items;
+  Future<List<RewardShopItemView>> listShop() async =>
+      fails ? throw Exception('offline') : items;
+
+  bool fails = false;
 
   @override
   Future<CuratorRewardsView> getRewards() async => const CuratorRewardsView(
@@ -88,10 +96,18 @@ ProviderContainer _container({
   List<RewardShopItemView> shop = const [],
   _ShopFake? shopFake,
   Directory? storage,
+  String? userId,
+  StateProvider<String>? user,
 }) {
   final container = ProviderContainer(
     overrides: [
       preferencesServiceProvider.overrideWithValue(prefs),
+      connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
+      musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
+      if (user != null)
+        currentUserIdProvider.overrideWith((ref) => ref.watch(user))
+      else if (userId != null)
+        currentUserIdProvider.overrideWithValue(userId),
       audioServiceProvider.overrideWithValue(audio),
       if (storage != null)
         soundFontStorageDirProvider.overrideWith((ref) async => storage)
@@ -346,12 +362,60 @@ void main() {
     },
   );
 
+  test('a sound downloaded by another account keeps its price', () async {
+    final dir = Directory.systemTemp.createTempSync('sounds');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.path}/reward-grand.sf2').writeAsBytesSync([1]);
+    final prefs = FakePreferencesService();
+    await OwnedSoundsStore(prefs).add('premium', {'reward-grand'});
+    final container = _container(
+      prefs: prefs,
+      audio: RecordingAudioService(),
+      serverFonts: [fakeDownloadPiano(id: 'reward-grand', label: 'Reward')],
+      shop: [_reward('reward-grand', owned: false)],
+      storage: dir,
+      userId: 'other',
+    );
+    await container.read(rewardShopProvider.future);
+    await pumpEventQueue();
+    expect(
+      container.read(rewardShopItemsByKeyProvider)['reward-grand']!.owned,
+      isFalse,
+    );
+    await container.read(selectedPianoProvider.notifier).select('reward-grand');
+    expect(container.read(selectedPianoProvider), defaultPianoId);
+  });
+
+  test('prices read for an account are not those of the next one', () async {
+    final user = StateProvider((ref) => 'premium');
+    final shop = _ShopFake([_reward('reward-grand', owned: true)]);
+    final container = _container(
+      prefs: FakePreferencesService(),
+      audio: RecordingAudioService(),
+      serverFonts: [fakeDownloadPiano(id: 'reward-grand', label: 'Reward')],
+      shopFake: shop,
+      user: user,
+    );
+    await container.read(rewardShopProvider.future);
+    await pumpEventQueue();
+    expect(container.read(rewardShopItemsByKeyProvider), isNotEmpty);
+
+    shop.fails = true;
+    container.read(user.notifier).state = 'other';
+    await pumpEventQueue();
+    expect(container.read(rewardShopItemsByKeyProvider), isEmpty);
+    expect(container.read(hiddenSoundIdsProvider), {'reward-grand'});
+  });
+
   test('a sound downloaded before the plan ended stays usable', () async {
     final dir = Directory.systemTemp.createTempSync('sounds');
     addTearDown(() => dir.deleteSync(recursive: true));
     File('${dir.path}/reward-grand.sf2').writeAsBytesSync([1]);
+    final prefs = FakePreferencesService();
+    await OwnedSoundsStore(prefs).add('u1', {'reward-grand'});
     final container = _container(
-      prefs: FakePreferencesService(),
+      userId: 'u1',
+      prefs: prefs,
       audio: RecordingAudioService(),
       serverFonts: [fakeDownloadPiano(id: 'reward-grand', label: 'Reward')],
       shop: [_reward('reward-grand', owned: false, redeemable: false)],
@@ -359,7 +423,7 @@ void main() {
     );
     await container.read(rewardShopProvider.future);
     await pumpEventQueue();
-    expect(container.read(unobtainableSoundIdsProvider), isEmpty);
+    expect(container.read(hiddenSoundIdsProvider), isEmpty);
     await container.read(selectedPianoProvider.notifier).select('reward-grand');
     expect(container.read(selectedPianoProvider), 'reward-grand');
   });

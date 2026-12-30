@@ -216,6 +216,15 @@
       }
     }
   },
+  "soundsPointsWaived": "{count, plural, =1{1 point, free for you} other{{count} points, free for you}}",
+  "@soundsPointsWaived": {
+    "description": "Read by a screen reader where the price of a sound is crossed out: this player has it without paying.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "soundsPlayingWith": "You play with",
   "@soundsPlayingWith": {
     "description": "Above the name of the sound in use."

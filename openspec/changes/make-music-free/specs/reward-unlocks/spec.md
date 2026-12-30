@@ -1,5 +1,38 @@
 # Spec Delta
 
+## ADDED Requirements
+
+### Requirement: A sound is never shown without its price
+
+While the shop cannot be read, the app SHALL leave the catalogue sounds out of its sound lists, except those
+this account had that are on the device. The sounds shipped with the app and those added by the player SHALL stay. The app SHALL
+read the shop again when the network returns, when an account signs in, and when a sound list is opened.
+
+#### Scenario: Prices not read
+
+- **WHEN** the shop cannot be read and a costed sound was never downloaded
+- **THEN** the sound is not listed
+
+#### Scenario: Sound already on the device
+
+- **WHEN** the shop cannot be read and a sound this account had is on the device
+- **THEN** the sound stays listed and usable
+
+#### Scenario: The network returns
+
+- **WHEN** the shop could not be read and the network returns
+- **THEN** the shop is read again and the sounds appear with their prices
+
+### Requirement: A downloaded sound belongs to the account that had it
+
+The app SHALL count a costed sound on the device as owned only for an account the server once gave it to. For any
+other account of the same device, the sound SHALL keep its price and SHALL NOT be usable before it is unlocked.
+
+#### Scenario: Another account on the same device
+
+- **WHEN** an account with every sound downloads one, and an account without it then signs in on that device
+- **THEN** the second account sees the price of the sound and has to unlock it
+
 ## MODIFIED Requirements
 
 ### Requirement: User redeems a chosen reward from a reward shop
@@ -32,8 +65,8 @@ whose plan grants `soundfonts.library` SHALL own every item without being charge
 
 #### Scenario: A sound already on the device stays usable
 
-- **WHEN** a plan ends and a costed font is already downloaded on the device
-- **THEN** it stays listed and usable
+- **WHEN** a plan ends and a costed font the account had is already downloaded on the device
+- **THEN** it stays listed and usable for that account
 
 #### Scenario: Plan holder owns the shop
 

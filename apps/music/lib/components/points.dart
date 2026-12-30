@@ -69,6 +69,73 @@ class PointsPill extends StatelessWidget {
   }
 }
 
+/// A price in points the player does not have to pay, crossed out on a picture.
+///
+/// Drawings: `Refonte-sons-offerts-*`, `Refonte-batterie-sons-offerts-*`.
+class WaivedPrice extends StatelessWidget {
+  const WaivedPrice({
+    super.key,
+    required this.label,
+    required this.semanticLabel,
+  });
+
+  final String label;
+
+  /// Says that it is not to be paid: the line through it cannot be heard.
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final compact = context.metrics.compact;
+    return Semantics(
+      label: semanticLabel,
+      excludeSemantics: true,
+      // ignore: repeated_structure, a crossed-out price on a picture, not a state
+      child: Container(
+        constraints: BoxConstraints(minHeight: compact ? 24 : 28),
+        padding: EdgeInsets.only(
+          left: compact ? 6 : 8,
+          right: compact ? 8 : 10,
+        ),
+        decoration: ShapeDecoration(
+          shape: const StadiumBorder(),
+          color: tokens.surface,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            Icon(
+              Icons.stars_rounded,
+              size: compact ? 14 : 17,
+              color: tokens.accent,
+            ),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.type
+                    .text(
+                      compact ? TextSize.s12 : TextSize.s14,
+                      weight: FontWeight.w700,
+                      // Whole pixels above and below, or the line moves.
+                      height: compact ? 16 / 12 : 20 / 14,
+                    )
+                    .copyWith(
+                      decoration: TextDecoration.lineThrough,
+                      decorationThickness: 2.4,
+                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// A quiet action beside a title, with a sign on one side.
 ///
 /// Drawings: `Refonte-sons-*` ("Ajouter un son", "Comment gagner des points").

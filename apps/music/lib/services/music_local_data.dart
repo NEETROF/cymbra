@@ -22,6 +22,7 @@ import '../state/curator_profile_notifier.dart';
 import '../state/favorites_index_store.dart';
 import '../state/imported_soundfonts.dart';
 import '../state/music_data_erasure.dart';
+import '../state/owned_sounds_store.dart';
 import '../state/play_outbox_store.dart';
 import '../state/post_play_rating_notifier.dart';
 import '../state/practice_settings_store.dart';
@@ -83,6 +84,7 @@ class DeviceMusicLocalData implements MusicLocalData {
     }
     await _try(() => _ref.read(playOutboxStoreProvider).removeAllOf(userId));
     await _try(() => prefs.remove(recentPiecesKey(userId)));
+    await _try(() => prefs.remove(OwnedSoundsStore.keyOf(userId)));
     // Written again by the erasure of the data, not by the deletion of the account.
     await _try(() => prefs.remove(MusicDataErasure.markKey(userId)));
     await _try(() => _ref.read(favoritesIndexStoreProvider).clear(userId));

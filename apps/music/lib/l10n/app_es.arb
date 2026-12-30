@@ -50,6 +50,7 @@
   "scoreTagRejected": "Rechazada",
   "soundsTitle": "Sonidos",
   "soundsPoints": "{count, plural, =1{1 punto} other{{count} puntos}}",
+  "soundsPointsWaived": "{count, plural, =1{1 punto, gratis para ti} other{{count} puntos, gratis para ti}}",
   "soundsPlayingWith": "Tocas con",
   "soundsTryKeyboard": "Toca el teclado para probarlo",
   "soundsTryKit": "Toca una pieza para probarla",

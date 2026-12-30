@@ -69,6 +69,10 @@ class _SoundFontsScreenState extends ConsumerState<SoundFontsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.invalidate(serverSoundFontsProvider);
+      // Prices that could not be read are asked for again.
+      if (ref.read(rewardShopProvider).hasError) {
+        ref.invalidate(rewardShopProvider);
+      }
       unawaited(ref.read(importedSoundFontsProvider.notifier).refresh());
     });
   }
@@ -408,10 +412,6 @@ class _CardGrid extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final shelf = ref.watch(soundShelfProvider);
     final heading = headingHeight * soundTextScale(context);
-    final cardHeight = math.max(
-      height / 2 - heading,
-      90 + soundCardBody(context),
-    );
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -420,6 +420,13 @@ class _CardGrid extends ConsumerWidget {
           math.max<int>(2, (width + _gap) ~/ (220 + _gap)),
         );
         final cardWidth = (width - (columns - 1) * _gap) / columns;
+        // Two rows fill the page, whether or not a heading stands between them.
+        final oneSection =
+            shelf.toUnlock.isEmpty && shelf.mine.length + 1 > columns;
+        final cardHeight = math.max(
+          oneSection ? (height - heading - _gap) / 2 : height / 2 - heading,
+          90 + soundCardBody(context),
+        );
         Widget cards(List<Widget> children) => Wrap(
           spacing: _gap,
           runSpacing: _gap,
@@ -530,6 +537,13 @@ class _Card extends ConsumerWidget {
       picture: soundPicturePainter(sound.model, octaves: compact ? 1 : 2),
       name: name,
       detail: soundDetail(l10n, sound, short: compact),
+      price: switch (sound.waivedPrice) {
+        final points? => WaivedPrice(
+          label: l10n.soundsPoints(points),
+          semanticLabel: l10n.soundsPointsWaived(points),
+        ),
+        null => null,
+      },
       selected: sound.selected,
       onLongPress: sound.locked ? () => _report(context, ref) : null,
       listen: SoundListenButton(

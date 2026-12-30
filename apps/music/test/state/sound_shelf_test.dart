@@ -12,14 +12,22 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/painters/sound_picture_painter.dart';
+import 'package:music/services/connectivity_service.dart';
+import 'package:music/services/soundfont_storage.dart';
 import 'package:music/state/imported_soundfonts.dart';
+import 'package:music/state/owned_sounds_store.dart';
 import 'package:music/state/piano_catalog.dart';
 import 'package:music/state/reward_shop_notifier.dart';
+import 'package:music/state/session_notifier.dart';
 import 'package:music/state/sound_shelf.dart';
 
+import '../support/music_data_fakes.dart';
 import '../support/soundfont_fakes.dart';
 import '../support/sounds_scene.dart';
 
@@ -34,7 +42,59 @@ Future<(ProviderContainer, SoundShelf)> _shelf(SoundsScene scene) async {
   return (c, c.read(soundShelfProvider));
 }
 
+class _ReturningNetwork extends SteadyNetwork {
+  _ReturningNetwork(this.back);
+
+  final StreamController<void> back;
+
+  @override
+  Stream<void> get onOnline => back.stream;
+}
+
 void main() {
+  test('without the prices, only the catalogue sounds on this device are '
+      'listed; the others come back with the network', () async {
+    final dir = Directory.systemTemp.createTempSync('sounds');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.path}/here.sf2').writeAsBytesSync([1]);
+    final back = StreamController<void>.broadcast();
+    addTearDown(back.close);
+    final scene = SoundsScene(
+      catalogue: [
+        fakeDownloadPiano(id: 'here', label: 'Here'),
+        fakeDownloadPiano(id: 'far', label: 'Far'),
+      ],
+      added: [addedSound('x', 'X')],
+      shop: [shopItem('far', 50)],
+    );
+    scene.shop.failList = true;
+    await OwnedSoundsStore(scene.prefs).add('u1', {'here'});
+    final c = ProviderContainer(
+      overrides: [
+        for (final o in scene.overrides)
+          if (o != noDownloadedSounds) o,
+        connectivityServiceProvider.overrideWithValue(_ReturningNetwork(back)),
+        soundFontStorageDirProvider.overrideWith((ref) async => dir),
+        canUseOnlineServicesProvider.overrideWithValue(true),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.listen(soundShelfProvider, (_, _) {});
+    await c.read(importedSoundFontsProvider.future);
+    await pumpEventQueue();
+    expect(c.read(soundShelfProvider).mine.map((s) => s.id), [
+      defaultPianoId,
+      'here',
+      'x',
+    ]);
+    expect(c.read(soundShelfProvider).toUnlock, isEmpty);
+
+    scene.shop.failList = false;
+    back.add(null);
+    await pumpEventQueue();
+    expect(c.read(soundShelfProvider).toUnlock.map((s) => s.price), [50]);
+  });
+
   test('sounds are split between those to choose and those to unlock, the '
       'cheapest first', () async {
     final (c, shelf) = await _shelf(SoundsScene.drawnPianos());
@@ -43,6 +103,22 @@ void main() {
     expect(shelf.toUnlock.map((s) => s.price), [80, 120, 200, 250]);
     expect(shelf.mine[1].unlocked, isTrue);
     expect(c.read(spendablePointsProvider), 140);
+  });
+
+  test('an account that has every sound sees their prices crossed out, the '
+      'cheapest first; nothing is left to unlock', () async {
+    final (_, shelf) = await _shelf(SoundsScene.drawnPianos().allOpen());
+    expect(shelf.toUnlock, isEmpty);
+    expect(shelf.mine.map((s) => s.waivedPrice), [
+      null,
+      60,
+      80,
+      120,
+      200,
+      250,
+      null,
+    ]);
+    expect(shelf.mine.any((s) => s.unlocked), isFalse);
   });
 
   test('only the sounds of the instrument in use are there', () async {
