@@ -162,6 +162,91 @@ void main() {
     expect((await pieces(c)).single.best, 52);
   });
 
+  group('a swap', () {
+    Future<List<String>> held(ProviderContainer c) async => [
+      for (final p in await pieces(c))
+        if (p.holdsPlace) p.entry.title,
+    ];
+
+    test('sets a piece aside with its score, for one never played', () async {
+      final c = container();
+      final notifier = c.read(recentPiecesProvider.notifier);
+      for (final id in ['a', 'b', 'c']) {
+        await notifier.recordRun(
+          _piece(id),
+          isPercussion: false,
+          run: _run(40),
+        );
+      }
+      await notifier.swap(
+        leaving: _piece('b').id,
+        arriving: _piece('d'),
+        isPercussion: false,
+      );
+      expect(await held(c), unorderedEquals(['a', 'c', 'd']));
+      final all = await pieces(c);
+      expect(all.singleWhere((p) => p.entry.title == 'b').best, 40);
+      final chosen = all.singleWhere((p) => p.entry.title == 'd');
+      expect(chosen.onlyChosen, isTrue);
+      expect(chosen.tryCount, 0);
+
+      // The choice survives a restart, and a first start makes it played.
+      final again = container();
+      expect(await held(again), unorderedEquals(['a', 'c', 'd']));
+      await again
+          .read(recentPiecesProvider.notifier)
+          .markPlayed(_piece('d'), isPercussion: false);
+      expect(
+        (await pieces(
+          again,
+        )).singleWhere((p) => p.entry.title == 'd').onlyChosen,
+        isFalse,
+      );
+      expect(await held(again), unorderedEquals(['a', 'c', 'd']));
+    });
+
+    test('brings back a piece set aside, as it was', () async {
+      final c = container();
+      final notifier = c.read(recentPiecesProvider.notifier);
+      for (final id in ['a', 'b', 'c']) {
+        await notifier.recordRun(
+          _piece(id),
+          isPercussion: false,
+          run: _run(40),
+        );
+      }
+      Future<void> swap(String leaving, String arriving) => notifier.swap(
+        leaving: _piece(leaving).id,
+        arriving: _piece(arriving),
+        isPercussion: false,
+      );
+      await swap('b', 'd');
+      await swap('d', 'b');
+      expect(await held(c), unorderedEquals(['a', 'b', 'c']));
+      final back = (await pieces(c)).singleWhere((p) => p.entry.title == 'b');
+      expect(back.best, 40);
+      expect(back.onlyChosen, isFalse);
+    });
+  });
+
+  test('a piece has just freed its place on its first good run only', () async {
+    const steps = (free: 60, mastered: 90);
+    final c = container();
+    final notifier = c.read(recentPiecesProvider.notifier);
+    Future<bool> after(double score) async {
+      await notifier.recordRun(
+        _piece('a'),
+        isPercussion: false,
+        run: _run(score),
+      );
+      return (await pieces(c)).single.justFreed(steps);
+    }
+
+    expect(await after(45), isFalse);
+    expect(await after(62), isTrue);
+    expect(await after(70), isFalse);
+  });
+
   test('best scores are given by piece, without the unfinished ones', () async {
     final c = container();
     c.listen(bestScoresProvider, (_, _) {});
