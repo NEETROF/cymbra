@@ -1768,6 +1768,13 @@ CN=421;
  both('Catalogue de la batterie, titres longs','batterie-titres-longs-catalogue',long(L2,1,null,(f,t)=>catal(f,t,'',0,'',1,DCAT)));
  both('Mes scores, batterie, titres longs','batterie-titres-longs-scores',long(L2,1,null,(f,t)=>scores(f,t,'',0,'',DRS)));
  both('Échanger un morceau, batterie, titres longs','batterie-titres-longs-echange',long(L2,1,null,(f,t)=>dswap(f,t,1,'',0,'')));}
+// The bar of the player: a long title takes two lines there too. The light ones come from a light run, as those of
+// the player itself (light.py).
+{const bar_=(n,ti,w)=>(f,t)=>{const p=f==='P',y={D:0,T:34,P:0}[f],h=p?54:72,[fs,lh,ds,dl]=p?[14,16,12,15]:[17,20,14,18],x=p?110:66,H=2*lh+dl;
+ let b=BODYS[n+nm[f]];if(!b)throw Error('bar '+n);const m=b.match(/<h1[^>]*>[^<]*<\/h1>(<div style="position: absolute; left: \d+px; top: [\d.]+px;[^>]*>)([^<]*)<\/div>/);if(!m)throw Error('bar title '+n);
+ return b.replace(m[0],`<div style="position: absolute; left: ${x}px; top: ${y+(h-H)/2}px; width: ${w[f]}px"><h1 style="margin: 0; font-size: ${fs}px; line-height: ${lh}px; font-weight: 700; color: ${t.tx}; letter-spacing: -0.3px; font-family: ${DISP}; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">${ti}</h1><div style="font-size: ${ds}px; line-height: ${dl}px; font-weight: 500; color: ${t.mu}; white-space: nowrap">${m[2].replace('Claude Debussy','W. A. Mozart')}</div></div>`);};
+ one_('Lecteur, titre long',dark,'titres-longs-lecteur',bar_('Refonte-lecteur-','12 Variations sur «\u00a0Ah\u00a0! vous dirai-je, maman\u00a0», K.\u00a0265, en do majeur',{D:440,T:410,P:134}));
+ CN++;one_('Lecteur, batterie, titre long',dark,'batterie-titres-longs-lecteur',bar_('Refonte-batterie-cascade-','Rock basique avec grosse caisse sur un et trois et charley en croches',{D:414,T:382,P:124}));}
 //NEXT
 if(process.env.VID==='drum'){const fs=await import('node:fs');DR=true;dcascade('D',{bare:1,anim:1});DR=false;const pn=BODYS['Refonte-batterie-reglages-premiere-fois-ordinateur'],X=DX(DG.D),bl=(x)=>ready('D',dark,{card:1,x:Math.max((X.h+X.c)/2-280,X.h+1440*.115*.55+10),y:120,w:560,ti:['Frappe pour commencer'],...x});
  fs.writeFileSync(ROOT+'/drum.json',JSON.stringify({player:BODYS.dopenD,panel:pn.slice(pn.lastIndexOf('<div role="dialog"')),home:BODYS['Refonte-batterie-accueil-ordinateur'],b1:bl({su:['Crash et grosse caisse ensemble.'],bt:[]}),b2:bl({su:['Crash et grosse caisse ensemble, ou touche lecture.'],v:48,bt:[['Modifier les réglages','tune',0,236]]}),ev:UP(40,0)}));}

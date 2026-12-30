@@ -580,7 +580,7 @@ void main() {
         final tabletTitle = titleFontSize(tester);
         await teardownScreen(tester);
 
-        expect(phoneTitle, 16, reason: 'phone uses the compact title size');
+        expect(phoneTitle, 14, reason: 'too long for one line of a phone');
         expect(tabletTitle, 20, reason: 'tablet keeps the full title size');
       });
     });

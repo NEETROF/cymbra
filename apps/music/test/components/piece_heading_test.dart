@@ -18,6 +18,9 @@ import 'package:music/components/piece_heading.dart';
 
 import '../support/localized.dart';
 
+const _phone = Size(956, 440);
+const _wide = Size(1400, 900);
+
 /// What [PieceHeading] writes in a bar [width] wide, at the text size [scale].
 Future<List<String>> _texts(
   WidgetTester t,
@@ -26,20 +29,23 @@ Future<List<String>> _texts(
   String about = 'Johann Sebastian Bach',
   String detail = 'bar 10 of 41',
   String short = '',
+  String title = 'Prelude No. 10',
+  double height = 72,
+  Size window = _wide,
 }) async {
   await t.pumpWidget(
     localizedApp(
       MediaQuery(
         data: MediaQueryData(
-          size: const Size(1400, 900),
+          size: window,
           textScaler: TextScaler.linear(scale),
         ),
         child: Center(
           child: SizedBox(
             width: width,
-            height: 72,
+            height: height,
             child: PieceHeading(
-              title: 'Prelude No. 10',
+              title: title,
               about: about,
               detail: detail,
               shortDetail: short,
@@ -98,8 +104,9 @@ void main() {
     t,
   ) async {
     final seen = <String>{};
+    // In a bar too low for two lines.
     for (var width = 60.0; width < 220; width += 4) {
-      seen.add((await _texts(t, width)).first);
+      seen.add((await _texts(t, width, height: 44, window: _phone)).first);
     }
     expect(seen, contains('Prelude No. 10'));
     expect(seen, contains('Prelude No.…'));
@@ -108,6 +115,53 @@ void main() {
     final semantics = t.ensureSemantics();
     await _texts(t, 100);
     expect(find.bySemanticsLabel('Prelude No. 10'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('a long title takes two lines, and the bar number stays', (
+    t,
+  ) async {
+    const title = '12 Variations sur « Ah ! vous dirai-je, maman », K. 265';
+    Text written() => t.widget<Text>(find.byType(Text).first);
+
+    // The bars of a phone, of a small tablet and of a computer.
+    for (final (window, height, width, size) in [
+      (_phone, 54.0, 260.0, 14.0),
+      (_wide, 56.0, 260.0, 14.0),
+      (_wide, 72.0, 300.0, 17.0),
+    ]) {
+      final texts = await _texts(
+        t,
+        width,
+        scale: 1,
+        title: title,
+        height: height,
+        window: window,
+      );
+      expect(texts.first.replaceAll('\u00a0', ' '), title);
+      expect(texts.last, endsWith('ar 10 of 41'));
+      expect(written().maxLines, 2);
+      expect(written().style!.fontSize, size);
+    }
+
+    final cut = await _texts(
+      t,
+      134,
+      scale: 1,
+      title: title,
+      height: 54,
+      window: _phone,
+    );
+    expect(cut.first, endsWith('…'));
+    expect(cut.first, startsWith('12 Variations sur «\u00a0Ah'));
+
+    await _texts(t, 900, scale: 1, title: title);
+    expect(written().maxLines, 1);
+    expect(written().style!.fontSize, 20);
+
+    final semantics = t.ensureSemantics();
+    await _texts(t, 134, title: title);
+    expect(find.bySemanticsLabel(title), findsOneWidget);
     semantics.dispose();
   });
 }
