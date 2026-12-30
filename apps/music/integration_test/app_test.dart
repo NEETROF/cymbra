@@ -173,7 +173,7 @@ void main() {
 
     // The home, as a guest — and the choice was persisted, so a relaunch
     // would not ask again.
-    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('What will your first piece be?'), findsOneWidget);
     expect(find.byKey(const Key('entry-guest')), findsNothing);
     expect(await tokens.isGuest(), isTrue);
     expect(await tokens.readTokens(), isNull);
@@ -222,7 +222,7 @@ void main() {
     // The first launch is for a user with no session at all — this one resumed
     // a guest session, so it lands straight on the home. Pick the
     // fixture score.
-    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('What will your first piece be?'), findsOneWidget);
     await watch(tester);
     final entry = find.text('Ode to Joy (theme)');
     expect(entry, findsOneWidget);
