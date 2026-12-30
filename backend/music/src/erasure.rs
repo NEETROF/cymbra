@@ -104,6 +104,8 @@ pub const USER_COLUMNS: &[UserColumn] = &[
     col("music.catalog_day_access", "user_id", Treatment::Delete),
     // Without the secret, encrypted scores left on an old device cannot be read.
     col("music.offline_cache_secrets", "user_id", Treatment::Delete),
+    col("music.piece_runs", "user_id", Treatment::Delete),
+    col("music.practice_places", "user_id", Treatment::Delete),
     // The moderators still need the report, not who made it.
     col("music.content_reports", "reporter_id", Treatment::Unname),
     col("music.content_reports", "reviewed_by", MODERATION),
@@ -190,8 +192,9 @@ mod tests {
     use std::collections::BTreeSet;
 
     /// UUID columns that name something other than a user.
-    const NOT_A_USER: [&str; 6] = [
+    const NOT_A_USER: [&str; 7] = [
         "id",
+        "session_id",
         "catalog_score_id",
         "catalog_id",
         "user_score_id",

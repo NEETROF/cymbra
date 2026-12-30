@@ -24,6 +24,27 @@ message RecordPlaySessionRequest {
   // serializable record). Stored as-is for future replay/leaderboards; #5 uses
   // only the summary fields above.
   string session_result_json = 6;
+  // What the run counts for its piece. Unset by older apps: read from the detail.
+  optional PieceRun run = 7;
+}
+
+// The way a piece was played (change: add-music-practice-places).
+enum PlayedWay {
+  PLAYED_WAY_UNSPECIFIED = 0; // read as the whole piece
+  PLAYED_WAY_WHOLE = 1;
+  PLAYED_WAY_RIGHT_HAND = 2;
+  PLAYED_WAY_LEFT_HAND = 3;
+  PLAYED_WAY_PART_OF_KIT = 4;
+}
+
+// What a finished run counts for its piece (change: add-music-practice-places).
+message PieceRun {
+  float score = 1; // 0..100
+  PlayedWay way = 2;
+  repeated string muted_kit_pieces = 3;
+  bool at_speed = 4;     // normal speed or faster
+  bool without_wait = 5; // Wait Mode off throughout
+  bool one_handed = 6;   // nothing written for a second hand
 }
 message RecordPlaySessionResponse {
   // Points this session earned (change: add-play-rewards), so the app can show
@@ -44,6 +65,9 @@ message RecordPracticeRequest {
   optional string score_id = 2; // catalog/user score identity (opaque)
   int64 practiced_at_ms = 3;    // when the practice session ended (unix epoch ms)
   int32 tz_offset_minutes = 4;  // client UTC offset at practiced_at (local-day bucketing)
+  // A run finished with part of the kit muted: its score is kept for the piece alone,
+  // and the practice still has none. Unset for a passage.
+  optional PieceRun run = 5;
 }
 message RecordPracticeResponse {
   // Points this practice earned (change: add-play-rewards): the flat showing-up
@@ -138,7 +162,56 @@ message PlayedPiece {
   // of one hand, of part of the kit, or a practice.
   optional float best_sync_pct = 5;
   PlayedPieceCard card = 6;
+  PieceProgress progress = 7;
 }
+
+// What the runs of a piece tell (change: add-music-practice-places).
+message PieceProgress {
+  // Best run of the whole piece at normal speed without Wait Mode (0..100).
+  optional float best_mastering_pct = 1;
+  bool one_handed = 2;
+  repeated PartBest part_bests = 3;
+  int32 run_count = 4;      // every finished run, those of a part included
+  repeated RunTry tries = 5; // the last 20, oldest first
+  // Unset when no device has said whether the piece is in progress.
+  PlaceState place = 6;
+}
+
+// The best run of one hand, or of part of the kit.
+message PartBest {
+  PlayedWay way = 1;
+  float score = 2;
+  repeated string muted_kit_pieces = 3;
+}
+
+message RunTry {
+  string session_id = 1; // as recorded by the device
+  int64 played_at_ms = 2;
+  float score = 3;
+  PlayedWay way = 4;
+}
+
+// Whether a piece is one of the three in progress.
+message PlaceState {
+  bool held = 1;
+  int64 changed_at_ms = 2;
+  // Unset: chosen on the home and not played yet.
+  optional int64 started_at_ms = 3;
+}
+
+// Pieces that took or left a place on the caller's device. Of two changes of the same
+// piece the latest wins, so a resent one is a no-op. The server refuses no piece: how
+// many are in progress is the app's to decide.
+message SetPlacesRequest {
+  repeated PlaceChange changes = 1; // at most 200
+}
+
+message PlaceChange {
+  string score_id = 1; // as in RecordPlaySessionRequest
+  PlaceState state = 2;
+}
+
+message SetPlacesResponse {}
 
 // What a card shows. `title` and `composer` are the originals, as in `CatalogHit`.
 message PlayedPieceCard {
@@ -157,6 +230,8 @@ service PlayService {
   rpc RecordPractice(RecordPracticeRequest) returns (RecordPracticeResponse);
   rpc GetPlayActivity(GetPlayActivityRequest) returns (GetPlayActivityResponse);
   rpc ListPlayedPieces(ListPlayedPiecesRequest) returns (ListPlayedPiecesResponse);
+  // The pieces in progress (change: add-music-practice-places).
+  rpc SetPlaces(SetPlacesRequest) returns (SetPlacesResponse);
 
   // Practice streak (change: add-practice-streak). Both owner-scoped: the caller
   // is the subject, taken from the access token, never from the body.

@@ -57,6 +57,7 @@ pub mod pg_play;
 pub mod pg_streak;
 pub mod pg_user_collections;
 pub mod pg_user_scores;
+pub mod piece_runs;
 pub mod play;
 pub mod play_core;
 pub mod play_grpc;

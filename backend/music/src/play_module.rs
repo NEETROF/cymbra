@@ -34,6 +34,7 @@ use cymbra_user_port::UserPort;
 use crate::catalog_names::LocalizedName;
 use crate::catalog_search::{CatalogHit, CatalogSearchRepo};
 use crate::leaderboard::LeaderboardSink;
+use crate::piece_runs::{PieceRun, PlaceChange, checked_changes};
 use crate::play::{PlayActivity, PlayRepo, PlaySession, PlayedPieceRef, PracticeSession};
 use crate::play_core;
 use crate::repo::Instrument;
@@ -106,6 +107,8 @@ pub struct RecordInput {
     pub tz_offset_minutes: i32,
     pub overall_sync_pct: f32,
     pub session_result_json: String,
+    /// What the run counts for its piece, `None` from an older app.
+    pub run: Option<PieceRun>,
 }
 
 /// The caller-supplied fields of a **practice** session to record (change:
@@ -118,6 +121,8 @@ pub struct RecordPracticeInput {
     pub score_id: Option<String>,
     pub practiced_at_ms: i64,
     pub tz_offset_minutes: i32,
+    /// What it counts for its piece when it was a run with part of the kit muted.
+    pub run: Option<PieceRun>,
 }
 
 /// Ingestion + per-day activity, over an owner-scoped [`PlayRepo`] and the
@@ -179,16 +184,24 @@ impl PlayModule {
                 "implausible timezone offset".into(),
             ));
         }
+        let score = input.overall_sync_pct.clamp(0.0, 100.0);
+        let run = match input.run {
+            Some(run) => PieceRun {
+                score,
+                ..run.checked()?
+            },
+            None => PieceRun::from_detail(score, &input.session_result_json),
+        };
         let session = PlaySession {
             session_id: input.session_id,
             user_id: owner_id.to_string(),
             score_id: input.score_id,
             played_at_ms: input.played_at_ms,
             tz_offset_minutes: input.tz_offset_minutes,
-            overall_sync_pct: input.overall_sync_pct.clamp(0.0, 100.0),
+            overall_sync_pct: score,
             session_result_json: input.session_result_json,
         };
-        self.repo.record(&session).await?;
+        self.repo.record(&session, &run).await?;
         // Maintain the leaderboard bests from this session (monotonic + integrity-
         // gated). Idempotent, so a retried delivery is safe; runs after the durable
         // record so the client ack still reflects the persisted session. Every
@@ -223,8 +236,23 @@ impl PlayModule {
                 score_id: input.score_id,
                 practiced_at_ms: input.practiced_at_ms,
                 tz_offset_minutes: input.tz_offset_minutes,
+                run: input.run.map(PieceRun::checked).transpose()?,
             })
             .await
+    }
+
+    /// Store the places `user_id` took and left (change: add-music-practice-places).
+    pub async fn set_places(
+        &self,
+        user_id: &str,
+        changes: Vec<PlaceChange>,
+        now_ms: i64,
+    ) -> Result<()> {
+        let changes = checked_changes(changes, now_ms)?;
+        if changes.is_empty() {
+            return Ok(());
+        }
+        self.repo.set_places(user_id, &changes).await
     }
 
     /// The pieces `user_id` has played and can open now, latest first (change:
@@ -294,6 +322,7 @@ impl PlayModule {
 mod tests {
     use super::*;
     use crate::catalog_search::{FakeCatalogRow, FakeCatalogSearchRepo};
+    use crate::piece_runs::{PlaceState, PlayedWay};
     use crate::play::{FakePlayRepo, MockPlayRepo};
     use crate::repo::ScoreMeta;
     use crate::user_scores::FakeUserScoreRepo;
@@ -418,6 +447,7 @@ mod tests {
             tz_offset_minutes: 0,
             overall_sync_pct: sync,
             session_result_json: "{}".into(),
+            run: None,
         }
     }
 
@@ -504,6 +534,7 @@ mod tests {
             score_id: Some("score-1".into()),
             practiced_at_ms: 1_718_494_200_000,
             tz_offset_minutes: 0,
+            run: None,
         }
     }
 
@@ -564,5 +595,93 @@ mod tests {
             m.play_activity("viewer", "owner", today()).await,
             Err(AppError::NotFound(_))
         ));
+    }
+
+    /// A module over a store that expects one session and gives back its run.
+    async fn stored_run(input: RecordInput) -> Result<PieceRun> {
+        let kept = Arc::new(std::sync::Mutex::new(None));
+        let mut repo = MockPlayRepo::new();
+        let to = kept.clone();
+        repo.expect_record().returning(move |_, run| {
+            *to.lock().unwrap() = Some(run.clone());
+            Ok(())
+        });
+        let module = PlayModule::new(Arc::new(repo), Arc::new(MockUserPort::new()));
+        module.record_session("u1", input).await?;
+        let run = kept.lock().unwrap().take();
+        Ok(run.expect("a stored run"))
+    }
+
+    #[tokio::test]
+    async fn a_run_is_stored_as_described_with_the_score_of_its_session() {
+        let id = uuid::Uuid::now_v7().to_string();
+        let described = PieceRun {
+            score: 12.0,
+            way: PlayedWay::RightHand,
+            one_handed: true,
+            ..Default::default()
+        };
+        let run = stored_run(RecordInput {
+            run: Some(described.clone()),
+            ..input(&id, 72.0)
+        });
+        let expected = PieceRun {
+            score: 72.0,
+            ..described
+        };
+        assert_eq!(run.await.unwrap(), expected);
+    }
+
+    #[tokio::test]
+    async fn a_run_of_an_older_app_is_read_from_its_detail() {
+        let id = uuid::Uuid::now_v7().to_string();
+        let run = stored_run(RecordInput {
+            session_result_json: r#"{"hands":"left","speed":1.0}"#.into(),
+            ..input(&id, 150.0)
+        });
+        let run = run.await.unwrap();
+        assert_eq!((run.score, run.way), (100.0, PlayedWay::LeftHand));
+        assert!(run.at_speed);
+    }
+
+    #[tokio::test]
+    async fn a_practice_keeps_the_score_of_part_of_the_kit() {
+        let mut repo = MockPlayRepo::new();
+        repo.expect_record_practice()
+            .withf(|s| s.run.as_ref().is_some_and(|r| r.score == 100.0))
+            .return_once(|_| Ok(()));
+        let module = PlayModule::new(Arc::new(repo), Arc::new(MockUserPort::new()));
+        let id = uuid::Uuid::now_v7().to_string();
+        let practice = |score| RecordPracticeInput {
+            run: Some(PieceRun {
+                score,
+                way: PlayedWay::PartOfKit,
+                ..Default::default()
+            }),
+            ..practice_input(&id)
+        };
+        module.record_practice("u1", practice(130.0)).await.unwrap();
+        let refused = module.record_practice("u1", practice(f32::NAN)).await;
+        assert!(matches!(refused, Err(AppError::InvalidArgument(_))));
+    }
+
+    #[tokio::test]
+    async fn places_are_stored_for_their_player_and_nothing_for_none() {
+        let mut repo = MockPlayRepo::new();
+        repo.expect_set_places()
+            .withf(|user, changes| user == "u1" && changes[0].state.changed_at_ms == 50)
+            .times(1)
+            .returning(|_, _| Ok(()));
+        let module = PlayModule::new(Arc::new(repo), Arc::new(MockUserPort::new()));
+        let change = PlaceChange {
+            score_id: "s".into(),
+            state: PlaceState {
+                held: true,
+                changed_at_ms: 90,
+                started_at_ms: None,
+            },
+        };
+        module.set_places("u1", vec![change], 50).await.unwrap();
+        module.set_places("u1", vec![], 50).await.unwrap();
     }
 }

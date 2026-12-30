@@ -12,13 +12,18 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! The played pieces against a real Postgres (change: add-music-played-pieces), as
-//! `music_svc`: which runs give a best, which pieces are left out, and the bound.
+//! The played pieces against a real Postgres (changes: add-music-played-pieces,
+//! add-music-practice-places), as `music_svc`: which runs give a best, which pieces are
+//! left out, the bound, the scores of each part, and the places.
 //! Requires the dev infra with the roles bootstrapped.
 //!
 //! Run: `cargo test -p cymbra-music --test played_pieces_it -- --ignored`
 
-use cymbra_music::{MusicDataRepo, PgMusicDataRepo, PgPlayRepo, PlayRepo, PlayedPieceRef};
+use cymbra_music::piece_runs::{PartBest, PieceRun, PlaceChange, PlaceState, PlayedWay};
+use cymbra_music::{
+    MusicDataRepo, PgMusicDataRepo, PgPlayRepo, PlayRepo, PlaySession, PlayedPieceRef,
+    PracticeSession,
+};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -82,34 +87,61 @@ impl Db {
 
     /// A scored run at `at` seconds, with its detail when it is still kept.
     async fn run(&self, user: Uuid, piece: &str, at: i64, pct: f32, detail: Option<&str>) {
-        sqlx::query(
-            "INSERT INTO music.play_sessions (id, user_id, score_id, played_at, \
-                overall_sync_pct, session_result) \
-             VALUES ($1, $2, $3, to_timestamp($4), $5, $6::jsonb)",
-        )
-        .bind(Uuid::now_v7())
-        .bind(user)
-        .bind(piece)
-        .bind(at as f64)
-        .bind(pct)
-        .bind(detail)
-        .execute(&self.pool)
-        .await
-        .expect("run");
+        let detail = detail.unwrap_or_default();
+        let run = PieceRun::from_detail(pct, detail);
+        self.scored(Uuid::now_v7(), user, piece, at, &run, detail)
+            .await;
+    }
+
+    async fn scored(&self, id: Uuid, user: Uuid, piece: &str, at: i64, run: &PieceRun, json: &str) {
+        let session = PlaySession {
+            session_id: id.to_string(),
+            user_id: user.to_string(),
+            score_id: Some(piece.into()),
+            played_at_ms: at * 1000,
+            tz_offset_minutes: 0,
+            overall_sync_pct: run.score,
+            session_result_json: json.into(),
+        };
+        self.repo.record(&session, run).await.expect("run");
     }
 
     async fn practice(&self, user: Uuid, piece: &str, at: i64) {
-        sqlx::query(
-            "INSERT INTO music.practice_sessions (id, user_id, score_id, practiced_at) \
-             VALUES ($1, $2, $3, to_timestamp($4))",
-        )
-        .bind(Uuid::now_v7())
-        .bind(user)
-        .bind(piece)
-        .bind(at as f64)
-        .execute(&self.pool)
-        .await
-        .expect("practice");
+        self.practised(user, piece, at, None).await;
+    }
+
+    async fn practised(&self, user: Uuid, piece: &str, at: i64, run: Option<PieceRun>) {
+        let session = PracticeSession {
+            session_id: Uuid::now_v7().to_string(),
+            user_id: user.to_string(),
+            score_id: Some(piece.into()),
+            practiced_at_ms: at * 1000,
+            tz_offset_minutes: 0,
+            run,
+        };
+        self.repo.record_practice(&session).await.expect("practice");
+    }
+
+    async fn place(&self, user: Uuid, piece: &str, held: bool, at: i64, started: Option<i64>) {
+        let change = PlaceChange {
+            score_id: piece.into(),
+            state: PlaceState {
+                held,
+                changed_at_ms: at * 1000,
+                started_at_ms: started.map(|at| at * 1000),
+            },
+        };
+        let user = user.to_string();
+        self.repo.set_places(&user, &[change]).await.expect("place");
+    }
+
+    /// The pieces without what their runs tell: only which, when and the best.
+    async fn listed(&self, user: Uuid) -> Vec<PlayedPieceRef> {
+        let mut pieces = self.played(user).await;
+        for p in &mut pieces {
+            p.progress = Default::default();
+        }
+        pieces
     }
 
     async fn played(&self, user: Uuid) -> Vec<PlayedPieceRef> {
@@ -153,7 +185,7 @@ async fn the_best_comes_from_whole_runs_and_the_date_from_all() {
     db.practice(me, &part_of_kit.to_string(), 20).await;
 
     assert_eq!(
-        db.played(me).await,
+        db.listed(me).await,
         vec![
             catalogue_ref(whole, 400, Some(72.0)),
             catalogue_ref(old, 50, Some(64.0)),
@@ -162,7 +194,7 @@ async fn the_best_comes_from_whole_runs_and_the_date_from_all() {
         ]
     );
     assert_eq!(
-        db.played(other).await,
+        db.listed(other).await,
         vec![catalogue_ref(whole, 900, Some(99.0))]
     );
 }
@@ -214,7 +246,7 @@ async fn an_accepted_upload_and_its_catalogue_piece_are_one() {
     db.run(me, &waiting.to_string(), 50, 30.0, BOTH).await;
 
     assert_eq!(
-        db.played(me).await,
+        db.listed(me).await,
         vec![
             PlayedPieceRef {
                 own_score_id: Some(published.to_string()),
@@ -249,4 +281,205 @@ async fn the_bound_counts_only_pieces_that_open_and_an_erasure_leaves_none() {
     let data = PgMusicDataRepo::new(db.pool.clone());
     data.erase(&me.to_string(), 5_000_000).await.unwrap();
     assert_eq!(db.played(me).await, vec![]);
+}
+
+fn part(way: PlayedWay, score: f32, muted: &[&str]) -> PieceRun {
+    PieceRun {
+        score,
+        way,
+        muted: muted.iter().map(|m| m.to_string()).collect(),
+        ..Default::default()
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs docker compose (Postgres) with per-module roles"]
+async fn each_part_keeps_its_best_and_a_resent_run_counts_once() {
+    let db = Db::new().await;
+    let me = Uuid::now_v7();
+    let id = db.catalogue("accepted", "keyboard").await.to_string();
+    let twice = Uuid::now_v7();
+    for _ in 0..2 {
+        let run = part(PlayedWay::RightHand, 70.0, &[]);
+        db.scored(twice, me, &id, 100, &run, "").await;
+    }
+    for (at, run) in [
+        (200, part(PlayedWay::RightHand, 85.0, &[])),
+        (300, part(PlayedWay::LeftHand, 40.0, &[])),
+        (400, part(PlayedWay::Whole, 95.0, &[])),
+        (
+            500,
+            PieceRun {
+                at_speed: true,
+                without_wait: true,
+                ..part(PlayedWay::Whole, 91.0, &[])
+            },
+        ),
+    ] {
+        db.scored(Uuid::now_v7(), me, &id, at, &run, "").await;
+    }
+    let played = db.played(me).await;
+    assert_eq!(played[0].best_sync_pct, Some(95.0));
+    let progress = &played[0].progress;
+    assert_eq!(progress.best_mastering_pct, Some(91.0));
+    assert_eq!(progress.run_count, 5);
+    assert_eq!(progress.tries[0].session_id, twice.to_string());
+    let tries: Vec<_> = progress
+        .tries
+        .iter()
+        .map(|t| (t.played_at_ms, t.score, t.way))
+        .collect();
+    assert_eq!(tries[0], (100_000, 70.0, PlayedWay::RightHand));
+    assert_eq!(tries[4], (500_000, 91.0, PlayedWay::Whole));
+    let mut bests = progress.part_bests.clone();
+    bests.sort_by(|a, b| a.score.total_cmp(&b.score));
+    let best = |way, score| PartBest {
+        way,
+        score,
+        muted: vec![],
+    };
+    assert_eq!(
+        bests,
+        vec![
+            best(PlayedWay::LeftHand, 40.0),
+            best(PlayedWay::RightHand, 85.0)
+        ]
+    );
+    assert_eq!(progress.place, None);
+}
+
+#[tokio::test]
+#[ignore = "needs docker compose (Postgres) with per-module roles"]
+async fn part_of_the_kit_keeps_its_score_and_only_the_last_tries_are_returned() {
+    let db = Db::new().await;
+    let me = Uuid::now_v7();
+    let id = db.catalogue("accepted", "percussion").await.to_string();
+    let best = part(PlayedWay::PartOfKit, 88.0, &["kick"]);
+    db.practised(me, &id, 10, Some(best)).await;
+    for at in 0..24 {
+        let run = part(PlayedWay::PartOfKit, 30.0, &["snare"]);
+        db.practised(me, &id, 100 + at, Some(run)).await;
+    }
+    db.practice(me, &id, 900).await;
+
+    let played = db.played(me).await;
+    assert_eq!(played[0].best_sync_pct, None);
+    assert_eq!(played[0].last_played_at_ms, 900_000);
+    let progress = &played[0].progress;
+    assert_eq!(progress.run_count, 25, "a passage is not a run");
+    assert_eq!(progress.tries.len(), 20);
+    assert_eq!(progress.tries[0].played_at_ms, 104_000);
+    assert_eq!(progress.tries[19].played_at_ms, 123_000);
+    assert_eq!(progress.part_bests.len(), 1);
+    assert_eq!(progress.part_bests[0].score, 88.0);
+    assert_eq!(progress.part_bests[0].muted, vec!["kick"]);
+}
+
+#[tokio::test]
+#[ignore = "needs docker compose (Postgres) with per-module roles"]
+async fn the_latest_change_of_a_place_wins_whatever_the_order() {
+    let db = Db::new().await;
+    let (me, other) = (Uuid::now_v7(), Uuid::now_v7());
+    let id = db.catalogue("accepted", "keyboard").await.to_string();
+    db.place(me, &id, true, 300, None).await;
+    let state = |held, at: i64, started: Option<i64>| {
+        Some(PlaceState {
+            held,
+            changed_at_ms: at * 1000,
+            started_at_ms: started.map(|at| at * 1000),
+        })
+    };
+    // Chosen on the home and never played: listed all the same.
+    let played = db.played(me).await;
+    assert_eq!(played[0].last_played_at_ms, 300_000);
+    assert_eq!(played[0].progress.run_count, 0);
+    assert_eq!(played[0].progress.place, state(true, 300, None));
+
+    db.place(me, &id, false, 200, Some(200)).await;
+    assert_eq!(
+        db.played(me).await[0].progress.place,
+        state(true, 300, None)
+    );
+    db.place(me, &id, true, 400, Some(400)).await;
+    db.place(me, &id, false, 500, None).await;
+    let set_aside = db.played(me).await;
+    assert_eq!(set_aside[0].progress.place, state(false, 500, Some(400)));
+    assert_eq!(set_aside[0].last_played_at_ms, 400_000);
+    assert_eq!(db.played(other).await, vec![]);
+
+    let data = PgMusicDataRepo::new(db.pool.clone());
+    data.erase(&me.to_string(), 5_000_000).await.unwrap();
+    assert_eq!(db.played(me).await, vec![]);
+}
+
+#[tokio::test]
+#[ignore = "needs docker compose (Postgres) with per-module roles"]
+async fn a_piece_under_two_ids_has_one_record() {
+    let db = Db::new().await;
+    let me = Uuid::now_v7();
+    let accepted = db.catalogue("accepted", "keyboard").await;
+    let published = db.upload(me, Some(accepted)).await;
+    let (first, second) = (published.to_string(), accepted.to_string());
+    db.run(me, &first, 100, 80.0, RIGHT).await;
+    db.run(me, &second, 200, 60.0, BOTH).await;
+    db.place(me, &first, true, 100, Some(100)).await;
+    db.place(me, &second, false, 200, Some(100)).await;
+
+    let played = db.played(me).await;
+    assert_eq!(played.len(), 1);
+    let progress = &played[0].progress;
+    assert_eq!(progress.run_count, 2);
+    assert_eq!(progress.part_bests[0].score, 80.0);
+    assert!(!progress.place.as_ref().unwrap().held);
+}
+
+/// The statement of the migration, run again over sessions it has not seen.
+#[tokio::test]
+#[ignore = "needs docker compose (Postgres) with per-module roles"]
+async fn the_runs_of_before_are_taken_over_once() {
+    let db = Db::new().await;
+    let me = Uuid::now_v7();
+    let id = db.catalogue("accepted", "keyboard").await.to_string();
+    for (at, pct, detail) in [
+        (100, 64.0, None),
+        (200, 85.0, RIGHT),
+        (
+            300,
+            92.0,
+            Some(r#"{"hands":"both","speed":1.0,"waitOnsetCount":0}"#),
+        ),
+        (
+            400,
+            97.0,
+            Some(r#"{"hands":"both","speed":0.75,"waitOnsetCount":3}"#),
+        ),
+    ] {
+        sqlx::query(
+            "INSERT INTO music.play_sessions (id, user_id, score_id, played_at, \
+                overall_sync_pct, session_result) \
+             VALUES ($1, $2, $3, to_timestamp($4), $5, $6::jsonb)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(me)
+        .bind(&id)
+        .bind(at as f64)
+        .bind(pct)
+        .bind(detail)
+        .execute(&db.pool)
+        .await
+        .expect("former run");
+    }
+    let migration = include_str!("../migrations/0041_piece_runs_and_places.sql");
+    for _ in 0..2 {
+        sqlx::raw_sql(migration)
+            .execute(&db.pool)
+            .await
+            .expect("again");
+    }
+    let played = db.played(me).await;
+    assert_eq!(played[0].best_sync_pct, Some(97.0));
+    let progress = &played[0].progress;
+    assert_eq!(progress.best_mastering_pct, Some(92.0));
+    assert_eq!(progress.run_count, 4);
+    assert_eq!(progress.part_bests[0].way, PlayedWay::RightHand);
 }

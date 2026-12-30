@@ -8,10 +8,10 @@
 
 ## 2. Backend (second part)
 
-- [ ] 2.1 Migration: progress per player, piece and instrument; filled from existing sessions
-- [ ] 2.2 Update it when a session is recorded, idempotently, with the last twenty tries
-- [ ] 2.3 Read progress by extending `ListPlayedPieces` (`add-music-played-pieces`); additive RPC to set places; `buf breaking` clean
-- [ ] 2.4 Erase it with the account; keep it when sessions are pruned
+- [x] 2.1 Migration: one light row per finished run, filled from existing sessions; one row per place
+- [x] 2.2 Store what a run counts for when its session is recorded, idempotently, part of the kit included
+- [x] 2.3 Read progress by extending `ListPlayedPieces` (`add-music-played-pieces`); additive RPC to set places; `buf breaking` clean
+- [x] 2.4 Erase it with the account; keep it when sessions are pruned
 - [ ] 2.5 Deploy before the app release that synchronises
 
 ## 3. App logic

@@ -25,6 +25,8 @@ use async_trait::async_trait;
 use chrono::NaiveDate;
 use cymbra_platform::Result;
 
+use crate::piece_runs::{PieceProgress, PieceRun, PlaceChange};
+
 /// One completed play session, as ingested. `session_id` is the client-generated
 /// UUID v7 (the idempotency key); `session_result_json` is the full immutable
 /// session-result record, stored as-is for future replay/leaderboards.
@@ -57,6 +59,8 @@ pub struct PracticeSession {
     pub practiced_at_ms: i64,
     /// Client UTC offset at `practiced_at_ms`, for local-day bucketing.
     pub tz_offset_minutes: i32,
+    /// What it counts for its piece when it was a run with part of the kit muted.
+    pub run: Option<PieceRun>,
 }
 
 /// The minimal per-session data the heatmap aggregation needs (summary tier).
@@ -105,6 +109,7 @@ pub struct PlayedPieceRef {
     pub last_played_at_ms: i64,
     /// Best percentage of the runs not known to be partial.
     pub best_sync_pct: Option<f32>,
+    pub progress: PieceProgress,
 }
 
 /// Storage surface for play sessions.
@@ -112,8 +117,9 @@ pub struct PlayedPieceRef {
 #[async_trait]
 pub trait PlayRepo: Send + Sync {
     /// Persist a session, **idempotently** by `session_id` (`ON CONFLICT DO
-    /// NOTHING`): a resent id is a no-op success, never a double-count.
-    async fn record(&self, session: &PlaySession) -> Result<()>;
+    /// NOTHING`): a resent id is a no-op success, never a double-count. `run` is what
+    /// it counts for its piece.
+    async fn record(&self, session: &PlaySession, run: &PieceRun) -> Result<()>;
 
     /// A user's session points (summary tier), for on-demand aggregation.
     async fn session_points(&self, user_id: &str) -> Result<Vec<SessionPoint>>;
@@ -133,6 +139,9 @@ pub trait PlayRepo: Send + Sync {
         eligible_for_percussion: bool,
         limit: i64,
     ) -> Result<Vec<PlayedPieceRef>>;
+
+    /// Store the places taken and left, the latest change of each piece winning.
+    async fn set_places(&self, user_id: &str, changes: &[PlaceChange]) -> Result<()>;
 }
 
 // --- In-memory fake (tests) -------------------------------------------------
@@ -146,7 +155,7 @@ pub struct FakePlayRepo {
 
 #[async_trait]
 impl PlayRepo for FakePlayRepo {
-    async fn record(&self, session: &PlaySession) -> Result<()> {
+    async fn record(&self, session: &PlaySession, _: &PieceRun) -> Result<()> {
         let mut s = self.sessions.lock().unwrap();
         // Idempotent by session id: a resent id is dropped (mirrors ON CONFLICT).
         if s.iter().any(|e| e.session_id == session.session_id) {
@@ -191,6 +200,10 @@ impl PlayRepo for FakePlayRepo {
     /// Which pieces can be opened is known by the database alone: none here.
     async fn played_pieces(&self, _: &str, _: bool, _: i64) -> Result<Vec<PlayedPieceRef>> {
         Ok(Vec::new())
+    }
+
+    async fn set_places(&self, _: &str, _: &[PlaceChange]) -> Result<()> {
+        Ok(())
     }
 }
 
