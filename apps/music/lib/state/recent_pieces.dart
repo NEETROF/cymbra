@@ -41,7 +41,8 @@ part 'recent_pieces.g.dart';
 String recentPiecesKey(String? userId) => 'recent_pieces:${userId ?? 'guest'}';
 
 /// A finished run, and how the piece was played.
-typedef PieceTry = ({DateTime at, double score, PlayedWay way});
+/// [id] is the same on every device, null for those of before.
+typedef PieceTry = ({DateTime at, double score, PlayedWay way, String? id});
 
 /// The best score on a part of a piece.
 typedef PartBest = ({RunPart part, double score});
@@ -66,6 +67,9 @@ abstract class PlayedPiece with _$PlayedPiece {
     /// Whether it is one of the three in progress on its instrument (change:
     /// add-music-practice-places). Never once its best freed the place.
     @Default(false) bool holdsPlace,
+
+    /// When it took or left its place, null when it never did.
+    DateTime? placeChangedAt,
 
     /// Whether it was given a place from the home and not played yet.
     @Default(false) bool onlyChosen,
@@ -101,8 +105,6 @@ abstract class PlayedPiece with _$PlayedPiece {
     double? best,
   }) {
     final bests = [?best, for (final p in same) ?p.best];
-    final tries = [for (final p in same) ...p.tries]
-      ..sort((a, b) => a.at.compareTo(b.at));
     return PlayedPiece(
       entry: entry,
       otherIds: {...otherIds, for (final p in same) ...p.ids}..remove(entry.id),
@@ -113,16 +115,19 @@ abstract class PlayedPiece with _$PlayedPiece {
       ].reduce((a, b) => a.isAfter(b) ? a : b),
       best: bests.isEmpty ? null : bests.reduce((a, b) => a > b ? a : b),
       holdsPlace: same.any((p) => p.holdsPlace),
+      placeChangedAt: [
+        for (final p in same) ?p.placeSince,
+      ].fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a),
       mastered: same.any((p) => p.mastered),
-      partBests: _bestOfEach([for (final p in same) ...p.partBests]),
+      partBests: bestOfEachWay([for (final p in same) ...p.partBests]),
       oneHanded: same.any((p) => p.oneHanded),
       tryCount: same.fold(0, (sum, p) => sum + p.tryCount),
-      tries: _lastOf(tries),
+      tries: lastTries([for (final p in same) ...p.tries]),
     );
   }
 
   /// One for each way of playing, the latest of equal ones.
-  static List<PartBest> _bestOfEach(List<PartBest> parts) {
+  static List<PartBest> bestOfEachWay(List<PartBest> parts) {
     final bests = <PlayedWay, PartBest>{};
     for (final part in parts) {
       final way = PlayedWay.of(part.part);
@@ -132,10 +137,27 @@ abstract class PlayedPiece with _$PlayedPiece {
     return [for (final way in PlayedWay.values) ?bests[way]];
   }
 
-  static List<PieceTry> _lastOf(List<PieceTry> tries) =>
-      tries.length <= triesKept
-      ? tries
-      : tries.sublist(tries.length - triesKept);
+  /// The last of [tries], oldest first.
+  static List<PieceTry> lastTries(List<PieceTry> tries) {
+    final sorted = [...tries]..sort((a, b) => a.at.compareTo(b.at));
+    return sorted.length <= triesKept
+        ? sorted
+        : sorted.sublist(sorted.length - triesKept);
+  }
+
+  /// When its place last changed. Places from before that was kept have no date:
+  /// the piece took its own when it was played.
+  DateTime? get placeSince => placeChangedAt ?? (holdsPlace ? playedAt : null);
+
+  /// With its place taken or left at [at], always later than the change before:
+  /// the clock of another device may be ahead.
+  PlayedPiece withPlace({required bool held, required DateTime at}) {
+    final former = placeSince?.add(const Duration(milliseconds: 1));
+    return copyWith(
+      holdsPlace: held,
+      placeChangedAt: former != null && former.isAfter(at) ? former : at,
+    );
+  }
 
   /// With one more finished run, at [at].
   PlayedPiece withRun(RunCount run, DateTime at, PracticeSteps steps) {
@@ -143,18 +165,21 @@ abstract class PlayedPiece with _$PlayedPiece {
     final part = run.part;
     final joined = copyWith(
       tryCount: tryCount + 1,
-      tries: _lastOf([...tries, (at: at, score: run.score, way: run.way)]),
+      tries: lastTries([
+        ...tries,
+        (at: at, score: run.score, way: run.way, id: run.id),
+      ]),
       oneHanded: run.oneHanded,
       best: run.isWhole && (best == null || run.score > best)
           ? run.score
           : best,
       partBests: part == null
           ? partBests
-          : _bestOfEach([...partBests, (part: part, score: run.score)]),
+          : bestOfEachWay([...partBests, (part: part, score: run.score)]),
       mastered: mastered || run.masters(steps),
     );
-    return isFreed(joined.best, steps)
-        ? joined.copyWith(holdsPlace: false)
+    return holdsPlace && isFreed(joined.best, steps)
+        ? joined.withPlace(held: false, at: at)
         : joined;
   }
 
@@ -186,7 +211,7 @@ abstract class PlayedPiece with _$PlayedPiece {
 /// restyle-music-app): those of this device, joined by those the server knows for the
 /// account (change: add-music-played-pieces). One list per account, and one for a
 /// guest: nothing passes from one to the other. With the places and the scores of
-/// each (change: add-music-practice-places), kept on this device only for now.
+/// each (change: add-music-practice-places), which meet on the devices of an account.
 @Riverpod(keepAlive: true)
 class RecentPieces extends _$RecentPieces {
   /// How long the first answer of the server is waited for on a device that knows
@@ -232,24 +257,80 @@ class RecentPieces extends _$RecentPieces {
       final erasure = _read(musicDataErasureProvider.notifier);
       if (!await erasure.ensureFresh() || !isCurrent()) return false;
       final account = await _read(playSyncServiceProvider).playedPieces();
-      return await _change(userId, (pieces) {
+      final steps = _read(practiceStepsProvider);
+      final changed = await _change(userId, (pieces) {
         if (!isCurrent()) return null;
         final known = {for (final p in pieces) ...p.ids};
-        final merged = mergePlayedPieces(pieces, account);
+        final merged = mergePlayedPieces(pieces, account, steps);
         return withPlacesOf(
           merged,
-          _read(practiceStepsProvider),
+          steps,
+          now: _read(nowFnProvider)(),
           added: {
             for (final p in merged)
-              if (!p.isAnyOf(known)) p.entry.id,
+              // Set aside on another device: it stays so.
+              if (!p.isAnyOf(known) && p.placeChangedAt == null) p.entry.id,
           },
         );
       });
+      if (isCurrent()) {
+        final told = {
+          for (final piece in account)
+            for (final id in piece.ids) id: piece.progress?.place?.changedAt,
+        };
+        bool isNews(PlayedPiece p, DateTime since) =>
+            !p.ids.any((id) => told[id] != null && !since.isAfter(told[id]!));
+        unawaited(_sendPlaces(userId, where: isNews));
+      }
+      return changed;
     } catch (e) {
       // Offline, or a server that does not know the call: the device goes on alone.
       debugPrint('pieces of the account not read ($e)');
       return false;
     }
+  }
+
+  /// Tells the server which pieces took or left a place, for the other devices.
+  /// Those it did not get are told again with the next answer.
+  Future<void> _sendPlaces(
+    String userId, {
+    required bool Function(PlayedPiece piece, DateTime since) where,
+  }) async {
+    try {
+      final erasure = _read(musicDataErasureProvider.notifier);
+      final epochs = _read(musicDataEpochProvider.notifier);
+      final epoch = _read(musicDataEpochProvider);
+      final changes = [
+        for (final p in await _stored(userId))
+          if (p.placeSince case final since? when where(p, since))
+            PlaceChange(
+              scoreId: pieceIdentityOf(p.entry, null),
+              held: p.holdsPlace,
+              changedAt: DateTime.fromMillisecondsSinceEpoch(
+                await erasure.stamp(since),
+              ),
+              startedAt: p.onlyChosen ? null : p.playedAt,
+            ),
+      ]..sort((a, b) => b.changedAt.compareTo(a.changedAt));
+      if (changes.isEmpty ||
+          !epochs.isNow(epoch) ||
+          _read(currentUserIdProvider) != userId) {
+        return;
+      }
+      await _read(
+        playSyncServiceProvider,
+      ).setPlaces(changes.take(PlaceChange.mostAtOnce).toList());
+    } catch (e) {
+      debugPrint('places not sent ($e)');
+    }
+  }
+
+  /// Shows a change made here at [at], and tells the server.
+  Future<void> _shown(String? userId, Future<bool> written, DateTime at) async {
+    await _show(userId, after: written);
+    if (userId == null || !await written) return;
+    final from = DateTime.fromMillisecondsSinceEpoch(at.millisecondsSinceEpoch);
+    unawaited(_sendPlaces(userId, where: (p, since) => !since.isBefore(from)));
   }
 
   /// [entry] was started: it becomes the latest piece, its scores are kept. It
@@ -278,6 +359,7 @@ class RecentPieces extends _$RecentPieces {
   }) {
     final userId = _read(currentUserIdProvider);
     final steps = _read(practiceStepsProvider);
+    final at = _read(nowFnProvider)();
     final written = _change(userId, (pieces) {
       if (_read(currentUserIdProvider) != userId) return null;
       final known = pieces.any((p) => p.isAnyOf({arriving.id}));
@@ -289,17 +371,18 @@ class RecentPieces extends _$RecentPieces {
               instrument: isPercussion
                   ? AppInstrument.drums
                   : AppInstrument.keyboard,
-              playedAt: _read(nowFnProvider)(),
+              playedAt: at,
               onlyChosen: true,
             ),
           for (final p in pieces)
-            p.isAnyOf({leaving}) ? p.copyWith(holdsPlace: false) : p,
+            p.isAnyOf({leaving}) ? p.withPlace(held: false, at: at) : p,
         ],
         steps,
+        now: at,
         added: {arriving.id},
       );
     });
-    return _show(userId, after: written);
+    return _shown(userId, written, at);
   }
 
   Future<void> _update(
@@ -310,17 +393,21 @@ class RecentPieces extends _$RecentPieces {
   }) {
     final userId = _read(currentUserIdProvider);
     final steps = _read(practiceStepsProvider);
+    final at = _read(nowFnProvider)();
     final written = _change(userId, (pieces) {
       // The account changed meanwhile: this run belongs to the former one.
       if (_read(currentUserIdProvider) != userId) return null;
       final same = pieces.where((p) => p.isAnyOf({entry.id})).toList();
-      final at = _read(nowFnProvider)();
       var now = PlayedPiece.joining(
         same,
         entry: entry,
         instrument: isPercussion ? AppInstrument.drums : AppInstrument.keyboard,
         playedAt: at,
       );
+      // The other devices only know it as chosen.
+      if (same.any((p) => p.onlyChosen)) {
+        now = now.withPlace(held: now.holdsPlace, at: at);
+      }
       if (run != null) now = now.withRun(run, at, steps);
       return withPlacesOf(
         [
@@ -328,14 +415,15 @@ class RecentPieces extends _$RecentPieces {
           for (final p in pieces)
             if (!same.contains(p))
               leaving != null && p.isAnyOf({leaving})
-                  ? p.copyWith(holdsPlace: false)
+                  ? p.withPlace(held: false, at: at)
                   : p,
         ],
         steps,
+        now: at,
         added: {entry.id},
       );
     });
-    return _show(userId, after: written);
+    return _shown(userId, written, at);
   }
 
   /// Replaces the stored pieces with [next] of them, null to leave them. One change
@@ -391,16 +479,13 @@ class RecentPieces extends _$RecentPieces {
     if (p.best != null) 'best': p.best,
     // Always written: a list without it dates from before the places.
     'place': p.holdsPlace,
+    if (p.placeChangedAt case final at?) 'placeAt': at.millisecondsSinceEpoch,
     if (p.onlyChosen) 'chosen': true,
     if (p.mastered) 'mastered': true,
     if (p.partBests.isNotEmpty)
       'parts': [
         for (final best in p.partBests)
-          {
-            'hand': ?best.part.hand,
-            if (best.part.muted.isNotEmpty) 'muted': best.part.muted.toList(),
-            'score': best.score,
-          },
+          {...runPartToJson(best.part), 'score': best.score},
       ],
     if (p.oneHanded) 'oneHanded': true,
     if (p.tryCount > 0) 'tryCount': p.tryCount,
@@ -410,7 +495,8 @@ class RecentPieces extends _$RecentPieces {
           [
             t.at.millisecondsSinceEpoch,
             t.score,
-            if (t.way != PlayedWay.whole) t.way.name,
+            if (t.way != PlayedWay.whole || t.id != null) t.way.name,
+            ?t.id,
           ],
       ],
   };
@@ -428,15 +514,16 @@ class RecentPieces extends _$RecentPieces {
       playedAt: DateTime.fromMillisecondsSinceEpoch(j['playedAt'] as int),
       best: (j['best'] as num?)?.toDouble(),
       holdsPlace: j['place'] as bool? ?? false,
+      placeChangedAt: switch (j['placeAt']) {
+        final int at => DateTime.fromMillisecondsSinceEpoch(at),
+        _ => null,
+      },
       onlyChosen: j['chosen'] as bool? ?? false,
       mastered: j['mastered'] as bool? ?? false,
       partBests: [
         for (final part in parts)
           (
-            part: (
-              hand: part['hand'] as String?,
-              muted: {...?(part['muted'] as List?)?.cast<String>()},
-            ),
+            part: runPartFromJson(part)!,
             score: (part['score'] as num).toDouble(),
           ),
       ],
@@ -450,6 +537,7 @@ class RecentPieces extends _$RecentPieces {
             way: t.length < 3
                 ? PlayedWay.whole
                 : PlayedWay.values.byName(t[2] as String),
+            id: t.length < 4 ? null : t[3] as String,
           ),
       ],
     );

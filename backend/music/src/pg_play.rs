@@ -19,8 +19,11 @@
 
 use async_trait::async_trait;
 use cymbra_platform::{AppError, Result};
-use sqlx::{PgPool, Row};
+use sqlx::{PgConnection, PgPool, Row};
 
+use crate::piece_runs::{
+    PartBest, PieceProgress, PieceRun, PlaceChange, PlaceState, PlayedWay, RunTry, TRIES_KEPT,
+};
 use crate::play::{
     PlayRepo, PlaySession, PlayedPieceRef, PracticePoint, PracticeSession, SessionPoint,
 };
@@ -37,27 +40,31 @@ fn parse_uuid(s: &str, what: &str) -> Result<uuid::Uuid> {
 /// percussion pieces are theirs to see (change: add-music-played-pieces).
 ///
 /// A `score_id` is a catalogue id, an upload id, or the slug of an included piece; the
-/// oldest ones are titles, which no branch keeps. A detail that was pruned, or that
-/// names no hands, counts as a run of the whole piece.
+/// oldest ones are titles, which no branch keeps. A piece in progress that was only
+/// chosen counts as well. `score_ids` are all the names the runs give to the piece.
 const PLAYED_PIECES: &str = "\
     WITH runs AS ( \
-        SELECT score_id, max(played_at) AS last_at, \
-               max(overall_sync_pct) FILTER (WHERE session_result IS NULL \
-                   OR coalesce(session_result->>'hands', 'both') = 'both') AS best \
+        SELECT score_id, max(played_at) AS last_at, NULL::real AS best \
         FROM music.play_sessions WHERE user_id = $1 AND score_id IS NOT NULL \
         GROUP BY score_id \
         UNION ALL \
         SELECT score_id, max(practiced_at), NULL \
         FROM music.practice_sessions WHERE user_id = $1 AND score_id IS NOT NULL \
         GROUP BY score_id \
+        UNION ALL \
+        SELECT score_id, max(played_at), max(score) FILTER (WHERE way = 'whole') \
+        FROM music.piece_runs WHERE user_id = $1 GROUP BY score_id \
+        UNION ALL \
+        SELECT score_id, coalesce(started_at, changed_at), NULL \
+        FROM music.practice_places WHERE user_id = $1 AND (held OR started_at IS NOT NULL) \
     ), named AS ( \
-        SELECT last_at, best, \
+        SELECT score_id, last_at, best, \
                CASE WHEN pg_input_is_valid(score_id, 'uuid') THEN score_id::uuid END AS id, \
                CASE WHEN NOT pg_input_is_valid(score_id, 'uuid') AND length(score_id) <= 64 \
                     AND score_id ~ '^[a-z0-9]+(-[a-z0-9]+)*$' THEN score_id END AS slug \
         FROM runs \
     ), resolved AS ( \
-        SELECT n.last_at, n.best, n.slug, c.id AS catalog_id, u.id AS own_id, \
+        SELECT n.score_id, n.last_at, n.best, n.slug, c.id AS catalog_id, u.id AS own_id, \
                coalesce(c.instrument, u.instrument) AS instrument \
         FROM named n \
         LEFT JOIN music.user_scores u ON u.id = n.id AND u.owner_id = $1 \
@@ -65,12 +72,79 @@ const PLAYED_PIECES: &str = "\
              AND c.moderation_status = 'accepted' \
     ) \
     SELECT catalog_id, max(own_id::text) AS own_id, slug, max(best) AS best, \
+           array_agg(DISTINCT score_id) AS score_ids, \
            (extract(epoch FROM max(last_at)) * 1000)::bigint AS last_ms \
     FROM resolved \
     WHERE (catalog_id IS NOT NULL OR own_id IS NOT NULL OR slug IS NOT NULL) \
       AND ($2 OR instrument IS DISTINCT FROM 'percussion') \
     GROUP BY catalog_id, CASE WHEN catalog_id IS NULL THEN own_id END, slug \
     ORDER BY last_ms DESC LIMIT $3";
+
+/// The runs worth showing of the pieces `$2`, each named by its `$3`: the last `$4`,
+/// and the best of each way.
+const PIECE_RUNS: &str = "\
+    WITH ids AS (SELECT * FROM unnest($2::int4[], $3::text[]) AS t(piece, score_id)), \
+    ranked AS ( \
+        SELECT i.piece, r.session_id, r.played_at, r.score, r.way, r.muted, \
+               row_number() OVER (PARTITION BY i.piece \
+                   ORDER BY r.played_at DESC, r.session_id DESC) AS latest, \
+               row_number() OVER (PARTITION BY i.piece, r.way \
+                   ORDER BY r.score DESC, r.played_at DESC) AS best_of_way, \
+               count(*) OVER (PARTITION BY i.piece) AS run_count, \
+               bool_or(r.one_handed) OVER (PARTITION BY i.piece) AS one_handed, \
+               max(r.score) FILTER (WHERE r.way = 'whole' AND r.at_speed AND r.without_wait) \
+                   OVER (PARTITION BY i.piece) AS mastering \
+        FROM ids i JOIN music.piece_runs r ON r.score_id = i.score_id AND r.user_id = $1 \
+    ) \
+    SELECT piece, session_id, (extract(epoch FROM played_at) * 1000)::bigint AS played_ms, \
+           score, way, muted, latest, best_of_way, run_count, one_handed, mastering \
+    FROM ranked WHERE latest <= $4 OR best_of_way = 1 \
+    ORDER BY piece, latest DESC";
+
+/// What was last said of the place of the pieces `$2`, each named by its `$3`.
+const PLACES: &str = "\
+    SELECT DISTINCT ON (i.piece) i.piece, p.held, \
+           (extract(epoch FROM p.changed_at) * 1000)::bigint AS changed_ms, \
+           (extract(epoch FROM p.started_at) * 1000)::bigint AS started_ms \
+    FROM unnest($2::int4[], $3::text[]) AS i(piece, score_id) \
+    JOIN music.practice_places p ON p.score_id = i.score_id AND p.user_id = $1 \
+    ORDER BY i.piece, p.changed_at DESC";
+
+fn date(ms: i64, what: &str) -> Result<chrono::DateTime<chrono::Utc>> {
+    chrono::DateTime::from_timestamp_millis(ms)
+        .ok_or_else(|| AppError::InvalidArgument(format!("invalid {what}")))
+}
+
+/// Store what a run counts for its piece, once per session.
+async fn insert_run(
+    conn: &mut PgConnection,
+    session: uuid::Uuid,
+    user: uuid::Uuid,
+    score_id: &str,
+    played_at: chrono::DateTime<chrono::Utc>,
+    run: &PieceRun,
+) -> Result<()> {
+    sqlx::query(
+        "INSERT INTO music.piece_runs (session_id, user_id, score_id, played_at, score, way, \
+            muted, at_speed, without_wait, one_handed) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) \
+         ON CONFLICT (session_id) DO NOTHING",
+    )
+    .bind(session)
+    .bind(user)
+    .bind(score_id)
+    .bind(played_at)
+    .bind(run.score)
+    .bind(run.way.as_str())
+    .bind(&run.muted)
+    .bind(run.at_speed)
+    .bind(run.without_wait)
+    .bind(run.one_handed)
+    .execute(conn)
+    .await
+    .map_err(internal)?;
+    Ok(())
+}
 
 /// Postgres implementation over the `music_svc` pool (search_path = `music`).
 pub struct PgPlayRepo {
@@ -81,21 +155,80 @@ impl PgPlayRepo {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
+
+    /// What the runs tell of each piece, `names` being the ids of each.
+    async fn progress(
+        &self,
+        user: uuid::Uuid,
+        names: &[Vec<String>],
+    ) -> Result<Vec<PieceProgress>> {
+        let mut progress = vec![PieceProgress::default(); names.len()];
+        let (pieces, ids): (Vec<i32>, Vec<&str>) = names
+            .iter()
+            .enumerate()
+            .flat_map(|(i, ids)| ids.iter().map(move |id| (i as i32, id.as_str())))
+            .unzip();
+        let runs = sqlx::query(PIECE_RUNS)
+            .bind(user)
+            .bind(&pieces)
+            .bind(&ids)
+            .bind(TRIES_KEPT)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(internal)?;
+        for r in runs {
+            let piece = &mut progress[r.get::<i32, _>("piece") as usize];
+            piece.best_mastering_pct = r.get("mastering");
+            piece.one_handed = r.get("one_handed");
+            piece.run_count = r.get("run_count");
+            let way = PlayedWay::from_stored(r.get("way"));
+            if way != PlayedWay::Whole && r.get::<i64, _>("best_of_way") == 1 {
+                piece.part_bests.push(PartBest {
+                    way,
+                    score: r.get("score"),
+                    muted: r.get("muted"),
+                });
+            }
+            if r.get::<i64, _>("latest") <= TRIES_KEPT {
+                piece.tries.push(RunTry {
+                    session_id: r.get::<uuid::Uuid, _>("session_id").to_string(),
+                    played_at_ms: r.get("played_ms"),
+                    score: r.get("score"),
+                    way,
+                });
+            }
+        }
+        let places = sqlx::query(PLACES)
+            .bind(user)
+            .bind(&pieces)
+            .bind(&ids)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(internal)?;
+        for r in places {
+            progress[r.get::<i32, _>("piece") as usize].place = Some(PlaceState {
+                held: r.get("held"),
+                changed_at_ms: r.get("changed_ms"),
+                started_at_ms: r.get("started_ms"),
+            });
+        }
+        Ok(progress)
+    }
 }
 
 #[async_trait]
 impl PlayRepo for PgPlayRepo {
-    async fn record(&self, s: &PlaySession) -> Result<()> {
+    async fn record(&self, s: &PlaySession, run: &PieceRun) -> Result<()> {
         let id = parse_uuid(&s.session_id, "session id")?;
         let user_id = parse_uuid(&s.user_id, "user id")?;
-        let played_at = chrono::DateTime::from_timestamp_millis(s.played_at_ms)
-            .ok_or_else(|| AppError::InvalidArgument("invalid played_at".into()))?;
+        let played_at = date(s.played_at_ms, "played_at")?;
         // Empty detail ⇒ SQL NULL (no heavy tier to store/prune).
         let detail: Option<&str> = if s.session_result_json.is_empty() {
             None
         } else {
             Some(&s.session_result_json)
         };
+        let mut tx = self.pool.begin().await.map_err(internal)?;
         sqlx::query(
             "INSERT INTO music.play_sessions \
              (id, user_id, score_id, played_at, tz_offset_minutes, overall_sync_pct, session_result) \
@@ -109,10 +242,13 @@ impl PlayRepo for PgPlayRepo {
         .bind(s.tz_offset_minutes)
         .bind(s.overall_sync_pct)
         .bind(detail)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await
         .map_err(internal)?;
-        Ok(())
+        if let Some(score_id) = &s.score_id {
+            insert_run(&mut tx, id, user_id, score_id, played_at, run).await?;
+        }
+        tx.commit().await.map_err(internal)
     }
 
     async fn session_points(&self, user_id: &str) -> Result<Vec<SessionPoint>> {
@@ -139,8 +275,8 @@ impl PlayRepo for PgPlayRepo {
     async fn record_practice(&self, s: &PracticeSession) -> Result<()> {
         let id = parse_uuid(&s.session_id, "session id")?;
         let user_id = parse_uuid(&s.user_id, "user id")?;
-        let practiced_at = chrono::DateTime::from_timestamp_millis(s.practiced_at_ms)
-            .ok_or_else(|| AppError::InvalidArgument("invalid practiced_at".into()))?;
+        let practiced_at = date(s.practiced_at_ms, "practiced_at")?;
+        let mut tx = self.pool.begin().await.map_err(internal)?;
         sqlx::query(
             "INSERT INTO music.practice_sessions \
              (id, user_id, score_id, practiced_at, tz_offset_minutes) \
@@ -152,10 +288,13 @@ impl PlayRepo for PgPlayRepo {
         .bind(&s.score_id)
         .bind(practiced_at)
         .bind(s.tz_offset_minutes)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await
         .map_err(internal)?;
-        Ok(())
+        if let (Some(score_id), Some(run)) = (&s.score_id, &s.run) {
+            insert_run(&mut tx, id, user_id, score_id, practiced_at, run).await?;
+        }
+        tx.commit().await.map_err(internal)
     }
 
     async fn practice_points(&self, user_id: &str) -> Result<Vec<PracticePoint>> {
@@ -192,9 +331,12 @@ impl PlayRepo for PgPlayRepo {
             .fetch_all(&self.pool)
             .await
             .map_err(internal)?;
+        let names: Vec<Vec<String>> = rows.iter().map(|r| r.get("score_ids")).collect();
+        let progress = self.progress(uid, &names).await?;
         Ok(rows
             .into_iter()
-            .map(|r| PlayedPieceRef {
+            .zip(progress)
+            .map(|(r, progress)| PlayedPieceRef {
                 catalog_id: r
                     .get::<Option<uuid::Uuid>, _>("catalog_id")
                     .map(|id| id.to_string()),
@@ -202,7 +344,47 @@ impl PlayRepo for PgPlayRepo {
                 included_id: r.get("slug"),
                 last_played_at_ms: r.get("last_ms"),
                 best_sync_pct: r.get("best"),
+                progress,
             })
             .collect())
+    }
+
+    async fn set_places(&self, user_id: &str, changes: &[PlaceChange]) -> Result<()> {
+        let uid = parse_uuid(user_id, "user id")?;
+        let mut ids = Vec::new();
+        let mut held = Vec::new();
+        let mut changed = Vec::new();
+        let mut started = Vec::new();
+        for c in changes {
+            ids.push(c.score_id.as_str());
+            held.push(c.state.held);
+            changed.push(date(c.state.changed_at_ms, "date of a place")?);
+            started.push(
+                c.state
+                    .started_at_ms
+                    .map(|at| date(at, "date of a place"))
+                    .transpose()?,
+            );
+        }
+        sqlx::query(
+            "INSERT INTO music.practice_places (user_id, score_id, held, changed_at, started_at) \
+             SELECT DISTINCT ON (score_id) $1, score_id, held, changed_at, started_at \
+             FROM unnest($2::text[], $3::bool[], $4::timestamptz[], $5::timestamptz[]) \
+                 AS t(score_id, held, changed_at, started_at) \
+             ORDER BY score_id, changed_at DESC \
+             ON CONFLICT (user_id, score_id) DO UPDATE SET \
+                 held = excluded.held, changed_at = excluded.changed_at, \
+                 started_at = coalesce(excluded.started_at, music.practice_places.started_at) \
+             WHERE excluded.changed_at > music.practice_places.changed_at",
+        )
+        .bind(uid)
+        .bind(&ids)
+        .bind(&held)
+        .bind(&changed)
+        .bind(&started)
+        .execute(&self.pool)
+        .await
+        .map_err(internal)?;
+        Ok(())
     }
 }

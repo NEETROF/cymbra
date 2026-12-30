@@ -21,6 +21,7 @@ import '../src/grpc/play.pbgrpc.dart' as play;
 import '../state/account_pieces.dart';
 import '../state/play_activity.dart';
 import '../state/play_session_envelope.dart';
+import '../state/practice_places.dart';
 import '../state/score_catalog.dart';
 import 'catalog_service.dart';
 import 'grpc_client.dart';
@@ -59,6 +60,10 @@ abstract class PlaySyncService {
   /// (change: add-music-played-pieces). Throws on any failure, a server that does
   /// not know the call included.
   Future<List<AccountPiece>> playedPieces();
+
+  /// Tells which pieces took or left a place on this device, for the others
+  /// (change: add-music-practice-places). Safe to send again.
+  Future<void> setPlaces(List<PlaceChange> changes);
 }
 
 /// Production [PlaySyncService] over the generated `PlayServiceClient`. Protected
@@ -85,6 +90,7 @@ class GrpcPlaySyncService implements PlaySyncService {
         tzOffsetMinutes: e.tzOffsetMinutes,
         overallSyncPct: e.overallSyncPct,
         sessionResultJson: e.sessionResultJson,
+        run: _runToWire(e.run),
       ),
       options: bearerOptions(bearer),
     );
@@ -99,6 +105,7 @@ class GrpcPlaySyncService implements PlaySyncService {
         scoreId: e.scoreId,
         practicedAtMs: Int64(e.playedAtMs),
         tzOffsetMinutes: e.tzOffsetMinutes,
+        run: _runToWire(e.run),
       ),
       options: bearerOptions(bearer),
     );
@@ -147,9 +154,97 @@ class GrpcPlaySyncService implements PlaySyncService {
               piece.lastPlayedAtMs.toInt(),
             ),
             best: piece.hasBestSyncPct() ? piece.bestSyncPct : null,
+            progress: piece.hasProgress() ? _progressOf(piece.progress) : null,
           ),
     ];
   });
+
+  @override
+  Future<void> setPlaces(List<PlaceChange> changes) => _authed((bearer) async {
+    await _client.setPlaces(
+      play.SetPlacesRequest(
+        changes: [
+          for (final c in changes)
+            play.PlaceChange(
+              scoreId: c.scoreId,
+              state: play.PlaceState(
+                held: c.held,
+                changedAtMs: Int64(c.changedAt.millisecondsSinceEpoch),
+                startedAtMs: switch (c.startedAt) {
+                  final at? => Int64(at.millisecondsSinceEpoch),
+                  null => null,
+                },
+              ),
+            ),
+        ],
+      ),
+      options: bearerOptions(bearer),
+    );
+  });
+
+  static play.PieceRun? _runToWire(RunCount? run) => run == null
+      ? null
+      : play.PieceRun(
+          score: run.score,
+          way: switch (run.way) {
+            PlayedWay.whole => play.PlayedWay.PLAYED_WAY_WHOLE,
+            PlayedWay.rightHand => play.PlayedWay.PLAYED_WAY_RIGHT_HAND,
+            PlayedWay.leftHand => play.PlayedWay.PLAYED_WAY_LEFT_HAND,
+            PlayedWay.partOfKit => play.PlayedWay.PLAYED_WAY_PART_OF_KIT,
+          },
+          mutedKitPieces: run.part?.muted,
+          atSpeed: run.atSpeed,
+          withoutWait: run.withoutWait,
+          oneHanded: run.oneHanded,
+        );
+
+  static AccountProgress _progressOf(play.PieceProgress p) => AccountProgress(
+    bestMastering: p.hasBestMasteringPct() ? p.bestMasteringPct : null,
+    oneHanded: p.oneHanded,
+    partBests: [
+      for (final best in p.partBests)
+        if (_partOf(best) case final part?) (part: part, score: best.score),
+    ],
+    runCount: p.runCount,
+    tries: [
+      for (final t in p.tries)
+        (
+          at: _date(t.playedAtMs),
+          score: t.score,
+          way: _wayOf(t),
+          id: t.sessionId,
+        ),
+    ],
+    place: p.hasPlace()
+        ? (
+            held: p.place.held,
+            changedAt: _date(p.place.changedAtMs),
+            startedAt: p.place.hasStartedAtMs()
+                ? _date(p.place.startedAtMs)
+                : null,
+          )
+        : null,
+  );
+
+  static DateTime _date(Int64 ms) =>
+      DateTime.fromMillisecondsSinceEpoch(ms.toInt());
+
+  static RunPart? _partOf(play.PartBest best) => switch (best.way) {
+    play.PlayedWay.PLAYED_WAY_RIGHT_HAND => (hand: 'right', muted: const {}),
+    play.PlayedWay.PLAYED_WAY_LEFT_HAND => (hand: 'left', muted: const {}),
+    play.PlayedWay.PLAYED_WAY_PART_OF_KIT => (
+      hand: null,
+      muted: best.mutedKitPieces.toSet(),
+    ),
+    _ => null,
+  };
+
+  static PlayedWay _wayOf(play.RunTry t) => switch (t.way) {
+    play.PlayedWay.PLAYED_WAY_RIGHT_HAND => PlayedWay.rightHand,
+    play.PlayedWay.PLAYED_WAY_LEFT_HAND => PlayedWay.leftHand,
+    play.PlayedWay.PLAYED_WAY_PART_OF_KIT => PlayedWay.partOfKit,
+    _ => PlayedWay.whole,
+  };
 
   static CatalogEntry? _entryOf(play.PlayedPiece piece) {
     if (piece.hasIncludedId()) return includedPiece(piece.includedId);

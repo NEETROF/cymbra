@@ -53,6 +53,10 @@ const SEED: &[&str] = &[
     "INSERT INTO music.play_sessions (id, user_id, played_at, overall_sync_pct) \
      VALUES ($2, $1, now(), 80)",
     "INSERT INTO music.practice_sessions (id, user_id, practiced_at) VALUES ($2, $1, now())",
+    "INSERT INTO music.piece_runs (session_id, user_id, score_id, played_at, score, way) \
+     VALUES ($2, $1, 's', now(), 80, 'whole')",
+    "INSERT INTO music.practice_places (user_id, score_id, held, changed_at) \
+     VALUES ($1, $2::text, true, now())",
     "INSERT INTO music.practice_streaks (user_id) SELECT $1 WHERE $2::uuid IS NOT NULL",
     "INSERT INTO music.course_progress (user_id, course_id) VALUES ($1, $2::text)",
     "INSERT INTO music.leaderboard_bests (user_id, catalog_score_id, mode, best_subscore, \

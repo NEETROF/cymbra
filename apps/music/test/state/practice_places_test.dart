@@ -63,6 +63,8 @@ RunCount _run(
   withoutWait: withoutWait,
 );
 
+final _now = DateTime(2026, 12, 28);
+
 const RunPart _right = (hand: 'right', muted: {});
 
 SessionResult _result({
@@ -248,7 +250,7 @@ void main() {
       final pieces = [
         for (final id in ['a', 'b', 'c', 'd']) _piece(id, place: true),
       ];
-      expect(_held(withPlacesOf(pieces, _steps)), ['a', 'b', 'c']);
+      expect(_held(withPlacesOf(pieces, _steps, now: _now)), ['a', 'b', 'c']);
     });
 
     test('a piece known from elsewhere takes what is free, no more', () {
@@ -259,12 +261,37 @@ void main() {
         _piece('b', place: true),
         _piece('new2'),
       ];
-      expect(_held(withPlacesOf(pieces, _steps, added: {'new', 'new2'})), [
-        'new',
-        'a',
-        'b',
-      ]);
+      expect(
+        _held(withPlacesOf(pieces, _steps, now: _now, added: {'new', 'new2'})),
+        ['new', 'a', 'b'],
+      );
     });
+
+    test(
+      'a place taken or left is dated, and later than the change before',
+      () {
+        final ahead = DateTime(2027);
+        final pieces = [
+          for (final id in ['a', 'b', 'c']) _piece(id, place: true),
+          _piece('d', place: true).copyWith(placeChangedAt: ahead),
+          _piece('aside'),
+        ];
+        final placed = withPlacesOf(pieces, _steps, now: _now);
+        expect(placed.first.placeChangedAt, isNull, reason: 'nothing changed');
+        expect(
+          placed[3].placeChangedAt,
+          ahead.add(const Duration(milliseconds: 1)),
+        );
+        expect(placed.last.placeSince, isNull);
+        final taken = withPlacesOf(
+          [_piece('x')],
+          _steps,
+          now: _now,
+          added: {'x'},
+        );
+        expect(taken.single.placeChangedAt, _now);
+      },
+    );
 
     test('a swap is asked for a new piece when the three are taken', () {
       bool asked(List<PlayedPiece> pieces, String id) =>

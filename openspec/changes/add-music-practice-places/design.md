@@ -16,12 +16,15 @@ hands, is pruned after a retention period.
 
 ## Decisions
 
-1. **One progress record per player, piece and instrument**: best on the whole piece, best that
-   counts for mastery, best per hand or kit part, number of tries, last played, the last twenty whole-piece
-   tries (date and percentage), and whether it holds a place. Updated when a
-   session is recorded, so pruning never loses a score.
+1. **One light row per finished run**, never pruned: score, way of playing (whole, right hand, left hand,
+   part of the kit), normal speed, Wait Mode. The best scores, the number of runs and the last twenty are
+   read from these rows, so a resent run changes nothing and pruning the detail loses no score.
+   Rejected: a stored total per piece, which a resent run or a piece under two ids would make wrong.
+   A run with part of the kit muted is still sent as a practice, for the streak, and now carries its
+   score for the piece alone: it never reaches a ranking.
 2. **The device decides, the server reconciles.** Bests merge by maximum; tries merge by session
-   identifier, then only the last twenty are kept. If two offline
+   identifier, then only the last twenty are kept. A place is a dated state of a piece:
+   of two changes of the same piece, the latest wins. If two offline
    devices fill places, the three most recently played keep them and the others are set
    aside with their scores.
 3. **The places are not enforced by the server.** Refusing to serve a piece would turn a

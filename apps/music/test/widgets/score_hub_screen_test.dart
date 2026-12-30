@@ -768,7 +768,12 @@ void main() {
       tryCount: tries.length,
       tries: [
         for (final s in tries)
-          (at: DateTime(2026, 12, 12), score: s, way: PlayedWay.whole),
+          (
+            at: DateTime(2026, 12, 12),
+            score: s,
+            way: PlayedWay.whole,
+            id: null,
+          ),
       ],
     );
 

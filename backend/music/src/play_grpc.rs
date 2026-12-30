@@ -31,14 +31,19 @@ use crate::catalog_search::CatalogSearchRepo;
 use crate::curation_rewards::CurationRewardsSink;
 use crate::erasure::{ErasureMarks, predates_erasure};
 use crate::module::{DrumsEligibility, is_rateable_catalog_score};
+use crate::piece_runs::{
+    MAX_PLACE_CHANGES, PieceProgress, PieceRun, PlaceChange, PlaceState, PlayedWay,
+};
 use crate::play_core::local_day;
 use crate::play_module::{PieceCard, PlayModule, PlayedPiece, RecordInput, RecordPracticeInput};
 use crate::proto::{
     CatalogLocalizedName, DayActivity as ProtoDayActivity, GetPlayActivityRequest,
     GetPlayActivityResponse, GetStreakRequest, GetStreakResponse, ListPlayedPiecesRequest,
-    ListPlayedPiecesResponse, PlayedPiece as ProtoPlayedPiece, PlayedPieceCard,
-    RecordPlaySessionRequest, RecordPlaySessionResponse, RecordPracticeRequest,
-    RecordPracticeResponse, RecoverStreakRequest, RecoverStreakResponse,
+    ListPlayedPiecesResponse, PartBest as ProtoPartBest, PieceProgress as ProtoPieceProgress,
+    PieceRun as ProtoPieceRun, PlaceState as ProtoPlaceState, PlayedPiece as ProtoPlayedPiece,
+    PlayedPieceCard, PlayedWay as ProtoPlayedWay, RecordPlaySessionRequest,
+    RecordPlaySessionResponse, RecordPracticeRequest, RecordPracticeResponse, RecoverStreakRequest,
+    RecoverStreakResponse, RunTry as ProtoRunTry, SetPlacesRequest, SetPlacesResponse,
     StreakStanding as ProtoStreakStanding,
     play_service_server::{PlayService, PlayServiceServer},
 };
@@ -314,6 +319,65 @@ fn to_proto_piece(p: PlayedPiece) -> ProtoPlayedPiece {
         last_played_at_ms: p.piece.last_played_at_ms,
         best_sync_pct: p.piece.best_sync_pct,
         card: p.card.map(to_proto_card),
+        progress: Some(to_proto_progress(p.piece.progress)),
+    }
+}
+
+fn to_proto_progress(p: PieceProgress) -> ProtoPieceProgress {
+    ProtoPieceProgress {
+        best_mastering_pct: p.best_mastering_pct,
+        one_handed: p.one_handed,
+        part_bests: p
+            .part_bests
+            .into_iter()
+            .map(|b| ProtoPartBest {
+                way: to_proto_way(b.way).into(),
+                score: b.score,
+                muted_kit_pieces: b.muted,
+            })
+            .collect(),
+        run_count: p.run_count as i32,
+        tries: p
+            .tries
+            .into_iter()
+            .map(|t| ProtoRunTry {
+                session_id: t.session_id,
+                played_at_ms: t.played_at_ms,
+                score: t.score,
+                way: to_proto_way(t.way).into(),
+            })
+            .collect(),
+        place: p.place.map(|s| ProtoPlaceState {
+            held: s.held,
+            changed_at_ms: s.changed_at_ms,
+            started_at_ms: s.started_at_ms,
+        }),
+    }
+}
+
+fn to_proto_way(way: PlayedWay) -> ProtoPlayedWay {
+    match way {
+        PlayedWay::Whole => ProtoPlayedWay::Whole,
+        PlayedWay::RightHand => ProtoPlayedWay::RightHand,
+        PlayedWay::LeftHand => ProtoPlayedWay::LeftHand,
+        PlayedWay::PartOfKit => ProtoPlayedWay::PartOfKit,
+    }
+}
+
+fn from_proto_run(r: ProtoPieceRun) -> PieceRun {
+    let way = match r.way() {
+        ProtoPlayedWay::Unspecified | ProtoPlayedWay::Whole => PlayedWay::Whole,
+        ProtoPlayedWay::RightHand => PlayedWay::RightHand,
+        ProtoPlayedWay::LeftHand => PlayedWay::LeftHand,
+        ProtoPlayedWay::PartOfKit => PlayedWay::PartOfKit,
+    };
+    PieceRun {
+        score: r.score,
+        way,
+        muted: r.muted_kit_pieces,
+        at_speed: r.at_speed,
+        without_wait: r.without_wait,
+        one_handed: r.one_handed,
     }
 }
 
@@ -390,6 +454,7 @@ impl PlayService for PlayGrpc {
                     tz_offset_minutes: r.tz_offset_minutes,
                     overall_sync_pct: r.overall_sync_pct,
                     session_result_json: r.session_result_json,
+                    run: r.run.map(from_proto_run),
                 },
             )
             .await?;
@@ -433,6 +498,7 @@ impl PlayService for PlayGrpc {
                     score_id: r.score_id,
                     practiced_at_ms: r.practiced_at_ms,
                     tz_offset_minutes: r.tz_offset_minutes,
+                    run: r.run.map(from_proto_run),
                 },
             )
             .await?;
@@ -499,6 +565,37 @@ impl PlayService for PlayGrpc {
         }))
     }
 
+    async fn set_places(
+        &self,
+        req: Request<SetPlacesRequest>,
+    ) -> Result<Response<SetPlacesResponse>, Status> {
+        let owner = caller(&req)?;
+        let changes = req.into_inner().changes;
+        if changes.len() > MAX_PLACE_CHANGES {
+            return Err(Status::invalid_argument("too many places"));
+        }
+        // One reading for all: a change from before an erasure is acknowledged and dropped.
+        let erased_at = self.erasures.erased_at(&owner).await?;
+        let changes = changes
+            .into_iter()
+            .filter_map(|c| {
+                let state = c.state?;
+                Some(PlaceChange {
+                    score_id: c.score_id,
+                    state: PlaceState {
+                        held: state.held,
+                        changed_at_ms: state.changed_at_ms,
+                        started_at_ms: state.started_at_ms,
+                    },
+                })
+            })
+            .filter(|c| !predates_erasure(c.state.changed_at_ms, erased_at))
+            .collect();
+        let now = chrono::Utc::now().timestamp_millis();
+        self.module.set_places(&owner, changes, now).await?;
+        Ok(Response::new(SetPlacesResponse {}))
+    }
+
     async fn get_streak(
         &self,
         req: Request<GetStreakRequest>,
@@ -545,8 +642,10 @@ mod tests {
         CurationRewardsRepo, FakeCurationRewardsRepo, MockCurationRewardsSink,
     };
     use crate::curation_rewards_module::CurationRewardsModule;
+    use crate::piece_runs::{PartBest, RunTry};
     use crate::play::{FakePlayRepo, PlayRepo, PlaySession};
     use crate::play_module::PlayModule;
+    use crate::proto::PlaceChange as ProtoPlaceChange;
     use cymbra_platform::AppError;
     use cymbra_user_port::MockUserPort;
 
@@ -584,6 +683,7 @@ mod tests {
                 tz_offset_minutes: 0,
                 overall_sync_pct: 80.0,
                 session_result_json: "{}".into(),
+                run: None,
             },
             "u1",
         ))
@@ -650,6 +750,105 @@ mod tests {
         assert_eq!(card.localized_names[0].title.as_deref(), Some("Chanson"));
     }
 
+    // --- Runs and places (change: add-music-practice-places) ---
+
+    #[test]
+    fn a_run_and_a_record_cross_the_wire_unchanged() {
+        for way in [
+            PlayedWay::Whole,
+            PlayedWay::RightHand,
+            PlayedWay::LeftHand,
+            PlayedWay::PartOfKit,
+        ] {
+            let sent = ProtoPieceRun {
+                score: 64.0,
+                way: to_proto_way(way).into(),
+                muted_kit_pieces: vec!["kick".into()],
+                at_speed: true,
+                without_wait: true,
+                one_handed: true,
+            };
+            let run = from_proto_run(sent);
+            assert_eq!(run.way, way);
+            assert_eq!(run.muted, ["kick"]);
+            assert!(run.at_speed && run.without_wait && run.one_handed);
+        }
+        let unsaid = from_proto_run(ProtoPieceRun::default());
+        assert_eq!(unsaid.way, PlayedWay::Whole);
+
+        let progress = to_proto_progress(PieceProgress {
+            best_mastering_pct: Some(91.0),
+            one_handed: false,
+            part_bests: vec![PartBest {
+                way: PlayedWay::LeftHand,
+                score: 40.0,
+                muted: vec![],
+            }],
+            run_count: 25,
+            tries: vec![RunTry {
+                session_id: "s".into(),
+                played_at_ms: PLAYED_AT,
+                score: 91.0,
+                way: PlayedWay::Whole,
+            }],
+            place: Some(PlaceState {
+                held: true,
+                changed_at_ms: 7,
+                started_at_ms: Some(5),
+            }),
+        });
+        assert_eq!(progress.best_mastering_pct, Some(91.0));
+        assert_eq!(progress.part_bests[0].way(), ProtoPlayedWay::LeftHand);
+        assert_eq!(progress.run_count, 25);
+        assert_eq!(progress.tries[0].way(), ProtoPlayedWay::Whole);
+        assert_eq!(progress.place.unwrap().started_at_ms, Some(5));
+    }
+
+    fn places(dates: &[i64]) -> SetPlacesRequest {
+        SetPlacesRequest {
+            changes: dates
+                .iter()
+                .map(|at| ProtoPlaceChange {
+                    score_id: "s".into(),
+                    state: Some(ProtoPlaceState {
+                        held: true,
+                        changed_at_ms: *at,
+                        started_at_ms: None,
+                    }),
+                })
+                .collect(),
+        }
+    }
+
+    #[tokio::test]
+    async fn only_the_places_changed_after_an_erasure_are_stored() {
+        let mut repo = crate::play::MockPlayRepo::new();
+        repo.expect_set_places()
+            .withf(|user, changes| {
+                user == "u1" && changes.len() == 1 && changes[0].state.changed_at_ms == 200
+            })
+            .return_once(|_, _| Ok(()));
+        let mut marks = crate::erasure::MockMusicDataRepo::new();
+        marks.expect_erased_at().return_once(|_| Ok(100));
+        let module = PlayModule::new(Arc::new(repo), Arc::new(MockUserPort::new()));
+        let grpc =
+            PlayGrpc::new(Arc::new(module)).with_erasures(ErasureMarks::new(Arc::new(marks)));
+        let anonymous = grpc.set_places(Request::new(places(&[1])));
+        assert_eq!(
+            anonymous.await.unwrap_err().code(),
+            tonic::Code::Unauthenticated
+        );
+        grpc.set_places(authed(places(&[100, 200]), "u1"))
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn too_many_places_are_refused() {
+        let refused = grpc(true).set_places(authed(places(&[1; 201]), "u1")).await;
+        assert_eq!(refused.unwrap_err().code(), tonic::Code::InvalidArgument);
+    }
+
     // --- Sessions from before an erasure (change: add-music-data-erasure) ---
 
     /// A [`PlayGrpc`] whose player erased their data at `erased_at`, and its store.
@@ -678,6 +877,7 @@ mod tests {
                 tz_offset_minutes: 0,
                 overall_sync_pct: 80.0,
                 session_result_json: "{}".into(),
+                run: None,
             },
             "u1",
         )
@@ -690,6 +890,7 @@ mod tests {
                 score_id: Some(CATALOG_ID.into()),
                 practiced_at_ms: PLAYED_AT,
                 tz_offset_minutes: 0,
+                run: None,
             },
             "u1",
         )
@@ -755,6 +956,7 @@ mod tests {
             tz_offset_minutes: 0,
             overall_sync_pct: 80.0,
             session_result_json: "{}".into(),
+            run: None,
         }
     }
 
@@ -766,6 +968,7 @@ mod tests {
             score_id: Some(CATALOG_ID.into()),
             practiced_at_ms: at_ms,
             tz_offset_minutes,
+            run: None,
         }
     }
 
@@ -1012,6 +1215,7 @@ mod tests {
                 score_id: Some("s".into()),
                 practiced_at_ms: 1_718_494_200_000,
                 tz_offset_minutes: 0,
+                run: None,
             },
             "u1",
         ))
@@ -1080,6 +1284,7 @@ mod tests {
                 score_id: Some("ode-to-joy".into()),
                 practiced_at_ms: chrono::Utc::now().timestamp_millis(),
                 tz_offset_minutes: 0,
+                run: None,
             },
             "u1",
         ))
@@ -1113,6 +1318,7 @@ mod tests {
                 score_id: Some("ode-to-joy".into()),
                 practiced_at_ms: now,
                 tz_offset_minutes: 0,
+                run: None,
             },
             "u1",
         ))
@@ -1412,6 +1618,7 @@ mod tests {
             tz_offset_minutes: 0,
             overall_sync_pct: sync,
             session_result_json: result,
+            run: None,
         }
     }
 
@@ -1519,15 +1726,18 @@ mod tests {
         // never armed the scorer on a drum score then, so the record carries no
         // sub-scores and no accuracy either.
         h.plays
-            .record(&PlaySession {
-                session_id: stored_id.clone(),
-                user_id: "u1".into(),
-                score_id: Some(CATALOG_ID.into()),
-                played_at_ms: chrono::Utc::now().timestamp_millis() - 86_400_000,
-                tz_offset_minutes: 0,
-                overall_sync_pct: 0.0,
-                session_result_json: "{}".into(),
-            })
+            .record(
+                &PlaySession {
+                    session_id: stored_id.clone(),
+                    user_id: "u1".into(),
+                    score_id: Some(CATALOG_ID.into()),
+                    played_at_ms: chrono::Utc::now().timestamp_millis() - 86_400_000,
+                    tz_offset_minutes: 0,
+                    overall_sync_pct: 0.0,
+                    session_result_json: "{}".into(),
+                },
+                &PieceRun::default(),
+            )
             .await
             .unwrap();
         // The lift runs; nothing looks at history.
@@ -1557,6 +1767,7 @@ mod tests {
                     tz_offset_minutes: 0,
                     overall_sync_pct: 0.0,
                     session_result_json: "{}".into(),
+                    run: None,
                 },
                 "u1",
             ))

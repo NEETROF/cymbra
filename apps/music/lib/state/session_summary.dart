@@ -167,6 +167,10 @@ class SessionResult {
   /// without re-deriving anything.
   final String inputSource;
 
+  /// Names the run on every device (change: add-music-practice-places). Not part
+  /// of the record: null once read back.
+  final String? runId;
+
   const SessionResult({
     required this.pieceId,
     required this.title,
@@ -189,6 +193,7 @@ class SessionResult {
     required this.playedAtMs,
     required this.speed,
     this.inputSource = 'midi',
+    this.runId,
   });
 
   /// Derives a full result from the per-note [judgments] and run metadata,
@@ -208,6 +213,7 @@ class SessionResult {
     required double speed,
     bool percussion = false,
     bool acousticInput = false,
+    String? runId,
   }) {
     // Both attack-only regimes share one blend (delta spec: Sustain Judgment,
     // audio-sourced runs): percussion has no sustain to judge, and acoustic
@@ -302,6 +308,7 @@ class SessionResult {
       playedAtMs: playedAtMs,
       speed: speed,
       inputSource: acousticInput ? 'microphone' : 'midi',
+      runId: runId,
     );
   }
 
