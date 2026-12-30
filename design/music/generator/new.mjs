@@ -118,25 +118,26 @@ let ORN=null,SGV=null,PGV=null,PV=0,PT=dark,PSUF='';function player(f,op){const 
  b+=SVG(g.x,g.kb-5,g.w,kh+5,k.join(''),null,op?'Clavier : la touche Do# est attendue':'Clavier : la touche La est attendue');
  if(op?.bare)BODYS['open'+f]=b;else put(f,(op?op.name:PV?'Refonte-lecteur-portee-'+PSUF:'Refonte-lecteur-')+nm[f],op?op.col:PV?PT===dark0?76:77:1,op?op.title:PV?PT===dark0?'77. Lecteur, portée':'78. Lecteur, portée, thème clair':'2. Lecteur',t,b);}
 // ================= PATH
-let PM=null;function path(f,t=dark,name='Refonte-parcours-',col=2,title='3. Parcours'){const p=f==='P',g={D:{x:248,r:1440,y:28,sp:26,st:132,ty:240},T:{x:228,r:1376,y:52,sp:28,st:128,ty:290},P:{x:152,r:956,y:14,sp:13,st:98,ty:112}}[f];let b=rail(f,t,1);
- b+=H(g.x,g.y+(p?14:24),'Parcours',p?24:40,t.tx,{w:800,tag:'h1',ls:p?-.5:-1})+T(p?g.x+130:g.x,p?g.y+16:g.y+66,PM?'6 leçons terminées, un morceau t’attend.':'7 leçons terminées, la suivante t’attend.',{z:p?13:17,c:t.mu});
- const NL=PM?7:6,U=PM?[['La portée et tes premières notes',6,['Le piano et le do central','La portée','La clé de sol','Do, ré, mi','Fa et sol','Bilan : cinq notes','À toi de jouer']],['La pulsation et le rythme',0,['La pulsation','La noire et la blanche','La ronde et la mesure','Les silences','La mesure à trois temps','Bilan : le rythme','À toi de jouer']]]:[['La portée et tes premières notes',6,['Le piano et le do central','La portée','La clé de sol','Do, ré, mi','Fa et sol','Bilan : cinq notes']],['La pulsation et le rythme',1,['La pulsation','La noire et la blanche','La ronde et la mesure','Les silences','La mesure à trois temps','Bilan : le rythme']]],pos=[[10,8,6,5,4,2,3],[8,6,4,5,3,2,1]];
- const W=g.r-g.x,cl=p?52:92,o=[];let x=cl;const y=v=>g.ty+v*g.sp/2;let lab='';
+let PM=null,SD=null;function path(f,t=dark,name='Refonte-parcours-',col=2,title='3. Parcours'){const p=f==='P',g={D:{x:248,r:1440,y:28,sp:26,st:132,ty:240},T:{x:228,r:1376,y:52,sp:28,st:128,ty:290},P:{x:152,r:956,y:14,sp:13,st:98,ty:112}}[f];let b=rail(f,t,1);
+ b+=H(g.x,g.y+(p?14:24),'Parcours',p?24:40,t.tx,{w:800,tag:'h1',ls:p?-.5:-1})+T(p?g.x+130:g.x,p?g.y+16:g.y+66,SD?SD.sub:PM?'6 leçons terminées, un morceau t’attend.':'7 leçons terminées, la suivante t’attend.',{z:p?13:17,c:t.mu});
+ const NL=PM||SD?7:6,U=PM||SD?[['La portée et tes premières notes',6,['Le piano et le do central','La portée','La clé de sol','Do, ré, mi','Fa et sol','Bilan : cinq notes','À toi de jouer']],['La pulsation et le rythme',0,['La pulsation','La noire et la blanche','La ronde et la mesure','Les silences','La mesure à trois temps','Bilan : le rythme','À toi de jouer']]]:[['La portée et tes premières notes',6,['Le piano et le do central','La portée','La clé de sol','Do, ré, mi','Fa et sol','Bilan : cinq notes']],['La pulsation et le rythme',1,['La pulsation','La noire et la blanche','La ronde et la mesure','Les silences','La mesure à trois temps','Bilan : le rythme']]],pos=[[10,8,6,5,4,2,3],[8,6,4,5,3,2,1]];
+ if(SD)U.forEach((q,i)=>q[1]=SD.dn[i]);const W=g.r-g.x,cl=p?52:92,o=[];let x=cl;const y=v=>g.ty+v*g.sp/2;let lab='';
  // scroll so that the current lesson sits in view
- const off=p?4.35*g.st:f==='D'?3*g.st:3*g.st;const vis=x_=>x_>cl-4&&x_<W+40;
+ const off=SD?.off0?0:p?4.35*g.st:f==='D'?3*g.st:3*g.st;const vis=x_=>x_>cl-4&&x_<W+40;
  for(let i=0;i<5;i++)o.push(L(0,y(2*i),W,y(2*i),t.ln,p?1.2:1.6));
  o.push(BV(p?2:4,y(6),4*g.sp,0xE050,t.tx));
  let k=0;U.forEach(([ut,done,ls],u)=>{const ux=cl+k*g.st+u*(p?20:36)-off;
   if(u&&vis(ux))o.push(L(ux-(p?4:8),y(0),ux-(p?4:8),y(8),t.mu,2));
   const hx=Math.max(ux,cl)+(p?4:8);const room=u===0?(cl+NL*g.st+(p?20:36)-off)-hx-20:600;
   if(room>(p?230:300))lab+=T(g.x+hx,g.ty-(p?48:92),ut,{z:p?14:20,w:700,f:DISP,c:t.tx,ls:-.2})+T(g.x+hx,g.ty-(p?30:64),done===NL?'Terminé':`${done} leçon${done>1?'s':''} sur ${NL}`,{z:p?12:14,w:600,c:done===NL?t.ok:t.mu});
-  ls.forEach((s,i)=>{const X=ux+i*g.st+g.st/2;k++;if(X<cl+20||X>W+60)return;const v=pos[u][i],dn=i<done,nx=PM?u===0&&i===6:u===1&&i===1,r=g.sp*(p?1.12:.92),cc=dn?t.ok:nx?t.ac:t.up,st=dn?t.ok:nx?t.ac:t.mu;
+  ls.forEach((s,i)=>{const X=ux+i*g.st+g.st/2;k++;if(X<cl+20||X>W+60)return;const v=pos[u][i],dn=i<done,nx=SD?u===SD.nu&&i===SD.dn[u]:PM?u===0&&i===6:u===1&&i===1,r=g.sp*(p?1.12:.92),cc=dn?t.ok:nx?t.ac:t.up,st=dn?t.ok:nx?t.ac:t.mu;
    for(let q=10;q<=v;q+=2)o.push(L(X-r*1.5,y(q),X+r*1.5,y(q),t.ln,1.6));
    const up=v>4,sx=X+(up?1:-1)*r*.98;o.push(L(sx,y(v),sx,y(v)+(up?-1:1)*g.sp*2.9,st,p?2:3));
    if(nx)o.push(E(X,y(v),r*1.9,r*1.7,`fill="${t.ac}" fill-opacity=".2"`));
    o.push(`<ellipse cx="${n(X)}" cy="${n(y(v))}" rx="${n(r*1.12)}" ry="${n(r*.86)}" transform="rotate(-20 ${n(X)} ${n(y(v))})" fill="${cc}" stroke="${st}" stroke-width="${dn||nx?0:2}"/>`,`<text x="${n(X)}" y="${n(y(v)+(p?6:9))}" font-family="MIcons" font-size="${p?13:19}" fill="${dn||nx?t.on:t.mu}" text-anchor="middle">${dn?'\ue156':nx?'\ue4cb':''}</text>`);
    lab+=`<button style="position: absolute; left: ${n(g.x+X-g.st/2+4)}px; top: ${n(y(8)+(p?26:52))}px; width: ${g.st-8}px; min-height: 44px; text-align: center; font-size: ${p?12:15}px; line-height: 1.3; font-weight: ${nx?700:500}; color: ${nx?t.ac:dn?t.tx:t.mu}">${s}</button>`;});});
  b+=R(g.x,0,W,F[f].h,'overflow: hidden',SVG(0,0,W,F[f].h,o.join(''),`0 0 ${W} ${F[f].h}`,'Les leçons posées comme des notes sur une portée'))+lab;
+ if(SD)b+=SD.panel(f,t,g.x,(p?886:f==='D'?1408:1352)-g.x);else{
  // lesson panel
  const py={D:538,T:640,P:276}[f],ph={D:326,T:336,P:150}[f],pw=(p?886:f==='D'?1408:1352)-g.x;
  let q=T(p?18:32,p?26:44,PM?'Leçon 7 · La portée et tes premières notes':'Leçon 2 · La pulsation et le rythme',{z:p?12:15,w:600,c:t.pmu})+T(p?18:32,p?54:90,PM?'Au clair de la lune':'La noire et la blanche',{z:p?24:40,w:800,f:DISP,c:t.ink,ls:p?-.5:-1.1,tag:'h2'});
@@ -145,7 +146,7 @@ let PM=null;function path(f,t=dark,name='Refonte-parcours-',col=2,title='3. Parc
  const nw=p?360:520,sp=p?11:18,nx=pw-nw-(p?18:36),ny=ph/2-2*sp,Y=v=>ny+v*sp/2;let z='';for(let i=0;i<5;i++)z+=L(0,Y(2*i),nw,Y(2*i),'#B9AE9C',1);z+=BV(4,Y(6),4*sp,0xE050,t.ink)+BV(sp*3.6,Y(2),4*sp,0xE084,t.ink)+BV(sp*3.6,Y(6),4*sp,0xE084,t.ink);
  [[0,6,1],[1,6,1],[2,4,0]].forEach(([c,v,qn])=>{const X=sp*7.8+c*(nw-sp*8)/4.1;z+=BV(X,Y(v),4*sp,qn?0xE1D5:0xE1D3,t.PR);});[1,2,3,4].forEach((c,i)=>z+=`<text x="${n(sp*8.4+i*(nw-sp*8)/4.1)}" y="${n(Y(8)+sp*2.2)}" font-size="${p?13:18}" font-weight="700" fill="${t.pmu}" text-anchor="middle">${c}</text>`);z+=L(nw-1,Y(0),nw-1,Y(8),'#8D8478',2);
  if(PM)q+=PM(nx,nw,ph,sp,t);else q+=SVG(nx,0,nw,ph,z,`0 0 ${nw} ${ph}`,'Deux noires puis une blanche, comptées sur quatre temps');
- b+=R(g.x,py,pw,ph,`background: ${t.pa}; border-radius: ${p?16:24}px; overflow: hidden`,q);
+ b+=R(g.x,py,pw,ph,`background: ${t.pa}; border-radius: ${p?16:24}px; overflow: hidden`,q);}
  put(f,name+{D:'ordinateur',T:'tablette',P:'mobile'}[f],col,title,t,b);}
 // ================= PASSAGE
 function passage(f,t=dark,name='Refonte-passage-',col=3,title='4. Choisir un passage'){const p=f==='P',g={D:{x:0,w:1440,t0:0,bar:72,ph:716,k:1,top:72,gap:312},T:{x:0,w:1376,t0:32,bar:108,ph:800,k:1.02,top:92,gap:350},P:{x:62,w:832,t0:0,bar:54,ph:312,k:.9,top:66,gap:318}}[f],cy=(g.t0+g.bar)/2,W=F[f].w,m=p?0:24;
@@ -1838,6 +1839,50 @@ CN=441;
  both('Parcours, un morceau à jouer','parcours-morceau',(f,t)=>{PM=(x,w,h,sp,t)=>pic_(x,0,w,h,sp,t,{bars:2});const b=grab(()=>path(f,t,'',0,''));PM=null;return b;});}
 // ================= SOUNDS WITH A PAID ACCESS: everything is open, the price in points is crossed out
 CN=455;for(const dr of [false,true])for(const t of [dark,light]){const c=CN++;DR=dr;for(const f of all_)sounds(f,t,t===light?'clair-':'',c,`${c+1}. Sons ${dr?'de batterie ':''}offerts, prix barré${t===light?', thème clair':''}`,0,dr,1);DR=false;}
+// ================= TODAY'S SESSION: three activities at the foot of the path; the paper shows the one to do, the card beside it the day
+{const LES={k:'Leçon',s:'La noire et la blanche',e:'Leçon 2 · La pulsation et le rythme',d:'Une noire dure un temps, une blanche en dure deux. Tu les lis, tu les frappes, puis tu les joues.',go:'Commencer la leçon',a:'beat'},
+ MOR={k:'Morceau',s:'Arabesque n° 1',e:'Morceau · 45 %',d:'Claude Debussy. Reprends-le là où tu en es, même pour quelques mesures.',go:'Reprendre',a:'arab'},
+ REV={k:'Révision',s:'Fa et sol',e:'Révision · La portée et tes premières notes',d:'Un exercice d’une leçon que tu as déjà faite, pour ne pas l’oublier.',go:'Réviser',a:'rev'},
+ L1=[['Le piano et le do central','Le do central est ton point de repère. Tu le trouves sur le clavier, puis tu le joues.'],['La portée',''],['La clé de sol','']].map(([s,d],i)=>({k:`Leçon ${i+1}`,s,e:`Leçon ${i+1} · La portée et tes premières notes`,d,go:'Commencer la leçon',a:'do'})),
+ MO2={...MOR,s:'Gymnopédie n° 1',e:'Morceau · 52 %'};
+ // the paper of one activity
+ const art=(a,w,h,sp,t)=>{const top=h/2-2*sp-(a==='do'?sp*.6:0),Y=v=>top+v*sp/2,o=[];for(let i=0;i<5;i++)o.push(L(0,Y(2*i),w,Y(2*i),'#B9AE9C',1.2));o.push(BV(sp*.3,Y(6),4*sp,0xE050,t.ink));let x=sp*3.8;
+  if(a!=='do'){o.push(BV(x,Y(2),4*sp,0xE084,t.ink),BV(x,Y(6),4*sp,0xE084,t.ink));x+=sp*3.6;}
+  const N_={beat:[[6,1],[6,1],[4,0]],rev:[[7,1],[6,1],[7,1],[6,1]],do:[[10,1]]}[a],d=(w-x-sp)/N_.length;
+  N_.forEach(([v,q],i)=>{const X=x+(a==='do'?d/2-sp:i*d+sp*.3);for(let j=10;j<=v;j+=2)o.push(L(X-sp*.5,Y(j),X+sp*1.7,Y(j),'#8D8478',1.4));o.push(BV(X,Y(v),4*sp,q?0xE1D5:0xE1D3,t.PR));});o.push(L(w-1,Y(0),w-1,Y(8),'#8D8478',2));return SVG(0,0,w,h,o.join(''),`0 0 ${n(w)} ${n(h)}`,a==='do'?'Le do central':'Les notes de l’activité');};
+ const sheet=(f,t,w,h,q)=>{const p=f==='P',m=p?18:32,aw=p?180:f==='D'?300:290,fz=p?22:34;
+  let k=T(m,p?26:44,p?q.e.replace(/ · La .*/,''):q.e,{z:p?12:15,w:600,c:t.pmu})+para(m-1,p?36:62,w-aw-m-(p?22:56),q.s,fz,t.ink,{w:800,f:DISP,ls:p?-.5:-1,lh:p?26:38});
+  if(!p)k+=para(m,q.s.length>26?148:116,w-aw-m-64,q.d,17,t.pmu,{lh:25});
+  k+=R(w-aw-(p?12:28),p?6:18,aw,h-(p?12:36),'overflow: hidden',q.a==='arab'?inc(PCS[3],aw,h-(p?12:36),p?8.4:14,t):art(q.a,aw,h-(p?12:36),p?9.5:16,t));
+  return k+`<button style="position: absolute; left: ${m}px; bottom: ${p?16:30}px; height: ${p?44:56}px; padding: 0 ${p?18:28}px 0 ${p?12:20}px; ${flex} gap: 8px; border-radius: 28px; background: #4B1FB0; color: #fff; font-size: ${p?15:18}px; font-weight: 700; white-space: nowrap">${G('play',p?22:28,'#fff')}${q.go}</button>`;};
+ // the goal of the day is reached: what was done, and what is left for who wants more
+ const fini=(f,t,w,h,left)=>{const p=f==='P',m=p?18:32;return I(m+(p?11:17),p?30:52,p?24:36,'cc','#0D704A')+T(m+(p?32:50),p?30:52,'C’est fait pour aujourd’hui',{z:p?22:34,w:800,f:DISP,c:t.ink,ls:p?-.5:-1,tag:'h2'})
+  +para(m,p?52:88,w-2*m,left?`5 jours d’affilée. Si tu en veux plus, il reste ${left}.`:'5 jours d’affilée. Reviens demain pour la suite.',p?14:19,t.pmu,{lh:p?20:28})
+  +(left?`<button style="position: absolute; left: ${m}px; bottom: ${p?16:30}px; height: ${p?44:56}px; padding: 0 ${p?18:28}px 0 ${p?12:20}px; ${flex} gap: 8px; border-radius: 28px; background: #4B1FB01F; color: #4B1FB0; font-size: ${p?15:18}px; font-weight: 700">${G('play',p?22:28,'#4B1FB0')}Réviser</button>`:'');};
+ const ring=(cx,cy,r,v,t,sw)=>{const c=2*Math.PI*r,S=2*r+sw,o=S/2;return SVG(cx-o,cy-o,S,S,E(o,o,r,r,`fill="none" stroke="${t.up}" stroke-width="${sw}"`)+(v>0?E(o,o,r,r,`fill="none" stroke="${v>=1?t.ok:t.ac}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${n(c*Math.min(v,1))} ${n(c)}" transform="rotate(-90 ${o} ${o})"`):''),`0 0 ${S} ${S}`,'');};
+ const day=(f,t,w,h,A_,dn,cur,goal)=>{const p=f==='P',m=p?14:22,hh=p?42:84,rh=(h-hh-(p?0:14))/3,nb=dn.length;
+  let k=T(m,hh/2,'Aujourd’hui',{z:p?16:22,w:700,f:DISP,c:t.tx,tag:'h2',ls:-.2})+abtn(w-(p?112:142),(hh-44)/2,p?108:132,44,'',ring(p?18:22,22,p?9:12,nb/goal,t,p?4:5)+T(p?36:46,22,`${nb} sur ${goal}`,{z:p?14:17,w:700,c:nb>=goal?t.ok:t.tx})+I(p?96:120,22,p?18:20,'tune',t.mu),`Objectif du jour : ${nb} sur ${goal}. Le changer`);
+  A_.forEach((q,i)=>{const Y=hh+i*rh,ok=dn.includes(i),on=i===cur;
+   k+=`<button aria-label="${q.k} : ${q.s}${ok?', fait':''}" ${on?'aria-current="step" ':''}style="position: absolute; left: ${p?6:10}px; top: ${n(Y)}px; width: ${w-(p?12:20)}px; height: ${n(rh-(p?2:4))}px; border-radius: ${p?10:14}px; ${on?`background: ${t.up}`:''}">`+I(p?20:28,(rh-(p?2:4))/2,p?20:26,ok?'cc':{Morceau:'note','Révision':'replay'}[q.k]||'book',ok?t.ok:on?t.ac:t.mu)
+   +(p?T(40,(rh-2)/2,(q.k==='Révision'?'Révision : ':'')+q.s,{z:14,w:on?700:600,c:ok?t.mu:t.tx}):T(56,(rh-4)/2-11,q.k,{z:14,w:600,c:t.mu})+T(56,(rh-4)/2+11,q.s,{z:17,w:on?700:600,c:ok?t.mu:t.tx}))+'</button>';});return k;};
+ const panel=(A_,dn,cur,goal,left)=>(f,t,x,pw)=>{const p=f==='P',y={D:538,T:640,P:258}[f],h={D:326,T:336,P:168}[f],gp=p?12:20,dw={D:360,T:350,P:254}[f],w=pw-dw-gp;
+  return R(x,y,w,h,`background: ${t.pa}; border-radius: ${p?16:24}px; overflow: hidden`,cur<0?fini(f,t,w,h,left):sheet(f,t,w,h,A_[cur]))+R(x+w+gp,y,dw,h,`background: ${t.sf}; border-radius: ${p?16:24}px; overflow: hidden`,day(f,t,dw,h,A_,dn,cur,goal));};
+ const A3=[LES,MOR,REV],sd=(o)=>(f,t)=>{SD=o;const b=me(grab(()=>path(f,t,'',0,'')),t);SD=null;return b;};
+ const S0={sub:'8 leçons terminées, la suivante t’attend.',dn:[7,1],nu:1,panel:panel(A3,[],0,2)},S1={sub:'9 leçons terminées, la suivante t’attend.',dn:[7,2],nu:1,panel:panel(A3,[0],1,2)},S2={...S1,panel:panel(A3,[0,1],-1,2,'une révision')};
+ CN=459;
+ both('Séance du jour, à commencer','seance',sd(S0));
+ both('Séance du jour, une activité faite','seance-en-cours',sd(S1));
+ both('Séance du jour, objectif atteint','seance-faite',sd(S2));
+ both('Séance du jour, le tout premier jour','seance-premier-jour',sd({sub:'Ta première leçon t’attend.',dn:[0,0],nu:0,off0:1,panel:panel(L1,[],0,2)}));
+ both('Séance du jour, parcours terminé','seance-parcours-fini',sd({sub:'Toutes les leçons sont faites.',dn:[7,7],nu:-1,off0:1,panel:panel([MOR,MO2,REV],[],0,2)}));
+ // how many activities make a day
+ both('Séance du jour, choisir l’objectif','seance-objectif',(f,t)=>{const p=f==='P',W=p?560:620,m=p?24:36,rh=p?62:86,H_=p?316:440,y0=p?98:142;
+  let k=T(m,p?36:58,'Ton objectif par jour',{z:p?25:36,w:800,f:DISP,c:t.tx,ls:p?-.6:-1,tag:'h2'})+T(m,p?66:100,'Les trois activités restent proposées dans tous les cas.',{z:p?14:18,c:t.mu})+B(W-(p?30:42),p?30:44,24,'close',t.mu,'Fermer');
+  [['1 activité','Pour les jours chargés'],['2 activités','Pour avancer régulièrement'],['3 activités','Pour aller plus vite']].forEach(([a,s],i)=>{const on=i===1,Y=y0+i*(rh+(p?6:10));k+=`<button role="radio" aria-checked="${on}" style="position: absolute; left: ${m}px; top: ${Y}px; width: ${W-2*m}px; height: ${rh}px; border-radius: ${p?14:18}px; background: ${on?t.acs:t.up}; ${on?`box-shadow: inset 0 0 0 2px ${t.ac}`:''}">`+T(p?18:24,rh/2-(p?11:14),a,{z:p?16:20,w:700,f:DISP,c:t.tx})+T(p?18:24,rh/2+(p?11:14),s,{z:p?13:16,c:t.mu})+(on?I(W-2*m-(p?28:36),rh/2,p?24:28,'cc',t.ac):'')+'</button>';});
+  return dlg(f,t,(F[f].w-W)/2,(F[f].h-H_)/2,W,H_,'Ton objectif par jour',k,sd(S0)(f,t));});
+ // the home card opens the session
+ both('Accueil, carte de la séance','accueil-seance',(f,t)=>{const p=f==='P';let b=BODYS[`Refonte-places-${t===light?'clair-':''}${nm[f]}`];b=need(b,'Leçon suivante',p?'Séance du jour · 0 sur 2':'Séance du jour');
+  if(!p){const a=b.indexOf('Continuer</button>'),c=b.slice(a),d=c.replace(/<div style="[^"]*justify-content: flex-end; gap: 5px[^"]*">.*?<\/div>/,z=>need(z,/>.*<\/div>$/,`><span style="color: ${t.tx}; font-size: 15px; font-weight: 700">0 sur 2</span></div>`));if(c===d)throw Error('dots');b=b.slice(0,a)+d;}return b;});}
 //NEXT
 if(process.env.VID==='drum'){const fs=await import('node:fs');DR=true;dcascade('D',{bare:1,anim:1});DR=false;const pn=BODYS['Refonte-batterie-reglages-premiere-fois-ordinateur'],X=DX(DG.D),bl=(x)=>ready('D',dark,{card:1,x:Math.max((X.h+X.c)/2-280,X.h+1440*.115*.55+10),y:120,w:560,ti:['Frappe pour commencer'],...x});
  fs.writeFileSync(ROOT+'/drum.json',JSON.stringify({player:BODYS.dopenD,panel:pn.slice(pn.lastIndexOf('<div role="dialog"')),home:BODYS['Refonte-batterie-accueil-ordinateur'],b1:bl({su:['Crash et grosse caisse ensemble.'],bt:[]}),b2:bl({su:['Crash et grosse caisse ensemble, ou touche lecture.'],v:48,bt:[['Modifier les réglages','tune',0,236]]}),ev:UP(40,0)}));}
