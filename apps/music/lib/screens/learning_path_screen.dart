@@ -119,6 +119,15 @@ class _Path extends ConsumerWidget {
     final unit = units.firstWhere(
       (unit) => unit.lessons.any((lesson) => lesson.id == shown.id),
     );
+    final playsPiece =
+        next != null &&
+        (ref
+                .watch(courseManifestProvider(next.id))
+                .valueOrNull
+                ?.blocks
+                .any((b) => b is PieceBlock) ??
+            false);
+    final done = listings.where((l) => completed.contains(l.id)).length;
     void open(String id) => openLessonPlayer(context, id);
 
     final (side, end) = switch (drawnFormatOf(context)) {
@@ -155,11 +164,9 @@ class _Path extends ConsumerWidget {
                   _Title(
                     subtitle: next == null
                         ? l10n.pathAllDone
-                        : l10n.pathIntro(
-                            listings
-                                .where((l) => completed.contains(l.id))
-                                .length,
-                          ),
+                        : playsPiece
+                        ? l10n.pathIntroPiece(done)
+                        : l10n.pathIntro(done),
                   ),
                   Expanded(
                     child: Padding(

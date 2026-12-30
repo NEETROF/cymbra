@@ -17,9 +17,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/buttons.dart';
 import '../components/cards.dart';
+import '../components/opening_staff.dart';
 import '../courses/course_manifest.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/course_catalog_service.dart';
+import '../state/lesson_piece.dart';
 import '../theme/app_theme.dart' show ButtonSize;
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
@@ -48,6 +50,10 @@ class LessonPathPanel extends ConsumerWidget {
   final bool done;
   final VoidCallback onOpen;
 
+  /// Two measures are enough to recognise a piece.
+  static String? _start(String? opening) =>
+      opening?.split(' | ').take(2).join(' | ');
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -56,6 +62,10 @@ class LessonPathPanel extends ConsumerWidget {
     // without them.
     final lesson = ref.watch(courseManifestProvider(listing.id)).valueOrNull;
     final staff = lesson?.blocks.whereType<StaffBlock>().firstOrNull;
+    final piece = lesson?.blocks.whereType<PieceBlock>().firstOrNull;
+    final entry = piece == null
+        ? null
+        : ref.watch(lessonStepPieceProvider(piece.score)).valueOrNull;
     final summary = resolveInline(lesson?.summary ?? const {}, lang);
     return PaperSurface(
       child: Builder(
@@ -82,7 +92,7 @@ class LessonPathPanel extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        resolveInline(listing.title, lang),
+                        resolveInline(piece?.title ?? listing.title, lang),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.type.title(
@@ -121,7 +131,22 @@ class LessonPathPanel extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (staff != null)
+                if (piece != null)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(right: compact ? 8 : 24),
+                      child: OpeningStaff(
+                        openingNotes: _start(
+                          piece.opening ?? entry?.openingNotes,
+                        ),
+                        drums: false,
+                        space: compact ? 9 : 18,
+                        radius: 0,
+                        asPlayed: true,
+                      ),
+                    ),
+                  )
+                else if (staff != null)
                   Expanded(
                     child: ExcludeSemantics(
                       child: LessonStaff(

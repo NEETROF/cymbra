@@ -54,6 +54,9 @@ class DeviceMusicLocalData implements MusicLocalData {
   /// that a new key of the app is sorted into erased or kept.
   static const List<String> keys = [
     CourseCompletion.prefsKey,
+    CourseCompletion.passedKey,
+    CourseCompletion.bestKey,
+    CourseCompletion.stepBestKey,
     SessionSummaryStore.prefsKey,
     PracticeSettingsStore.prefsKey,
     StreakRecoveryCue.prefsKey,

@@ -68,7 +68,10 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        for (final piece in c.read(scoreCatalogProvider)) {
+        for (final piece in [
+          ...c.read(scoreCatalogProvider),
+          ...lessonOnlyPieces,
+        ]) {
           await open(
             piece.instrument == ScoreInstrument.percussion
                 ? _l10n.instrumentDrums

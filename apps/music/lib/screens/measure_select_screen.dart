@@ -65,9 +65,9 @@ void openMeasureSelect(
   );
 }
 
-/// Whether the piece has measures to choose from.
+/// Whether the piece has measures to choose from. A lesson plays it whole.
 bool canChoosePassage(PlayerData data, {required bool document}) =>
-    document && data.measureStartMs.isNotEmpty;
+    document && data.measureStartMs.isNotEmpty && data.lessonContext == null;
 
 /// "Bar 3", "Bars 3 and 4", "Bars 3 to 6".
 String passageName(AppLocalizations l10n, ({int start, int end}) range) =>

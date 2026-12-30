@@ -94,6 +94,7 @@ class ExcerptPainter extends CustomPainter {
     this.columnMs,
     this.ringWidth = 3.4,
     this.opening = false,
+    this.handStems = false,
   });
 
   final ReplayScore score;
@@ -117,6 +118,9 @@ class ExcerptPainter extends CustomPainter {
   /// The first measures, as the sheet starts: with the time signature and
   /// without the numbers of the measures.
   final bool opening;
+
+  /// Whether a stem takes the colour of its note, as in the score being played.
+  final bool handStems;
 
   bool get _kit => score.isPercussion;
 
@@ -191,7 +195,8 @@ class ExcerptPainter extends CustomPainter {
     _paintRests(canvas, layout);
     _paintChords(canvas, layout, chords);
     _paintTies(canvas, layout, chords);
-    _paintMarks(canvas, layout, chords);
+    // Red notes are enough on the first measures.
+    if (!opening) _paintMarks(canvas, layout, chords);
   }
 
   void _paintColumn(Canvas canvas, Size size, _Layout g) {
@@ -407,21 +412,28 @@ class ExcerptPainter extends CustomPainter {
         final tip =
             (up ? ys.reduce(math.min) : ys.reduce(math.max)) +
             (up ? -3.3 : 3.3) * sp;
-        _line(canvas, Offset(x, from), Offset(x, tip), sp);
+        final color = _stemColor(chord);
+        _line(canvas, Offset(x, from), Offset(x, tip), sp, color);
         if (Smufl.flag(_flagsOf(chord.lead), up: up) case final flag?) {
-          Smufl.draw(canvas, flag, x, tip, sp, _stem);
+          Smufl.draw(canvas, flag, x, tip, sp, color);
         }
       }
       _paintHeads(canvas, g, chord, up);
     }
   }
 
-  void _line(Canvas canvas, Offset from, Offset to, double sp) =>
+  Color _stemColor(_Chord chord) => !handStems
+      ? _stem
+      : chord.heads.any((h) => marks[h.index]?.counts ?? false)
+      ? tokens.error
+      : _handColor(chord.lead);
+
+  void _line(Canvas canvas, Offset from, Offset to, double sp, Color color) =>
       canvas.drawLine(
         from,
         to,
         Paint()
-          ..color = _stem
+          ..color = color
           ..strokeWidth = math.max(1.2, sp * .09),
       );
 
@@ -458,9 +470,15 @@ class ExcerptPainter extends CustomPainter {
       // The beams stack on the first stem's side: one coming from the other
       // side runs on to reach them.
       final last = ups[i] == up ? 0 : math.max(0, _flagsOf(c.lead) - 1);
-      _line(canvas, Offset(xs[i], far), Offset(xs[i], y + last * step), sp);
+      _line(
+        canvas,
+        Offset(xs[i], far),
+        Offset(xs[i], y + last * step),
+        sp,
+        _stemColor(c),
+      );
     }
-    final beam = Paint()..color = _stem;
+    final beam = Paint()..color = _stemColor(group.first);
     void bar(double from, double to, double at) => canvas.drawRect(
       Rect.fromLTRB(from - .7, at - sp * .25, to + .7, at + sp * .25),
       beam,
@@ -634,7 +652,8 @@ class ExcerptPainter extends CustomPainter {
       old.ringed != ringed ||
       old.columnMs != columnMs ||
       old.ringWidth != ringWidth ||
-      old.opening != opening;
+      old.opening != opening ||
+      old.handStems != handStems;
 
   static bool _same(List<int> a, List<int> b) =>
       a.length == b.length && a.indexed.every((e) => b[e.$1] == e.$2);

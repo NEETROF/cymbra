@@ -65,16 +65,17 @@ use crate::proto::{
     ListRewardShopResponse, ListSavedCatalogScoresRequest, ListSavedCatalogScoresResponse,
     ListScoreCollectionsRequest, ListScoreCollectionsResponse, ListSoundFontsRequest,
     ListSoundFontsResponse, ProposeScoreRequest, ProposeScoreResponse,
-    RecordCourseCompletionRequest, RecordCourseCompletionResponse, RedeemRewardRequest,
-    RedeemRewardResponse, RemoveCatalogScoreFromCollectionRequest,
-    RemoveCatalogScoreFromCollectionResponse, RemoveSavedCatalogScoreRequest,
-    RemoveSavedCatalogScoreResponse, RemoveScoreFromCollectionRequest,
-    RemoveScoreFromCollectionResponse, RenameScoreCollectionRequest, RenameScoreCollectionResponse,
-    ReportContentRequest, ReportContentResponse, RewardActivity, RewardShopItem,
-    SaveCatalogScoreRequest, SaveCatalogScoreResponse, ScoreCollection, ScoreRecord,
-    SearchCatalogRequest, SearchCatalogResponse, SetCatalogScoreIncludedRequest,
-    SetCatalogScoreIncludedResponse, SetModerationStatusRequest, SetModerationStatusResponse,
-    SetScoreFavoriteRequest, SetScoreFavoriteResponse, SetSoundFontModerationStatusRequest,
+    RecordCourseCompletionRequest, RecordCourseCompletionResponse, RecordCoursePieceResultRequest,
+    RecordCoursePieceResultResponse, RedeemRewardRequest, RedeemRewardResponse,
+    RemoveCatalogScoreFromCollectionRequest, RemoveCatalogScoreFromCollectionResponse,
+    RemoveSavedCatalogScoreRequest, RemoveSavedCatalogScoreResponse,
+    RemoveScoreFromCollectionRequest, RemoveScoreFromCollectionResponse,
+    RenameScoreCollectionRequest, RenameScoreCollectionResponse, ReportContentRequest,
+    ReportContentResponse, RewardActivity, RewardShopItem, SaveCatalogScoreRequest,
+    SaveCatalogScoreResponse, ScoreCollection, ScoreRecord, SearchCatalogRequest,
+    SearchCatalogResponse, SetCatalogScoreIncludedRequest, SetCatalogScoreIncludedResponse,
+    SetModerationStatusRequest, SetModerationStatusResponse, SetScoreFavoriteRequest,
+    SetScoreFavoriteResponse, SetSoundFontModerationStatusRequest,
     SetSoundFontModerationStatusResponse, SetSoundFontPricingRequest, SetSoundFontPricingResponse,
     SoundFont as ProtoSoundFont, SubmitScoreRatingRequest, SubmitScoreRatingResponse,
     SuggestComposersRequest, SuggestComposersResponse, UnlockCatalogScoreForTodayRequest,
@@ -855,9 +856,45 @@ impl ScoreService for ScoreGrpc {
                 course_id: p.course_id,
                 completed: p.completed,
                 play_count: p.play_count as i32,
+                passed_at_ms: p.passed_at.map_or(0, |t| t.timestamp_millis()),
+                best_sync_pct: p.best_sync_pct,
             })
             .collect();
         Ok(Response::new(GetCourseProgressResponse { progress }))
+    }
+
+    /// One piece-step run of a course (change: add-music-piece-lessons).
+    /// Owner-scoped; first pass wins, the best only rises; never a completion.
+    async fn record_course_piece_result(
+        &self,
+        req: Request<RecordCoursePieceResultRequest>,
+    ) -> Result<Response<RecordCoursePieceResultResponse>, Status> {
+        let owner_id = owner(&req)?;
+        let RecordCoursePieceResultRequest {
+            course_id,
+            passed,
+            sync_pct,
+            known_erased_at,
+        } = req.into_inner();
+        if !(0.0..=100.0).contains(&sync_pct) || !sync_pct.is_finite() {
+            return Err(Status::invalid_argument("sync_pct must be within 0..=100"));
+        }
+        let erased_at = self.erasures.erased_at(&owner_id).await?;
+        if missed_erasure(known_erased_at, erased_at) {
+            return Ok(Response::new(RecordCoursePieceResultResponse {
+                newly_passed: false,
+                best_sync_pct: 0.0,
+            }));
+        }
+        let store = self.course_progress()?;
+        let outcome = store
+            .record_piece_result(&owner_id, &course_id, passed, sync_pct)
+            .await
+            .map_err(|e| Status::internal(format!("record course piece result: {e}")))?;
+        Ok(Response::new(RecordCoursePieceResultResponse {
+            newly_passed: outcome.newly_passed,
+            best_sync_pct: outcome.best_sync_pct,
+        }))
     }
 
     /// Admin list of the SoundFont catalog (change:
@@ -4808,6 +4845,37 @@ mod tests {
 
         let new = g.record_course_completion(complete(1_000)).await.unwrap();
         assert!(new.into_inner().newly_completed);
+        assert_eq!(store.list("u1").await.unwrap().len(), 1);
+    }
+
+    /// The same for the piece of a lesson (change: add-music-piece-lessons).
+    #[tokio::test]
+    async fn a_piece_result_from_before_an_erasure_is_acknowledged_and_ignored() {
+        let store = Arc::new(crate::course_progress::FakeCourseProgressStore::default());
+        let mut marks = crate::erasure::MockMusicDataRepo::new();
+        marks.expect_erased_at().returning(|_| Ok(1_000));
+        let g = grpc()
+            .await
+            .with_course_progress(store.clone())
+            .with_erasures(ErasureMarks::new(Arc::new(marks)));
+        let result = |known_erased_at| {
+            authed(
+                RecordCoursePieceResultRequest {
+                    course_id: "c1".into(),
+                    passed: true,
+                    sync_pct: 84.0,
+                    known_erased_at,
+                },
+                "u1",
+            )
+        };
+
+        let old = g.record_course_piece_result(result(0)).await.unwrap();
+        assert!(!old.into_inner().newly_passed);
+        assert!(store.list("u1").await.unwrap().is_empty());
+
+        let new = g.record_course_piece_result(result(1_000)).await.unwrap();
+        assert!(new.into_inner().newly_passed);
         assert_eq!(store.list("u1").await.unwrap().len(), 1);
     }
 

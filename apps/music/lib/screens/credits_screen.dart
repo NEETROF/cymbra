@@ -44,7 +44,7 @@ class _CreditsScreenState extends ConsumerState<CreditsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final pieces = ref.watch(scoreCatalogProvider);
+    final pieces = [...ref.watch(scoreCatalogProvider), ...lessonOnlyPieces];
     List<Widget> rowsOf({required bool drums}) => [
       for (final piece in pieces)
         if ((piece.instrument == ScoreInstrument.percussion) == drums)

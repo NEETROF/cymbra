@@ -15,7 +15,6 @@
 import 'package:flutter/material.dart';
 
 import '../components/quiet_buttons.dart';
-import '../components/buttons.dart';
 import '../components/cards.dart';
 import '../components/hero_figure.dart';
 import '../components/link_card.dart';
@@ -32,6 +31,7 @@ import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'end_of_piece_page.dart';
 import 'kit_parts.dart';
 import 'run_part_name.dart';
 
@@ -182,7 +182,6 @@ class RunStepCard extends StatelessWidget {
   Widget _content(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
-    final side = compact ? 20.0 : 44.0;
     final (title, text) = _words(l10n, compact);
     final partial = step.step.kind == RunStepKind.partial;
     final size = switch ((compact, partial)) {
@@ -191,59 +190,12 @@ class RunStepCard extends StatelessWidget {
       (false, true) => TitleSize.s54,
       (false, false) => TitleSize.s72,
     };
-    final sentence = Text(
-      text,
-      style: context.type.muted(
-        compact ? TextSize.s14 : TextSize.s19,
-        weight: FontWeight.w500,
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(height: compact ? 18 : 40),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: side),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                height: heightForText(context, compact ? 36 : 76),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: context.type.title(size, height: 1.05),
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(height: compact ? 4 : 12),
-              if (compact)
-                // On one line: a phone has no height to spare.
-                FittedBox(fit: BoxFit.scaleDown, child: sentence)
-              else
-                sentence,
-            ],
-          ),
-        ),
-        SizedBox(height: compact ? 6 : 20),
-        Expanded(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 20),
-            child: _opening(context),
-          ),
-        ),
-        SizedBox(height: compact ? 10 : 40),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: side),
-          child: _StepScore(step.step, steps),
-        ),
-        SizedBox(height: compact ? 15 : 53),
-      ],
+    return EndOfPieceWords(
+      title: title,
+      text: text,
+      titleSize: size,
+      opening: _opening(context),
+      score: _StepScore(step.step, steps),
     );
   }
 
@@ -300,9 +252,9 @@ class RunStepCard extends StatelessWidget {
 }
 
 /// The measures that show the start of [score]: from the first one with a note,
-/// three of them, or fewer when they are full of notes.
-List<int> openingSlots(ReplayScore score) {
-  const most = 3, notesAtMost = 26;
+/// [most] of them, or fewer when they are full of notes.
+List<int> openingSlots(ReplayScore score, {int most = 3}) {
+  const notesAtMost = 26;
   if (score.notes.isEmpty) return const [0];
   final counts = <int, int>{};
   for (final note in score.notes) {
@@ -348,24 +300,8 @@ class _StepScore extends StatelessWidget {
         ? steps.mastered
         : steps.free;
     final size = compact ? TextSize.s13 : TextSize.s16;
-    Widget mark(int at, String label) => Align(
-      alignment: Alignment(at / 50 - 1, 0),
-      child: FractionalTranslation(
-        // From where Align puts it to centred on its step.
-        translation: Offset(at / 100 - .5, 0),
-        child: Text(
-          label,
-          maxLines: 1,
-          style: at == reached
-              ? context.type.text(
-                  size,
-                  weight: FontWeight.w700,
-                  color: tokens.accent,
-                )
-              : context.type.muted(size, weight: FontWeight.w600),
-        ),
-      ),
-    );
+    Widget mark(int at, String label) =>
+        ScoreStepMark(at: at, label: label, main: at == reached);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: compact ? 5 : 9,
@@ -481,26 +417,6 @@ class RunStepBar extends StatelessWidget {
         ),
       ),
     ];
-    return ButtonScale(
-      size: size,
-      child: Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: LayoutBuilder(
-          builder: (context, box) => box.maxWidth < 480
-              ? OverflowBar(
-                  alignment: MainAxisAlignment.end,
-                  overflowAlignment: OverflowBarAlignment.end,
-                  spacing: 10,
-                  overflowSpacing: Gaps.sm,
-                  children: buttons,
-                )
-              // A second line would take the height of the card.
-              : FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(spacing: compact ? 10 : 12, children: buttons),
-                ),
-        ),
-      ),
-    );
+    return EndOfPieceBar(buttons: buttons);
   }
 }

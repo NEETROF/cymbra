@@ -24,6 +24,7 @@ import '../painters/lesson_path_painter.dart';
 import '../services/course_catalog_service.dart';
 import '../state/app_area.dart';
 import '../state/course_completion_notifier.dart';
+import '../state/practice_places.dart' show shownScore;
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/redesign_theme.dart';
@@ -38,6 +39,7 @@ import '../widgets/lesson_media.dart';
 import '../widgets/lesson_question.dart';
 import '../widgets/lesson_staff.dart';
 import '../widgets/name_note_view.dart';
+import '../widgets/piece_block_view.dart';
 import '../widgets/place_note_view.dart';
 import '../widgets/play_key_view.dart';
 import '../widgets/read_play_view.dart';
@@ -101,6 +103,7 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
     EarChoiceBlock() ||
     BuildChordBlock() ||
     PlayKeyBlock() ||
+    PieceBlock() ||
     QuestionBlock() => true,
     _ => false,
   };
@@ -244,24 +247,42 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
       _index = next;
       _armSkip(steps[next.clamp(0, steps.length - 1)]);
     });
+    // A piece passed before, on this device, holds nothing back.
+    final passed =
+        block is PieceBlock &&
+        ref.watch(
+          courseCompletionProvider.select(
+            (s) =>
+                shownScore(
+                  s.stepBest[pieceStepKey(widget.courseId, index)] ?? 0,
+                ) >=
+                block.passPct,
+          ),
+        );
     // Advancing, used by the Next control, by a satisfied gate, and by the
     // late skip escape hatch.
-    void advance() => isLast ? _finish(steps) : goTo(index + 1);
+    void advance() {
+      if (passed) _flawless[index] = true;
+      isLast ? _finish(steps) : goTo(index + 1);
+    }
 
     // A gated step holds Next until its exercise reports completion; the
     // exercise records this run's first-try stat as it does.
-    final gate = _gates(block) && !_satisfied.contains(index);
+    final gate = _gates(block) && !_satisfied.contains(index) && !passed;
     if (_skipTimer == null && gate) _armSkip(block);
 
     return LessonControls(
       onBack: index > 0 ? () => goTo(index - 1) : null,
       onNext: gate ? null : advance,
-      onSkip: gate && _skipVisible ? advance : null,
+      // A piece is long: it can be skipped at once.
+      onSkip: gate && (_skipVisible || block is PieceBlock) ? advance : null,
       isLast: isLast,
       child: _BlockView(
         // Rebuild the exercise from scratch when the step changes, so state
         // (queues, selections) never leaks across steps.
         key: ValueKey('lesson-block-$index'),
+        courseId: widget.courseId,
+        index: index,
         block: block,
         lang: lang,
         // The legacy playKey gate has no wrong-answer concept (stray keys just
@@ -282,7 +303,10 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
         // the feedback and moves on at their own pace.
         onAnswered: ({required bool flawless}) {
           setState(() {
-            _flawless[index] = _flawless[index] ?? flawless;
+            // A piece played again until its goal is reached is a success.
+            _flawless[index] = block is PieceBlock
+                ? flawless || (_flawless[index] ?? false)
+                : _flawless[index] ?? flawless;
             _satisfied.add(index);
             _skipTimer?.cancel();
             _skipVisible = false;
@@ -326,6 +350,8 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
 class _BlockView extends StatelessWidget {
   const _BlockView({
     super.key,
+    required this.courseId,
+    required this.index,
     required this.block,
     required this.lang,
     required this.onSatisfied,
@@ -333,6 +359,8 @@ class _BlockView extends StatelessWidget {
     required this.onAnswered,
   });
 
+  final String courseId;
+  final int index;
   final CourseBlock block;
   final String lang;
 
@@ -423,6 +451,12 @@ class _BlockView extends StatelessWidget {
     final BuildChordBlock block => BuildChordView(
       block: block,
       onCompleted: onCompleted,
+    ),
+    final PieceBlock block => PieceBlockView(
+      courseId: courseId,
+      stepIndex: index,
+      block: block,
+      onPlayed: onAnswered,
     ),
     UnsupportedBlock() => const SizedBox.shrink(),
   };

@@ -8607,5 +8607,155 @@
         "type": "int"
       }
     }
+  },
+  "playerLesson": "Lesson",
+  "@playerLesson": {
+    "description": "In the bar of the player, before the measure: the piece is part of a lesson."
+  },
+  "playerLessonPlace": "{measure} of {total}",
+  "@playerLessonPlace": {
+    "description": "Measure being played in a lesson, on a phone, after the word lesson.",
+    "placeholders": {
+      "measure": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "playSettingsByLesson": "Chosen by the lesson",
+  "@playSettingsByLesson": {
+    "description": "Play settings during a lesson: title of what the lesson decides."
+  },
+  "playSettingsHand": "Hand",
+  "@playSettingsHand": {
+    "description": "Play settings during a lesson: which hand plays."
+  },
+  "playSettingsHandValue": "{hand, select, left{Left} right{Right} other{Both}}",
+  "@playSettingsHandValue": {
+    "description": "Play settings during a lesson: the hand that plays.",
+    "placeholders": {
+      "hand": {
+        "type": "String"
+      }
+    }
+  },
+  "playSettingsYesNo": "{on, select, true{Yes} other{No}}",
+  "@playSettingsYesNo": {
+    "description": "Play settings during a lesson: whether something is on.",
+    "placeholders": {
+      "on": {
+        "type": "String"
+      }
+    }
+  },
+  "pieceStepPlay": "Play",
+  "@pieceStepPlay": {
+    "description": "Lesson: opens the piece to play."
+  },
+  "pieceStepGoal": "Goal: {percent}%",
+  "@pieceStepGoal": {
+    "description": "Lesson: score to reach on the piece.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "pieceStepPassed": "Passed, {percent}%",
+  "@pieceStepPassed": {
+    "description": "Lesson: the goal was reached, with this score.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "pieceStepAgain": "You can play it again, or go on with the lesson.",
+  "@pieceStepAgain": {
+    "description": "Lesson: under the name of a piece already played."
+  },
+  "pieceStepMissing": "This piece is not available. You can go on with the lesson.",
+  "@pieceStepMissing": {
+    "description": "Lesson: the piece cannot be opened."
+  },
+  "pieceStepOffline": "This piece needs a network. You can go on with the lesson.",
+  "@pieceStepOffline": {
+    "description": "Lesson: the piece needs a network."
+  },
+  "lessonRunInfo": "Lesson · {hands, select, left{left hand} right{right hand} other{both hands}} · speed {speed}",
+  "@lessonRunInfo": {
+    "description": "End of a piece in a lesson: what was played, and how fast.",
+    "placeholders": {
+      "hands": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "lessonRunReached": "Goal reached",
+  "@lessonRunReached": {
+    "description": "End of a piece in a lesson: the goal is reached."
+  },
+  "lessonRunWell": "Well played!",
+  "@lessonRunWell": {
+    "description": "End of a piece in a lesson: title when the goal is reached."
+  },
+  "lessonRunAlmost": "Almost!",
+  "@lessonRunAlmost": {
+    "description": "End of a piece in a lesson: title when the goal is not reached."
+  },
+  "lessonRunFirst": "Your first piece, from the staff to the keyboard.",
+  "@lessonRunFirst": {
+    "description": "End of the first piece ever played in a lesson."
+  },
+  "lessonRunDone": "You read it and played it. The lesson can go on.",
+  "@lessonRunDone": {
+    "description": "End of a piece in a lesson: the goal is reached, not for the first time."
+  },
+  "lessonRunMissing": "{percent}% more for the goal. You can also go on and come back to it.",
+  "@lessonRunMissing": {
+    "description": "End of a piece in a lesson: what is missing to reach the goal.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "lessonRunGoal": "Goal",
+  "@lessonRunGoal": {
+    "description": "End of a piece in a lesson: under the mark of the goal on the bar."
+  },
+  "lessonRunBar": "{score}%, the goal is {goal}%",
+  "@lessonRunBar": {
+    "description": "End of a piece in a lesson: the bar, read aloud.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "lessonRunContinue": "Continue the lesson",
+  "@lessonRunContinue": {
+    "description": "End of a piece in a lesson: back to the lesson."
+  },
+  "lessonRunClose": "Back to the lesson",
+  "@lessonRunClose": {
+    "description": "End of a piece in a lesson: tooltip of the cross."
+  },
+  "pathIntroPiece": "{count, plural, =0{A piece is waiting for you.} =1{1 lesson done, a piece is waiting for you.} other{{count} lessons done, a piece is waiting for you.}}",
+  "@pathIntroPiece": {
+    "description": "Under the title of the learning path, when the next lesson is a piece to play.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

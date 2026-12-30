@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:music/components/answer_tiles.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/facts_card.dart';
 import 'package:music/components/fitted_title.dart';
 import 'package:music/components/instrument_chip.dart';
 import 'package:music/components/paper_actions.dart';
@@ -58,7 +59,7 @@ final lessonAnswersSamples = CatalogueEntry(
       ),
     ]),
     const CatalogueSection(
-      'RoundAction, FoundDisc, PaperStatement, DiscreetButton',
+      'RoundAction, FoundDisc, PaperStatement, SoftButton, DiscreetButton',
       [
         SizedBox(
           height: 200,
@@ -86,6 +87,11 @@ final lessonAnswersSamples = CatalogueEntry(
                         'La noire remplit un temps, la blanche en tient deux.',
                   ),
                 ),
+                SoftButton(
+                  label: 'Rejouer',
+                  icon: Icons.replay_rounded,
+                  onPressed: nothing,
+                ),
                 DiscreetButton(label: 'Passer', onPressed: nothing),
               ],
             ),
@@ -93,5 +99,14 @@ final lessonAnswersSamples = CatalogueEntry(
         ),
       ],
     ),
+    const CatalogueSection('FactsCard', [
+      SizedBox(
+        width: 360,
+        child: FactsCard(
+          title: 'Choisi par la leçon',
+          facts: [('Main', 'Droite'), ('Vitesse', '50 %')],
+        ),
+      ),
+    ]),
   ],
 );

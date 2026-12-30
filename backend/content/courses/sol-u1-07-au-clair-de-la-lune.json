@@ -1,0 +1,118 @@
+{
+  "id": "sol-u1-07-au-clair-de-la-lune",
+  "status": "published",
+  "instrument": "piano",
+  "track": "solfege",
+  "level": "beginner",
+  "unit": "u1",
+  "unitTitle": {
+    "en": "The staff and your first notes",
+    "fr": "La portée et tes premières notes",
+    "es": "El pentagrama y tus primeras notas",
+    "it": "Il pentagramma e le tue prime note"
+  },
+  "sortOrder": 107,
+  "schemaVersion": 2,
+  "title": {
+    "en": "Your turn",
+    "fr": "À toi de jouer",
+    "es": "Te toca",
+    "it": "Tocca a te"
+  },
+  "content": {
+    "schemaVersion": 2,
+    "id": "sol-u1-07-au-clair-de-la-lune",
+    "instrument": "piano",
+    "track": "solfege",
+    "level": "beginner",
+    "title": {
+      "en": "Your turn",
+      "fr": "À toi de jouer",
+      "es": "Te toca",
+      "it": "Tocca a te"
+    },
+    "summary": {
+      "en": "Your first piece, with the notes you know. First slowly, then in time.",
+      "fr": "Ton premier morceau, avec les notes que tu connais. D’abord lentement, puis en rythme.",
+      "es": "Tu primera pieza, con las notas que conoces. Primero despacio, luego a tempo.",
+      "it": "Il tuo primo brano, con le note che conosci. Prima lentamente, poi a tempo."
+    },
+    "blocks": [
+      {
+        "type": "text",
+        "text": {
+          "en": "You know C, D, E, F and G. That is enough for a real tune: Au clair de la lune. Play the right hand slowly first — the piano waits for every note.",
+          "fr": "Tu connais do, ré, mi, fa et sol. C’est assez pour un vrai air : Au clair de la lune. Joue d’abord la main droite lentement, le piano attend chaque note.",
+          "es": "Conoces do, re, mi, fa y sol. Basta para una melodía de verdad: Au clair de la lune. Toca primero la mano derecha despacio: el piano espera cada nota.",
+          "it": "Conosci do, re, mi, fa e sol. Basta per una vera melodia: Au clair de la lune. Suona prima la mano destra lentamente: il piano aspetta ogni nota."
+        }
+      },
+      {
+        "type": "piece",
+        "score": {
+          "bundled": "au-clair-de-la-lune"
+        },
+        "hands": "right",
+        "speed": 0.5,
+        "waitMode": true,
+        "metronome": false,
+        "readingAid": "name",
+        "passPct": 60,
+        "title": {
+          "en": "Au clair de la lune",
+          "fr": "Au clair de la lune",
+          "es": "Au clair de la lune",
+          "it": "Au clair de la lune"
+        },
+        "prompt": {
+          "en": "With your right hand, slowly. The piano waits for each note.",
+          "fr": "Avec la main droite, lentement. Le piano attend chaque note.",
+          "es": "Con la mano derecha, despacio. El piano espera cada nota.",
+          "it": "Con la mano destra, lentamente. Il piano aspetta ogni nota."
+        }
+      },
+      {
+        "type": "text",
+        "text": {
+          "en": "Good. Now the piano keeps going without waiting: stay with it, a missed note is fine.",
+          "fr": "Bien. Maintenant le piano ne s’arrête plus : reste avec lui, une note ratée n’est pas grave.",
+          "es": "Bien. Ahora el piano no se detiene: síguelo, una nota fallada no pasa nada.",
+          "it": "Bene. Ora il piano non si ferma: stagli dietro, una nota sbagliata non è grave."
+        }
+      },
+      {
+        "type": "piece",
+        "score": {
+          "bundled": "au-clair-de-la-lune"
+        },
+        "hands": "right",
+        "speed": 1.0,
+        "waitMode": false,
+        "metronome": false,
+        "readingAid": "name",
+        "passPct": 60,
+        "title": {
+          "en": "Au clair de la lune",
+          "fr": "Au clair de la lune",
+          "es": "Au clair de la lune",
+          "it": "Au clair de la lune"
+        },
+        "prompt": {
+          "en": "With your right hand, in time. The piano no longer waits for you.",
+          "fr": "Avec la main droite, en rythme. Le piano ne t’attend plus.",
+          "es": "Con la mano derecha, a tempo. El piano ya no te espera.",
+          "it": "Con la mano destra, a tempo. Il piano non ti aspetta più."
+        }
+      },
+      {
+        "type": "text",
+        "text": {
+          "en": "That was your first piece from the staff to the keys. Next unit: making the rhythm precise.",
+          "fr": "C’était ton premier morceau, de la portée aux touches. Unité suivante : rendre le rythme précis.",
+          "es": "Fue tu primera pieza, del pentagrama a las teclas. Siguiente unidad: afinar el ritmo.",
+          "it": "È stato il tuo primo brano, dal pentagramma ai tasti. Prossima unità: rendere preciso il ritmo."
+        }
+      }
+    ]
+  }
+}

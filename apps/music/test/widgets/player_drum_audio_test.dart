@@ -315,7 +315,7 @@ void main() {
     // favour.
     expect(find.text('Drum kit sound'), findsOneWidget);
     expect(find.text('Piano sound'), findsNothing);
-    expect(find.text('Standard Kit'), findsOneWidget);
+    expect(find.text('FluidR3 Drums'), findsOneWidget);
     expect(find.text('Upright Piano KW'), findsNothing);
     await _teardown(tester, c);
   });

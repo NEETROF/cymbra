@@ -260,10 +260,23 @@ class CaptureCourseProgress implements CourseProgressService {
   const CaptureCourseProgress();
 
   @override
-  Future<Set<String>> completedCourseIds() async => {
+  Future<List<CourseProgressRecord>> progress() async => [
     for (final course in kCaptureCourses.take(kCaptureCompletedLessons))
-      course.id,
-  };
+      CourseProgressRecord(
+        courseId: course.id,
+        completed: true,
+        passed: false,
+        bestSyncPct: null,
+      ),
+  ];
+
+  @override
+  Future<void> recordPieceResult(
+    String courseId, {
+    required bool passed,
+    required double syncPct,
+    int knownErasedAt = 0,
+  }) async {}
 
   @override
   Future<void> recordCompletion(

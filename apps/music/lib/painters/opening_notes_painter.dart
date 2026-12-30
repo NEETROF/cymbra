@@ -46,12 +46,17 @@ class OpeningNotesPainter extends CustomPainter {
     required this.space,
     required this.colors,
     this.atMost,
+    this.asPlayed = false,
   });
 
   final OpeningNotes opening;
 
   /// At most this many signs of a melody, see [layOutOpening].
   final int? atMost;
+
+  /// Drawn as the score the piece opens on: stems in the colour of their hand, a
+  /// whole note as printed, and a last bar line.
+  final bool asPlayed;
 
   /// Wished distance between two staff lines; smaller when the notes would leave
   /// the paper.
@@ -62,7 +67,7 @@ class OpeningNotesPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final layout = layOutOpening(opening, size, space, atMost: atMost);
-    _Engraver(canvas, size, opening, layout, colors).draw();
+    _Engraver(canvas, size, opening, layout, colors, asPlayed).draw();
   }
 
   @override
@@ -70,17 +75,26 @@ class OpeningNotesPainter extends CustomPainter {
       old.opening != opening ||
       old.space != space ||
       old.atMost != atMost ||
+      old.asPlayed != asPlayed ||
       old.colors != colors;
 }
 
 class _Engraver {
-  _Engraver(this.canvas, this.size, this.opening, this.layout, this.colors);
+  _Engraver(
+    this.canvas,
+    this.size,
+    this.opening,
+    this.layout,
+    this.colors,
+    this.asPlayed,
+  );
 
   final Canvas canvas;
   final Size size;
   final OpeningNotes opening;
   final OpeningLayout layout;
   final OpeningNotesColors colors;
+  final bool asPlayed;
 
   double get s => layout.space;
   double y(double fromTopLine) => layout.top + fromTopLine * s;
@@ -96,7 +110,7 @@ class _Engraver {
     }
     _head();
     if (!opening.hasNotes) return _finalBarline();
-    for (final x in layout.barlines) {
+    for (final x in [...layout.barlines, if (asPlayed) layout.right]) {
       _line(Offset(x, y(0)), Offset(x, y(4)), colors.barline, 1.2);
     }
     for (final voice in layout.voices) {
@@ -161,7 +175,15 @@ class _Engraver {
       ..strokeWidth = width,
   );
 
+  Color _stemOf(PlacedGroup group) => asPlayed
+      ? _hand(group.events.first.event.notes.first, group.events.first)
+      : colors.stem;
+
+  Color _hand(OpeningNote note, PlacedEvent placed) =>
+      note.degree <= placed.leftUpTo ? colors.leftHand : colors.rightHand;
+
   void _stems(PlacedGroup group, PlacedVoice voice) {
+    final color = _stemOf(group);
     final sign = group.up ? 1 : -1;
     final width = math.max(1.2, s * .13);
     double stemX(PlacedEvent e) => e.x + sign * s * .6;
@@ -169,7 +191,7 @@ class _Engraver {
       _line(
         Offset(stemX(e), y(group.up ? e.lowest : e.highest)),
         Offset(stemX(e), y(group.stemEnd)),
-        colors.stem,
+        color,
         width,
       );
     }
@@ -177,7 +199,7 @@ class _Engraver {
       _flag(group, stemX(group.events.single) - width / 2);
       return;
     }
-    final paint = Paint()..color = colors.stem;
+    final paint = Paint()..color = color;
     final events = group.events;
     void beam(double from, double to, int level) {
       final edge = y(group.stemEnd) + sign * level * s * .75;
@@ -206,7 +228,7 @@ class _Engraver {
     final flags = beamCount(group.events.single.event.value);
     final glyph = Smufl.flag(flags, up: group.up);
     if (glyph != null) {
-      Smufl.draw(canvas, glyph, x, y(group.stemEnd), s, colors.stem);
+      Smufl.draw(canvas, glyph, x, y(group.stemEnd), s, _stemOf(group));
     }
   }
 
@@ -267,9 +289,7 @@ class _Engraver {
     };
     final signX = centre.dx - s * (note.accidental.length > 1 ? 2.2 : 1.75);
     Smufl.draw(canvas, sign, signX, centre.dy, s * .9, colors.ink);
-    final color = note.degree <= placed.leftUpTo
-        ? colors.leftHand
-        : colors.rightHand;
+    final color = _hand(note, placed);
     if (note.head != OpeningHead.oval) {
       Smufl.draw(
         canvas,
@@ -288,10 +308,10 @@ class _Engraver {
   }
 
   void _oval(Offset centre, int value, Color color) {
-    if (value == 0) {
+    if (value == 0 || asPlayed && value == 1) {
       Smufl.draw(
         canvas,
-        '\u{E0A0}',
+        value == 0 ? '\u{E0A0}' : Smufl.noteheadWhole,
         centre.dx,
         centre.dy,
         s,

@@ -133,7 +133,7 @@ void main() {
     await expectDeadline(
       '$svc/GetCourseProgress',
       kInteractiveDeadline,
-      () => container.read(courseProgressServiceProvider).completedCourseIds(),
+      () => container.read(courseProgressServiceProvider).progress(),
     );
     await expectDeadline(
       '$svc/GetMyScoreRating',

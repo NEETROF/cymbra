@@ -43,9 +43,13 @@ const Duration kSheetLoadingMinimum = Duration(milliseconds: 550);
 /// plays without; any other failure closes the screen and is handed to whoever
 /// opened it.
 class PieceScreen extends ConsumerStatefulWidget {
-  const PieceScreen({super.key, required this.entry});
+  const PieceScreen({super.key, required this.entry, this.inLesson = false});
 
   final CatalogEntry entry;
+
+  /// Whether a lesson opened it: it does not count among the pieces of the player,
+  /// and the lesson says itself what cannot be opened.
+  final bool inLesson;
 
   @override
   ConsumerState<PieceScreen> createState() => _PieceScreenState();
@@ -83,7 +87,7 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
     if (notation.hasDocument) {
       setState(() => _playing = true);
     } else if (notation.failure case final failure?) {
-      if (failure == ScoreLoadFailure.offlineUnavailable) {
+      if (failure == ScoreLoadFailure.offlineUnavailable && !widget.inLesson) {
         setState(() {});
       } else {
         _left = true;
@@ -107,7 +111,11 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen(notationProvider, (_, next) => _settle(next));
-    if (_playing) return const PlayedPieceListener(child: PlayerScreen());
+    if (_playing) {
+      return widget.inLesson
+          ? const PlayerScreen()
+          : const PlayedPieceListener(child: PlayerScreen());
+    }
     final l10n = AppLocalizations.of(context);
     final absent =
         _waited &&

@@ -78,8 +78,13 @@ class _PlayerOpeningListenerState extends ConsumerState<PlayerOpeningListener> {
 
   void _start() {
     if (!mounted) return;
-    final percussion = ref.read(playerProvider).isPercussion;
-    if (!ref.read(playerSetupNotifierProvider).isDone(percussion: percussion)) {
+    final PlayerData(:isPercussion, :lessonContext) = ref.read(playerProvider);
+    if (lessonContext != null) {
+      // The lesson has chosen the settings, and is no time for a tour.
+      ref.read(playerProvider.notifier).arm();
+    } else if (!ref
+        .read(playerSetupNotifierProvider)
+        .isDone(percussion: isPercussion)) {
       openPlaySettings(context, ref, firstTime: true);
     } else if (ref.read(coachingProvider).tourWaiting) {
       ref.read(coachingProvider.notifier).startPlayerTour();

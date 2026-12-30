@@ -15,6 +15,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/opening_staff.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/painters/lesson_path_painter.dart';
@@ -33,9 +34,12 @@ class _FakeService implements CourseCatalogService {
   @override
   Future<List<CourseListing>> listCourses() async => listings;
   @override
-  Future<String?> getCourseManifestJson(String id) async =>
-      '{"schemaVersion":1,"id":"$id","blocks":['
-      '{"type":"text","text":{"en":"hello"}}]}';
+  Future<String?> getCourseManifestJson(String id) async => id == 'p1'
+      ? '{"schemaVersion":2,"id":"p1","blocks":[{"type":"piece",'
+            '"score":{"bundled":"au-clair-de-la-lune"},"hands":"right",'
+            '"title":{"en":"Au clair de la lune"}}]}'
+      : '{"schemaVersion":1,"id":"$id","blocks":['
+            '{"type":"text","text":{"en":"hello"}}]}';
 }
 
 CourseListing _lesson(String id, String unit, int order, String title) =>
@@ -54,13 +58,19 @@ final _listings = [
   _lesson('c3', 'u2', 201, 'The pulse'),
 ];
 
-Future<void> _pump(WidgetTester tester, {FakePreferencesService? prefs}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  FakePreferencesService? prefs,
+  List<CourseListing>? listings,
+}) async {
   final midi = FakeMidiService();
   addTearDown(midi.close);
   final container = ProviderContainer(
     overrides: [
       midiServiceProvider.overrideWithValue(midi),
-      courseCatalogServiceProvider.overrideWithValue(_FakeService(_listings)),
+      courseCatalogServiceProvider.overrideWithValue(
+        _FakeService(listings ?? _listings),
+      ),
       preferencesServiceProvider.overrideWithValue(
         prefs ?? FakePreferencesService(),
       ),
@@ -157,5 +167,29 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(LessonPlayerScreen), findsOneWidget);
+  });
+
+  // change: add-music-piece-lessons
+  testWidgets('a unit done before its piece was added waits for the piece', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      listings: [
+        ..._listings.take(2),
+        _lesson('p1', 'u1', 107, 'Your turn'),
+        _listings.last,
+      ],
+      prefs: FakePreferencesService({'courses.completed.v1': '["c1", "c2"]'}),
+    );
+    await tester.pump();
+    expect(find.text('2 lessons of 3'), findsOneWidget);
+    expect(
+      find.text('2 lessons done, a piece is waiting for you.'),
+      findsOneWidget,
+    );
+    // The piece, not the name of the lesson, over its first two measures.
+    expect(find.text('Au clair de la lune'), findsOneWidget);
+    expect(find.byType(OpeningStaff), findsOneWidget);
   });
 }

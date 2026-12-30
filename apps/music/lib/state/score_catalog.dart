@@ -298,6 +298,63 @@ List<CatalogEntry> scoreCatalog(Ref ref) {
 CatalogEntry? includedPiece(String id) =>
     _bundledEntries.where((e) => e.id == id).firstOrNull;
 
+/// The piece a lesson plays under [id]: one of the app, or one that only lessons
+/// use and no list shows (change: add-music-piece-lessons).
+CatalogEntry? lessonPiece(String id) =>
+    lessonOnlyPieces.where((e) => e.id == id).firstOrNull ?? includedPiece(id);
+
+/// The pieces shipped only for the lessons, which the credits name too.
+const List<CatalogEntry> lessonOnlyPieces = [
+  CatalogEntry(
+    id: 'au-clair-de-la-lune',
+    title: 'Au clair de la lune',
+    composer: 'Traditional',
+    assetPath: 'assets/scores/beginner/au_clair_de_la_lune.musicxml',
+    level: PracticeLevel.beginner,
+    openingNotes:
+        '1 G2 0 4/4 C4/4 C4/4 C4/4 D4/4 | '
+        'E4/2 D4/2 | '
+        'C4/4 E4/4 D4/4 D4/4 | '
+        'C4/1',
+  ),
+  CatalogEntry(
+    id: 'mary-had-a-little-lamb',
+    title: 'Mary Had a Little Lamb',
+    composer: 'Traditional',
+    assetPath: 'assets/scores/beginner/mary_had_a_little_lamb.musicxml',
+    level: PracticeLevel.beginner,
+    openingNotes:
+        '1 G2 0 4/4 E4/4 D4/4 C4/4 D4/4 | '
+        'E4/4 E4/4 E4/2 | '
+        'D4/4 D4/4 D4/4 r/4 | '
+        'E4/4 G4/4 G4/4 r/4',
+  ),
+  CatalogEntry(
+    id: 'twinkle-simple',
+    title: 'Twinkle, Twinkle (simple)',
+    composer: 'Traditional',
+    assetPath: 'assets/scores/beginner/twinkle_simple.musicxml',
+    level: PracticeLevel.beginner,
+    openingNotes:
+        '1 G2 0 4/4 C4/4 C4/4 G4/4 G4/4 | '
+        'A4/4 A4/4 G4/2 | '
+        'F4/4 F4/4 E4/4 E4/4 | '
+        'D4/4 D4/4 C4/2',
+  ),
+  CatalogEntry(
+    id: 'frere-jacques',
+    title: 'Frère Jacques',
+    composer: 'Traditional',
+    assetPath: 'assets/scores/beginner/frere_jacques.musicxml',
+    level: PracticeLevel.beginner,
+    openingNotes:
+        '1 G2 0 4/4 C4/4 D4/4 E4/4 C4/4 | '
+        'C4/4 D4/4 E4/4 C4/4 | '
+        'E4/4 F4/4 G4/2 | '
+        'E4/4 F4/4 G4/2',
+  ),
+];
+
 // The first notes are written here because the server, which computes them for
 // the catalogue, never sees these files.
 const List<CatalogEntry> _bundledEntries = [
@@ -333,6 +390,9 @@ const List<CatalogEntry> _bundledEntries = [
         'G5/4 G5/4 | '
         'A5/4 A5/4',
   ),
+  // Four short traditional tunes authored for the learning path's piece
+  // lessons (change: add-music-piece-lessons): each uses only what its unit
+  // taught — the corpus test holds them to it.
   CatalogEntry(
     id: 'minuet-in-g',
     title: 'Minuet in G (BWV Anh. 114)',

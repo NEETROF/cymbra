@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/edge_panel.dart';
+import '../components/facts_card.dart';
 import '../components/kit_piece_row.dart';
 import '../components/setting_controls.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -27,6 +28,7 @@ import '../state/acoustic_input_access.dart';
 import '../state/audio_routing.dart';
 import '../state/drum_input_mapping_notifier.dart';
 import '../state/drum_kit.dart';
+import '../state/lesson_context.dart';
 import '../state/notation_notifier.dart';
 import '../state/piano_catalog.dart';
 import '../state/selected_kit.dart';
@@ -68,6 +70,16 @@ class PlayTab extends ConsumerWidget {
     final passage = ref.watch(
       playerProvider.select((d) => canChoosePassage(d, document: document)),
     );
+    final lesson = ref.watch(playerProvider.select((d) => d.lessonContext));
+    if (lesson != null) {
+      return _UnderTabs(
+        EdgePanelBlocks([
+          _ChosenByLesson(lesson),
+          const _Metronome(),
+          if (!percussion) const _NoteNames(hinted: false),
+        ]),
+      );
+    }
     final blocks = EdgePanelBlocks([
       if (passage) _Passage(onTap: onPassage),
       if (!percussion && hands) const _Hands(),
@@ -84,6 +96,30 @@ class PlayTab extends ConsumerWidget {
     ]);
     // The list of pieces has a button beside its name, which needs that room.
     return pieces && !passage ? blocks : _UnderTabs(blocks);
+  }
+}
+
+/// What the lesson decides for this run: said, not offered.
+class _ChosenByLesson extends StatelessWidget {
+  const _ChosenByLesson(this.lesson);
+
+  final LessonContext lesson;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return FactsCard(
+      key: const Key('chosen-by-lesson'),
+      title: l10n.playSettingsByLesson,
+      facts: [
+        (l10n.playSettingsHand, l10n.playSettingsHandValue(lesson.hands.name)),
+        (
+          l10n.playSpeedTitle,
+          l10n.playSpeedPercent((lesson.speed * 100).round()),
+        ),
+        (l10n.playerWaitForMe, l10n.playSettingsYesNo('${lesson.waitMode}')),
+      ],
+    );
   }
 }
 
@@ -366,14 +402,17 @@ class _Hands extends ConsumerWidget {
 }
 
 class _NoteNames extends ConsumerWidget {
-  const _NoteNames();
+  const _NoteNames({this.hinted = true});
+
+  /// Whether to say where the names show.
+  final bool hinted;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return SettingBlock(
       title: l10n.readingAidTitle,
-      hint: l10n.readingAidSubtitle,
+      hint: hinted ? l10n.readingAidSubtitle : null,
       child: SettingSegments(
         key: const Key('reading-aid-toggle'),
         values: NoteReadingAid.values,

@@ -103,14 +103,48 @@ CourseCatalogService courseCatalogService(Ref ref) => GrpcCourseCatalogService(
 /// depend only on what they use. Owner-scoped; both methods **throw** off-line /
 /// signed-out, which the notifier treats as "local only".
 abstract class CourseProgressService {
-  /// The ids of the courses the signed-in user has completed (any device).
-  Future<Set<String>> completedCourseIds();
-
   /// Records a completion of [courseId] for the signed-in user (idempotent
   /// server-side; the first one awards the badge). [knownErasedAt] is the last
   /// erasure of Music data this device has applied: the server ignores a
   /// completion from a device that has missed one.
   Future<void> recordCompletion(String courseId, {int knownErasedAt = 0});
+
+  /// The signed-in user's progress on every course they touched (change:
+  /// add-music-piece-lessons): completion, and the piece steps' passed state
+  /// and best overall synchronisation.
+  Future<List<CourseProgressRecord>> progress();
+
+  /// Records one piece-step run of [courseId]: [passed] against the step's
+  /// threshold, and the run's overall [syncPct]. First pass wins, the best
+  /// only ever rises (both decided server-side). Never marks the course
+  /// completed — that is [recordCompletion]'s job. [knownErasedAt] is as for a
+  /// completion.
+  Future<void> recordPieceResult(
+    String courseId, {
+    required bool passed,
+    required double syncPct,
+    int knownErasedAt = 0,
+  });
+}
+
+/// One course's server-side progress record (change: add-music-piece-lessons).
+class CourseProgressRecord {
+  const CourseProgressRecord({
+    required this.courseId,
+    required this.completed,
+    required this.passed,
+    required this.bestSyncPct,
+  });
+
+  final String courseId;
+  final bool completed;
+
+  /// Whether a piece step of this course was ever passed.
+  final bool passed;
+
+  /// Best overall synchronisation reached on this course's piece steps, or
+  /// null when none was ever run.
+  final double? bestSyncPct;
 }
 
 /// Production [CourseProgressService] over the generated `ScoreServiceClient`.
@@ -126,18 +160,6 @@ class GrpcCourseProgressService implements CourseProgressService {
   final AuthedRunner _authed;
 
   @override
-  Future<Set<String>> completedCourseIds() => _authed((bearer) async {
-    final resp = await _client.getCourseProgress(
-      score.GetCourseProgressRequest(),
-      options: bearerOptions(bearer),
-    );
-    return resp.progress
-        .where((p) => p.completed)
-        .map((p) => p.courseId)
-        .toSet();
-  });
-
-  @override
   Future<void> recordCompletion(String courseId, {int knownErasedAt = 0}) =>
       _authed((bearer) async {
         await _client.recordCourseCompletion(
@@ -148,6 +170,41 @@ class GrpcCourseProgressService implements CourseProgressService {
           options: bearerOptions(bearer),
         );
       });
+
+  @override
+  Future<List<CourseProgressRecord>> progress() => _authed((bearer) async {
+    final resp = await _client.getCourseProgress(
+      score.GetCourseProgressRequest(),
+      options: bearerOptions(bearer),
+    );
+    return [
+      for (final p in resp.progress)
+        CourseProgressRecord(
+          courseId: p.courseId,
+          completed: p.completed,
+          passed: p.passedAtMs > 0,
+          bestSyncPct: p.hasBestSyncPct() ? p.bestSyncPct : null,
+        ),
+    ];
+  });
+
+  @override
+  Future<void> recordPieceResult(
+    String courseId, {
+    required bool passed,
+    required double syncPct,
+    int knownErasedAt = 0,
+  }) => _authed((bearer) async {
+    await _client.recordCoursePieceResult(
+      score.RecordCoursePieceResultRequest(
+        courseId: courseId,
+        passed: passed,
+        syncPct: syncPct,
+        knownErasedAt: Int64(knownErasedAt),
+      ),
+      options: bearerOptions(bearer),
+    );
+  });
 }
 
 /// Production course-progress service provider. Override in tests with a fake.
