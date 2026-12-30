@@ -8,17 +8,17 @@
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798628531-7043"
+      "version": "1798631427-bf52"
     },
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
       "title": "Cymbra Music, refonte, suite des écrans",
-      "version": "1798583532-58e6"
+      "version": "1798631430-8cbe"
     },
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798583541-c7ff"
+      "version": "1798631432-0f80"
     }
   },
   "approved_on": "2026-12-30",
@@ -8107,7 +8107,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "67a1d6b0aa49f0ae574acba87fbce53c774d41a22cd4c7e64c76262d763ee2c7",
+      "sha256": "6fe9122a5d7d1e9286d3da8354386ff9d21f431fb0b0a4c508f3d815eefdd5a1",
       "document": "more"
     },
     {
@@ -8118,7 +8118,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "3a665f6f7d351aac7ab370cb8fa60cc13d00b58d5531da078a6f88a755fc0c82",
+      "sha256": "ef58223d8e9b47129fd88ee6252a051df73d233d6905bf32048708077208aa55",
       "document": "more"
     },
     {
@@ -8129,7 +8129,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "cd2af7d5b9df69dd455b45692295684eae295d05462b9eeb15c61c5fcf1b0f1c",
+      "sha256": "6e30bc5477219ab380b1cc941f511593bccc616473bcac47edc0ce6a0864ea85",
       "document": "more"
     },
     {
@@ -8338,7 +8338,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "1ea4e042f10b9838fac304f943cfaf478267ba3da86076f3127eb357809872ea",
+      "sha256": "2650828a198513c156595b21537679e269d7a485ebf33804041689a56f626764",
       "document": "more"
     },
     {
@@ -8349,7 +8349,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "ecd0c8f586916866d20d707691e84c7ee1a62dbcb01caf29765f6d10f69c794b",
+      "sha256": "55dd71947d387ee2d8c28619cabd8f6e50fd88848f4784df727e7e66313bd53e",
       "document": "more"
     },
     {
@@ -8360,7 +8360,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "b63068031e37f8015b33bd5f7ab8f1feea6e42c0be0e7e71ec6605f8f9a89186",
+      "sha256": "2b03ecb88f7e010ad71bcd3e22bbcc07ba389ba258f7d36ff3d3a4c7b48a2fef",
       "document": "more"
     },
     {
@@ -8371,7 +8371,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "5c30ef41ef5b421edaba0d423d7cfb32ddff1b6926caf610ffd4f80d281d3311",
+      "sha256": "517d7e8d35f29e239e56787bbbbff58a7ae6f6626f6622db427db4edf7b6cb7b",
       "document": "more"
     },
     {
@@ -8382,7 +8382,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "f1c39cca9db900f314617ac981a5384e9805aa747d3d14091dcb934e78d9b18f",
+      "sha256": "6ff67fbc625323ee58cb68b889ef13b50d7934217441be645462f961956cc9ca",
       "document": "more"
     },
     {
@@ -8393,7 +8393,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "f0bbb9d0454fa473f3cac2a9345bc166eaf449eb7a9e2008cda80b8cf8c4204c",
+      "sha256": "feb76cd483cd2ccc377dcd616d5c9f38453dd49b1378733166e2862d3d346b5d",
       "document": "more"
     },
     {
@@ -14894,7 +14894,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "73259f476487b47e74b5191d0bd950c220824c9d170f7c8232c0dd75df43927a",
+      "sha256": "905f7f39707e1b1ce9e40e8406f9d33bc2252a1bf4af65f974de3edd3fdabace",
       "document": "light"
     },
     {
@@ -14905,7 +14905,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "127c41e34a1cfd4a0a23ef63412c5db6412878fe584fd84768f694019ab11e86",
+      "sha256": "fafcbd65edd345661bf54f770d5499c729749918c8b8a21c8ddf7c437f1f2727",
       "document": "light"
     },
     {
@@ -14916,7 +14916,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "c8583656e2e8a0249978b3d234f3816faffa42aa9b2c0a290b3f2b8ffc182979",
+      "sha256": "b3f40af06e8ebd65cb41a8092e3e5d3217ed01113ac0108290ab4a287491a29a",
       "document": "light"
     },
     {
@@ -14927,7 +14927,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "552cb2eaffdf81ce88eb06debe76f1bf51fe0a5aa93282c7740af29e184b7fad",
+      "sha256": "939713034aaf60307812749fa120c7ec36d842f69d0f516591a77878dede125f",
       "document": "light"
     },
     {
@@ -14938,7 +14938,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "5abbb9588de76ce694f3767d9d6c0ccf5258d20e64987738c79a9ff454190018",
+      "sha256": "13be7d30948e247d5d3732fd65d42c73344489854ed09a7256640bb34cec1fcb",
       "document": "light"
     },
     {
@@ -14949,7 +14949,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "6d2363b8c1ab309a5e3ec4bd2add8d7649db8dd561c41ea5875a55d671a9ab36",
+      "sha256": "f085e4c05433f9c8190a5fa63511d77214810829506be8265dae4656168102ab",
       "document": "light"
     },
     {
@@ -14960,7 +14960,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "bfa08e80ad6bb341e6907392a4b495f8ffb60f1047ecc21bb1407f6ebf620dbe",
+      "sha256": "58561660f5bc37cf6935340fc76b8d6c99da3accc53ad17d4b7f97a3e561b151",
       "document": "light"
     },
     {
@@ -14971,7 +14971,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "da6a85316000ee38fabbab19aff719c528c97699411674d9826455a61be9199b",
+      "sha256": "225cb0bc85f65605e99a0e62017d153d70082424fa9d7d2e26af59d8f6f24b34",
       "document": "light"
     },
     {
@@ -14982,7 +14982,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "7d283639ba362ee12a9b240fbc1d453935972083be1f7274563122374ee6dfad",
+      "sha256": "efcc284c85931fa2a8873e72c3cefa3f0a90cf0b52a2dd46fb572ddd919675be",
       "document": "light"
     },
     {
@@ -19713,6 +19713,72 @@
       "w": 1376,
       "h": 1032,
       "sha256": "71bd43ddbc21d6bc0091714730e6d00c68c5bd07de84f188b73c2cfab540c353",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-scores-partiel-clair-mobile.dc.html",
+      "title": "421. Mes scores, batterie, un morceau joué sans tout le kit, thème clair · Mobile",
+      "page": "places",
+      "x": 19760,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "323aa71710c9ac40a4b32f5ea1ea21310181d535c1b19f6ee2f2ed47aaa8366a",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-scores-partiel-clair-ordinateur.dc.html",
+      "title": "421. Mes scores, batterie, un morceau joué sans tout le kit, thème clair · Ordinateur",
+      "page": "places",
+      "x": 19760,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "45b40512b4729da3b31397544a5ad8ad505c213d82b23ead959b2fd8d78ab1a1",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-scores-partiel-clair-tablette.dc.html",
+      "title": "421. Mes scores, batterie, un morceau joué sans tout le kit, thème clair · Tablette",
+      "page": "places",
+      "x": 19760,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "0e6403d0a6232b6ffa79cc910702260bcbc8c77cb09370e2693a78fb183a29f2",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-scores-partiel-mobile.dc.html",
+      "title": "420. Mes scores, batterie, un morceau joué sans tout le kit · Mobile",
+      "page": "places",
+      "x": 18240,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "89132e67bf3b13871a941b625c67d05d3e8bc4af68f72b98c6393ab33e858671",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-scores-partiel-ordinateur.dc.html",
+      "title": "420. Mes scores, batterie, un morceau joué sans tout le kit · Ordinateur",
+      "page": "places",
+      "x": 18240,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "e37e5ad408651eb64bb3b92b92b6dfa83468c612607d628a4e39d19061b41612",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-scores-partiel-tablette.dc.html",
+      "title": "420. Mes scores, batterie, un morceau joué sans tout le kit · Tablette",
+      "page": "places",
+      "x": 18240,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "d3929be1b4ad3ab1d282df3281c9c42b61c2678ad203fa1530aca7db56411d1d",
       "document": "drums"
     }
   ]
