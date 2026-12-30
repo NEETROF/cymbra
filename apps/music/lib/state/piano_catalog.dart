@@ -271,7 +271,7 @@ const String defaultKitId = 'fluid-r3-drums';
 const List<PianoEntry> builtInKits = [
   PianoEntry(
     id: defaultKitId,
-    label: 'Standard Kit',
+    label: 'FluidR3 Drums',
     kind: PianoKind.bundled,
     source: 'assets/soundfonts/FluidR3Drums-bank128.sf2',
     family: SoundFamily.percussion,

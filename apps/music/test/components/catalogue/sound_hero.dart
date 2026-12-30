@@ -41,7 +41,7 @@ final soundHeroSamples = CatalogueEntry(
       SoundHero(
         caption: 'Tu joues avec',
         name: 'Kit standard',
-        detail: 'Standard Kit · MIT',
+        detail: 'FluidR3 Drums · MIT',
         listenLabel: 'Arrêter',
         playing: true,
         onListen: nothing,
