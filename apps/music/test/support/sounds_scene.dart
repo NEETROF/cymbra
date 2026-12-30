@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/curator_rewards_service.dart';
+import 'package:music/services/plan_service.dart';
 import 'package:music/services/music_data_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/private_soundfont_service.dart';
@@ -29,6 +30,7 @@ import 'package:music/state/drums_access.dart';
 import 'package:music/state/imported_soundfonts.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/piano_catalog.dart';
+import 'package:music/state/plan_notifier.dart';
 import 'package:music/state/player_data.dart' show TimedNote;
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/sound_preview_sample.dart';
@@ -133,6 +135,15 @@ CardPreviewScore soundSample({
   isPercussion: percussion,
 );
 
+class _FixedPlan extends Plan {
+  _FixedPlan(this._plan);
+
+  final PlanSnapshotView _plan;
+
+  @override
+  Future<PlanSnapshotView> build() async => _plan;
+}
+
 /// Everything the Sounds screen depends on, in memory.
 class SoundsScene {
   SoundsScene({
@@ -144,6 +155,7 @@ class SoundsScene {
     this.models = const {},
     this.withClip = const {},
     this.brokenFonts = const {},
+    this.plan = PlanSnapshotView.free,
     List<RewardShopItemView> shop = const [],
     int? points = 0,
     CardPreviewScore? sample,
@@ -220,6 +232,25 @@ class SoundsScene {
         },
       );
 
+  /// The same sounds for an account that has them all: `Refonte-sons-offerts-*`,
+  /// `Refonte-batterie-sons-offerts-*`.
+  SoundsScene allOpen() => SoundsScene(
+    instrument: instrument,
+    points: shop.points,
+    added: added,
+    withClip: withClip,
+    catalogue: [
+      for (final s in catalogue)
+        s.id == 'felt' ? s.copyWith(label: 'Piano feutré') : s,
+    ],
+    shop: [
+      for (final i in shop.items)
+        i.copyWith(owned: true, pointCost: i.key == 'felt' ? 60 : i.pointCost),
+    ],
+    models: models,
+    plan: const PlanSnapshotView(plan: 'premium'),
+  );
+
   /// The sounds of `Refonte-batterie-sons-*`.
   factory SoundsScene.drawnKits() {
     PianoEntry kit(String id, String label, {String? by}) => fakeDownloadPiano(
@@ -269,6 +300,7 @@ class SoundsScene {
   final Map<String, String> models;
   final Set<String> withClip;
   final Set<String> brokenFonts;
+  final PlanSnapshotView plan;
   final FakeSoundShop shop;
   final CardPreviewScore sample;
   final CardPreviewScore kitSample;
@@ -294,6 +326,7 @@ class SoundsScene {
     privateSoundFontServiceProvider.overrideWithValue(private),
 
     currentUserIdProvider.overrideWithValue('u1'),
+    planProvider.overrideWith(() => _FixedPlan(plan)),
     soundFontSourceProvider.overrideWithValue(fonts),
     soundFontPreviewServiceProvider.overrideWithValue(clips),
     curatorRewardsServiceProvider.overrideWithValue(shop),

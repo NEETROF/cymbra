@@ -171,6 +171,18 @@ void main() {
     expect(find.text('How to earn points'), findsNothing);
   });
 
+  _test('an account that has every sound sees the price of each, crossed out', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _open(tester, SoundsScene.drawnPianos().allOpen());
+    expect(find.text('To unlock'), findsNothing);
+    final price = tester.widget<Text>(find.text('80 points'));
+    expect(price.style?.decoration, TextDecoration.lineThrough);
+    expect(find.bySemanticsLabel('80 points, free for you'), findsOneWidget);
+    handle.dispose();
+  });
+
   _test('without anything to unlock, that part is not there; without known '
       'points, neither are they', (tester) async {
     await _open(tester, SoundsScene(points: null));

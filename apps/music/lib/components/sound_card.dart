@@ -21,6 +21,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'buttons.dart';
+import 'points.dart';
 
 /// Height of a [SoundCard] below its picture, at the size of text of [context].
 double soundCardBody(BuildContext context) =>
@@ -44,6 +45,7 @@ class SoundCard extends StatelessWidget {
     required this.detail,
     required this.listen,
     required this.footer,
+    this.price,
     this.selected = false,
     this.onLongPress,
   });
@@ -52,6 +54,9 @@ class SoundCard extends StatelessWidget {
   final String name;
   final String? detail;
   final Widget listen;
+
+  /// On the picture: a [WaivedPrice].
+  final Widget? price;
 
   /// A [SoundChoice], a button, or a [MissingPoints].
   final Widget footer;
@@ -104,6 +109,13 @@ class SoundCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (price case final price?)
+                  Positioned(
+                    left: margin - 4,
+                    top: margin - 4,
+                    right: margin - 4,
+                    child: Align(alignment: Alignment.centerLeft, child: price),
+                  ),
                 Positioned(
                   left: margin,
                   right: margin,

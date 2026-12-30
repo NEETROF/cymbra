@@ -58,6 +58,16 @@ void main() {
       RegExp('80 points'),
     ),
     'batterie-sons': (SoundsScene.drawnKits, const [38], null),
+    'sons-offerts': (
+      () => SoundsScene.drawnPianos().allOpen(),
+      const [60, 64, 67],
+      null,
+    ),
+    'batterie-sons-offerts': (
+      () => SoundsScene.drawnKits().allOpen(),
+      const [38],
+      null,
+    ),
   };
 
   for (final MapEntry(key: drawing, value: state) in drawings.entries) {

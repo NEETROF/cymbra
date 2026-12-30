@@ -101,6 +101,22 @@ void main() {
     expect(c.read(spendablePointsProvider), 140);
   });
 
+  test('an account that has every sound sees their prices crossed out, the '
+      'cheapest first; nothing is left to unlock', () async {
+    final (_, shelf) = await _shelf(SoundsScene.drawnPianos().allOpen());
+    expect(shelf.toUnlock, isEmpty);
+    expect(shelf.mine.map((s) => s.waivedPrice), [
+      null,
+      60,
+      80,
+      120,
+      200,
+      250,
+      null,
+    ]);
+    expect(shelf.mine.any((s) => s.unlocked), isFalse);
+  });
+
   test('only the sounds of the instrument in use are there', () async {
     final (_, shelf) = await _shelf(SoundsScene.drawnKits());
     expect(shelf.current.id, defaultKitId);
