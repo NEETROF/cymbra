@@ -50,6 +50,10 @@ model, SHALL be titled with their own name. A sound the player added SHALL keep 
 - **WHEN** the app is in French and the sound "Upright Piano KW" has the upright model
 - **THEN** its card is titled "Piano droit", with "Upright Piano KW" below
 
+#### Scenario: Sound proposed by a member, with a known author
+- **WHEN** a sound has an author and was proposed by a member with a public profile
+- **THEN** its card names the author and the licence, not the member
+
 #### Scenario: Two grand pianos
 - **WHEN** two listed sounds have the grand model
 - **THEN** each card is titled with its own name

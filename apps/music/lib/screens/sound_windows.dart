@@ -54,10 +54,13 @@ String? soundDetail(
   if (!sound.usable) return l10n.instrumentDrums;
   if (sound.added) return l10n.soundsAddedByYou;
   final contributor = entry.contributorCredit;
-  final author = entry.attribution;
-  final credit = contributor != null
-      ? l10n.soundfontContributorCredit(contributor)
-      : (author != null && author.trim().isNotEmpty ? author : null);
+  final author = entry.attribution?.trim() ?? '';
+  // A licence may require its author: whoever proposed the sound never hides it.
+  final credit = author.isNotEmpty
+      ? author
+      : (contributor == null
+            ? null
+            : l10n.soundfontContributorCredit(contributor));
   if (sound.unlocked && credit == null) {
     return short ? l10n.soundsUnlockedShort : l10n.soundsUnlocked;
   }
