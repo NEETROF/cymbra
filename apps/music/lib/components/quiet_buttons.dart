@@ -42,6 +42,37 @@ class QuietButton extends StatelessWidget {
   );
 }
 
+/// A second action beside a full button: words, after an icon or not, in the
+/// colour of the text.
+///
+/// Drawings: `Refonte-echange-*` ("Garder mes trois"), `Refonte-bilan-*`.
+class PlainButton extends StatelessWidget {
+  const PlainButton({
+    super.key,
+    required this.label,
+    this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: onPressed,
+    style: TextButton.styleFrom(
+      foregroundColor: context.tokens.text,
+      iconColor: context.tokens.text,
+    ),
+    icon: switch (icon) {
+      final icon? => Icon(icon),
+      null => null,
+    },
+    label: Text(label),
+  );
+}
+
 /// Opens the confirmation of an action that erases something for good. The
 /// action itself is a `DangerButton`, in that confirmation.
 ///

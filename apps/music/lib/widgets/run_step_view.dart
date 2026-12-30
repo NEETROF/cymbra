@@ -14,6 +14,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../components/quiet_buttons.dart';
 import '../components/buttons.dart';
 import '../components/cards.dart';
 import '../components/hero_figure.dart';
@@ -455,15 +456,11 @@ class RunStepBar extends StatelessWidget {
     };
     final size = compact ? ButtonSize.medium : ButtonSize.large;
     final buttons = [
-      TextButton.icon(
+      PlainButton(
         key: Key(partial ? 'step-swap' : 'step-replay'),
         onPressed: partial ? onSwap : onReplay,
-        style: TextButton.styleFrom(
-          foregroundColor: context.tokens.text,
-          iconColor: context.tokens.text,
-        ),
-        icon: Icon(partial ? Icons.swap_horiz : Icons.replay_rounded),
-        label: Text(partial ? l10n.swapExchange : l10n.summaryReplayShort),
+        icon: partial ? Icons.swap_horiz : Icons.replay_rounded,
+        label: partial ? l10n.swapExchange : l10n.summaryReplayShort,
       ),
       WideButton(
         width: compact ? 150 : 240,

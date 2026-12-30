@@ -14,6 +14,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'colour_mark.dart';
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
@@ -181,29 +182,7 @@ class SwapRow extends StatelessWidget {
                 ),
                 ?state,
                 if (note case (:final text, :final color))
-                  Row(
-                    spacing: 6,
-                    children: [
-                      SizedBox.square(
-                        dimension: 9,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: color,
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                        ),
-                      ),
-                      Flexible(
-                        child: Text(
-                          text,
-                          style: context.type.text(
-                            compact ? TextSize.s12 : TextSize.s14,
-                            weight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  MarkedText(text: text, color: color),
               ],
             ),
           ),

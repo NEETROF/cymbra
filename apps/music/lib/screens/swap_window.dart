@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../components/buttons.dart';
 import '../components/message_dialog.dart' show showCymbraDialog;
 import '../components/piece_card.dart' show LevelBars;
+import '../components/quiet_buttons.dart';
 import '../components/score_bar.dart';
 import '../components/swap_window.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -139,7 +140,7 @@ class _WhichLeaves extends StatelessWidget {
       style: context.type.muted(compact ? TextSize.s13 : TextSize.s15),
     );
     void keep() => Navigator.of(context).pop();
-    final keepLabel = Text(l10n.swapKeepAll(pieces.length));
+    final keepLabel = l10n.swapKeepAll(pieces.length);
     return SwapWindow(
       title: l10n.swapPlacesTaken(pieces.length),
       text: l10n.swapWhichLeaves,
@@ -179,11 +180,7 @@ class _WhichLeaves extends StatelessWidget {
                 Expanded(child: kept),
                 ButtonScale(
                   size: ButtonSize.small,
-                  child: TextButton(
-                    onPressed: keep,
-                    style: TextButton.styleFrom(foregroundColor: tokens.text),
-                    child: keepLabel,
-                  ),
+                  child: PlainButton(label: keepLabel, onPressed: keep),
                 ),
               ],
             )
@@ -192,7 +189,7 @@ class _WhichLeaves extends StatelessWidget {
               spacing: Gaps.lg,
               children: [
                 kept,
-                OutlinedButton(onPressed: keep, child: keepLabel),
+                OutlinedButton(onPressed: keep, child: Text(keepLabel)),
               ],
             ),
     );

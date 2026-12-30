@@ -87,13 +87,14 @@ List<PlayedPiece> drawnPlayed({List<int>? minuet, int? minuetCount}) => [
 
 /// The pieces played, already there, with the swaps asked for in [swaps].
 class SampleRecentPieces extends RecentPieces {
-  SampleRecentPieces(this.pieces);
+  SampleRecentPieces(this._pieces);
 
-  final List<PlayedPiece> pieces;
+  final List<PlayedPiece> _pieces;
+  // ignore: avoid_public_notifier_properties
   final List<(String, String)> swaps = [];
 
   @override
-  Future<List<PlayedPiece>> build() async => pieces;
+  Future<List<PlayedPiece>> build() async => _pieces;
 
   @override
   Future<void> swap({

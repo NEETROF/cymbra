@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../components/colour_mark.dart';
 import '../components/buttons.dart';
 import '../components/cards.dart';
 import '../components/chips.dart';
@@ -1358,15 +1359,7 @@ class _PartNote extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: _gap(context),
           children: [
-            SizedBox.square(
-              dimension: _mark(context),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: part._color(context),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-            ),
+            ColourMark(color: part._color(context), size: _mark(context)),
             Flexible(
               child: _FittingText(
                 _score(l10n, part),

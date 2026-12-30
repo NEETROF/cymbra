@@ -14,6 +14,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'colour_mark.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
@@ -279,27 +280,10 @@ class ScoreRow extends StatelessWidget {
   Widget _said(BuildContext context, String words) {
     final size = context.metrics.compact ? TextSize.s12 : TextSize.s14;
     return switch (part) {
-      (:final name, :final color) => Row(
-        spacing: 6,
-        children: [
-          SizedBox.square(
-            dimension: 9,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-          ),
-          Flexible(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.type.text(size, weight: FontWeight.w600),
-            ),
-          ),
-        ],
+      (:final name, :final color) => MarkedText(
+        text: name,
+        color: color,
+        maxLines: 1,
       ),
       null => Text(
         words,

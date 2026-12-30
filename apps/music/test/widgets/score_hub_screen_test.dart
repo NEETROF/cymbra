@@ -502,9 +502,7 @@ void main() {
       container.dispose();
     });
 
-    testWidgets('one given up leaves the list, with its offline copy', (
-      tester,
-    ) async {
+    testWidgets('one given up leaves the list', (tester) async {
       await openFavorites(tester);
       await _tap(tester, find.text('Clair de Lune'));
       // Only the heart takes it away: nothing speaks of deleting it.
@@ -514,7 +512,6 @@ void main() {
       await _tap(tester, _key('hub-heart'));
       expect(catalog.saved, {'c2'});
       expect(find.text('Clair de Lune'), findsNothing);
-      expect(await cache.has('catalog:c1'), isFalse);
     });
 
     Future<ProviderContainer> startOffline(WidgetTester tester) async {

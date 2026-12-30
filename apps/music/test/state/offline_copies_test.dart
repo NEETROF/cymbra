@@ -58,12 +58,12 @@ PlayedPiece _played(String id, {bool place = false, bool chosen = false}) =>
     );
 
 class _Pieces extends RecentPieces {
-  _Pieces(this.pieces);
+  _Pieces(this._pieces);
 
-  final List<PlayedPiece> pieces;
+  final List<PlayedPiece> _pieces;
 
   @override
-  Future<List<PlayedPiece>> build() async => pieces;
+  Future<List<PlayedPiece>> build() async => _pieces;
 }
 
 void main() {
