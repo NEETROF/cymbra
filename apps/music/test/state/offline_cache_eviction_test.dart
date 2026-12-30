@@ -72,13 +72,6 @@ void main() {
   Future<void> seed(String key) =>
       cache.write(key, Uint8List.fromList(const [1]), etag: 'e');
 
-  test('removing a saved catalog score evicts its cache file', () async {
-    final c = container();
-    await seed('catalog:x');
-    await c.read(savedCatalogScoresProvider.notifier).remove('x');
-    expect(await cache.has('catalog:x'), isFalse);
-  });
-
   test('deleting an upload evicts its cache file', () async {
     final c = container();
     await seed('contributed:y');
@@ -86,24 +79,23 @@ void main() {
     expect(await cache.has('contributed:y'), isFalse);
   });
 
-  test('un-favoriting an upload evicts, favoriting keeps the file', () async {
+  test('leaving the favourites removes nothing by itself', () async {
     final c = container();
     await seed('contributed:a');
-    await seed('contributed:b');
+    await seed('catalog:x');
     await c
         .read(myUploadsProvider.notifier)
         .toggleFavorite('a', favorite: false);
-    await c
-        .read(myUploadsProvider.notifier)
-        .toggleFavorite('b', favorite: true);
-    expect(await cache.has('contributed:a'), isFalse, reason: 'un-favorited');
-    expect(await cache.has('contributed:b'), isTrue, reason: 'still favorite');
+    await c.read(savedCatalogScoresProvider.notifier).remove('x');
+    // A piece in progress keeps its copy: `OfflineCopies` decides.
+    expect(await cache.has('contributed:a'), isTrue);
+    expect(await cache.has('catalog:x'), isTrue);
   });
 
   test('evicting an absent entry is a harmless no-op', () async {
     final c = container();
-    await c.read(savedCatalogScoresProvider.notifier).remove('missing');
-    expect(await cache.has('catalog:missing'), isFalse);
+    await c.read(myUploadsProvider.notifier).delete('missing');
+    expect(await cache.has('contributed:missing'), isFalse);
   });
 
   test('purgeAll clears every cached entry', () async {

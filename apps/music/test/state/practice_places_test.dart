@@ -307,13 +307,6 @@ void main() {
           .recordRun(_entry('a'), isPercussion: false, run: _run(64));
       await play(c, 'a');
       expect(_held(await pieces(c)), isEmpty);
-      c.listen(piecesToReplayProvider, (_, _) {});
-      expect(
-        (await c.read(piecesToReplayProvider.future)).single.entry.id,
-        'a',
-      );
-      c.listen(piecesInProgressProvider, (_, _) {});
-      expect(await c.read(piecesInProgressProvider.future), isEmpty);
     });
 
     test('everything survives a restart', () async {

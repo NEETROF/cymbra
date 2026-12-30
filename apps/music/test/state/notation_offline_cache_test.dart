@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,6 +66,13 @@ class _FakeConnectivity extends Fake implements ConnectivityService {
   Future<bool> isOnline() async => online;
   @override
   Future<bool> isDefinitelyOffline() async => !online;
+}
+
+class _FullDisk extends InMemoryOfflineScoreCache {
+  @override
+  Future<void> write(String entryKey, Uint8List bytes, {required String etag}) {
+    throw const FileSystemException('full');
+  }
 }
 
 Future<void> _flush() async {
@@ -178,7 +186,7 @@ void main() {
     },
   );
 
-  test('a non-favorite upload is fetched but never cached', () async {
+  test('any piece opened is kept, favourite or not', () async {
     final cache = InMemoryOfflineScoreCache();
     final upload = _FakeUpload(bytes());
     final c = build(cache: cache, upload: upload);
@@ -187,7 +195,16 @@ void main() {
     await _flush();
 
     expect(upload.fetchCalls, 1);
-    expect(await cache.has('contributed:1'), isFalse);
+    expect(await cache.has('contributed:1'), isTrue);
+  });
+
+  test('a copy that cannot be written does not prevent playing', () async {
+    final c = build(cache: _FullDisk(), upload: _FakeUpload(bytes()));
+
+    c.read(selectedScoreProvider.notifier).select(_upload());
+    await _flush();
+
+    expect(c.read(notationProvider).hasDocument, isTrue);
   });
 
   test('offline + uncached → dedicated offlineUnavailable failure', () async {

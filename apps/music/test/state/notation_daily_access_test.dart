@@ -267,14 +267,30 @@ void main() {
     expect(c.read(notationProvider).hasDocument, isTrue);
   });
 
-  test('a served open is cached (favourite) and reports the state', () async {
+  test('a piece withdrawn from the catalogue loses its copy', () async {
+    final cache = InMemoryOfflineScoreCache();
+    await cache.write('catalog:x', bytes(), etag: 'e');
+    final c = build(
+      cache: cache,
+      catalog: _FakeCatalog(
+        bytes(),
+        error: AuthException(AuthError.notFound),
+        saved: const [_hit],
+      ),
+      online: true,
+    );
+
+    c.read(selectedScoreProvider.notifier).select(_catalog());
+    await _flush();
+
+    expect(c.read(notationProvider).failure, ScoreLoadFailure.notFound);
+    expect(await cache.has('catalog:x'), isFalse);
+  });
+
+  test('a served open is cached and reports the state', () async {
     final cache = InMemoryOfflineScoreCache();
     final catalog = _FakeCatalog(bytes(), saved: const [_hit]);
     final c = build(cache: cache, catalog: catalog);
-    // The favourite gate reads the loaded saved list (kept alive here, as the
-    // library screen keeps it alive in the app).
-    c.listen(savedCatalogScoresProvider, (_, _) {});
-    await c.read(savedCatalogScoresProvider.future);
 
     c.read(selectedScoreProvider.notifier).select(_catalog());
     await _flush();

@@ -1854,6 +1854,7 @@ class _OtherCard extends StatelessWidget {
                 const _NeedsNetwork()
               else if (piece.onSwap != null && box.maxWidth < _wordsFrom)
                 RoundButton(
+                  size: CymbraMetrics.touch,
                   icon: Icons.play_arrow,
                   label: AppLocalizations.of(
                     context,

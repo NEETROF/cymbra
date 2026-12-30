@@ -14,14 +14,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart' show Ref;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../services/offline_score_cache.dart';
 import 'catalog_search_notifier.dart';
 import 'favorite_scores.dart';
+import 'recent_pieces.dart';
 import 'score_catalog.dart';
 
 part 'on_device_scores.g.dart';
 
 /// What can be played without a network, for the current instrument: the
-/// favourites kept on this device, then the pieces included in the app.
+/// favourites and the pieces played that are kept on this device, then the
+/// pieces included in the app.
 @riverpod
 Future<List<CatalogEntry>> onDeviceScores(Ref ref) async {
   final instrument = ref.watch(catalogInstrumentProvider);
@@ -37,8 +40,28 @@ Future<List<CatalogEntry>> onDeviceScores(Ref ref) async {
   } catch (_) {
     // No list kept on this device yet: the included pieces are still there.
   }
+  var played = const <CatalogEntry>[];
+  try {
+    played = await ref.watch(playedOnDeviceProvider.future);
+  } catch (_) {
+    // The rest can be played all the same.
+  }
+  final seen = <String>{};
   return [
-    for (final e in [...kept, ...included])
-      if (isOfInstrument(e, instrument)) e,
+    for (final e in [...kept, ...played, ...included])
+      if (isOfInstrument(e, instrument) && seen.add(e.id)) e,
+  ];
+}
+
+/// The pieces played whose copy is on this device, latest first.
+@riverpod
+Future<List<CatalogEntry>> playedOnDevice(Ref ref) async {
+  final cache = ref.watch(offlineScoreCacheProvider);
+  return [
+    for (final PlayedPiece(:entry) in await ref.watch(
+      recentPiecesProvider.future,
+    ))
+      if (offlineCacheKeyFor(entry) case final key? when await cache.has(key))
+        entry,
   ];
 }

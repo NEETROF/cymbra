@@ -22,6 +22,7 @@ import '../l10n/gen/app_localizations.dart';
 import '../state/app_area.dart';
 import '../state/drums_access.dart';
 import '../state/instrument_context.dart';
+import '../state/offline_copies.dart';
 import '../state/session_notifier.dart';
 import '../theme/redesign_theme.dart';
 import 'community_screen.dart';
@@ -98,6 +99,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       ref.read(nextAfterPieceProvider.notifier).clear();
       _goAfterPiece(where);
     });
+    // Works on its own, as long as the app is open.
+    ref.listen(offlineCopiesProvider, (_, _) {});
     final area = ref.watch(currentAreaProvider);
     if (ref.watch(wantedAreaProvider) == area &&
         ref.watch(canUseOnlineServicesProvider)) {

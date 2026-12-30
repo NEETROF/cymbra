@@ -510,6 +510,7 @@ class _Detail extends ConsumerWidget {
     );
     if (context.metrics.compact) {
       return RoundButton(
+        size: CymbraMetrics.touch,
         icon: Icons.emoji_events_outlined,
         label: l10n.leaderboardOpenFull,
         onPressed: open,

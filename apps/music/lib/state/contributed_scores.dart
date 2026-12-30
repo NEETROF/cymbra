@@ -134,13 +134,6 @@ class MyUploads extends _$MyUploads {
               subjectId: contributedId,
             ),
       );
-      // Un-favoriting removes it from the home → drop the offline cache file
-      // (change: add-offline-score-cache). Favoriting keeps any existing copy.
-      if (!favorite) {
-        await ref
-            .read(offlineScoreCacheProvider)
-            .evict('contributed:$contributedId');
-      }
       return _fetch();
     });
   }

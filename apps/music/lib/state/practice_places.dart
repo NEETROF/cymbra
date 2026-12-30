@@ -242,25 +242,6 @@ class PendingSwap extends _$PendingSwap {
   void clear() => state = null;
 }
 
-/// The pieces in progress on the current instrument, latest first.
-@riverpod
-Future<List<PlayedPiece>> piecesInProgress(Ref ref) async => [
-  for (final piece in await ref.watch(recentPiecesOfInstrumentProvider.future))
-    if (piece.holdsPlace) piece,
-];
-
-/// The pieces that can be replayed at any time, latest first.
-@riverpod
-Future<List<PlayedPiece>> piecesToReplay(Ref ref) async {
-  final steps = ref.watch(practiceStepsProvider);
-  return [
-    for (final piece in await ref.watch(
-      recentPiecesOfInstrumentProvider.future,
-    ))
-      if (piece.mastered || isFreed(piece.best, steps)) piece,
-  ];
-}
-
 /// Whether the piece opened holds one of the three places.
 @riverpod
 bool openPieceHoldsPlace(Ref ref) {

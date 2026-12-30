@@ -32,7 +32,7 @@ part 'favorite_scores.g.dart';
 ///
 /// Offline resilience (change: add-offline-score-cache, design D8): on a
 /// successful online fetch the resolved list is persisted as a plaintext,
-/// metadata-only snapshot (and orphaned cache files are swept); when the fetch
+/// metadata-only snapshot; when the fetch
 /// fails (e.g. no network at launch) the app falls back to that last-known-good
 /// snapshot so the home still renders and cached favorites stay reachable.
 @riverpod
@@ -49,14 +49,11 @@ Future<List<CatalogEntry>> favoriteScores(Ref ref) async {
         if (s.favorite) contributedEntry(s, uploaderHandle: handle),
       ...saved,
     ];
-    // Write-through the last-known-good snapshot and prune orphaned cache files
-    // (a favorite removed on another device). Best-effort: storage hiccups never
-    // break the home.
+    // Write-through the last-known-good snapshot. Best-effort: storage hiccups
+    // never break the home.
     if (userId != null) {
       try {
         await store.write(userId, favorites);
-        final keep = {for (final e in favorites) ?offlineCacheKeyFor(e)};
-        await ref.read(offlineScoreCacheProvider).sweep(keep);
       } catch (_) {}
     }
     return favorites;
