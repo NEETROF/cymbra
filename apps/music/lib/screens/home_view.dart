@@ -393,7 +393,7 @@ class HomeView extends StatelessWidget {
           ? null
           : SeeAllLink(
               key: const Key('home-scores'),
-              label: replays ? l10n.homeAll : l10n.myScores,
+              label: l10n.myScores,
               onPressed: onScores,
             ),
       tiles: [

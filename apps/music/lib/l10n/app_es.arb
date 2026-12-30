@@ -1563,7 +1563,7 @@
   "tourSignBody": "Mantenlo pulsado: Cymbra te lo explica. La pieza se pone en pausa.",
   "homeResume": "Continuar",
   "homeResumePiece": "Continuar {title}",
-  "homeReplay": "Para volver a tocar cuando quieras",
+  "homeReplay": "Para volver a tocar",
   "homeReplayPiece": "Volver a tocar {title}",
   "homeScore": "{score} %",
   "homeScoreSpoken": "Mejor puntuación: {score} %",

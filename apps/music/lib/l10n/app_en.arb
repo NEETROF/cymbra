@@ -7662,7 +7662,7 @@
   },
   "homeAll": "All",
   "@homeAll": {
-    "description": "Opens the scores of every piece played."
+    "description": "First filter of My scores: every piece played."
   },
   "myScores": "My scores",
   "@myScores": {
