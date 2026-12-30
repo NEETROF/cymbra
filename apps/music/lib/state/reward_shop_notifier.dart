@@ -26,6 +26,7 @@ import '../services/plan_service.dart';
 import '../services/soundfont_storage.dart';
 import 'curator_profile_notifier.dart';
 import 'music_data_epoch.dart';
+import 'owned_sounds_store.dart';
 import 'piano_catalog.dart';
 import 'plan_notifier.dart';
 import 'session_notifier.dart';
@@ -40,6 +41,9 @@ part 'reward_shop_notifier.g.dart';
 abstract class RewardShopState with _$RewardShopState {
   const factory RewardShopState({
     required List<RewardShopItemView> items,
+
+    /// The account these items were read for.
+    String? userId,
 
     /// The label of the reward just redeemed (for the celebration), or null.
     String? lastRedeemedLabel,
@@ -62,7 +66,7 @@ class RewardShop extends _$RewardShop {
   Future<RewardShopState> build() async {
     ref.watch(musicDataEpochProvider);
     // Prices are only told to an account: read again when one signs in.
-    ref.watch(currentUserIdProvider);
+    final userId = ref.watch(currentUserIdProvider);
     // The server answers ownership per account (a plan still running owns the whole
     // shop): re-read when the plan changes. Reading the value, not the AsyncValue,
     // keeps a loading→data transition of the same plan from churning the shop.
@@ -77,7 +81,7 @@ class RewardShop extends _$RewardShop {
       retry?.cancel();
     });
     try {
-      return RewardShopState(items: await _list());
+      return RewardShopState(items: await _list(), userId: userId);
     } catch (_) {
       // Without prices the sounds stay hidden: ask again when the network returns.
       if (!disposed) {
@@ -87,19 +91,30 @@ class RewardShop extends _$RewardShop {
     }
   }
 
-  /// The shop as the server lists it. A costed sound already on this
-  /// device stays usable after a plan ends (change: make-music-free): it counts as
-  /// owned here. Only the
-  /// caller's own past download puts that file there — a locked sound is auditioned
-  /// through its preview clip and never fetched.
+  /// The shop as the server lists it. A costed sound this account once had, and
+  /// that is still on this device, stays usable after a plan ends (change:
+  /// make-music-free): it counts as owned here. The file alone is not enough:
+  /// another account of this device may have downloaded it.
   Future<List<RewardShopItemView>> _list() async {
+    final userId = ref.read(currentUserIdProvider);
+    final store = ref.read(ownedSoundsStoreProvider);
+    final storage = ref.read(soundFontStorageDirProvider.future);
     final items = await ref.read(curatorRewardsServiceProvider).listShop();
+    if (userId != null) {
+      await store.add(userId, {
+        for (final i in items)
+          if (i.pointCost > 0 && i.owned) i.key,
+      });
+    }
     if (!items.any((i) => i.pointCost > 0 && !i.owned)) return items;
     try {
-      final dir = await ref.read(soundFontStorageDirProvider.future);
+      final had = await store.read(userId);
+      final dir = await storage;
       return [
         for (final i in items)
-          if (!i.owned && File('${dir.path}/${i.key}.sf2').existsSync())
+          if (!i.owned &&
+              had.contains(i.key) &&
+              File('${dir.path}/${i.key}.sf2').existsSync())
             i.copyWith(owned: true)
           else
             i,
@@ -116,6 +131,7 @@ class RewardShop extends _$RewardShop {
   /// failure lands in the state, never thrown.
   Future<void> redeem(String rewardKey) async {
     final prev = state.valueOrNull;
+    final userId = ref.read(currentUserIdProvider);
     final label = prev?.items
         .where((i) => i.key == rewardKey)
         .map((i) => i.label)
@@ -129,6 +145,7 @@ class RewardShop extends _$RewardShop {
         final items = await _list();
         return RewardShopState(
           items: items,
+          userId: userId,
           redeemError: true,
           redeemSeq: (prev?.redeemSeq ?? 0) + 1,
         );
@@ -138,6 +155,7 @@ class RewardShop extends _$RewardShop {
       final items = await _list();
       return RewardShopState(
         items: items,
+        userId: userId,
         lastRedeemedLabel: label,
         redeemSeq: (prev?.redeemSeq ?? 0) + 1,
       );
@@ -150,18 +168,31 @@ class RewardShop extends _$RewardShop {
 /// error, so callers just treat an absent key as "not a costed reward".
 @riverpod
 Map<String, RewardShopItemView> rewardShopItemsByKey(Ref ref) {
-  final items = ref.watch(rewardShopProvider).valueOrNull?.items ?? const [];
+  final items = _shopOfAccount(ref)?.items ?? const [];
   return {for (final i in items) i.key: i};
 }
 
-/// The catalogue sounds already downloaded on this device, by id.
+/// The shop, unless it was read for another account: a provider keeps its last
+/// value while it reads again, and when that fails.
+RewardShopState? _shopOfAccount(Ref ref) {
+  final shop = ref.watch(rewardShopProvider).valueOrNull;
+  return shop?.userId == ref.watch(currentUserIdProvider) ? shop : null;
+}
+
+/// The catalogue sounds this account had, and that are on this device, by id.
 @riverpod
 Future<Set<String>> downloadedSoundIds(Ref ref) async {
   final sounds = ref.watch(pianoCatalogProvider);
-  final dir = await ref.watch(soundFontStorageDirProvider.future);
+  // Nobody signed in: no account whose sounds these would be.
+  if (!ref.watch(canUseOnlineServicesProvider)) return const {};
+  final userId = ref.watch(currentUserIdProvider);
+  final storage = ref.watch(soundFontStorageDirProvider.future);
+  final had = await ref.watch(ownedSoundsStoreProvider).read(userId);
+  final dir = await storage;
   return {
     for (final s in sounds)
       if (s.kind == PianoKind.download &&
+          had.contains(s.id) &&
           File('${dir.path}/${s.source}.sf2').existsSync())
         s.id,
   };
@@ -171,10 +202,10 @@ Future<Set<String>> downloadedSoundIds(Ref ref) async {
 /// - those nobody can obtain (change: make-music-free): costed, not owned, and
 ///   not redeemable with points;
 /// - while the prices are unknown, every catalogue sound that is not on this
-///   device: a costed one would look free.
+///   device from this account: a costed one would look free.
 @riverpod
 Set<String> hiddenSoundIds(Ref ref) {
-  final shop = ref.watch(rewardShopProvider).valueOrNull;
+  final shop = _shopOfAccount(ref);
   if (shop == null) {
     final here =
         ref.watch(downloadedSoundIdsProvider).valueOrNull ?? const <String>{};

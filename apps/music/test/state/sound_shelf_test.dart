@@ -21,8 +21,10 @@ import 'package:music/painters/sound_picture_painter.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/soundfont_storage.dart';
 import 'package:music/state/imported_soundfonts.dart';
+import 'package:music/state/owned_sounds_store.dart';
 import 'package:music/state/piano_catalog.dart';
 import 'package:music/state/reward_shop_notifier.dart';
+import 'package:music/state/session_notifier.dart';
 import 'package:music/state/sound_shelf.dart';
 
 import '../support/music_data_fakes.dart';
@@ -66,12 +68,14 @@ void main() {
       shop: [shopItem('far', 50)],
     );
     scene.shop.failList = true;
+    await OwnedSoundsStore(scene.prefs).add('u1', {'here'});
     final c = ProviderContainer(
       overrides: [
         for (final o in scene.overrides)
           if (o != noDownloadedSounds) o,
         connectivityServiceProvider.overrideWithValue(_ReturningNetwork(back)),
         soundFontStorageDirProvider.overrideWith((ref) async => dir),
+        canUseOnlineServicesProvider.overrideWithValue(true),
       ],
     );
     addTearDown(c.dispose);
