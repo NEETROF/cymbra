@@ -3,12 +3,12 @@
     "piano": {
       "id": "94332e6a-c1ba-4500-bc95-1d731d3154c5",
       "title": "Cymbra Music, écrans et refonte",
-      "version": "1798583526-36fa"
+      "version": "1798628528-4de9"
     },
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798619439-9788"
+      "version": "1798628531-7043"
     },
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
@@ -1110,7 +1110,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "d567e8710cb563b7b3da06a8467ae82c4bdde4a6565f595b94c542b0ec2d661d",
+      "sha256": "fa06862ab0a97dc9c6b9b629be142c3d9a76d6f4f1560b8bb68b54a14b467c62",
       "document": "piano"
     },
     {
@@ -1121,7 +1121,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "8fef2a970d838ba6090ab9926c91dd4bde285e830ee82c7c89ce76a425aae1a0",
+      "sha256": "4c9e5364c99a2114b2a02ff1133ec854f8630287cf97f0ca2a115bcf24a97d86",
       "document": "piano"
     },
     {
@@ -1132,7 +1132,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "ea0418ff8689e848f194c182048caf7ea412256cbdc8c727b774ada7bfdcf990",
+      "sha256": "897dc4c0cae9d5463d078d2e33479ee512789525a7f66b678f2a6b503319dcd6",
       "document": "piano"
     },
     {
@@ -1143,7 +1143,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "sha256": "a653afc3a911ab77daecd922ada65f159871a971bfc2deb274e67a424baffc26",
+      "sha256": "57a7b2ae29a53a2276de1fa5326310a7e5259a7ac77e670fdb2a6b37ae1b6d6b",
       "document": "piano"
     },
     {
@@ -1154,7 +1154,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "0b97df957007672cc4cfe799b15cfb8a8533513d18907b852111ec3ed371b38b",
+      "sha256": "fc1afe41e255abfceb3dd43336bb393373c231061b77abf31b139761a8f7a47c",
       "document": "piano"
     },
     {
@@ -1165,7 +1165,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "0cc9465ba8ebc46f469086eef0360152608b7ea730e799de6a8e253886cf83bd",
+      "sha256": "1a3c61dfa7be188affe63e71031b9a324b345e76448776821231fe3894037450",
       "document": "piano"
     },
     {
@@ -1176,7 +1176,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "69f9dc3f18480427e8620157f81168b354a61f78659561d93f4f09f6d34cb22e",
+      "sha256": "1138284e10b13ba963f15f34bd20480958bf725f67a5cf82edf2ee2f95085832",
       "document": "piano"
     },
     {
@@ -1187,7 +1187,7 @@
       "y": 1020,
       "w": 1376,
       "h": 1032,
-      "sha256": "40e52cdfc13721d85029e627bdcf0a93c239e5375618d67a542dd0f902db9f9d",
+      "sha256": "5d546e7f94a0d208f7cb5e6404ec3a70f58c5ad07fa87078a4fc573773a5c57a",
       "document": "piano"
     },
     {
@@ -1198,7 +1198,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "e85c53ebf189ef873fb1e727ea18147502653abc87c0c570b082f69dc77c387c",
+      "sha256": "9bc6980f7cd7ee1a6b3d3fbf3ee3c44b247cc3999a7ad991a5145635e89f622c",
       "document": "piano"
     },
     {
@@ -1209,7 +1209,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "5b44f613b12a2a911d1c8fef14516f24fd4260d1d71279112687dd5c965990dd",
+      "sha256": "5f838853a4ada894104c752d4d5515bef21f3263c6b6fdfc771a24f259f1107a",
       "document": "piano"
     },
     {
@@ -1220,7 +1220,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "c209af18af384f8f936356af853309eade77cb695923fecd6071190672a0b4c0",
+      "sha256": "e62a07e2a87cb881b1bbcc142ec21322fc8ec8e20292316816f8e10a14e02f2f",
       "document": "piano"
     },
     {
@@ -1231,7 +1231,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "52bb27ff8993c4fd3bd536f79a536ad23eed0de629a7bc2ffe3aeb421ac564d4",
+      "sha256": "616dfcbd7ff917d4ef9f2d123d2e7460851fd0397207d2a6aca88a278e6f7e65",
       "document": "piano"
     },
     {
@@ -19581,6 +19581,138 @@
       "w": 956,
       "h": 440,
       "sha256": "99262024a0724f4f586e179deefafd93407ba175c20b9118f9eb21685c8babc7",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-catalogue-partiel-clair-mobile.dc.html",
+      "title": "419. Catalogue de la batterie, un morceau joué sans tout le kit, thème clair · Mobile",
+      "page": "places",
+      "x": 16720,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "e70f2dd2fedf30292d888f80f51bed78ab0392fc8719c93336dad35a11895edf",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-catalogue-partiel-clair-ordinateur.dc.html",
+      "title": "419. Catalogue de la batterie, un morceau joué sans tout le kit, thème clair · Ordinateur",
+      "page": "places",
+      "x": 16720,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "a67c4deec6cf65281c5220e6f8500cb62f46832e7752e6d19e8843b9f61fa464",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-catalogue-partiel-clair-tablette.dc.html",
+      "title": "419. Catalogue de la batterie, un morceau joué sans tout le kit, thème clair · Tablette",
+      "page": "places",
+      "x": 16720,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "cfebdb39fb4f04184aaa5ae727ed197405c906e587e7ade0d0de4910763d5a76",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-catalogue-partiel-mobile.dc.html",
+      "title": "418. Catalogue de la batterie, un morceau joué sans tout le kit · Mobile",
+      "page": "places",
+      "x": 15200,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "4d1d21384da634d81d3a7935c60106cbdc5e3a3240c6b775ce17a4ad9e86734e",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-catalogue-partiel-ordinateur.dc.html",
+      "title": "418. Catalogue de la batterie, un morceau joué sans tout le kit · Ordinateur",
+      "page": "places",
+      "x": 15200,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "885b729863bb358353f626fbff1e99dcec01ab7dc02d3128a0328c642abcb42c",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-catalogue-partiel-tablette.dc.html",
+      "title": "418. Catalogue de la batterie, un morceau joué sans tout le kit · Tablette",
+      "page": "places",
+      "x": 15200,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "c7ddb44e57522d5fbb3c8c88a21fb4e41621104bcd3aae00375cd7c1d7895d79",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-catalogue-une-main-clair-mobile.dc.html",
+      "title": "417. Catalogue, un morceau joué d’une seule main, thème clair · Mobile",
+      "page": "places",
+      "x": 13680,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "38224bdc5f357dfaf0759189bb4ae7eb0edf4bdb4645b34cd235757c0c0023eb",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-catalogue-une-main-clair-ordinateur.dc.html",
+      "title": "417. Catalogue, un morceau joué d’une seule main, thème clair · Ordinateur",
+      "page": "places",
+      "x": 13680,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "7d6d70a97e9baf01e96f79964460309fd5b792b27503aa49754e6119e529c812",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-catalogue-une-main-clair-tablette.dc.html",
+      "title": "417. Catalogue, un morceau joué d’une seule main, thème clair · Tablette",
+      "page": "places",
+      "x": 13680,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "7446b6955860e281d348cee50bf401eaa21851d0dc59a2849ef7faf382bb1e21",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-catalogue-une-main-mobile.dc.html",
+      "title": "416. Catalogue, un morceau joué d’une seule main · Mobile",
+      "page": "places",
+      "x": 12160,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "9eb32a4b3e723cbce6d7491411ecdd4e4138a7bc51a67512351f546dd7cce722",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-catalogue-une-main-ordinateur.dc.html",
+      "title": "416. Catalogue, un morceau joué d’une seule main · Ordinateur",
+      "page": "places",
+      "x": 12160,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "03e75886628b7f4833b4071b645b9f85b0983900ae87affbd16933c7d1a9ee95",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-catalogue-une-main-tablette.dc.html",
+      "title": "416. Catalogue, un morceau joué d’une seule main · Tablette",
+      "page": "places",
+      "x": 12160,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "71bd43ddbc21d6bc0091714730e6d00c68c5bd07de84f188b73c2cfab540c353",
       "document": "drums"
     }
   ]
