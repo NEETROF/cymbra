@@ -90,11 +90,8 @@ String relativeDay(AppLocalizations l10n, DateTime date, DateTime now) {
 /// The day of [date] in a list, as short as possible: "today", "yesterday", a day
 /// of the week, then "12 Dec".
 String shortDay(AppLocalizations l10n, DateTime date, DateTime now) {
-  int day(DateTime d) =>
-      DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/
-      Duration.millisecondsPerDay;
   final locale = l10n.localeName;
-  return switch (day(now) - day(date)) {
+  return switch (_daysBetween(date, now)) {
     <= 0 => l10n.dateToday.toLowerCase(),
     1 => l10n.dateYesterday.toLowerCase(),
     < 7 => DateFormat.EEEE(locale).format(date),
@@ -102,3 +99,19 @@ String shortDay(AppLocalizations l10n, DateTime date, DateTime now) {
     _ => DateFormat.yMMMd(locale).format(date),
   };
 }
+
+int _daysBetween(DateTime date, DateTime now) {
+  int day(DateTime d) =>
+      DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/
+      Duration.millisecondsPerDay;
+  return day(now) - day(date);
+}
+
+/// How [shortDay] names a day, for the words that come before it: `near` for
+/// today and yesterday, `week` for the name of a day, else `far`.
+String dayKind(DateTime date, DateTime now) =>
+    switch (_daysBetween(date, now)) {
+      <= 1 => 'near',
+      < 7 => 'week',
+      _ => 'far',
+    };

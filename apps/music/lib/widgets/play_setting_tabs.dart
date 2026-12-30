@@ -35,10 +35,12 @@ import '../state/player_data.dart';
 import '../state/player_input_source.dart';
 import '../state/player_notifier.dart';
 import '../state/player_preferences.dart';
+import '../state/practice_places.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
 import 'kit_parts.dart';
 import 'kit_piece_labels.dart';
+import 'run_part_name.dart';
 import 'setting_option_row.dart';
 
 /// The largest delay the slider offers: past it, the number no longer describes
@@ -70,7 +72,13 @@ class PlayTab extends ConsumerWidget {
       if (passage) _Passage(onTap: onPassage),
       if (!percussion && hands) const _Hands(),
       if (pieces) const _DrumPieces(),
-      const _Speed(),
+      _Speed(
+        hint: ref.watch(openPieceHoldsPlaceProvider)
+            ? AppLocalizations.of(
+                context,
+              ).playSettingsSteps(ref.watch(practiceStepsProvider).free)
+            : null,
+      ),
       const _Metronome(),
       if (!percussion) const _NoteNames(),
     ]);
@@ -320,14 +328,28 @@ class SoundTab extends ConsumerWidget {
   }
 }
 
+/// Said while only a part of a piece in progress is played: what it changes.
+String? _partKept(AppLocalizations l10n, WidgetRef ref) {
+  if (!ref.watch(openPieceHoldsPlaceProvider)) return null;
+  // The kit pieces are in a set, which is a new one each time.
+  final part = runPartOf(ref.watch(playerProvider));
+  return switch (part) {
+    null => null,
+    (hand: null, muted: _) => l10n.playSettingsKitKept(runPartName(l10n, part)),
+    _ => l10n.playSettingsHandKept,
+  };
+}
+
 class _Hands extends ConsumerWidget {
   const _Hands();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final kept = _partKept(l10n, ref);
     return SettingBlock(
       title: l10n.prePlayHands,
+      notice: kept,
       child: SettingSegments(
         key: const Key('hands'),
         values: const [Hand.both, Hand.left, Hand.right],
@@ -593,6 +615,7 @@ class _DrumPieces extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final data = ref.watch(playerProvider);
     final player = ref.read(playerProvider.notifier);
+    final kept = _partKept(l10n, ref);
     // Same pieces and same order as the kit on screen.
     final pieces = [
       for (final lane in data.presentedDrumLanes)
@@ -628,12 +651,17 @@ class _DrumPieces extends ConsumerWidget {
                   : () => player.soloDrumPiece(piece.id),
             ),
           ],
-          if (!compact)
+          if (kept != null)
+            Padding(
+              padding: EdgeInsets.only(top: compact ? 7 : 20),
+              child: SettingNotice(kept),
+            )
+          else if (!compact)
             Padding(
               padding: const EdgeInsets.only(top: Gaps.sm),
               child: Text(l10n.drumFocusHint, style: muted),
             ),
-          SizedBox(height: compact ? 7 : 20),
+          SizedBox(height: compact ? 7 : (kept == null ? 20 : 0)),
           // Why some rows are out of reach, said once.
           if (pieces.any((p) => data.unplayablePieces.contains(p.id)))
             Padding(

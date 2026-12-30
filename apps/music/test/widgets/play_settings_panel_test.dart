@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
+import 'package:music/state/recent_pieces.dart';
 import 'package:music/components/choice_card.dart';
 import 'package:music/components/kit_piece_row.dart';
 import 'package:music/components/setting_controls.dart';
@@ -271,6 +272,88 @@ void main() {
       await h.openSettings();
       expect(find.byKey(const Key('hands')), findsNothing);
       await h.close();
+    });
+
+    group('a piece that holds a place says', () {
+      const steps = 'The 60% count at any speed, “Mastered” only at 100%.';
+
+      Future<PlayerHarness> openHeld(
+        WidgetTester t, {
+        bool drums = false,
+        bool played = true,
+        Size size = const Size(1400, 900),
+      }) async {
+        final h = PlayerHarness(t);
+        await h.open(size: size, document: drums ? sampleDrumDocument() : null);
+        if (played) {
+          await h.container
+              .read(recentPiecesProvider.notifier)
+              .markPlayed(kHarnessPiece, isPercussion: drums);
+        }
+        await h.openSettings();
+        return h;
+      }
+
+      Future<void> hand(PlayerHarness h, String name) => h.tap(
+        find.descendant(
+          of: find.byType(PlaySettingsPanel),
+          matching: find.text(name),
+        ),
+      );
+
+      testWidgets('that one hand keeps the place taken', (t) async {
+        final h = await openHeld(t);
+        const kept =
+            'With one hand, your score is kept, but the spot stays taken.';
+        expect(find.text(kept), findsNothing);
+        expect(find.text(steps), findsOneWidget);
+        await hand(h, 'Left hand');
+        expect(find.text(kept), findsOneWidget);
+        await hand(h, 'Both hands');
+        expect(find.text(kept), findsNothing);
+        await h.close();
+      });
+
+      testWidgets('that a part of the kit keeps the place taken', (t) async {
+        final h = await openHeld(t, drums: true);
+        await h.tap(find.text('Hi-hat'));
+        expect(
+          find.text(
+            'Without the hi-hat, your score is kept, but the spot stays '
+            'taken.',
+          ),
+          findsOneWidget,
+        );
+        h.player.muteDrumPiece(kKickPieceId);
+        await h.settle();
+        expect(
+          find.text(
+            'Without 2 pieces of the kit, your score is kept, but the spot '
+            'stays taken.',
+          ),
+          findsOneWidget,
+        );
+        await h.tap('drum-focus-all');
+        expect(find.byType(SettingNotice), findsNothing);
+        await h.close();
+      });
+
+      testWidgets('nothing without a place', (t) async {
+        final h = await openHeld(t, played: false);
+        await hand(h, 'Left hand');
+        expect(find.byType(SettingNotice), findsNothing);
+        expect(find.text(steps), findsNothing);
+        await h.close();
+      });
+
+      testWidgets('nothing of the speed on a phone', (t) async {
+        final h = await openHeld(t, size: const Size(956, 440));
+        await hand(h, 'Left hand');
+        expect(find.byType(SettingNotice), findsOneWidget);
+        expect(find.text(steps), findsNothing);
+        expect(t.takeException(), isNull);
+        await h.close();
+      });
     });
 
     testWidgets('a drum piece: pieces to practise', (t) async {

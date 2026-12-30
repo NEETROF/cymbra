@@ -436,19 +436,26 @@ class RecentPieces extends _$RecentPieces {
   }
 }
 
-/// The best score of each piece, from 0 to 100, under every id it is known by. A
-/// piece never finished as a whole has none.
+/// The pieces played, under every id they are known by.
 @riverpod
-Map<String, int> bestScores(Ref ref) {
+Map<String, PlayedPiece> playedById(Ref ref) {
   final pieces = ref.watch(recentPiecesProvider);
   return {
     // While they are read again, they may be those of another account.
     if (!pieces.isLoading)
       for (final piece in pieces.valueOrNull ?? const <PlayedPiece>[])
-        if (piece.best case final best?)
-          for (final id in piece.ids) id: best.round(),
+        for (final id in piece.ids) id: piece,
   };
 }
+
+/// The best score of each piece, from 0 to 100, under every id it is known by. A
+/// piece never finished as a whole has none.
+@riverpod
+Map<String, int> bestScores(Ref ref) => {
+  for (final MapEntry(key: id, value: piece)
+      in ref.watch(playedByIdProvider).entries)
+    if (piece.best case final best?) id: shownScore(best),
+};
 
 @riverpod
 Future<List<PlayedPiece>> recentPiecesOfInstrument(Ref ref) async {

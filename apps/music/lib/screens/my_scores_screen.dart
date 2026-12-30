@@ -24,7 +24,6 @@ import '../components/faded_bottom.dart';
 import '../components/opening_staff.dart';
 import '../components/page_frame.dart';
 import '../components/round_button.dart';
-import '../components/score_curve.dart';
 import '../components/score_panel.dart';
 import '../components/score_rows.dart';
 import '../components/state_panels.dart';
@@ -45,6 +44,7 @@ import '../theme/cymbra_type.dart';
 import '../theme/redesign_theme.dart';
 import '../widgets/leaderboard_view.dart';
 import '../widgets/run_part_name.dart';
+import '../widgets/tries_curve.dart';
 import 'open_area.dart';
 import 'open_score.dart';
 
@@ -421,7 +421,7 @@ class _Detail extends ConsumerWidget {
       score: l10n.homeScore(score),
       scoreTitle: part == null ? l10n.scoresBest : runPartName(l10n, part),
       scoreText: _missing(l10n, score, part, compact: compact),
-      curve: piece.tries.isEmpty ? null : _curve(context, ref),
+      curve: piece.tries.isEmpty ? null : TriesCurve(piece: piece),
       main: _play(context, ref),
       secondary: _ranking(context, ref),
     );
@@ -445,31 +445,6 @@ class _Detail extends ConsumerWidget {
       return l10n.summaryToMaster(l10n.homeScore(steps.mastered), 'speed');
     }
     return compact ? l10n.scoresToMasterShort(left) : l10n.scoresToMaster(left);
-  }
-
-  Widget _curve(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final tries = piece.tries;
-    final shown = tries.length;
-    final count = piece.wholeTryCount;
-    final scores = [for (final t in tries) shownScore(t.score)];
-    String label({required bool short}) => switch (count) {
-      <= 1 => l10n.scoresFirstTry,
-      _ when count <= shown => l10n.scoresYourTries(count),
-      _ when short => l10n.scoresLastTriesShort(shown, count),
-      _ => l10n.scoresLastTries(shown, count),
-    };
-    return ScoreCurve(
-      scores: scores,
-      steps: [steps.mastered, steps.free],
-      stepLabel: l10n.homeScore,
-      label: label(short: context.metrics.compact),
-      last: shortDay(l10n, tries.last.at, ref.watch(nowFnProvider)()),
-      semanticLabel: l10n.scoresCurveSpoken(
-        label(short: false),
-        scores.map(l10n.homeScore).join(', '),
-      ),
-    );
   }
 
   Widget _play(BuildContext context, WidgetRef ref) {

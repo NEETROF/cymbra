@@ -22,15 +22,16 @@ import '../theme/cymbra_type.dart';
 
 /// The scores of a piece try after try, between the two steps to reach.
 ///
-/// Drawings: `Refonte-scores-*`, `Refonte-batterie-scores-*`.
+/// Drawings: `Refonte-scores-*`, `Refonte-batterie-scores-*`,
+/// `Refonte-catalogue-scores-*`.
 class ScoreCurve extends StatelessWidget {
   const ScoreCurve({
     super.key,
     required this.scores,
     required this.steps,
     required this.stepLabel,
-    required this.label,
-    required this.last,
+    this.label,
+    this.last,
     required this.semanticLabel,
   });
 
@@ -41,11 +42,11 @@ class ScoreCurve extends StatelessWidget {
   final List<int> steps;
   final String Function(int step) stepLabel;
 
-  /// What the points are.
-  final String label;
+  /// What the points are; with [last], under the curve.
+  final String? label;
 
   /// When the last one was.
-  final String last;
+  final String? last;
 
   /// Says every score in words.
   final String semanticLabel;
@@ -80,16 +81,17 @@ class ScoreCurve extends StatelessWidget {
                 ),
               ),
             ),
-            Padding(
-              padding: EdgeInsets.only(left: axis),
-              child: Row(
-                spacing: Gaps.sm,
-                children: [
-                  Expanded(child: Text(label, style: style)),
-                  Text(last, style: style),
-                ],
+            if (label != null || last != null)
+              Padding(
+                padding: EdgeInsets.only(left: axis),
+                child: Row(
+                  spacing: Gaps.sm,
+                  children: [
+                    Expanded(child: Text(label ?? '', style: style)),
+                    if (last case final last?) Text(last, style: style),
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),

@@ -70,6 +70,7 @@ class PiecePanel extends StatelessWidget {
     required this.facts,
     required this.main,
     this.timeSignature,
+    this.score,
     this.notes = const [],
     this.apart,
     this.corner,
@@ -84,6 +85,9 @@ class PiecePanel extends StatelessWidget {
   final String title;
   final String subtitle;
   final List<PieceFact> facts;
+
+  /// A [PanelScore] that takes the place of the facts once the piece was played.
+  final Widget? score;
 
   /// Sentences that stand for the facts where they have no room. The first one
   /// is the stronger.
@@ -168,9 +172,10 @@ class PiecePanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (compact) ?_apart,
+        ?score,
         if (notes.isNotEmpty)
           _notes(context)
-        else if (!compact || apart == null)
+        else if (score == null && (!compact || apart == null))
           _Facts(facts: facts),
         if (!compact) ?_apart,
       ],
@@ -407,6 +412,124 @@ class QuietLink extends StatelessWidget {
       ),
       icon: Icon(icon, size: 20),
       label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+  }
+}
+
+/// The best score of a piece, in its panel: with [bar] on a phone or while no try
+/// is known, else with [curve].
+///
+/// Drawings: `Refonte-catalogue-scores-*`.
+class PanelScore extends StatelessWidget {
+  const PanelScore({
+    super.key,
+    required this.score,
+    required this.title,
+    required this.text,
+    required this.bar,
+    this.curve,
+  });
+
+  final String score;
+
+  /// What [score] is.
+  final String title;
+
+  /// How many tries it took; null when unknown. A phone has no room for it.
+  final String? text;
+  final Widget bar;
+  final Widget? curve;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    final type = context.type;
+    final barShown = compact || curve == null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          spacing: compact ? 10 : 14,
+          children: [
+            Text(
+              score,
+              style: type.title(compact ? TitleSize.s26 : TitleSize.s40),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    title,
+                    style: type.text(
+                      compact ? TextSize.s13 : TextSize.s15,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+                  if (text case final text? when !compact)
+                    Text(text, style: type.muted(TextSize.s14)),
+                  if (barShown)
+                    Padding(
+                      padding: EdgeInsets.symmetric(vertical: compact ? 6 : 8),
+                      child: bar,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (!barShown)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: Gaps.lg),
+            child: SizedBox(
+              height: context.byFormat(phone: 0, tablet: 228, desktop: 170),
+              child: curve,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The best score of a piece, at the end of its card.
+///
+/// Drawings: `Refonte-catalogue-scores-*`.
+class ScoreMark extends StatelessWidget {
+  const ScoreMark({
+    super.key,
+    required this.score,
+    required this.semanticLabel,
+    this.mastered = false,
+  });
+
+  final String score;
+
+  /// Says that it is a score, and that the piece is mastered.
+  final String semanticLabel;
+  final bool mastered;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Semantics(
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: Gaps.xs,
+        children: [
+          if (mastered)
+            Icon(Icons.check_circle, size: 16, color: tokens.success),
+          Text(
+            score,
+            style: context.type.text(
+              context.metrics.compact ? TextSize.s13 : TextSize.s15,
+              weight: FontWeight.w700,
+              color: mastered ? tokens.success : null,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

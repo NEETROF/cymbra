@@ -34,6 +34,7 @@ class SettingBlock extends StatelessWidget {
     required this.child,
     this.trailing,
     this.hint,
+    this.notice,
     this.gap,
   });
 
@@ -43,6 +44,9 @@ class SettingBlock extends StatelessWidget {
   /// At the end of the line of the title.
   final Widget? trailing;
   final String? hint;
+
+  /// The words of a [SettingNotice] under the control.
+  final String? notice;
 
   /// Between the title and the control.
   final double? gap;
@@ -66,12 +70,57 @@ class SettingBlock extends StatelessWidget {
         ),
         SizedBox(height: gap ?? (compact ? 0 : 7)),
         child,
+        if (notice case final notice?)
+          Padding(
+            padding: EdgeInsets.only(
+              top: compact ? 2 : 10,
+              bottom: compact ? 7 : 2,
+            ),
+            child: SettingNotice(notice),
+          ),
         if (hint case final hint? when !compact)
           Padding(
             padding: const EdgeInsets.only(top: 7),
             child: Text(hint, style: context.type.muted(TextSize.s14)),
           ),
       ],
+    );
+  }
+}
+
+/// What the choice above it leads to.
+///
+/// Drawings: `Refonte-partiel-reglages-jouer-*`,
+/// `Refonte-batterie-partiel-reglages-jouer-*`.
+class SettingNotice extends StatelessWidget {
+  const SettingNotice(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        constraints: BoxConstraints(minHeight: compact ? 46 : 64),
+        alignment: AlignmentDirectional.centerStart,
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 12 : 16,
+          vertical: compact ? 7 : 10,
+        ),
+        decoration: BoxDecoration(
+          color: context.tokens.accentSoft,
+          borderRadius: BorderRadius.circular(compact ? 12 : 14),
+        ),
+        child: Text(
+          text,
+          style: context.type.text(
+            compact ? TextSize.s12 : TextSize.s15,
+            weight: FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 }

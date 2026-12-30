@@ -30,6 +30,8 @@ import '../layout/device_class.dart';
 import '../state/catalog_search_notifier.dart';
 import '../state/catalogue_panel.dart';
 import '../state/contributed_scores.dart';
+import '../state/practice_places.dart';
+import '../state/recent_pieces.dart';
 import '../state/score_catalog.dart';
 import '../state/session_notifier.dart';
 import '../theme/app_theme.dart';
@@ -564,6 +566,23 @@ class _Mark extends ConsumerWidget {
     }
     if (mine) {
       return PieceMark(icon: Icons.check_circle, label: l10n.catalogueAccepted);
+    }
+    final (best, mastered) = ref.watch(
+      playedByIdProvider.select(
+        (played) =>
+            (played[entry.id]?.best, played[entry.id]?.mastered ?? false),
+      ),
+    );
+    if (best != null) {
+      final score = shownScore(best);
+      return ScoreMark(
+        score: l10n.homeScore(score),
+        mastered: mastered,
+        semanticLabel: [
+          l10n.homeScoreSpoken(score),
+          if (mastered) l10n.summaryMastered,
+        ].join(', '),
+      );
     }
     final id = entry.catalogId;
     return id == null

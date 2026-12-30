@@ -6909,6 +6909,24 @@
       }
     }
   },
+  "playSettingsHandKept": "With one hand, your score is kept, but the spot stays taken.",
+  "@playSettingsHandKept": {
+    "description": "Under the choice of the hands, for a piece in progress played with one."
+  },
+  "playSettingsKitKept": "{part}, your score is kept, but the spot stays taken.",
+  "@playSettingsKitKept": {
+    "description": "Under the pieces of the kit, for a piece in progress. part is partWithout or partWithoutMany.",
+    "placeholders": {
+      "part": {"type": "String"}
+    }
+  },
+  "playSettingsSteps": "The {step}% count at any speed, “Mastered” only at 100%.",
+  "@playSettingsSteps": {
+    "description": "Under the speed, for a piece in progress. step is the score that frees its place.",
+    "placeholders": {
+      "step": {"type": "int"}
+    }
+  },
   "playSpeedFirstHint": "Start slowly if the piece is new to you.",
   "@playSpeedFirstHint": {
     "description": "Play settings shown before the first piece: advice about the speed."
@@ -8211,6 +8229,15 @@
       "count": {
         "type": "int"
       }
+    }
+  },
+  "scoresTriesLast": "{count, plural, =1{1 try,} other{{count} tries, the last one}} {kind, select, near{{day}} other{on {day}}}",
+  "@scoresTriesLast": {
+    "description": "How many times a piece was played to its end, and when the last one was. kind says how day is written: near is today or yesterday, week the name of a day, far a day and a month.",
+    "placeholders": {
+      "count": {"type": "int"},
+      "kind": {"type": "String"},
+      "day": {"type": "String"}
     }
   },
   "scoresBest": "Your best score",

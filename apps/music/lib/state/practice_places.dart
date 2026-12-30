@@ -59,15 +59,12 @@ class RunCount {
     SessionResult result, {
     required bool twoHands,
     Set<String> muted = const {},
-  }) {
-    final hand = twoHands && result.hands != 'both' ? result.hands : null;
-    return RunCount(
-      score: result.overallSyncPct,
-      part: hand == null && muted.isEmpty ? null : (hand: hand, muted: muted),
-      atSpeed: result.speed >= .995,
-      withoutWait: result.waitOnsetCount == 0,
-    );
-  }
+  }) => RunCount(
+    score: result.overallSyncPct,
+    part: _partOf(twoHands: twoHands, hand: result.hands, muted: muted),
+    atSpeed: result.speed >= .995,
+    withoutWait: result.waitOnsetCount == 0,
+  );
 
   /// From 0 to 100.
   final double score;
@@ -91,14 +88,36 @@ class RunCount {
       missingToMaster == null && shownScore(score) >= steps.mastered;
 }
 
+/// The part of a piece written for [twoHands] that is played with [hand].
+RunPart? _partOf({
+  required bool twoHands,
+  required String hand,
+  required Set<String> muted,
+}) {
+  final one = twoHands && hand != 'both' ? hand : null;
+  return one == null && muted.isEmpty ? null : (hand: one, muted: muted);
+}
+
+/// The part of its piece [player] is set to play, null for all of it.
+RunPart? runPartOf(PlayerData player) => _partOf(
+  twoHands: _hasTwoHands(player),
+  hand: player.handsSelectionName,
+  muted: _mutedOf(player),
+);
+
+bool _hasTwoHands(PlayerData player) =>
+    !player.isPercussion && player.hasMultipleStaves;
+
+/// A piece muted for another score, that this one does not have, is no matter.
+Set<String> _mutedOf(PlayerData player) => player.isPercussion
+    ? player.mutedDrumPieces.intersection(player.kitPieceIds.toSet())
+    : const {};
+
 /// What [result] counts for, played as [player] is set.
 RunCount runCountOf(SessionResult result, PlayerData player) => RunCount.of(
   result,
-  twoHands: !player.isPercussion && player.hasMultipleStaves,
-  // A piece muted for another score, that this one does not have, is no matter.
-  muted: player.isPercussion
-      ? player.mutedDrumPieces.intersection(player.kitPieceIds.toSet())
-      : const {},
+  twoHands: _hasTwoHands(player),
+  muted: _mutedOf(player),
 );
 
 /// What a finished run changed for its piece, said once at the end of it.
@@ -240,4 +259,14 @@ Future<List<PlayedPiece>> piecesToReplay(Ref ref) async {
     ))
       if (piece.mastered || isFreed(piece.best, steps)) piece,
   ];
+}
+
+/// Whether the piece opened holds one of the three places.
+@riverpod
+bool openPieceHoldsPlace(Ref ref) {
+  final id = ref.watch(selectedScoreProvider)?.id;
+  final pieces = ref.watch(recentPiecesProvider).valueOrNull;
+  return id != null &&
+      pieces != null &&
+      pieces.any((p) => p.holdsPlace && p.isAnyOf({id}));
 }
