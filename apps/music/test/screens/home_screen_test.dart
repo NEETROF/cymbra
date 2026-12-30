@@ -21,11 +21,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/components/opening_staff.dart';
+import 'package:music/components/swap_window.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/help_screen.dart';
 import 'package:music/screens/home_screen.dart';
 import 'package:music/screens/home_view.dart';
+import 'package:music/screens/my_scores_screen.dart';
 import 'package:music/screens/settings_screen.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/course_catalog_service.dart';
@@ -226,14 +228,13 @@ void main() {
     final container = await open(tester, onServer: answer.future);
     await show(tester, container);
     expect(find.byType(HomeView), findsNothing);
-    expect(find.byType(FirstPiecesView), findsNothing);
     expect(find.byType(HomeWaitingView), findsOneWidget);
     expect(find.bySemanticsLabel('Your pieces are on their way'), findsOne);
     answer.complete([
       AccountPiece(entry: _catalogue.first, playedAt: now, best: 72),
     ]);
     await tester.pumpAndSettle();
-    expect(find.text('Welcome'), findsNothing);
+    expect(find.text('Your three spots'), findsNothing);
     expect(find.text('Gymnopédie n° 1'), findsOneWidget);
     expect(find.textContaining('72'), findsWidgets);
   });
@@ -246,10 +247,10 @@ void main() {
       onServer: Completer<List<AccountPiece>>().future,
     );
     await show(tester, container);
-    expect(find.text('Welcome'), findsNothing);
+    expect(find.text('Your three spots'), findsNothing);
     await tester.pump(RecentPieces.firstAnswer);
     await tester.pumpAndSettle();
-    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('Your three spots'), findsOneWidget);
   });
 
   testWidgets('nothing played: three included pieces, easiest first', (
@@ -257,7 +258,7 @@ void main() {
   ) async {
     final container = await open(tester);
     await show(tester, container);
-    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('Your three spots'), findsOneWidget);
     final names = [
       for (final staff in tester.widgetList<Tooltip>(
         find.byWidgetPredicate(
@@ -299,29 +300,76 @@ void main() {
     expect(find.textContaining('To discover'), findsNWidgets(3));
   });
 
-  testWidgets('five pieces: the full home, its empty slot completed', (
-    tester,
-  ) async {
+  testWidgets(
+    'five good pieces: every place is free, the latest ones can be replayed',
+    (tester) async {
+      final container = await open(tester);
+      await play(container, [
+        ...included(
+          container,
+        ).where((e) => e.instrument != ScoreInstrument.percussion).take(3),
+        ..._catalogue,
+      ], score: 61.6);
+      await show(tester, container);
+      // Good enough on the first try: no place is taken.
+      expect(find.text('3 free spots'), findsOneWidget);
+      expect(find.byKey(const Key('home-latest')), findsNothing);
+      expect(find.text('Replay whenever you like'), findsOneWidget);
+      expect(find.text('62% · just freed its spot'), findsOneWidget);
+      expect(find.text('62% · 28% to go'), findsNWidgets(2));
+      expect(find.textContaining('To discover'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'a piece in progress is set aside for another one, from the home',
+    (tester) async {
+      final container = await open(tester);
+      await play(container, _catalogue, score: 40);
+      await show(tester, container);
+      expect(find.text('1 free spot'), findsOneWidget);
+      final next = included(container).first;
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      await tester.tap(
+        find.byTooltip('Swap Gymnopédie n° 1 for another piece'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SwapRow).first,
+          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SwapWindow), findsNothing);
+      final played = container.read(recentPiecesProvider).requireValue;
+      expect([
+        for (final p in played)
+          if (p.holdsPlace) p.entry.id,
+      ], unorderedEquals(['other', next.id]));
+      // Its score stays, and it is the first to come back.
+      final aside = played.singleWhere((p) => p.entry.id == 'saved');
+      expect(aside.best, 40);
+      expect(find.text(next.displayTitle(l10n)), findsOneWidget);
+    },
+  );
+
+  testWidgets('the link of the row opens every score', (tester) async {
     final container = await open(tester);
-    await play(container, [
-      ...included(
-        container,
-      ).where((e) => e.instrument != ScoreInstrument.percussion).take(3),
-      ..._catalogue,
-    ], score: 61.6);
+    await play(container, _catalogue, score: 40);
     await show(tester, container);
-    expect(find.text('Replay whenever you like'), findsOneWidget);
-    expect(find.text('62%'), findsNWidgets(5));
-    expect(find.textContaining('To discover'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home-scores')));
+    await tester.pumpAndSettle();
+    expect(find.byType(MyScoresScreen), findsOneWidget);
   });
 
   testWidgets('drums and piano have their own pieces', (tester) async {
     final container = await open(tester, drums: true);
     await play(container, _catalogue);
     await show(tester, container);
-    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('Your three spots'), findsOneWidget);
     expect(find.text('Drums not connected'), findsOneWidget);
-    await tester.tap(find.text('How to connect?'));
+    await tester.tap(find.text('Help'));
     await tester.pumpAndSettle();
     expect(
       tester.widget<HelpScreen>(find.byType(HelpScreen)).question,
@@ -329,9 +377,7 @@ void main() {
     );
   });
 
-  testWidgets('connected drums that were not set up have no count', (
-    tester,
-  ) async {
+  testWidgets('connected drums are said to be', (tester) async {
     final container = await open(tester, drums: true, connected: true);
     await show(tester, container);
     expect(find.text('Drums connected'), findsOneWidget);
@@ -349,9 +395,14 @@ void main() {
     await play(container, [..._catalogue, included(container).first]);
     await show(tester, container);
     expect(find.textContaining('Offline'), findsOneWidget);
-    expect(find.byTooltip('Replay Gymnopédie n° 1'), findsOneWidget);
-    expect(find.byTooltip('Replay Frère Jacques'), findsNothing);
-    expect(find.textContaining('with the network'), findsOneWidget);
+    expect(find.byTooltip('Resume Gymnopédie n° 1'), findsOneWidget);
+    expect(find.byTooltip('Resume Frère Jacques'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Icon && w.semanticLabel == 'With the network',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Resume'), findsOneWidget);
   });
 
@@ -544,16 +595,12 @@ void main() {
         serverDays: {14, 15},
         streak: 4,
       );
-      await play(container, [
-        ...included(
-          container,
-        ).where((e) => e.instrument != ScoreInstrument.percussion).take(3),
-        ..._catalogue,
-      ], score: 61.6);
+      await play(container, _catalogue, score: 61.6);
+      await play(container, included(container).take(1), score: 40);
       await show(tester, container, size: size);
       expect(find.byKey(const Key('home-latest')), findsOneWidget);
       expect(find.text('Next'), findsOneWidget);
-      expect(find.text('62%'), findsWidgets);
+      expect(find.textContaining('62%'), findsWidgets);
       expect(container.read(playedDaysOfWeekProvider), {1, 2, 3});
       expect(container.read(streakProvider).value?.current, 4);
 
@@ -573,9 +620,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(container.read(musicDataErasureProvider), MusicErasure.done);
-      expect(find.text('Welcome'), findsOneWidget);
+      expect(find.text('Your three spots'), findsOneWidget);
       expect(find.byKey(const Key('home-latest')), findsNothing);
-      expect(find.text('62%'), findsNothing);
+      expect(find.textContaining('62%'), findsNothing);
       expect(find.text('First lesson'), findsOneWidget);
       expect(find.text('Find C'), findsOneWidget);
       expect(container.read(playedDaysOfWeekProvider), isEmpty);

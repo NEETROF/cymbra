@@ -1394,6 +1394,10 @@ class _LatestFoot extends StatelessWidget {
   /// A shorter bar no longer reads as one.
   static const _shortestBar = 64.0;
   static const _between = Gaps.md;
+  static const _swapSize = 52.0;
+
+  /// Under this width the button of a phone has no room for its icon.
+  static const _iconFrom = 130.0;
 
   static String _action(AppLocalizations l10n, HomePiece piece) =>
       switch (piece.part) {
@@ -1426,7 +1430,7 @@ class _LatestFoot extends StatelessWidget {
                   weight: FontWeight.w700,
                 ),
               );
-    final swap = piece.onSwap == null ? 0 : 52 + 8;
+    final swap = piece.onSwap == null ? 0 : _swapSize + 8;
     return score + Gaps.lg + swap + action <= width;
   }
 
@@ -1436,11 +1440,12 @@ class _LatestFoot extends StatelessWidget {
       heightForText(context, 40),
     );
     if (_onOneLine(context, piece, width)) return button;
-    return textLineSize(
-          context,
-          '0',
-          context.type.title(TitleSize.s32, weight: FontWeight.w800),
-        ).height +
+    final score = textLineSize(
+      context,
+      '0',
+      context.type.title(TitleSize.s32, weight: FontWeight.w800),
+    ).height;
+    return math.max(score, piece.onSwap == null ? 0 : _swapSize) +
         _between +
         button;
   }
@@ -1464,23 +1469,24 @@ class _LatestFoot extends StatelessWidget {
       ),
       null => _NoScore(compact ? TextSize.s15 : TextSize.s20),
     };
-    final action = piece.onPlay == null
-        ? const _WhenBackOnline()
+    Widget action({bool icon = true}) => piece.onPlay == null
+        ? _WhenBackOnline(icon: icon)
         : ButtonScale(
             size: ButtonSize.medium,
             child: FilledButton.icon(
               key: const Key('home-latest'),
               onPressed: piece.onPlay,
-              // Its longer words take the room of the icon on a phone.
-              icon: compact && piece.part != null
-                  ? null
-                  : const Icon(Icons.play_arrow),
-              label: Text(_action(AppLocalizations.of(context), piece)),
+              icon: icon ? const Icon(Icons.play_arrow) : null,
+              // Smaller rather than cut in the middle of a word.
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(_action(AppLocalizations.of(context), piece)),
+              ),
             ),
           );
     final swap = piece.onSwap == null
         ? null
-        : _SwapButton(piece, size: compact ? 44 : 52);
+        : _SwapButton(piece, size: compact ? 44 : _swapSize);
     Widget line(Widget action) => Row(
       children: [
         Expanded(child: score),
@@ -1491,32 +1497,42 @@ class _LatestFoot extends StatelessWidget {
     );
     if (compact) {
       return LayoutBuilder(
-        builder: (context, box) => line(
-          ConstrainedBox(
-            // Larger texts take two lines there, and leave the score its place.
-            constraints: BoxConstraints(
-              maxWidth: box.maxWidth * .56 - (swap == null ? 0 : 48),
+        builder: (context, box) {
+          // Leaves the score its place.
+          final width = box.maxWidth * .56 - (swap == null ? 0 : 48);
+          return line(
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: width),
+              // Longer words, or a smaller phone, take the room of the icon.
+              child: action(
+                icon:
+                    (piece.part == null || piece.onPlay == null) &&
+                    width >= _iconFrom,
+              ),
             ),
-            child: action,
-          ),
-        ),
+          );
+        },
       );
     }
     return LayoutBuilder(
       builder: (context, box) => _onOneLine(context, piece, box.maxWidth)
-          ? line(action)
+          ? line(action())
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: _between,
               children: [
-                score,
                 Row(
-                  spacing: 8,
+                  spacing: 10,
                   children: [
+                    Expanded(
+                      child: piece.score == null
+                          ? const _NoScore.besideSwap()
+                          : score,
+                    ),
                     ?swap,
-                    Expanded(child: action),
                   ],
                 ),
+                action(),
               ],
             ),
     );
@@ -1641,19 +1657,31 @@ class _SwapButton extends StatelessWidget {
 
 /// In place of the percentage and its bar.
 class _NoScore extends StatelessWidget {
-  const _NoScore(this.size);
+  const _NoScore(this.size) : _wraps = false;
+
+  /// On two lines, where the button that swaps leaves it less room.
+  const _NoScore.besideSwap() : size = TextSize.s15, _wraps = true;
 
   final TextSize size;
+  final bool _wraps;
 
   static TextStyle styleOf(BuildContext context, TextSize size) =>
       context.type.muted(size, weight: FontWeight.w600);
 
   @override
-  Widget build(BuildContext context) => _FittingText(
-    AppLocalizations.of(context).homeNoScore,
-    lines: 2,
-    style: styleOf(context, size),
-  );
+  Widget build(BuildContext context) {
+    final text = AppLocalizations.of(context).homeNoScore;
+    final style = styleOf(context, size);
+    return _wraps
+        ? Text(
+            text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textScaler: TextScaler.noScaling,
+            style: style,
+          )
+        : _FittingText(text, lines: 2, style: style);
+  }
 }
 
 /// The opening notes on a paper that is already there.
@@ -1823,7 +1851,7 @@ class _OtherCard extends StatelessWidget {
             children: [
               if (piece.onSwap != null) _SwapButton(piece, size: 44),
               if (piece.onPlay == null)
-                const Expanded(child: _NeedsNetwork())
+                const _NeedsNetwork()
               else if (piece.onSwap != null && box.maxWidth < _wordsFrom)
                 RoundButton(
                   icon: Icons.play_arrow,
@@ -2066,18 +2094,39 @@ class _ReplayScore extends StatelessWidget {
         : mastered
         ? (Icons.check_circle, tokens.success)
         : null;
-    return Row(
-      spacing: 5,
-      children: [
-        if (icon case (final icon, final color))
-          Icon(icon, size: compact ? 15 : 18, color: color),
-        Flexible(
-          child: LayoutBuilder(
-            builder: (context, box) =>
-                _FittingText(text(box.maxWidth), lines: 4, style: style),
-          ),
-        ),
-      ],
+    final size = compact ? 15.0 : 18.0;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final beside = box.maxWidth - (icon == null ? 0 : size + 5);
+        // The longest words of a language take the room of the icon on the
+        // smallest phones.
+        final holds = text(beside)
+            .split(' ')
+            .every(
+              (word) =>
+                  textLineSize(
+                    context,
+                    word,
+                    style,
+                    scaler: TextScaler.noScaling,
+                  ).width <=
+                  beside,
+            );
+        return Row(
+          spacing: 5,
+          children: [
+            if (icon case (final icon, final color) when holds)
+              Icon(icon, size: size, color: color),
+            Flexible(
+              child: _FittingText(
+                text(holds ? beside : box.maxWidth),
+                lines: 4,
+                style: style,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -2085,7 +2134,10 @@ class _ReplayScore extends StatelessWidget {
 /// In place of the button of the big card, for a piece that is not on the
 /// device.
 class _WhenBackOnline extends StatelessWidget {
-  const _WhenBackOnline();
+  const _WhenBackOnline({this.icon = true});
+
+  /// Its words take the room of the icon on the smallest phones.
+  final bool icon;
 
   static const _gap = 8.0;
 
@@ -2115,11 +2167,9 @@ class _WhenBackOnline extends StatelessWidget {
     padding: _padding(context),
     gap: _gap,
     background: context.tokens.accentSoft,
-    icon: Icon(
-      Icons.wifi_off,
-      size: _icon(context),
-      color: context.tokens.text,
-    ),
+    icon: icon
+        ? Icon(Icons.wifi_off, size: _icon(context), color: context.tokens.text)
+        : null,
     label: _FittingText(
       AppLocalizations.of(context).homeWhenBackOnline,
       lines: 2,
@@ -2134,28 +2184,17 @@ class _NeedsNetwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    final text = AppLocalizations.of(context).homeWithNetwork;
-    final icon = Icon(
-      Icons.wifi_off,
-      size: context.metrics.compact ? 18 : 24,
-      color: tokens.leftHand,
-      semanticLabel: context.metrics.compact ? null : text,
+    final compact = context.metrics.compact;
+    return CircleAvatar(
+      radius: compact ? 22 : 24,
+      backgroundColor: context.tokens.raised,
+      child: Icon(
+        Icons.wifi_off,
+        size: compact ? 18 : 24,
+        color: context.tokens.leftHand,
+        semanticLabel: AppLocalizations.of(context).homeWithNetwork,
+      ),
     );
-    return context.metrics.compact
-        ? WaitingPill(
-            height: ButtonSize.small.of(context.metrics).$1,
-            padding: Gaps.sm,
-            gap: 6,
-            background: tokens.raised,
-            icon: icon,
-            label: _FittingText(
-              text,
-              lines: 2,
-              style: context.type.muted(TextSize.s13, weight: FontWeight.w700),
-            ),
-          )
-        : CircleAvatar(radius: 24, backgroundColor: tokens.raised, child: icon);
   }
 }
 
@@ -2194,7 +2233,10 @@ class _SideCard extends StatelessWidget {
       child: ElevatedButton(
         key: side is HomeKit ? const Key('home-kit') : null,
         onPressed: onAction,
-        child: Text(action),
+        // On one line in the narrower cards, whose height is that of one.
+        child: compact
+            ? Text(action)
+            : FittedBox(fit: BoxFit.scaleDown, child: Text(action)),
       ),
     );
     return Card(
@@ -2261,8 +2303,24 @@ class _SideCard extends StatelessWidget {
                       children: [
                         button,
                         const SizedBox(width: Gaps.md),
+                        // Smaller where a longer button leaves them little.
                         Expanded(
-                          child: StepDots(done: side.done, total: side.total),
+                          child: SizedBox(
+                            height: 44,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 180,
+                                ),
+                                child: StepDots(
+                                  done: side.done,
+                                  total: side.total,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),

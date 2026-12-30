@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -114,31 +116,41 @@ class WaitingSlot extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) => OutlinedPanel(
         side: Gaps.lg,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (!compact && box.maxHeight >= _staffFrom) ...[
-              for (var line = 0; line < 5; line++) const Divider(height: 11),
-              const SizedBox(height: Gaps.xl),
-            ],
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: context.type.title(
-                compact ? TitleSize.s15 : TitleSize.s20,
-                weight: FontWeight.w700,
-              ),
+        // Smaller rather than cut, where larger texts leave too little room.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: math.max(0, box.maxWidth - 2 * (Gaps.lg + 2)),
             ),
-            SizedBox(height: compact ? Gaps.md : Gaps.sm),
-            ButtonScale(
-              size: ButtonSize.small,
-              child: FilledButton.icon(
-                onPressed: onPressed,
-                icon: const Icon(Icons.add),
-                label: Text(action),
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!compact && box.maxHeight >= _staffFrom) ...[
+                  for (var line = 0; line < 5; line++)
+                    const Divider(height: 11),
+                  const SizedBox(height: Gaps.xl),
+                ],
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: context.type.title(
+                    compact ? TitleSize.s15 : TitleSize.s20,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(height: compact ? Gaps.md : Gaps.sm),
+                ButtonScale(
+                  size: ButtonSize.small,
+                  child: FilledButton.icon(
+                    onPressed: onPressed,
+                    icon: const Icon(Icons.add),
+                    label: Text(action),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -53,6 +53,8 @@ class RoundButton extends StatelessWidget {
         iconSize: size / 2,
         style: IconButton.styleFrom(
           fixedSize: Size.square(size),
+          // No room of its own around it: [size] is enough for a finger.
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           backgroundColor: active ? tokens.accent : tokens.accentSoft,
           foregroundColor: active ? tokens.onAccent : tokens.accent,
         ),
