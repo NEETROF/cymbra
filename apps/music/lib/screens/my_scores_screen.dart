@@ -371,7 +371,7 @@ class _PageState extends ConsumerState<_Page> {
       // The drums have no mark.
       part: partName == null || part!.hand != null
           ? null
-          : (name: partName, color: context.tokens.leftHand),
+          : (name: partName, color: context.tokens.rightScore),
       day: day,
       tries: tries,
       network: offline ? l10n.homeWithNetwork : null,
@@ -414,7 +414,7 @@ class _Detail extends ConsumerWidget {
     final score = _scoreOf(piece);
     final part = piece.best == null ? piece.partBest!.part : null;
     final drums = piece.instrument == AppInstrument.drums;
-    final ways = !drums && hasWays(piece);
+    final ways = hasWays(piece);
     return ScorePanel(
       openingNotes: entry.openingNotes,
       drums: drums,

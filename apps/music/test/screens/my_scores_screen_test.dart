@@ -224,6 +224,51 @@ void main() {
     }
   });
 
+  testWidgets('the drums show the kit without a piece, then all of it', (
+    tester,
+  ) async {
+    for (final size in [desktop, phone]) {
+      await pump(
+        tester,
+        [
+          playedSample(
+            'Groove ouvert',
+            playedNow,
+            [],
+            holds: true,
+            mixed: mixedTries(playedNow, 'P62 P85 42 48'),
+          ),
+          playedSample(
+            'Disco',
+            playedNow,
+            [],
+            holds: true,
+            mixed: mixedTries(playedNow, 'P55'),
+          ),
+        ],
+        size: size,
+        drums: true,
+      );
+      expect(
+        [for (final w in panel(tester).ways!) (w.name, w.score, w.letters)],
+        [('Without the kick', '85%', null), ('Whole kit', '48%', null)],
+      );
+      expect(
+        panel(tester).scoreText,
+        '42% more with the whole kit to master it',
+      );
+      expect(find.byType(WayScores), findsOneWidget);
+      expect(find.byType(WayMark), findsNothing);
+      // Its name in the list, as it was never played whole.
+      expect(
+        tester
+            .widgetList<ScoreRow>(find.byType(ScoreRow))
+            .map((r) => (r.score, r.part?.name)),
+        [(48, null), (55, 'Without the kick')],
+      );
+    }
+  });
+
   testWidgets('a piece of one hand has one score, without a mark', (
     tester,
   ) async {

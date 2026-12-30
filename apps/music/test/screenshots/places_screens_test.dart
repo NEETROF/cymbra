@@ -96,6 +96,24 @@ final _scenes = <String, _Scene>{
     playedSample('Rock syncopé', _day, [30, 45], holds: true),
     playedSample('Disco', _day, [50, 66, 72]),
   ], drums: true),
+  'batterie-scores-partiel': _scores([
+    playedSample(
+      'Groove ouvert',
+      playedNow,
+      const [],
+      mixed: mixedTries(playedNow, 'P62 P85 42 48'),
+      holds: true,
+    ),
+    playedSample('Disco', _day, [40, 55], holds: true),
+    playedSample(
+      'Autour des fûts',
+      _day,
+      const [],
+      mixed: mixedTries(_day, 'P15'),
+      holds: true,
+    ),
+    playedSample('Rock basique', _day, [70, 82]),
+  ], drums: true),
   'echange': (
     pieces: _three(),
     drums: false,

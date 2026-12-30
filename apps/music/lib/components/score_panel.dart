@@ -216,6 +216,13 @@ class ScorePanel extends StatelessWidget {
 
   Widget _ways(BuildContext context, List<WayScore> ways) {
     if (context.metrics.compact) {
+      // The drums have names, not letters.
+      if (ways.any((way) => way.letters == null)) {
+        return Padding(
+          padding: const EdgeInsets.only(top: 5, right: Gaps.sm),
+          child: WayScores(ways: ways, steps: steps),
+        );
+      }
       return Container(
         height: 43,
         padding: const EdgeInsets.only(top: 5),
