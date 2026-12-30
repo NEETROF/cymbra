@@ -15,6 +15,7 @@
 import 'dart:math' as math;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:uuid/uuid.dart';
 
 import '../services/clock_service.dart';
 import 'drum_kit.dart';
@@ -411,6 +412,7 @@ class PerformanceScorer extends _$PerformanceScorer {
       speed: _speed,
       percussion: _percussion,
       acousticInput: _acoustic,
+      runId: const Uuid().v7(),
     );
     state = state.copyWith(
       active: false,

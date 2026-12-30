@@ -21,6 +21,9 @@ import 'package:music/services/play_sync_service.dart';
 import 'package:music/services/token_refresher.dart';
 import 'package:music/src/grpc/play.pbgrpc.dart' as play;
 import 'package:music/src/grpc/score.pb.dart' as score;
+import 'package:music/state/account_pieces.dart';
+import 'package:music/state/play_session_envelope.dart';
+import 'package:music/state/practice_places.dart';
 import 'package:music/state/score_catalog.dart';
 
 import '../support/auth_fakes.dart';
@@ -45,7 +48,36 @@ class _Server extends Service {
         (response) => response.writeToBuffer(),
       ),
     );
+    $addMethod(
+      ServiceMethod<play.SetPlacesRequest, play.SetPlacesResponse>(
+        'SetPlaces',
+        (_, request) async {
+          places.addAll((await request).changes);
+          return play.SetPlacesResponse();
+        },
+        false,
+        false,
+        play.SetPlacesRequest.fromBuffer,
+        (response) => response.writeToBuffer(),
+      ),
+    );
+    $addMethod(
+      ServiceMethod<play.RecordPracticeRequest, play.RecordPracticeResponse>(
+        'RecordPractice',
+        (_, request) async {
+          runs.add((await request).run);
+          return play.RecordPracticeResponse();
+        },
+        false,
+        false,
+        play.RecordPracticeRequest.fromBuffer,
+        (response) => response.writeToBuffer(),
+      ),
+    );
   }
+
+  final List<play.PlaceChange> places = [];
+  final List<play.PieceRun> runs = [];
 
   final List<play.PlayedPiece>? pieces;
 
@@ -54,8 +86,11 @@ class _Server extends Service {
 }
 
 void main() {
+  late _Server answers;
+
   Future<GrpcPlaySyncService> service(List<play.PlayedPiece>? pieces) async {
-    final server = Server.create(services: [_Server(pieces)]);
+    answers = _Server(pieces);
+    final server = Server.create(services: [answers]);
     await server.serve(address: 'localhost', port: 0);
     final channel = ClientChannel(
       'localhost',
@@ -126,6 +161,115 @@ void main() {
     expect(pieces[1].otherId, isNull);
     expect(pieces[1].best, isNull);
     expect(pieces.last.entry.assetPath, isNotEmpty);
+  });
+
+  test('the runs and the place of a piece are read', () async {
+    final s = await service([
+      play.PlayedPiece(
+        includedId: 'ode-to-joy',
+        progress: play.PieceProgress(
+          bestMasteringPct: 91,
+          oneHanded: true,
+          runCount: 25,
+          partBests: [
+            for (final way in play.PlayedWay.values)
+              play.PartBest(way: way, score: 40, mutedKitPieces: ['kick']),
+          ],
+          tries: [
+            for (final way in play.PlayedWay.values)
+              play.RunTry(
+                sessionId: way.name,
+                playedAtMs: Int64(7000),
+                score: 50,
+                way: way,
+              ),
+          ],
+          place: play.PlaceState(held: true, changedAtMs: Int64(9000)),
+        ),
+      ),
+      play.PlayedPiece(includedId: 'ode-to-joy'),
+    ]);
+    final pieces = await s.playedPieces();
+    expect(pieces.last.progress, isNull, reason: 'an older server');
+    final progress = pieces.first.progress!;
+    expect(progress.bestMastering, 91);
+    expect(progress.oneHanded, isTrue);
+    expect(progress.runCount, 25);
+    expect(
+      [for (final p in progress.partBests) PlayedWay.of(p.part)],
+      [PlayedWay.rightHand, PlayedWay.leftHand, PlayedWay.partOfKit],
+    );
+    expect(progress.partBests.last.part.muted, {'kick'});
+    expect(
+      [for (final t in progress.tries) t.way],
+      [
+        PlayedWay.whole, PlayedWay.whole, PlayedWay.rightHand, //
+        PlayedWay.leftHand, PlayedWay.partOfKit,
+      ],
+    );
+    expect(progress.tries.first.at.millisecondsSinceEpoch, 7000);
+    expect(progress.place, (
+      held: true,
+      changedAt: DateTime.fromMillisecondsSinceEpoch(9000),
+      startedAt: null,
+    ));
+  });
+
+  test('places and what a run counts for are sent', () async {
+    final s = await service([]);
+    await s.setPlaces([
+      PlaceChange(
+        scoreId: 'a',
+        held: true,
+        changedAt: DateTime.fromMillisecondsSinceEpoch(9000),
+        startedAt: DateTime.fromMillisecondsSinceEpoch(8000),
+      ),
+      PlaceChange(
+        scoreId: 'b',
+        held: false,
+        changedAt: DateTime.fromMillisecondsSinceEpoch(9000),
+      ),
+    ]);
+    expect([for (final p in answers.places) p.scoreId], ['a', 'b']);
+    expect(answers.places.first.state.startedAtMs.toInt(), 8000);
+    expect(answers.places.last.state.held, isFalse);
+    expect(answers.places.last.state.hasStartedAtMs(), isFalse);
+
+    for (final (hand, muted) in [
+      ('right', <String>{}),
+      ('left', <String>{}),
+      (null, {'kick'}),
+    ]) {
+      await s.recordPractice(
+        PlaySessionEnvelope(
+          sessionId: 's',
+          userId: 'u',
+          scoreId: 'a',
+          playedAtMs: 1,
+          tzOffsetMinutes: 0,
+          overallSyncPct: 0,
+          sessionResultJson: '',
+          isPractice: true,
+          run: RunCount(
+            score: 64,
+            part: (hand: hand, muted: muted),
+            atSpeed: true,
+            withoutWait: false,
+          ),
+        ),
+      );
+    }
+    expect(
+      [for (final run in answers.runs) run.way],
+      [
+        play.PlayedWay.PLAYED_WAY_RIGHT_HAND,
+        play.PlayedWay.PLAYED_WAY_LEFT_HAND,
+        play.PlayedWay.PLAYED_WAY_PART_OF_KIT,
+      ],
+    );
+    expect(answers.runs.last.mutedKitPieces, ['kick']);
+    expect(answers.runs.last.score, 64);
+    expect(answers.runs.last.atSpeed, isTrue);
   });
 
   test('a server without the call is an error, not an empty list', () async {

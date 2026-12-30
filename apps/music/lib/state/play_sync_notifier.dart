@@ -27,6 +27,7 @@ import 'music_data_erasure.dart';
 import 'play_outbox_store.dart';
 import 'play_reward_cue.dart';
 import 'play_session_envelope.dart';
+import 'practice_places.dart';
 import 'session_notifier.dart';
 import 'session_summary.dart';
 import 'streak_notifier.dart';
@@ -134,7 +135,9 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
   /// to deliver. Safe offline — the entry persists and a later drain sends it.
   /// A session produced with no signed-in account is not captured (it could not
   /// be attributed/delivered); the local session summary still records it.
-  Future<void> captureSession(SessionResult result) async {
+  ///
+  /// [run] is what it counts for its piece (change: add-music-practice-places).
+  Future<void> captureSession(SessionResult result, {RunCount? run}) async {
     if (_disposed) return;
     final userId = ref.read(currentUserIdProvider);
     if (userId == null) return;
@@ -143,13 +146,14 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
     // timing) — NOT an epoch — so it must not drive the heatmap's day bucketing.
     final now = DateTime.now();
     final envelope = PlaySessionEnvelope(
-      sessionId: _uuid.v7(),
+      sessionId: run?.id ?? _uuid.v7(),
       userId: userId,
       scoreId: result.pieceId.isEmpty ? null : result.pieceId,
       playedAtMs: await ref.read(musicDataErasureProvider.notifier).stamp(now),
       tzOffsetMinutes: now.timeZoneOffset.inMinutes,
       overallSyncPct: result.overallSyncPct,
       sessionResultJson: jsonEncode(result.toJson()),
+      run: run,
     );
     // Arm the reward cue for THIS run before any delivery, so the summary that is
     // about to open shows what this session earned and never a previous one's
@@ -170,13 +174,16 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
   /// by the session id makes a retried delivery a no-op on top of that. A
   /// practice produced with no signed-in account is not captured (it could not be
   /// attributed), exactly like a scored session.
-  Future<void> capturePractice({String? scoreId}) async {
+  ///
+  /// [run] is given for a run finished with part of the kit muted: its score is
+  /// kept for the piece alone.
+  Future<void> capturePractice({String? scoreId, RunCount? run}) async {
     if (_disposed) return;
     final userId = ref.read(currentUserIdProvider);
     if (userId == null) return;
     final now = DateTime.now();
     final envelope = PlaySessionEnvelope(
-      sessionId: _uuid.v7(),
+      sessionId: run?.id ?? _uuid.v7(),
       userId: userId,
       scoreId: (scoreId == null || scoreId.isEmpty) ? null : scoreId,
       playedAtMs: await ref.read(musicDataErasureProvider.notifier).stamp(now),
@@ -185,6 +192,7 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
       overallSyncPct: 0,
       sessionResultJson: '',
       isPractice: true,
+      run: run,
     );
     await _store.add(envelope);
     state = (await _store.all()).length;

@@ -582,6 +582,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final step = _stepOf(result);
     await ref.read(sessionSummaryStoreProvider).save(result);
     final sync = ref.read(playSyncNotifierProvider.notifier);
+    final run = runCountOf(result, ref.read(playerProvider));
     if (ref.read(playerProvider).isFocusRestrictedRun) {
       // A run with pieces muted is scored and shown, but never submitted
       // (change: add-practice-focus-controls, design D7): a clean groove with
@@ -591,13 +592,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       // streak — the failure the tester who asked for this control had already
       // hit from the other direction.
       unawaited(
-        sync.capturePractice(scoreId: result.pieceId).catchError((Object _) {}),
+        sync
+            .capturePractice(scoreId: result.pieceId, run: run)
+            .catchError((Object _) {}),
       );
     } else {
       // Capture the session into the durable play-activity outbox (change: add-play-
       // activity-profile) — before any network attempt, so the stat is never lost;
       // the sender delivers it reliably (retry-until-acked). A no-op for guests.
-      unawaited(sync.captureSession(result));
+      unawaited(sync.captureSession(result, run: run));
     }
     // Capture the score context now — the piece is unchanged after the run.
     final score = ReplayScore.fromPlayer(ref.read(playerProvider));
@@ -606,7 +609,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       context,
       result,
       score: score,
-      count: runCountOf(result, ref.read(playerProvider)),
+      count: run,
       step: step,
     );
     if (!mounted) return;

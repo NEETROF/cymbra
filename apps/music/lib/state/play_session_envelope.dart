@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'practice_places.dart';
 import 'session_summary.dart';
 
 /// One durable outbox entry: a completed session captured at session end, ready
@@ -34,6 +35,7 @@ class PlaySessionEnvelope {
     required this.overallSyncPct,
     required this.sessionResultJson,
     this.isPractice = false,
+    this.run,
   });
 
   /// Client-generated UUID v7 — the server's idempotency key.
@@ -65,6 +67,11 @@ class PlaySessionEnvelope {
   /// only when true, so entries queued before this change decode unchanged.
   final bool isPractice;
 
+  /// What the run counts for its piece (change: add-music-practice-places). A
+  /// practice has one when part of the kit was muted. Null for a passage, and for
+  /// entries queued before this change.
+  final RunCount? run;
+
   Map<String, dynamic> toJson() => {
     'sessionId': sessionId,
     'userId': userId,
@@ -74,6 +81,7 @@ class PlaySessionEnvelope {
     'overallSyncPct': overallSyncPct,
     'sessionResultJson': sessionResultJson,
     if (isPractice) 'isPractice': true,
+    'run': ?run?.toJson(),
   };
 
   factory PlaySessionEnvelope.fromJson(Map<String, dynamic> json) =>
@@ -86,5 +94,9 @@ class PlaySessionEnvelope {
         overallSyncPct: (json['overallSyncPct'] as num).toDouble(),
         sessionResultJson: json['sessionResultJson'] as String,
         isPractice: json['isPractice'] as bool? ?? false,
+        run: switch (json['run']) {
+          final Map<String, dynamic> run => RunCount.fromJson(run),
+          _ => null,
+        },
       );
 }

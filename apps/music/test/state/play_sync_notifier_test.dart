@@ -31,6 +31,7 @@ import 'package:music/state/play_outbox_store.dart';
 import 'package:music/state/play_reward_cue.dart';
 import 'package:music/state/play_session_envelope.dart';
 import 'package:music/state/play_sync_notifier.dart';
+import 'package:music/state/practice_places.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/session_summary.dart';
 
@@ -139,6 +140,41 @@ ProviderContainer _container({
 }
 
 void main() {
+  test('a run keeps its id and what it counts for until it is sent', () async {
+    final service = MockPlaySyncService();
+    when(service.recordSession(any)).thenThrow(Exception('offline'));
+    when(service.recordPractice(any)).thenThrow(Exception('offline'));
+    final prefs = FakePreferencesService();
+    final c = _container(service: service, prefs: prefs);
+    final notifier = c.read(playSyncNotifierProvider.notifier);
+    const whole = RunCount(
+      score: 80,
+      atSpeed: true,
+      withoutWait: false,
+      oneHanded: true,
+      id: 'run-1',
+    );
+    const part = RunCount(
+      score: 64,
+      part: (hand: null, muted: {'kick'}),
+      atSpeed: false,
+      withoutWait: true,
+      id: 'run-2',
+    );
+    await notifier.captureSession(_result(), run: whole);
+    await notifier.capturePractice(scoreId: 'p', run: part);
+    await notifier.capturePractice(scoreId: 'p');
+
+    final queued = await PlayOutboxStore(prefs).all();
+    expect(queued[0].sessionId, 'run-1');
+    expect(queued[0].run!.toJson(), whole.toJson());
+    expect(queued[1].sessionId, 'run-2');
+    expect(queued[1].isPractice, isTrue);
+    expect(queued[1].run!.toJson(), part.toJson());
+    expect(queued[1].run!.way, PlayedWay.partOfKit);
+    expect(queued[2].run, isNull, reason: 'a passage counts for nothing');
+  });
+
   test('captures a session and removes it on the server ack', () async {
     final service = MockPlaySyncService();
     when(service.recordSession(any)).thenAnswer((_) async => 0);

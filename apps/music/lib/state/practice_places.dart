@@ -44,6 +44,18 @@ int shownScore(double score) => score.round();
 /// that were not played.
 typedef RunPart = ({String? hand, Set<String> muted});
 
+Map<String, dynamic> runPartToJson(RunPart part) => {
+  'hand': ?part.hand,
+  if (part.muted.isNotEmpty) 'muted': part.muted.toList(),
+};
+
+RunPart? runPartFromJson(Map<String, dynamic>? json) => json == null
+    ? null
+    : (
+        hand: json['hand'] as String?,
+        muted: {...?(json['muted'] as List?)?.cast<String>()},
+      );
+
 /// The ways of playing a piece whose scores are kept apart: each hand, the kit
 /// without some of its pieces, and all of it.
 enum PlayedWay {
@@ -68,6 +80,7 @@ class RunCount {
     required this.atSpeed,
     required this.withoutWait,
     this.oneHanded = false,
+    this.id,
   });
 
   /// [twoHands] is whether the piece is written for two: with one, choosing
@@ -82,7 +95,24 @@ class RunCount {
     atSpeed: result.speed >= .995,
     withoutWait: result.waitOnsetCount == 0,
     oneHanded: !twoHands,
+    id: result.runId,
   );
+
+  factory RunCount.fromJson(Map<String, dynamic> json) => RunCount(
+    score: (json['score'] as num).toDouble(),
+    part: runPartFromJson(json['part'] as Map<String, dynamic>?),
+    atSpeed: json['atSpeed'] as bool,
+    withoutWait: json['withoutWait'] as bool,
+    oneHanded: json['oneHanded'] as bool,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'score': score,
+    if (part case final part?) 'part': runPartToJson(part),
+    'atSpeed': atSpeed,
+    'withoutWait': withoutWait,
+    'oneHanded': oneHanded,
+  };
 
   /// From 0 to 100.
   final double score;
@@ -94,6 +124,9 @@ class RunCount {
 
   /// Whether the piece has nothing to play with a second hand.
   final bool oneHanded;
+
+  /// The same on every device that knows this run.
+  final String? id;
 
   PlayedWay get way => PlayedWay.of(part);
 
@@ -184,10 +217,11 @@ List<PlayedPiece> withFirstPlaces(
 
 /// [pieces], latest first, after some of them came from elsewhere. A piece that
 /// is good enough leaves its place, and only the three latest keep theirs. Those
-/// [added] take what is free.
+/// [added] take what is free. What changes does so at [now].
 List<PlayedPiece> withPlacesOf(
   List<PlayedPiece> pieces,
   PracticeSteps steps, {
+  required DateTime now,
   Set<String> added = const {},
 }) {
   final taken = <AppInstrument, int>{};
@@ -200,7 +234,13 @@ List<PlayedPiece> withPlacesOf(
             _take(taken, piece.instrument),
       ),
   ];
-  return _filled(kept, steps, only: added);
+  final placed = _filled(kept, steps, only: added);
+  return [
+    for (final (i, piece) in placed.indexed)
+      piece.holdsPlace == pieces[i].holdsPlace
+          ? piece
+          : pieces[i].withPlace(held: piece.holdsPlace, at: now),
+  ];
 }
 
 List<PlayedPiece> _filled(

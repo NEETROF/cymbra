@@ -17,8 +17,8 @@
 ## 3. App logic
 
 - [x] 3.1 Pure rules: taking, freeing, swapping, steps, groups; unit tests at 59 / 60 / 89 / 90 % and around normal speed
-- [ ] 3.2 First part: local record for everyone, no promise of synchronisation in the texts
-- [ ] 3.2b Second part: merge between the devices of an account; nothing from a guest
+- [x] 3.2 First part: local record for everyone, no promise of synchronisation in the texts
+- [x] 3.2b Second part: merge between the devices of an account; nothing from a guest
 - [x] 3.2c Offline copies: places, favourites, last 200 played; change the orphan sweep, which keeps favourites only; background download of missing places; withdrawn pieces deleted
 - [x] 3.3 Both steps read from configuration
 
@@ -36,4 +36,4 @@
 ## 5. Verification
 
 - [ ] 5.1 Format, analyze, custom_lint, clippy, tests with coverage at or above 80 %
-- [ ] 5.2 Two devices offline then online; guest then sign-in: nothing carried over
+- [x] 5.2 Two devices offline then online; guest then sign-in: nothing carried over

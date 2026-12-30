@@ -127,13 +127,13 @@ class _RecordingPlaySync extends PlaySyncNotifier {
   int build() => 0;
 
   @override
-  Future<void> captureSession(SessionResult result) async {
-    _calls.add('session');
+  Future<void> captureSession(SessionResult result, {RunCount? run}) async {
+    _calls.add(run?.id == result.runId ? 'session' : 'another run');
   }
 
   @override
-  Future<void> capturePractice({String? scoreId}) async {
-    _calls.add('practice');
+  Future<void> capturePractice({String? scoreId, RunCount? run}) async {
+    _calls.add(run?.part == null ? 'passage' : 'practice');
   }
 }
 
