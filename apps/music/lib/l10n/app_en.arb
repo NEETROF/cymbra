@@ -2799,6 +2799,24 @@
   "@helpTourArmed": {
     "description": "Once the tour is asked for again."
   },
+  "helpPlacesQuestion": "Why three pieces at a time?",
+  "@helpPlacesQuestion": {
+    "description": "Help question, about the three pieces in progress."
+  },
+  "helpPlacesAnswer": "To make real progress on each one. From {step}% on the whole piece, the spot is free and you choose another. You can also swap a piece whenever you like: your score is kept.",
+  "@helpPlacesAnswer": {
+    "description": "Help answer, at most four lines. step is the score that frees a spot.",
+    "placeholders": {
+      "step": {"type": "int"}
+    }
+  },
+  "helpPlacesAnswerShort": "To make real progress on each one. From {step}%, the spot is free. You can also swap whenever you like, your score is kept.",
+  "@helpPlacesAnswerShort": {
+    "description": "The same answer on a phone, at most three lines.",
+    "placeholders": {
+      "step": {"type": "int"}
+    }
+  },
   "helpScoreQuestion": "How is my score worked out?",
   "@helpScoreQuestion": {
     "description": "Help question. "
@@ -2823,11 +2841,11 @@
   "@helpWaitQuestion": {
     "description": "Help question. \"Wait for me\" is the name of Wait Mode in the player."
   },
-  "helpWaitAnswer": "The piece stops at each note and moves on when you play it. It is ideal for discovering a piece.",
+  "helpWaitAnswer": "The piece stops at each note and moves on when you play it. It is ideal for discovering a piece. You can free a spot this way, but for “Mastered”, play without Wait for me, at 100% speed.",
   "@helpWaitAnswer": {
     "description": "Help answer, at most four lines. Piano."
   },
-  "helpWaitAnswerDrums": "The piece stops at each stroke and moves on when you play it. It is ideal for discovering a piece.",
+  "helpWaitAnswerDrums": "The piece stops at each stroke and moves on when you play it. It is ideal for discovering a piece. You can free a spot this way, but for “Mastered”, play without Wait for me, at 100% speed.",
   "@helpWaitAnswerDrums": {
     "description": "Help answer, at most four lines. Drums."
   },

@@ -67,6 +67,7 @@ void main() {
   testWidgets('the questions are listed, the first one open', (tester) async {
     await _pumpHelp(tester);
     for (final question in const [
+      'Pourquoi trois morceaux à la fois ?',
       'Comment est calculé mon score ?',
       'À quoi sert « M’attendre » ?',
       'Que faire avec mes points ?',
@@ -77,12 +78,14 @@ void main() {
     ]) {
       expect(find.text(question), findsOneWidget, reason: question);
     }
-    expect(find.textContaining('La moitié vient du rythme'), findsOneWidget);
+    expect(
+      find.textContaining('Dès 60 % sur le morceau entier'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('nothing speaks of a part that is not delivered', (tester) async {
     await _pumpHelp(tester);
-    expect(find.textContaining('trois morceaux'), findsNothing);
     await tester.tap(find.text('Où sont gardés mes scores ?'));
     await tester.pumpAndSettle();
     expect(find.textContaining('tous tes appareils'), findsNothing);
@@ -95,7 +98,7 @@ void main() {
     await tester.tap(find.text('Que faire avec mes points ?'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Débloquer des sons'), findsOneWidget);
-    expect(find.textContaining('La moitié vient du rythme'), findsNothing);
+    expect(find.textContaining('Pour avancer vraiment'), findsNothing);
 
     await tester.tap(find.text('Que faire avec mes points ?'));
     await tester.pumpAndSettle();
@@ -106,6 +109,8 @@ void main() {
     await _pumpHelp(tester, instrument: AppInstrument.drums);
     expect(find.text('Lire la batterie'), findsOneWidget);
     expect(find.text('Ma batterie n’est pas reconnue'), findsOneWidget);
+    await tester.tap(find.text('Comment est calculé mon score ?'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('frappes justes'), findsOneWidget);
   });
 
@@ -118,12 +123,18 @@ void main() {
     expect(find.byType(QuestionTile), findsNWidgets(3));
     expect(find.textContaining('La moitié vient du rythme'), findsOneWidget);
 
+    // No question has the word: the answers are searched.
+    await tester.enterText(find.byType(TextField), 'échanger');
+    await tester.pumpAndSettle();
+    expect(find.byType(QuestionTile), findsOneWidget);
+    expect(find.textContaining('Pour avancer vraiment'), findsOneWidget);
+
     await tester.enterText(find.byType(TextField), 'zzz');
     await tester.pumpAndSettle();
     expect(find.byType(QuestionTile), findsNothing);
     await tester.tap(find.text('Effacer la recherche'));
     await tester.pumpAndSettle();
-    expect(find.byType(QuestionTile), findsNWidgets(7));
+    expect(find.byType(QuestionTile), findsNWidgets(8));
   });
 
   testWidgets('the signs open from the help', (tester) async {
@@ -192,7 +203,7 @@ void main() {
   ) async {
     await _pumpHelp(tester, invited: false);
     expect(find.text('Demander sur Discord'), findsNothing);
-    expect(find.byType(QuestionTile), findsNWidgets(7));
+    expect(find.byType(QuestionTile), findsNWidgets(8));
   });
 
   testWidgets('the guided player sequence can be replayed from help', (

@@ -18,9 +18,17 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'help_questions.freezed.dart';
 part 'help_questions.g.dart';
 
-/// A question of the help. The one about the three places is not here: it comes
-/// with the places (spec: "A part that is not delivered yet").
-enum HelpQuestion { score, wait, points, rankings, profile, device, scoresKept }
+/// A question of the help.
+enum HelpQuestion {
+  places,
+  score,
+  wait,
+  points,
+  rankings,
+  profile,
+  device,
+  scoresKept,
+}
 
 @freezed
 sealed class HelpState with _$HelpState {
