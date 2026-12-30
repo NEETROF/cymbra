@@ -25,10 +25,18 @@ import 'opening_staff.dart';
 ///
 /// Drawings: `Refonte-catalogue-*`.
 class ColumnPanel extends StatelessWidget {
-  const ColumnPanel({super.key, required this.body, this.footer});
+  const ColumnPanel({
+    super.key,
+    required this.body,
+    this.footer,
+    this.scrolls = true,
+  });
 
   final Widget body;
   final Widget? footer;
+
+  /// Whether the panel makes [body] scroll; else it does so itself.
+  final bool scrolls;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -38,7 +46,7 @@ class ColumnPanel extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: SingleChildScrollView(child: body)),
+        Expanded(child: scrolls ? SingleChildScrollView(child: body) : body),
         ?footer,
       ],
     ),

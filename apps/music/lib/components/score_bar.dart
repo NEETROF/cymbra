@@ -31,6 +31,7 @@ class ScoreBar extends StatelessWidget {
     this.steps = const [],
     this.masteredAt = .9,
     this.height,
+    this.behind,
   });
 
   /// From 0 to 1.
@@ -46,12 +47,15 @@ class ScoreBar extends StatelessWidget {
   final double masteredAt;
   final double? height;
 
+  /// What the bar is on, seen through the notches; a card unless said.
+  final Color? behind;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final height = this.height ?? (context.metrics.compact ? 8.0 : 12.0);
     // A notch shows what is behind the bar.
-    final behind = Theme.of(context).colorScheme.surface;
+    final behind = this.behind ?? Theme.of(context).colorScheme.surface;
     return Semantics(
       label: semanticLabel,
       child: ClipRRect(
@@ -63,7 +67,8 @@ class ScoreBar extends StatelessWidget {
             painter: _ScoreBarPainter(
               value: value.clamp(0, 1).toDouble(),
               steps: steps,
-              track: tokens.track,
+              // On a raised row, the track would not be seen.
+              track: behind == tokens.raised ? tokens.line : tokens.track,
               fill: value >= masteredAt ? tokens.success : tokens.accent,
               notch: behind,
               direction: Directionality.of(context),

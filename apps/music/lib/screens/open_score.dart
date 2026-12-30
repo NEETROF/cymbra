@@ -26,6 +26,7 @@ import '../widgets/catalog_unlock_sheet.dart';
 import '../widgets/score_refusal_window.dart';
 import 'piece_screen.dart';
 import 'score_load_message.dart';
+import 'swap_window.dart';
 
 /// Opens [entry]: its sheet on the way, then the player, in one screen
 /// ([PieceScreen]). A piece that cannot be opened brings the user back with a
@@ -33,6 +34,9 @@ import 'score_load_message.dart';
 ///
 /// A piece that is gone, or refused because too many were opened, is said in a
 /// window; [onBrowse] is what its main button does, to find another piece.
+///
+/// With three pieces in progress, a new one first asks which of them leaves:
+/// nothing opens when the player keeps them.
 ///
 /// The returned future completes when the player is **left**, so a caller that
 /// has something to do afterwards (the no-account try offering sign-in) can
@@ -47,6 +51,9 @@ Future<void> openScore(
   final messenger = ScaffoldMessenger.of(context);
   // Over the whole window, without the rail.
   final navigator = Navigator.of(context, rootNavigator: true);
+
+  // A new piece takes a place (change: add-music-practice-places).
+  if (!await askForPlace(context, ref, entry) || !context.mounted) return;
 
   // Opening a piece silences any teaser audition (change:
   // add-score-daily-access-rewards): the clip and the synth share the engine.

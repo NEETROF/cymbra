@@ -1,0 +1,200 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import 'package:flutter/material.dart';
+
+import '../layout/device_class.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_type.dart';
+import 'opening_staff.dart';
+import 'piece_panel.dart';
+
+/// A piece played, in detail: its best score, how it came, and what to do next.
+///
+/// Drawings: `Refonte-scores-*`, `Refonte-batterie-scores-*`.
+class ScorePanel extends StatelessWidget {
+  const ScorePanel({
+    super.key,
+    required this.openingNotes,
+    required this.drums,
+    this.timeSignature,
+    required this.title,
+    required this.subtitle,
+    required this.score,
+    required this.scoreTitle,
+    required this.scoreText,
+    this.curve,
+    required this.main,
+    this.secondary,
+  });
+
+  final String? openingNotes;
+  final bool drums;
+  final String? timeSignature;
+  final String title;
+  final String subtitle;
+  final String score;
+
+  /// What [score] is, then what is still missing.
+  final String scoreTitle;
+  final String scoreText;
+
+  /// Null while no try is known on this device.
+  final Widget? curve;
+  final Widget main;
+
+  /// Under [main]; a round button at its left on a phone.
+  final Widget? secondary;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    final type = context.type;
+    final margin = compact ? 16.0 : 24.0;
+    final edge = compact ? 8.0 : 12.0;
+    final head = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          height: compact ? 64 : (isDesktopOrWebPlatform ? 140 : 168),
+          margin: EdgeInsets.fromLTRB(edge, edge, edge, compact ? 6 : 16),
+          child: OpeningStaff(
+            openingNotes: openingNotes,
+            drums: drums,
+            timeSignature: timeSignature,
+            title: title,
+            space: compact ? 5 : 9.6,
+            radius: compact ? 10 : 16,
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.only(left: margin, right: edge),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                maxLines: compact ? 1 : 2,
+                overflow: TextOverflow.ellipsis,
+                style: type
+                    .title(
+                      compact
+                          ? TitleSize.s18
+                          : (title.length > 20 ? TitleSize.s24 : TitleSize.s30),
+                    )
+                    .copyWith(height: 1.2),
+              ),
+              if (!compact)
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: type.muted(TextSize.s17),
+                ),
+              SizedBox(height: compact ? 2 : 14),
+              MergeSemantics(
+                child: Row(
+                  spacing: compact ? 10 : 14,
+                  children: [
+                    Text(
+                      score,
+                      style: type.title(
+                        compact ? TitleSize.s28 : TitleSize.s52,
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            scoreTitle,
+                            style: type.text(
+                              compact ? TextSize.s14 : TextSize.s16,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            scoreText,
+                            style: type.muted(
+                              compact ? TextSize.s13 : TextSize.s15,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    return ColumnPanel(
+      scrolls: false,
+      body: LayoutBuilder(
+        builder: (context, box) => CustomScrollView(
+          // Beside a list that scrolls too.
+          primary: false,
+          shrinkWrap: !box.hasBoundedHeight,
+          slivers: [
+            SliverToBoxAdapter(child: head),
+            if (curve case final curve?)
+              SliverLayoutBuilder(
+                builder: (context, sliver) {
+                  final least = compact ? 104.0 : 170.0;
+                  final left =
+                      sliver.viewportMainAxisExtent -
+                      sliver.precedingScrollExtent;
+                  return SliverToBoxAdapter(
+                    child: Container(
+                      height: left.isFinite && left > least ? left : least,
+                      padding: EdgeInsets.fromLTRB(
+                        margin,
+                        compact ? 4 : 14,
+                        margin,
+                        compact ? 8 : 18,
+                      ),
+                      child: curve,
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
+      footer: Padding(
+        padding: EdgeInsets.fromLTRB(
+          margin,
+          compact ? 0 : 4,
+          margin,
+          context.byFormat(phone: 14, tablet: 38, desktop: 26),
+        ),
+        child: compact
+            ? Row(
+                spacing: 10,
+                children: [
+                  ?secondary,
+                  Expanded(child: main),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [main, ?secondary],
+              ),
+      ),
+    );
+  }
+}

@@ -20,8 +20,6 @@ import '../services/connectivity_service.dart';
 import '../services/course_catalog_service.dart';
 import '../services/offline_score_cache.dart';
 import 'course_completion_notifier.dart';
-import 'drum_input_mapping_notifier.dart';
-import 'drum_kit.dart';
 import 'instrument_context.dart';
 import 'now_provider.dart';
 import 'play_activity_notifier.dart';
@@ -81,23 +79,13 @@ Set<int> playedDaysOfWeek(Ref ref) {
     ...?ref
         .watch(recentPiecesProvider)
         .valueOrNull
-        ?.map((piece) => piece.playedAt),
+        ?.where((piece) => !piece.onlyChosen)
+        .map((piece) => piece.playedAt),
   ];
   return {
     for (final day in days)
       if (!day.isBefore(monday)) day.weekday,
   };
-}
-
-/// How many pads and cymbals the connected kit has, null while it was not set
-/// up: nothing tells it before.
-@riverpod
-int? connectedKitPieces(Ref ref) {
-  final pieces = {
-    for (final id in ref.watch(activeDrumMappingProvider).byPiece.keys)
-      if (canonicalGmOfPiece(id) case final gm?) drumPieceIdOf(gm),
-  };
-  return pieces.isEmpty ? null : pieces.length;
 }
 
 /// Where the player is on the learning path.

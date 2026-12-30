@@ -67,6 +67,9 @@ abstract class PlayedPiece with _$PlayedPiece {
     /// add-music-practice-places). Never once its best freed the place.
     @Default(false) bool holdsPlace,
 
+    /// Whether it was given a place from the home and not played yet.
+    @Default(false) bool onlyChosen,
+
     /// Whether a run at normal speed and without waiting reached the last step.
     /// It stays so.
     @Default(false) bool mastered,
@@ -151,6 +154,12 @@ abstract class PlayedPiece with _$PlayedPiece {
   }
 
   Set<String> get ids => {entry.id, ...otherIds};
+
+  /// Whether its last run is the one that freed its place.
+  bool justFreed(PracticeSteps steps) =>
+      tries.isNotEmpty &&
+      isFreed(tries.last.score, steps) &&
+      !tries.take(tries.length - 1).any((t) => isFreed(t.score, steps));
 
   bool isAnyOf(Set<String> others) => ids.any(others.contains);
 }
@@ -242,6 +251,39 @@ class RecentPieces extends _$RecentPieces {
     required RunCount run,
   }) => _update(entry, isPercussion: isPercussion, run: run);
 
+  /// Gives the place of the piece [leaving] to [arriving], which was not started:
+  /// chosen on the home. Every score is kept.
+  Future<void> swap({
+    required String leaving,
+    required CatalogEntry arriving,
+    required bool isPercussion,
+  }) {
+    final userId = _read(currentUserIdProvider);
+    final steps = _read(practiceStepsProvider);
+    final written = _change(userId, (pieces) {
+      if (_read(currentUserIdProvider) != userId) return null;
+      final known = pieces.any((p) => p.isAnyOf({arriving.id}));
+      return withPlacesOf(
+        [
+          if (!known)
+            PlayedPiece(
+              entry: arriving,
+              instrument: isPercussion
+                  ? AppInstrument.drums
+                  : AppInstrument.keyboard,
+              playedAt: _read(nowFnProvider)(),
+              onlyChosen: true,
+            ),
+          for (final p in pieces)
+            p.isAnyOf({leaving}) ? p.copyWith(holdsPlace: false) : p,
+        ],
+        steps,
+        added: {arriving.id},
+      );
+    });
+    return _show(userId, after: written);
+  }
+
   Future<void> _update(
     CatalogEntry entry, {
     required bool isPercussion,
@@ -331,6 +373,7 @@ class RecentPieces extends _$RecentPieces {
     if (p.best != null) 'best': p.best,
     // Always written: a list without it dates from before the places.
     'place': p.holdsPlace,
+    if (p.onlyChosen) 'chosen': true,
     if (p.mastered) 'mastered': true,
     if (p.partBest case final best?)
       'part': {
@@ -355,6 +398,7 @@ class RecentPieces extends _$RecentPieces {
       playedAt: DateTime.fromMillisecondsSinceEpoch(j['playedAt'] as int),
       best: (j['best'] as num?)?.toDouble(),
       holdsPlace: j['place'] as bool? ?? false,
+      onlyChosen: j['chosen'] as bool? ?? false,
       mastered: j['mastered'] as bool? ?? false,
       partBest: part == null
           ? null

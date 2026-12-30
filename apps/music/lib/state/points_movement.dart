@@ -86,3 +86,19 @@ String relativeDay(AppLocalizations l10n, DateTime date, DateTime now) {
     _ => DateFormat.yMMMMd(locale).format(date),
   };
 }
+
+/// The day of [date] in a list, as short as possible: "today", "yesterday", a day
+/// of the week, then "12 Dec".
+String shortDay(AppLocalizations l10n, DateTime date, DateTime now) {
+  int day(DateTime d) =>
+      DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/
+      Duration.millisecondsPerDay;
+  final locale = l10n.localeName;
+  return switch (day(now) - day(date)) {
+    <= 0 => l10n.dateToday.toLowerCase(),
+    1 => l10n.dateYesterday.toLowerCase(),
+    < 7 => DateFormat.EEEE(locale).format(date),
+    _ when date.year == now.year => DateFormat.MMMd(locale).format(date),
+    _ => DateFormat.yMMMd(locale).format(date),
+  };
+}

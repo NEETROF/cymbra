@@ -28,6 +28,7 @@ class RoundButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.on,
+    this.size = CymbraMetrics.touch,
   });
 
   final IconData icon;
@@ -38,6 +39,7 @@ class RoundButton extends StatelessWidget {
 
   /// `null` for a button that stays the same.
   final bool? on;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -48,9 +50,9 @@ class RoundButton extends StatelessWidget {
       child: IconButton(
         onPressed: onPressed,
         tooltip: label,
-        iconSize: 22,
+        iconSize: size / 2,
         style: IconButton.styleFrom(
-          fixedSize: const Size.square(CymbraMetrics.touch),
+          fixedSize: Size.square(size),
           backgroundColor: active ? tokens.accent : tokens.accentSoft,
           foregroundColor: active ? tokens.onAccent : tokens.accent,
         ),
