@@ -8,7 +8,7 @@
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798583520-fa3f"
+      "version": "1798619439-9788"
     },
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
@@ -21,7 +21,7 @@
       "version": "1798583541-c7ff"
     }
   },
-  "approved_on": "2026-12-29",
+  "approved_on": "2026-12-30",
   "drawings": [
     {
       "file": "project/Refonte-accueil-ordinateur.dc.html",
@@ -19317,6 +19317,270 @@
       "w": 956,
       "h": 440,
       "sha256": "406b4087025e46de0837206cbeaf391bad645997008f871c34d78b8aadf2998c",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-places-un-morceau-ordinateur.dc.html",
+      "title": "408. Accueil, un seul morceau en cours · Ordinateur",
+      "page": "places",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "ac3fd5e56af7c3c404dbab201f77ba9fdb0623203dec6edeb17eb8d33644e476",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-places-un-morceau-tablette.dc.html",
+      "title": "408. Accueil, un seul morceau en cours · Tablette",
+      "page": "places",
+      "x": 0,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "b97925d6975259b616028105e2e6dc92be1baff494868a43f131917cda0652ec",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-places-un-morceau-mobile.dc.html",
+      "title": "408. Accueil, un seul morceau en cours · Mobile",
+      "page": "places",
+      "x": 0,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "66a83961872d07ab3c40337a4b1409257b894e8ccee746d711376736619adda3",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-places-un-morceau-clair-ordinateur.dc.html",
+      "title": "409. Accueil, un seul morceau en cours, thème clair · Ordinateur",
+      "page": "places",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "e4947324f5913675d4c7e630c889f3820dc23060f87cb546823daef7f9996d32",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-places-un-morceau-clair-tablette.dc.html",
+      "title": "409. Accueil, un seul morceau en cours, thème clair · Tablette",
+      "page": "places",
+      "x": 1520,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "57d5068c5ee94a016ea14bdbf47e2b085230bd930dc256118421e79403bbae93",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-places-un-morceau-clair-mobile.dc.html",
+      "title": "409. Accueil, un seul morceau en cours, thème clair · Mobile",
+      "page": "places",
+      "x": 1520,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "ff67db86a63537399bd89c1b887183095c69a9f157928be9b3319afaf004fd6b",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-places-aucun-morceau-ordinateur.dc.html",
+      "title": "410. Accueil, aucun morceau en cours · Ordinateur",
+      "page": "places",
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "a30f532546e0a8b6922427bc1cabdd9a1a49af39476f2e447b8ebbcefee20af3",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-places-aucun-morceau-tablette.dc.html",
+      "title": "410. Accueil, aucun morceau en cours · Tablette",
+      "page": "places",
+      "x": 3040,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "1186aaa65f66a695f006e1bd91060b7aa129eaa5fde4b93eaacb954ca7a4e736",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-places-aucun-morceau-mobile.dc.html",
+      "title": "410. Accueil, aucun morceau en cours · Mobile",
+      "page": "places",
+      "x": 3040,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "16d1c2bd64f5821fdc238e0734928012e16ecd94c76b7c01d62333df813021ed",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-places-aucun-morceau-clair-ordinateur.dc.html",
+      "title": "411. Accueil, aucun morceau en cours, thème clair · Ordinateur",
+      "page": "places",
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "ec5a793ee8e429ca4524753af83c9fa31f6b5e90083d36611d429cbc76701677",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-places-aucun-morceau-clair-tablette.dc.html",
+      "title": "411. Accueil, aucun morceau en cours, thème clair · Tablette",
+      "page": "places",
+      "x": 4560,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "c66ae6088029a4834b297fd074ba23210e08ca83ed4e5dfa3adc48a6b823170c",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-places-aucun-morceau-clair-mobile.dc.html",
+      "title": "411. Accueil, aucun morceau en cours, thème clair · Mobile",
+      "page": "places",
+      "x": 4560,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "e2742b579135dbe6437697a0bc06180f16f30a6e046e975b2d360d4415ab782b",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-un-morceau-ordinateur.dc.html",
+      "title": "412. Accueil, un seul morceau en cours, batterie · Ordinateur",
+      "page": "places",
+      "x": 6080,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "1636828bf152cfd894cf5fbed2cf5df4fbfa6fdfbb64fd571cc0a0a38597dd26",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-un-morceau-tablette.dc.html",
+      "title": "412. Accueil, un seul morceau en cours, batterie · Tablette",
+      "page": "places",
+      "x": 6080,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "fba3f0b5c8f91ba5205f6cdc37ed0025d46f7f7e097bbdc77cc28d1215e6067a",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-un-morceau-mobile.dc.html",
+      "title": "412. Accueil, un seul morceau en cours, batterie · Mobile",
+      "page": "places",
+      "x": 6080,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "4abbea3fca005bbb201d451b3c74a1be6952c55b63f43580cee60ab2695ba6a2",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-un-morceau-clair-ordinateur.dc.html",
+      "title": "413. Accueil, un seul morceau en cours, batterie, thème clair · Ordinateur",
+      "page": "places",
+      "x": 7600,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "db88771493471e178044b9c1b48ee34d997b43fcfd7da605b20b1a092f920688",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-un-morceau-clair-tablette.dc.html",
+      "title": "413. Accueil, un seul morceau en cours, batterie, thème clair · Tablette",
+      "page": "places",
+      "x": 7600,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "05a520f4258793f640ea24fa92a20aa73ad706150b01f9467daed2c93329a918",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-un-morceau-clair-mobile.dc.html",
+      "title": "413. Accueil, un seul morceau en cours, batterie, thème clair · Mobile",
+      "page": "places",
+      "x": 7600,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "f2b4e0a268b02e96d3d24380f352dd3513c336a9e38274cdcb24dd752d641022",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-aucun-morceau-ordinateur.dc.html",
+      "title": "414. Accueil, aucun morceau en cours, batterie · Ordinateur",
+      "page": "places",
+      "x": 9120,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "804e317c3acdc781a9819dfe58dd5db031d0728db4bd05172d7d38a92d178318",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-aucun-morceau-tablette.dc.html",
+      "title": "414. Accueil, aucun morceau en cours, batterie · Tablette",
+      "page": "places",
+      "x": 9120,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "cbdf68eed1fbc0f220cfd6fadc06b48b96e333849874d982bcbd84b41ec483f0",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-aucun-morceau-mobile.dc.html",
+      "title": "414. Accueil, aucun morceau en cours, batterie · Mobile",
+      "page": "places",
+      "x": 9120,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "c6709887402c1fc2b4b9fbdf5140ab41b118be960e40f62c8d271704d08ea3b2",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-aucun-morceau-clair-ordinateur.dc.html",
+      "title": "415. Accueil, aucun morceau en cours, batterie, thème clair · Ordinateur",
+      "page": "places",
+      "x": 10640,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "49738fa828b581355c1b7424219823644df5254575532627133d4862621253c2",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-aucun-morceau-clair-tablette.dc.html",
+      "title": "415. Accueil, aucun morceau en cours, batterie, thème clair · Tablette",
+      "page": "places",
+      "x": 10640,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "06d683c17cd00da29fcfbfd164443ea9860f7aaca78c37b2b58c612effcd0b43",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-accueil-aucun-morceau-clair-mobile.dc.html",
+      "title": "415. Accueil, aucun morceau en cours, batterie, thème clair · Mobile",
+      "page": "places",
+      "x": 10640,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "99262024a0724f4f586e179deefafd93407ba175c20b9118f9eb21685c8babc7",
       "document": "drums"
     }
   ]
