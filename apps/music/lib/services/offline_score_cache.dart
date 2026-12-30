@@ -72,9 +72,8 @@ abstract class OfflineScoreCache {
   /// Delete [entryKey]'s encrypted file (idempotent no-op if absent).
   Future<void> evict(String entryKey);
 
-  /// Delete every cached file whose entry key is NOT in [keepKeys] — the orphan
-  /// sweep run when the favorites list refreshes, so a score removed on another
-  /// device stops occupying disk. Best-effort; never throws.
+  /// Delete every cached file whose entry key is NOT in [keepKeys] (see
+  /// `OfflineCopies`). Best-effort; never throws.
   Future<void> sweep(Set<String> keepKeys);
 
   /// Purge every cached file and clear the key material, making any residual file

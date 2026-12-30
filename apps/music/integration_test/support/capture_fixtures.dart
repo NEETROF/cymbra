@@ -48,6 +48,7 @@ import 'package:music/state/favorite_scores.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/onboarding_notifier.dart';
 import 'package:music/state/saved_catalog_scores.dart';
+import 'package:music/state/practice_places.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
@@ -73,11 +74,10 @@ Future<void> seedPlayedPieces(
   for (final last in [false, true]) {
     for (final (i, entry) in entries.indexed) {
       if (latest.contains(entry.id) != last) continue;
-      await pieces.recordScore(
+      await pieces.recordRun(
         entry,
         isPercussion: entry.instrument == ScoreInstrument.percussion,
-        score: 94 - 7.0 * i,
-        wholePiece: true,
+        run: RunCount(score: 94 - 7.0 * i, atSpeed: true, withoutWait: true),
       );
     }
   }

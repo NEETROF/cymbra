@@ -20,6 +20,8 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:music/services/catalog_service.dart';
 import 'package:music/services/offline_score_cache.dart';
+import 'package:music/services/play_sync_service.dart';
+import 'package:music/services/preferences_service.dart';
 import 'package:music/services/score_upload_service.dart';
 import 'package:music/state/favorites_index_store.dart';
 import 'package:music/state/music_data_epoch.dart';
@@ -29,7 +31,11 @@ import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 
 import '../support/prefs_fakes.dart';
-@GenerateNiceMocks([MockSpec<CatalogService>(), MockSpec<ScoreUploadService>()])
+@GenerateNiceMocks([
+  MockSpec<CatalogService>(),
+  MockSpec<PlaySyncService>(),
+  MockSpec<ScoreUploadService>(),
+])
 import 'playable_now_test.mocks.dart';
 
 CatalogEntry _kept(String id) => CatalogEntry(
@@ -139,6 +145,10 @@ void main() {
           currentUserIdProvider.overrideWithValue('u1'),
           offlineScoreCacheProvider.overrideWithValue(cache),
           favoritesIndexStoreProvider.overrideWithValue(store),
+          preferencesServiceProvider.overrideWithValue(
+            FakePreferencesService(),
+          ),
+          playSyncServiceProvider.overrideWithValue(MockPlaySyncService()),
           scoreCatalogProvider.overrideWithValue([_included('own')]),
         ],
       );

@@ -59,6 +59,7 @@ import 'catalogue/piece_card.dart';
 import 'catalogue/piece_heading.dart';
 import 'catalogue/piece_panel.dart';
 import 'catalogue/piece_tile.dart';
+import 'catalogue/piece_title.dart';
 import 'catalogue/player_controls.dart';
 import 'catalogue/points.dart';
 import 'catalogue/provider_button.dart';
@@ -147,6 +148,7 @@ final componentCatalogue = <CatalogueEntry>[
   pieceHeadingSamples,
   piecePanelSamples,
   pieceTileSamples,
+  pieceTitleSamples,
   playerControlsSamples,
   pointsSamples,
   providerButtonSamples,

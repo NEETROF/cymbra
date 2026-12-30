@@ -945,7 +945,7 @@
   "@summaryMastered": {
     "description": "Summary: 90% or more on the whole piece at normal speed, without Wait Mode."
   },
-  "summaryToMaster": "To master it: {score} {missing, select, speed{at normal speed} hands{with both hands} other{without Wait for me}}",
+  "summaryToMaster": "To master it: {score} {missing, select, speed{at normal speed} hands{with both hands} kit{with the whole kit} other{without Wait for me}}",
   "@summaryToMaster": {
     "placeholders": {
       "score": {
@@ -2799,6 +2799,24 @@
   "@helpTourArmed": {
     "description": "Once the tour is asked for again."
   },
+  "helpPlacesQuestion": "Why three pieces at a time?",
+  "@helpPlacesQuestion": {
+    "description": "Help question, about the three pieces in progress."
+  },
+  "helpPlacesAnswer": "To make real progress on each one. From {step}% on the whole piece, the spot is free and you choose another. You can also swap a piece whenever you like: your score is kept.",
+  "@helpPlacesAnswer": {
+    "description": "Help answer, at most four lines. step is the score that frees a spot.",
+    "placeholders": {
+      "step": {"type": "int"}
+    }
+  },
+  "helpPlacesAnswerShort": "To make real progress on each one. From {step}%, the spot is free. You can also swap whenever you like, your score is kept.",
+  "@helpPlacesAnswerShort": {
+    "description": "The same answer on a phone, at most three lines.",
+    "placeholders": {
+      "step": {"type": "int"}
+    }
+  },
   "helpScoreQuestion": "How is my score worked out?",
   "@helpScoreQuestion": {
     "description": "Help question. "
@@ -2823,11 +2841,11 @@
   "@helpWaitQuestion": {
     "description": "Help question. \"Wait for me\" is the name of Wait Mode in the player."
   },
-  "helpWaitAnswer": "The piece stops at each note and moves on when you play it. It is ideal for discovering a piece.",
+  "helpWaitAnswer": "The piece stops at each note and moves on when you play it. It is ideal for discovering a piece. You can free a spot this way, but for “Mastered”, play without Wait for me, at 100% speed.",
   "@helpWaitAnswer": {
     "description": "Help answer, at most four lines. Piano."
   },
-  "helpWaitAnswerDrums": "The piece stops at each stroke and moves on when you play it. It is ideal for discovering a piece.",
+  "helpWaitAnswerDrums": "The piece stops at each stroke and moves on when you play it. It is ideal for discovering a piece. You can free a spot this way, but for “Mastered”, play without Wait for me, at 100% speed.",
   "@helpWaitAnswerDrums": {
     "description": "Help answer, at most four lines. Drums."
   },
@@ -6909,6 +6927,24 @@
       }
     }
   },
+  "playSettingsHandKept": "With one hand, your score is kept, but the spot stays taken.",
+  "@playSettingsHandKept": {
+    "description": "Under the choice of the hands, for a piece in progress played with one."
+  },
+  "playSettingsKitKept": "{part}, your score is kept, but the spot stays taken.",
+  "@playSettingsKitKept": {
+    "description": "Under the pieces of the kit, for a piece in progress. part is partWithout or partWithoutMany.",
+    "placeholders": {
+      "part": {"type": "String"}
+    }
+  },
+  "playSettingsSteps": "The {step}% count at any speed, “Mastered” only at 100%.",
+  "@playSettingsSteps": {
+    "description": "Under the speed, for a piece in progress. step is the score that frees its place.",
+    "placeholders": {
+      "step": {"type": "int"}
+    }
+  },
   "playSpeedFirstHint": "Start slowly if the piece is new to you.",
   "@playSpeedFirstHint": {
     "description": "Play settings shown before the first piece: advice about the speed."
@@ -7452,7 +7488,6 @@
   "@tourSignBody": {
     "description": "Guided tour of the player."
   },
-  "homeLatest": "My latest pieces",
   "homeResume": "Resume",
   "homeResumePiece": "Resume {title}",
   "@homeResumePiece": {
@@ -7502,10 +7537,7 @@
   "homeKitConnectedShort": "Connected",
   "homeKitSetUp": "Set up the kit",
   "homeKitSetUpShort": "Set up",
-  "homeWelcome": "Welcome",
   "homeFirstPiece": "What will your first piece be?",
-  "homeFirstPieceText": "Start with one of the three below, or choose your own.",
-  "homeFirstPieceShort": "Start with one of the three, or choose your own.",
   "homeChoose": "Choose a piece",
   "homeStart": "To get started",
   "homePlayPiece": "Play {title}",
@@ -7519,14 +7551,6 @@
   "homeFirstLesson": "First lesson",
   "homeBegin": "Start",
   "homeWeekNone": "Play a first day",
-  "homeKitPieces": "{count, plural, =1{Your kit, 1 piece} other{Your kit, {count} pieces}}",
-  "@homeKitPieces": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "homeOffline": "Offline",
   "homeOfflineKept": "Offline: your scores will be sent when the network is back",
   "homeOfflineKeptShort": "Offline, your scores are kept",
@@ -7544,8 +7568,204 @@
   "homeNoScore": "No score yet",
   "homeKitUnplugged": "Drums not connected",
   "homeKitUnpluggedShort": "Not connected",
-  "homeKitHow": "How to connect?",
   "homeKitHelp": "Help",
+  "homeMyThree": "My three pieces",
+  "@homeMyThree": {
+    "description": "Title of the home: the three pieces in progress."
+  },
+  "homeThreePlaces": "Your three spots",
+  "@homeThreePlaces": {
+    "description": "Title of the home on the first day, before any piece."
+  },
+  "homeThreeAtOnce": "Three pieces at a time, to really finish them",
+  "@homeThreeAtOnce": {
+    "description": "Beside homeThreePlaces: why there are three spots."
+  },
+  "homeThreeAtOnceShort": "Three pieces at a time",
+  "@homeThreeAtOnceShort": {
+    "description": "homeThreeAtOnce where there is less room."
+  },
+  "homePlacesTaken": "{count} spots taken, one frees up at {step}%",
+  "@homePlacesTaken": {
+    "description": "Beside the title when every spot is taken. {step} is the score that frees one.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "homePlacesTakenShort": "{count} spots taken",
+  "@homePlacesTakenShort": {
+    "description": "homePlacesTaken where there is less room.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homePlacesFree": "{count, plural, =1{1 free spot} other{{count} free spots}}",
+  "@homePlacesFree": {
+    "description": "Beside the title when a spot is free.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeNextPiece": "What will your next piece be?",
+  "@homeNextPiece": {
+    "description": "On the big card when no piece is in progress."
+  },
+  "homePlayUntil": "Play it up to {step}% and its spot frees up for another.",
+  "@homePlayUntil": {
+    "description": "Under homeFirstPiece and homeNextPiece.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "homePlaceWaits": "A spot is waiting for you",
+  "@homePlaceWaits": {
+    "description": "On a free spot, above the button to choose a piece."
+  },
+  "homePlaceFree": "Free spot",
+  "@homePlaceFree": {
+    "description": "On a free spot, and under the step of the score bar that frees one."
+  },
+  "homeSwapPiece": "Swap {title} for another piece",
+  "@homeSwapPiece": {
+    "description": "Spoken name of the button that sets a piece aside for another.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeScoreSteps": "Best score: {score}%. Free spot at {free}%, mastered at {mastered}%.",
+  "@homeScoreSteps": {
+    "description": "Spoken: the best score of a piece in progress and both steps.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "free": {
+        "type": "int"
+      },
+      "mastered": {
+        "type": "int"
+      }
+    }
+  },
+  "homeAll": "All",
+  "@homeAll": {
+    "description": "First filter of My scores: every piece played."
+  },
+  "myScores": "My scores",
+  "@myScores": {
+    "description": "Title of the screen with the score of every piece played, and the link to it."
+  },
+  "homeScoreMastered": "{score}% · Mastered",
+  "@homeScoreMastered": {
+    "description": "Under a mastered piece.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "homeScoreToGo": "{score}% · {left}% to go",
+  "@homeScoreToGo": {
+    "description": "Under a piece to polish: {left} is what is missing to master it.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "homeScoreFreed": "{score}% · just freed its spot",
+  "@homeScoreFreed": {
+    "description": "Under the piece whose last run freed its spot.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "homeScoreFreedShort": "{score}% · spot freed",
+  "@homeScoreFreedShort": {
+    "description": "homeScoreFreed where there is less room.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "homePartScore": "{part}: {score}%",
+  "@homePartScore": {
+    "description": "The best score with one hand or part of the kit. {part} is summaryHands or partWithout.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "partWithout": "Without the {piece}",
+  "@partWithout": {
+    "description": "A run without one piece of the kit. {piece} is its name in lower case, {gender} is kitPieceGender.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "partWithoutMany": "Without {count} pieces of the kit",
+  "@partWithoutMany": {
+    "description": "A run without several pieces of the kit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeWholeHands": "With both hands, {step}% frees the spot",
+  "@homeWholeHands": {
+    "description": "Under homePartScore, for a piece written for two hands.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "homeWholeKit": "With the whole kit, {step}% frees the spot",
+  "@homeWholeKit": {
+    "description": "Under homePartScore, for the drums.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBothHands": "Both hands",
+  "@homeBothHands": {
+    "description": "Button: play the piece with both hands."
+  },
+  "homeAllKit": "Whole kit",
+  "@homeAllKit": {
+    "description": "Button: play the piece with the whole kit."
+  },
   "lessonLeave": "Leave the lesson",
   "@lessonLeave": {
     "description": "Lesson player: close the lesson (tooltip of the cross)."
@@ -7755,5 +7975,637 @@
   "pathReplay": "Take the lesson again",
   "@pathReplay": {
     "description": "Learning path: take a finished lesson again."
+  },
+  "swapPlacesTaken": "Your {count} spots are taken",
+  "@swapPlacesTaken": {
+    "description": "Title of the window shown when a new piece is played while every spot is taken.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "swapWhichLeaves": "Which one do you set aside to play {title}?",
+  "@swapWhichLeaves": {
+    "description": "Under swapPlacesTaken. {title} is the new piece.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "swapExchange": "Swap",
+  "@swapExchange": {
+    "description": "Button at the end of a piece in progress: it leaves its spot."
+  },
+  "swapExchangeFor": "Swap {leaving} for {arriving}",
+  "@swapExchangeFor": {
+    "description": "Spoken name of swapExchange.",
+    "placeholders": {
+      "leaving": {
+        "type": "String"
+      },
+      "arriving": {
+        "type": "String"
+      }
+    }
+  },
+  "swapKept": "Its progress is kept. And at {step}%, a spot frees up by itself.",
+  "@swapKept": {
+    "description": "At the foot of the swap window.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "swapKeptShort": "Its progress is kept. At {step}%, a spot frees up.",
+  "@swapKeptShort": {
+    "description": "swapKept where there is less room.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "swapKeptHands": "Its progress is kept. With both hands, a spot frees up by itself at {step}%.",
+  "@swapKeptHands": {
+    "description": "swapKept when a piece reached the step with one hand only.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "swapKeptHandsShort": "Progress kept. With both hands, {step}% frees a spot.",
+  "@swapKeptHandsShort": {
+    "description": "swapKeptHands where there is less room.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "swapKeptKit": "Its progress is kept. With the whole kit, a spot frees up by itself at {step}%.",
+  "@swapKeptKit": {
+    "description": "swapKept when a piece reached the step with part of the kit only.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "swapKeptKitShort": "Progress kept. With the whole kit, {step}% frees a spot.",
+  "@swapKeptKitShort": {
+    "description": "swapKeptKit where there is less room.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "swapKeepAll": "Keep my {count} pieces",
+  "@swapKeepAll": {
+    "description": "Button: closes the swap window, nothing changes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "swapMissingHand": "{hand, select, left{{score}% with the left hand, the right is missing} other{{score}% with the right hand, the left is missing}}",
+  "@swapMissingHand": {
+    "description": "Why a piece still holds its spot. {hand} is the hand that was played.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "hand": {
+        "type": "String"
+      }
+    }
+  },
+  "swapMissingPiece": "{score}%, but {part}",
+  "@swapMissingPiece": {
+    "description": "Why a piece still holds its spot. {part} is partWithout in lower case.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "swapWhichTakes": "Which piece takes its spot?",
+  "@swapWhichTakes": {
+    "description": "Title of the window opened from a piece of the home, to replace it."
+  },
+  "swapSetAside": "You set {title} aside. Your {score}% is kept.",
+  "@swapSetAside": {
+    "description": "Under swapWhichTakes, for a piece with a score.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "swapSetAsideUnscored": "You set {title} aside. You can come back to it whenever you like.",
+  "@swapSetAsideUnscored": {
+    "description": "Under swapWhichTakes, for a piece without a score.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "swapChoose": "Choose",
+  "@swapChoose": {
+    "description": "Button at the end of a piece that can take the spot."
+  },
+  "swapChooseFor": "Choose {arriving} instead of {leaving}",
+  "@swapChooseFor": {
+    "description": "Spoken name of swapChoose.",
+    "placeholders": {
+      "arriving": {
+        "type": "String"
+      },
+      "leaving": {
+        "type": "String"
+      }
+    }
+  },
+  "swapNeverPlayed": "{level} · Never played",
+  "@swapNeverPlayed": {
+    "description": "After the level of a piece.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "swapKeepOne": "Keep {title}",
+  "@swapKeepOne": {
+    "description": "Button: closes the window, the piece keeps its spot.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "swapCatalogue": "See the whole catalogue",
+  "@swapCatalogue": {
+    "description": "Button: opens the catalogue."
+  },
+  "scoresInProgress": "In progress",
+  "@scoresInProgress": {
+    "description": "Group of My scores: the pieces that hold a spot."
+  },
+  "scoresToPolish": "To polish",
+  "@scoresToPolish": {
+    "description": "Group of My scores: good enough, not mastered."
+  },
+  "scoresSetAside": "Set aside",
+  "@scoresSetAside": {
+    "description": "Group of My scores: not good enough, without a spot."
+  },
+  "scoresSetAsideShort": "Aside",
+  "@scoresSetAsideShort": {
+    "description": "scoresSetAside where there is less room."
+  },
+  "scoresMastered": "Mastered",
+  "@scoresMastered": {
+    "description": "Group of My scores: the mastered pieces."
+  },
+  "scoresPlaceAt": "a spot frees up at {step}%",
+  "@scoresPlaceAt": {
+    "description": "Next to scoresInProgress.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "scoresPlaceAtShort": "spot free at {step}%",
+  "@scoresPlaceAtShort": {
+    "description": "scoresPlaceAt where there is less room.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "scoresPolishTo": "a little more, up to {step}%",
+  "@scoresPolishTo": {
+    "description": "Next to scoresToPolish.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "scoresPolishToShort": "mastered at {step}%",
+  "@scoresPolishToShort": {
+    "description": "scoresPolishTo where there is less room.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "scoresKept": "score kept, pick it up when you like",
+  "@scoresKept": {
+    "description": "Next to scoresSetAside."
+  },
+  "scoresKeptShort": "score kept",
+  "@scoresKeptShort": {
+    "description": "scoresKept where there is less room."
+  },
+  "scoresSort": "Order of the pieces",
+  "@scoresSort": {
+    "description": "Spoken name of the menu that orders the pieces."
+  },
+  "scoresSortLatest": "Most recent",
+  "@scoresSortLatest": {
+    "description": "Order: the latest played first."
+  },
+  "scoresSortBest": "Best scores",
+  "@scoresSortBest": {
+    "description": "Order: the highest score first."
+  },
+  "scoresSortTitle": "By title",
+  "@scoresSortTitle": {
+    "description": "Order: by title."
+  },
+  "scoresTries": "{count, plural, =1{played once} other{played {count} times}}",
+  "@scoresTries": {
+    "description": "How many times a piece was finished, after a day: yesterday · played 7 times.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoresTriesLast": "{count, plural, =1{Played once,} other{Played {count} times, last}} {kind, select, near{{day}} other{on {day}}}",
+  "@scoresTriesLast": {
+    "description": "How many times a piece was played to its end, and when the last one was. kind says how day is written: near is today or yesterday, week the name of a day, far a day and a month.",
+    "placeholders": {
+      "count": {"type": "int"},
+      "kind": {"type": "String"},
+      "day": {"type": "String"}
+    }
+  },
+  "scoresBest": "Your best score",
+  "@scoresBest": {
+    "description": "Next to the best score of a piece."
+  },
+  "scoresToMaster": "{left}% more to master it",
+  "@scoresToMaster": {
+    "description": "Under scoresBest: what is missing.",
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "scoresToMasterShort": "{left}% to go",
+  "@scoresToMasterShort": {
+    "description": "scoresToMaster where there is less room.",
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "scoresPlayed": "{count, plural, =1{Played once} other{Played {count} times}}",
+  "@scoresPlayed": {
+    "description": "scoresTries as a line of its own: under the curve, or above the best scores.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoresLastTries": "The last {shown} times of {count}",
+  "@scoresLastTries": {
+    "description": "Under the curve, when there were more tries than it shows.",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoresCurveSpoken": "{label}: {scores}",
+  "@scoresCurveSpoken": {
+    "description": "The curve read aloud. {scores} is the list of scores, oldest first.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "scores": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresEmpty": "No score yet",
+  "@scoresEmpty": {
+    "description": "Title of My scores with no score."
+  },
+  "scoresEmptyText": "Play a piece to the end: your score arrives here and is kept.",
+  "@scoresEmptyText": {
+    "description": "Under scoresEmpty."
+  },
+  "stepFreed": "A spot is free!",
+  "@stepFreed": {
+    "description": "Title of the end of a run that freed the spot of its piece."
+  },
+  "stepFreedText": "You passed {step}%: you can choose another piece, and replay this one whenever you like.",
+  "@stepFreedText": {
+    "description": "Under stepFreed.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "stepFreedShort": "You passed {step}%: choose another piece.",
+  "@stepFreedShort": {
+    "description": "stepFreedText on a phone.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "stepMastered": "Mastered!",
+  "@stepMastered": {
+    "description": "Title of the end of a run that mastered its piece."
+  },
+  "stepMasteredText": "Over {step}% at normal speed. This piece is yours, replay it whenever you like.",
+  "@stepMasteredText": {
+    "description": "Under stepMastered.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "stepMasteredShort": "Over {step}% at normal speed. This piece is yours.",
+  "@stepMasteredShort": {
+    "description": "stepMasteredText on a phone.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "stepMissingHand": "{hand, select, left{The left hand is missing} other{The right hand is missing}}",
+  "@stepMissingHand": {
+    "description": "Title of the end of a run good enough, but with the other hand only. {hand} is the one not played.",
+    "placeholders": {
+      "hand": {
+        "type": "String"
+      }
+    }
+  },
+  "stepMissingPiece": "The {piece} is missing",
+  "@stepMissingPiece": {
+    "description": "Title of the end of a run good enough, but without one piece of the kit. {piece} is its name in lower case, {gender} is kitPieceGender.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "stepMissingPieces": "{count} pieces of the kit are missing",
+  "@stepMissingPieces": {
+    "description": "stepMissingPiece for several pieces.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stepHandsText": "Your {score}% is kept. Play with both hands and reach {step}% to free the spot.",
+  "@stepHandsText": {
+    "description": "Under stepMissingHand.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "stepHandsShort": "With both hands, {step}% frees the spot. Your {score}% is kept.",
+  "@stepHandsShort": {
+    "description": "stepHandsText on a phone.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepKitText": "Your {score}% is kept. Play with the whole kit and reach {step}% to free the spot.",
+  "@stepKitText": {
+    "description": "Under stepMissingPiece.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "stepKitShort": "With the whole kit, {step}% frees the spot. Your {score}% is kept.",
+  "@stepKitShort": {
+    "description": "stepKitText on a phone.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepPlayedHand": "{hand, select, left{With the left hand} other{With the right hand}}",
+  "@stepPlayedHand": {
+    "description": "Under the score of a run with one hand.",
+    "placeholders": {
+      "hand": {
+        "type": "String"
+      }
+    }
+  },
+  "stepRecord": "New best",
+  "@stepRecord": {
+    "description": "Under a score better than all the former ones."
+  },
+  "stepRecordBefore": "You were at {score}%",
+  "@stepRecordBefore": {
+    "description": "Beside stepRecord: the former best score.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepBefore": "{score}% before",
+  "@stepBefore": {
+    "description": "The former best score, short.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepWholeHands": "Both hands: {score}%",
+  "@stepWholeHands": {
+    "description": "The best score on the whole piece, after a run with one hand.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepWholeHandsNone": "Both hands: no score yet",
+  "@stepWholeHandsNone": {
+    "description": "stepWholeHands when the whole piece was never finished."
+  },
+  "stepWholeKit": "Whole kit: {score}%",
+  "@stepWholeKit": {
+    "description": "The best score on the whole piece, after a run without part of the kit.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepWholeKitNone": "Whole kit: no score yet",
+  "@stepWholeKitNone": {
+    "description": "stepWholeKit when the whole piece was never finished."
+  },
+  "stepFreeMark": "Free spot",
+  "@stepFreeMark": {
+    "description": "Under the bar of a score, at the step that frees the spot."
+  },
+  "stepBarBeaten": "Your best score goes from {before}% to {score}%",
+  "@stepBarBeaten": {
+    "description": "Spoken for the bar of a score that was beaten.",
+    "placeholders": {
+      "before": {
+        "type": "int"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepBarBest": "Your best score is {score}%",
+  "@stepBarBest": {
+    "description": "Spoken for the bar of a score.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepReview": "See the notes to redo",
+  "@stepReview": {
+    "description": "Button: the detail of the run."
+  },
+  "stepReviewShort": "Notes to redo",
+  "@stepReviewShort": {
+    "description": "stepReview on a phone."
+  },
+  "stepMyPieces": "Back to my pieces",
+  "@stepMyPieces": {
+    "description": "Button: back to the home."
+  },
+  "stepMyPiecesShort": "My pieces",
+  "@stepMyPiecesShort": {
+    "description": "stepMyPieces on a phone."
+  },
+  "stepPlayHands": "Play with both hands",
+  "@stepPlayHands": {
+    "description": "Button: play the whole piece, after a run with one hand."
+  },
+  "stepPlayKit": "Play the whole kit",
+  "@stepPlayKit": {
+    "description": "Button: play the whole piece, after a run without part of the kit."
+  },
+  "wayMark": "{hands, select, left{L} right{R} other{L+R}}",
+  "@wayMark": {
+    "description": "The initials of the hand, or of both, in a small mark next to a score: left hand, right hand.",
+    "placeholders": {
+      "hands": {
+        "type": "String"
+      }
+    }
+  },
+  "wayWhole": "{way, select, kit{Whole kit} other{Both}}",
+  "@wayWhole": {
+    "description": "The last of the scores of a piece, under those of each hand (summaryHands) or of a part of the kit (partWithout).",
+    "placeholders": {
+      "way": {
+        "type": "String"
+      }
+    }
+  },
+  "wayNotPlayed": "{part}: not played yet",
+  "@wayNotPlayed": {
+    "description": "Read aloud for a hand without a score. {part} is summaryHands or wayWhole.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "wayPartOfKit": "In part",
+  "@wayPartOfKit": {
+    "description": "Before the score of a drum piece only played without some pieces of the kit. Very short."
+  },
+  "scoresBests": "Your best scores",
+  "@scoresBests": {
+    "description": "Above the best score of each hand."
+  },
+  "scoresWholeToMaster": "{left}% more {way, select, kit{with the whole kit} other{with both hands}} to master it",
+  "@scoresWholeToMaster": {
+    "description": "Under scoresBests: what is missing.",
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "way": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresWholeFrees": "{way, select, kit{With the whole kit} other{With both hands}}, {step}% frees the spot.",
+  "@scoresWholeFrees": {
+    "description": "Under scoresBests in the catalogue, while the piece as a whole has not reached the step.",
+    "placeholders": {
+      "way": {
+        "type": "String"
+      },
+      "step": {
+        "type": "int"
+      }
+    }
   }
 }

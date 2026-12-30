@@ -22,7 +22,8 @@ import '../theme/cymbra_tokens.dart';
 /// Without a notch it is Flutter's [LinearProgressIndicator], already styled by
 /// the theme: use that for a load or a lesson.
 ///
-/// Drawings: `Refonte-places-*`, `Refonte-accueil-provisoire-*`.
+/// Drawings: `Refonte-places-*`, `Refonte-accueil-provisoire-*`,
+/// `Refonte-etape-*`.
 class ScoreBar extends StatelessWidget {
   const ScoreBar({
     super.key,
@@ -31,6 +32,10 @@ class ScoreBar extends StatelessWidget {
     this.steps = const [],
     this.masteredAt = .9,
     this.height,
+    this.behind,
+    this.before,
+    this.color,
+    this.flatEnd = false,
   });
 
   /// From 0 to 1.
@@ -46,12 +51,24 @@ class ScoreBar extends StatelessWidget {
   final double masteredAt;
   final double? height;
 
+  /// What the bar is on, seen through the notches; a card unless said.
+  final Color? behind;
+
+  /// The former score, from 0 to 1, lighter than what was gained since.
+  final double? before;
+
+  /// The accent unless said.
+  final Color? color;
+
+  /// Whether the fill ends straight even without steps.
+  final bool flatEnd;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final height = this.height ?? (context.metrics.compact ? 8.0 : 12.0);
     // A notch shows what is behind the bar.
-    final behind = Theme.of(context).colorScheme.surface;
+    final behind = this.behind ?? Theme.of(context).colorScheme.surface;
     return Semantics(
       label: semanticLabel,
       child: ClipRRect(
@@ -63,9 +80,14 @@ class ScoreBar extends StatelessWidget {
             painter: _ScoreBarPainter(
               value: value.clamp(0, 1).toDouble(),
               steps: steps,
-              track: tokens.track,
-              fill: value >= masteredAt ? tokens.success : tokens.accent,
+              // On a raised row, the track would not be seen.
+              track: behind == tokens.raised ? tokens.line : tokens.track,
+              fill: value >= masteredAt
+                  ? tokens.success
+                  : (color ?? tokens.accent),
+              flatEnd: flatEnd,
               notch: behind,
+              before: before,
               direction: Directionality.of(context),
             ),
           ),
@@ -82,6 +104,8 @@ class _ScoreBarPainter extends CustomPainter {
     required this.track,
     required this.fill,
     required this.notch,
+    required this.before,
+    required this.flatEnd,
     required this.direction,
   });
 
@@ -90,6 +114,8 @@ class _ScoreBarPainter extends CustomPainter {
   final Color track;
   final Color fill;
   final Color notch;
+  final double? before;
+  final bool flatEnd;
   final TextDirection direction;
 
   @override
@@ -104,7 +130,7 @@ class _ScoreBarPainter extends CustomPainter {
       Paint()..color = color,
     );
     bar(0, size.width, track);
-    if (steps.isEmpty) {
+    if (steps.isEmpty && !flatEnd) {
       // Without steps the fill ends round, as drawn.
       canvas.drawRRect(
         RRect.fromLTRBR(
@@ -119,6 +145,13 @@ class _ScoreBarPainter extends CustomPainter {
     } else {
       bar(0, size.width * value, fill);
     }
+    if (before case final before?) {
+      bar(
+        0,
+        size.width * before.clamp(0, 1),
+        Color.lerp(fill, const Color(0xFFFFFFFF), .5)!,
+      );
+    }
     for (final step in steps) {
       bar(size.width * step - 1.5, 3, notch);
     }
@@ -131,5 +164,7 @@ class _ScoreBarPainter extends CustomPainter {
       old.track != track ||
       old.fill != fill ||
       old.notch != notch ||
+      old.before != before ||
+      old.flatEnd != flatEnd ||
       old.direction != direction;
 }

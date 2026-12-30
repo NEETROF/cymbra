@@ -32,7 +32,7 @@ class WaitingPill extends StatelessWidget {
   final double padding;
   final double gap;
   final Color background;
-  final Widget icon;
+  final Widget? icon;
   final Widget label;
 
   @override
@@ -50,7 +50,7 @@ class WaitingPill extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           spacing: gap,
           children: [
-            icon,
+            ?icon,
             Flexible(child: label),
           ],
         ),

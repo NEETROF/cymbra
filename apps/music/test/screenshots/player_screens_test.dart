@@ -24,11 +24,14 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/measure_bar.dart';
+import 'package:music/screens/play_settings_panel.dart';
 import 'package:music/services/clock_service.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/player_data.dart';
 import 'package:music/state/player_setup.dart';
+import 'package:music/state/drum_kit.dart';
+import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 
 import '../state/music_data_erasure_test.mocks.dart'
@@ -98,6 +101,18 @@ Future<void> Function(PlayerHarness) _settings(String tab) => (h) async {
   // Until the ripple is gone.
   await h.settle(20);
 };
+
+/// The piece opened holds a place: it was played, and not well enough yet.
+Future<void> _inProgress(PlayerHarness h) async {
+  final c = h.container;
+  await c
+      .read(recentPiecesProvider.notifier)
+      .markPlayed(
+        c.read(selectedScoreProvider)!,
+        isPercussion: h.data.isPercussion,
+      );
+  await h.settle();
+}
 
 Future<void> _pause(PlayerHarness h) async {
   h.player.setPlaying(false);
@@ -196,6 +211,20 @@ final _scenes = <String, _Scene>{
   'lecteur-quitter': _piano(RenderMode.synthesia, go: _leave),
   'batterie-quitter': _drums(RenderMode.synthesia, go: _leave),
   'reglages-jouer': _piano(RenderMode.synthesia, go: _settings('Jouer')),
+  'partiel-reglages-jouer': _piano(
+    RenderMode.synthesia,
+    go: (h) async {
+      await _inProgress(h);
+      await _settings('Jouer')(h);
+      await h.tap(
+        find.descendant(
+          of: find.byType(PlaySettingsPanel),
+          matching: find.text('Main droite'),
+        ),
+      );
+      await h.settle(20);
+    },
+  ),
   'reglages-affichage': _piano(
     RenderMode.synthesia,
     go: _settings('Affichage'),
@@ -256,6 +285,14 @@ final _scenes = <String, _Scene>{
   'batterie-reglages-jouer': _drums(
     RenderMode.synthesia,
     go: _settings('Jouer'),
+  ),
+  'batterie-partiel-reglages-jouer': _drums(
+    RenderMode.synthesia,
+    go: (h) async {
+      await _inProgress(h);
+      h.player.muteDrumPiece(kKickPieceId);
+      await _settings('Jouer')(h);
+    },
   ),
   'batterie-reglages-affichage': _drums(
     RenderMode.synthesia,

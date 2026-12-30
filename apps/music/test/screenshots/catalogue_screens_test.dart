@@ -30,10 +30,13 @@ import 'package:music/services/catalogue_filing_service.dart';
 import 'package:music/services/score_upload_service.dart';
 import 'package:music/state/app_theme_choice.dart';
 import 'package:music/state/instrument_context.dart';
+import 'package:music/state/now_provider.dart';
+import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/saved_catalog_scores.dart';
 
 import '../support/drawn_catalogue.dart';
 import '../support/hub_harness.dart';
+import '../support/played_samples.dart';
 import '../support/prefs_fakes.dart';
 import '../support/screen_shots.dart';
 
@@ -46,6 +49,7 @@ typedef _Scene = ({
   bool guest,
   bool offline,
   bool drums,
+  List<PlayedPiece> played,
   void Function(FakeHubCatalog)? catalog,
   Future<void> Function(WidgetTester)? go,
 });
@@ -58,6 +62,7 @@ _Scene _scene({
   bool guest = false,
   bool offline = false,
   bool drums = false,
+  List<PlayedPiece> played = const [],
   void Function(FakeHubCatalog)? catalog,
   Future<void> Function(WidgetTester)? go,
 }) => (
@@ -68,6 +73,7 @@ _Scene _scene({
   guest: guest,
   offline: offline,
   drums: drums,
+  played: played,
   catalog: catalog,
   go: go,
 );
@@ -78,6 +84,61 @@ ScoreCollection _collection(String id, String name) =>
 final _two = [
   _collection('c0', 'Concert de juin'),
   _collection('c1', 'Pour Léa'),
+];
+
+final _tuesday = DateTime(2026, 12, 15, 12);
+
+final _played = [
+  playedSample(
+    'Menuet en sol',
+    _tuesday,
+    const [],
+    mixed: mixedTries(_tuesday, drawnMinuet),
+  ),
+  playedSample(
+    'Gymnopédie n° 1',
+    _tuesday,
+    const [],
+    mixed: mixedTries(_tuesday, 'D41 D47 D52'),
+  ),
+  playedSample('Sonatine op. 36 n° 1', _tuesday, [66]),
+  playedSample('Prélude en do majeur', _tuesday, [71]),
+  playedSample(
+    'Frère Jacques',
+    _tuesday,
+    const [],
+    mixed: mixedTries(_tuesday, 'G20'),
+  ),
+  playedSample('Lettre à Élise', _tuesday, [94], mastered: true),
+];
+
+final _playedBeats = [
+  for (final (title, tries) in const [
+    ('Groove ouvert', 'P62 P85 42 48'),
+    ('Disco', 'P55'),
+    ('Autour des fûts', 'P15'),
+    ('Rock basique', '82'),
+    ('Marche', '35'),
+  ])
+    if (drawnBeats.any((h) => h.title == title))
+      playedSample(
+        title,
+        _tuesday,
+        const [],
+        mixed: mixedTries(_tuesday, tries),
+      ),
+  for (final (title, score) in const [
+    ('Premiers pas', 96),
+    ('Pop à la noire', 92),
+  ])
+    if (drawnBeats.any((h) => h.title == title))
+      playedSample(title, _tuesday, [score], mastered: true),
+];
+
+/// [all] with the piece [id] first: the one in the panel.
+List<CatalogHit> _first(String id, List<CatalogHit> all) => [
+  all.firstWhere((h) => h.id == id),
+  ...all.where((h) => h.id != id),
 ];
 
 Finder _key(String key) => find.byKey(Key(key));
@@ -119,6 +180,25 @@ void main() {
   final scenes = <String, _Scene Function()>{
     'catalogue': _scene,
     'batterie-catalogue': () => _scene(drums: true),
+    'catalogue-scores': () =>
+        _scene(pieces: _first('Menuet en sol', drawnPieces), played: _played),
+    'titres-longs-catalogue': () => _scene(
+      pieces: [
+        for (final h in _first('Menuet en sol', drawnPieces)) longTitled(h),
+      ],
+      played: _played,
+    ),
+    'batterie-titres-longs-catalogue': () => _scene(
+      drums: true,
+      pieces: [for (final h in drawnBeats) longTitled(h)],
+    ),
+    'catalogue-une-main': () =>
+        _scene(pieces: _first('Gymnopédie n° 1', drawnPieces), played: _played),
+    'batterie-catalogue-partiel': () => _scene(
+      drums: true,
+      pieces: _first('Groove ouvert', drawnBeats),
+      played: _playedBeats,
+    ),
     'catalogue-simple': () =>
         _scene(pieces: _someWithoutNotes(drawnPieces, _simple)),
     'batterie-catalogue-simple': () => _scene(
@@ -253,6 +333,12 @@ void main() {
             }),
             overrides: <Override>[
               catalogueFilingServiceProvider.overrideWithValue(filing),
+              if (s.played.isNotEmpty) ...[
+                recentPiecesProvider.overrideWith(
+                  () => SampleRecentPieces(s.played),
+                ),
+                nowFnProvider.overrideWithValue(() => playedNow),
+              ],
             ],
           );
           await pumpHub(

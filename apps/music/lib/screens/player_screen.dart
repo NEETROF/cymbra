@@ -20,6 +20,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../state/app_area.dart';
+import '../state/practice_places.dart';
+import '../state/recent_pieces.dart';
+import '../state/score_catalog.dart';
+import '../widgets/run_step_view.dart';
 import '../components/notation_sheet.dart';
 import '../components/opening_bar.dart';
 import '../components/opening_strip.dart';
@@ -573,6 +578,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// Persists the finished run and presents the summary modal, then clears the
   /// result and applies the player's chosen action.
   Future<void> _onScoredRunFinished(SessionResult result) async {
+    // Before anything waits: the piece as it was before this run.
+    final step = _stepOf(result);
     await ref.read(sessionSummaryStoreProvider).save(result);
     final sync = ref.read(playSyncNotifierProvider.notifier);
     if (ref.read(playerProvider).isFocusRestrictedRun) {
@@ -599,7 +606,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       context,
       result,
       score: score,
-      wholePiece: !ref.read(playerProvider).isFocusRestrictedRun,
+      count: runCountOf(result, ref.read(playerProvider)),
+      step: step,
     );
     if (!mounted) return;
     ref.read(performanceScorerProvider.notifier).clearLastResult();
@@ -617,10 +625,52 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       case (action: SummaryAction.retry, passage: _):
         // Back to the top, waiting for the first note.
         player.restartFromTop();
-      default:
+      case (action: SummaryAction.playWhole, passage: _):
+        if (ref.read(playerProvider).isPercussion) {
+          player.clearDrumFocus();
+        } else {
+          player.setSelectedHands(Hand.both);
+        }
+        player.restartFromTop();
+      case (:final action, passage: _):
+        final next = switch (action) {
+          SummaryAction.choosePiece => AfterPiece.catalogue,
+          SummaryAction.myPieces => AfterPiece.home,
+          SummaryAction.myScores => AfterPiece.scores,
+          _ => null,
+        };
+        if (next != null) ref.read(nextAfterPieceProvider.notifier).go(next);
         // Quit: leave play mode and return to the previous screen (library).
         unawaited(Navigator.of(context).maybePop());
     }
+  }
+
+  /// What the run changed for its piece, with the first measures to show.
+  SummaryStep? _stepOf(SessionResult result) {
+    final entry = ref.read(selectedScoreProvider);
+    final pieces = ref.read(recentPiecesProvider).valueOrNull;
+    if (entry == null || pieces == null) return null;
+    final piece = pieces.where((p) => p.isAnyOf({entry.id})).firstOrNull;
+    final player = ref.read(playerProvider);
+    final step = runStepOf(
+      piece,
+      runCountOf(result, player),
+      ref.read(practiceStepsProvider),
+    );
+    if (piece == null || step == null) return null;
+    return (
+      step: step,
+      piece: piece,
+      opening: ReplayScore.fromPlayer(
+        player.copyWith(
+          // One staff is enough, but for a hand that is missing.
+          selectedHands: step.kind == RunStepKind.partial
+              ? Hand.both
+              : Hand.right,
+          mutedDrumPieces: const {},
+        ),
+      ),
+    );
   }
 
   Widget _drumSurface(PlayerData data) => DrumSurface(

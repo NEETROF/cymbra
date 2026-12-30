@@ -39,12 +39,11 @@ abstract class AccountPiece with _$AccountPiece {
 
 /// The pieces of the [device] and those of the [account] together, latest first:
 /// the highest best, the latest date, each piece once. What the device calls a
-/// piece stays, and nothing of the device is lost but what passes [limit].
+/// piece stays, and nothing of the device is lost.
 List<PlayedPiece> mergePlayedPieces(
   List<PlayedPiece> device,
-  List<AccountPiece> account, {
-  required int limit,
-}) {
+  List<AccountPiece> account,
+) {
   final merged = [...device];
   for (final piece in account) {
     final ids = {piece.entry.id, ?piece.otherId};
@@ -70,5 +69,5 @@ List<PlayedPiece> mergePlayedPieces(
       );
   }
   merged.sort((a, b) => b.playedAt.compareTo(a.playedAt));
-  return merged.take(limit).toList(growable: false);
+  return merged;
 }

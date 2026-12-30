@@ -77,6 +77,7 @@ class EntryCard extends StatelessWidget {
     required this.onPressed,
     this.selected = false,
     this.showTempo = true,
+    this.barsOnly = false,
     this.trailing,
   });
 
@@ -86,6 +87,9 @@ class EntryCard extends StatelessWidget {
 
   /// Left out when [trailing] needs the room.
   final bool showTempo;
+
+  /// Whether the word of the level gives its room to [trailing].
+  final bool barsOnly;
 
   /// At the end of the level line, such as a score.
   final Widget? trailing;
@@ -107,6 +111,7 @@ class EntryCard extends StatelessWidget {
         if (showTempo && !context.metrics.compact)
           ?tempoWord(l10n, entry.tempoBpm),
       ].join(' · '),
+      barsOnly: barsOnly,
       selected: selected,
       onPressed: onPressed,
       trailing: trailing,

@@ -211,6 +211,12 @@ class PerformanceScorer extends _$PerformanceScorer {
     state = state.copyWith(active: false);
   }
 
+  /// The speed changed under way: the run counts at its slowest, so that a piece
+  /// slowed down for its hard measures is not mastered.
+  void slowedTo(double speed) {
+    if (state.active) _speed = math.min(_speed, speed);
+  }
+
   /// Records a key press at [clocks] under [waitMode]. Binds to the best
   /// matching pending onset — judged on the mode's clock (see [judgmentClock])
   /// — or records an extra/wrong note.

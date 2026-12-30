@@ -21,12 +21,17 @@ import '../components/message_dialog.dart';
 import '../components/short_message.dart';
 import '../components/opening_staff.dart';
 import '../components/piece_panel.dart';
+import '../components/score_bar.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/content_report_service.dart';
 import '../services/score_upload_service.dart' show ScoreCollection;
 import '../state/catalog_search_notifier.dart';
 import '../state/collection_changes.dart';
 import '../state/contributed_scores.dart';
+import '../state/now_provider.dart';
+import '../state/points_movement.dart' show dayKind, shortDay;
+import '../state/practice_places.dart';
+import '../state/recent_pieces.dart';
 import '../state/score_catalog.dart';
 import '../state/score_collections.dart';
 import '../state/score_preview_playback.dart';
@@ -40,6 +45,8 @@ import 'piece_facts.dart';
 import 'report_content_sheet.dart';
 import 'score_card.dart';
 import 'score_propose_sheet.dart';
+import 'tries_curve.dart';
+import 'way_scores_of.dart';
 
 /// The piece chosen in the catalogue, and everything one can do with it.
 ///
@@ -81,6 +88,15 @@ class CataloguePiecePanel extends ConsumerWidget {
       title: entry.displayTitle(l10n),
       subtitle: scoreSubtitle(entry, l10n),
       facts: pieceFacts(context, entry, collections: collections),
+      score: switch (ref.watch(
+        playedByIdProvider.select((played) => played[entry.id]),
+      )) {
+        final piece? when listedScore(piece) != null =>
+          hasWays(piece)
+              ? _ways(context, ref, piece)
+              : _score(l10n, ref, piece),
+        _ => null,
+      },
       notes: own && compact ? _notes(l10n, collections, collection) : const [],
       apart: collection == null ? null : _takeOut(l10n, ref, collection),
       corner: own || entry.catalogId != null
@@ -100,6 +116,52 @@ class CataloguePiecePanel extends ConsumerWidget {
         label: Text(l10n.cataloguePlay),
       ),
       links: own ? _ownLinks(context, ref) : _links(context, ref),
+    );
+  }
+
+  Widget _score(AppLocalizations l10n, WidgetRef ref, PlayedPiece piece) {
+    final steps = ref.watch(practiceStepsProvider);
+    final now = ref.watch(nowFnProvider)();
+    final score = shownScore(piece.best!);
+    return PanelScore(
+      key: const Key('hub-score'),
+      score: l10n.homeScore(score),
+      title: l10n.scoresBest,
+      text: piece.tryCount == 0
+          ? null
+          : l10n.scoresTriesLast(
+              piece.tryCount,
+              dayKind(piece.playedAt, now),
+              shortDay(l10n, piece.playedAt, now),
+            ),
+      bar: ScoreBar(
+        value: score / 100,
+        steps: [steps.free / 100, steps.mastered / 100],
+        // High enough is not always mastered: it may have been slower.
+        masteredAt: piece.mastered ? 0 : double.infinity,
+        semanticLabel: l10n.homeScoreSpoken(score),
+      ),
+      curve: piece.tries.isEmpty
+          ? null
+          : TriesCurve(piece: piece, named: false),
+    );
+  }
+
+  Widget _ways(BuildContext context, WidgetRef ref, PlayedPiece piece) {
+    final l10n = AppLocalizations.of(context);
+    final steps = ref.watch(practiceStepsProvider);
+    return PanelWays(
+      key: const Key('hub-score'),
+      title: l10n.scoresBests,
+      tries: piece.tryCount == 0 ? null : l10n.scoresPlayed(piece.tryCount),
+      ways: wayScores(context, piece),
+      steps: [steps.free, steps.mastered],
+      text: isFreed(piece.best, steps)
+          ? null
+          : l10n.scoresWholeFrees(wholeName(piece), steps.free),
+      curve: piece.tries.isEmpty
+          ? null
+          : TriesCurve(piece: piece, named: false),
     );
   }
 

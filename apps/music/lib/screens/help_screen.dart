@@ -25,6 +25,7 @@ import '../painters/sign_painter.dart';
 import '../state/coaching_notifier.dart';
 import '../state/help_questions.dart';
 import '../state/instrument_context.dart';
+import '../state/practice_places.dart';
 import '../state/search_text.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
@@ -304,18 +305,27 @@ class _QuestionsState extends ConsumerState<_Questions> {
     final percussion =
         ref.watch(effectiveInstrumentContextProvider) == AppInstrument.drums;
     final state = ref.watch(helpQuestionsProvider);
-    final questions = [
-      for (final question in HelpQuestion.values)
-        if (_copy(l10n, question, compact: false, percussion: percussion)
-            case (final title, final answer)
-            when matchesNames(state.query, [
-              title,
-              answer,
-              // A ranking is made of scores, though its answer has no such word.
-              if (question == HelpQuestion.rankings) l10n.helpScoreQuestion,
-            ]))
-          question,
-    ];
+    final freeing = ref.watch(practiceStepsProvider).free;
+    final titles = <HelpQuestion>[];
+    final answers = <HelpQuestion>[];
+    for (final question in HelpQuestion.values) {
+      final (title, answer) = _copy(
+        l10n,
+        question,
+        compact: false,
+        percussion: percussion,
+        freeing: freeing,
+      );
+      final names = [
+        title,
+        // A ranking is made of scores, though its title has no such word.
+        if (question == HelpQuestion.rankings) l10n.helpScoreQuestion,
+      ];
+      if (matchesNames(state.query, names)) titles.add(question);
+      if (matchesNames(state.query, [...names, answer])) answers.add(question);
+    }
+    // An answer that has the word in passing would hide the question about it.
+    final questions = titles.isEmpty ? answers : titles;
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -340,6 +350,7 @@ class _QuestionsState extends ConsumerState<_Questions> {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
     final state = ref.watch(helpQuestionsProvider);
+    final freeing = ref.watch(practiceStepsProvider).free;
     final asked = widget.asked;
     final open = state.chosen
         ? state.open
@@ -375,6 +386,7 @@ class _QuestionsState extends ConsumerState<_Questions> {
                     question,
                     compact: compact,
                     percussion: percussion,
+                    freeing: freeing,
                   )
                   case (final title, final answer))
                 QuestionTile(
@@ -400,7 +412,14 @@ class _QuestionsState extends ConsumerState<_Questions> {
     HelpQuestion question, {
     required bool compact,
     required bool percussion,
+    required int freeing,
   }) => switch (question) {
+    HelpQuestion.places => (
+      l10n.helpPlacesQuestion,
+      compact
+          ? l10n.helpPlacesAnswerShort(freeing)
+          : l10n.helpPlacesAnswer(freeing),
+    ),
     HelpQuestion.score => (
       l10n.helpScoreQuestion,
       switch ((percussion, compact)) {

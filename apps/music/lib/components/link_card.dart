@@ -22,7 +22,7 @@ import 'text_height.dart';
 /// A card that opens a page: what it says on the left, where it goes on the
 /// right.
 ///
-/// Drawings: `Refonte-bilan-*` (the ranking).
+/// Drawings: `Refonte-bilan-*` (the ranking), `Refonte-partiel-bilan-*`.
 class LinkCard extends StatelessWidget {
   const LinkCard({
     super.key,
@@ -30,6 +30,7 @@ class LinkCard extends StatelessWidget {
     required this.label,
     required this.action,
     required this.onPressed,
+    this.actionIcon,
   });
 
   final IconData icon;
@@ -37,6 +38,9 @@ class LinkCard extends StatelessWidget {
   /// Empty while there is nothing to say yet.
   final String label;
   final String action;
+
+  /// In place of the words of [action], where they do not fit.
+  final IconData? actionIcon;
   final VoidCallback onPressed;
 
   @override
@@ -67,14 +71,22 @@ class LinkCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(
-                action,
-                style: context.type.text(
-                  compact ? TextSize.s13 : TextSize.s15,
-                  weight: FontWeight.w600,
+              if (actionIcon case final icon?)
+                Icon(
+                  icon,
+                  size: 20,
                   color: tokens.accent,
+                  semanticLabel: action,
+                )
+              else
+                Text(
+                  action,
+                  style: context.type.text(
+                    compact ? TextSize.s13 : TextSize.s15,
+                    weight: FontWeight.w600,
+                    color: tokens.accent,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

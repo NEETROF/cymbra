@@ -30,6 +30,7 @@ import 'instrument_context.dart';
 import 'music_data_epoch.dart';
 import 'music_data_erasure.dart';
 import 'now_provider.dart';
+import 'practice_places.dart';
 import 'session_notifier.dart';
 import 'score_catalog.dart';
 
@@ -38,6 +39,12 @@ part 'recent_pieces.g.dart';
 
 /// Where the list of [userId] is stored, or that of a guest when null.
 String recentPiecesKey(String? userId) => 'recent_pieces:${userId ?? 'guest'}';
+
+/// A finished run, and how the piece was played.
+typedef PieceTry = ({DateTime at, double score, PlayedWay way});
+
+/// The best score on a part of a piece.
+typedef PartBest = ({RunPart part, double score});
 
 /// A piece the player has started at least once.
 @freezed
@@ -55,7 +62,33 @@ abstract class PlayedPiece with _$PlayedPiece {
     /// Best score on the whole piece, 0 to 100. Null while no run of the whole
     /// piece was finished: one hand, or part of the kit, does not count.
     double? best,
+
+    /// Whether it is one of the three in progress on its instrument (change:
+    /// add-music-practice-places). Never once its best freed the place.
+    @Default(false) bool holdsPlace,
+
+    /// Whether it was given a place from the home and not played yet.
+    @Default(false) bool onlyChosen,
+
+    /// Whether a run at normal speed and without waiting reached the last step.
+    /// It stays so.
+    @Default(false) bool mastered,
+
+    /// The best run of each hand, or of the kit without some of its pieces: one
+    /// at most for each [PlayedWay].
+    @Default(<PartBest>[]) List<PartBest> partBests,
+
+    /// Whether it is known to have nothing for a second hand.
+    @Default(false) bool oneHanded,
+
+    /// How many runs were finished, those of a part included.
+    @Default(0) int tryCount,
+
+    /// The last of them, oldest first, at most [PlayedPiece.triesKept].
+    @Default(<PieceTry>[]) List<PieceTry> tries,
   }) = _PlayedPiece;
+
+  static const int triesKept = 20;
 
   /// One piece out of [same] and what is newly known of it: every id, the latest
   /// date, the highest best.
@@ -68,6 +101,8 @@ abstract class PlayedPiece with _$PlayedPiece {
     double? best,
   }) {
     final bests = [?best, for (final p in same) ?p.best];
+    final tries = [for (final p in same) ...p.tries]
+      ..sort((a, b) => a.at.compareTo(b.at));
     return PlayedPiece(
       entry: entry,
       otherIds: {...otherIds, for (final p in same) ...p.ids}..remove(entry.id),
@@ -77,10 +112,72 @@ abstract class PlayedPiece with _$PlayedPiece {
         for (final p in same) p.playedAt,
       ].reduce((a, b) => a.isAfter(b) ? a : b),
       best: bests.isEmpty ? null : bests.reduce((a, b) => a > b ? a : b),
+      holdsPlace: same.any((p) => p.holdsPlace),
+      mastered: same.any((p) => p.mastered),
+      partBests: _bestOfEach([for (final p in same) ...p.partBests]),
+      oneHanded: same.any((p) => p.oneHanded),
+      tryCount: same.fold(0, (sum, p) => sum + p.tryCount),
+      tries: _lastOf(tries),
     );
   }
 
+  /// One for each way of playing, the latest of equal ones.
+  static List<PartBest> _bestOfEach(List<PartBest> parts) {
+    final bests = <PlayedWay, PartBest>{};
+    for (final part in parts) {
+      final way = PlayedWay.of(part.part);
+      final former = bests[way];
+      if (former == null || part.score >= former.score) bests[way] = part;
+    }
+    return [for (final way in PlayedWay.values) ?bests[way]];
+  }
+
+  static List<PieceTry> _lastOf(List<PieceTry> tries) =>
+      tries.length <= triesKept
+      ? tries
+      : tries.sublist(tries.length - triesKept);
+
+  /// With one more finished run, at [at].
+  PlayedPiece withRun(RunCount run, DateTime at, PracticeSteps steps) {
+    final best = this.best;
+    final part = run.part;
+    final joined = copyWith(
+      tryCount: tryCount + 1,
+      tries: _lastOf([...tries, (at: at, score: run.score, way: run.way)]),
+      oneHanded: run.oneHanded,
+      best: run.isWhole && (best == null || run.score > best)
+          ? run.score
+          : best,
+      partBests: part == null
+          ? partBests
+          : _bestOfEach([...partBests, (part: part, score: run.score)]),
+      mastered: mastered || run.masters(steps),
+    );
+    return isFreed(joined.best, steps)
+        ? joined.copyWith(holdsPlace: false)
+        : joined;
+  }
+
+  /// The best run of a part of it, null while there is none.
+  PartBest? get partBest => partBests.isEmpty
+      ? null
+      : partBests.reduce((a, b) => a.score >= b.score ? a : b);
+
+  /// The best run played in this [way], null while there is none.
+  double? bestOf(PlayedWay way) => way == PlayedWay.whole
+      ? best
+      : partBests.where((p) => PlayedWay.of(p.part) == way).firstOrNull?.score;
+
   Set<String> get ids => {entry.id, ...otherIds};
+
+  /// Whether its last run is the one that freed its place.
+  bool justFreed(PracticeSteps steps) {
+    bool frees(PieceTry t) =>
+        t.way == PlayedWay.whole && isFreed(t.score, steps);
+    return tries.isNotEmpty &&
+        frees(tries.last) &&
+        !tries.take(tries.length - 1).any(frees);
+  }
 
   bool isAnyOf(Set<String> others) => ids.any(others.contains);
 }
@@ -88,12 +185,10 @@ abstract class PlayedPiece with _$PlayedPiece {
 /// The pieces played, latest first, for the home of the redesign (change:
 /// restyle-music-app): those of this device, joined by those the server knows for the
 /// account (change: add-music-played-pieces). One list per account, and one for a
-/// guest: nothing passes from one to the other. `add-music-practice-places` extends it.
+/// guest: nothing passes from one to the other. With the places and the scores of
+/// each (change: add-music-practice-places), kept on this device only for now.
 @Riverpod(keepAlive: true)
 class RecentPieces extends _$RecentPieces {
-  /// How many pieces are kept.
-  static const int limit = 200;
-
   /// How long the first answer of the server is waited for on a device that knows
   /// no piece of the account: a player must not be welcomed as a new one.
   static const Duration firstAnswer = Duration(seconds: 2);
@@ -139,7 +234,16 @@ class RecentPieces extends _$RecentPieces {
       final account = await _read(playSyncServiceProvider).playedPieces();
       return await _change(userId, (pieces) {
         if (!isCurrent()) return null;
-        return mergePlayedPieces(pieces, account, limit: limit);
+        final known = {for (final p in pieces) ...p.ids};
+        final merged = mergePlayedPieces(pieces, account);
+        return withPlacesOf(
+          merged,
+          _read(practiceStepsProvider),
+          added: {
+            for (final p in merged)
+              if (!p.isAnyOf(known)) p.entry.id,
+          },
+        );
       });
     } catch (e) {
       // Offline, or a server that does not know the call: the device goes on alone.
@@ -148,45 +252,88 @@ class RecentPieces extends _$RecentPieces {
     }
   }
 
-  /// [entry] was started: it becomes the latest piece, its best is kept.
-  Future<void> markPlayed(CatalogEntry entry, {required bool isPercussion}) =>
-      _update(entry, isPercussion: isPercussion);
+  /// [entry] was started: it becomes the latest piece, its scores are kept. It
+  /// takes a place when it needs one: a free one, or that of the piece the player
+  /// chose to set aside for it.
+  Future<void> markPlayed(CatalogEntry entry, {required bool isPercussion}) {
+    final swap = _read(pendingSwapProvider.notifier);
+    final leaving = swap.leavingFor(entry.id);
+    if (leaving != null) swap.clear();
+    return _update(entry, isPercussion: isPercussion, leaving: leaving);
+  }
 
-  /// A run of [entry] was finished with [score], from 0 to 100. [wholePiece] is
-  /// false for one hand or part of the kit, which never changes the best.
-  Future<void> recordScore(
+  /// A [run] of [entry] was finished.
+  Future<void> recordRun(
     CatalogEntry entry, {
     required bool isPercussion,
-    required double score,
-    required bool wholePiece,
-  }) => _update(
-    entry,
-    isPercussion: isPercussion,
-    score: wholePiece ? score : null,
-  );
+    required RunCount run,
+  }) => _update(entry, isPercussion: isPercussion, run: run);
+
+  /// Gives the place of the piece [leaving] to [arriving], which was not started:
+  /// chosen on the home. Every score is kept.
+  Future<void> swap({
+    required String leaving,
+    required CatalogEntry arriving,
+    required bool isPercussion,
+  }) {
+    final userId = _read(currentUserIdProvider);
+    final steps = _read(practiceStepsProvider);
+    final written = _change(userId, (pieces) {
+      if (_read(currentUserIdProvider) != userId) return null;
+      final known = pieces.any((p) => p.isAnyOf({arriving.id}));
+      return withPlacesOf(
+        [
+          if (!known)
+            PlayedPiece(
+              entry: arriving,
+              instrument: isPercussion
+                  ? AppInstrument.drums
+                  : AppInstrument.keyboard,
+              playedAt: _read(nowFnProvider)(),
+              onlyChosen: true,
+            ),
+          for (final p in pieces)
+            p.isAnyOf({leaving}) ? p.copyWith(holdsPlace: false) : p,
+        ],
+        steps,
+        added: {arriving.id},
+      );
+    });
+    return _show(userId, after: written);
+  }
 
   Future<void> _update(
     CatalogEntry entry, {
     required bool isPercussion,
-    double? score,
+    RunCount? run,
+    String? leaving,
   }) {
     final userId = _read(currentUserIdProvider);
+    final steps = _read(practiceStepsProvider);
     final written = _change(userId, (pieces) {
       // The account changed meanwhile: this run belongs to the former one.
       if (_read(currentUserIdProvider) != userId) return null;
       final same = pieces.where((p) => p.isAnyOf({entry.id})).toList();
-      final now = PlayedPiece.joining(
+      final at = _read(nowFnProvider)();
+      var now = PlayedPiece.joining(
         same,
         entry: entry,
         instrument: isPercussion ? AppInstrument.drums : AppInstrument.keyboard,
-        playedAt: _read(nowFnProvider)(),
-        best: score,
+        playedAt: at,
       );
-      return [
-        now,
-        for (final p in pieces)
-          if (!same.contains(p)) p,
-      ].take(limit).toList(growable: false);
+      if (run != null) now = now.withRun(run, at, steps);
+      return withPlacesOf(
+        [
+          now,
+          for (final p in pieces)
+            if (!same.contains(p))
+              leaving != null && p.isAnyOf({leaving})
+                  ? p.copyWith(holdsPlace: false)
+                  : p,
+        ],
+        steps,
+        added: {entry.id},
+      );
     });
     return _show(userId, after: written);
   }
@@ -233,6 +380,7 @@ class RecentPieces extends _$RecentPieces {
 
   Future<List<PlayedPiece>> _stored(String? userId) async => _decode(
     await _read(preferencesServiceProvider).getString(recentPiecesKey(userId)),
+    _read(practiceStepsProvider),
   );
 
   static Map<String, dynamic> _toJson(PlayedPiece p) => {
@@ -241,41 +389,107 @@ class RecentPieces extends _$RecentPieces {
     'instrument': p.instrument.name,
     'playedAt': p.playedAt.millisecondsSinceEpoch,
     if (p.best != null) 'best': p.best,
+    // Always written: a list without it dates from before the places.
+    'place': p.holdsPlace,
+    if (p.onlyChosen) 'chosen': true,
+    if (p.mastered) 'mastered': true,
+    if (p.partBests.isNotEmpty)
+      'parts': [
+        for (final best in p.partBests)
+          {
+            'hand': ?best.part.hand,
+            if (best.part.muted.isNotEmpty) 'muted': best.part.muted.toList(),
+            'score': best.score,
+          },
+      ],
+    if (p.oneHanded) 'oneHanded': true,
+    if (p.tryCount > 0) 'tryCount': p.tryCount,
+    if (p.tries.isNotEmpty)
+      'tries': [
+        for (final t in p.tries)
+          [
+            t.at.millisecondsSinceEpoch,
+            t.score,
+            if (t.way != PlayedWay.whole) t.way.name,
+          ],
+      ],
   };
 
+  static PlayedPiece _fromJson(Map<String, dynamic> j) {
+    // Only the best of all the parts was kept at first, under `part`.
+    final parts = [
+      ?j['part'],
+      ...?(j['parts'] as List?),
+    ].cast<Map<String, dynamic>>();
+    return PlayedPiece(
+      entry: catalogEntryFromJson(j['entry'] as Map<String, dynamic>),
+      otherIds: {...?(j['otherIds'] as List?)?.cast<String>()},
+      instrument: AppInstrument.values.byName(j['instrument'] as String),
+      playedAt: DateTime.fromMillisecondsSinceEpoch(j['playedAt'] as int),
+      best: (j['best'] as num?)?.toDouble(),
+      holdsPlace: j['place'] as bool? ?? false,
+      onlyChosen: j['chosen'] as bool? ?? false,
+      mastered: j['mastered'] as bool? ?? false,
+      partBests: [
+        for (final part in parts)
+          (
+            part: (
+              hand: part['hand'] as String?,
+              muted: {...?(part['muted'] as List?)?.cast<String>()},
+            ),
+            score: (part['score'] as num).toDouble(),
+          ),
+      ],
+      oneHanded: j['oneHanded'] as bool? ?? false,
+      tryCount: j['tryCount'] as int? ?? 0,
+      tries: [
+        for (final t in (j['tries'] as List?) ?? const [])
+          (
+            at: DateTime.fromMillisecondsSinceEpoch((t as List)[0] as int),
+            score: (t[1] as num).toDouble(),
+            way: t.length < 3
+                ? PlayedWay.whole
+                : PlayedWay.values.byName(t[2] as String),
+          ),
+      ],
+    );
+  }
+
   /// An unreadable list counts as no list.
-  static List<PlayedPiece> _decode(String? raw) {
+  static List<PlayedPiece> _decode(String? raw, PracticeSteps steps) {
     if (raw == null) return const [];
     try {
-      return [
-        for (final j in (jsonDecode(raw) as List).cast<Map<String, dynamic>>())
-          PlayedPiece(
-            entry: catalogEntryFromJson(j['entry'] as Map<String, dynamic>),
-            otherIds: {...?(j['otherIds'] as List?)?.cast<String>()},
-            instrument: AppInstrument.values.byName(j['instrument'] as String),
-            playedAt: DateTime.fromMillisecondsSinceEpoch(j['playedAt'] as int),
-            best: (j['best'] as num?)?.toDouble(),
-          ),
-      ];
+      final list = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
+      final pieces = [for (final j in list) _fromJson(j)];
+      return list.any((j) => j.containsKey('place'))
+          ? pieces
+          : withFirstPlaces(pieces, steps);
     } catch (_) {
       return const [];
     }
   }
 }
 
-/// The best score of each piece, from 0 to 100, under every id it is known by. A
-/// piece never finished as a whole has none.
+/// The pieces played, under every id they are known by.
 @riverpod
-Map<String, int> bestScores(Ref ref) {
+Map<String, PlayedPiece> playedById(Ref ref) {
   final pieces = ref.watch(recentPiecesProvider);
   return {
     // While they are read again, they may be those of another account.
     if (!pieces.isLoading)
       for (final piece in pieces.valueOrNull ?? const <PlayedPiece>[])
-        if (piece.best case final best?)
-          for (final id in piece.ids) id: best.round(),
+        for (final id in piece.ids) id: piece,
   };
 }
+
+/// The best score of each piece, from 0 to 100, under every id it is known by. A
+/// piece never finished as a whole has none.
+@riverpod
+Map<String, int> bestScores(Ref ref) => {
+  for (final MapEntry(key: id, value: piece)
+      in ref.watch(playedByIdProvider).entries)
+    if (piece.best case final best?) id: shownScore(best),
+};
 
 @riverpod
 Future<List<PlayedPiece>> recentPiecesOfInstrument(Ref ref) async {

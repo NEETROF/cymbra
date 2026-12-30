@@ -87,6 +87,20 @@ void main() {
     });
   });
 
+  test('a run counts at its slowest speed', () {
+    start();
+    scorer()
+      ..slowedTo(.6)
+      ..slowedTo(1)
+      ..finishRun(c(1000), waitMode: false);
+    expect(read().lastResult!.speed, .6);
+    // Changed between two runs, it says nothing about the next one.
+    scorer().slowedTo(.4);
+    start();
+    scorer().finishRun(c(1000), waitMode: false);
+    expect(read().lastResult!.speed, 1);
+  });
+
   group('free-run judging', () {
     test('on-time press binds as perfect and grows the combo', () {
       start();

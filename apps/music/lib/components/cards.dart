@@ -12,12 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'buttons.dart';
+import 'outlined_panel.dart';
 
 /// A sheet of ivory paper. Everything on it takes the ink colours: buttons,
 /// texts and bars need no special case.
@@ -80,6 +84,72 @@ class EmptySlot extends StatelessWidget {
             metrics.compact ? TitleSize.s16 : TitleSize.s20,
             weight: FontWeight.w700,
             color: tokens.mutedText,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A free place that invites to fill it: the staff of a piece still to come, and
+/// the button that finds one.
+///
+/// Drawings: `Refonte-places-libre-*`, `Refonte-places-un-morceau-*`.
+class WaitingSlot extends StatelessWidget {
+  const WaitingSlot({
+    super.key,
+    required this.title,
+    required this.action,
+    required this.onPressed,
+  });
+
+  final String title;
+  final String action;
+  final VoidCallback onPressed;
+
+  /// Under this height there is no room for the staff.
+  static const _staffFrom = 180.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    return LayoutBuilder(
+      builder: (context, box) => OutlinedPanel(
+        side: Gaps.lg,
+        // Smaller rather than cut, where larger texts leave too little room.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: math.max(0, box.maxWidth - 2 * (Gaps.lg + 2)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!compact && box.maxHeight >= _staffFrom) ...[
+                  for (var line = 0; line < 5; line++)
+                    const Divider(height: 11),
+                  const SizedBox(height: Gaps.xl),
+                ],
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: context.type.title(
+                    compact ? TitleSize.s15 : TitleSize.s20,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(height: compact ? Gaps.md : Gaps.sm),
+                ButtonScale(
+                  size: ButtonSize.small,
+                  child: FilledButton.icon(
+                    onPressed: onPressed,
+                    icon: const Icon(Icons.add),
+                    label: Text(action),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -20,6 +20,8 @@ import 'ghost_block.dart';
 import 'cards.dart';
 import 'opening_staff.dart';
 import 'piece_card.dart';
+import 'piece_title.dart';
+import 'text_height.dart';
 
 /// A piece to play at once: its first notes with the button on them, its title,
 /// a line under it.
@@ -67,100 +69,111 @@ class PieceTile extends StatelessWidget {
       space: compact ? 4.7 : 9,
       radius: compact ? 12 : (small ? 18 : 20),
     );
+    final size = compact
+        ? TitleSize.s14
+        : small
+        ? TitleSize.s18
+        : TitleSize.s20;
+    final longSize = compact ? TitleSize.s14 : TitleSize.s18;
+    // Beside the button that comes down over the title.
+    final beside = compact ? 0.0 : 74.0;
     return GestureDetector(
       onTap: onPlay,
       excludeFromSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: Stack(
-              clipBehavior: Clip.none,
-              fit: StackFit.expand,
-              children: [
-                if (compact)
-                  PaperSurface(
-                    radius: 12,
-                    child: Row(
-                      children: [
-                        Expanded(child: staff),
-                        Builder(
-                          builder: (context) => DiscButton(
-                            icon: Icons.play_arrow,
-                            label: playLabel,
-                            onPressed: onPlay,
-                            size: 32,
-                            behind: context.tokens.paper,
-                          ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final long = PieceTitle.isLong(
+            context,
+            title,
+            longSize,
+            box.maxWidth - 4 - beside,
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  fit: StackFit.expand,
+                  children: [
+                    if (compact)
+                      PaperSurface(
+                        radius: 12,
+                        child: Row(
+                          children: [
+                            Expanded(child: staff),
+                            Builder(
+                              builder: (context) => DiscButton(
+                                icon: Icons.play_arrow,
+                                label: playLabel,
+                                onPressed: onPlay,
+                                size: 32,
+                                behind: context.tokens.paper,
+                              ),
+                            ),
+                            const SizedBox(width: Gaps.xs),
+                          ],
                         ),
-                        const SizedBox(width: Gaps.xs),
-                      ],
-                    ),
-                  )
-                else ...[
-                  staff,
-                  Positioned(
-                    right: small ? 4 : 8,
-                    bottom: small ? -24 : -20,
-                    child: DiscButton(
-                      icon: Icons.play_arrow,
-                      label: playLabel,
-                      onPressed: onPlay,
-                      size: small ? 48 : 56,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          SizedBox(
-            height: wordsHeight(context),
-            child: Padding(
-              padding: EdgeInsets.only(
-                left: 2,
-                top: compact ? 2 : (small ? 11 : 6),
-                right: 2,
+                      )
+                    else ...[
+                      staff,
+                      Positioned(
+                        right: small ? 4 : 8,
+                        bottom: small ? -24 : -20,
+                        child: DiscButton(
+                          icon: Icons.play_arrow,
+                          label: playLabel,
+                          onPressed: onPlay,
+                          size: small ? 48 : 56,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    // Beside the button that comes down over this line.
-                    padding: EdgeInsets.only(right: compact ? 0 : 74),
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.type
-                          .title(
-                            compact
-                                ? TitleSize.s14
-                                : small
-                                ? TitleSize.s18
-                                : TitleSize.s20,
-                            weight: FontWeight.w700,
-                          )
-                          .copyWith(height: 1.25),
-                    ),
+              SizedBox(
+                // The paper leaves its room to a second line.
+                height:
+                    wordsHeight(context) +
+                    (long ? heightForText(context, compact ? 17 : 22) : 0),
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    left: 2,
+                    top: compact ? 2 : (small ? 11 : 6),
+                    right: 2,
                   ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.type.muted(
-                      compact
-                          ? TextSize.s12
-                          : small
-                          ? TextSize.s14
-                          : TextSize.s15,
-                      height: 1.25,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.only(right: beside),
+                        child: PieceTitle(
+                          title,
+                          size: size,
+                          longSize: longSize,
+                          height: 1.25,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.type.muted(
+                          compact
+                              ? TextSize.s12
+                              : small
+                              ? TextSize.s14
+                              : TextSize.s15,
+                          height: 1.25,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

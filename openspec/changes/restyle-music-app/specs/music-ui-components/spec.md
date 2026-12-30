@@ -59,3 +59,22 @@ SHALL carry the name of its approved drawing.
 #### Scenario: Looking for a component
 - **WHEN** someone needs an element for a new screen
 - **THEN** the catalogue shows whether it exists, with its states in both themes
+
+### Requirement: The title of a piece takes two lines at most
+
+The title of a piece SHALL be shown whole on one line where it holds, and on two lines at most
+elsewhere, ending in dots beyond. This applies to the home, the catalogue and its panel, "Mes
+scores" and the swap window. The size of a card SHALL stay the same: its staff leaves the room.
+The bar of the playing screen SHALL keep the title on one line.
+
+#### Scenario: Short title
+- **WHEN** a title holds on one line
+- **THEN** nothing changes around it
+
+#### Scenario: Long title
+- **WHEN** a title needs more than one line
+- **THEN** it takes two lines, and ends in dots only if it is longer still
+
+#### Scenario: Opening mark at the end of a line
+- **WHEN** the first line would end with an opening quotation mark or "n°"
+- **THEN** it goes to the next line with the word it belongs to

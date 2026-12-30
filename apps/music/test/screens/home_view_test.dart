@@ -16,11 +16,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/piece_title.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
 import 'package:music/components/discord_invitation.dart';
 import 'package:music/components/drum_kit_picture.dart';
-import 'package:music/components/middle_c_picture.dart';
 import 'package:music/components/opening_staff.dart';
 import 'package:music/components/score_bar.dart';
 import 'package:music/components/state_panels.dart';
@@ -29,6 +29,7 @@ import 'package:music/state/community_invite.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/redesign_theme.dart';
 
+import '../support/long_titles.dart';
 import '../support/sample_home.dart';
 
 /// No word is broken, no text stands on another or on a button, and, unless
@@ -115,7 +116,9 @@ void main() {
     bool community = true,
     String language = 'en',
     double textScale = 1,
-    int? first,
+    // Null before any piece was played.
+    int? places = 3,
+    bool partial = false,
     bool connected = true,
     bool guest = false,
     bool offline = false,
@@ -124,6 +127,7 @@ void main() {
     bool lesson = true,
     bool pathDone = false,
     String? latest,
+    bool long = false,
   }) async {
     final actions = <String>[];
     tester.view
@@ -149,10 +153,9 @@ void main() {
           home: Scaffold(
             body: Padding(
               padding: EdgeInsets.only(left: size == upright ? 200 : 0),
-              child: first != null
-                  ? sampleFirstPieces(
+              child: places == null
+                  ? sampleFirstDay(
                       drums: drums,
-                      played: first,
                       connected: connected,
                       guest: guest,
                       offline: offline,
@@ -161,11 +164,14 @@ void main() {
                     )
                   : sampleHome(
                       drums: drums,
+                      places: places,
+                      partial: partial,
                       connected: connected,
                       offline: offline,
                       onDevice: onDevice,
                       scored: scored,
                       pathDone: pathDone,
+                      long: long,
                       latest: latest,
                       onAction: actions.add,
                     ),
@@ -237,14 +243,14 @@ void main() {
   testWidgets('scores are read out loud', (tester) async {
     final semantics = tester.ensureSemantics();
     await pump(tester, size: phone);
-    expect(find.bySemanticsLabel('Best score: 45%'), findsOneWidget);
-    expect(find.bySemanticsLabel('Best score: 94%'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Best score: 45%.')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('94% · Mastered')), findsOneWidget);
     semantics.dispose();
   });
 
   testWidgets('the first day suggests pieces and a lesson', (tester) async {
     for (final size in [phone, desktop]) {
-      final actions = await pump(tester, size: size, first: 0);
+      final actions = await pump(tester, size: size, places: null);
       await tester.tap(find.text('Choose a piece'));
       await tester.tap(find.byTooltip('Play Menuet en sol'));
       await tester.tap(find.text('Start'));
@@ -254,27 +260,56 @@ void main() {
   });
 
   testWidgets('the first day of the drums shows the kit', (tester) async {
-    final actions = await pump(tester, size: phone, first: 0, drums: true);
-    expect(find.text('Your kit, 4 pieces'), findsOneWidget);
-    await tester.tap(find.text('Set up the kit'));
+    final actions = await pump(tester, size: phone, places: null, drums: true);
+    expect(find.text('Your kit'), findsOneWidget);
+    await tester.tap(find.text('Set up'));
     expect(actions, ['kit']);
   });
 
-  testWidgets('one to four pieces are completed with included ones', (
-    tester,
-  ) async {
+  testWidgets('a free place leads to the catalogue, and included pieces '
+      'complete the row', (tester) async {
     for (final size in [phone, desktop]) {
-      final actions = await pump(tester, size: size, first: 1);
-      expect(find.text('No score yet'), findsOneWidget);
-      expect(find.textContaining('%'), findsNothing);
-      expect(find.textContaining('To discover'), findsNWidgets(3));
+      final actions = await pump(tester, size: size, places: 1);
+      if (size == desktop) {
+        expect(find.textContaining('To discover'), findsWidgets);
+      }
       await tester.tap(find.text('Resume'));
-      expect(actions, ['Arabesque n° 1']);
+      await tester.tap(find.text('Choose a piece').first);
+      expect(actions, ['Arabesque n° 1', 'choose']);
 
-      await pump(tester, size: size, first: 3);
-      expect(find.text('45%'), findsOneWidget);
-      expect(find.text('No score yet'), findsOneWidget);
-      expect(find.textContaining('To discover'), findsOneWidget);
+      await pump(tester, size: size, places: 0);
+      expect(find.text('Resume'), findsNothing);
+      expect(find.text('Choose a piece'), findsWidgets);
+    }
+  });
+
+  testWidgets('a piece in progress can be set aside, one that is good enough '
+      'cannot', (tester) async {
+    for (final size in [phone, desktop]) {
+      final actions = await pump(tester, size: size);
+      await tester.tap(
+        find.byTooltip('Swap Gymnopédie n° 1 for another piece'),
+      );
+      expect(actions, ['swap Gymnopédie n° 1']);
+      expect(
+        find.byTooltip('Swap Ode à la joie for another piece'),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const Key('home-scores')));
+      expect(actions.last, 'scores');
+    }
+  });
+
+  testWidgets('a score of one part says what frees the place', (tester) async {
+    for (final size in [phone, desktop]) {
+      for (final (drums, words) in [
+        (false, 'With both hands, 60% frees the spot'),
+        (true, 'With the whole kit, 60% frees the spot'),
+      ]) {
+        await pump(tester, size: size, drums: drums, partial: true);
+        expect(find.textContaining('85%'), findsOneWidget);
+        expect(find.textContaining(words), findsOneWidget);
+      }
     }
   });
 
@@ -294,10 +329,10 @@ void main() {
         size: size,
         drums: true,
         connected: false,
-        first: 0,
+        places: null,
       );
       expect(find.text('Your kit'), findsOneWidget);
-      await tester.tap(find.text('How to connect?'));
+      await tester.tap(find.text('Help'));
       expect(actions, ['kit']);
     }
   });
@@ -305,13 +340,13 @@ void main() {
   testWidgets('a guest has sign-in and settings in the phone header', (
     tester,
   ) async {
-    final actions = await pump(tester, size: phone, first: 0, guest: true);
+    final actions = await pump(tester, size: phone, places: null, guest: true);
     expect(find.byIcon(Icons.person), findsNothing);
     await tester.tap(find.byIcon(Icons.login));
     await tester.tap(find.byIcon(Icons.settings));
     expect(actions, ['sign in', 'settings']);
     // No streak without an account, so the week is not a button.
-    await pump(tester, size: desktop, first: 0, guest: true);
+    await pump(tester, size: desktop, places: null, guest: true);
     expect(find.text('This week'), findsOneWidget);
     expect(find.byKey(const Key('home-week')), findsNothing);
   });
@@ -395,18 +430,18 @@ void main() {
       for (final size in const [Size(589, 320), Size(662, 360), phone]) {
         for (final textScale in [1.0, 1.3]) {
           for (final drums in [false, true]) {
-            for (final first in [0, 3]) {
+            for (final places in [null, 3]) {
               await pump(
                 tester,
                 size: size,
                 language: language,
                 textScale: textScale,
                 drums: drums,
-                first: first,
+                places: places,
                 offline: true,
               );
-              final reason = '$language $size $textScale $first';
-              final sentence = first == 0
+              final reason = '$language $size $textScale $places';
+              final sentence = places == null
                   ? l10n.homeOfflinePlayShort
                   : l10n.homeOfflineKeptShort;
               final whole = find.text(sentence).evaluate().isNotEmpty;
@@ -453,7 +488,7 @@ void main() {
     }
     // The drawn phone keeps the drawn sentence, a small one cannot.
     expect(shortened.where((at) => at.contains('$phone 1.0')), isEmpty);
-    expect(shortened, contains('fr ${const Size(589, 320)} 1.0 3'));
+    expect(shortened, contains('fr ${const Size(589, 320)} 1.3 3'));
     semantics.dispose();
   });
 
@@ -469,14 +504,14 @@ void main() {
           Size(832, 1366),
           desktop,
         ]) {
-          for (final first in [null, 0, 1, 3]) {
+          for (final places in [null, 0, 1, 2, 3]) {
             for (final offline in [false, true]) {
               await pump(
                 tester,
                 size: size,
                 drums: drums,
                 language: language,
-                first: first,
+                places: places,
                 offline: offline,
               );
             }
@@ -514,7 +549,7 @@ void main() {
                   size: size,
                   language: language,
                   textScale: textScale,
-                  first: 0,
+                  places: null,
                   drums: drums,
                   connected: connected,
                   offline: offline,
@@ -567,9 +602,7 @@ void main() {
   for (final size in const [Size(824, 768), Size(624, 768), upright]) {
     for (final textScale in [1.0, 1.3]) {
       testWidgets('with the first pieces at $size with texts at $textScale, '
-          'the lesson and the kit keep a picture and nothing is cut', (
-        tester,
-      ) async {
+          'nothing is cut', (tester) async {
         for (final language in ['en', 'fr', 'es', 'it']) {
           for (final (drums, connected, lesson) in [
             (false, true, true),
@@ -577,7 +610,7 @@ void main() {
             (true, true, true),
             (true, false, true),
           ]) {
-            for (final played in [0, 1, 3]) {
+            for (final places in [null, 0, 1, 2]) {
               for (final offline in [false, true]) {
                 for (final guest in [false, true]) {
                   await pump(
@@ -585,7 +618,7 @@ void main() {
                     size: size,
                     language: language,
                     textScale: textScale,
-                    first: played,
+                    places: places,
                     drums: drums,
                     connected: connected,
                     lesson: lesson,
@@ -594,21 +627,9 @@ void main() {
                   );
                   final reason =
                       '$language, drums: $drums, connected: $connected, '
-                      'lesson: $lesson, played: $played, offline: $offline, '
+                      'lesson: $lesson, places: $places, offline: $offline, '
                       'guest: $guest';
                   expect(tester.takeException(), isNull, reason: reason);
-                  final picture = find.byWidgetPredicate(
-                    (w) => w is MiddleCPicture || w is BigDrumKitPicture,
-                  );
-                  if (lesson) {
-                    expect(
-                      tester.getSize(picture).height,
-                      greaterThanOrEqualTo(80),
-                      reason: reason,
-                    );
-                  } else {
-                    expect(picture, findsNothing, reason: reason);
-                  }
                   if (offline) {
                     final notice = tester.renderObject<RenderParagraph>(
                       find.descendant(
@@ -689,8 +710,12 @@ void main() {
                 expect(tester.takeException(), isNull, reason: reason);
                 final title =
                     latest ?? (drums ? 'Groove ouvert' : 'Arabesque n° 1');
+                // On two lines when it is long.
+                final shown = find.text(title).evaluate().isEmpty
+                    ? unbroken(title)
+                    : title;
                 final card = find.ancestor(
-                  of: find.text(title),
+                  of: find.text(shown),
                   matching: find.byType(PaperSurface),
                 );
                 Finder inCard(Finder what) =>
@@ -715,7 +740,7 @@ void main() {
                 );
                 if (size.width > 800 && latest == null) {
                   expect(
-                    words(title).didExceedMaxLines,
+                    words(shown).didExceedMaxLines,
                     isFalse,
                     reason: reason,
                   );
@@ -766,6 +791,44 @@ void main() {
     }
   }
 
+  testWidgets('a long title takes two lines, and nothing overflows', (
+    tester,
+  ) async {
+    for (final size in [
+      const Size(589, 320),
+      const Size(662, 360),
+      phone,
+      const Size(624, 768),
+      const Size(824, 768),
+      upright,
+      desktop,
+    ]) {
+      for (final drums in [false, true]) {
+        for (final textScale in [1.0, 1.3]) {
+          await pump(
+            tester,
+            size: size,
+            drums: drums,
+            textScale: textScale,
+            long: true,
+          );
+          final reason = '$size, drums: $drums, texts: $textScale';
+          expect(tester.takeException(), isNull, reason: reason);
+          for (final short in [
+            drums ? 'Groove ouvert' : 'Arabesque n° 1',
+            drums ? 'Disco' : 'Gymnopédie n° 1',
+            drums ? 'Rock basique' : 'Menuet en sol',
+          ]) {
+            final title = tester.widget<Text>(
+              find.text(unbroken(longTitles[short]!)),
+            );
+            expect(title.maxLines, 2, reason: '$short, $reason');
+          }
+        }
+      }
+    }
+  });
+
   testWidgets('the composer goes under a title that needs the line', (
     tester,
   ) async {
@@ -784,7 +847,7 @@ void main() {
   testWidgets('on a small tablet held upright the cards are one under the '
       'other', (tester) async {
     for (final drums in [false, true]) {
-      for (final first in [null, 0, 1, 3]) {
+      for (final places in [null, 0, 1, 2, 3]) {
         for (final offline in [false, true]) {
           for (final textScale in [1.0, 1.3]) {
             await pump(
@@ -792,14 +855,14 @@ void main() {
               size: upright,
               language: 'es',
               drums: drums,
-              first: first,
+              places: places,
               offline: offline,
               textScale: textScale,
             );
             final reason =
-                'drums: $drums, first: $first, offline: $offline, x$textScale';
+                'drums: $drums, first: $places, offline: $offline, x$textScale';
             expect(tester.takeException(), isNull, reason: reason);
-            final top = find.byType(first == 0 ? EmptyState : PaperSurface);
+            final top = find.byType(places == null ? EmptyState : PaperSurface);
             expect(tester.getSize(top.first).width, 492, reason: reason);
             expect(
               find.byType(DiscordInvitation),
@@ -833,14 +896,14 @@ void main() {
         for (final size in const [Size(589, 375), Size(662, 360), phone]) {
           for (final drums in [false, true]) {
             for (final offline in [false, true]) {
-              for (final (first, onDevice, scored, connected) in [
-                (null, true, true, true),
-                (null, !offline, true, false),
-                (null, true, false, true),
-                (null, !offline, false, true),
-                for (final played in [0, 1, 3]) ...[
-                  (played, true, true, true),
-                  if (drums) (played, true, true, false),
+              for (final (places, onDevice, scored, connected) in [
+                (3, true, true, true),
+                (3, !offline, true, false),
+                (3, true, false, true),
+                (3, !offline, false, true),
+                for (final places in [null, 0, 1, 2]) ...[
+                  (places, true, true, true),
+                  if (drums) (places, true, true, false),
                 ],
               ]) {
                 await pump(
@@ -850,7 +913,7 @@ void main() {
                   language: language,
                   textScale: textScale,
                   offline: offline,
-                  first: first,
+                  places: places,
                   onDevice: onDevice,
                   scored: scored,
                   connected: connected,
@@ -860,7 +923,7 @@ void main() {
                   cutAllowed: textScale == 1,
                   reason:
                       '$language, $size, drums: $drums, offline: $offline, '
-                      'first: $first, on device: $onDevice, scored: $scored',
+                      'first: $places, on device: $onDevice, scored: $scored',
                 );
               }
             }
@@ -879,13 +942,13 @@ void main() {
       desktop,
     ]) {
       for (final drums in [false, true]) {
-        for (final first in [null, 0, 1, 3]) {
+        for (final places in [null, 0, 1, 2, 3]) {
           await pump(
             tester,
             size: size,
             drums: drums,
             textScale: 1.3,
-            first: first,
+            places: places,
           );
         }
       }

@@ -45,6 +45,7 @@ import '../support/auth_fakes.dart';
 import '../support/localized.dart';
 import '../support/prefs_fakes.dart';
 import '../support/run_fixtures.dart';
+import '../support/step_fixtures.dart';
 import 'run_screens_golden_test.mocks.dart';
 
 /// The end-of-piece screens in the states of the drawings, to put side by side
@@ -87,6 +88,21 @@ _State _summary(
   rated: rated,
 );
 
+_State _step(String name, StepRun kind) => (
+  name: name,
+  page: () {
+    final (:run, :step) = stepRun(kind);
+    return SessionSummaryPage(
+      result: run.result,
+      score: run.score,
+      count: step.step.run,
+      step: step,
+    );
+  },
+  window: null,
+  rated: false,
+);
+
 _State _review(String name, RunReview Function() run) => (
   name: name,
   page: () {
@@ -116,6 +132,10 @@ final _states = <_State>[
   _summary('bilan-vitesse', () => pianoRun(PianoRun.slow)),
   _summary('bilan-deux-scores', () => pianoRun(PianoRun.twoScores)),
   _summary('bilan-avis', () => pianoRun(PianoRun.few), rated: true),
+  _step('etape-place', StepRun.placeFreed),
+  _step('etape-maitrise', StepRun.mastered),
+  _step('partiel-bilan', StepRun.oneHand),
+  _step('batterie-partiel-bilan', StepRun.noKick),
   _summary('batterie-bilan', () => drumRun(DrumRun.passage)),
   _summary('batterie-bilan-parfait', () => drumRun(DrumRun.perfect)),
   _summary('batterie-bilan-sans-passage', () => drumRun(DrumRun.few)),

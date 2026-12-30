@@ -12,10 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/app_area.dart';
+import '../state/catalog_search_notifier.dart';
 import '../state/session_notifier.dart';
 import 'onboarding/sign_in_invitation.dart';
 
@@ -62,6 +65,21 @@ Future<bool> _signInTowards(
 Future<void> goToArea(BuildContext context, WidgetRef ref, AppArea area) async {
   if (!await mayEnterArea(context, ref, area) || !context.mounted) return;
   ref.read(currentAreaProvider.notifier).select(area);
+}
+
+/// Leads to the catalogue, or to the player's own scores in it.
+void browseCatalogue(
+  BuildContext context,
+  WidgetRef ref, {
+  required bool mine,
+}) {
+  if (ref.read(canUseOnlineServicesProvider)) {
+    // Held until the catalogue is on screen and listens to it.
+    final search = ref.listenManual(catalogSearchProvider, (_, _) {});
+    ref.read(catalogSearchProvider.notifier).setMyScoresOnly(mine);
+    WidgetsBinding.instance.addPostFrameCallback((_) => search.close());
+  }
+  unawaited(goToArea(context, ref, AppArea.catalogue));
 }
 
 /// Opens [screen] over the whole window, without the rail: what is played, and

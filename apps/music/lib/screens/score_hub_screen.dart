@@ -30,6 +30,8 @@ import '../layout/device_class.dart';
 import '../state/catalog_search_notifier.dart';
 import '../state/catalogue_panel.dart';
 import '../state/contributed_scores.dart';
+import '../state/practice_places.dart';
+import '../state/recent_pieces.dart';
 import '../state/score_catalog.dart';
 import '../state/session_notifier.dart';
 import '../theme/app_theme.dart';
@@ -45,6 +47,7 @@ import '../widgets/collection_bar.dart';
 import '../widgets/library_listeners.dart';
 import '../widgets/piece_facts.dart';
 import '../widgets/score_card.dart';
+import '../widgets/way_scores_of.dart';
 import 'open_area.dart';
 import 'open_score.dart';
 import 'score_upload_screen.dart';
@@ -457,6 +460,13 @@ class _Pieces extends ConsumerWidget {
     final state = ref.watch(catalogSearchProvider);
     final search = ref.read(catalogSearchProvider.notifier);
     final entries = state.entries;
+    // Only this list ends its cards with the scores.
+    final played =
+        !state.favoritesOnly &&
+            state.collectionId == null &&
+            !state.myScoresOnly
+        ? ref.watch(playedByIdProvider)
+        : const <String, PlayedPiece>{};
     // The panel of the filters is about the whole list.
     final page = ref.watch(cataloguePanelProvider);
     final selected = page == CataloguePanelPage.details
@@ -517,7 +527,14 @@ class _Pieces extends ConsumerWidget {
                       entry: entries[i],
                       selected: entries[i].id == selected,
                       showTempo:
-                          !state.myScoresOnly && !entries[i].isContributed,
+                          !state.myScoresOnly &&
+                          !entries[i].isContributed &&
+                          listedScore(played[entries[i].id]) == null,
+                      // No room for its word beside "in part".
+                      barsOnly:
+                          compact &&
+                          listedScore(played[entries[i].id])?.way ==
+                              PlayedWay.partOfKit,
                       onPressed: () {
                         search.select(entries[i]);
                         ref
@@ -564,6 +581,27 @@ class _Mark extends ConsumerWidget {
     }
     if (mine) {
       return PieceMark(icon: Icons.check_circle, label: l10n.catalogueAccepted);
+    }
+    final piece = ref.watch(
+      playedByIdProvider.select((played) => played[entry.id]),
+    );
+    if (listedScore(piece) case (:final score, :final way)) {
+      final compact = context.metrics.compact;
+      final whole = way == PlayedWay.whole;
+      return ScoreMark(
+        score: l10n.homeScore(score),
+        mastered: piece!.mastered,
+        mark: ListedWayMark.isFor(piece)
+            ? ListedWayMark(way: way, large: !compact)
+            : null,
+        part: way == PlayedWay.partOfKit ? l10n.wayPartOfKit : null,
+        semanticLabel: [
+          whole
+              ? l10n.homeScoreSpoken(score)
+              : l10n.homePartScore(wayName(l10n, piece, way), score),
+          if (piece.mastered) l10n.summaryMastered,
+        ].join(', '),
+      );
     }
     final id = entry.catalogId;
     return id == null

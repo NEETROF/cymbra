@@ -27,10 +27,14 @@ import 'package:music/state/post_play_rating_notifier.dart';
 import 'package:music/state/run_review.dart';
 import 'package:music/state/session_summary.dart';
 import 'package:music/widgets/mistake_replay.dart';
+import 'package:music/components/swap_window.dart';
+import 'package:music/state/practice_places.dart';
+import 'package:music/widgets/run_step_view.dart';
 import 'package:music/widgets/session_summary_modal.dart';
 
 import '../support/localized.dart';
 import '../support/run_fixtures.dart';
+import '../support/step_fixtures.dart';
 import 'session_summary_ui_test.mocks.dart';
 
 const _phone = Size(956, 440);
@@ -73,7 +77,8 @@ void main() {
     WidgetTester tester,
     RunReview run, {
     Size size = _desktop,
-    bool wholePiece = true,
+    RunCount? count,
+    SummaryStep? step,
     int? rank,
     void Function(ProviderContainer container)? before,
   }) async {
@@ -126,7 +131,8 @@ void main() {
                     context,
                     run.result,
                     score: run.score,
-                    wholePiece: wholePiece,
+                    count: count,
+                    step: step,
                   ),
                 ),
                 child: const Text('go'),
@@ -191,9 +197,18 @@ void main() {
     testWidgets('with part of the kit muted, a run masters nothing', (
       tester,
     ) async {
-      await open(tester, drumRun(DrumRun.perfect), wholePiece: false);
+      final run = drumRun(DrumRun.perfect);
+      await open(
+        tester,
+        run,
+        count: RunCount.of(
+          run.result,
+          twoHands: false,
+          muted: {'kitPieceCrash'},
+        ),
+      );
       expect(find.text('Mastered'), findsNothing);
-      expect(find.textContaining('To master it'), findsNothing);
+      expect(find.text('To master it: 90% with the whole kit'), findsOneWidget);
     });
   });
 
@@ -375,6 +390,141 @@ void main() {
           await tester.tap(listen);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+        }
+      });
+    }
+  });
+
+  group('what the run changed', () {
+    Future<StepSample> openStep(
+      WidgetTester tester,
+      StepRun kind, {
+      Size size = _desktop,
+    }) async {
+      final sample = stepRun(kind);
+      await open(
+        tester,
+        sample.run,
+        size: size,
+        count: sample.step.step.run,
+        step: sample.step,
+      );
+      return sample;
+    }
+
+    for (final (kind, title, text, main, action) in [
+      (
+        StepRun.placeFreed,
+        'A spot is free!',
+        'You passed 60%: you can choose another piece, and replay this one '
+            'whenever you like.',
+        'Choose a piece',
+        SummaryAction.choosePiece,
+      ),
+      (
+        StepRun.mastered,
+        'Mastered!',
+        'Over 90% at normal speed. This piece is yours, replay it whenever '
+            'you like.',
+        'Back to my pieces',
+        SummaryAction.myPieces,
+      ),
+      (
+        StepRun.oneHand,
+        'The left hand is missing',
+        'Your 85% is kept. Play with both hands and reach 60% to free the '
+            'spot.',
+        'Play with both hands',
+        SummaryAction.playWhole,
+      ),
+      (
+        StepRun.noKick,
+        'The kick is missing',
+        'Your 85% is kept. Play with the whole kit and reach 60% to free the '
+            'spot.',
+        'Play the whole kit',
+        SummaryAction.playWhole,
+      ),
+    ]) {
+      testWidgets('is said first, with what to do next: $kind', (tester) async {
+        await openStep(tester, kind);
+        expect(find.text(title), findsOneWidget);
+        expect(find.text(text), findsOneWidget);
+        expect(find.text(main), findsOneWidget);
+        await tester.tap(find.byKey(const Key('step-main')));
+        await tester.pumpAndSettle();
+        expect(outcomes, [(action: action, passage: null)]);
+      });
+    }
+
+    testWidgets('gives way to the detail of the run', (tester) async {
+      await openStep(tester, StepRun.placeFreed);
+      await tester.tap(find.text('See the notes to redo'));
+      await tester.pumpAndSettle();
+      expect(find.text('A spot is free!'), findsNothing);
+      expect(find.text('Hear my playing'), findsOneWidget);
+    });
+
+    testWidgets('a record is told with the former score', (tester) async {
+      await openStep(tester, StepRun.placeFreed);
+      expect(find.text('64%'), findsOneWidget);
+      expect(find.text('New best'), findsOneWidget);
+      expect(find.text('You were at 52%'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Your best score goes from 52% to 64%'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('step-replay')));
+      await tester.pumpAndSettle();
+      expect(outcomes.single.action, SummaryAction.retry);
+    });
+
+    testWidgets('one hand keeps its score, beside that of both', (
+      tester,
+    ) async {
+      await openStep(tester, StepRun.oneHand);
+      expect(find.text('85%'), findsOneWidget);
+      expect(find.text('With the right hand'), findsOneWidget);
+      expect(find.text('New best'), findsNothing);
+      await tester.tap(find.byKey(const Key('step-scores')));
+      await tester.pumpAndSettle();
+      expect(outcomes.single.action, SummaryAction.myScores);
+    });
+
+    testWidgets('the piece can be swapped, or kept', (tester) async {
+      await openStep(tester, StepRun.oneHand);
+      await tester.tap(find.byKey(const Key('step-swap')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SwapWindow), findsOneWidget);
+      await tester.tap(find.text('Keep Arabesque n° 1'));
+      await tester.pumpAndSettle();
+      expect(outcomes, isEmpty);
+      await tester.tap(find.byKey(const Key('step-swap')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('See the whole catalogue'));
+      await tester.pumpAndSettle();
+      expect(outcomes.single.action, SummaryAction.choosePiece);
+    });
+
+    for (final size in const [
+      _phone,
+      Size(568, 320),
+      Size(844, 390),
+      Size(700, 900),
+      Size(1024, 768),
+    ]) {
+      testWidgets('fits at $size, with large texts too', (tester) async {
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        for (final scale in [1.0, 1.5]) {
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          for (final kind in StepRun.values) {
+            await tester.pumpWidget(const SizedBox());
+            await openStep(tester, kind, size: size);
+            expect(tester.takeException(), isNull);
+            for (final key in ['step-review', 'step-main']) {
+              expect(find.byKey(Key(key)).hitTestable(), findsOneWidget);
+            }
+          }
         }
       });
     }

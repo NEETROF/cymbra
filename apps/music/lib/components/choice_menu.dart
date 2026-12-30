@@ -32,6 +32,7 @@ class ChoiceMenu<T> extends StatefulWidget {
     required this.choices,
     required this.selected,
     required this.onSelected,
+    this.quiet = false,
   });
 
   /// What is chosen here, for a screen reader: "Choose a season".
@@ -39,6 +40,9 @@ class ChoiceMenu<T> extends StatefulWidget {
   final List<Choice<T>> choices;
   final T selected;
   final ValueChanged<T> onSelected;
+
+  /// Without the pill, for the order of a list.
+  final bool quiet;
 
   @override
   State<ChoiceMenu<T>> createState() => _ChoiceMenuState<T>();
@@ -109,15 +113,26 @@ class _ChoiceMenuState<T> extends State<ChoiceMenu<T>> {
                 tokens,
                 context.metrics,
                 size: ButtonSize.medium,
-                background: tokens.surface,
-                foreground: tokens.text,
+                background: widget.quiet ? Colors.transparent : tokens.surface,
+                foreground: widget.quiet ? tokens.mutedText : tokens.text,
               ).copyWith(
                 minimumSize: WidgetStatePropertyAll(
-                  compact ? const Size(172, 44) : const Size(216, 52),
+                  widget.quiet
+                      ? const Size(0, CymbraMetrics.touch)
+                      : compact
+                      ? const Size(172, 44)
+                      : const Size(216, 52),
                 ),
+                padding: widget.quiet
+                    ? const WidgetStatePropertyAll(EdgeInsets.zero)
+                    : null,
                 textStyle: WidgetStatePropertyAll(
                   context.type.text(
-                    compact ? TextSize.s14 : TextSize.s16,
+                    compact
+                        ? TextSize.s14
+                        : widget.quiet
+                        ? TextSize.s15
+                        : TextSize.s16,
                     weight: FontWeight.w600,
                   ),
                 ),

@@ -34,6 +34,11 @@ class CymbraTokens extends ThemeExtension<CymbraTokens> {
     required this.accentSoft,
     required this.rightHand,
     required this.leftHand,
+    required this.rightScore,
+    required this.leftScore,
+    required this.wholeScore,
+    required this.onScore,
+    required this.onLeftScore,
     required this.success,
     required this.error,
     required this.onError,
@@ -71,6 +76,16 @@ class CymbraTokens extends ThemeExtension<CymbraTokens> {
 
   /// Left hand; also the warning colour of an offline or failed state.
   final Color leftHand;
+
+  /// The scores of each way of playing, in the bars, the curves and the marks:
+  /// brighter than the hands on the staves, and apart from each other.
+  final Color rightScore;
+  final Color leftScore;
+  final Color wholeScore;
+
+  /// The letters on [rightScore] and [wholeScore], then on [leftScore].
+  final Color onScore;
+  final Color onLeftScore;
   final Color success;
   final Color error;
   final Color onError;
@@ -98,6 +113,11 @@ class CymbraTokens extends ThemeExtension<CymbraTokens> {
     accentSoft: Color(0x24C6ABFF),
     rightHand: Color(0xFF7FB2FF),
     leftHand: Color(0xFFFFB454),
+    rightScore: Color(0xFF4D9BFF),
+    leftScore: Color(0xFFFFC247),
+    wholeScore: Color(0xFFFF5CA8),
+    onScore: Color(0xFF15121B),
+    onLeftScore: Color(0xFF15121B),
     success: Color(0xFF79E2B0),
     error: Color(0xFFFF8A80),
     onError: Color(0xFF2B0907),
@@ -120,6 +140,11 @@ class CymbraTokens extends ThemeExtension<CymbraTokens> {
     accentSoft: Color(0x1C5B2BC4),
     rightHand: Color(0xFF1D5FD6),
     leftHand: Color(0xFFA85E00),
+    rightScore: Color(0xFF1F6BFF),
+    leftScore: Color(0xFFDB7500),
+    wholeScore: Color(0xFFD4148C),
+    onScore: Color(0xFFFFFFFF),
+    onLeftScore: Color(0xFF15121B),
     success: Color(0xFF0D704A),
     error: Color(0xFFB4232F),
     onError: Color(0xFFFFFFFF),
@@ -144,6 +169,12 @@ class CymbraTokens extends ThemeExtension<CymbraTokens> {
     accentSoft: const Color(0x1A4B1FB0),
     rightHand: light.rightHand,
     leftHand: light.leftHand,
+    rightScore: light.rightScore,
+    // A little darker, to stand out as much there.
+    leftScore: const Color(0xFFC96A00),
+    wholeScore: light.wholeScore,
+    onScore: light.onScore,
+    onLeftScore: light.onLeftScore,
     success: light.success,
     error: light.error,
     onError: light.onError,

@@ -18,6 +18,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:music/widgets/catalogue_piece_panel.dart';
+import 'package:music/widgets/score_card.dart';
+import 'package:music/state/practice_places.dart';
+import 'package:music/state/recent_pieces.dart';
+import 'package:music/state/points_movement.dart';
+import 'package:music/state/now_provider.dart';
+import 'package:music/components/score_curve.dart';
+import 'package:music/components/way_scores.dart';
+import 'package:music/components/score_bar.dart';
+import 'package:music/components/piece_panel.dart';
 import 'package:music/components/chips.dart';
 import 'package:music/components/filter_panel.dart';
 import 'package:music/components/opening_staff.dart';
@@ -41,6 +52,8 @@ import 'package:music/state/score_preview_playback.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/usage_tracking_notifier.dart';
 
+import '../support/drawn_catalogue.dart';
+import '../support/played_samples.dart';
 import '../support/hub_harness.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
@@ -446,7 +459,11 @@ void main() {
       preferences: preferences,
       offline: offline,
       document: sampleFourMeasureDocument(),
-      overrides: [currentUserIdProvider.overrideWithValue('me')],
+      overrides: [
+        currentUserIdProvider.overrideWithValue('me'),
+        // The one of the server would wait for the network.
+        recentPiecesProvider.overrideWith(() => SampleRecentPieces(const [])),
+      ],
     );
 
     setUp(() async {
@@ -489,9 +506,7 @@ void main() {
       container.dispose();
     });
 
-    testWidgets('one given up leaves the list, with its offline copy', (
-      tester,
-    ) async {
+    testWidgets('one given up leaves the list', (tester) async {
       await openFavorites(tester);
       await _tap(tester, find.text('Clair de Lune'));
       // Only the heart takes it away: nothing speaks of deleting it.
@@ -501,7 +516,6 @@ void main() {
       await _tap(tester, _key('hub-heart'));
       expect(catalog.saved, {'c2'});
       expect(find.text('Clair de Lune'), findsNothing);
-      expect(await cache.has('catalog:c1'), isFalse);
     });
 
     Future<ProviderContainer> startOffline(WidgetTester tester) async {
@@ -730,5 +744,250 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     // The timers of the player end with the container.
     c.dispose();
+  });
+
+  group('a piece already played', () {
+    PlayedPiece played(
+      String id, {
+      double? best,
+      bool mastered = false,
+      List<double> tries = const [],
+      PartBest? part,
+    }) => PlayedPiece(
+      entry: CatalogEntry(
+        id: 'catalog-$id',
+        title: id,
+        composer: '',
+        level: PracticeLevel.beginner,
+      ),
+      instrument: AppInstrument.keyboard,
+      playedAt: DateTime(2026, 12, 12),
+      best: best,
+      mastered: mastered,
+      partBests: [?part],
+      tryCount: tries.length,
+      tries: [
+        for (final s in tries)
+          (at: DateTime(2026, 12, 12), score: s, way: PlayedWay.whole),
+      ],
+    );
+
+    CatalogHit hit(String id) => CatalogHit(
+      id: id,
+      title: id,
+      composer: 'Someone',
+      level: PracticeLevel.beginner,
+      license: 'CC0',
+      source: 'mutopia',
+      tempoBpm: 72,
+      minNoteValue: 16,
+    );
+
+    for (final (size, onPhone) in [(hubPhone, true), (hubTablet, false)]) {
+      testWidgets('shows its best score, ${onPhone ? 'phone' : 'tablet'}', (
+        tester,
+      ) async {
+        final c = hubContainer(
+          catalog: FakeHubCatalog([
+            for (final id in [
+              'tried', 'mastered', 'elsewhere', 'half', 'single', 'new', //
+            ])
+              hit(id),
+          ]),
+          overrides: [
+            nowFnProvider.overrideWithValue(() => DateTime(2026, 12, 16)),
+            recentPiecesProvider.overrideWith(
+              () => SampleRecentPieces([
+                played('tried', best: 77.6, tries: const [41, 77.6, 74]),
+                played('mastered', best: 94, mastered: true, tries: const [94]),
+                // Known by the server alone: no try to draw.
+                played('elsewhere', best: 95),
+                played(
+                  'half',
+                  part: (part: (hand: 'right', muted: const {}), score: 85),
+                ),
+                played(
+                  'single',
+                  best: 40,
+                  tries: const [40],
+                ).copyWith(oneHanded: true),
+              ]),
+            ),
+          ],
+        );
+        await pumpHub(tester, c, size: size);
+        final search = c.read(catalogSearchProvider.notifier);
+        Future<void> choose(String id) async {
+          search.select(
+            c
+                .read(catalogSearchProvider)
+                .entries
+                .firstWhere((e) => e.catalogId == id),
+          );
+          await settleHub(tester);
+        }
+
+        List<String> marks() => [
+          for (final mark in tester.widgetList<ScoreMark>(
+            find.byType(ScoreMark),
+          ))
+            [
+              if (find
+                      .descendant(
+                        of: find.byWidget(mark),
+                        matching: find.byType(WayMark),
+                      )
+                      .evaluate()
+                      .firstOrNull
+                  case final hands?)
+                (hands.widget as WayMark).letters,
+              mark.score,
+              if (mark.mastered) 'ok',
+            ].join(' '),
+        ];
+        expect(marks(), [
+          'L+R 78%',
+          '94% ok',
+          'L+R 95%',
+          'R 85%',
+          // Further down on a phone.
+          if (!onPhone) '40%',
+        ]);
+        // A score leaves no room for the tempo.
+        final tempos = [
+          for (final card in tester.widgetList<EntryCard>(
+            find.byType(EntryCard),
+          ))
+            if (card.showTempo) card.entry.id,
+        ];
+        expect(tempos, [if (!onPhone) 'catalog-new']);
+
+        await choose('tried');
+        final panel = find.byKey(const Key('hub-score'));
+        Finder inPanel(Type type) =>
+            find.descendant(of: panel, matching: find.byType(type));
+        List<String?> scores() => [
+          for (final way in tester.widget<WayScores>(inPanel(WayScores)).ways)
+            way.score,
+        ];
+        expect(scores(), [null, null, '78%']);
+        final title = onPhone ? findsNothing : findsOneWidget;
+        expect(find.text('Your best scores'), title);
+        expect(inPanel(ScoreBar), findsNWidgets(3));
+        expect(inPanel(ScoreCurve), onPhone ? findsNothing : findsOneWidget);
+        expect(find.text('Played 3 times'), title);
+        expect(find.textContaining('frees the spot'), findsNothing);
+        // The score takes the place of the facts; a filter has the same name.
+        final rhythm = find.descendant(
+          of: find.byType(CataloguePiecePanel),
+          matching: find.text('Rhythm'),
+        );
+        expect(rhythm, findsNothing);
+
+        await choose('elsewhere');
+        expect(inPanel(ScoreCurve), findsNothing);
+        expect(
+          tester.widget<ScoreBar>(inPanel(ScoreBar).last).masteredAt,
+          double.infinity,
+        );
+
+        await choose('half');
+        expect(scores(), ['85%', null, null]);
+        expect(find.text('With both hands, 60% frees the spot.'), title);
+
+        // Nothing for a second hand: one score.
+        await choose('single');
+        expect(find.text('Your best score'), findsOneWidget);
+        expect(inPanel(WayScores), findsNothing);
+        expect(inPanel(ScoreBar), onPhone ? findsOneWidget : findsNothing);
+
+        await choose('new');
+        expect(panel, findsNothing);
+        expect(rhythm, findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('of the drums, without part of the kit', (tester) async {
+      for (final size in [hubPhone, hubTablet]) {
+        final c = hubContainer(
+          catalog: FakeHubCatalog(drawnBeats),
+          instrument: AppInstrument.drums,
+          overrides: [
+            nowFnProvider.overrideWithValue(() => playedNow),
+            recentPiecesProvider.overrideWith(
+              () => SampleRecentPieces([
+                playedSample(
+                  drawnBeats.first.title!,
+                  playedNow,
+                  const [],
+                  mixed: mixedTries(playedNow, 'P62 P85'),
+                ),
+              ]),
+            ),
+          ],
+        );
+        await pumpHub(tester, c, size: size);
+        expect(find.text('In part'), findsOneWidget);
+        expect(find.byType(WayMark), findsNothing);
+        final cards = tester.widgetList<EntryCard>(find.byType(EntryCard));
+        expect(cards.first.barsOnly, size == hubPhone);
+        final ways = tester.widget<WayScores>(find.byType(WayScores)).ways;
+        expect(ways.map((w) => (w.name, w.score)), [
+          ('Without the kick', '85%'),
+          ('Whole kit', null),
+        ]);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    test('says when the last try was, in words that fit', () async {
+      final now = DateTime(2026, 12, 16);
+      final spoken = {
+        'en': [
+          'Played once, today',
+          'Played 3 times, last yesterday',
+          'Played 3 times, last on Saturday',
+          'Played 3 times, last on Nov 9',
+        ],
+        'fr': [
+          'Joué 1 fois, aujourd’hui',
+          'Joué 3 fois, la dernière hier',
+          'Joué 3 fois, la dernière samedi',
+          'Joué 3 fois, la dernière le 9 nov.',
+        ],
+        'es': [
+          'Tocada 1 vez, hoy',
+          'Tocada 3 veces, la última ayer',
+          'Tocada 3 veces, la última el sábado',
+          'Tocada 3 veces, la última el 9 nov',
+        ],
+        'it': [
+          'Suonato 1 volta, oggi',
+          'Suonato 3 volte, l’ultima ieri',
+          'Suonato 3 volte, l’ultima sabato',
+          'Suonato 3 volte, l’ultima il 9 nov',
+        ],
+      };
+      for (final MapEntry(key: language, value: words) in spoken.entries) {
+        final l10n = await AppLocalizations.delegate.load(Locale(language));
+        await initializeDateFormatting(language);
+        final days = [
+          (1, now),
+          (3, DateTime(2026, 12, 15)),
+          (3, DateTime(2026, 12, 12)),
+          (3, DateTime(2026, 11, 9)),
+        ];
+        expect([
+          for (final (count, day) in days)
+            l10n.scoresTriesLast(
+              count,
+              dayKind(day, now),
+              shortDay(l10n, day, now),
+            ),
+        ], words);
+      }
+    });
   });
 }

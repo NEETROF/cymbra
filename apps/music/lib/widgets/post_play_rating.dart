@@ -54,10 +54,13 @@ class PostPlayRatingRow extends ConsumerWidget {
             given != null && data!.rated == RatedState.rated
                 ? _thanks(l10n, data.pointsAwarded)
                 : l10n.postPlayRatingPrompt,
-            style: context.type.text(TextSize.s16, weight: FontWeight.w600),
+            style: context.type.text(
+              context.metrics.compact ? TextSize.s14 : TextSize.s16,
+              weight: FontWeight.w600,
+            ),
           ),
         ),
-        const SizedBox(height: 4),
+        SizedBox(height: context.metrics.compact ? 0 : 4),
         // The stars, not their touch area, line up with the text.
         Transform.translate(
           offset: const Offset(-10, 0),

@@ -15,6 +15,8 @@ import 'package:music/services/catalog_service.dart';
 import 'package:music/services/score_upload_service.dart';
 import 'package:music/state/score_catalog.dart';
 
+import 'long_titles.dart';
+
 CatalogHit _hit(
   String title,
   String composer,
@@ -197,9 +199,15 @@ final drawnBeats = [
 ];
 
 /// The same piece as the server gives it when it knows no first notes.
-CatalogHit withoutNotes(CatalogHit h) => CatalogHit(
+CatalogHit withoutNotes(CatalogHit h) => _like(h);
+
+/// The same piece under its long title.
+CatalogHit longTitled(CatalogHit h) =>
+    _like(h, title: longTitles[h.title], notes: h.openingNotes);
+
+CatalogHit _like(CatalogHit h, {String? title, String? notes}) => CatalogHit(
   id: h.id,
-  title: h.title,
+  title: title ?? h.title,
   composer: h.composer,
   level: h.level,
   license: h.license,
@@ -212,6 +220,7 @@ CatalogHit withoutNotes(CatalogHit h) => CatalogHit(
   highestMidi: h.highestMidi,
   hasPreview: h.hasPreview,
   instrument: h.instrument,
+  openingNotes: notes,
 );
 
 ContributedScore _own(

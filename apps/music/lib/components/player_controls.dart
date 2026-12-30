@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'colour_mark.dart';
 import 'text_height.dart';
 
 /// Slower and faster around the speed, with the tempo it gives under it.
@@ -402,24 +403,6 @@ class ViewSwitch<T> extends StatelessWidget {
   }
 }
 
-/// The square of colour in front of what it stands for.
-class _Swatch extends StatelessWidget {
-  const _Swatch(this.color);
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: 11,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(3),
-      ),
-    ),
-  );
-}
-
 /// What the colours of the notes stand for, where they cannot be turned off.
 ///
 /// Drawings: `Refonte-batterie-cascade-*` (in a row),
@@ -460,7 +443,7 @@ class ColorLegend extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 7,
             children: [
-              _Swatch(color),
+              ColourMark(color: color, size: 11),
               Text(
                 label,
                 maxLines: 1,
@@ -529,7 +512,7 @@ class ColorToggle extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 7,
                 children: [
-                  _Swatch(value ? color : tokens.line),
+                  ColourMark(color: value ? color : tokens.line, size: 11),
                   Text(
                     label,
                     maxLines: 1,

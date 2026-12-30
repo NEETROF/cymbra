@@ -22,9 +22,12 @@ import '../theme/cymbra_tokens.dart';
 ///
 /// Drawings: `Refonte-direct-attente-*`.
 class OutlinedPanel extends StatelessWidget {
-  const OutlinedPanel({super.key, required this.child});
+  const OutlinedPanel({super.key, required this.child, this.side});
 
   final Widget child;
+
+  /// The room on both sides, where it is not the usual one.
+  final double? side;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -35,7 +38,7 @@ class OutlinedPanel extends StatelessWidget {
     child: Center(
       child: Padding(
         padding: EdgeInsets.symmetric(
-          horizontal: context.metrics.compact ? 20 : 44,
+          horizontal: side ?? (context.metrics.compact ? 20 : 44),
         ),
         child: child,
       ),

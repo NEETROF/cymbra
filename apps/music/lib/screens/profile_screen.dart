@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../analytics/usage_actions.dart';
 import '../components/buttons.dart';
 import '../components/round_button.dart';
+import '../components/see_all_link.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/curator_rewards_service.dart';
 import '../services/profile_service.dart';
@@ -1014,19 +1015,10 @@ class _LargeBadges extends ConsumerWidget {
                   ? const SizedBox.shrink()
                   : Text(l10n.badgesEarned, style: title),
             ),
-            // Its text ends with the page, not its touch area.
-            Transform.translate(
-              offset: const Offset(Gaps.lg, 0),
-              child: ButtonScale(
-                size: ButtonSize.small,
-                child: TextButton.icon(
-                  key: const Key('profile-badges'),
-                  iconAlignment: IconAlignment.end,
-                  icon: const Icon(Icons.chevron_right, size: 18),
-                  label: Text(l10n.badgesAll),
-                  onPressed: () => _openBadges(context),
-                ),
-              ),
+            SeeAllLink(
+              key: const Key('profile-badges'),
+              label: l10n.badgesAll,
+              onPressed: () => _openBadges(context),
             ),
           ],
         ),

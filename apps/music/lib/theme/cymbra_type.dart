@@ -50,6 +50,7 @@ enum TitleSize {
   s46(46, -1),
   s50(50, -.4),
   s52(52, -1.8),
+  s54(54, -2.6),
   s56(56, -2),
   s60(60, -2.2),
   s64(64, -2.4),
@@ -69,7 +70,8 @@ enum TitleSize {
 
 /// Sizes of the drawings for text and controls.
 enum TextSize {
-  /// Labels of the phone rail only; every other text is 12 or more.
+  /// Labels of the phone rail and letters of a `WayMark` only; every other text
+  /// is 12 or more.
   s11(11),
   s12(12),
   s13(13),

@@ -15,6 +15,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/state/app_area.dart';
+import 'package:music/state/practice_places.dart';
+import 'package:music/state/recent_pieces.dart';
+import 'package:music/widgets/played_piece_listener.dart';
 import 'package:music/painters/drum_cascade_painter.dart';
 import 'package:music/painters/hit_effects_painter.dart';
 import 'package:music/painters/staff_painter.dart';
@@ -134,8 +138,9 @@ class _RecordingPlaySync extends PlaySyncNotifier {
 }
 
 Future<({ProviderContainer container, List<String> calls})> _pumpPlayerWithSync(
-  WidgetTester tester,
-) async {
+  WidgetTester tester, {
+  List<Override> overrides = const [],
+}) async {
   await tester.binding.setSurfaceSize(const Size(1400, 900));
   final calls = <String>[];
   final container = ProviderContainer(
@@ -150,13 +155,14 @@ Future<({ProviderContainer container, List<String> calls})> _pumpPlayerWithSync(
       audioServiceProvider.overrideWithValue(RecordingAudioService()),
       preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
       playSyncNotifierProvider.overrideWith(() => _RecordingPlaySync(calls)),
+      ...overrides,
     ],
   );
   container.read(selectedScoreProvider.notifier).select(_entry);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: localizedApp(const PlayerScreen()),
+      child: localizedApp(const PlayedPieceListener(child: PlayerScreen())),
     ),
   );
   await _frames(tester, count: 12);
@@ -462,6 +468,53 @@ void main() {
       await _frames(tester, count: 12);
       expect(find.byType(SessionSummaryPage), findsNothing);
       expect(c.read(playerProvider).practiceStartMeasure, isNull);
+      expect(c.read(playerProvider).elapsedMs, lessThan(1000));
+      await _teardown(tester, c);
+    });
+  });
+
+  group('a run that changes something for its piece', () {
+    Future<ProviderContainer> finish(
+      WidgetTester tester, {
+      required bool withoutKick,
+    }) async {
+      final r = await _pumpPlayerWithSync(
+        tester,
+        // Nothing is played here: a step at 0 is reached all the same.
+        overrides: [
+          practiceStepsProvider.overrideWithValue((free: 0, mastered: 90)),
+        ],
+      );
+      final c = r.container;
+      if (withoutKick) {
+        c.read(playerProvider.notifier).muteDrumPiece(kKickPieceId);
+      }
+      await _runToEnd(tester, c);
+      return c;
+    }
+
+    testWidgets('says that its place is free, then leads to the catalogue', (
+      tester,
+    ) async {
+      final c = await finish(tester, withoutKick: false);
+      expect(find.text('A spot is free!'), findsOneWidget);
+      expect(c.read(recentPiecesProvider).value!.single.holdsPlace, isFalse);
+      await tester.tap(find.byKey(const Key('step-main')));
+      await _frames(tester, count: 12);
+      expect(c.read(nextAfterPieceProvider), AfterPiece.catalogue);
+      await _teardown(tester, c);
+    });
+
+    testWidgets('names the kit piece left out, then plays them all', (
+      tester,
+    ) async {
+      final c = await finish(tester, withoutKick: true);
+      expect(find.text('The kick is missing'), findsOneWidget);
+      expect(c.read(recentPiecesProvider).value!.single.holdsPlace, isTrue);
+      await tester.tap(find.byKey(const Key('step-main')));
+      await _frames(tester, count: 12);
+      expect(find.byType(SessionSummaryPage), findsNothing);
+      expect(c.read(playerProvider).mutedDrumPieces, isEmpty);
       expect(c.read(playerProvider).elapsedMs, lessThan(1000));
       await _teardown(tester, c);
     });

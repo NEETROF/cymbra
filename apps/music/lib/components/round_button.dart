@@ -28,6 +28,7 @@ class RoundButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.on,
+    this.size,
   });
 
   final IconData icon;
@@ -39,18 +40,24 @@ class RoundButton extends StatelessWidget {
   /// `null` for a button that stays the same.
   final bool? on;
 
+  /// The room it takes, all of it for the finger. By default, the circle has a
+  /// little more room around it than it shows.
+  final double? size;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final active = on ?? false;
+    final circle = size ?? CymbraMetrics.touch;
     return Semantics(
       toggled: on,
       child: IconButton(
         onPressed: onPressed,
         tooltip: label,
-        iconSize: 22,
+        iconSize: circle / 2,
         style: IconButton.styleFrom(
-          fixedSize: const Size.square(CymbraMetrics.touch),
+          fixedSize: Size.square(circle),
+          tapTargetSize: size == null ? null : MaterialTapTargetSize.shrinkWrap,
           backgroundColor: active ? tokens.accent : tokens.accentSoft,
           foregroundColor: active ? tokens.onAccent : tokens.accent,
         ),
