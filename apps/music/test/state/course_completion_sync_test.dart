@@ -61,12 +61,16 @@ ProviderContainer _container({
   );
   final sub = c.listen(courseCompletionProvider, (_, _) {});
   addTearDown(sub.close);
-  addTearDown(c.dispose);
+  // What a test started ends before its container does.
+  addTearDown(() async {
+    await _settle();
+    c.dispose();
+  });
   return c;
 }
 
-Future<void> _settle() =>
-    Future<void>.delayed(const Duration(milliseconds: 10));
+/// Turns of the event queue, not a delay: a busy machine changes nothing.
+Future<void> _settle() => pumpEventQueue();
 
 void main() {
   test('lessons from before an erasure are forgotten, not sent', () async {
