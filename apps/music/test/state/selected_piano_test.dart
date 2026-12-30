@@ -359,7 +359,7 @@ void main() {
     );
     await container.read(rewardShopProvider.future);
     await pumpEventQueue();
-    expect(container.read(unobtainableSoundIdsProvider), isEmpty);
+    expect(container.read(hiddenSoundIdsProvider), isEmpty);
     await container.read(selectedPianoProvider.notifier).select('reward-grand');
     expect(container.read(selectedPianoProvider), 'reward-grand');
   });

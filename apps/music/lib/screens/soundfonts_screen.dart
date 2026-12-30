@@ -69,6 +69,10 @@ class _SoundFontsScreenState extends ConsumerState<SoundFontsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.invalidate(serverSoundFontsProvider);
+      // Prices that could not be read are asked for again.
+      if (ref.read(rewardShopProvider).hasError) {
+        ref.invalidate(rewardShopProvider);
+      }
       unawaited(ref.read(importedSoundFontsProvider.notifier).refresh());
     });
   }

@@ -1,5 +1,28 @@
 # Spec Delta
 
+## ADDED Requirements
+
+### Requirement: A sound is never shown without its price
+
+While the shop cannot be read, the app SHALL leave the catalogue sounds out of its sound lists, except those
+already on the device. The sounds shipped with the app and those added by the player SHALL stay. The app SHALL
+read the shop again when the network returns, when an account signs in, and when a sound list is opened.
+
+#### Scenario: Prices not read
+
+- **WHEN** the shop cannot be read and a costed sound was never downloaded
+- **THEN** the sound is not listed
+
+#### Scenario: Sound already on the device
+
+- **WHEN** the shop cannot be read and a catalogue sound is on the device
+- **THEN** the sound stays listed and usable
+
+#### Scenario: The network returns
+
+- **WHEN** the shop could not be read and the network returns
+- **THEN** the shop is read again and the sounds appear with their prices
+
 ## MODIFIED Requirements
 
 ### Requirement: User redeems a chosen reward from a reward shop

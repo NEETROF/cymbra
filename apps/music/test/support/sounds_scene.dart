@@ -49,10 +49,14 @@ class FakeSoundShop implements CuratorRewardsService {
   /// Null when the server does not answer.
   int? points;
   bool failRedeem = false;
+
+  /// The prices cannot be read.
+  bool failList = false;
   final redeemed = <String>[];
 
   @override
-  Future<List<RewardShopItemView>> listShop() async => items;
+  Future<List<RewardShopItemView>> listShop() async =>
+      failList ? throw StateError('offline') : items;
 
   @override
   Future<CuratorRewardsView> getRewards() async => CuratorRewardsView(

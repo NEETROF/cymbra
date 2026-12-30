@@ -101,7 +101,7 @@ SoundShelf soundShelf(Ref ref) {
   final family = ref.watch(shelfFamilyProvider);
   final keys = ref.watch(soundModelKeysProvider);
   final shop = ref.watch(rewardShopItemsByKeyProvider);
-  final hidden = ref.watch(unobtainableSoundIdsProvider);
+  final hidden = ref.watch(hiddenSoundIdsProvider);
   final selectedId = switch (family) {
     SoundFamily.keyboard => ref.watch(selectedPianoProvider),
     SoundFamily.percussion => ref.watch(selectedKitProvider),

@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -19,12 +20,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../services/connectivity_service.dart';
 import '../services/curator_rewards_service.dart';
 import '../services/plan_service.dart';
 import '../services/soundfont_storage.dart';
 import 'curator_profile_notifier.dart';
 import 'music_data_epoch.dart';
+import 'piano_catalog.dart';
 import 'plan_notifier.dart';
+import 'session_notifier.dart';
 
 part 'reward_shop_notifier.freezed.dart';
 part 'reward_shop_notifier.g.dart';
@@ -57,13 +61,30 @@ class RewardShop extends _$RewardShop {
   @override
   Future<RewardShopState> build() async {
     ref.watch(musicDataEpochProvider);
+    // Prices are only told to an account: read again when one signs in.
+    ref.watch(currentUserIdProvider);
     // The server answers ownership per account (a plan still running owns the whole
     // shop): re-read when the plan changes. Reading the value, not the AsyncValue,
     // keeps a loading→data transition of the same plan from churning the shop.
     ref.watch(
       planProvider.select((p) => (p.valueOrNull ?? PlanSnapshotView.free).plan),
     );
-    return RewardShopState(items: await _list());
+    final connectivity = ref.watch(connectivityServiceProvider);
+    StreamSubscription<void>? retry;
+    var disposed = false;
+    ref.onDispose(() {
+      disposed = true;
+      retry?.cancel();
+    });
+    try {
+      return RewardShopState(items: await _list());
+    } catch (_) {
+      // Without prices the sounds stay hidden: ask again when the network returns.
+      if (!disposed) {
+        retry = connectivity.onOnline.listen((_) => ref.invalidateSelf());
+      }
+      rethrow;
+    }
   }
 
   /// The shop as the server lists it. A costed sound already on this
@@ -133,13 +154,37 @@ Map<String, RewardShopItemView> rewardShopItemsByKey(Ref ref) {
   return {for (final i in items) i.key: i};
 }
 
-/// The sounds nobody can obtain (change: make-music-free): costed, not owned, and
-/// not redeemable with points. The sound lists leave them out rather than show a
-/// price that leads nowhere.
+/// The catalogue sounds already downloaded on this device, by id.
 @riverpod
-Set<String> unobtainableSoundIds(Ref ref) {
+Future<Set<String>> downloadedSoundIds(Ref ref) async {
+  final sounds = ref.watch(pianoCatalogProvider);
+  final dir = await ref.watch(soundFontStorageDirProvider.future);
   return {
-    for (final i in ref.watch(rewardShopItemsByKeyProvider).values)
+    for (final s in sounds)
+      if (s.kind == PianoKind.download &&
+          File('${dir.path}/${s.source}.sf2').existsSync())
+        s.id,
+  };
+}
+
+/// The sounds the lists leave out rather than show wrongly:
+/// - those nobody can obtain (change: make-music-free): costed, not owned, and
+///   not redeemable with points;
+/// - while the prices are unknown, every catalogue sound that is not on this
+///   device: a costed one would look free.
+@riverpod
+Set<String> hiddenSoundIds(Ref ref) {
+  final shop = ref.watch(rewardShopProvider).valueOrNull;
+  if (shop == null) {
+    final here =
+        ref.watch(downloadedSoundIdsProvider).valueOrNull ?? const <String>{};
+    return {
+      for (final s in ref.watch(pianoCatalogProvider))
+        if (s.kind == PianoKind.download && !here.contains(s.id)) s.id,
+    };
+  }
+  return {
+    for (final i in shop.items)
       if (i.pointCost > 0 && !i.owned && !i.redeemable) i.key,
   };
 }
