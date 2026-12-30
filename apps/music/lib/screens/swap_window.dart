@@ -78,11 +78,27 @@ Future<bool> askForPlace(
 /// Asks which piece takes the place of [leaving], one of the home.
 ///
 /// Drawings: `Refonte-echange-accueil-*`, `Refonte-batterie-echange-accueil-*`.
-Future<void> showSwapFromHome(BuildContext context, PlayedPiece leaving) =>
-    showCymbraDialog<void>(
+///
+/// The caller leads to the catalogue when that is what the player chose.
+Future<SwapChoice?> askForArriving(BuildContext context, PlayedPiece leaving) =>
+    showCymbraDialog<SwapChoice>(
       context,
       builder: (_) => RedesignTheme(child: _WhichTakes(leaving: leaving)),
     );
+
+/// What came out of the swap window; null when the piece keeps its place.
+enum SwapChoice { swapped, catalogue }
+
+/// [askForArriving] from the home.
+Future<void> showSwapFromHome(
+  BuildContext context,
+  WidgetRef ref,
+  PlayedPiece leaving,
+) async {
+  final choice = await askForArriving(context, leaving);
+  if (choice != SwapChoice.catalogue || !context.mounted) return;
+  await goToArea(context, ref, AppArea.catalogue);
+}
 
 class _WhichLeaves extends StatelessWidget {
   const _WhichLeaves({
@@ -234,10 +250,7 @@ class _WhichTakes extends ConsumerWidget {
       ),
     );
     final all = FilledButton.icon(
-      onPressed: () {
-        Navigator.of(context).pop();
-        unawaited(goToArea(context, ref, AppArea.catalogue));
-      },
+      onPressed: () => Navigator.of(context).pop(SwapChoice.catalogue),
       icon: const Icon(Icons.search),
       label: Text(
         l10n.swapCatalogue,
@@ -271,7 +284,7 @@ class _WhichTakes extends ConsumerWidget {
                       isPercussion: leaving.instrument == AppInstrument.drums,
                     ),
               );
-              Navigator.of(context).pop();
+              Navigator.of(context).pop(SwapChoice.swapped);
             },
           ),
       ],

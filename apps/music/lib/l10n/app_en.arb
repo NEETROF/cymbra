@@ -945,7 +945,7 @@
   "@summaryMastered": {
     "description": "Summary: 90% or more on the whole piece at normal speed, without Wait Mode."
   },
-  "summaryToMaster": "To master it: {score} {missing, select, speed{at normal speed} hands{with both hands} other{without Wait for me}}",
+  "summaryToMaster": "To master it: {score} {missing, select, speed{at normal speed} hands{with both hands} kit{with the whole kit} other{without Wait for me}}",
   "@summaryToMaster": {
     "placeholders": {
       "score": {
@@ -8291,5 +8291,233 @@
   "scoresEmptyText": "Play a piece to the end: your score arrives here and is kept.",
   "@scoresEmptyText": {
     "description": "Under scoresEmpty."
+  },
+  "stepFreed": "A spot is free!",
+  "@stepFreed": {
+    "description": "Title of the end of a run that freed the spot of its piece."
+  },
+  "stepFreedText": "You passed {step}%: you can choose another piece, and replay this one whenever you like.",
+  "@stepFreedText": {
+    "description": "Under stepFreed.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "stepFreedShort": "You passed {step}%: choose another piece.",
+  "@stepFreedShort": {
+    "description": "stepFreedText on a phone.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "stepMastered": "Mastered!",
+  "@stepMastered": {
+    "description": "Title of the end of a run that mastered its piece."
+  },
+  "stepMasteredText": "Over {step}% at normal speed. This piece is yours, replay it whenever you like.",
+  "@stepMasteredText": {
+    "description": "Under stepMastered.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "stepMasteredShort": "Over {step}% at normal speed. This piece is yours.",
+  "@stepMasteredShort": {
+    "description": "stepMasteredText on a phone.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "stepMissingHand": "{hand, select, left{The left hand is missing} other{The right hand is missing}}",
+  "@stepMissingHand": {
+    "description": "Title of the end of a run good enough, but with the other hand only. {hand} is the one not played.",
+    "placeholders": {
+      "hand": {
+        "type": "String"
+      }
+    }
+  },
+  "stepMissingPiece": "The {piece} is missing",
+  "@stepMissingPiece": {
+    "description": "Title of the end of a run good enough, but without one piece of the kit. {piece} is its name in lower case, {gender} is kitPieceGender.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "stepMissingPieces": "{count} pieces of the kit are missing",
+  "@stepMissingPieces": {
+    "description": "stepMissingPiece for several pieces.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stepHandsText": "Your {score}% is kept. Play with both hands and reach {step}% to free the spot.",
+  "@stepHandsText": {
+    "description": "Under stepMissingHand.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "stepHandsShort": "With both hands, {step}% frees the spot. Your {score}% is kept.",
+  "@stepHandsShort": {
+    "description": "stepHandsText on a phone.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepKitText": "Your {score}% is kept. Play with the whole kit and reach {step}% to free the spot.",
+  "@stepKitText": {
+    "description": "Under stepMissingPiece.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "stepKitShort": "With the whole kit, {step}% frees the spot. Your {score}% is kept.",
+  "@stepKitShort": {
+    "description": "stepKitText on a phone.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepPlayedHand": "{hand, select, left{With the left hand} other{With the right hand}}",
+  "@stepPlayedHand": {
+    "description": "Under the score of a run with one hand.",
+    "placeholders": {
+      "hand": {
+        "type": "String"
+      }
+    }
+  },
+  "stepRecord": "New best",
+  "@stepRecord": {
+    "description": "Under a score better than all the former ones."
+  },
+  "stepRecordBefore": "You were at {score}%",
+  "@stepRecordBefore": {
+    "description": "Beside stepRecord: the former best score.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepBefore": "{score}% before",
+  "@stepBefore": {
+    "description": "The former best score, short.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepWholeHands": "Both hands: {score}%",
+  "@stepWholeHands": {
+    "description": "The best score on the whole piece, after a run with one hand.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepWholeHandsNone": "Both hands: no score yet",
+  "@stepWholeHandsNone": {
+    "description": "stepWholeHands when the whole piece was never finished."
+  },
+  "stepWholeKit": "Whole kit: {score}%",
+  "@stepWholeKit": {
+    "description": "The best score on the whole piece, after a run without part of the kit.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepWholeKitNone": "Whole kit: no score yet",
+  "@stepWholeKitNone": {
+    "description": "stepWholeKit when the whole piece was never finished."
+  },
+  "stepFreeMark": "Free spot",
+  "@stepFreeMark": {
+    "description": "Under the bar of a score, at the step that frees the spot."
+  },
+  "stepBarBeaten": "Your best score goes from {before}% to {score}%",
+  "@stepBarBeaten": {
+    "description": "Spoken for the bar of a score that was beaten.",
+    "placeholders": {
+      "before": {
+        "type": "int"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepBarBest": "Your best score is {score}%",
+  "@stepBarBest": {
+    "description": "Spoken for the bar of a score.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "stepReview": "See the notes to redo",
+  "@stepReview": {
+    "description": "Button: the detail of the run."
+  },
+  "stepReviewShort": "Notes to redo",
+  "@stepReviewShort": {
+    "description": "stepReview on a phone."
+  },
+  "stepMyPieces": "Back to my pieces",
+  "@stepMyPieces": {
+    "description": "Button: back to the home."
+  },
+  "stepMyPiecesShort": "My pieces",
+  "@stepMyPiecesShort": {
+    "description": "stepMyPieces on a phone."
+  },
+  "stepPlayHands": "Play with both hands",
+  "@stepPlayHands": {
+    "description": "Button: play the whole piece, after a run with one hand."
+  },
+  "stepPlayKit": "Play the whole kit",
+  "@stepPlayKit": {
+    "description": "Button: play the whole piece, after a run without part of the kit."
   }
 }

@@ -346,4 +346,49 @@ void main() {
       expect(_held(await pieces(container(prefs))), ['a']);
     });
   });
+
+  group('what the end of a run says', () {
+    RunStepKind? said(PlayedPiece? piece, RunCount run) =>
+        runStepOf(piece, run, _steps)?.kind;
+    final held = _piece('a', best: 45, place: true);
+
+    test('a place freed, once', () {
+      expect(said(held, _run(59.4)), isNull);
+      expect(said(held, _run(59.5)), RunStepKind.placeFreed);
+      expect(said(held, _run(63, atSpeed: false)), RunStepKind.placeFreed);
+      expect(said(_piece('a', best: 63), _run(70)), isNull);
+      expect(said(null, _run(70)), isNull);
+      expect(runStepOf(held, _run(64), _steps)?.before, 45);
+    });
+
+    test('a piece mastered, once, whether or not it held a place', () {
+      expect(said(held, _run(91)), RunStepKind.mastered);
+      expect(said(_piece('a', best: 78), _run(91)), RunStepKind.mastered);
+      expect(
+        said(_piece('a', best: 91).copyWith(mastered: true), _run(95)),
+        isNull,
+      );
+      // Too slow, or waited for: only the place is free.
+      expect(said(held, _run(94, atSpeed: false)), RunStepKind.placeFreed);
+      expect(said(held, _run(97, withoutWait: false)), RunStepKind.placeFreed);
+    });
+
+    test('a hand or a kit piece missing, while the place is taken', () {
+      expect(said(held, _run(85, part: _right)), RunStepKind.partial);
+      expect(said(held, _run(95, part: _right)), RunStepKind.partial);
+      expect(said(held, _run(50, part: _right)), isNull);
+      expect(said(_piece('a', best: 70), _run(85, part: _right)), isNull);
+    });
+
+    test('what a high score lacks to master the piece', () {
+      expect(_run(95).missingToMaster, isNull);
+      expect(_run(95, atSpeed: false).missingToMaster, 'speed');
+      expect(_run(95, part: _right).missingToMaster, 'hands');
+      expect(
+        _run(95, part: (hand: null, muted: const {'kick'})).missingToMaster,
+        'kit',
+      );
+      expect(_run(95, withoutWait: false).missingToMaster, 'wait');
+    });
+  });
 }

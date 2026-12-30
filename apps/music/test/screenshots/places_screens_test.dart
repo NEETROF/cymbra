@@ -117,7 +117,8 @@ final _scenes = <String, _Scene>{
     pieces: _three(),
     drums: false,
     offline: const {},
-    window: (context, ref) => unawaited(showSwapFromHome(context, _three()[1])),
+    window: (context, ref) =>
+        unawaited(showSwapFromHome(context, ref, _three()[1])),
     tap: null,
   ),
 };

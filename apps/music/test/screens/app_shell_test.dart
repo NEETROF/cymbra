@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:music/screens/my_scores_screen.dart';
 import 'package:music/components/area_rail.dart';
 import 'package:music/components/discord_invitation.dart';
 import 'package:music/components/ranking.dart';
@@ -420,6 +421,27 @@ void main() {
         await close(tester);
       });
     }
+  });
+
+  testWidgets('the end of a piece leads where the player chose', (
+    tester,
+  ) async {
+    final container = await pump(tester);
+    Future<void> go(AfterPiece where) async {
+      container.read(nextAfterPieceProvider.notifier).go(where);
+      await _frames(tester);
+      expect(container.read(nextAfterPieceProvider), isNull);
+    }
+
+    await go(AfterPiece.catalogue);
+    expect(find.byType(ScoreHubScreen), findsOneWidget);
+    await go(AfterPiece.scores);
+    expect(find.byType(MyScoresScreen), findsOneWidget);
+    expect(current(tester, 'play'), isTrue);
+    await go(AfterPiece.home);
+    expect(find.byType(MyScoresScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    await close(tester);
   });
 
   testWidgets('the system back button returns to Play', (tester) async {

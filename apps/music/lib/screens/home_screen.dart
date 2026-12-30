@@ -147,7 +147,7 @@ class _Home extends ConsumerWidget {
           _ => null,
         },
         onSwap: played.holdsPlace
-            ? () => unawaited(showSwapFromHome(context, played))
+            ? () => unawaited(showSwapFromHome(context, ref, played))
             : null,
         onPlay: unreachable.contains(entry.id)
             ? null

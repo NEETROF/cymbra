@@ -1191,6 +1191,7 @@ class Player extends _$Player {
     final clamped = s.clamp(0.25, 2.0);
     ref.read(playerPreferencesProvider.notifier).setSpeed(clamped);
     state = state.copyWith(speed: clamped);
+    _scorer.slowedTo(clamped);
     _track(UsageActions.settingsChange, variant: UsageVariants.tempo);
   }
 

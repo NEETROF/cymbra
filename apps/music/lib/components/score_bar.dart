@@ -22,7 +22,8 @@ import '../theme/cymbra_tokens.dart';
 /// Without a notch it is Flutter's [LinearProgressIndicator], already styled by
 /// the theme: use that for a load or a lesson.
 ///
-/// Drawings: `Refonte-places-*`, `Refonte-accueil-provisoire-*`.
+/// Drawings: `Refonte-places-*`, `Refonte-accueil-provisoire-*`,
+/// `Refonte-etape-*`.
 class ScoreBar extends StatelessWidget {
   const ScoreBar({
     super.key,
@@ -32,6 +33,7 @@ class ScoreBar extends StatelessWidget {
     this.masteredAt = .9,
     this.height,
     this.behind,
+    this.before,
   });
 
   /// From 0 to 1.
@@ -49,6 +51,9 @@ class ScoreBar extends StatelessWidget {
 
   /// What the bar is on, seen through the notches; a card unless said.
   final Color? behind;
+
+  /// The former score, from 0 to 1, lighter than what was gained since.
+  final double? before;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +76,7 @@ class ScoreBar extends StatelessWidget {
               track: behind == tokens.raised ? tokens.line : tokens.track,
               fill: value >= masteredAt ? tokens.success : tokens.accent,
               notch: behind,
+              before: before,
               direction: Directionality.of(context),
             ),
           ),
@@ -87,6 +93,7 @@ class _ScoreBarPainter extends CustomPainter {
     required this.track,
     required this.fill,
     required this.notch,
+    required this.before,
     required this.direction,
   });
 
@@ -95,6 +102,7 @@ class _ScoreBarPainter extends CustomPainter {
   final Color track;
   final Color fill;
   final Color notch;
+  final double? before;
   final TextDirection direction;
 
   @override
@@ -124,6 +132,13 @@ class _ScoreBarPainter extends CustomPainter {
     } else {
       bar(0, size.width * value, fill);
     }
+    if (before case final before?) {
+      bar(
+        0,
+        size.width * before.clamp(0, 1),
+        Color.lerp(fill, const Color(0xFFFFFFFF), .5)!,
+      );
+    }
     for (final step in steps) {
       bar(size.width * step - 1.5, 3, notch);
     }
@@ -136,5 +151,6 @@ class _ScoreBarPainter extends CustomPainter {
       old.track != track ||
       old.fill != fill ||
       old.notch != notch ||
+      old.before != before ||
       old.direction != direction;
 }

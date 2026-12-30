@@ -79,8 +79,16 @@ class RunCount {
 
   bool get isWhole => part == null;
 
+  /// The first thing a run good enough lacks to master its piece: `speed`,
+  /// `hands`, `kit` or `wait`. Null when nothing is missing.
+  String? get missingToMaster {
+    if (!atSpeed) return 'speed';
+    if (part case final part?) return part.hand == null ? 'kit' : 'hands';
+    return withoutWait ? null : 'wait';
+  }
+
   bool masters(PracticeSteps steps) =>
-      isWhole && atSpeed && withoutWait && shownScore(score) >= steps.mastered;
+      missingToMaster == null && shownScore(score) >= steps.mastered;
 }
 
 /// What [result] counts for, played as [player] is set.
@@ -92,6 +100,25 @@ RunCount runCountOf(SessionResult result, PlayerData player) => RunCount.of(
       ? player.mutedDrumPieces.intersection(player.kitPieceIds.toSet())
       : const {},
 );
+
+/// What a finished run changed for its piece, said once at the end of it.
+enum RunStepKind { placeFreed, mastered, partial }
+
+/// [before] is the best score on the whole piece until this run, null without
+/// one.
+typedef RunStep = ({RunStepKind kind, RunCount run, double? before});
+
+/// What [run] changed for [piece], as it was before it. Null for nothing to say.
+///
+/// A run good enough but not of the whole piece changes nothing: this is what is
+/// said, for the player to know why the place stays taken.
+RunStep? runStepOf(PlayedPiece? piece, RunCount run, PracticeSteps steps) {
+  if (piece == null) return null;
+  RunStep step(RunStepKind kind) => (kind: kind, run: run, before: piece.best);
+  if (run.masters(steps) && !piece.mastered) return step(RunStepKind.mastered);
+  if (!piece.holdsPlace || !isFreed(run.score, steps)) return null;
+  return step(run.isWhole ? RunStepKind.placeFreed : RunStepKind.partial);
+}
 
 /// Where a piece stands. Each piece played is in exactly one group.
 enum PieceGroup { inProgress, toPolish, setAside, mastered }

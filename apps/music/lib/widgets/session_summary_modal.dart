@@ -33,11 +33,13 @@ import '../components/verdict_bar.dart';
 import '../components/text_height.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../painters/excerpt_painter.dart';
+import '../screens/swap_window.dart';
 import '../state/drum_kit.dart';
 import '../state/leaderboard.dart';
 import '../state/leaderboard_notifier.dart';
 import '../state/performance_scoring_core.dart';
 import '../state/play_reward_cue.dart';
+import '../state/practice_places.dart';
 import '../state/post_play_rating_notifier.dart';
 import '../state/run_review.dart';
 import '../state/session_summary.dart';
@@ -52,6 +54,8 @@ import 'leaderboard_view.dart';
 import 'mistake_replay.dart';
 import 'play_reward_listeners.dart';
 import 'post_play_rating.dart';
+import 'run_part_name.dart';
+import 'run_step_view.dart';
 import 'run_texts.dart';
 
 /// What the player chose to do from the end-of-piece screen.
@@ -62,6 +66,14 @@ enum SummaryAction {
   /// Play the piece again, as it was or at normal speed.
   retry,
   retryAtFullSpeed,
+
+  /// Play it whole, after a run with one hand or part of the kit.
+  playWhole,
+
+  /// Leave for the catalogue, the home or the player's scores.
+  choosePiece,
+  myPieces,
+  myScores,
   close,
 }
 
@@ -71,13 +83,14 @@ typedef SummaryOutcome = ({SummaryAction action, PracticePassage? passage});
 const Duration kAnnouncementDelay = Duration(seconds: 2);
 
 /// Opens the end-of-piece screen for [result], played on [score], and returns
-/// what the player chose. [wholePiece] is false when part of the kit was muted:
-/// such a run masters nothing.
+/// what the player chose. [count] is what the run counts for, and [step] what it
+/// changed for its piece, said first (change: add-music-practice-places).
 Future<SummaryOutcome> showSessionSummary(
   BuildContext context,
   SessionResult result, {
   required ReplayScore score,
-  bool wholePiece = true,
+  RunCount? count,
+  SummaryStep? step,
 }) async {
   final outcome = await Navigator.of(context).push(
     MaterialPageRoute<SummaryOutcome>(
@@ -89,7 +102,8 @@ Future<SummaryOutcome> showSessionSummary(
           child: SessionSummaryPage(
             result: result,
             score: score,
-            wholePiece: wholePiece,
+            count: count,
+            step: step,
           ),
         ),
       ),
@@ -100,18 +114,25 @@ Future<SummaryOutcome> showSessionSummary(
 
 /// The end of a piece: the score on the left, what to practise on the right.
 ///
-/// Drawings: `Refonte-bilan-*`, `Refonte-batterie-bilan-*`.
+/// What the run changed comes first, with the detail of the run behind a button.
+///
+/// Drawings: `Refonte-bilan-*`, `Refonte-batterie-bilan-*`, `Refonte-etape-*`,
+/// `Refonte-partiel-bilan-*`, `Refonte-batterie-partiel-bilan-*`.
 class SessionSummaryPage extends ConsumerStatefulWidget {
   const SessionSummaryPage({
     super.key,
     required this.result,
     required this.score,
-    this.wholePiece = true,
+    this.count,
+    this.step,
   });
 
   final SessionResult result;
   final ReplayScore score;
-  final bool wholePiece;
+
+  /// By default that of a piece for two hands, or of the whole kit.
+  final RunCount? count;
+  final SummaryStep? step;
 
   @override
   ConsumerState<SessionSummaryPage> createState() => _SessionSummaryPageState();
@@ -125,6 +146,13 @@ class _SessionSummaryPageState extends ConsumerState<SessionSummaryPage> {
 
   /// The rating is offered once and for all: it must not vanish when answered.
   bool _rating = false;
+
+  late final RunCount _count =
+      widget.count ??
+      RunCount.of(widget.result, twoHands: !widget.score.isPercussion);
+
+  /// What the run changed, until the player asks for the detail.
+  late SummaryStep? _step = widget.step;
 
   @override
   void initState() {
@@ -144,8 +172,11 @@ class _SessionSummaryPageState extends ConsumerState<SessionSummaryPage> {
   ));
 
   Future<void> _close() async {
-    // A phone has no room for the stars: they are asked for on the way out.
-    if (context.metrics.compact && ref.read(postPlayRatingEligibleProvider)) {
+    // A phone has no room for the stars: they are asked for on the way out,
+    // unless they were already on screen.
+    if (context.metrics.compact &&
+        _step == null &&
+        ref.read(postPlayRatingEligibleProvider)) {
       await showPostPlayRating(context);
       if (!mounted) return;
     }
@@ -172,29 +203,59 @@ class _SessionSummaryPageState extends ConsumerState<SessionSummaryPage> {
     _leave(SummaryAction.practise);
   }
 
+  Future<void> _swap(SummaryStep step) async {
+    final choice = await askForArriving(context, step.piece);
+    if (!mounted || choice == null) return;
+    _leave(
+      choice == SwapChoice.catalogue
+          ? SummaryAction.choosePiece
+          : SummaryAction.myPieces,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
-    _rating |= !compact && ref.watch(postPlayRatingEligibleProvider);
-    // Kept alive for the question asked on the way out.
-    if (compact) ref.watch(postPlayRatingEligibleProvider);
-    final column = _ScoreColumn(
-      review: _review,
-      wholePiece: widget.wholePiece,
-      rating: _rating,
-    );
-    final card = _PassageCard(
-      review: _review,
-      passage: _passage,
-      onMeasure: _choose,
-      onPassage: (passage) => setState(() => _passage = passage),
-      onReview: _reviewMistakes,
-    );
-    final bar = _BottomBar(
-      review: _review,
-      passage: _passage,
-      onAction: _leave,
-    );
+    final step = _step;
+    // Kept alive on a phone, for the question asked on the way out.
+    final eligible = ref.watch(postPlayRatingEligibleProvider);
+    _rating |= eligible && (!compact || step != null);
+    final steps = ref.watch(practiceStepsProvider);
+    final column = step == null
+        ? _ScoreColumn(
+            review: _review,
+            count: _count,
+            masteredAt: steps.mastered,
+            rating: _rating && !compact,
+          )
+        : RunStepColumn(
+            step: step.step,
+            rating: _rating ? const PostPlayRatingRow() : null,
+            ranking: _Ranking(result: widget.result),
+            onScores: () => _leave(SummaryAction.myScores),
+          );
+    final card = step == null
+        ? _PassageCard(
+            review: _review,
+            passage: _passage,
+            onMeasure: _choose,
+            onPassage: (passage) => setState(() => _passage = passage),
+            onReview: _reviewMistakes,
+          )
+        : RunStepCard(step: step, steps: steps);
+    final bar = step == null
+        ? _BottomBar(review: _review, passage: _passage, onAction: _leave)
+        : RunStepBar(
+            step: step.step,
+            onReplay: () => _leave(SummaryAction.retry),
+            onSwap: () => unawaited(_swap(step)),
+            onReview: () => setState(() => _step = null),
+            onMain: () => _leave(switch (step.step.kind) {
+              RunStepKind.placeFreed => SummaryAction.choosePiece,
+              RunStepKind.mastered => SummaryAction.myPieces,
+              RunStepKind.partial => SummaryAction.playWhole,
+            }),
+          );
     return AnnouncementPresenter(
       ready: _announce,
       child: Material(
@@ -207,6 +268,7 @@ class _SessionSummaryPageState extends ConsumerState<SessionSummaryPage> {
               final header = _Header(
                 result: widget.result,
                 percussion: widget.score.isPercussion,
+                part: _count.part,
                 onClose: _close,
               );
               if (box.maxWidth < (compact ? 640 : 960)) {
@@ -312,11 +374,13 @@ class _Header extends ConsumerWidget {
   const _Header({
     required this.result,
     required this.percussion,
+    required this.part,
     required this.onClose,
   });
 
   final SessionResult result;
   final bool percussion;
+  final RunPart? part;
   final VoidCallback onClose;
 
   @override
@@ -360,12 +424,11 @@ class _Header extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    l10n.summaryRunInfo(
-                      percussion
-                          ? l10n.summaryDrums
-                          : l10n.summaryHands(result.hands),
-                      l10n.summaryPercent((result.speed * 100).round()),
-                    ),
+                    l10n.summaryRunInfo(switch (part) {
+                      final part? => runPartName(l10n, part),
+                      null when percussion => l10n.summaryDrums,
+                      null => l10n.summaryHands(result.hands),
+                    }, l10n.summaryPercent((result.speed * 100).round())),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.type.muted(
@@ -393,16 +456,17 @@ class _Header extends ConsumerWidget {
 class _ScoreColumn extends StatelessWidget {
   const _ScoreColumn({
     required this.review,
-    required this.wholePiece,
+    required this.count,
+    required this.masteredAt,
     required this.rating,
   });
 
   final RunReview review;
-  final bool wholePiece;
-  final bool rating;
+  final RunCount count;
 
-  /// Share of the score from which a piece may be mastered.
-  static const double _masteredAt = 90;
+  /// Score from which a piece may be mastered.
+  final int masteredAt;
+  final bool rating;
 
   @override
   Widget build(BuildContext context) {
@@ -414,12 +478,12 @@ class _ScoreColumn extends StatelessWidget {
     final both = result.freeSyncPct != null && result.waitSyncPct != null;
 
     // The first thing that is missing, said once the score itself is there.
-    final high = wholePiece && result.overallSyncPct >= _masteredAt;
-    final missing = high ? _missing : null;
+    final high = shownScore(count.score) >= masteredAt;
+    final missing = high ? count.missingToMaster : null;
     final hint = missing == null
         ? null
         : Text(
-            l10n.summaryToMaster(texts.percent(_masteredAt), missing),
+            l10n.summaryToMaster(texts.percent(masteredAt), missing),
             style: context.type.text(
               compact ? TextSize.s12 : TextSize.s15,
               weight: FontWeight.w600,
@@ -521,14 +585,6 @@ class _ScoreColumn extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  /// What a high score still lacks for the piece to be mastered.
-  String? get _missing {
-    final result = review.result;
-    if (result.speed < .995) return 'speed';
-    if (!review.score.isPercussion && result.hands != 'both') return 'hands';
-    return result.waitSyncPct == null ? null : 'wait';
   }
 
   List<Widget> _phoneFigures(

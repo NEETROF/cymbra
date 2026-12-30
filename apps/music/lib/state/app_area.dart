@@ -87,6 +87,21 @@ class WantedArea extends _$WantedArea {
   void forget() => state = null;
 }
 
+/// Where the player goes once out of a piece, chosen at the end of it.
+enum AfterPiece { home, catalogue, scores }
+
+/// Set by the end of a piece, which covers the areas; the rail goes there and
+/// clears it.
+@Riverpod(keepAlive: true)
+class NextAfterPiece extends _$NextAfterPiece {
+  @override
+  AfterPiece? build() => null;
+
+  void go(AfterPiece where) => state = where;
+
+  void clear() => state = null;
+}
+
 /// The area on screen. Lives as long as the rail does: the app opens on Play
 /// (or on the [WantedArea] of a guest who just signed in), and so does the next
 /// session after a sign-out.

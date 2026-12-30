@@ -186,7 +186,7 @@ void main() {
 
   group('from the home', () {
     void swap(BuildContext context, WidgetRef ref) =>
-        unawaited(showSwapFromHome(context, three()[1]));
+        unawaited(showSwapFromHome(context, ref, three()[1]));
 
     testWidgets('the pieces set aside come first, then those to discover', (
       tester,
@@ -248,7 +248,7 @@ void main() {
             for (final action in <void Function(BuildContext, WidgetRef)>[
               (context, ref) => unawaited(askForPlace(context, ref, arriving)),
               (context, ref) =>
-                  unawaited(showSwapFromHome(context, three()[1])),
+                  unawaited(showSwapFromHome(context, ref, three()[1])),
             ]) {
               await pump(
                 tester,

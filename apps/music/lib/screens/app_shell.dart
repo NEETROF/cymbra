@@ -27,6 +27,7 @@ import '../theme/redesign_theme.dart';
 import 'community_screen.dart';
 import 'home_screen.dart';
 import 'learning_path_screen.dart';
+import 'my_scores_screen.dart';
 import 'open_area.dart';
 import 'profile_screen.dart';
 import 'score_hub_screen.dart';
@@ -72,8 +73,31 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
   }
 
+  /// Behind the end of a piece, where the player chose to go next.
+  void _goAfterPiece(AfterPiece where) {
+    final areas = _navigator.currentState;
+    if (areas == null) return;
+    areas.popUntil((route) => route.settings is Page);
+    if (where == AfterPiece.catalogue) {
+      browseCatalogue(context, ref, mine: false);
+      return;
+    }
+    ref.read(currentAreaProvider.notifier).select(AppArea.play);
+    if (where == AfterPiece.scores) {
+      // Over the home, once it is the area on screen.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (areas.mounted) openMyScores(areas.context);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(nextAfterPieceProvider, (_, where) {
+      if (where == null) return;
+      ref.read(nextAfterPieceProvider.notifier).clear();
+      _goAfterPiece(where);
+    });
     final area = ref.watch(currentAreaProvider);
     if (ref.watch(wantedAreaProvider) == area &&
         ref.watch(canUseOnlineServicesProvider)) {

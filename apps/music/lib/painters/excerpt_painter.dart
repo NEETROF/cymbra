@@ -93,6 +93,7 @@ class ExcerptPainter extends CustomPainter {
     this.ringed = const {},
     this.columnMs,
     this.ringWidth = 3.4,
+    this.opening = false,
   });
 
   final ReplayScore score;
@@ -112,6 +113,10 @@ class ExcerptPainter extends CustomPainter {
   /// Tints the column at that instant.
   final double? columnMs;
   final double ringWidth;
+
+  /// The first measures, as the sheet starts: with the time signature and
+  /// without the numbers of the measures.
+  final bool opening;
 
   bool get _kit => score.isPercussion;
 
@@ -248,20 +253,22 @@ class ExcerptPainter extends CustomPainter {
         );
       }
     }
-    if (_kit) {
+    if (_kit || opening) {
       final slot = slots.first;
       final (beats, beatType) = slot < score.measureTimes.length
           ? (score.measureTimes[slot].beats, score.measureTimes[slot].beatType)
           : (score.beats, score.beatType);
-      Smufl.drawTimeSignature(
-        canvas,
-        sp * 3.6,
-        g.topOf(g.staves.first) + 4 * sp,
-        sp,
-        beats,
-        beatType,
-        tokens.text,
-      );
+      for (final staff in g.staves) {
+        Smufl.drawTimeSignature(
+          canvas,
+          _kit ? sp * 3.6 : sp * (4.9 + (key == 0 ? 0 : .95 * key.abs() + .3)),
+          g.topOf(staff) + 4 * sp,
+          sp,
+          beats,
+          beatType,
+          tokens.text,
+        );
+      }
     }
     final from = g.topOf(g.staves.first);
     final to = g.topOf(g.staves.last) + 4 * sp;
@@ -272,7 +279,7 @@ class ExcerptPainter extends CustomPainter {
       final x = i == slots.length ? right : g.barX(i);
       canvas.drawLine(Offset(x, from), Offset(x, to), bar);
     }
-    for (var i = 0; i < slots.length; i++) {
+    for (var i = 0; i < (opening ? 0 : slots.length); i++) {
       final number = TextPainter(
         text: TextSpan(
           text: '${score.measureOfSlot(slots[i]) + 1}',
@@ -626,7 +633,8 @@ class ExcerptPainter extends CustomPainter {
       old.marks != marks ||
       old.ringed != ringed ||
       old.columnMs != columnMs ||
-      old.ringWidth != ringWidth;
+      old.ringWidth != ringWidth ||
+      old.opening != opening;
 
   static bool _same(List<int> a, List<int> b) =>
       a.length == b.length && a.indexed.every((e) => b[e.$1] == e.$2);
@@ -688,7 +696,9 @@ class _Layout {
     units += markBelow + 1.1;
 
     final key = kit ? 0 : score.keyAt(painter.slots.first).abs();
-    final header = key == 0 ? 5.6 : 4.6 + .95 * key + 1.9;
+    final header =
+        (key == 0 ? 5.6 : 4.6 + .95 * key + 1.9) +
+        (painter.opening && !kit ? 1.6 : 0);
     // Close notes need a smaller staff, so that their heads do not touch.
     final closest = _closest(painter, chords);
     final tallest = size.height / units;
@@ -699,7 +709,9 @@ class _Layout {
         closest /
         count /
         (1.45 + closest * (2.4 + (header + .8) / count));
-    final sp = math.min(tallest, math.max(widest, tallest * .3));
+    var sp = math.min(tallest, math.max(widest, tallest * .3));
+    // A start with few notes keeps air around them.
+    if (painter.opening) sp = math.min(sp, size.height * .0615);
     final free = (size.height - units * sp) / 2;
     return _Layout._(
       painter: painter,
