@@ -60,6 +60,7 @@ typedef _Scene = ({
   double at,
   Map<String, String> stored,
   Future<void> Function(PlayerHarness)? go,
+  CatalogEntry? piece,
 });
 
 _Scene _piano(
@@ -69,6 +70,7 @@ _Scene _piano(
   bool phone = true,
   Map<String, String> stored = kSettingsSeen,
   Future<void> Function(PlayerHarness)? go,
+  CatalogEntry? piece,
 }) => (
   mode: mode,
   document: document,
@@ -77,6 +79,7 @@ _Scene _piano(
   at: at,
   stored: stored,
   go: go,
+  piece: piece,
 );
 
 _Scene _drums(
@@ -85,6 +88,7 @@ _Scene _drums(
   bool phone = true,
   Map<String, String> stored = kSettingsSeen,
   Future<void> Function(PlayerHarness)? go,
+  CatalogEntry? piece,
 }) => (
   mode: mode,
   document: sampleOpenGrooveDocument,
@@ -93,6 +97,7 @@ _Scene _drums(
   at: at,
   stored: stored,
   go: go,
+  piece: piece,
 );
 
 Future<void> Function(PlayerHarness) _settings(String tab) => (h) async {
@@ -185,9 +190,31 @@ Future<void> Function(PlayerHarness) _choice(String key) => (h) async {
   await h.settle(20);
 };
 
+CatalogEntry _piece(String title, String composer) => CatalogEntry(
+  id: 'sample',
+  title: title,
+  composer: composer,
+  assetPath: 'assets/scores/beginner/sample.musicxml',
+  level: PracticeLevel.intermediate,
+);
+
 const _tourSteps = ['att', 'pass', 'vues', 'reg', 'signe'];
 
 final _scenes = <String, _Scene>{
+  'titres-longs-lecteur': _piano(
+    RenderMode.synthesia,
+    piece: _piece(
+      '12 Variations sur « Ah ! vous dirai-je, maman », K. 265, en do majeur',
+      'W. A. Mozart',
+    ),
+  ),
+  'batterie-titres-longs-lecteur': _drums(
+    RenderMode.synthesia,
+    piece: _piece(
+      'Rock basique avec grosse caisse sur un et trois et charley en croches',
+      'Cymbra',
+    ),
+  ),
   for (final (before, step) in _tourSteps.indexed) ...{
     'visite-$step': _piano(
       RenderMode.synthesia,
@@ -352,17 +379,20 @@ void main() {
                 MockConnectivityService(),
               ),
             ],
-            piece: CatalogEntry(
-              id: 'sample',
-              title: scene.drums ? 'Groove ouvert' : 'Arabesque n° 1',
-              composer: scene.drums ? 'Cymbra' : 'Claude Debussy',
-              assetPath: 'assets/scores/beginner/sample.musicxml',
-              level: PracticeLevel.intermediate,
-            ),
+            piece:
+                scene.piece ??
+                (scene.drums
+                    ? _piece('Groove ouvert', 'Cymbra')
+                    : _piece('Arabesque n° 1', 'Claude Debussy')),
           );
           h.player.setMode(scene.mode);
           await h.settle();
           if (scene.at != 0) await _playTo(h, scene.at);
+          if (scene.piece case final piece?) {
+            // Over the name written in the short piece of the tests.
+            h.player.state = h.data.copyWith(title: piece.title);
+            await h.settle();
+          }
           await scene.go?.call(h);
           await expectShot(file);
           await h.close();

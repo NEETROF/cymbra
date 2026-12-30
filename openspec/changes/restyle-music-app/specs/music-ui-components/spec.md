@@ -64,8 +64,8 @@ SHALL carry the name of its approved drawing.
 
 The title of a piece SHALL be shown whole on one line where it holds, and on two lines at most
 elsewhere, ending in dots beyond. This applies to the home, the catalogue and its panel, "Mes
-scores" and the swap window. The size of a card SHALL stay the same: its staff leaves the room.
-The bar of the playing screen SHALL keep the title on one line.
+scores", the swap window and the bar of the playing screen. The size of a card SHALL stay the same:
+its staff leaves the room. In the bar, the measure SHALL stay under the title and nothing else moves.
 
 #### Scenario: Short title
 - **WHEN** a title holds on one line

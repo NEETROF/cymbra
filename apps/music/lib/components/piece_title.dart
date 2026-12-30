@@ -23,7 +23,10 @@ String unbroken(String title) => title
     .replaceAll('« ', '«\u00a0')
     .replaceAllMapped(RegExp(r' ([»:;!?])'), (match) => '\u00a0${match[1]}')
     .replaceAllMapped(
-      RegExp(r'\b(n°|nº|No\.|op\.|BWV) (?=\d)', caseSensitive: false),
+      RegExp(
+        r'\b(n°|nº|No\.|op\.|BWV|KV|K\.|L\.) (?=\d)',
+        caseSensitive: false,
+      ),
       (match) => '${match[1]}\u00a0',
     );
 

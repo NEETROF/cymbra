@@ -8,7 +8,7 @@
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798644750-4cb5"
+      "version": "1798651445-843a"
     },
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
@@ -20307,6 +20307,138 @@
       "w": 956,
       "h": 440,
       "sha256": "c9851156b8134c35389f5f1b93edfd4a088ca7eba075246c431c0d1a5114b49c",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-titres-longs-lecteur-ordinateur.dc.html",
+      "title": "438. Lecteur, titre long · Ordinateur",
+      "page": "places",
+      "x": 45600,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "c1cd3229835db3af6fcf762d7f7811b9f00e2a47aa73e14fa11f70a1fb719d8f",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-titres-longs-lecteur-tablette.dc.html",
+      "title": "438. Lecteur, titre long · Tablette",
+      "page": "places",
+      "x": 45600,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "73f63acf88e6cb487b8348a96297b674c5f37d9ca79a622540ee618bc0aa04a4",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-titres-longs-lecteur-mobile.dc.html",
+      "title": "438. Lecteur, titre long · Mobile",
+      "page": "places",
+      "x": 45600,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "15f99a0253d847dc89abe0663f422d7d9fd5d9db200c52a4d874b77ed66df885",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-titres-longs-lecteur-clair-ordinateur.dc.html",
+      "title": "439. Lecteur, titre long, thème clair · Ordinateur",
+      "page": "places",
+      "x": 47120,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "7846fdcd83caec75aa5555f6784f8c82d65ab7669a12684b90fa3895539ce674",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-titres-longs-lecteur-clair-tablette.dc.html",
+      "title": "439. Lecteur, titre long, thème clair · Tablette",
+      "page": "places",
+      "x": 47120,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "cb0502ed7a78e6c2170e02ab3a2a259b91cc146d0b7b1c19d07128384f5de414",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-titres-longs-lecteur-clair-mobile.dc.html",
+      "title": "439. Lecteur, titre long, thème clair · Mobile",
+      "page": "places",
+      "x": 47120,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "bded88aeb888cc07ede2366f3634e96d88152e6beb0811c2511ab88c875f940c",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-titres-longs-lecteur-ordinateur.dc.html",
+      "title": "440. Lecteur, batterie, titre long · Ordinateur",
+      "page": "places",
+      "x": 48640,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "b211469be4591a67ccb889e2dce545a14a3b804ccccc5c29169088d261e6b9ae",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-titres-longs-lecteur-tablette.dc.html",
+      "title": "440. Lecteur, batterie, titre long · Tablette",
+      "page": "places",
+      "x": 48640,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "df858aaf1bd9b8f46e5c9af22d1295a8bab5a059ed41f44a782e240f00671990",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-titres-longs-lecteur-mobile.dc.html",
+      "title": "440. Lecteur, batterie, titre long · Mobile",
+      "page": "places",
+      "x": 48640,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "545f68bd137a98dd60388197f1f1b5abd52b233a9ea127808be10df594a2b7ea",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-titres-longs-lecteur-clair-ordinateur.dc.html",
+      "title": "441. Lecteur, batterie, titre long, thème clair · Ordinateur",
+      "page": "places",
+      "x": 50160,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "0029ab8234ce0175e84e1b3a2c50d925346f768233922c5ac002a943add7089f",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-titres-longs-lecteur-clair-tablette.dc.html",
+      "title": "441. Lecteur, batterie, titre long, thème clair · Tablette",
+      "page": "places",
+      "x": 50160,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "209686e090967f809762386d0607f13392d05a7bfb125dbcf946d98e2e226327",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-batterie-titres-longs-lecteur-clair-mobile.dc.html",
+      "title": "441. Lecteur, batterie, titre long, thème clair · Mobile",
+      "page": "places",
+      "x": 50160,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "391b2e7d85a1d5393e5c744267ddb6058a032d4541e77d9bd95f3a0c1e739ac0",
       "document": "drums"
     }
   ]

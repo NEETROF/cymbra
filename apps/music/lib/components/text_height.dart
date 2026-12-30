@@ -49,6 +49,29 @@ double spanHeightIn(BuildContext context, InlineSpan text, double width) {
   return height;
 }
 
+/// Whether [text] holds on [maxLines] lines of [width] in [style], at the size
+/// the player asked for.
+bool holdsIn(
+  BuildContext context,
+  String text,
+  TextStyle style,
+  double width, {
+  required int maxLines,
+}) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: DefaultTextStyle.of(context).style.merge(style),
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: maxLines,
+  )..layout(maxWidth: math.max(0, width));
+  final holds = !painter.didExceedMaxLines;
+  painter.dispose();
+  return holds;
+}
+
 /// The room [text] takes on one line in [style], at the size the player asked
 /// for or with [scaler].
 Size textLineSize(
