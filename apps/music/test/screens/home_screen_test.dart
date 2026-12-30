@@ -47,6 +47,7 @@ import 'package:music/state/instrument_context.dart';
 import 'package:music/state/music_data_erasure.dart';
 import 'package:music/state/now_provider.dart';
 import 'package:music/state/play_activity.dart';
+import 'package:music/state/practice_places.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
@@ -209,11 +210,10 @@ void main() {
       final drums = entry.instrument == ScoreInstrument.percussion;
       await (score == null
           ? pieces.markPlayed(entry, isPercussion: drums)
-          : pieces.recordScore(
+          : pieces.recordRun(
               entry,
               isPercussion: drums,
-              score: score,
-              wholePiece: true,
+              run: RunCount(score: score, atSpeed: true, withoutWait: true),
             ));
     }
   }

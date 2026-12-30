@@ -1,0 +1,349 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music/services/preferences_service.dart';
+import 'package:music/state/drums_access.dart';
+import 'package:music/state/instrument_context.dart';
+import 'package:music/state/now_provider.dart';
+import 'package:music/state/performance_scoring_core.dart';
+import 'package:music/state/practice_places.dart';
+import 'package:music/state/recent_pieces.dart';
+import 'package:music/state/score_catalog.dart';
+import 'package:music/state/session_notifier.dart';
+import 'package:music/state/session_summary.dart';
+
+import '../support/prefs_fakes.dart';
+
+const PracticeSteps _steps = (free: 60, mastered: 90);
+
+CatalogEntry _entry(String id) => CatalogEntry(
+  id: id,
+  title: id,
+  composer: '',
+  level: PracticeLevel.beginner,
+);
+
+PlayedPiece _piece(
+  String id, {
+  double? best,
+  bool place = false,
+  AppInstrument instrument = AppInstrument.keyboard,
+}) => PlayedPiece(
+  entry: _entry(id),
+  instrument: instrument,
+  playedAt: DateTime(2026, 12, 27),
+  best: best,
+  holdsPlace: place,
+);
+
+RunCount _run(
+  double score, {
+  RunPart? part,
+  bool atSpeed = true,
+  bool withoutWait = true,
+}) => RunCount(
+  score: score,
+  part: part,
+  atSpeed: atSpeed,
+  withoutWait: withoutWait,
+);
+
+const RunPart _right = (hand: 'right', muted: {});
+
+SessionResult _result({
+  String hands = 'both',
+  double speed = 1,
+  bool wait = false,
+}) => SessionResult.fromJudgments(
+  pieceId: 'a',
+  title: 'a',
+  hands: hands,
+  judgments: [
+    NoteJudgment(
+      noteIndex: 0,
+      pitch: 60,
+      startMs: 0,
+      waitMode: wait,
+      verdict: TimingVerdict.perfect,
+      sustainRatio: 1,
+    ),
+  ],
+  bestCombo: 1,
+  playedAtMs: 0,
+  speed: speed,
+);
+
+List<String> _held(List<PlayedPiece> pieces) => [
+  for (final p in pieces)
+    if (p.holdsPlace) p.entry.id,
+];
+
+void main() {
+  group('the steps', () {
+    PlayedPiece after(RunCount run) =>
+        _piece('a', place: true).withRun(run, DateTime(2026, 12, 28), _steps);
+
+    test('a place frees itself at 60 %, as shown', () {
+      expect(after(_run(59)).holdsPlace, isTrue);
+      expect(after(_run(59.4)).holdsPlace, isTrue);
+      expect(after(_run(59.5)).holdsPlace, isFalse, reason: 'shown as 60 %');
+      expect(after(_run(60)).holdsPlace, isFalse);
+    });
+
+    test('at any speed, waiting or not', () {
+      final slow = _run(63, atSpeed: false, withoutWait: false);
+      expect(after(slow).holdsPlace, isFalse);
+      expect(after(slow).best, 63);
+    });
+
+    test('mastered at 90 %, at normal speed and without waiting', () {
+      expect(after(_run(89.4)).mastered, isFalse);
+      expect(after(_run(90)).mastered, isTrue);
+      expect(after(_run(94, atSpeed: false)).mastered, isFalse);
+      expect(after(_run(97, withoutWait: false)).mastered, isFalse);
+      expect(after(_run(95, part: _right)).mastered, isFalse);
+    });
+
+    test('once mastered, always so', () {
+      final piece = after(
+        _run(91),
+      ).withRun(_run(20), DateTime(2026, 12, 29), _steps);
+      expect(piece.mastered, isTrue);
+      expect(piece.best, 91);
+      expect(groupOf(piece, _steps), PieceGroup.mastered);
+    });
+
+    test('one hand is kept apart, and frees nothing', () {
+      final piece = after(_run(85, part: _right));
+      expect(piece.holdsPlace, isTrue);
+      expect(piece.best, isNull);
+      expect(piece.partBest, (part: _right, score: 85.0));
+      expect(piece.tryCount, 1);
+      expect(piece.tries, isEmpty);
+      final lower = piece.withRun(
+        _run(40, part: _right),
+        DateTime(2026, 12, 29),
+        _steps,
+      );
+      expect(lower.partBest!.score, 85);
+    });
+
+    test('the last twenty tries are kept, and all are counted', () {
+      var piece = _piece('a');
+      for (var i = 1; i <= 34; i++) {
+        piece = piece.withRun(_run(i / 1), DateTime(2026, 1, i), _steps);
+      }
+      expect(piece.wholeTryCount, 34);
+      expect(piece.tries, hasLength(20));
+      expect(piece.tries.first.score, 15);
+      expect(piece.tries.last.score, 34);
+    });
+
+    test('each piece is in one group', () {
+      expect(groupOf(_piece('a', place: true), _steps), PieceGroup.inProgress);
+      expect(groupOf(_piece('a', best: 35), _steps), PieceGroup.setAside);
+      expect(groupOf(_piece('a', best: 78), _steps), PieceGroup.toPolish);
+      expect(
+        groupOf(_piece('a', best: 94), _steps),
+        PieceGroup.toPolish,
+        reason: 'nothing says how it was played',
+      );
+    });
+  });
+
+  group('what a run counts for', () {
+    test('the hand chosen on two staves, the whole piece on one', () {
+      final result = _result(hands: 'right');
+      expect(RunCount.of(result, twoHands: true).part, _right);
+      expect(RunCount.of(result, twoHands: false).isWhole, isTrue);
+      expect(RunCount.of(_result(), twoHands: true).isWhole, isTrue);
+    });
+
+    test('a kit without one of its pieces', () {
+      final run = RunCount.of(_result(), twoHands: false, muted: {'kick'});
+      expect(run.isWhole, isFalse);
+      expect(run.part!.muted, {'kick'});
+    });
+
+    test('the speed and the waiting', () {
+      expect(RunCount.of(_result(), twoHands: true).masters(_steps), isTrue);
+      RunCount of(SessionResult result) => RunCount.of(result, twoHands: true);
+      expect(of(_result(speed: .75)).atSpeed, isFalse);
+      expect(of(_result(speed: 1.25)).atSpeed, isTrue);
+      expect(of(_result(wait: true)).withoutWait, isFalse);
+    });
+  });
+
+  group('the places', () {
+    test('a player from before gets the three latest under 60 %', () {
+      final pieces = withFirstPlaces([
+        _piece('a', best: 78),
+        _piece('b', best: 20),
+        _piece('c'),
+        _piece('kit', instrument: AppInstrument.drums),
+        _piece('d', best: 59),
+        _piece('e', best: 10),
+      ], _steps);
+      expect(_held(pieces), ['b', 'c', 'kit', 'd']);
+    });
+
+    test('only the three latest stay when there are more', () {
+      final pieces = [
+        for (final id in ['a', 'b', 'c', 'd']) _piece(id, place: true),
+      ];
+      expect(_held(withPlacesOf(pieces, _steps)), ['a', 'b', 'c']);
+    });
+
+    test('a piece known from elsewhere takes what is free, no more', () {
+      final pieces = [
+        _piece('new'),
+        _piece('aside'),
+        _piece('a', place: true),
+        _piece('b', place: true),
+        _piece('new2'),
+      ];
+      expect(_held(withPlacesOf(pieces, _steps, added: {'new', 'new2'})), [
+        'new',
+        'a',
+        'b',
+      ]);
+    });
+
+    test('a swap is asked for a new piece when the three are taken', () {
+      bool asked(List<PlayedPiece> pieces, String id) =>
+          needsSwap(pieces, _entry(id), AppInstrument.keyboard, _steps);
+      final full = [
+        for (final id in ['a', 'b', 'c']) _piece(id, place: true),
+        _piece('done', best: 78),
+        _piece('aside', best: 35),
+      ];
+      expect(asked(full, 'new'), isTrue);
+      expect(asked(full, 'aside'), isTrue);
+      expect(asked(full, 'a'), isFalse);
+      expect(asked(full, 'done'), isFalse);
+      expect(asked(full.skip(1).toList(), 'new'), isFalse);
+      expect(
+        needsSwap(full, _entry('kit'), AppInstrument.drums, _steps),
+        isFalse,
+      );
+    });
+  });
+
+  group('playing', () {
+    var now = DateTime(2026, 12, 27, 10);
+
+    ProviderContainer container(FakePreferencesService prefs) {
+      final c = ProviderContainer(
+        overrides: [
+          preferencesServiceProvider.overrideWithValue(prefs),
+          currentUserIdProvider.overrideWithValue(null),
+          drumsEnabledProvider.overrideWithValue(true),
+          nowFnProvider.overrideWithValue(
+            () => now = now.add(const Duration(minutes: 1)),
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(recentPiecesProvider, (_, _) {});
+      return c;
+    }
+
+    Future<void> play(ProviderContainer c, String id) => c
+        .read(recentPiecesProvider.notifier)
+        .markPlayed(_entry(id), isPercussion: false);
+
+    Future<List<PlayedPiece>> pieces(ProviderContainer c) =>
+        c.read(recentPiecesProvider.future);
+
+    test('fills the free places, then takes none without a choice', () async {
+      final c = container(FakePreferencesService());
+      for (final id in ['a', 'b', 'c', 'd']) {
+        await play(c, id);
+      }
+      expect(_held(await pieces(c)), ['c', 'b', 'a']);
+    });
+
+    test('a chosen swap waits for the piece to be played', () async {
+      final prefs = FakePreferencesService();
+      final c = container(prefs);
+      for (final id in ['a', 'b', 'c']) {
+        await play(c, id);
+      }
+      await c
+          .read(recentPiecesProvider.notifier)
+          .recordRun(_entry('a'), isPercussion: false, run: _run(35));
+      c.read(pendingSwapProvider.notifier).choose(leaving: 'a', arriving: 'd');
+      expect(_held(await pieces(c)), ['a', 'c', 'b']);
+      await play(c, 'd');
+      expect(_held(await pieces(c)), ['d', 'c', 'b']);
+      expect(c.read(pendingSwapProvider), isNull);
+
+      // It comes back with its score and its tries.
+      c.read(pendingSwapProvider.notifier).choose(leaving: 'b', arriving: 'a');
+      await play(c, 'a');
+      final back = (await pieces(c)).first;
+      expect((back.entry.id, back.holdsPlace, back.best), ('a', true, 35));
+      expect(back.tries, hasLength(1));
+    });
+
+    test('a freed piece never takes a place again', () async {
+      final c = container(FakePreferencesService());
+      await play(c, 'a');
+      await c
+          .read(recentPiecesProvider.notifier)
+          .recordRun(_entry('a'), isPercussion: false, run: _run(64));
+      await play(c, 'a');
+      expect(_held(await pieces(c)), isEmpty);
+      c.listen(piecesToReplayProvider, (_, _) {});
+      expect(
+        (await c.read(piecesToReplayProvider.future)).single.entry.id,
+        'a',
+      );
+      c.listen(piecesInProgressProvider, (_, _) {});
+      expect(await c.read(piecesInProgressProvider.future), isEmpty);
+    });
+
+    test('everything survives a restart', () async {
+      final prefs = FakePreferencesService();
+      final c = container(prefs);
+      final notifier = c.read(recentPiecesProvider.notifier);
+      const RunPart kit = (hand: null, muted: {'kick'});
+      await notifier.recordRun(
+        _entry('a'),
+        isPercussion: true,
+        run: _run(85, part: kit),
+      );
+      await notifier.recordRun(_entry('a'), isPercussion: true, run: _run(92));
+      final read = (await pieces(container(prefs))).single;
+      expect(read.mastered, isTrue);
+      expect(read.partBest!.part.muted, {'kick'});
+      expect(read.partBest!.score, 85);
+      expect((read.tryCount, read.wholeTryCount), (2, 1));
+      expect(read.tries.single.score, 92);
+    });
+
+    test('a list from before the places gets its first ones', () async {
+      final prefs = FakePreferencesService();
+      await play(container(prefs), 'a');
+      final key = recentPiecesKey(null);
+      await prefs.setString(
+        key,
+        prefs.store[key]!.replaceAll('"place":true', '"former":1'),
+      );
+      expect(_held(await pieces(container(prefs))), ['a']);
+    });
+  });
+}

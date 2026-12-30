@@ -18,7 +18,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/performance_scoring.dart';
-import '../state/player_data.dart';
+import '../state/practice_places.dart';
 import '../state/player_notifier.dart';
 import '../state/recent_pieces.dart';
 import '../state/score_catalog.dart';
@@ -55,13 +55,10 @@ class PlayedPieceListener extends ConsumerWidget {
       unawaited(
         ref
             .read(recentPiecesProvider.notifier)
-            .recordScore(
+            .recordRun(
               entry,
               isPercussion: player.isPercussion,
-              score: result.overallSyncPct,
-              wholePiece:
-                  result.hands == Hand.both.name &&
-                  !player.isFocusRestrictedRun,
+              run: runCountOf(result, player),
             ),
       );
     });
