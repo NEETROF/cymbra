@@ -28,6 +28,7 @@ import 'played_samples.dart';
 class FakeDailySessionServer implements DailySessionService {
   final done = <DoneActivity>[];
   GoalChoice? goal;
+  PathPlacement? placement;
   Object? error;
   int calls = 0;
 
@@ -36,6 +37,7 @@ class FakeDailySessionServer implements DailySessionService {
     required String day,
     required List<DoneActivity> done,
     GoalChoice? goal,
+    PathPlacement? placement,
   }) async {
     calls++;
     if (error case final error?) throw error;
@@ -49,12 +51,17 @@ class FakeDailySessionServer implements DailySessionService {
     if (goal != null && goal.changedAt > (this.goal?.changedAt ?? 0)) {
       this.goal = goal;
     }
+    if (placement != null &&
+        placement.placedAt > (this.placement?.placedAt ?? 0)) {
+      this.placement = placement;
+    }
     return (
       done: [
         for (final a in this.done)
           if (a.day == day) a,
       ],
       goal: this.goal,
+      placement: this.placement,
     );
   }
 }

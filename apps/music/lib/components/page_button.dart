@@ -22,7 +22,8 @@ import '../theme/cymbra_tokens.dart';
 ///
 /// On a card or a dialog, the neutral action is Flutter's [OutlinedButton].
 ///
-/// Drawings: `Refonte-batterie-regler-*`, `Refonte-micro-*`, `Refonte-direct-*`.
+/// Drawings: `Refonte-batterie-regler-*`, `Refonte-micro-*`, `Refonte-direct-*`,
+/// `Refonte-parcours-acquis-*`.
 class PageButton extends StatelessWidget {
   const PageButton({
     super.key,
@@ -30,12 +31,16 @@ class PageButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.size = ButtonSize.large,
+    this.quietIcon = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
   final ButtonSize size;
+
+  /// Whether the icon stays behind the words.
+  final bool quietIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +56,15 @@ class PageButton extends StatelessWidget {
         foreground: tokens.text,
         weight: FontWeight.w600,
       ),
-      icon: icon == null ? null : Icon(icon),
+      icon: icon == null
+          ? null
+          : quietIcon
+          ? Icon(
+              icon,
+              size: context.metrics.compact ? 18 : 20,
+              color: tokens.mutedText,
+            )
+          : Icon(icon),
       label: Text(label, textAlign: TextAlign.center),
     );
   }

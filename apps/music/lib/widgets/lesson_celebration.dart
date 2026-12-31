@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../components/buttons.dart';
+import '../components/fitted_title.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
 import '../painters/lesson_path_painter.dart';
@@ -63,73 +64,122 @@ class LessonCelebration extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return LessonEnding(
+      picture: _UnitStaff(stages: stages, current: current, unit: unit),
+      title: l10n.lessonCelebrationTitle,
+      titleSize: context.metrics.compact ? TitleSize.s34 : TitleSize.s72,
+      text: gated > 0 ? l10n.lessonCelebrationFlawless(flawless, gated) : null,
+      textKey: const Key('lesson-celebration-stat'),
+      air: switch (drawnFormatOf(context)) {
+        DeviceClass.phone => (text: 0, actions: 18, bottom: 26),
+        DeviceClass.tablet => (text: 0, actions: 72, bottom: 100),
+        DeviceClass.desktop => (text: 0, actions: 60, bottom: 74),
+      },
+      close: (
+        label: l10n.lessonBackToPath,
+        width: context.metrics.compact ? 180 : 250,
+      ),
+      onClose: onClose,
+      next: switch (nextLessonTitle) {
+        final title? => (
+          label: context.metrics.compact
+              ? l10n.lessonContinueWithShort(title)
+              : l10n.lessonContinueWith(title),
+          width: context.metrics.compact ? 330 : 470,
+        ),
+        null => null,
+      },
+      onNext: onNext,
+    );
+  }
+}
+
+/// A button and the width it has at least.
+typedef EndingAction = ({String label, double width});
+
+/// Something is over, on the paper of a lesson: a [picture], what to say of it,
+/// and the two ways on.
+///
+/// Drawings: `Refonte-lecon-finie-*`, `Refonte-test-resultat-*`.
+class LessonEnding extends StatelessWidget {
+  const LessonEnding({
+    super.key,
+    required this.picture,
+    required this.title,
+    required this.titleSize,
+    required this.text,
+    this.textKey,
+    required this.air,
+    required this.close,
+    required this.onClose,
+    required this.next,
+    required this.onNext,
+  });
+
+  final Widget picture;
+  final String title;
+  final TitleSize titleSize;
+  final String? text;
+  final Key? textKey;
+
+  /// Room above the text and the actions, and under them.
+  final ({double text, double actions, double bottom}) air;
+  final EndingAction close;
+  final VoidCallback onClose;
+
+  /// Null when nothing follows.
+  final EndingAction? next;
+  final VoidCallback onNext;
+
+  @override
   Widget build(BuildContext context) => LessonFrame(
-    body: Builder(
-      builder: (context) {
-        final l10n = AppLocalizations.of(context);
-        final compact = context.metrics.compact;
-        return Column(
-          children: [
-            Expanded(
-              child: _UnitStaff(stages: stages, current: current, unit: unit),
-            ),
-            Text(
-              l10n.lessonCelebrationTitle,
-              textAlign: TextAlign.center,
-              style: context.type.title(
-                compact ? TitleSize.s34 : TitleSize.s72,
-              ),
-            ),
-            if (gated > 0)
-              Text(
-                l10n.lessonCelebrationFlawless(flawless, gated),
-                key: const Key('lesson-celebration-stat'),
+    body: LayoutBuilder(
+      builder: (context, room) => Column(
+        children: [
+          Expanded(child: picture),
+          _title(context, room.maxWidth - 2 * Gaps.lg),
+          SizedBox(height: air.text),
+          if (text case final text?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Gaps.lg),
+              child: Text(
+                text,
+                key: textKey,
                 textAlign: TextAlign.center,
                 style: context.type.muted(
-                  compact ? TextSize.s16 : TextSize.s24,
+                  context.metrics.compact ? TextSize.s16 : TextSize.s24,
                   weight: FontWeight.w500,
                 ),
               ),
-            SizedBox(
-              height: switch (drawnFormatOf(context)) {
-                DeviceClass.phone => 18,
-                DeviceClass.tablet => 72,
-                DeviceClass.desktop => 60,
-              },
             ),
-            _Actions(
-              nextLessonTitle: nextLessonTitle,
-              onNext: onNext,
-              onClose: onClose,
-            ),
-            SizedBox(
-              height: switch (drawnFormatOf(context)) {
-                DeviceClass.phone => 26,
-                DeviceClass.tablet => 100,
-                DeviceClass.desktop => 74,
-              },
-            ),
-          ],
-        );
-      },
+          SizedBox(height: air.actions),
+          _actions(context),
+          SizedBox(height: air.bottom),
+        ],
+      ),
     ),
   );
-}
 
-class _Actions extends StatelessWidget {
-  const _Actions({
-    required this.nextLessonTitle,
-    required this.onNext,
-    required this.onClose,
-  });
+  /// On one line: the size gives way before the picture does.
+  Widget _title(BuildContext context, double width) => Text(
+    title,
+    textAlign: TextAlign.center,
+    style: fittedTitle(
+      context,
+      texts: [title],
+      wanted: titleSize,
+      weight: FontWeight.w800,
+      height: 1.4,
+      room: Size(
+        width,
+        MediaQuery.textScalerOf(context).scale(titleSize.size) * 1.4 + 2,
+      ),
+    ),
+  );
 
-  final String? nextLessonTitle;
-  final VoidCallback onNext;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+  Widget _actions(BuildContext context) {
     final compact = context.metrics.compact;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Gaps.lg),
@@ -140,25 +190,23 @@ class _Actions extends StatelessWidget {
           spacing: compact ? 14 : 16,
           children: [
             ConstrainedBox(
-              constraints: BoxConstraints(minWidth: compact ? 180 : 250),
+              constraints: BoxConstraints(minWidth: close.width),
               child: ElevatedButton(
                 key: const Key('lesson-celebration-close'),
                 onPressed: onClose,
-                child: Text(l10n.lessonBackToPath),
+                child: Text(close.label),
               ),
             ),
-            if (nextLessonTitle case final title?)
+            if (next case final next?)
               Flexible(
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: compact ? 330 : 470),
+                  constraints: BoxConstraints(minWidth: next.width),
                   child: FilledButton.icon(
                     key: const Key('lesson-celebration-next'),
                     onPressed: onNext,
                     icon: const Icon(Icons.play_arrow),
                     label: Text(
-                      compact
-                          ? l10n.lessonContinueWithShort(title)
-                          : l10n.lessonContinueWith(title),
+                      next.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

@@ -24,6 +24,7 @@ import '../courses/course_manifest.dart' show RhythmTapBlock, resolveInline;
 import '../courses/lesson_rhythm.dart';
 import '../courses/lesson_sounder.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../layout/device_class.dart';
 import '../painters/rhythm_bar_painter.dart';
 import '../services/audio_service.dart';
 import '../services/midi_service.dart';
@@ -33,6 +34,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart' show TitleSize;
 import 'lesson_frame.dart';
+import 'state_timers.dart';
 
 /// The pitch every tap sounds on — one fixed woodblock-like piano note, so the
 /// learner hears *their* rhythm against the click, never a melody.
@@ -55,14 +57,25 @@ class RhythmTapView extends ConsumerStatefulWidget {
   const RhythmTapView({
     super.key,
     required this.block,
-    required this.onCompleted,
-  });
+    required void Function({required bool flawless}) this.onCompleted,
+  }) : onJudged = null;
+
+  /// A single pass, for a test: nothing is said of it, and it is not done again.
+  const RhythmTapView.once({
+    super.key,
+    required this.block,
+    required ValueChanged<int> this.onJudged,
+  }) : onCompleted = null;
 
   final RhythmTapBlock block;
 
   /// Called exactly once, when a pass succeeds. [flawless] only on the very
   /// first pass with every onset hit and no stray tap.
-  final void Function({required bool flawless}) onCompleted;
+  final void Function({required bool flawless})? onCompleted;
+
+  /// Called at the end of the single pass, with the notes missed and the taps in
+  /// excess.
+  final ValueChanged<int>? onJudged;
 
   @override
   ConsumerState<RhythmTapView> createState() => _RhythmTapViewState();
@@ -71,11 +84,10 @@ class RhythmTapView extends ConsumerStatefulWidget {
 enum _Phase { intro, countIn, tapping, result }
 
 class _RhythmTapViewState extends ConsumerState<RhythmTapView>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, StateTimers {
   late final Ticker _ticker;
   late final AudioService _audio;
   late final LessonSounder _sounder;
-  final Set<Timer> _timers = {};
 
   late final ({List<double> onsetsMs, double totalMs}) _resolved = rhythmOnsets(
     pattern: widget.block.pattern,
@@ -134,21 +146,8 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     _sub?.cancel();
     _ticker.dispose();
     _beat.dispose();
-    for (final t in _timers) {
-      t.cancel();
-    }
     _sounder.dispose();
     super.dispose();
-  }
-
-  /// A cancellable delay that never leaks a timer past [dispose].
-  void _after(Duration d, VoidCallback fn) {
-    late final Timer t;
-    t = Timer(d, () {
-      _timers.remove(t);
-      if (mounted) fn();
-    });
-    _timers.add(t);
   }
 
   void _onTick(Duration elapsed) {
@@ -254,6 +253,11 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
   void _finish() {
     final grade = _grade();
     final hits = grade.hit.where((h) => h).length;
+    if (widget.onJudged case final onJudged?) {
+      _completed = true;
+      onJudged(_resolved.onsetsMs.length - hits + grade.extras);
+      return;
+    }
     final passed =
         hits / _resolved.onsetsMs.length >= widget.block.passRatio &&
         grade.extras <= 1;
@@ -270,14 +274,15 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     });
     if (!passed) return;
     _sounder.chime();
-    _after(const Duration(milliseconds: 450), () {
+    after(const Duration(milliseconds: 450), () {
       if (_completed) return;
       _completed = true;
-      widget.onCompleted(flawless: flawless);
+      widget.onCompleted!(flawless: flawless);
     });
   }
 
   void _padTap({bool sound = true}) {
+    if (_completed) return;
     final open = switch (_phase) {
       _Phase.tapping => true,
       // A first note played a little ahead falls in the last beat counted.
@@ -294,6 +299,7 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
 
   /// What the player reads above the rhythm.
   String _prompt(AppLocalizations l10n, String asked) => switch (_phase) {
+    _ when widget.onJudged != null => asked,
     _Phase.countIn || _Phase.tapping => l10n.lessonTapWithMetronome,
     _Phase.result when !_passed => _toRedo(l10n),
     _ => asked.isEmpty ? l10n.lessonYourTurn : asked,
@@ -338,12 +344,13 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
       ),
     ],
     _Phase.intro || _Phase.result => [
-      Answer(
-        key: const Key('rhythm-listen'),
-        label: l10n.lessonListen,
-        icon: Icons.volume_up,
-        onPressed: _playDemo,
-      ),
+      if (widget.onJudged == null)
+        Answer(
+          key: const Key('rhythm-listen'),
+          label: l10n.lessonListen,
+          icon: Icons.volume_up,
+          onPressed: _playDemo,
+        ),
       if (_phase == _Phase.intro)
         Answer(
           key: const Key('rhythm-start'),
@@ -414,7 +421,11 @@ class _RhythmBar extends StatelessWidget {
         0,
         Gaps.xxl,
         // Clear of "back" and "skip" on a phone, where the bar is wide.
-        compact ? 54 : 72,
+        switch (drawnFormatOf(context)) {
+          DeviceClass.phone => 54,
+          DeviceClass.tablet => 144,
+          DeviceClass.desktop => 110,
+        },
       ),
       child: Center(
         child: ConstrainedBox(

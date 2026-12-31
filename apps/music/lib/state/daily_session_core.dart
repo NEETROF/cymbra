@@ -36,8 +36,16 @@ typedef DoneActivity = ({ActivityKind kind, String id, String day, int at});
 /// How many activities make a day, chosen at `changedAt` (epoch ms).
 typedef GoalChoice = ({int activities, int changedAt});
 
-/// What the server knows of a day.
-typedef DayRecord = ({List<DoneActivity> done, GoalChoice? goal});
+/// Where the learning path starts: at the lesson `lessonId`, answered at `placedAt`
+/// (epoch ms). An empty id is the first lesson, chosen without the placement test.
+typedef PathPlacement = ({String lessonId, int placedAt});
+
+/// What the server knows of a day, and of where the path starts.
+typedef DayRecord = ({
+  List<DoneActivity> done,
+  GoalChoice? goal,
+  PathPlacement? placement,
+});
 
 /// One activity of the session.
 typedef PlannedActivity = ({ActivityKind kind, String id, bool done});

@@ -22,6 +22,7 @@ import 'course_completion_notifier.dart';
 import 'daily_session_core.dart';
 import 'home_pieces.dart';
 import 'instrument_context.dart';
+import 'path_placement.dart';
 import 'player_notifier.dart';
 import 'recent_pieces.dart';
 import 'score_catalog.dart';
@@ -159,7 +160,7 @@ Future<List<CourseListing>> reviewsOfSession(Ref ref) async {
   for (final lesson in lessons) {
     (blocks['${lesson.level}/${lesson.unit}'] ??= []).add(lesson.id);
   }
-  final left = lessons.where((l) => !completed.contains(l.id)).length;
+  final left = ref.watch(lessonsLeftProvider).length;
   final needed = (activitiesOfDay - left - pieces.length).clamp(
     1,
     activitiesOfDay,
@@ -214,10 +215,7 @@ DailySession? dailySession(Ref ref) {
         else if (lessons.containsKey(a.id))
           a,
     ],
-    lessons: [
-      for (final id in lessons.keys)
-        if (!progress.completed.contains(id)) id,
-    ],
+    lessons: [for (final l in ref.watch(lessonsLeftProvider)) l.id],
     pieces: [for (final p in inProgress) sessionPieceId(p.entry)],
     reviews: reviews.hasError
         ? const []

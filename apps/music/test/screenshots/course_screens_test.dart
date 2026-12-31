@@ -37,6 +37,7 @@ import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/app_shell.dart';
 import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
+import 'package:music/screens/placement_test_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/daily_session_service.dart';
@@ -51,11 +52,13 @@ import 'package:music/state/daily_session_core.dart';
 import 'package:music/state/drums_access.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/now_provider.dart';
+import 'package:music/state/path_placement.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/streak_notifier.dart';
 import 'package:music/state/today_ledger.dart';
 import 'package:music/theme/cymbra_theme.dart';
+import 'package:music/widgets/placement_question.dart';
 
 import '../support/auth_fakes.dart';
 import '../support/auth_harness.dart';
@@ -181,6 +184,7 @@ void main() {
     List<PlayedPiece> pieces = const [],
     Map<ActivityKind, String> done = const {},
     bool window = false,
+    String? startsAt = '',
     Future<void> Function(LessonDriver driver)? act,
   }) {
     for (final MapEntry(key: format, value: device) in _formats.entries) {
@@ -216,6 +220,9 @@ void main() {
               playSyncServiceProvider.overrideWithValue(NothingPlayed()),
               dailySessionServiceProvider.overrideWithValue(
                 FakeDailySessionServer()
+                  ..placement = startsAt == null
+                      ? null
+                      : (lessonId: startsAt, placedAt: 1)
                   ..done.addAll([
                     for (final MapEntry(:key, :value) in done.entries)
                       (kind: key, id: value, day: '2026-12-31', at: 1),
@@ -440,6 +447,57 @@ void main() {
     await driver.press('buildchord-keyboard', 64);
   });
   lesson('lecon-finie', 'sol-u2-02-noire-et-blanche', 9);
+
+  // The placement test.
+  const bassClef = 'sol-u4-01-la-cle-de-fa';
+  shoot(
+    'test-question',
+    const AppShell(),
+    window: true,
+    startsAt: null,
+    act: (driver) async {
+      await openPath(driver);
+      await driver.tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(PlacementQuestion), findsOneWidget);
+    },
+  );
+  shoot('parcours-acquis', const AppShell(), startsAt: bassClef, act: openPath);
+
+  /// The test after [answers], then [act] on the exercise shown.
+  void placement(
+    String name,
+    List<bool> answers, [
+    List<int> keys = const [],
+    int taps = 0,
+  ]) => shoot(
+    name,
+    const AppShell(),
+    window: true,
+    act: (driver) async {
+      await openPath(driver);
+      openPlacementTest(driver.tester.element(find.byType(LearningPathScreen)));
+      await driver.tester.pump();
+      await driver.tester.pump(const Duration(milliseconds: 500));
+      final test = ProviderScope.containerOf(
+        driver.tester.element(find.byType(PlacementTestScreen)),
+      ).read(placementTestProvider.notifier);
+      for (final passed in answers) {
+        test.answer(passed: passed);
+      }
+      await driver.tester.pump();
+      await driver.tester.pump(const Duration(milliseconds: 500));
+      for (final key in keys) {
+        await driver.press('placement-keyboard', key);
+      }
+      if (taps > 0) await _tapRhythm(driver, taps: taps);
+    },
+  );
+  placement('test-notes', const [], [64]);
+  placement('test-rythme', const [true], const [], 1);
+  placement('test-deux-mains', const [true, true, true], [64, 48]);
+  placement('test-alterations', const [true, true, true, true, true], [67]);
+  placement('test-resultat', const [true, true, true, false, false]);
+  placement('test-debut', const [false, false]);
 }
 
 /// Starts the rhythm, waits for the end of the count-in and taps the first

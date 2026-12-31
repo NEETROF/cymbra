@@ -26,7 +26,7 @@ import '../theme/cymbra_type.dart';
 import 'lesson_frame.dart' show drawnFormatOf;
 
 /// One lesson of the path.
-typedef PathStaffLesson = ({String id, String title, bool done});
+typedef PathStaffLesson = ({String id, String title, bool done, bool acquired});
 
 /// Lessons that go together on the path.
 @immutable
@@ -42,6 +42,11 @@ class PathStaffUnit {
   final List<PathStaffLesson> lessons;
 
   int get done => lessons.where((lesson) => lesson.done).length;
+
+  /// Nothing is left to do, though some of it was not done.
+  bool get isAcquired =>
+      done < lessons.length &&
+      lessons.every((lesson) => lesson.done || lesson.acquired);
 }
 
 /// Sizes of the path in each format.
@@ -240,6 +245,8 @@ class _LessonPathStaffState extends State<LessonPathStaff> {
         ? LessonStage.done
         : lesson.id == widget.nextId
         ? LessonStage.next
+        : lesson.acquired
+        ? LessonStage.acquired
         : LessonStage.later;
     return Stack(
       children: [
@@ -319,7 +326,11 @@ class _LessonButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: next,
-      label: stage == LessonStage.done ? '$title, ${l10n.pathUnitDone}' : title,
+      label: switch (stage) {
+        LessonStage.done => '$title, ${l10n.pathUnitDone}',
+        LessonStage.acquired => '$title, ${l10n.pathAcquired}',
+        _ => title,
+      },
       excludeSemantics: true,
       onTap: onPressed,
       child: InkWell(
@@ -341,7 +352,7 @@ class _LessonButton extends StatelessWidget {
                   weight: next ? FontWeight.w700 : FontWeight.w500,
                   height: 1.3,
                   color: switch (stage) {
-                    LessonStage.done => tokens.text,
+                    LessonStage.done || LessonStage.acquired => tokens.text,
                     LessonStage.next => tokens.accent,
                     LessonStage.later => tokens.mutedText,
                   },
@@ -388,7 +399,7 @@ class _UnitTitle extends StatelessWidget {
         final offset = scroll.hasClients
             ? scroll.offset
             : scroll.initialScrollOffset;
-        final kept = math.min(width, compact ? 230.0 : 300.0);
+        final kept = math.min(width, compact ? 190.0 : 300.0);
         final moved = (offset - left).clamp(0.0, width);
         // Too little room is left for a name: the note names are enough.
         if (width - moved < kept) return const SizedBox.shrink();
@@ -416,11 +427,17 @@ class _UnitTitle extends StatelessWidget {
               ),
             ),
             Text(
-              all ? l10n.pathUnitDone : l10n.pathUnitProgress(done, total),
+              all
+                  ? l10n.pathUnitDone
+                  : unit.isAcquired
+                  ? l10n.pathAcquired
+                  : l10n.pathUnitProgress(done, total),
               style: context.type.text(
                 compact ? TextSize.s12 : TextSize.s14,
                 weight: FontWeight.w600,
-                color: all ? context.tokens.success : context.tokens.mutedText,
+                color: all || unit.isAcquired
+                    ? context.tokens.success
+                    : context.tokens.mutedText,
               ),
             ),
           ],

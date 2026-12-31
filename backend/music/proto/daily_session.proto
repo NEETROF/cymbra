@@ -8,8 +8,8 @@ package cymbra.music.v1;
 // the access token, never the body.
 service DailySessionService {
   // Sends what this device knows and reads back the day. Safe to repeat: an activity
-  // is kept once, at its earliest time, and the latest change of the goal wins. What is
-  // dated before an erasure of the player's Music data is ignored.
+  // is kept once, at its earliest time, and the latest change of the goal, or of the
+  // placement, wins. What is dated before an erasure of the player's Music data is ignored.
   rpc SyncDay(SyncDayRequest) returns (SyncDayResponse);
 }
 
@@ -32,13 +32,22 @@ message DailyGoal {
   int64 changed_at_ms = 2;  // epoch millis
 }
 
+// Where the learning path starts for the player.
+message PathPlacement {
+  string lesson_id = 1;    // the first lesson to take; empty when they chose to start from
+                           // the beginning without the test
+  int64 placed_at_ms = 2;  // epoch millis
+}
+
 message SyncDayRequest {
   string local_day = 1;            // the day to read back, YYYY-MM-DD
   repeated DoneActivity done = 2;  // not known to the server yet, of any day; 100 at most
   DailyGoal goal = 3;              // absent while the player never chose one
+  PathPlacement placement = 4;     // absent while the player was never asked
 }
 
 message SyncDayResponse {
   repeated DoneActivity done = 1;  // all those of `local_day`, earliest first
   DailyGoal goal = 2;              // absent while the player never chose one
+  PathPlacement placement = 3;     // absent while the player was never asked
 }

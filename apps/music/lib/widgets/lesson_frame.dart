@@ -47,7 +47,8 @@ class LessonControls extends InheritedWidget {
     required this.onBack,
     required this.onNext,
     required this.onSkip,
-    required this.isLast,
+    this.isLast = false,
+    this.skipLabel,
     required super.child,
   });
 
@@ -57,6 +58,9 @@ class LessonControls extends InheritedWidget {
   final VoidCallback? onSkip;
   final bool isLast;
 
+  /// In place of "skip", where not doing a step is an answer.
+  final String? skipLabel;
+
   static LessonControls? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<LessonControls>();
 
@@ -65,7 +69,8 @@ class LessonControls extends InheritedWidget {
       old.onBack != onBack ||
       old.onNext != onNext ||
       old.onSkip != onSkip ||
-      old.isLast != isLast;
+      old.isLast != isLast ||
+      old.skipLabel != skipLabel;
 }
 
 /// The format of the drawings to follow. A large tablet counts as a desktop for
@@ -199,7 +204,7 @@ class LessonFrame extends StatelessWidget {
               else if (controls?.onSkip case final onSkip?)
                 DiscreetButton(
                   key: const Key('lesson-skip'),
-                  label: l10n.lessonSkip,
+                  label: controls!.skipLabel ?? l10n.lessonSkip,
                   onPressed: onSkip,
                 ),
             ],

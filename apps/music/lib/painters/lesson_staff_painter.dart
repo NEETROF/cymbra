@@ -30,7 +30,7 @@ import 'smufl.dart';
 /// lowest one, [first] the start of the notes and [step] the width of each.
 @immutable
 class LessonStaffGeometry {
-  const LessonStaffGeometry._({
+  const LessonStaffGeometry({
     required this.space,
     required this.bottom,
     required this.first,
@@ -72,7 +72,7 @@ class LessonStaffGeometry {
       size.width / across,
     ].reduce(math.min);
     final first = signature * space;
-    return LessonStaffGeometry._(
+    return LessonStaffGeometry(
       space: space,
       // The staff sits in the middle, unless that would cut a note.
       bottom: (size.height / 2 + 2 * space).clamp(

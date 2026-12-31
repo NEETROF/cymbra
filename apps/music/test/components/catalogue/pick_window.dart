@@ -43,5 +43,22 @@ final pickWindowSamples = CatalogueEntry(
         ),
       ),
     ),
+    ColoredBox(
+      color: context.tokens.scrim,
+      child: const Center(
+        child: PickWindow(
+          title: 'Tu as déjà joué du piano ?',
+          large: true,
+          choices: [
+            OpenRow(
+              icon: Icons.menu_book,
+              title: 'Je débute',
+              text: 'On commence par le do central.',
+              onPressed: nothing,
+            ),
+          ],
+        ),
+      ),
+    ),
   ],
 );

@@ -21,7 +21,9 @@ use cymbra_platform::{AppError, Result};
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
 
-use crate::daily_session::{ActivityKind, DailyGoal, DailySessionRepo, DayState, DoneActivity};
+use crate::daily_session::{
+    ActivityKind, DailyGoal, DailySessionRepo, DayState, DoneActivity, PathPlacement,
+};
 
 /// [`DailySessionRepo`] over the music pool.
 pub struct PgDailySessionRepo {
@@ -80,6 +82,21 @@ impl DailySessionRepo for PgDailySessionRepo {
             .await
             .map_err(internal)?;
         }
+        if let Some(placement) = news.placement {
+            sqlx::query(
+                "INSERT INTO music.path_placements (user_id, lesson_id, placed_at) \
+                 VALUES ($1, $2, $3) \
+                 ON CONFLICT (user_id) DO UPDATE SET \
+                   lesson_id = excluded.lesson_id, placed_at = excluded.placed_at \
+                 WHERE excluded.placed_at > music.path_placements.placed_at",
+            )
+            .bind(user)
+            .bind(&placement.lesson_id)
+            .bind(time(placement.placed_at_ms)?)
+            .execute(&mut *tx)
+            .await
+            .map_err(internal)?;
+        }
         let rows = sqlx::query(
             "SELECT kind, item_id, done_at FROM music.daily_activities \
              WHERE user_id = $1 AND local_day = $2 ORDER BY done_at, kind, item_id",
@@ -95,6 +112,13 @@ impl DailySessionRepo for PgDailySessionRepo {
                 .fetch_optional(&mut *tx)
                 .await
                 .map_err(internal)?;
+        let placement = sqlx::query(
+            "SELECT lesson_id, placed_at FROM music.path_placements WHERE user_id = $1",
+        )
+        .bind(user)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(internal)?;
         tx.commit().await.map_err(internal)?;
         Ok(DayState {
             done: rows
@@ -111,6 +135,10 @@ impl DailySessionRepo for PgDailySessionRepo {
             goal: goal.map(|r| DailyGoal {
                 activities: r.get::<i16, _>("activities").into(),
                 changed_at_ms: r.get::<DateTime<Utc>, _>("changed_at").timestamp_millis(),
+            }),
+            placement: placement.map(|r| PathPlacement {
+                lesson_id: r.get("lesson_id"),
+                placed_at_ms: r.get::<DateTime<Utc>, _>("placed_at").timestamp_millis(),
             }),
         })
     }

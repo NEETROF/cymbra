@@ -17,36 +17,52 @@ import 'package:flutter/material.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 
+/// What the steps of a [StepBar] are.
+enum StepLook {
+  /// Stages left behind.
+  stages,
+
+  /// A step done is a success, as in a lesson.
+  lesson,
+
+  /// A step done says nothing of how it went, as in a test.
+  test,
+}
+
 /// Progress in steps: those done, the one in hand, those left.
 ///
-/// Drawings: `Refonte-batterie-regler-piece-*`, `Refonte-lecon-*`.
+/// Drawings: `Refonte-batterie-regler-piece-*`, `Refonte-lecon-*`,
+/// `Refonte-test-*`.
 class StepBar extends StatelessWidget {
   const StepBar({
     super.key,
     required this.done,
     required this.total,
     required this.semanticLabel,
-    this.achieved = false,
+    this.look = StepLook.stages,
   });
 
   final int done;
   final int total;
   final String semanticLabel;
 
-  /// Whether a step done is a success, as in a lesson, and not only a stage
-  /// left behind.
-  final bool achieved;
+  final StepLook look;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final compact = context.metrics.compact;
+    final (behind, current) = switch (look) {
+      StepLook.stages => (tokens.accent, tokens.text),
+      StepLook.lesson => (tokens.success, tokens.accent),
+      StepLook.test => (tokens.accent.withValues(alpha: .44), tokens.accent),
+    };
     return Semantics(
       label: semanticLabel,
       child: Row(
         spacing: total > 12
             ? 3
-            : achieved && compact
+            : look != StepLook.stages && compact
             ? 4
             : 6,
         children: [
@@ -58,9 +74,9 @@ class StepBar extends StatelessWidget {
                   decoration: ShapeDecoration(
                     shape: const StadiumBorder(),
                     color: i < done
-                        ? (achieved ? tokens.success : tokens.accent)
+                        ? behind
                         : i == done
-                        ? (achieved ? tokens.accent : tokens.text)
+                        ? current
                         : tokens.raised,
                   ),
                 ),

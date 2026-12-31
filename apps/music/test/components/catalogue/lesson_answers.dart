@@ -28,14 +28,23 @@ import 'catalogue_entry.dart';
 final lessonAnswersSamples = CatalogueEntry(
   'lesson_answers',
   (context) => [
-    const CatalogueSection('StepBar (achieved), InstrumentChip', [
+    const CatalogueSection('StepBar (lesson, test), InstrumentChip', [
       SizedBox(
         width: 360,
         child: StepBar(
           done: 2,
           total: 7,
-          achieved: true,
+          look: StepLook.lesson,
           semanticLabel: 'Étape 3 sur 7',
+        ),
+      ),
+      SizedBox(
+        width: 360,
+        child: StepBar(
+          done: 3,
+          total: 6,
+          look: StepLook.test,
+          semanticLabel: 'Exercice 4 sur 6',
         ),
       ),
       InstrumentChip(

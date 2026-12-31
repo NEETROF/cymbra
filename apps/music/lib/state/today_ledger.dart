@@ -66,6 +66,13 @@ abstract class TodayState with _$TodayState {
     GoalChoice? goal,
     @Default(false) bool goalUnsent,
 
+    /// Null while the player never said whether they play already.
+    PathPlacement? placement,
+    @Default(false) bool placementUnsent,
+
+    /// Whether the server had its chance to say what the other devices know.
+    @Default(false) bool settled,
+
     /// Seconds each piece was played on this device, on [practisedOn] only.
     @Default(<String, int>{}) Map<String, int> practised,
     @Default('') String practisedOn,
@@ -96,7 +103,7 @@ List<DoneActivity> _join(List<DoneActivity> a, List<DoneActivity> b) {
   ];
 }
 
-/// Remembers what was done today, on this device and on the others of the account
+/// Remembers what was done today and where the path starts, on this device and on the others of the account
 /// (change: add-music-daily-session). One record per account, and one for a guest:
 /// nothing passes from one to the other. It works offline; what the server does
 /// not have waits here.
@@ -106,9 +113,13 @@ class TodayLedger extends _$TodayLedger {
   bool _syncing = false;
   bool _syncAgain = false;
 
+  /// Changes when what is under way belongs to a former player.
+  int _life = 0;
+
   @override
   TodayState build() {
     ref.watch(musicDataEpochProvider);
+    ref.onDispose(() => _life++);
     final userId = ref.watch(currentUserIdProvider);
     ref.listen(localDayProvider, (_, day) {
       state = state.copyWith(day: day);
@@ -178,19 +189,30 @@ class TodayLedger extends _$TodayLedger {
   Future<void> setGoal(int activities) async {
     assert(activities >= leastGoal && activities <= mostGoal);
     if (activities == state.activities) return;
-    final former = state.goal?.changedAt ?? 0;
-    final now = ref.read(nowFnProvider)().millisecondsSinceEpoch;
     state = state.copyWith(
-      goal: (
-        activities: activities,
-        // Always later than the one it replaces: the clock of the other device
-        // may be ahead.
-        changedAt: now > former ? now : former + 1,
-      ),
+      goal: (activities: activities, changedAt: _after(state.goal?.changedAt)),
       goalUnsent: true,
     );
     await _keep();
     await sync();
+  }
+
+  /// Makes the path start at the lesson [id], or at the first one, without the
+  /// placement test, when it is empty.
+  Future<void> place(String id) async {
+    state = state.copyWith(
+      placement: (lessonId: id, placedAt: _after(state.placement?.placedAt)),
+      placementUnsent: true,
+    );
+    await _keep();
+    await sync();
+  }
+
+  /// Now, always later than the choice it replaces: the clock of the other device
+  /// may be ahead.
+  int _after(int? former) {
+    final now = ref.read(nowFnProvider)().millisecondsSinceEpoch;
+    return former == null || now > former ? now : former + 1;
   }
 
   /// Sends what the server does not have, and adds what the other devices did.
@@ -204,7 +226,11 @@ class TodayLedger extends _$TodayLedger {
     try {
       do {
         _syncAgain = false;
+        final life = _life;
         await _syncOnce();
+        if (life == _life && !state.settled) {
+          state = state.copyWith(settled: true);
+        }
       } while (_syncAgain);
     } finally {
       _syncing = false;
@@ -231,6 +257,7 @@ class TodayLedger extends _$TodayLedger {
           .take(DailySessionService.mostAtOnce)
           .toList();
       final goal = before.goalUnsent ? before.goal : null;
+      final placement = before.placementUnsent ? before.placement : null;
       final record = await service.syncDay(
         day: before.day,
         done: [
@@ -240,9 +267,16 @@ class TodayLedger extends _$TodayLedger {
         goal: goal == null
             ? null
             : (activities: goal.activities, changedAt: stamp(goal.changedAt)),
+        placement: placement == null
+            ? null
+            : (
+                lessonId: placement.lessonId,
+                placedAt: stamp(placement.placedAt),
+              ),
       );
       if (!isCurrent()) return;
       final chosenMeanwhile = state.goal != before.goal;
+      final placedMeanwhile = state.placement != before.placement;
       state = state.copyWith(
         known: _join(state.known, record.done),
         unsent: [
@@ -251,6 +285,11 @@ class TodayLedger extends _$TodayLedger {
         ],
         goal: chosenMeanwhile ? state.goal : record.goal ?? state.goal,
         goalUnsent: chosenMeanwhile,
+        placement: placedMeanwhile
+            ? state.placement
+            : record.placement ?? state.placement,
+        placementUnsent:
+            placedMeanwhile || (placement != null && record.placement == null),
       );
       await _keep();
     } catch (e) {
@@ -278,6 +317,9 @@ class TodayLedger extends _$TodayLedger {
       unsent: _join(stored?.unsent ?? const [], state.unsent),
       goal: state.goal ?? stored?.goal,
       goalUnsent: state.goalUnsent || (stored?.goalUnsent ?? false),
+      placement: state.placement ?? stored?.placement,
+      placementUnsent:
+          state.placementUnsent || (stored?.placementUnsent ?? false),
       practised: {
         if (stored?.practisedOn == state.day) ...?stored?.practised,
         if (state.practisedOn == state.day) ...state.practised,
@@ -313,6 +355,12 @@ class TodayLedger extends _$TodayLedger {
       'unsent': rows(s.unsent),
       if (s.goal case final goal?)
         'goal': [goal.activities, goal.changedAt, s.goalUnsent],
+      if (s.placement case final placement?)
+        'placement': [
+          placement.lessonId,
+          placement.placedAt,
+          s.placementUnsent,
+        ],
       if (s.practised.isNotEmpty) 'practised': [s.practisedOn, s.practised],
     });
   }
@@ -332,6 +380,13 @@ class TodayLedger extends _$TodayLedger {
       ),
       _ => null,
     };
+    final placement = switch (j['placement']) {
+      [String id, int at, bool unsent] => (
+        choice: (lessonId: id, placedAt: at),
+        unsent: unsent,
+      ),
+      _ => null,
+    };
     final practised = switch (j['practised']) {
       [String day, Map<String, dynamic> seconds] => (
         day: day,
@@ -345,6 +400,8 @@ class TodayLedger extends _$TodayLedger {
       unsent: rows('unsent'),
       goal: goal?.choice,
       goalUnsent: goal?.unsent ?? false,
+      placement: placement?.choice,
+      placementUnsent: placement?.unsent ?? false,
       practised: practised.seconds,
       practisedOn: practised.day,
     );
