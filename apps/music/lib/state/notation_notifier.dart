@@ -179,7 +179,7 @@ class Notation extends _$Notation {
           await _keep(cache, cacheKey, bytes, etag: fetched.etag);
         }
       } else {
-        bytes = await _source.load(entry.assetPath);
+        bytes = await _source.load(shippedFileOf(entry) ?? entry.assetPath);
       }
       final document = withDrumBeams(await _engine.parse(bytes));
       // Guard against a selection change while we were loading.

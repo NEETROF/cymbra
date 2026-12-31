@@ -539,15 +539,15 @@ mod tests {
     async fn regrade_rewrites_degenerate_levels_and_is_idempotent() {
         let store = FakeStore::default();
         store
-            .put("k/advanced.mxl", bundled("advanced/autour_des_futs"))
+            .put("k/advanced.mxl", bundled("included/autour_des_futs"))
             .await
             .unwrap();
         store
-            .put("k/groove.mxl", bundled("intermediate/groove_ouvert"))
+            .put("k/groove.mxl", bundled("included/groove_ouvert"))
             .await
             .unwrap();
         store
-            .put("k/easy.mxl", bundled("beginner/premiers_pas_batterie"))
+            .put("k/easy.mxl", bundled("included/premiers_pas_batterie"))
             .await
             .unwrap();
         // A row whose stored family is stale: percussion in the column, piano in
@@ -604,7 +604,7 @@ mod tests {
     async fn regrade_dry_run_writes_nothing() {
         let store = FakeStore::default();
         store
-            .put("k/advanced.mxl", bundled("advanced/autour_des_futs"))
+            .put("k/advanced.mxl", bundled("included/autour_des_futs"))
             .await
             .unwrap();
 
@@ -631,11 +631,11 @@ mod tests {
     async fn regrade_survives_a_failing_update() {
         let store = FakeStore::default();
         store
-            .put("k/a.mxl", bundled("advanced/autour_des_futs"))
+            .put("k/a.mxl", bundled("included/autour_des_futs"))
             .await
             .unwrap();
         store
-            .put("k/b.mxl", bundled("advanced/autour_des_futs"))
+            .put("k/b.mxl", bundled("included/autour_des_futs"))
             .await
             .unwrap();
 
@@ -687,7 +687,7 @@ mod tests {
         }
     }
 
-    const DRUMS: &str = "intermediate/groove_ouvert";
+    const DRUMS: &str = "included/groove_ouvert";
 
     fn fingerprint_of(rel: &str) -> String {
         crate::fingerprint::content_fingerprint(&decode_document(&bundled(rel)).unwrap())

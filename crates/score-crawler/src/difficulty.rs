@@ -316,7 +316,7 @@ fn subdivision_of(shortest: f64, divisions: f64) -> u32 {
 /// [`estimate`]'s thresholds serve both instruments.
 ///
 /// The weights are **calibrated against the authored bundled drum scores**
-/// (`apps/music/assets/scores/{beginner,intermediate,advanced}`), each of which
+/// (`apps/music/assets/scores/included`), each of which
 /// must come out at its authored tier — see
 /// `bundled_drum_scores_grade_as_authored`. When a bundled score and the
 /// heuristic disagree, the weights move, never the score.
@@ -524,15 +524,15 @@ mod tests {
     }
 
     /// The calibration gate (tasks 5.2). Each authored drum score must come out
-    /// of the heuristic at the tier of the folder it ships in. When this fails,
+    /// of the heuristic at the level it is published at. When this fails,
     /// the WEIGHTS move — never the scores.
     #[test]
     fn bundled_drum_scores_grade_as_authored() {
         for (rel, expected) in [
-            ("beginner/premiers_pas_batterie", Level::Beginner),
-            ("beginner/rock_basique", Level::Beginner),
-            ("intermediate/groove_ouvert", Level::Intermediate),
-            ("advanced/autour_des_futs", Level::Advanced),
+            ("included/premiers_pas_batterie", Level::Beginner),
+            ("included/rock_basique", Level::Beginner),
+            ("included/groove_ouvert", Level::Intermediate),
+            ("included/autour_des_futs", Level::Advanced),
         ] {
             let doc = bundled(rel);
             assert_eq!(
@@ -556,10 +556,10 @@ mod tests {
     #[test]
     fn bundled_drum_scores_are_strictly_ordered_with_margin() {
         let s: Vec<f64> = [
-            "beginner/premiers_pas_batterie",
-            "beginner/rock_basique",
-            "intermediate/groove_ouvert",
-            "advanced/autour_des_futs",
+            "included/premiers_pas_batterie",
+            "included/rock_basique",
+            "included/groove_ouvert",
+            "included/autour_des_futs",
         ]
         .iter()
         .map(|r| difficulty_score(&bundled(r)))
@@ -682,8 +682,8 @@ mod tests {
     /// threshold (< 6.0). Pinned so the switch cannot be quietly reverted.
     #[test]
     fn the_pitched_path_mis_grades_the_authored_drum_scores() {
-        assert!(keyboard_score(&bundled("intermediate/groove_ouvert")) < 3.0);
-        assert!(keyboard_score(&bundled("advanced/autour_des_futs")) < 6.0);
+        assert!(keyboard_score(&bundled("included/groove_ouvert")) < 3.0);
+        assert!(keyboard_score(&bundled("included/autour_des_futs")) < 6.0);
     }
 
     /// A two-piece whole-note exercise — snare and kick struck together, once a

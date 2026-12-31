@@ -85,6 +85,9 @@ class _Server extends Service {
   String get $name => 'cymbra.music.v1.PlayService';
 }
 
+/// Ode to Joy, included in the app.
+const _ode = '01a2a827-6782-71a3-8fa4-37b4e780d276';
+
 void main() {
   late _Server answers;
 
@@ -134,14 +137,14 @@ void main() {
         ownScoreId: 'o2',
         card: play.PlayedPieceCard(title: 'Mine', instrument: 'keyboard'),
       ),
-      play.PlayedPiece(includedId: 'ode-to-joy'),
-      play.PlayedPiece(includedId: 'not-in-this-version'),
+      play.PlayedPiece(includedId: _ode),
+      play.PlayedPiece(includedId: 'twinkle'),
       play.PlayedPiece(),
     ]);
     final pieces = await s.playedPieces();
     expect(
       [for (final p in pieces) p.entry.id],
-      ['catalog-c1', 'contrib-o2', 'ode-to-joy'],
+      ['catalog-c1', 'contrib-o2', 'catalog-$_ode'],
     );
 
     final song = pieces.first;
@@ -166,7 +169,7 @@ void main() {
   test('the runs and the place of a piece are read', () async {
     final s = await service([
       play.PlayedPiece(
-        includedId: 'ode-to-joy',
+        includedId: _ode,
         progress: play.PieceProgress(
           bestMasteringPct: 91,
           oneHanded: true,
@@ -187,7 +190,7 @@ void main() {
           place: play.PlaceState(held: true, changedAtMs: Int64(9000)),
         ),
       ),
-      play.PlayedPiece(includedId: 'ode-to-joy'),
+      play.PlayedPiece(includedId: _ode),
     ]);
     final pieces = await s.playedPieces();
     expect(pieces.last.progress, isNull, reason: 'an older server');

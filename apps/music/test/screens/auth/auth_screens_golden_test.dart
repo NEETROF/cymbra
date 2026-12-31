@@ -130,12 +130,15 @@ void main() {
       },
     ),
     'invitation': (
-      (c) => FirstRunInvitationScreen(entry: piece(c, 'ode-to-joy'), score: 72),
+      (c) => FirstRunInvitationScreen(
+        entry: piece(c, 'catalog-01a2a827-6782-71a3-8fa4-37b4e780d276'),
+        score: 72,
+      ),
       null,
     ),
     'batterie-invitation': (
       (c) => FirstRunInvitationScreen(
-        entry: piece(c, 'premiers-pas-batterie'),
+        entry: piece(c, 'catalog-01a2ccfe-153b-7461-975c-8a0ac40a747f'),
         score: 72,
       ),
       null,

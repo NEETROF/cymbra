@@ -374,6 +374,7 @@
   "creditsSoftwareRowHint": "Los proyectos libres que usa la app",
   "creditsOtherSounds": "Los demás sonidos llevan su crédito en la página Sonidos.",
   "creditsPublicDomain": "Dominio público",
+  "creditsArrangedBy": "{composer}, arreglo de {arranger}",
   "creditsUprightPiano": "Piano vertical Kawai",
   "creditsUprightPianoBy": "FreePats, grabado por Gonzalo y Roberto",
   "creditsDrumKit": "Batería estándar",

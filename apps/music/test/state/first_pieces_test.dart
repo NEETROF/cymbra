@@ -49,8 +49,8 @@ void main() {
 
   test('drums hidden meanwhile leave the piano pieces', () {
     expect(
-      _read(AppInstrument.drums, drums: false).first.entry.id,
-      'ode-to-joy',
+      _read(AppInstrument.drums, drums: false).first.entry.titleIn('fr'),
+      'Hymne à la joie',
     );
   });
 }

@@ -117,7 +117,7 @@ void main() {
     expect(_modal, findsNothing);
     // The bundled grooves ship in the binary but appear in no listing.
     expect(find.text('Basic Rock'), findsNothing);
-    expect(find.text('Ode to Joy (theme)'), findsOneWidget);
+    expect(find.text('Ode to Joy'), findsOneWidget);
     await _teardown(tester, container);
   });
 
@@ -136,7 +136,7 @@ void main() {
     // The home now seeds drums: grooves by level, the piano repertoire away.
     expect(find.text('Basic Rock'), findsOneWidget);
     expect(find.text('First Steps'), findsOneWidget);
-    expect(find.text('Ode to Joy (theme)'), findsNothing);
+    expect(find.text('Ode to Joy'), findsNothing);
     // Both the choice and the offered marker were persisted.
     expect(prefs.store[InstrumentContext.prefsKey], contains('drums'));
     expect(prefs.store[InstrumentContext.prefsKey], contains('true'));
@@ -153,7 +153,7 @@ void main() {
     await tester.tap(find.byKey(const Key('drums-offer-later')));
     await _pumpFrames(tester);
     expect(_modal, findsNothing);
-    expect(find.text('Ode to Joy (theme)'), findsOneWidget);
+    expect(find.text('Ode to Joy'), findsOneWidget);
     await _teardown(tester, container);
 
     // Relaunch over the same device store: no re-offer, switcher still there.
@@ -170,7 +170,7 @@ void main() {
     await _pump(tester, container);
 
     // Open a score (drums still invisible), reach the player.
-    await tester.tap(find.text('Ode to Joy (theme)'));
+    await tester.tap(find.text('Ode to Joy'));
     await _pumpFrames(tester, 20);
     await tester.tap(find.byKey(const Key('play-settings-done')));
     await _pumpFrames(tester);
@@ -204,7 +204,7 @@ void main() {
       find.descendant(of: _switcher, matching: find.text('Piano')),
     );
     await _pumpFrames(tester);
-    expect(find.text('Ode to Joy (theme)'), findsOneWidget);
+    expect(find.text('Ode to Joy'), findsOneWidget);
     expect(find.text('Basic Rock'), findsNothing);
 
     // → drums again.
@@ -213,7 +213,7 @@ void main() {
     );
     await _pumpFrames(tester);
     expect(find.text('Basic Rock'), findsOneWidget);
-    expect(find.text('Ode to Joy (theme)'), findsNothing);
+    expect(find.text('Ode to Joy'), findsNothing);
     await _teardown(tester, container);
   });
 
@@ -230,7 +230,7 @@ void main() {
     container.read(_visible.notifier).state = false;
     await _pumpFrames(tester);
     expect(_switcher, findsNothing);
-    expect(find.text('Ode to Joy (theme)'), findsOneWidget);
+    expect(find.text('Ode to Joy'), findsOneWidget);
     expect(find.text('Basic Rock'), findsNothing);
     expect(prefs.store[InstrumentContext.prefsKey], contains('drums'));
 

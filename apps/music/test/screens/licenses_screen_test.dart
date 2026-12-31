@@ -22,6 +22,7 @@ import 'package:music/screens/credits_screen.dart';
 import 'package:music/screens/licenses_screen.dart';
 import 'package:music/services/bundled_credits.dart';
 import 'package:music/state/drums_access.dart';
+import 'package:music/state/included_scores.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/software_licences.dart';
 
@@ -68,16 +69,17 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        for (final piece in [
-          ...c.read(scoreCatalogProvider),
-          ...lessonOnlyPieces,
-        ]) {
+        final pieces = [...c.read(scoreCatalogProvider), ...lessonOnlyPieces];
+        for (final piece in pieces) {
           await open(
             piece.instrument == ScoreInstrument.percussion
                 ? _l10n.instrumentDrums
                 : _l10n.instrumentKeyboard,
           );
-          expect(find.text(piece.title), findsOneWidget);
+          // A lesson may use a shorter version of an included piece.
+          final title = piece.displayTitle(_l10n);
+          final versions = pieces.where((p) => p.displayTitle(_l10n) == title);
+          expect(find.text(title), findsNWidgets(versions.length));
         }
         await open(_l10n.creditsSoundsShort);
         expect(find.text(_l10n.creditsDrumKitBy), findsOneWidget);

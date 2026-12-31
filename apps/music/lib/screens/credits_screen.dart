@@ -20,6 +20,7 @@ import '../components/page_frame.dart';
 import '../components/side_list.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/bundled_credits.dart';
+import '../state/included_scores.dart';
 import '../state/score_catalog.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/redesign_theme.dart';
@@ -49,11 +50,17 @@ class _CreditsScreenState extends ConsumerState<CreditsScreen> {
       for (final piece in pieces)
         if ((piece.instrument == ScoreInstrument.percussion) == drums)
           ListCreditRow(
-            name: piece.title,
-            author: piece.composer,
+            name: piece.displayTitle(l10n),
+            author: switch (piece.arranger) {
+              final arranger? => l10n.creditsArrangedBy(
+                piece.displayComposer(l10n),
+                arranger,
+              ),
+              null => piece.displayComposer(l10n),
+            },
             licence: switch (bundledPieceLicences[piece.assetPath]) {
               BundledLicence.publicDomain => l10n.creditsPublicDomain,
-              BundledLicence.apache2 => 'Apache 2.0',
+              BundledLicence.cc0 => 'CC0',
               null => null,
             },
           ),

@@ -78,7 +78,7 @@ const String soundPreviewSampleAsset =
 /// The bundled score that lets a drum kit be heard: a rock beat on the bass
 /// drum, the snare and the hi-hat (change: restyle-music-app).
 const String kitPreviewSampleAsset =
-    'assets/scores/beginner/rock_basique.musicxml';
+    'assets/scores/included/rock_basique.musicxml';
 
 /// Loads + parses [soundPreviewSampleAsset] into a playback-ready [CardPreviewScore].
 /// `keepAlive` because the sample never changes AND the hub only `ref.read`s it (no

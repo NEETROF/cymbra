@@ -164,7 +164,11 @@ Future<void> _finishRun(
   WidgetTester tester,
   ProviderContainer container,
 ) async {
-  await tester.tap(find.byKey(const Key('first-piece-ode-to-joy')));
+  await tester.tap(
+    find.byKey(
+      const Key('first-piece-catalog-01a2a827-6782-71a3-8fa4-37b4e780d276'),
+    ),
+  );
   // The player runs a ticker, so the tree never "settles" — pump frames.
   await _frames(tester, 20);
   expect(find.byType(PlayerScreen), findsOneWidget);
@@ -178,7 +182,7 @@ Future<void> _finishRun(
   await _frames(tester);
   container.read(performanceScorerProvider.notifier)
     ..startRun(
-      pieceId: 'ode-to-joy',
+      pieceId: '01a2a827-6782-71a3-8fa4-37b4e780d276',
       title: 'Ode to Joy',
       hands: 'both',
       speed: 1,
@@ -232,9 +236,9 @@ void main() {
 
     await _tap(tester, 'first-launch-drums');
     for (final id in [
-      'premiers-pas-batterie',
-      'rock-basique',
-      'groove-ouvert',
+      'catalog-01a2ccfe-153b-7461-975c-8a0ac40a747f',
+      'catalog-01a2ccfe-1540-77c1-b1bd-c03f2c72a4e6',
+      'catalog-01a2ccfe-1515-7250-a952-a273610903b9',
     ]) {
       expect(find.byKey(Key('first-piece-$id')), findsOneWidget);
     }
@@ -250,7 +254,11 @@ void main() {
     await _tap(tester, 'first-launch-back');
     expect(find.text(_question), findsOneWidget);
     await _tap(tester, 'first-launch-piano');
-    for (final id in ['ode-to-joy', 'twinkle', 'minuet-in-g']) {
+    for (final id in [
+      'catalog-01a2a827-6782-71a3-8fa4-37b4e780d276',
+      'catalog-01a2ccfe-14b5-76a1-a2f2-3642cd916fce',
+      'catalog-01a2a826-90f6-75a3-b0e8-e16f0bbcf6f3',
+    ]) {
       expect(find.byKey(Key('first-piece-$id')), findsOneWidget);
     }
     expect(
@@ -422,7 +430,11 @@ void main() {
     await _pump(tester, container);
     await _tap(tester, 'first-launch-piano');
 
-    await tester.tap(find.byKey(const Key('first-piece-ode-to-joy')));
+    await tester.tap(
+      find.byKey(
+        const Key('first-piece-catalog-01a2a827-6782-71a3-8fa4-37b4e780d276'),
+      ),
+    );
     await _frames(tester, 20);
     await tester.tap(find.byIcon(Icons.close));
     await _frames(tester);

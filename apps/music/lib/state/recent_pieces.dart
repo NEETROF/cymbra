@@ -548,7 +548,10 @@ class RecentPieces extends _$RecentPieces {
     if (raw == null) return const [];
     try {
       final list = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
-      final pieces = [for (final j in list) _fromJson(j)];
+      final pieces = [
+        for (final j in list)
+          if (_fromJson(j) case final p when !isFormerPiece(p.entry)) p,
+      ];
       return list.any((j) => j.containsKey('place'))
           ? pieces
           : withFirstPlaces(pieces, steps);

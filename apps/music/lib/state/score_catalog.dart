@@ -18,6 +18,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'catalog_names.dart';
 import 'drums_access.dart';
+import 'included_scores.dart';
 
 part 'score_catalog.g.dart';
 
@@ -71,8 +72,8 @@ extension PracticeLevelLabel on PracticeLevel {
 String pieceIdentityOf(CatalogEntry? entry, String? title) =>
     entry?.catalogId ?? entry?.contributedId ?? entry?.id ?? title ?? 'demo';
 
-/// One entry in the bundled score catalog: a public-domain MusicXML asset
-/// tagged with display metadata and a practice level.
+/// A piece the app can open: one it ships, one of the catalogue, or one the player
+/// added.
 class CatalogEntry {
   /// Stable identifier (used as a list key and selection identity).
   final String id;
@@ -289,212 +290,47 @@ class CatalogEntry {
 List<CatalogEntry> scoreCatalog(Ref ref) {
   final drumsVisible = ref.watch(drumsEnabledProvider);
   return [
-    for (final e in _bundledEntries)
+    for (final e in includedScores)
       if (e.instrument != ScoreInstrument.percussion || drumsVisible) e,
   ];
 }
 
-/// The piece shipped in the app under [id], drums included whoever may see them.
+/// The piece shipped in the app under the catalogue id [id], drums included
+/// whoever may see them.
 CatalogEntry? includedPiece(String id) =>
-    _bundledEntries.where((e) => e.id == id).firstOrNull;
+    includedScores.where((e) => e.catalogId == id).firstOrNull;
 
 /// The piece a lesson plays under [id]: one of the app, or one that only lessons
 /// use and no list shows (change: add-music-piece-lessons).
 CatalogEntry? lessonPiece(String id) =>
     lessonOnlyPieces.where((e) => e.id == id).firstOrNull ?? includedPiece(id);
 
-/// The pieces shipped only for the lessons, which the credits name too.
-const List<CatalogEntry> lessonOnlyPieces = [
-  CatalogEntry(
-    id: 'au-clair-de-la-lune',
-    title: 'Au clair de la lune',
-    composer: 'Traditional',
-    assetPath: 'assets/scores/beginner/au_clair_de_la_lune.musicxml',
-    level: PracticeLevel.beginner,
-    openingNotes:
-        '1 G2 0 4/4 C4/4 C4/4 C4/4 D4/4 | '
-        'E4/2 D4/2 | '
-        'C4/4 E4/4 D4/4 D4/4 | '
-        'C4/1',
-  ),
-  CatalogEntry(
-    id: 'mary-had-a-little-lamb',
-    title: 'Mary Had a Little Lamb',
-    composer: 'Traditional',
-    assetPath: 'assets/scores/beginner/mary_had_a_little_lamb.musicxml',
-    level: PracticeLevel.beginner,
-    openingNotes:
-        '1 G2 0 4/4 E4/4 D4/4 C4/4 D4/4 | '
-        'E4/4 E4/4 E4/2 | '
-        'D4/4 D4/4 D4/4 r/4 | '
-        'E4/4 G4/4 G4/4 r/4',
-  ),
-  CatalogEntry(
-    id: 'twinkle-simple',
-    title: 'Twinkle, Twinkle (simple)',
-    composer: 'Traditional',
-    assetPath: 'assets/scores/beginner/twinkle_simple.musicxml',
-    level: PracticeLevel.beginner,
-    openingNotes:
-        '1 G2 0 4/4 C4/4 C4/4 G4/4 G4/4 | '
-        'A4/4 A4/4 G4/2 | '
-        'F4/4 F4/4 E4/4 E4/4 | '
-        'D4/4 D4/4 C4/2',
-  ),
-  CatalogEntry(
-    id: 'frere-jacques',
-    title: 'Frère Jacques',
-    composer: 'Traditional',
-    assetPath: 'assets/scores/beginner/frere_jacques.musicxml',
-    level: PracticeLevel.beginner,
-    openingNotes:
-        '1 G2 0 4/4 C4/4 D4/4 E4/4 C4/4 | '
-        'C4/4 D4/4 E4/4 C4/4 | '
-        'E4/4 F4/4 G4/2 | '
-        'E4/4 F4/4 G4/2',
-  ),
-];
+/// The file of [entry] in the app: that of an included piece, wherever [entry]
+/// comes from, or of a lesson. Null when its notes come from the server.
+String? shippedFileOf(CatalogEntry entry) {
+  if (entry.contributedId != null) return null;
+  if (entry.catalogId case final id?) {
+    return includedScores
+        .where((piece) => piece.catalogId == id)
+        .firstOrNull
+        ?.assetPath;
+  }
+  return entry.assetPath.isEmpty ? null : entry.assetPath;
+}
 
-// The first notes are written here because the server, which computes them for
-// the catalogue, never sees these files.
-const List<CatalogEntry> _bundledEntries = [
-  CatalogEntry(
-    id: 'ode-to-joy',
-    title: 'Ode to Joy (theme)',
-    composer: 'Ludwig van Beethoven',
-    assetPath: 'assets/scores/beginner/ode_to_joy.musicxml',
-    level: PracticeLevel.beginner,
-    localizedNames: {
-      'fr': LocalizedName(title: 'Ode à la joie'),
-      'es': LocalizedName(title: 'Himno a la alegría'),
-      'it': LocalizedName(title: 'Inno alla gioia'),
-    },
-    openingNotes:
-        '1 G2 0 4/4 E4/4 E4/4 F4/4 G4/4 | '
-        'G4/4 F4/4 E4/4 D4/4 | '
-        'C4/4 C4/4 D4/4 E4/4',
-  ),
-  CatalogEntry(
-    id: 'twinkle',
-    title: 'Twinkle, Twinkle, Little Star',
-    composer: 'Traditional',
-    assetPath: 'assets/scores/beginner/twinkle.musicxml',
-    level: PracticeLevel.beginner,
-    localizedNames: {
-      'fr': LocalizedName(title: 'Ah ! vous dirai-je, maman'),
-      'es': LocalizedName(title: 'Estrellita, ¿dónde estás?'),
-      'it': LocalizedName(title: 'Brilla, brilla la stellina'),
-    },
-    openingNotes:
-        '1 G2 0 2/4 C5/4 C5/4 | '
-        'G5/4 G5/4 | '
-        'A5/4 A5/4',
-  ),
-  // Four short traditional tunes authored for the learning path's piece
-  // lessons (change: add-music-piece-lessons): each uses only what its unit
-  // taught — the corpus test holds them to it.
-  CatalogEntry(
-    id: 'minuet-in-g',
-    title: 'Minuet in G (BWV Anh. 114)',
-    composer: 'Christian Petzold',
-    assetPath: 'assets/scores/intermediate/minuet_in_g.musicxml',
-    level: PracticeLevel.intermediate,
-    localizedNames: {
-      'fr': LocalizedName(title: 'Menuet en sol'),
-      'es': LocalizedName(title: 'Minueto en sol'),
-      'it': LocalizedName(title: 'Minuetto in sol'),
-    },
-    openingNotes:
-        '1 G2 1 3/4 D5/4 G4/8 A4/8 B4/8 C5/8 | '
-        'D5/4 G4/4 G4/4 | '
-        'E5/4 C5/8 D5/8 E5/8 F5/8',
-  ),
-  CatalogEntry(
-    id: 'arabesque-l-66-no-1-in-e-major',
-    title: 'Arabesque, L. 66 No. 1 in E Major',
-    composer: 'Claude Debussy',
-    assetPath:
-        'assets/scores/intermediate/arabesque-l-66-no-1-in-e-major.musicxml',
-    level: PracticeLevel.intermediate,
-  ),
-  CatalogEntry(
-    id: 'prelude-e-minor',
-    title: 'Prelude No. 10 in E minor, BWV 855',
-    composer: 'Johann Sebastian Bach',
-    assetPath: 'assets/scores/advanced/prelude_e_minor.musicxml',
-    level: PracticeLevel.advanced,
-    localizedNames: {
-      'fr': LocalizedName(
-        title: 'Prélude n° 10 en mi mineur, BWV 855',
-        composer: 'Jean-Sébastien Bach',
-      ),
-      'es': LocalizedName(title: 'Preludio n.º 10 en mi menor, BWV 855'),
-      'it': LocalizedName(title: 'Preludio n. 10 in mi minore, BWV 855'),
-    },
-  ),
-  // Bundled drum grooves (change: add-instrument-context) — authored for the
-  // project (see assets/scores/CREDITS.md), listed only while drums are
-  // visible.
-  CatalogEntry(
-    id: 'premiers-pas-batterie',
-    title: 'Premiers pas',
-    composer: 'Cymbra',
-    assetPath: 'assets/scores/beginner/premiers_pas_batterie.musicxml',
-    level: PracticeLevel.beginner,
-    instrument: ScoreInstrument.percussion,
-    localizedNames: {
-      'en': LocalizedName(title: 'First Steps'),
-      'es': LocalizedName(title: 'Primeros pasos'),
-      'it': LocalizedName(title: 'Primi passi'),
-      'fr': LocalizedName(title: 'Premiers pas'),
-    },
-    openingNotes:
-        '1 P 0 4/4 G5x/4 C5+G5x/4 G5x/4 C5+G5x/4 & '
-        'F4/4 r/4 F4/4 r/4',
-  ),
-  CatalogEntry(
-    id: 'rock-basique',
-    title: 'Rock basique',
-    composer: 'Cymbra',
-    assetPath: 'assets/scores/beginner/rock_basique.musicxml',
-    level: PracticeLevel.beginner,
-    instrument: ScoreInstrument.percussion,
-    localizedNames: {
-      'en': LocalizedName(title: 'Basic Rock'),
-      'es': LocalizedName(title: 'Rock básico'),
-      'it': LocalizedName(title: 'Rock di base'),
-      'fr': LocalizedName(title: 'Rock basique'),
-    },
-    openingNotes:
-        '1 P 0 4/4 G5x/8 G5x/8 C5+G5x/8 G5x/8 G5x/8 G5x/8 C5+G5x/8 G5x/8 & '
-        'F4/4 r/4 F4/4 r/4',
-  ),
-  CatalogEntry(
-    id: 'groove-ouvert',
-    title: 'Groove ouvert',
-    composer: 'Cymbra',
-    assetPath: 'assets/scores/intermediate/groove_ouvert.musicxml',
-    level: PracticeLevel.intermediate,
-    instrument: ScoreInstrument.percussion,
-    localizedNames: {
-      'en': LocalizedName(title: 'Open Groove'),
-      'es': LocalizedName(title: 'Groove abierto'),
-      'it': LocalizedName(title: 'Groove aperto'),
-      'fr': LocalizedName(title: 'Groove ouvert'),
-    },
-    openingNotes:
-        '1 P 0 4/4 G5x+A5x/4 C5+G5x/8 G5x/8 G5x/8 G5x/8 C5+G5x/8 G5o/8 & '
-        'F4/8 r/8 r/4 F4/8 F4/8 r/4',
-  ),
-  CatalogEntry(
-    id: 'autour-des-futs',
-    title: 'Autour des fûts',
-    composer: 'Cymbra',
-    assetPath: 'assets/scores/advanced/autour_des_futs.musicxml',
-    level: PracticeLevel.advanced,
-    instrument: ScoreInstrument.percussion,
-  ),
-];
+/// The pieces shipped before [includedScores], as the versions that were tried
+/// kept them: their files are gone, or only the lessons use them.
+bool isFormerPiece(CatalogEntry entry) => const {
+  'ode-to-joy',
+  'twinkle',
+  'minuet-in-g',
+  'arabesque-l-66-no-1-in-e-major',
+  'prelude-e-minor',
+  'premiers-pas-batterie',
+  'rock-basique',
+  'groove-ouvert',
+  'autour-des-futs',
+}.contains(entry.id);
 
 /// The score the user picked in the library, or null before any selection.
 /// Watched by the notation notifier to know which asset to load.

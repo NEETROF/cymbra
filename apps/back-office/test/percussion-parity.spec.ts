@@ -22,7 +22,7 @@ import type { RenderedScore } from "@/lib/notation/geometry";
 // both the locally built wasm and the app's fixture corpus.
 const wasmPath = "src/wasm/pkg/musicxml_wasm_bg.wasm";
 // The app's shipping drum fixture (task 2.6 names it as the minimum corpus).
-const fixturePath = "../music/assets/scores/intermediate/groove_ouvert.musicxml";
+const fixturePath = "../music/assets/scores/included/groove_ouvert.musicxml";
 
 const WIDTH = 1000; // same layout width the console renderer uses
 

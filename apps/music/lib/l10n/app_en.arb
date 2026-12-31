@@ -1749,6 +1749,11 @@
   "creditsSoftwareRowHint": "The open-source projects the app uses",
   "creditsOtherSounds": "The other sounds carry their credit on the Sounds page.",
   "creditsPublicDomain": "Public domain",
+  "creditsArrangedBy": "{composer}, arranged by {arranger}",
+  "@creditsArrangedBy": {
+    "description": "Credits: who composed a piece and who arranged it.",
+    "placeholders": {"composer": {"type": "String"}, "arranger": {"type": "String"}}
+  },
   "creditsUprightPiano": "Kawai upright piano",
   "creditsUprightPianoBy": "FreePats, recorded by Gonzalo and Roberto",
   "creditsDrumKit": "Standard drum kit",

@@ -604,7 +604,7 @@ class _Mark extends ConsumerWidget {
       );
     }
     final id = entry.catalogId;
-    return id == null
+    return id == null || shippedFileOf(entry) != null
         ? const SizedBox.shrink()
         : CatalogAccessNote(catalogId: id);
   }

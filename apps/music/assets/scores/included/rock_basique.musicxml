@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <score-partwise version="4.0">
-  <work><work-title>Premiers pas</work-title></work>
-  <identification><creator type="composer">Cymbra</creator></identification>
+  <work><work-title>Rock basique</work-title></work>
+  <identification>
+    <creator type="composer">Cymbra</creator>
+    <source>Original work written for Cymbra</source>
+    <rights>CC0 1.0</rights>
+  </identification>
   <part-list>
     <score-part id="P1">
       <part-name>Drumset</part-name>
@@ -22,56 +26,88 @@
         <clef><sign>percussion</sign><line>2</line></clef>
       </attributes>
       <direction placement="above"><direction-type>
-        <metronome><beat-unit>quarter</beat-unit><per-minute>72</per-minute></metronome>
+        <metronome><beat-unit>quarter</beat-unit><per-minute>92</per-minute></metronome>
       </direction-type></direction>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <chord/>
         <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I38"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <chord/>
         <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I38"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <backup><duration>16</duration></backup>
@@ -107,34 +143,84 @@
     <measure number="2">
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
-        <stem>up</stem>
-      </note>
-      <note>
-        <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
-        <instrument id="P1-I38"/>
-        <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <chord/>
         <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I38"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <chord/>
+        <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I38"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <backup><duration>16</duration></backup>
@@ -170,52 +256,84 @@
     <measure number="3">
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <chord/>
         <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I38"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <chord/>
         <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I38"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <backup><duration>16</duration></backup>
@@ -251,34 +369,84 @@
     <measure number="4">
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
-        <stem>up</stem>
-      </note>
-      <note>
-        <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
-        <instrument id="P1-I38"/>
-        <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <chord/>
         <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I38"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <chord/>
+        <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I38"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <backup><duration>16</duration></backup>
@@ -314,52 +482,84 @@
     <measure number="5">
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <chord/>
         <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I38"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <chord/>
         <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I38"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <backup><duration>16</duration></backup>
@@ -395,34 +595,84 @@
     <measure number="6">
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
-        <stem>up</stem>
-      </note>
-      <note>
-        <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
-        <instrument id="P1-I38"/>
-        <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <chord/>
         <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I38"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <chord/>
+        <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I38"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <backup><duration>16</duration></backup>
@@ -458,52 +708,84 @@
     <measure number="7">
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <chord/>
         <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I38"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <chord/>
         <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I38"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <backup><duration>16</duration></backup>
@@ -539,52 +821,84 @@
     <measure number="8">
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <chord/>
         <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I38"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I42"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <note>
         <chord/>
         <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>
-        <duration>4</duration>
+        <duration>2</duration>
         <instrument id="P1-I38"/>
         <voice>1</voice>
-        <type>quarter</type>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note>
+        <unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched>
+        <duration>2</duration>
+        <instrument id="P1-I42"/>
+        <voice>1</voice>
+        <type>eighth</type>
         <stem>up</stem>
       </note>
       <backup><duration>16</duration></backup>
