@@ -129,45 +129,44 @@ class PickRow extends StatelessWidget {
           child: InkWell(
             customBorder: shape,
             onTap: onPressed,
-            child: ConstrainedBox(
+            child: Container(
               constraints: BoxConstraints(minHeight: compact ? 62 : 86),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: compact ? 18 : 24,
-                  vertical: Gaps.sm,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: compact ? 1 : 3,
-                        children: [
-                          Text(
-                            title,
-                            style: context.type.title(
-                              compact ? TitleSize.s16 : TitleSize.s20,
-                              weight: FontWeight.w700,
-                            ),
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 18 : 24,
+                vertical: Gaps.sm,
+              ),
+              // ignore: repeated_structure, a choice is not a line of a ranking
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: compact ? 1 : 3,
+                      children: [
+                        Text(
+                          title,
+                          style: context.type.title(
+                            compact ? TitleSize.s16 : TitleSize.s20,
+                            weight: FontWeight.w700,
                           ),
-                          Text(
-                            text,
-                            style: context.type.muted(
-                              compact ? TextSize.s13 : TextSize.s16,
-                            ),
+                        ),
+                        Text(
+                          text,
+                          style: context.type.muted(
+                            compact ? TextSize.s13 : TextSize.s16,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    if (selected)
-                      Icon(
-                        Icons.check_circle,
-                        size: compact ? 24 : 28,
-                        color: tokens.accent,
-                      ),
-                  ],
-                ),
+                  ),
+                  if (selected)
+                    Icon(
+                      Icons.check_circle,
+                      size: compact ? 24 : 28,
+                      color: tokens.accent,
+                    ),
+                ],
               ),
             ),
           ),

@@ -121,10 +121,10 @@ final _pieces = [
 ];
 
 class _Played extends RecentPieces {
-  _Played(this.pieces);
-  final List<PlayedPiece> pieces;
+  _Played(this._pieces);
+  final List<PlayedPiece> _pieces;
   @override
-  Future<List<PlayedPiece>> build() async => pieces;
+  Future<List<PlayedPiece>> build() async => _pieces;
 }
 
 class _FiveDays extends Streak {
