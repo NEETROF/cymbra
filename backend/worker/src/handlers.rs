@@ -61,8 +61,8 @@ pub struct WorkerCtx {
     /// is unconfigured — the job then completes as a no-op (dormant, not failing).
     pub score_preview: Option<Arc<cymbra_music::ScorePreviewRenderer>>,
     /// Plans (change: add-premium-subscription): the service the reconciliation
-    /// and withdrawal sweeps run against. `None` (no `CYMBRA_PLANS_DATABASE_URL`)
-    /// leaves both jobs inert (they log and complete).
+    /// sweep runs against. `None` (no `CYMBRA_PLANS_DATABASE_URL`) leaves it inert
+    /// (it logs and completes).
     pub plans: Option<Arc<cymbra_plans::PlanService>>,
     /// The store aggregator's customer reads for the reconciliation sweep (inert
     /// when the aggregator is unconfigured).
@@ -602,8 +602,8 @@ pub async fn streak_reminder(mut job: CurrentJob, ctx: WorkerCtx) -> Result<(), 
 
 /// Re-read the provider state of paid plan rows nearing their end (change:
 /// add-premium-subscription, spec `music-subscription-billing`). Scheduled daily
-/// (`plans_reconcile_daily`) on the ordered `plans.maintenance` channel BEFORE the
-/// withdrawal sweep. Idempotent (forward-only upserts); a per-row provider failure
+/// (`plans_reconcile_daily`) on the ordered `plans.maintenance` channel.
+/// Idempotent (forward-only upserts); a per-row provider failure
 /// is logged and retried next run. Inert while `plans.enabled` is off or the plans
 /// module is unconfigured.
 #[sqlxmq::job("plans_reconcile")]
@@ -636,25 +636,13 @@ pub async fn plans_reconcile(mut job: CurrentJob, ctx: WorkerCtx) -> Result<(), 
     .await
 }
 
-/// Withdraw plan-only content from accounts whose plan lapsed past grace
-/// (change: add-premium-subscription, design D13): rotate the offline cache
-/// secret once and stamp the rows. Scheduled daily AFTER `plans_reconcile`.
-/// Idempotent by the `withdrawn_at` claim, so at-least-once delivery is safe.
+/// Does nothing: a plan that ends takes nothing back (change: make-music-free). The
+/// handler stays because the daily schedule in the database still enqueues the job.
 #[sqlxmq::job("plans_withdraw")]
-pub async fn plans_withdraw(mut job: CurrentJob, ctx: WorkerCtx) -> Result<(), BoxError> {
+pub async fn plans_withdraw(mut job: CurrentJob, _ctx: WorkerCtx) -> Result<(), BoxError> {
     let span = tracing::info_span!("job.plans_withdraw", job_id = %job.id());
     let (pool, id, name) = (job.pool().clone(), job.id(), job.name().to_owned());
     tracked(&pool, id, &name, async move {
-        if let Err(e) = ctx.flags.refresh().await {
-            tracing::warn!(error = %e, "plans_withdraw flag refresh failed; using last-known/default");
-        }
-        match &ctx.plans {
-            Some(plans) => {
-                let n = plans.sweep_withdrawals().await?;
-                tracing::info!(withdrawn = n, "plans withdrawal sweep complete");
-            }
-            None => tracing::info!("plans_withdraw inert (plans unconfigured)"),
-        }
         job.complete().await?;
         Ok(())
     })

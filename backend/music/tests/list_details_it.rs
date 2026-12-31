@@ -135,10 +135,8 @@ async fn memberships_are_the_owners_and_newest_collection_first() {
     }
 }
 
-#[tokio::test]
-#[ignore = "needs docker compose (Postgres) with per-module roles"]
-async fn a_hit_reads_its_stored_measures() {
-    let pool = connect().await;
+/// Seeds an accepted catalogue piece of eight measures.
+async fn seed_piece(pool: &PgPool) -> String {
     let id = new_id();
     sqlx::query(
         "INSERT INTO music.catalog_scores (id, source, source_url, source_item_id, license, \
@@ -148,9 +146,73 @@ async fn a_hit_reads_its_stored_measures() {
             'mxl', 'converted', $1, '::', 'accepted', 'Eight bars', 8)",
     )
     .bind(&id)
-    .execute(&pool)
+    .execute(pool)
     .await
     .expect("seed catalog piece");
+    id
+}
+
+/// Catalogue pieces filed in collections (change: restyle-music-app).
+#[tokio::test]
+#[ignore = "needs docker compose (Postgres) with per-module roles"]
+async fn filed_catalogue_pieces_follow_their_collection_and_their_piece() {
+    let pool = connect().await;
+    let repo = PgUserCollectionRepo::new(pool.clone());
+    let (mine, theirs) = (new_id(), new_id());
+    let (a, b) = (seed_piece(&pool).await, seed_piece(&pool).await);
+    let (old, new) = (new_id(), new_id());
+    for (id, created_at) in [(&old, 1), (&new, 2)] {
+        repo.create(&Collection {
+            id: id.clone(),
+            owner_id: mine.clone(),
+            name: format!("c{created_at}"),
+            created_at,
+        })
+        .await
+        .unwrap();
+    }
+    for (c, piece) in [(&new, &a), (&old, &a), (&old, &a), (&old, &b)] {
+        repo.add_catalog_item(c, piece, &mine).await.unwrap();
+    }
+    let pair = |p: &String, c: &String| (p.clone(), c.clone());
+    // The last filed first, then the newest collection first.
+    assert_eq!(
+        repo.list_catalog_memberships(&mine).await.unwrap(),
+        [pair(&b, &old), pair(&a, &new), pair(&a, &old)]
+    );
+    // Not someone else's collection, nor a piece that does not exist.
+    assert!(repo.add_catalog_item(&old, &a, &theirs).await.is_err());
+    assert!(
+        repo.add_catalog_item(&old, &new_id(), &mine)
+            .await
+            .is_err_and(|e| matches!(e, cymbra_platform::AppError::NotFound(_)))
+    );
+    for _ in 0..2 {
+        repo.remove_catalog_item(&new, &a, &mine).await.unwrap();
+    }
+    // A piece withdrawn from the catalogue, then a deleted collection.
+    let drop_piece = "DELETE FROM music.catalog_scores WHERE id = $1::uuid";
+    delete(&pool, drop_piece, &b).await;
+    assert_eq!(
+        repo.list_catalog_memberships(&mine).await.unwrap(),
+        [pair(&a, &old)]
+    );
+    repo.delete(&old, &mine).await.unwrap();
+    assert!(
+        repo.list_catalog_memberships(&mine)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    repo.delete(&new, &mine).await.unwrap();
+    delete(&pool, drop_piece, &a).await;
+}
+
+#[tokio::test]
+#[ignore = "needs docker compose (Postgres) with per-module roles"]
+async fn a_hit_reads_its_stored_measures() {
+    let pool = connect().await;
+    let id = seed_piece(&pool).await;
     let repo = PgCatalogSearchRepo::new(pool.clone());
     let hit = repo.hit_by_id(&id, false).await.unwrap().unwrap();
     let many = repo.hits_by_ids(std::slice::from_ref(&id)).await.unwrap();

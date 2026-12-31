@@ -441,7 +441,7 @@ impl cymbra_music::ScoreQuotaSource for FlagScoreQuotas {
                 registry::PLANS_SCORES_UPLOAD_QUOTA_FREE,
                 registry::PLANS_SCORES_LIBRARY_MAX_FREE,
                 self.base.upload_max,
-                20,
+                500,
             )
         };
         let quota = self.flags.json(
@@ -650,29 +650,6 @@ impl cymbra_feature_flags::CampaignDirectory for CampaignExistence {
         // `get_by_key` does not filter on `closed_at`: existence includes
         // closed campaigns, which is exactly the contract.
         Ok(self.campaigns.get_by_key(key).await?.map(|c| c.product))
-    }
-}
-
-/// The plans → music bridge for withdrawal on lapse (design D13): rotating the
-/// user's offline cache secret makes every cached catalog score unreadable.
-pub struct OfflineSecretRotator {
-    secrets: Arc<dyn cymbra_music::OfflineSecretRepo>,
-}
-
-impl OfflineSecretRotator {
-    pub fn new(secrets: Arc<dyn cymbra_music::OfflineSecretRepo>) -> Self {
-        Self { secrets }
-    }
-}
-
-#[async_trait]
-impl cymbra_plans::CacheSecretRotator for OfflineSecretRotator {
-    async fn rotate(&self, user_id: &str) -> Result<()> {
-        let fresh = cymbra_music::generate_offline_secret();
-        self.secrets
-            .rotate(user_id, &fresh)
-            .await
-            .map_err(|e| AppError::Internal(anyhow::anyhow!("rotate offline secret: {e}")))
     }
 }
 

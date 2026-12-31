@@ -11,7 +11,7 @@ use crate::model::{
     Campaign, CampaignKind, EntitlementRow, Membership, MembershipRow, PlanSnapshot, Source,
 };
 use crate::ports::{
-    Channel, HandleResolver, PaywallConfigSource, Platform, StoreCustomerSource, WebBillingProvider,
+    Channel, HandleResolver, PaywallConfigSource, StoreCustomerSource, WebBillingProvider,
 };
 use crate::proto::plan_service_server::{PlanService as PlanServiceTrait, PlanServiceServer};
 use crate::proto::{self};
@@ -143,17 +143,8 @@ impl PlanGrpc {
             .ok_or_else(|| Status::not_found("no account with that handle"))
     }
 
-    fn plan_response(
-        &self,
-        snapshot: &PlanSnapshot,
-        platform: Option<Platform>,
-    ) -> proto::GetMyPlanResponse {
-        plan_view_to_proto(web::plan_view(
-            &self.svc,
-            self.paywall.as_ref(),
-            snapshot,
-            platform,
-        ))
+    fn plan_response(&self, snapshot: &PlanSnapshot) -> proto::GetMyPlanResponse {
+        plan_view_to_proto(web::plan_view(snapshot))
     }
 }
 
@@ -246,18 +237,6 @@ fn channel_to_proto(c: Channel) -> proto::Channel {
     }
 }
 
-fn platform_from_proto(p: i32) -> Option<Platform> {
-    match proto::Platform::try_from(p).ok()? {
-        proto::Platform::Ios => Some(Platform::Ios),
-        proto::Platform::Macos => Some(Platform::Macos),
-        proto::Platform::Android => Some(Platform::Android),
-        proto::Platform::Linux => Some(Platform::Linux),
-        proto::Platform::Windows => Some(Platform::Windows),
-        proto::Platform::Web => Some(Platform::Web),
-        proto::Platform::Unspecified => None,
-    }
-}
-
 fn row_msg(r: &EntitlementRow) -> proto::EntitlementRowMsg {
     proto::EntitlementRowMsg {
         id: r.id.to_string(),
@@ -339,13 +318,12 @@ impl PlanServiceTrait for PlanGrpc {
         req: Request<proto::GetMyPlanRequest>,
     ) -> Result<Response<proto::GetMyPlanResponse>, Status> {
         let id = identity(&req)?;
-        let platform = platform_from_proto(req.into_inner().platform);
         let snapshot = self
             .svc
             .snapshot(&id.user_id, cymbra_platform::MUSIC_SCOPE)
             .await
             .map_err(|e| e.to_status())?;
-        Ok(Response::new(self.plan_response(&snapshot, platform)))
+        Ok(Response::new(self.plan_response(&snapshot)))
     }
 
     async fn redeem_access_code(
@@ -383,7 +361,6 @@ impl PlanServiceTrait for PlanGrpc {
         req: Request<proto::SyncStorePlanRequest>,
     ) -> Result<Response<proto::SyncStorePlanResponse>, Status> {
         let id = identity(&req)?;
-        let platform = platform_from_proto(req.into_inner().platform);
         // Kill-switch off: the free view, no third-party call.
         if self.svc.enabled() {
             let customers = self
@@ -418,7 +395,7 @@ impl PlanServiceTrait for PlanGrpc {
             .await
             .map_err(|e| e.to_status())?;
         Ok(Response::new(proto::SyncStorePlanResponse {
-            plan: Some(self.plan_response(&snapshot, platform)),
+            plan: Some(self.plan_response(&snapshot)),
         }))
     }
 
@@ -426,20 +403,8 @@ impl PlanServiceTrait for PlanGrpc {
         &self,
         req: Request<proto::CreateWebCheckoutRequest>,
     ) -> Result<Response<proto::CreateWebCheckoutResponse>, Status> {
-        let id = identity(&req)?;
-        let product = req.into_inner().product_id;
-        let url = web::create_checkout(
-            &self.svc,
-            self.paywall.as_ref(),
-            self.web.as_ref(),
-            &id.user_id,
-            &product,
-        )
-        .await
-        .map_err(|e| e.to_status())?;
-        Ok(Response::new(proto::CreateWebCheckoutResponse {
-            checkout_url: url,
-        }))
+        identity(&req)?;
+        Err(web::checkout_refused().to_status())
     }
 
     // ------------------------------------------------------------- admin
@@ -486,7 +451,7 @@ impl PlanServiceTrait for PlanGrpc {
             .map_err(|e| e.to_status())?;
         Ok(Response::new(proto::LookupAccountPlanResponse {
             user_id,
-            snapshot: Some(self.plan_response(&ap.snapshot, None)),
+            snapshot: Some(self.plan_response(&ap.snapshot)),
             rows: ap.rows.iter().map(row_msg).collect(),
             memberships: ap.memberships.iter().map(membership_msg).collect(),
             aggregator_customer_url,
@@ -940,16 +905,6 @@ mod tests {
 
     #[test]
     fn platform_channel_mapping_and_proto_round_trip() {
-        assert_eq!(Platform::Ios.channel(), Channel::Apple);
-        assert_eq!(Platform::Macos.channel(), Channel::Apple);
-        assert_eq!(Platform::Android.channel(), Channel::Google);
-        assert_eq!(Platform::Linux.channel(), Channel::Web);
-        assert_eq!(Platform::Windows.channel(), Channel::Web);
-        assert_eq!(
-            platform_from_proto(proto::Platform::Ios as i32),
-            Some(Platform::Ios)
-        );
-        assert_eq!(platform_from_proto(0), None);
         assert_eq!(parse_filter("trial").unwrap(), PlanFilter::Trial);
         assert!(parse_filter("gold").is_err());
         assert_eq!(

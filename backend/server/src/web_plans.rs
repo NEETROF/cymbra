@@ -6,7 +6,7 @@
 //!
 //! - `GET  /web/plans/me`        — the caller's plan for platform `web`
 //! - `POST /web/plans/redeem`    — `{ code }` → campaign (web-only, throttled)
-//! - `POST /web/plans/checkout`  — `{ product_id }` → `{ checkout_url }`
+//! - `POST /web/plans/checkout`  — always refused, nothing is for sale
 //! - `GET  /web/plans/portal`    — `{ portal_url }` for an active web subscription
 //!
 //! The bearer is the short-lived access token the web sign-in hands the browser
@@ -23,7 +23,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use cymbra_plans::web;
-use cymbra_plans::{PaywallConfigSource, PlanService, Platform, WebBillingProvider};
+use cymbra_plans::{PlanService, WebBillingProvider};
 use cymbra_platform::AppError;
 use cymbra_platform::cache::Cache;
 use cymbra_platform::identity::AuthIdentity;
@@ -33,12 +33,11 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 use crate::web_auth::{http_status, safe_message};
 use cymbra_music::soundfont_http::SoundfontAuth;
 
-/// Router state: the plan service + paywall config + throttle cache + the
+/// Router state: the plan service + throttle cache + the
 /// (optional) web billing provider, and the bearer auth seam.
 #[derive(Clone)]
 pub struct WebPlansState {
     pub svc: Arc<PlanService>,
-    pub paywall: Arc<dyn PaywallConfigSource>,
     pub cache: Arc<dyn Cache>,
     pub web: Option<Arc<dyn WebBillingProvider>>,
     pub auth: Arc<dyn SoundfontAuth>,
@@ -47,16 +46,6 @@ pub struct WebPlansState {
 #[derive(Deserialize)]
 struct RedeemBody {
     code: String,
-}
-
-#[derive(Deserialize)]
-struct CheckoutBody {
-    product_id: String,
-}
-
-#[derive(Serialize)]
-struct CheckoutUrl {
-    checkout_url: String,
 }
 
 #[derive(Serialize)]
@@ -132,7 +121,7 @@ async fn me(State(s): State<WebPlansState>, headers: HeaderMap) -> Response {
     let Some(id) = caller(&s, &headers) else {
         return unauthenticated();
     };
-    match web::my_plan(&s.svc, s.paywall.as_ref(), &id.user_id, Some(Platform::Web)).await {
+    match web::my_plan(&s.svc, &id.user_id).await {
         Ok(v) => ok(v),
         Err(e) => error_response(&e),
     }
@@ -162,26 +151,13 @@ async fn redeem(
     }
 }
 
-async fn checkout(
-    State(s): State<WebPlansState>,
-    headers: HeaderMap,
-    body: Json<CheckoutBody>,
-) -> Response {
-    let Some(id) = caller(&s, &headers) else {
+/// Kept for the pages and apps that still call it: always refused, nothing is for
+/// sale (change: make-music-free).
+async fn checkout(State(s): State<WebPlansState>, headers: HeaderMap) -> Response {
+    if caller(&s, &headers).is_none() {
         return unauthenticated();
-    };
-    match web::create_checkout(
-        &s.svc,
-        s.paywall.as_ref(),
-        s.web.as_ref(),
-        &id.user_id,
-        &body.0.product_id,
-    )
-    .await
-    {
-        Ok(checkout_url) => ok(CheckoutUrl { checkout_url }),
-        Err(e) => error_response(&e),
     }
+    error_response(&web::checkout_refused())
 }
 
 async fn portal(State(s): State<WebPlansState>, headers: HeaderMap) -> Response {
@@ -202,9 +178,8 @@ mod tests {
     use chrono::{DateTime, TimeZone, Utc};
     use cymbra_plans::model::{EntitlementRow, EntitlementStatus, Source};
     use cymbra_plans::ports::{
-        FixedPaywallConfig, MockAccessCodeRepo, MockAuditRepo, MockBillingEventRepo,
-        MockCampaignRepo, MockClock, MockEntitlementRepo, MockMembershipRepo, MockPlanConfigSource,
-        MockWebBillingProvider,
+        MockAccessCodeRepo, MockAuditRepo, MockBillingEventRepo, MockCampaignRepo, MockClock,
+        MockEntitlementRepo, MockMembershipRepo, MockPlanConfigSource, MockWebBillingProvider,
     };
     use cymbra_plans::{PlanConfig, PlanDeps};
     use cymbra_platform::cache::FakeCache;
@@ -263,7 +238,6 @@ mod tests {
             audit: Arc::new(audit),
             config: Arc::new(config),
             clock: Arc::new(clock),
-            rotator: None,
             sandbox_accounts: None,
         }))
     }
@@ -294,22 +268,14 @@ mod tests {
         }
     }
 
-    fn app(rows: Vec<EntitlementRow>, web_enabled: bool, with_web: bool) -> Router {
+    fn app(rows: Vec<EntitlementRow>) -> Router {
         let mut web = MockWebBillingProvider::new();
-        web.expect_create_checkout()
-            .returning(|_, _| Ok("https://cymbra.app/checkout?_ptxn=txn_1".into()));
         web.expect_portal_url()
             .returning(|_| Ok("https://portal.example/s".into()));
         let state = WebPlansState {
             svc: service(rows),
-            paywall: Arc::new(FixedPaywallConfig {
-                apple: true,
-                google: true,
-                web: web_enabled,
-                products: vec!["premium_monthly".into()],
-            }),
             cache: Arc::new(FakeCache::default()),
-            web: with_web.then(|| Arc::new(web) as Arc<dyn WebBillingProvider>),
+            web: Some(Arc::new(web)),
             auth: Arc::new(FixedAuth),
         };
         web_plans_router(state, vec![ORIGIN.into()])
@@ -336,13 +302,13 @@ mod tests {
 
     #[tokio::test]
     async fn missing_bearer_is_401_before_any_read() {
-        let resp = app(vec![], true, true)
+        let resp = app(vec![])
             .oneshot(req(Method::GET, "/web/plans/me", None, None))
             .await
             .unwrap();
         assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
         assert!(json_of(resp).await.get("error").is_some());
-        let resp = app(vec![], true, true)
+        let resp = app(vec![])
             .oneshot(req(Method::GET, "/web/plans/me", Some("nope"), None))
             .await
             .unwrap();
@@ -351,7 +317,7 @@ mod tests {
 
     #[tokio::test]
     async fn me_mirrors_the_rpc_for_the_web_platform() {
-        let resp = app(vec![row(Source::Web)], true, true)
+        let resp = app(vec![row(Source::Web)])
             .oneshot(req(Method::GET, "/web/plans/me", Some("web"), None))
             .await
             .unwrap();
@@ -362,21 +328,20 @@ mod tests {
         assert_eq!(v["can_purchase_here"], false);
         assert!(!v["unlocks"].as_array().unwrap().is_empty());
 
-        // Free on the web platform with the channel open → purchasable here.
-        let resp = app(vec![], true, true)
+        // Free: nothing can be bought here, on any setting.
+        let resp = app(vec![])
             .oneshot(req(Method::GET, "/web/plans/me", Some("web"), None))
             .await
             .unwrap();
         let v = json_of(resp).await;
         assert_eq!(v["plan"], "free");
-        assert_eq!(v["can_purchase_here"], true);
-        assert_eq!(v["purchase_channel"], "web");
-        assert_eq!(v["products"][0], "premium_monthly");
+        assert_eq!(v["can_purchase_here"], false);
+        assert_eq!(v["products"], serde_json::json!([]));
     }
 
     #[tokio::test]
     async fn redeem_neutral_refusal_music_audience_refused_and_throttled() {
-        let app = app(vec![], true, true);
+        let app = app(vec![]);
         let body = r#"{"code":"ABCD-EFGH"}"#;
         // Unknown code → neutral 4xx with an error message, no crash.
         let resp = app
@@ -433,70 +398,24 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn checkout_gated_then_returns_the_url() {
+    async fn checkout_is_always_refused() {
         let body = r#"{"product_id":"premium_monthly"}"#;
-        // Channel disabled.
-        let resp = app(vec![], false, true)
-            .oneshot(req(
-                Method::POST,
-                "/web/plans/checkout",
-                Some("web"),
-                Some(body),
-            ))
-            .await
-            .unwrap();
-        assert_eq!(resp.status(), StatusCode::PRECONDITION_FAILED);
-        // Subscribed elsewhere.
-        let resp = app(vec![row(Source::Apple)], true, true)
-            .oneshot(req(
-                Method::POST,
-                "/web/plans/checkout",
-                Some("web"),
-                Some(body),
-            ))
-            .await
-            .unwrap();
-        assert_eq!(resp.status(), StatusCode::PRECONDITION_FAILED);
-        assert!(
-            json_of(resp).await["error"]
-                .as_str()
-                .unwrap()
-                .contains("another channel")
-        );
-        // Not configured → 500-class generic message (no provider detail).
-        let resp = app(vec![], true, false)
-            .oneshot(req(
-                Method::POST,
-                "/web/plans/checkout",
-                Some("web"),
-                Some(body),
-            ))
-            .await
-            .unwrap();
-        assert_eq!(resp.status(), StatusCode::INTERNAL_SERVER_ERROR);
-        assert_eq!(json_of(resp).await["error"], "internal error");
-        // Happy path.
-        let resp = app(vec![], true, true)
-            .oneshot(req(
-                Method::POST,
-                "/web/plans/checkout",
-                Some("web"),
-                Some(body),
-            ))
-            .await
-            .unwrap();
-        assert_eq!(resp.status(), StatusCode::OK);
-        assert!(
-            json_of(resp).await["checkout_url"]
-                .as_str()
-                .unwrap()
-                .contains("_ptxn=")
-        );
+        for (bearer, expected) in [
+            (None, StatusCode::UNAUTHORIZED),
+            (Some("web"), StatusCode::PRECONDITION_FAILED),
+        ] {
+            let resp = app(vec![])
+                .oneshot(req(Method::POST, "/web/plans/checkout", bearer, Some(body)))
+                .await
+                .unwrap();
+            assert_eq!(resp.status(), expected);
+            assert!(json_of(resp).await["error"].is_string());
+        }
     }
 
     #[tokio::test]
     async fn portal_only_for_web_rows() {
-        let resp = app(vec![row(Source::Web)], true, true)
+        let resp = app(vec![row(Source::Web)])
             .oneshot(req(Method::GET, "/web/plans/portal", Some("web"), None))
             .await
             .unwrap();
@@ -506,7 +425,7 @@ mod tests {
             "https://portal.example/s"
         );
 
-        let resp = app(vec![row(Source::Apple)], true, true)
+        let resp = app(vec![row(Source::Apple)])
             .oneshot(req(Method::GET, "/web/plans/portal", Some("web"), None))
             .await
             .unwrap();
@@ -525,15 +444,12 @@ mod tests {
                 .body(Body::empty())
                 .unwrap()
         };
-        let resp = app(vec![], true, true)
-            .oneshot(preflight(ORIGIN))
-            .await
-            .unwrap();
+        let resp = app(vec![]).oneshot(preflight(ORIGIN)).await.unwrap();
         assert_eq!(
             resp.headers().get("access-control-allow-origin").unwrap(),
             ORIGIN
         );
-        let resp = app(vec![], true, true)
+        let resp = app(vec![])
             .oneshot(preflight("https://evil.example"))
             .await
             .unwrap();

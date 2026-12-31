@@ -89,13 +89,6 @@ pub trait EntitlementRepo: Send + Sync {
     /// Upsert by `(source, provider_ref)`; forward-only `ends_at` unless terminal.
     async fn upsert(&self, write: EntitlementWrite) -> Result<EntitlementRow>;
     async fn revoke(&self, id: Uuid, at: DateTime<Utc>) -> Result<()>;
-    /// Stamp `withdrawn_at` on rows that are not yet stamped; returns how many
-    /// rows this call stamped (0 ⇒ someone else already did).
-    async fn mark_withdrawn(&self, ids: &[Uuid], at: DateTime<Utc>) -> Result<u64>;
-    /// Users owning at least one un-withdrawn row whose end is at or before
-    /// `before` — the daily sweep's candidates (re-checked in the core).
-    async fn users_with_unwithdrawn_ended_rows(&self, before: DateTime<Utc>)
-    -> Result<Vec<String>>;
     /// Rows from `sources` ending in `[from, to)` — the reconciliation window.
     async fn list_ending_between(
         &self,
@@ -242,15 +235,6 @@ pub trait AuditRepo: Send + Sync {
     async fn list_for_user(&self, user_id: &str, limit: u32) -> Result<Vec<AuditRecord>>;
 }
 
-/// The seam through which a lapse rotates the user's offline cache secret
-/// (design D13). Implemented by the server over the music offline-secret repo;
-/// `plans` never depends on `music`.
-#[cfg_attr(any(test, feature = "mock"), automock)]
-#[async_trait]
-pub trait CacheSecretRotator: Send + Sync {
-    async fn rotate(&self, user_id: &str) -> Result<()>;
-}
-
 /// Cancels a web-MoR subscription on the provider (account erasure: a deleted
 /// account must not be billed). Implemented by the web billing adapter.
 #[cfg_attr(any(test, feature = "mock"), automock)]
@@ -316,29 +300,6 @@ impl Channel {
             Source::Google => Some(Channel::Google),
             Source::Web => Some(Channel::Web),
             Source::Code | Source::Admin => None,
-        }
-    }
-}
-
-/// The client's declared platform (mirrors the proto enum).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Platform {
-    Ios,
-    Macos,
-    Android,
-    Linux,
-    Windows,
-    Web,
-}
-
-impl Platform {
-    /// The one channel a platform may buy through: store builds their store,
-    /// desktop / web the merchant of record.
-    pub fn channel(self) -> Channel {
-        match self {
-            Platform::Ios | Platform::Macos => Channel::Apple,
-            Platform::Android => Channel::Google,
-            Platform::Linux | Platform::Windows | Platform::Web => Channel::Web,
         }
     }
 }
@@ -443,12 +404,10 @@ pub trait StoreCustomerEraser: Send + Sync {
     async fn delete_customer(&self, user_id: &str) -> Result<()>;
 }
 
-/// The web merchant-of-record: hosted checkout + portal + cancellation.
+/// The web merchant-of-record: hosted portal + cancellation.
 #[cfg_attr(any(test, feature = "mock"), automock)]
 #[async_trait]
 pub trait WebBillingProvider: Send + Sync {
-    /// A hosted checkout URL for `product_id` carrying `user_id` as custom data.
-    async fn create_checkout(&self, user_id: &str, product_id: &str) -> Result<String>;
     /// The hosted management portal URL for a subscription.
     async fn portal_url(&self, subscription_ref: &str) -> Result<String>;
     /// Cancel a subscription (account erasure).

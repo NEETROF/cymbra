@@ -222,7 +222,8 @@ pub struct EntitlementRow {
     pub ends_at: Option<DateTime<Utc>>,
     pub status: EntitlementStatus,
     pub revoked_at: Option<DateTime<Utc>>,
-    /// Stamped once when the row's lapse has been withdrawn (design D13).
+    /// Stamped by the former withdrawal sweep (design D13); nothing writes it any more
+    /// (change: make-music-free).
     pub withdrawn_at: Option<DateTime<Utc>>,
     /// The product this entitlement was bought for. The column has existed since
     /// `0001_init` with `DEFAULT 'music'`, and was never read: a premium row of any
@@ -389,8 +390,7 @@ pub struct PlanSnapshot {
     pub ends_without_renewal: bool,
     /// Source of the active **paid-channel** row (`apple` / `google` / `web`) when
     /// there is one, whichever row governs the end date. A trial or admin grant may
-    /// outlast a subscription; the paywall must still say "managed on <store>" and
-    /// refuse a second purchase / a web checkout — never a double subscription.
+    /// outlast a subscription; the account page must still say "managed on <store>".
     #[serde(default)]
     pub paid_source: Option<Source>,
     pub trial: Option<TrialInfo>,
