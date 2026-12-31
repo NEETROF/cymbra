@@ -17,8 +17,8 @@ enum BundledLicence {
   /// The composer died long ago and nobody holds rights on the work.
   publicDomain,
 
-  /// Written for Cymbra, under the licence of this repository.
-  apache2,
+  /// Whoever engraved it gave up their rights (CC0 1.0).
+  cc0,
 }
 
 /// The licence of every piece included in the app, by the path of its file
@@ -26,7 +26,6 @@ enum BundledLicence {
 /// comes from; a test fails when a file is missing here.
 const Map<String, BundledLicence> bundledPieceLicences = {
   'assets/scores/beginner/ode_to_joy.musicxml': BundledLicence.publicDomain,
-  'assets/scores/beginner/twinkle.musicxml': BundledLicence.publicDomain,
   'assets/scores/beginner/au_clair_de_la_lune.musicxml':
       BundledLicence.publicDomain,
   'assets/scores/beginner/mary_had_a_little_lamb.musicxml':
@@ -35,13 +34,15 @@ const Map<String, BundledLicence> bundledPieceLicences = {
   'assets/scores/beginner/frere_jacques.musicxml': BundledLicence.publicDomain,
   'assets/scores/intermediate/minuet_in_g.musicxml':
       BundledLicence.publicDomain,
-  'assets/scores/intermediate/arabesque-l-66-no-1-in-e-major.musicxml':
+  'assets/scores/included/ah_vous_dirai_je_maman.musicxml': BundledLicence.cc0,
+  'assets/scores/included/ode_to_joy.musicxml': BundledLicence.cc0,
+  'assets/scores/included/minuet_in_g.musicxml': BundledLicence.cc0,
+  'assets/scores/included/gymnopedie_no_1.musicxml':
       BundledLicence.publicDomain,
-  'assets/scores/advanced/prelude_e_minor.musicxml':
-      BundledLicence.publicDomain,
-  'assets/scores/beginner/premiers_pas_batterie.musicxml':
-      BundledLicence.apache2,
-  'assets/scores/beginner/rock_basique.musicxml': BundledLicence.apache2,
-  'assets/scores/intermediate/groove_ouvert.musicxml': BundledLicence.apache2,
-  'assets/scores/advanced/autour_des_futs.musicxml': BundledLicence.apache2,
+  'assets/scores/included/fur_elise.musicxml': BundledLicence.cc0,
+  'assets/scores/included/premiers_pas_batterie.musicxml': BundledLicence.cc0,
+  'assets/scores/included/rock_basique.musicxml': BundledLicence.cc0,
+  'assets/scores/included/groove_ouvert.musicxml': BundledLicence.cc0,
+  'assets/scores/included/douze_mesures_de_blues.musicxml': BundledLicence.cc0,
+  'assets/scores/included/autour_des_futs.musicxml': BundledLicence.cc0,
 };

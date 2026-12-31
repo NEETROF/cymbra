@@ -27,6 +27,7 @@ import '../services/score_asset_source.dart';
 import '../services/score_upload_service.dart';
 import 'drum_beams.dart';
 import 'catalog_daily_access_notifier.dart';
+import 'included_scores.dart';
 import 'notation_data.dart';
 import 'offline_race.dart';
 import 'score_catalog.dart';
@@ -179,7 +180,7 @@ class Notation extends _$Notation {
           await _keep(cache, cacheKey, bytes, etag: fetched.etag);
         }
       } else {
-        bytes = await _source.load(entry.assetPath);
+        bytes = await _source.load(shippedFileOf(entry) ?? entry.assetPath);
       }
       final document = withDrumBeams(await _engine.parse(bytes));
       // Guard against a selection change while we were loading.

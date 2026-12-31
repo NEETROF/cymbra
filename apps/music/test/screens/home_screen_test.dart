@@ -309,7 +309,7 @@ void main() {
     final first = included(container).first;
     await play(container, [first]);
     await show(tester, container);
-    expect(find.text(first.title), findsOneWidget);
+    expect(find.text(first.titleIn('en')), findsOneWidget);
     expect(find.text('No score yet'), findsOneWidget);
     expect(find.textContaining('To discover'), findsNWidgets(3));
   });

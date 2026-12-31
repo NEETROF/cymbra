@@ -26,14 +26,10 @@ void main() {
   group('scoreCatalog', () {
     final catalog = ProviderContainer().read(scoreCatalogProvider);
 
-    test('has at least one entry per practice level', () {
-      for (final level in PracticeLevel.values) {
-        expect(
-          catalog.where((e) => e.level == level),
-          isNotEmpty,
-          reason: 'expected an entry for ${level.label}',
-        );
-      }
+    test('five pieces for the piano, the easiest first', () {
+      expect(catalog, hasLength(5));
+      final levels = [for (final e in catalog) e.level.index];
+      expect(levels, [...levels]..sort());
     });
 
     test('every entry exposes the required fields', () {
@@ -42,7 +38,7 @@ void main() {
         expect(e.id, isNotEmpty);
         expect(e.title, isNotEmpty);
         expect(e.composer, isNotEmpty);
-        expect(e.assetPath, contains('assets/scores/'));
+        expect(e.assetPath, startsWith('assets/scores/included/'));
         expect(PracticeLevel.values, contains(e.level));
       }
     });

@@ -1669,13 +1669,11 @@ mod tests {
         assert_eq!(initial, vec![(0, 1, ClefSign::G), (0, 2, ClefSign::F)]);
     }
 
-    /// The bars of the shipped Arabesque No. 1 whose left hand changes clef
+    /// The bars of the Arabesque No. 1 whose left hand changes clef
     /// part-way through the bar.
     #[test]
     fn arabesque_clef_changes_sit_where_they_are_written() {
-        let doc = parse_ok(include_str!(
-            "../../../apps/music/assets/scores/intermediate/arabesque-l-66-no-1-in-e-major.musicxml"
-        ));
+        let doc = parse_ok(include_str!("../testdata/arabesque_no_1.musicxml"));
         let inside: Vec<_> = doc
             .measures
             .iter()

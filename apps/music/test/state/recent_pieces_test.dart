@@ -325,6 +325,24 @@ void main() {
     expect(await shown(), ['kit']);
   });
 
+  test('a piece that the app shipped before is no longer listed', () async {
+    final c = container();
+    await c
+        .read(recentPiecesProvider.notifier)
+        .recordRun(
+          const CatalogEntry(
+            id: 'twinkle',
+            title: 'Twinkle, Twinkle, Little Star',
+            composer: 'Traditional',
+            assetPath: 'assets/scores/beginner/twinkle.musicxml',
+            level: PracticeLevel.beginner,
+          ),
+          isPercussion: false,
+          run: const RunCount(score: 80, atSpeed: true, withoutWait: true),
+        );
+    expect(await pieces(container()), isEmpty);
+  });
+
   test('an unreadable list counts as none, and nothing is dropped', () async {
     prefs = FakePreferencesService();
     await prefs.setString(recentPiecesKey('u1'), '{broken');
@@ -439,7 +457,10 @@ void main() {
 
     test('a drum piece goes to the drums', () async {
       answer([
-        AccountPiece(entry: includedPiece('rock-basique')!, playedAt: today),
+        AccountPiece(
+          entry: includedPiece('01a2ccfe-1540-77c1-b1bd-c03f2c72a4e6')!,
+          playedAt: today,
+        ),
       ]);
       expect(
         (await pieces(container())).single.instrument,

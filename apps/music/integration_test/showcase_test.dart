@@ -73,7 +73,7 @@ const double _switchToCascadeMs = 13000;
 const double _leadInMs = 800;
 
 /// The piece: the same flowing, dense bundled score the store captures use.
-const String _scoreId = 'arabesque-l-66-no-1-in-e-major';
+const String _scoreId = 'catalog-01a2a826-62ff-76f2-abc7-cd76cefa0e21';
 
 const Key _rootKey = Key('showcase-root');
 

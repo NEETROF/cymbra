@@ -73,6 +73,26 @@ void main() {
     expect(read().failure, isNull);
   });
 
+  test('a score of the catalogue that the app ships opens from its copy, '
+      'without asking the server', () async {
+    container = build();
+    final piece = firstEntry();
+    container
+        .read(selectedScoreProvider.notifier)
+        .select(
+          CatalogEntry(
+            id: piece.id,
+            catalogId: piece.catalogId,
+            title: piece.title,
+            composer: piece.composer,
+            level: piece.level,
+          ),
+        );
+    await _flush();
+    expect(source.loaded, [piece.assetPath]);
+    expect(read().hasDocument, isTrue);
+  });
+
   test('a parse failure sets a typed failure and clears the document', () async {
     container = build(
       withEngine: FakeNotationEngine(parseError: Exception('bad xml')),

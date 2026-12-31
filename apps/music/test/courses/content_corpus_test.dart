@@ -423,14 +423,13 @@ void main() {
 
 const _scoresDir = '../../apps/music/assets/scores';
 
-/// Bundled score id → asset path (mirrors `_bundledEntries`).
+/// Bundled score id → asset path (mirrors `lessonOnlyPieces`).
 const Map<String, String> _bundledAssets = {
   'au-clair-de-la-lune': 'beginner/au_clair_de_la_lune.musicxml',
   'mary-had-a-little-lamb': 'beginner/mary_had_a_little_lamb.musicxml',
   'twinkle-simple': 'beginner/twinkle_simple.musicxml',
   'frere-jacques': 'beginner/frere_jacques.musicxml',
   'ode-to-joy': 'beginner/ode_to_joy.musicxml',
-  'twinkle': 'beginner/twinkle.musicxml',
   'minuet-in-g': 'intermediate/minuet_in_g.musicxml',
 };
 

@@ -31,6 +31,19 @@ its leaderboard, ratings and favourites with it (`ON DELETE CASCADE`).
 9. **Maintenance passes may complete derived columns of an included score** (tempo, opening notes,
    instrument) but no longer rewrite its title or its level.
 
+10. **The six pieces written for the project get their id before they enter the catalogue.** The ids are
+    generated here and shipped in the app; the rows are inserted on release day, already accepted,
+    once the server of the redesign is online. They do not wait in the catalogue as pending scores:
+    apps up to 1.39.3 deal pending scores in their rating deck.
+11. **The record is a file of the repository**, `assets/scores/included.json`: id, checksum, source,
+    licence, names. The app does not read it; a test compares it with the files, the Dart list and
+    the credits.
+12. **Two former pieces stay for the lessons only**: the short Ode to Joy and Minuet in G, under their
+    text ids. No list shows them. The pieces that were removed disappear from the pieces kept on the
+    devices that tried the redesign.
+13. **The credits name the composer, the arranger and the licence.** The address of the source is in
+    the record and in `CREDITS.md`.
+
 ## Selection
 
 Five per instrument: beginner to intermediate for the piano, beginner to advanced for the drums. Public
@@ -43,36 +56,35 @@ the list.
 
 | Piece | Level | Catalogue id | Licence |
 |---|---|---|---|
-| Ah ! vous dirai-je, maman (Twinkle, Twinkle, Little Star) | beginner | to be created | project's own |
+| Ah ! vous dirai-je, maman (Twinkle, Twinkle, Little Star) | beginner | `01a2ccfe-14b5-76a1-a2f2-3642cd916fce` | project's own, CC0 |
 | Ode to Joy, Beethoven, arr. Daniele Sartor | beginner | `01a2a827-6782-71a3-8fa4-37b4e780d276` | CC0 |
 | Minuet in G major, BWV Anh. 114, Petzold | beginner | `01a2a826-90f6-75a3-b0e8-e16f0bbcf6f3` | CC0 |
 | Gymnopédie No. 1, Satie | intermediate | `019f7098-be70-7eb3-b25f-173c9a6d0691` | public domain |
 | Für Elise, Beethoven | intermediate | `01a2a826-62ff-76f2-abc7-cd76cefa0e21` | CC0 |
 
 The first is written for the project from the traditional tune: about twelve bars, two very simple
-hands, fingering on every note. It is released under CC0 and enters the catalogue through the usual
-review before it is included. The source files of the other four were read: complete, both hands
-present. The copies stored by the server still have to be compared with them and listened to.
+hands, fingering on every note. It is released under CC0. The files of the other four are the
+exact copies of the server's, compared by checksum; the product owner listened to them and approved
+them on 2026-12-31.
 
 The product owner listened to this first piece and approved it on 2026-12-26. The score is in
-`scores/ah_vous_dirai_je_maman.musicxml`. The app does not draw fingering yet, so the fingering is
+`apps/music/assets/scores/included/ah_vous_dirai_je_maman.musicxml`. The app does not draw fingering yet, so the fingering is
 in the file but not on screen.
 
 ### Drums: approved on 2026-12-24
 
-| Piece | Level | State |
+| Piece | Level | Catalogue id, reserved |
 |---|---|---|
-| Premiers pas | beginner | written, shipped today |
-| Rock basique | beginner | written, shipped today |
-| Groove ouvert | intermediate | written, shipped today |
-| Douze mesures de blues | intermediate | written, approved on 2026-12-26 |
-| Autour des fûts | advanced | written, shipped today |
+| Premiers pas | beginner | `01a2ccfe-153b-7461-975c-8a0ac40a747f` |
+| Rock basique | beginner | `01a2ccfe-1540-77c1-b1bd-c03f2c72a4e6` |
+| Groove ouvert | intermediate | `01a2ccfe-1515-7250-a952-a273610903b9` |
+| Douze mesures de blues | intermediate | `01a2ccfe-14c9-7ed1-b823-d5b6a6b55097` |
+| Autour des fûts | advanced | `01a2ccfe-14bf-7652-a6ce-ec5356393726` |
 
-All five are the project's own work, released under CC0. They enter the catalogue through the usual
-review and get their catalogue id there; the app then ships them under that id.
+All five are the project's own work, released under CC0.
 
 The product owner listened to the blues shuffle, approved it and chose its title on 2026-12-26. The
-score is in `scores/douze_mesures_de_blues.musicxml`.
+score is in `apps/music/assets/scores/included/douze_mesures_de_blues.musicxml`.
 
 ### Titles of the six pieces to add to the catalogue
 

@@ -356,8 +356,7 @@ mod tests {
 
     #[test]
     fn the_prelude_in_e_minor_carries_its_five_signs() {
-        const PRELUDE: &[u8] =
-            include_bytes!("../../../apps/music/assets/scores/advanced/prelude_e_minor.musicxml");
+        const PRELUDE: &[u8] = include_bytes!("../testdata/prelude_e_minor.musicxml");
         let doc = parse(PRELUDE).expect("valid score");
         let signs: Vec<_> = doc
             .measures

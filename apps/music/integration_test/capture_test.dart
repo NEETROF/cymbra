@@ -70,11 +70,11 @@ const String _locale = String.fromEnvironment(
 /// The bundled drum groove the percussion surfaces are captured on: two voices,
 /// an open hi-hat and a crash, so the lanes, the kick bar and the engraved
 /// percussion all have something to show (change: add-instrument-context 6.1).
-const String _drumScoreId = 'groove-ouvert';
+const String _drumScoreId = 'catalog-01a2ccfe-1515-7250-a952-a273610903b9';
 
 /// The score the player surfaces are captured on: a visually dense bundled
 /// piece, so the falling notes and the staff have something to show.
-const String _scoreId = 'arabesque-l-66-no-1-in-e-major';
+const String _scoreId = 'catalog-01a2a826-62ff-76f2-abc7-cd76cefa0e21';
 
 /// Root boundary the captures are rendered from.
 const Key _rootKey = Key('capture-root');

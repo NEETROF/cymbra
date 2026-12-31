@@ -31,14 +31,25 @@ typedef FirstPiece = ({CatalogEntry entry, int bars, FirstPieceRhythm? rhythm});
 /// one place to change them.
 const _firstPieces = {
   AppInstrument.keyboard: [
-    (id: 'ode-to-joy', bars: 16, rhythm: null),
-    (id: 'twinkle', bars: 73, rhythm: null),
-    (id: 'minuet-in-g', bars: 32, rhythm: null),
+    // Ode to Joy, Twinkle, Twinkle and the Minuet in G.
+    (id: '01a2a827-6782-71a3-8fa4-37b4e780d276', rhythm: null),
+    (id: '01a2ccfe-14b5-76a1-a2f2-3642cd916fce', rhythm: null),
+    (id: '01a2a826-90f6-75a3-b0e8-e16f0bbcf6f3', rhythm: null),
   ],
   AppInstrument.drums: [
-    (id: 'premiers-pas-batterie', bars: 8, rhythm: FirstPieceRhythm.quarters),
-    (id: 'rock-basique', bars: 8, rhythm: FirstPieceRhythm.eighths),
-    (id: 'groove-ouvert', bars: 8, rhythm: FirstPieceRhythm.openHiHat),
+    // First Steps, Basic Rock and Open Groove.
+    (
+      id: '01a2ccfe-153b-7461-975c-8a0ac40a747f',
+      rhythm: FirstPieceRhythm.quarters,
+    ),
+    (
+      id: '01a2ccfe-1540-77c1-b1bd-c03f2c72a4e6',
+      rhythm: FirstPieceRhythm.eighths,
+    ),
+    (
+      id: '01a2ccfe-1515-7250-a952-a273610903b9',
+      rhythm: FirstPieceRhythm.openHiHat,
+    ),
   ],
 };
 
@@ -46,11 +57,13 @@ const _firstPieces = {
 /// hidden meanwhile.
 @riverpod
 List<FirstPiece> firstPieces(Ref ref, AppInstrument instrument) {
-  final catalog = {for (final e in ref.watch(scoreCatalogProvider)) e.id: e};
+  final catalog = {
+    for (final e in ref.watch(scoreCatalogProvider)) e.catalogId: e,
+  };
   List<FirstPiece> of(AppInstrument instrument) => [
     for (final piece in _firstPieces[instrument]!)
       if (catalog[piece.id] case final entry?)
-        (entry: entry, bars: piece.bars, rhythm: piece.rhythm),
+        (entry: entry, bars: entry.measureCount!, rhythm: piece.rhythm),
   ];
   final pieces = of(instrument);
   return pieces.isEmpty ? of(AppInstrument.keyboard) : pieces;

@@ -23,6 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../state/included_scores.dart';
 import '../state/score_catalog.dart';
 import '../state/session_notifier.dart';
 import 'offline_key_provider.dart';
@@ -31,10 +32,11 @@ import 'offline_server_secret_service.dart';
 part 'offline_score_cache.g.dart';
 
 /// The stable offline-cache key for a byte-sourced [entry], or `null` for a
-/// bundled asset (bundled scores are local + public — never cached). Shared by the
+/// piece whose file is in the app, even when the catalogue has it too. Shared by the
 /// load path, the eviction wiring, and the playable-offline probe so the key
 /// format stays in one place.
 String? offlineCacheKeyFor(CatalogEntry entry) {
+  if (shippedFileOf(entry) != null) return null;
   final contributedId = entry.contributedId;
   if (contributedId != null) return 'contributed:$contributedId';
   final catalogId = entry.catalogId;

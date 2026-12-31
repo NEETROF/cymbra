@@ -252,13 +252,13 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Bundled public-domain MusicXML scores, grouped by practice level. See
-  # assets/scores/CREDITS.md for sources/licences. The directory entries pick up
+  # Bundled MusicXML scores: the pieces included in the app, then those only the
+  # lessons use. See assets/scores/CREDITS.md for sources/licences. The directory entries pick up
   # every file beneath them, so new scores need no further pubspec change.
   assets:
+    - assets/scores/included/
     - assets/scores/beginner/
     - assets/scores/intermediate/
-    - assets/scores/advanced/
     # Bundled CC0 piano SoundFont rendered by the Rust audio synth. Only the
     # .sf2 is shipped; the licence/readme/credits live beside it in the repo
     # (see assets/soundfonts/CREDITS.md) but are not bundled into the app.

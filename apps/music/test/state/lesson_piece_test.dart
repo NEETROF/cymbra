@@ -62,8 +62,9 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final ids = container.read(scoreCatalogProvider).map((e) => e.id);
-    expect(ids, isNot(contains('au-clair-de-la-lune')));
-    expect(ids, contains('ode-to-joy'));
+    for (final piece in lessonOnlyPieces) {
+      expect(ids, isNot(contains(piece.id)));
+    }
   });
 
   test('a piece of the catalogue is looked up, and may be gone', () async {
