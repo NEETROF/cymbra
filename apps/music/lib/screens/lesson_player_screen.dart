@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/fitted_title.dart';
 import '../courses/course_manifest.dart';
+import '../painters/celebration_motion.dart';
 import '../painters/lesson_path_painter.dart';
 import '../services/course_catalog_service.dart';
 import '../state/app_area.dart';
@@ -87,6 +88,9 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
 
   /// The last step is done: the end of the lesson is on the paper.
   bool _finished = false;
+
+  /// What ended with it, told apart once: taken again, a lesson is only a lesson.
+  LessonMilestone _milestone = LessonMilestone.lesson;
 
   /// Exercise results of this run, by step index: true = solved without a
   /// single wrong attempt. Skipped steps never enter the map.
@@ -183,6 +187,7 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
     }
     // A lesson taken again is not one of today's activities.
     if (!ref.read(courseCompletionProvider).isCompleted(widget.courseId)) {
+      _milestone = _milestoneReached();
       unawaited(today.markLesson(widget.courseId));
     }
     ref.read(courseCompletionProvider.notifier).markCompleted(widget.courseId);
@@ -192,6 +197,34 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
       return;
     }
     setState(() => _finished = true);
+  }
+
+  /// What this lesson, not done before, ends.
+  LessonMilestone _milestoneReached() {
+    final progress = ref.read(courseCompletionProvider);
+    final acquired = ref.read(acquiredLessonsProvider);
+    final all = ref.read(coursesProvider).valueOrNull ?? const [];
+    final lesson = all.where((l) => l.id == widget.courseId).firstOrNull;
+    if (lesson == null) return LessonMilestone.lesson;
+    bool isDone(CourseListing l) =>
+        l.id == lesson.id || progress.isCompleted(l.id);
+    final path = all.where((l) => l.instrument == lesson.instrument);
+    if (path.length > 1 &&
+        path.every((l) => isDone(l) || acquired.contains(l.id))) {
+      return LessonMilestone.path;
+    }
+    final unit = path.where(
+      (l) => l.level == lesson.level && l.unit == lesson.unit,
+    );
+    return unit.length > 1 && unit.every(isDone)
+        ? LessonMilestone.unit
+        : LessonMilestone.lesson;
+  }
+
+  /// The path is finished: the catalogue is next.
+  Future<void> _choosePiece() async {
+    await goToArea(context, ref, AppArea.catalogue);
+    if (mounted) Navigator.of(context).pop();
   }
 
   /// The rail is under the lesson: it shows the path once the lesson is left,
@@ -356,6 +389,10 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
       nextLessonTitle: next == null ? null : resolveInline(next.title, lang),
       onNext: () => _openNext(next!),
       onClose: _backToPath,
+      milestone: _milestone,
+      unitTitle: resolveInline(place?.unit.title ?? const {}, lang),
+      nextUnitTitle: resolveInline(next?.unitTitle ?? const {}, lang),
+      onChoosePiece: () => unawaited(_choosePiece()),
     );
   }
 }

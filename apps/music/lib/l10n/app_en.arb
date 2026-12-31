@@ -4221,6 +4221,30 @@
   "@lessonCelebrationTitle": {
     "description": "Title of the end-of-lesson celebration."
   },
+  "unitCelebrationTitle": "Chapter complete",
+  "@unitCelebrationTitle": {
+    "description": "Title when the last lesson of a unit is done."
+  },
+  "unitCelebrationText": "“{unit}”: {count, select, 7{your seven lessons are done} other{your {count} lessons are done}}.",
+  "@unitCelebrationText": {
+    "description": "Under it: the unit, and that all its lessons are done.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "pathCelebrationTitle": "Path complete",
+  "@pathCelebrationTitle": {
+    "description": "Title when the last lesson of the whole learning path is done."
+  },
+  "pathCelebrationText": "Every lesson is done. On to the pieces!",
+  "@pathCelebrationText": {
+    "description": "Under it: what is next is to play pieces."
+  },
   "lessonCelebrationFlawless": "{count} of {total} exercises right first time",
   "@lessonCelebrationFlawless": {
     "description": "Celebration stat: exercises answered correctly on the first attempt.",

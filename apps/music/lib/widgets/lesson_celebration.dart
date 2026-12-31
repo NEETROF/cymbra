@@ -12,14 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../components/buttons.dart';
 import '../components/fitted_title.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
+import '../painters/celebration_motion.dart';
 import '../painters/lesson_path_painter.dart';
 import '../theme/app_theme.dart' show ButtonSize;
 import '../theme/cymbra_metrics.dart';
@@ -28,9 +31,11 @@ import '../theme/cymbra_type.dart';
 import 'lesson_frame.dart';
 
 /// The end of a lesson, on the same paper: where it sits in its unit, what was
-/// right the first time, and the next lesson one touch away.
+/// right the first time, and the next lesson one touch away. The last lesson of a
+/// unit, or of the path, says so instead.
 ///
-/// Drawings: `Refonte-lecon-finie-*`.
+/// Drawings: `Refonte-lecon-finie-*`, `Refonte-chapitre-fini-*`,
+/// `Refonte-parcours-termine-*`.
 class LessonCelebration extends StatelessWidget {
   const LessonCelebration({
     super.key,
@@ -42,6 +47,10 @@ class LessonCelebration extends StatelessWidget {
     required this.nextLessonTitle,
     required this.onNext,
     required this.onClose,
+    this.milestone = LessonMilestone.lesson,
+    this.unitTitle = '',
+    this.nextUnitTitle = '',
+    this.onChoosePiece,
   });
 
   /// Where each lesson of the unit stands, in order.
@@ -63,14 +72,57 @@ class LessonCelebration extends StatelessWidget {
   final VoidCallback onNext;
   final VoidCallback onClose;
 
+  /// What ends with this lesson.
+  final LessonMilestone milestone;
+
+  /// The unit it ends, and the one that follows.
+  final String unitTitle;
+  final String nextUnitTitle;
+
+  /// What is left to do once the path is finished.
+  final VoidCallback? onChoosePiece;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final following = switch (milestone) {
+      LessonMilestone.path => l10n.homeChoose,
+      _ when nextLessonTitle == null => null,
+      _ => switch (milestone == LessonMilestone.unit && nextUnitTitle.isNotEmpty
+          ? nextUnitTitle
+          : nextLessonTitle!) {
+        final title =>
+          compact
+              ? l10n.lessonContinueWithShort(title)
+              : l10n.lessonContinueWith(title),
+      },
+    };
     return LessonEnding(
-      picture: _UnitStaff(stages: stages, current: current, unit: unit),
-      title: l10n.lessonCelebrationTitle,
+      picture: _UnitStaff(
+        stages: stages,
+        current: current,
+        unit: unit,
+        milestone: milestone,
+      ),
+      title: switch (milestone) {
+        LessonMilestone.lesson => l10n.lessonCelebrationTitle,
+        LessonMilestone.unit => l10n.unitCelebrationTitle,
+        LessonMilestone.path => l10n.pathCelebrationTitle,
+      },
       titleSize: context.metrics.compact ? TitleSize.s34 : TitleSize.s72,
-      text: gated > 0 ? l10n.lessonCelebrationFlawless(flawless, gated) : null,
+      text: switch (milestone) {
+        LessonMilestone.unit => l10n.unitCelebrationText(
+          unitTitle,
+          '${stages.length}',
+        ),
+        LessonMilestone.path => l10n.pathCelebrationText,
+        LessonMilestone.lesson when gated > 0 => l10n.lessonCelebrationFlawless(
+          flawless,
+          gated,
+        ),
+        LessonMilestone.lesson => null,
+      },
       textKey: const Key('lesson-celebration-stat'),
       air: switch (drawnFormatOf(context)) {
         DeviceClass.phone => (text: 0, actions: 18, bottom: 26),
@@ -82,16 +134,15 @@ class LessonCelebration extends StatelessWidget {
         width: context.metrics.compact ? 180 : 250,
       ),
       onClose: onClose,
-      next: switch (nextLessonTitle) {
-        final title? => (
-          label: context.metrics.compact
-              ? l10n.lessonContinueWithShort(title)
-              : l10n.lessonContinueWith(title),
-          width: context.metrics.compact ? 330 : 470,
-        ),
-        null => null,
-      },
-      onNext: onNext,
+      next: following == null
+          ? null
+          : (label: following, width: compact ? 330 : 470),
+      nextIcon: milestone == LessonMilestone.path
+          ? Icons.search
+          : Icons.play_arrow,
+      onNext: milestone == LessonMilestone.path
+          ? onChoosePiece ?? onClose
+          : onNext,
     );
   }
 }
@@ -115,6 +166,7 @@ class LessonEnding extends StatelessWidget {
     required this.close,
     required this.onClose,
     required this.next,
+    this.nextIcon = Icons.play_arrow,
     required this.onNext,
   });
 
@@ -131,6 +183,7 @@ class LessonEnding extends StatelessWidget {
 
   /// Null when nothing follows.
   final EndingAction? next;
+  final IconData nextIcon;
   final VoidCallback onNext;
 
   @override
@@ -204,7 +257,7 @@ class LessonEnding extends StatelessWidget {
                   child: FilledButton.icon(
                     key: const Key('lesson-celebration-next'),
                     onPressed: onNext,
-                    icon: const Icon(Icons.play_arrow),
+                    icon: Icon(nextIcon),
                     label: Text(
                       next.label,
                       maxLines: 1,
@@ -220,17 +273,51 @@ class LessonEnding extends StatelessWidget {
   }
 }
 
-/// The lessons of the unit as the notes of a staff.
-class _UnitStaff extends StatelessWidget {
+/// The lessons of the unit as the notes of a staff, which celebrates once: when it
+/// is shown first.
+class _UnitStaff extends StatefulWidget {
   const _UnitStaff({
     required this.stages,
     required this.current,
     required this.unit,
+    required this.milestone,
   });
 
   final List<LessonStage> stages;
   final int current;
   final int unit;
+  final LessonMilestone milestone;
+
+  @override
+  State<_UnitStaff> createState() => _UnitStaffState();
+}
+
+class _UnitStaffState extends State<_UnitStaff>
+    with SingleTickerProviderStateMixin {
+  late final _time = AnimationController(
+    vsync: this,
+    duration: celebrationTime,
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    unawaited(HapticFeedback.lightImpact());
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _time.value = 1;
+    } else {
+      unawaited(_time.forward());
+    }
+  }
+
+  @override
+  void dispose() {
+    _time.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -244,45 +331,121 @@ class _UnitStaff extends StatelessWidget {
           constraints.maxHeight / 8,
         );
         final margin = compact ? 24.0 : 38.0;
-        final clef = margin + space * 4;
-        final step = stages.isEmpty
-            ? 0.0
-            : math.min(
-                compact ? 90.0 : 143.0,
-                (constraints.maxWidth - clef - margin) / (stages.length + .5),
+        final (:first, :step) = _placing(constraints.maxWidth, margin, space);
+        return RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _time,
+            builder: (context, _) {
+              final motion = StaffMotion(
+                _time.value * celebrationTime.inMilliseconds,
+                widget.milestone,
               );
-        final first =
-            math.max(
-              clef,
-              (constraints.maxWidth - step * (stages.length - 1)) / 2 -
-                  step * .5,
-            ) +
-            step * .25;
-        return CustomPaint(
-          size: Size(constraints.maxWidth, constraints.maxHeight),
-          painter: LessonPathPainter(
-            tokens: tokens,
-            top: constraints.maxHeight / 2 - 2 * space,
-            space: space,
-            radius: space * .9,
-            stem: space * 2.9,
-            staff: true,
-            margin: margin,
-            clef: tokens.text,
-            clefLeft: margin + 4,
-            emptyHead: tokens.paper,
-            notes: [
-              for (final (i, stage) in stages.indexed)
-                LessonNote(
-                  x: first + i * step,
-                  line: lessonLine(unit: unit, lesson: i),
-                  stage: stage,
-                  halo: i == current,
+              final last = first + (widget.stages.length - 1) * step;
+              return CustomPaint(
+                size: Size(constraints.maxWidth, constraints.maxHeight),
+                painter: LessonPathPainter(
+                  tokens: tokens,
+                  top: constraints.maxHeight / 2 - 2 * space,
+                  space: space,
+                  radius: space * .9,
+                  stem: space * 2.9,
+                  staff: true,
+                  margin: margin,
+                  clef: tokens.text,
+                  clefLeft: margin + 4,
+                  emptyHead: tokens.paper,
+                  strings: switch (motion.plucked) {
+                    final seconds? => (
+                      x: first + widget.current * step,
+                      seconds: seconds,
+                    ),
+                    null => null,
+                  },
+                  closing: _isLesson
+                      ? null
+                      : (
+                          x: last + space * 3.4,
+                          grown: motion.bar,
+                          isFinal: widget.milestone == LessonMilestone.path,
+                        ),
+                  notes: [
+                    for (final (i, stage) in widget.stages.indexed)
+                      _note(i, stage, first + i * step, space, motion),
+                  ],
                 ),
-            ],
+              );
+            },
           ),
         );
       },
+    );
+  }
+
+  bool get _isLesson => widget.milestone == LessonMilestone.lesson;
+
+  /// Where the first note is, and how far apart they are.
+  ({double first, double step}) _placing(
+    double width,
+    double margin,
+    double space,
+  ) {
+    final compact = context.metrics.compact;
+    final count = widget.stages.length;
+    final clef = margin + space * 4;
+    if (!_isLesson) {
+      // Room for the bar that closes the staff.
+      final step = math.min(
+        compact ? 80.0 : 128.0,
+        (width - clef - margin - space * 4.4) / count,
+      );
+      return (
+        first: math.max(clef + step / 2, (width - step * (count - 1)) / 2),
+        step: step,
+      );
+    }
+    final step = count == 0
+        ? 0.0
+        : math.min(
+            compact ? 90.0 : 143.0,
+            (width - clef - margin) / (count + .5),
+          );
+    return (
+      first:
+          math.max(clef, (width - step * (count - 1)) / 2 - step * .5) +
+          step * .25,
+      step: step,
+    );
+  }
+
+  LessonNote _note(
+    int index,
+    LessonStage stage,
+    double x,
+    double space,
+    StaffMotion motion,
+  ) {
+    final finished = index == widget.current;
+    final next = stage == LessonStage.next;
+    return LessonNote(
+      x: x,
+      // A scale that goes up to the bar, or the tune of the unit.
+      line: _isLesson
+          ? lessonLine(unit: widget.unit, lesson: index)
+          : math.max(0, 8 - index),
+      stage: switch (stage) {
+        _ when finished => motion.isDone ? stage : LessonStage.next,
+        LessonStage.next when !motion.isNextLit => LessonStage.later,
+        _ => stage,
+      },
+      halo: finished && _isLesson,
+      glow: motion.halo,
+      scale: finished
+          ? motion.finishedScale
+          : next
+          ? motion.nextScale
+          : 1,
+      lift: motion.lift(index) * space * .93,
+      ripple: finished ? motion.ripple : null,
     );
   }
 }

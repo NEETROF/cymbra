@@ -221,7 +221,7 @@ class _Path extends ConsumerWidget {
                       height: panel * larger,
                       child: session == null
                           ? null
-                          : SessionPanel(
+                          : CelebratedSessionPanel(
                               session: session,
                               rankOf: rankOf,
                               onOpen: (activity) =>

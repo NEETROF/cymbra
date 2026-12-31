@@ -24,6 +24,7 @@ import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/src/rust/api/midi.dart' show MidiEvent, MidiEventKind;
+import 'package:music/state/app_area.dart';
 import 'package:music/state/course_completion_notifier.dart';
 import 'package:music/state/note_label.dart' show NoteFigure;
 import 'package:music/theme/cymbra_tokens.dart';
@@ -92,6 +93,8 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    // Known before the lesson opens, as from the path.
+    container.listen(courseCompletionProvider, (_, _) {});
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -275,6 +278,76 @@ void main() {
       expect(find.text('Second lesson body.'), findsOneWidget);
     },
   );
+
+  group('what the lesson ends', () {
+    CourseListing listing(int i, String unit) => CourseListing(
+      id: 'c$i',
+      schemaVersion: 2,
+      sortOrder: i,
+      unit: unit,
+      unitTitle: {'en': 'Unit $unit'},
+      title: {'en': 'Lesson $i'},
+    );
+    const manifest = '''
+{"schemaVersion": 2, "id": "c1", "title": {"en": "Lesson 1"},
+ "blocks": [{"type": "text", "text": {"en": "Body."}}]}
+''';
+
+    Future<ProviderContainer> finish(
+      WidgetTester tester, {
+      required List<String> completed,
+      required List<CourseListing> listings,
+    }) async {
+      final container = await pump(
+        tester,
+        FakePreferencesService({
+          'courses.completed.v1':
+              '[${completed.map((id) => '"$id"').join(',')}]',
+        }),
+        manifests: const {'c1': manifest},
+        listings: listings,
+      );
+      await tester.tap(find.byKey(const Key('lesson-next')));
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    final two = [listing(1, 'a'), listing(2, 'a'), listing(3, 'b')];
+
+    testWidgets('nothing more, while the unit goes on', (tester) async {
+      await finish(tester, completed: const [], listings: two);
+      expect(find.text('Lesson complete'), findsOneWidget);
+    });
+
+    testWidgets('its unit, and the next one follows', (tester) async {
+      await finish(
+        tester,
+        completed: const ['c2'],
+        listings: [listing(0, 'z'), ...two],
+      );
+      expect(find.text('Chapter complete'), findsOneWidget);
+      expect(find.textContaining('Unit a'), findsWidgets);
+    });
+
+    testWidgets('only itself, once the unit was finished', (tester) async {
+      await finish(tester, completed: const ['c1', 'c2'], listings: two);
+      expect(find.text('Lesson complete'), findsOneWidget);
+    });
+
+    testWidgets('the path, and the catalogue is next', (tester) async {
+      final container = await finish(
+        tester,
+        completed: const ['c2', 'c3'],
+        listings: two,
+      );
+      expect(find.text('Path complete'), findsOneWidget);
+      container.listen(currentAreaProvider, (_, _) {});
+      await tester.tap(find.byKey(const Key('lesson-celebration-next')));
+      await tester.pumpAndSettle();
+      expect(container.read(currentAreaProvider), AppArea.catalogue);
+      expect(find.byType(LessonPlayerScreen), findsNothing);
+    });
+  });
 
   testWidgets('a wrong answer still opens the gate — kindness over drilling', (
     tester,

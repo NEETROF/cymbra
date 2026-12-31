@@ -15,6 +15,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/day_card.dart';
@@ -23,7 +24,9 @@ import '../components/pick_window.dart';
 import '../components/piece_title.dart';
 import '../courses/course_manifest.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../painters/celebration_motion.dart';
 import '../state/daily_session.dart';
+import '../state/day_goal_cue.dart';
 import '../state/daily_session_core.dart';
 import '../state/today_ledger.dart';
 import '../theme/cymbra_metrics.dart';
@@ -41,12 +44,12 @@ String activityTitle(BuildContext context, SessionActivity activity) {
   };
 }
 
-/// Today's session at the foot of the path: the activity to do now on paper, and
-/// the three of the day beside it (change: add-music-daily-session).
+/// [SessionPanel], celebrating the goal of the day once: the first time it is on
+/// screen after the last activity.
 ///
-/// Drawings: `Refonte-seance-*`.
-class SessionPanel extends StatelessWidget {
-  const SessionPanel({
+/// Drawings: `Refonte-seance-faite-mouvement-*`.
+class CelebratedSessionPanel extends ConsumerStatefulWidget {
+  const CelebratedSessionPanel({
     super.key,
     required this.session,
     required this.rankOf,
@@ -58,6 +61,83 @@ class SessionPanel extends StatelessWidget {
   final ValueChanged<SessionActivity> onOpen;
 
   @override
+  ConsumerState<CelebratedSessionPanel> createState() =>
+      _CelebratedSessionPanelState();
+}
+
+class _CelebratedSessionPanelState extends ConsumerState<CelebratedSessionPanel>
+    with SingleTickerProviderStateMixin {
+  /// The lesson that covers the path takes that long to go.
+  static const _uncovering = 300;
+
+  late final _time = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: _uncovering + 1500),
+  );
+
+  @override
+  void dispose() {
+    _time.dispose();
+    super.dispose();
+  }
+
+  void _celebrate() {
+    if (!mounted || !ref.read(dayGoalCueProvider)) return;
+    ref.read(dayGoalCueProvider.notifier).shown();
+    unawaited(HapticFeedback.lightImpact());
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      unawaited(_time.forward(from: 0));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final waiting = ref.watch(dayGoalCueProvider);
+    // Under a lesson or a piece, where nothing moves, nobody would see it.
+    if (waiting && TickerMode.valuesOf(context).enabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _celebrate());
+    }
+    return AnimatedBuilder(
+      animation: _time,
+      builder: (context, _) => SessionPanel(
+        session: widget.session,
+        rankOf: widget.rankOf,
+        onOpen: widget.onOpen,
+        motion: !widget.session.isReached
+            ? null
+            : _time.isAnimating
+            ? GoalMotion(
+                _time.value * _time.duration!.inMilliseconds - _uncovering,
+              )
+            : waiting && !MediaQuery.disableAnimationsOf(context)
+            ? const GoalMotion(0)
+            : null,
+      ),
+    );
+  }
+}
+
+/// Today's session at the foot of the path: the activity to do now on paper, and
+/// the three of the day beside it (change: add-music-daily-session).
+///
+/// Drawings: `Refonte-seance-*`.
+class SessionPanel extends StatelessWidget {
+  const SessionPanel({
+    super.key,
+    required this.session,
+    required this.rankOf,
+    required this.onOpen,
+    this.motion,
+  });
+
+  final DailySession session;
+  final LessonRank Function(CourseListing lesson) rankOf;
+  final ValueChanged<SessionActivity> onOpen;
+
+  /// While the goal just reached is celebrated.
+  final GoalMotion? motion;
+
+  @override
   Widget build(BuildContext context) {
     final current = session.isReached ? null : session.left.firstOrNull;
     return Row(
@@ -66,7 +146,11 @@ class SessionPanel extends StatelessWidget {
       children: [
         Expanded(
           child: current == null
-              ? SessionDonePaper(left: session.left, onOpen: onOpen)
+              ? SessionDonePaper(
+                  left: session.left,
+                  onOpen: onOpen,
+                  motion: motion,
+                )
               : SessionPaper(
                   activity: current,
                   rankOf: rankOf,
@@ -80,6 +164,7 @@ class SessionPanel extends StatelessWidget {
             current: current,
             rankOf: rankOf,
             onOpen: onOpen,
+            motion: motion,
           ),
         ),
       ],
@@ -93,9 +178,11 @@ class _Day extends StatelessWidget {
     required this.current,
     required this.rankOf,
     required this.onOpen,
+    required this.motion,
   });
 
   final DailySession session;
+  final GoalMotion? motion;
   final SessionActivity? current;
   final LessonRank Function(CourseListing lesson) rankOf;
   final ValueChanged<SessionActivity> onOpen;
@@ -103,12 +190,15 @@ class _Day extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Counted once the ring is closed.
+    final shown = motion?.isClosed ?? true ? session.done : session.goal - 1;
     return DayCard(
       title: l10n.sessionToday,
       done: session.done,
       goal: session.goal,
-      count: l10n.sessionCount(session.done, session.goal),
+      count: l10n.sessionCount(shown, session.goal),
       goalLabel: l10n.sessionGoalChange(session.done, session.goal),
+      motion: motion,
       onGoal: () => unawaited(showDayGoal(context)),
       rows: [
         for (final activity in session.activities)

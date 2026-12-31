@@ -12,29 +12,85 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../painters/celebration_motion.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'practice_ring.dart';
 
-/// How far the goal of the day is: a ring that fills, green once it is full.
+/// How far the goal of the day is: a ring that fills, green once it is full. With a
+/// [motion], it closes on the last activity.
+///
+/// Drawings: `Refonte-seance-*`, `Refonte-seance-faite-mouvement-*`.
 class GoalRing extends StatelessWidget {
-  const GoalRing({super.key, required this.done, required this.goal});
+  const GoalRing({
+    super.key,
+    required this.done,
+    required this.goal,
+    this.motion,
+  });
 
   final int done;
   final int goal;
 
+  /// Null when nothing moves.
+  final GoalMotion? motion;
+
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
-    return ProgressRing(
-      value: done / goal,
-      size: compact ? 22 : 29,
-      stroke: compact ? 4 : 5,
+    final motion = this.motion;
+    final size = compact ? 22.0 : 29.0;
+    // Green only once it is closed.
+    final value = motion == null || motion.isClosed
+        ? done / goal
+        : math.min((goal - 1 + motion.filled) / goal, .999);
+    return CustomPaint(
+      painter: switch (motion?.ripple) {
+        final share? => _RingRipple(
+          share: share,
+          radius: size / 2,
+          color: context.tokens.success,
+        ),
+        null => null,
+      },
+      child: Transform.scale(
+        scale: motion?.ringScale ?? 1,
+        child: ProgressRing(value: value, size: size, stroke: compact ? 4 : 5),
+      ),
     );
   }
+}
+
+/// The circle that leaves the ring as it closes.
+class _RingRipple extends CustomPainter {
+  const _RingRipple({
+    required this.share,
+    required this.radius,
+    required this.color,
+  });
+
+  final double share;
+  final double radius;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawCircle(
+    size.center(Offset.zero),
+    radius * (.9 + .45 * Curves.easeOutCubic.transform(share)),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..color = color.withValues(alpha: .7 * (1 - share)),
+  );
+
+  @override
+  bool shouldRepaint(_RingRipple old) =>
+      old.share != share || old.radius != radius || old.color != color;
 }
 
 /// The activities of the day, one under the other, and how many of them are done.
@@ -52,6 +108,7 @@ class DayCard extends StatelessWidget {
     required this.goalLabel,
     required this.onGoal,
     required this.rows,
+    this.motion,
   });
 
   /// Rows the height is made for.
@@ -66,6 +123,9 @@ class DayCard extends StatelessWidget {
   final String goalLabel;
   final VoidCallback onGoal;
   final List<Widget> rows;
+
+  /// While the goal just reached is celebrated.
+  final GoalMotion? motion;
 
   @override
   Widget build(BuildContext context) {
@@ -123,13 +183,19 @@ class DayCard extends StatelessWidget {
                             child: Row(
                               spacing: compact ? 6 : 9,
                               children: [
-                                GoalRing(done: done, goal: goal),
+                                GoalRing(
+                                  done: done,
+                                  goal: goal,
+                                  motion: motion,
+                                ),
                                 Text(
                                   count,
                                   style: context.type.text(
                                     compact ? TextSize.s14 : TextSize.s17,
                                     weight: FontWeight.w700,
-                                    color: done >= goal
+                                    color:
+                                        done >= goal &&
+                                            (motion?.isClosed ?? true)
                                         ? tokens.success
                                         : tokens.text,
                                   ),

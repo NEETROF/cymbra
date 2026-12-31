@@ -22,6 +22,7 @@ import '../l10n/gen/app_localizations.dart';
 import '../services/connectivity_service.dart';
 import '../state/app_area.dart';
 import '../state/daily_session.dart';
+import '../state/day_goal_cue.dart';
 import '../state/help_questions.dart';
 import '../state/home_pieces.dart';
 import '../state/instrument_context.dart';
@@ -263,6 +264,8 @@ class _Home extends ConsumerWidget {
       );
     }
     final session = ref.watch(dailySessionProvider);
+    // Listens from here too: the last activity may be opened from the home.
+    ref.watch(dayGoalCueProvider);
     if (session != null) {
       final activity = session.isReached ? null : session.left.firstOrNull;
       return HomeSession(

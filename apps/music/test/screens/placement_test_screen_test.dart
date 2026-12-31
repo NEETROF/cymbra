@@ -363,7 +363,9 @@ void main() {
         'u3a',
         'u3b',
       });
-      expect(find.textContaining('Lesson u4a'), findsWidgets);
+      // The only lesson of its unit that was not done: the next unit follows.
+      expect(find.text('Chapter complete'), findsOneWidget);
+      expect(find.textContaining('Unit u4'), findsWidgets);
     });
 
     testWidgets('a lower result undoes no lesson', (tester) async {
