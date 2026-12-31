@@ -22,9 +22,9 @@ campaign, redeemed on the web only) and the **billing events** idempotency ledge
   `offline.cache`.
 - **A paid row is never created, shortened or ended by a campaign operation.**
 - **Security guardrails ignore both axes** (`catalog-access-limits`, auth throttles).
-- **Withdrawal on lapse (D13)** happens once, past grace, never on what the user
-  owns: rows are claimed (`withdrawn_at`) then the offline cache secret rotates
-  through the `CacheSecretRotator` seam.
+- **Nothing is for sale, and a plan that ends takes nothing back** (change:
+  make-music-free). `GetMyPlan` never offers a purchase and every checkout request is
+  refused, whatever the flags say. Rows already held still count until they end.
 - **Kill-switch** `plans.enabled` (default off) ⇒ everyone is `free`, no
   memberships, no side effect.
 
@@ -33,11 +33,11 @@ campaign, redeemed on the web only) and the **billing events** idempotency ledge
 ```
 src/model.rs    pure types (Plan, Unlock, Source, rows, campaigns, snapshot)
 src/core.rs     pure decisions: active rows, governing row, memberships,
-                enrolment refusals, withdrawal pending, snapshot
+                enrolment refusals, snapshot
 src/codes.rs    code generation (130-bit, typeable) + SHA-256 hashing
-src/ports.rs    seams (repos, config, clock, rotator, PlanSource, issuer) — mockable
+src/ports.rs    seams (repos, config, clock, PlanSource, issuer) — mockable
 src/service.rs  PlanService: snapshot, redeem/enrol, grants, campaigns, codes,
-                provider-event apply, withdrawal sweep, purge
+                provider-event apply, purge
 src/pg.rs       Postgres adapters (coverage-excluded, #[ignore] integration tests)
 migrations/     plans schema (role plans_svc)
 ```
@@ -93,11 +93,13 @@ stored here (D5).
   `plans.soundfont_library.max_fonts.{free,premium}`, `plans.scores.*`,
   `billing.{apple,google,web}.enabled`.
 - Disable everything: `plans.enabled = false` (no redeploy).
+- Leave the `billing.*` switches on while a subscription runs: off, its renewals and
+  cancellations would be ignored.
 - Disable one purchase channel: `billing.<channel>.enabled = false` — its
-  notification endpoint acknowledges and ignores (logged), the paywall hides it.
+  notification endpoint acknowledges and ignores (logged).
 - Sweeps: `plans_reconcile` (daily 04:10 UTC — re-read paid rows ending within 3
-  days) then `plans_withdraw` (04:40 — withdrawal on lapse), both on the ordered
-  `plans.maintenance` channel; missed runs are skipped (idempotent).
+  days). `plans_withdraw` (04:40) is still scheduled and does nothing. Both are on the
+  ordered `plans.maintenance` channel; missed runs are skipped (idempotent).
 - Rotate the RevenueCat webhook secret: set a new `Authorization` value on the
   webhook in the RevenueCat dashboard, put it in `CYMBRA_REVENUECAT_WEBHOOK_SECRET`,
   restart (RevenueCat retries the deliveries refused in between). Rotate the API
@@ -105,7 +107,7 @@ stored here (D5).
   restart → revoke the old one. Paddle: change the env value and restart. The
   plans crate holds no key material of its own.
 - Disable a store: `billing.apple.enabled` / `billing.google.enabled = false` —
-  the paywall hides its button and the webhook acknowledges-and-ignores that
+  the webhook acknowledges-and-ignores that
   store's events (not recorded: once re-enabled, the reconciliation sweep
   re-reads the accounts). Unset `CYMBRA_REVENUECAT_*` to unmount the route.
 - Sandbox: honoured **per account**, for the accounts marked "sandbox account" in
@@ -116,8 +118,7 @@ stored here (D5).
   left on would accept sandbox purchases from anyone.
 - Refund path: the store refunds (App Store / Play console, or Paddle portal);
   RevenueCat forwards it (`CANCELLATION` / `CUSTOMER_SUPPORT`) and the row ends
-  now; past grace, the next sweep withdraws plan-only content. Support looks the
-  account up in the back office → "open in RevenueCat" for the store facts.
+  now. Support looks the account up in the back office → "open in RevenueCat" for the store facts.
 - Where revenue is read: RevenueCat Overview / Charts (active subscriptions,
   MRR, revenue with month-to-date, trials, churn; by store / product / country).
 - Cohort export: back office → Plans → campaign → members → CSV.

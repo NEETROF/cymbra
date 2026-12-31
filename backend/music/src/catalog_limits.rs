@@ -334,15 +334,18 @@ mod tests {
     async fn seed_plays(repo: &FakePlayRepo, user_id: &str, n: usize) {
         let now = chrono::Utc::now().timestamp_millis();
         for i in 0..n {
-            repo.record(&PlaySession {
-                session_id: format!("{user_id}-{i}"),
-                user_id: user_id.into(),
-                score_id: None,
-                played_at_ms: now,
-                tz_offset_minutes: 0,
-                overall_sync_pct: 50.0,
-                session_result_json: String::new(),
-            })
+            repo.record(
+                &PlaySession {
+                    session_id: format!("{user_id}-{i}"),
+                    user_id: user_id.into(),
+                    score_id: None,
+                    played_at_ms: now,
+                    tz_offset_minutes: 0,
+                    overall_sync_pct: 50.0,
+                    session_result_json: String::new(),
+                },
+                &crate::piece_runs::PieceRun::default(),
+            )
             .await
             .unwrap();
         }

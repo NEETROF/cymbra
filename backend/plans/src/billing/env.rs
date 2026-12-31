@@ -35,7 +35,6 @@ pub struct WebEnv {
     pub api_key: String,
     pub sandbox: bool,
     pub webhook_secret: String,
-    pub checkout_page: String,
 }
 
 fn env(name: &str) -> Option<String> {
@@ -63,13 +62,11 @@ impl BillingEnv {
         let web = match (
             env("CYMBRA_PADDLE_API_KEY"),
             env("CYMBRA_PADDLE_WEBHOOK_SECRET"),
-            env("CYMBRA_PADDLE_CHECKOUT_PAGE"),
         ) {
-            (Some(api_key), Some(webhook_secret), Some(checkout_page)) => Some(WebEnv {
+            (Some(api_key), Some(webhook_secret)) => Some(WebEnv {
                 api_key,
                 sandbox: flag("CYMBRA_PADDLE_SANDBOX"),
                 webhook_secret,
-                checkout_page,
             }),
             _ => None,
         };
@@ -104,11 +101,7 @@ impl BillingChannels {
             c.rc_eraser = Some(client);
         }
         if let Some(w) = &env.web {
-            c.web = Some(Arc::new(PaddleProvider::new(
-                w.api_key.clone(),
-                w.sandbox,
-                w.checkout_page.clone(),
-            )));
+            c.web = Some(Arc::new(PaddleProvider::new(w.api_key.clone(), w.sandbox)));
             c.web_secret = Some(w.webhook_secret.clone());
         }
         c

@@ -129,15 +129,10 @@ impl EntitlementRepo for PgEntitlementRepo {
         let terminal = w.status.is_terminal();
         // Forward-only `ends_at` unless the new status is terminal (refund /
         // revocation ends the row now). A NULL on either side means open-ended.
-        // `withdrawn_at` means "this lapse has already been withdrawn", and one
-        // row is reused across subscribe → lapse → resubscribe (one row per
-        // `(source, provider_ref)`, a key that is stable per user+product). A
-        // write that leaves the row LIVE again therefore clears the stamp —
-        // keeping it would make `withdrawal_pending` skip the row on the next
-        // lapse, so the offline cache secret would never rotate again. Live =
-        // non-terminal ($9) and open-ended or ending in the future, on either
-        // the incoming ($10) or the stored side; a repeated `ended` write on an
-        // already-lapsed row keeps the stamp, so the sweep does not rotate twice.
+        // `withdrawn_at` was stamped by the former withdrawal sweep; nothing stamps
+        // it any more (change: make-music-free). A write that leaves the row LIVE
+        // again clears it: non-terminal ($9) and open-ended or ending in the future,
+        // on either the incoming ($10) or the stored side.
         let row = sqlx::query(&format!(
             "INSERT INTO plan_entitlements \
                (id, user_id, source, provider_ref, campaign_id, starts_at, ends_at, status) \
@@ -184,40 +179,6 @@ impl EntitlementRepo for PgEntitlementRepo {
         .await
         .map_err(|e| internal("revoke entitlement", e))?;
         Ok(())
-    }
-
-    async fn mark_withdrawn(&self, ids: &[Uuid], at: DateTime<Utc>) -> Result<u64> {
-        let res = sqlx::query(
-            "UPDATE plan_entitlements SET withdrawn_at = $2, updated_at = now() \
-             WHERE id = ANY($1) AND withdrawn_at IS NULL",
-        )
-        .bind(ids)
-        .bind(at)
-        .execute(&self.pool)
-        .await
-        .map_err(|e| internal("mark withdrawn", e))?;
-        Ok(res.rows_affected())
-    }
-
-    async fn users_with_unwithdrawn_ended_rows(
-        &self,
-        before: DateTime<Utc>,
-    ) -> Result<Vec<String>> {
-        let rows = sqlx::query(
-            "SELECT DISTINCT user_id FROM plan_entitlements \
-             WHERE withdrawn_at IS NULL \
-               AND (revoked_at IS NOT NULL OR status IN ('refunded', 'revoked') \
-                    OR (ends_at IS NOT NULL AND ends_at <= $1))",
-        )
-        .bind(before)
-        .fetch_all(&self.pool)
-        .await
-        .map_err(|e| internal("sweep candidates", e))?;
-        Ok(rows
-            .iter()
-            .filter_map(|r| r.try_get::<Uuid, _>("user_id").ok())
-            .map(|u| u.to_string())
-            .collect())
     }
 
     async fn list_ending_between(

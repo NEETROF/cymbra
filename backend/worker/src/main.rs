@@ -131,17 +131,13 @@ async fn main() -> anyhow::Result<()> {
         }
     };
 
-    // Plans (change: add-premium-subscription): the reconciliation + withdrawal
-    // sweeps and the erasure's web-subscription cancellation. Wired only when the
+    // Plans (change: add-premium-subscription): the reconciliation
+    // sweep and the erasure's web-subscription cancellation. Wired only when the
     // plans DB is configured; the provider clients come from the same environment
     // block the server reads (channels missing their variables are skipped).
     let (plans, plan_reconciler, web_cancel, rc_erase) = match cfg.plans_database_url.as_deref() {
         Some(url) => {
             let plans_pool = cymbra_plans::pg::connect(url, 2).await?;
-            let rotator: Arc<dyn cymbra_plans::CacheSecretRotator> =
-                Arc::new(flags::OfflineSecretRotator::new(Arc::new(
-                    cymbra_music::PgOfflineSecretRepo::new(admin_pool.clone()),
-                )));
             let svc = Arc::new(cymbra_plans::PlanService::new(cymbra_plans::PlanDeps {
                 entitlements: Arc::new(cymbra_plans::pg::PgEntitlementRepo::new(
                     plans_pool.clone(),
@@ -155,7 +151,6 @@ async fn main() -> anyhow::Result<()> {
                 audit: Arc::new(cymbra_plans::pg::PgAuditRepo::new(plans_pool.clone())),
                 config: Arc::new(flags::WorkerPlanConfig::new(flag_service.clone())),
                 clock: Arc::new(cymbra_plans::SystemClock),
-                rotator: Some(rotator),
                 sandbox_accounts: Some(Arc::new(cymbra_plans::pg::PgSandboxAccountRepo::new(
                     plans_pool,
                 ))),

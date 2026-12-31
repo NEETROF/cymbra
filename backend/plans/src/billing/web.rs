@@ -1,6 +1,6 @@
-//! Web channel (design D9): one merchant-of-record — Paddle Billing — hosted
-//! checkout, hosted customer portal, cancellation on erasure, and HMAC-signed
-//! webhooks. Cymbra keeps the provider customer / subscription identifiers and
+//! Web channel (design D9): one merchant-of-record — Paddle Billing —
+//! hosted customer portal, cancellation on erasure, and HMAC-signed webhooks.
+//! Nothing is sold there any more (change: make-music-free). Cymbra keeps the provider customer / subscription identifiers and
 //! nothing else about the buyer. [`verify_signature`] and [`map_subscription`]
 //! are the pure cores.
 
@@ -230,21 +230,16 @@ pub async fn handle_webhook(
 
 // -------------------------------------------------------------- provider
 
-/// Paddle Billing API client (checkout / portal / cancel).
+/// Paddle Billing API client (portal / cancel).
 pub struct PaddleProvider {
     api_key: String,
     base: String,
-    /// The hosted checkout page (the site page carrying Paddle.js) that receives
-    /// `_ptxn=<transaction id>`; also sent as the transaction's `checkout.url` so
-    /// Paddle binds the transaction to that approved page. The success URL is a
-    /// client-side setting of the page (`/checkout/done`), not a transaction field.
-    checkout_page: String,
     http: reqwest::Client,
 }
 
 impl PaddleProvider {
     /// `sandbox` selects the sandbox API host.
-    pub fn new(api_key: String, sandbox: bool, checkout_page: String) -> Self {
+    pub fn new(api_key: String, sandbox: bool) -> Self {
         Self {
             api_key,
             base: if sandbox {
@@ -252,7 +247,6 @@ impl PaddleProvider {
             } else {
                 "https://api.paddle.com".into()
             },
-            checkout_page,
             http: reqwest::Client::new(),
         }
     }
@@ -296,23 +290,6 @@ impl PaddleProvider {
 
 #[async_trait]
 impl WebBillingProvider for PaddleProvider {
-    async fn create_checkout(&self, user_id: &str, product_id: &str) -> Result<String> {
-        // `product_id` is the Paddle price id configured in `plans.premium.products`.
-        let body = serde_json::json!({
-            "items": [{ "price_id": product_id, "quantity": 1 }],
-            "custom_data": { "user_id": user_id },
-            // Paddle's `checkout.url` is the page hosting Paddle.js (an approved
-            // domain), never the success URL.
-            "checkout": { "url": self.checkout_page },
-        });
-        let v = self.post("/transactions", body).await?;
-        let txn = v["data"]["id"]
-            .as_str()
-            .ok_or_else(|| AppError::Internal(anyhow::anyhow!("paddle transaction id")))?;
-        // Hosted checkout: the checkout page receives the transaction id.
-        Ok(format!("{}?_ptxn={txn}", self.checkout_page))
-    }
-
     async fn portal_url(&self, subscription_ref: &str) -> Result<String> {
         let sub = self.subscription(subscription_ref).await?;
         let customer = sub

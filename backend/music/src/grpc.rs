@@ -38,32 +38,37 @@ use crate::course::CourseRepo;
 use crate::course_progress::CourseProgressStore;
 use crate::curation_rewards::{CuratorMetrics, LedgerEntry};
 use crate::curation_rewards_module::{CurationRewardsModule, CuratorRewards};
+use crate::erasure::{ErasureMarks, missed_erasure};
 use crate::module::{PieceName, PlayerCaller, PlayerOpen};
 use crate::module::{ScoreModule, UploadInput};
 use crate::proto::{
-    AchievementBadge, AddScoreToCollectionRequest, AddScoreToCollectionResponse,
-    AdminListSoundFontsRequest, AdminListSoundFontsResponse, AdminRemoveUserScoreRequest,
-    AdminRemoveUserScoreResponse, AdminSearchUserScoresRequest, AdminSearchUserScoresResponse,
-    AdminSoundFont, AdminUserScore, CatalogAccessState as ProtoAccessState,
-    CatalogHit as ProtoCatalogHit, CatalogLocalizedName, ComposerSuggestion, Course as ProtoCourse,
-    CourseProgress as ProtoCourseProgress, CourseSummary as ProtoCourseSummary,
-    CreateScoreCollectionRequest, CreateScoreCollectionResponse, CuratorBadge, CuratorReliability,
+    AchievementBadge, AddCatalogScoreToCollectionRequest, AddCatalogScoreToCollectionResponse,
+    AddScoreToCollectionRequest, AddScoreToCollectionResponse, AdminListSoundFontsRequest,
+    AdminListSoundFontsResponse, AdminRemoveUserScoreRequest, AdminRemoveUserScoreResponse,
+    AdminSearchUserScoresRequest, AdminSearchUserScoresResponse, AdminSoundFont, AdminUserScore,
+    CatalogAccessState as ProtoAccessState, CatalogHit as ProtoCatalogHit, CatalogLocalizedName,
+    ComposerSuggestion, Course as ProtoCourse, CourseProgress as ProtoCourseProgress,
+    CourseSummary as ProtoCourseSummary, CreateScoreCollectionRequest,
+    CreateScoreCollectionResponse, CuratorBadge, CuratorReliability,
     CuratorRewards as ProtoRewards, DeleteScoreCollectionRequest, DeleteScoreCollectionResponse,
     DeleteScoreRequest, DeleteScoreResponse, DeleteSoundFontRequest, DeleteSoundFontResponse,
-    GetAchievementsRequest, GetAchievementsResponse, GetCatalogDailyAccessRequest,
-    GetCatalogDailyAccessResponse, GetCatalogScoreBytesRequest, GetCatalogScoreBytesResponse,
-    GetCatalogScoreRequest, GetCourseProgressRequest, GetCourseProgressResponse, GetCourseRequest,
-    GetCourseResponse, GetCuratorReliabilityRequest, GetCuratorRewardsRequest,
-    GetMyScoreRatingRequest, GetMyScoreRatingResponse, GetOfflineCacheKeyRequest,
-    GetOfflineCacheKeyResponse, GetRatingPreviewBytesRequest, GetRatingPreviewBytesResponse,
-    GetScoreBytesRequest, GetScoreBytesResponse, GetUploadAllowanceRequest,
-    GetUploadAllowanceResponse, ListCoursesRequest, ListCoursesResponse, ListMyScoresRequest,
+    FiledCatalogScore, GetAchievementsRequest, GetAchievementsResponse,
+    GetCatalogDailyAccessRequest, GetCatalogDailyAccessResponse, GetCatalogScoreBytesRequest,
+    GetCatalogScoreBytesResponse, GetCatalogScoreRequest, GetCourseProgressRequest,
+    GetCourseProgressResponse, GetCourseRequest, GetCourseResponse, GetCuratorReliabilityRequest,
+    GetCuratorRewardsRequest, GetMyScoreRatingRequest, GetMyScoreRatingResponse,
+    GetOfflineCacheKeyRequest, GetOfflineCacheKeyResponse, GetRatingPreviewBytesRequest,
+    GetRatingPreviewBytesResponse, GetScoreBytesRequest, GetScoreBytesResponse,
+    GetUploadAllowanceRequest, GetUploadAllowanceResponse, ListCoursesRequest, ListCoursesResponse,
+    ListFiledCatalogScoresRequest, ListFiledCatalogScoresResponse, ListMyScoresRequest,
     ListMyScoresResponse, ListRatingDeckRequest, ListRatingDeckResponse, ListRewardShopRequest,
     ListRewardShopResponse, ListSavedCatalogScoresRequest, ListSavedCatalogScoresResponse,
     ListScoreCollectionsRequest, ListScoreCollectionsResponse, ListSoundFontsRequest,
     ListSoundFontsResponse, ProposeScoreRequest, ProposeScoreResponse,
-    RecordCourseCompletionRequest, RecordCourseCompletionResponse, RedeemRewardRequest,
-    RedeemRewardResponse, RemoveSavedCatalogScoreRequest, RemoveSavedCatalogScoreResponse,
+    RecordCourseCompletionRequest, RecordCourseCompletionResponse, RecordCoursePieceResultRequest,
+    RecordCoursePieceResultResponse, RedeemRewardRequest, RedeemRewardResponse,
+    RemoveCatalogScoreFromCollectionRequest, RemoveCatalogScoreFromCollectionResponse,
+    RemoveSavedCatalogScoreRequest, RemoveSavedCatalogScoreResponse,
     RemoveScoreFromCollectionRequest, RemoveScoreFromCollectionResponse,
     RenameScoreCollectionRequest, RenameScoreCollectionResponse, ReportContentRequest,
     ReportContentResponse, RewardActivity, RewardShopItem, SaveCatalogScoreRequest,
@@ -117,6 +122,8 @@ pub struct ScoreGrpc {
     /// Per-user course completion (change: add-notation-courses). `None` leaves
     /// the completion RPCs reporting the feature as unavailable.
     course_progress: Option<Arc<dyn CourseProgressStore>>,
+    /// Recognises a completion from before an erasure (change: add-music-data-erasure).
+    erasures: ErasureMarks,
 }
 
 impl ScoreGrpc {
@@ -131,12 +138,19 @@ impl ScoreGrpc {
             user: None,
             courses: None,
             course_progress: None,
+            erasures: ErasureMarks::default(),
         }
     }
 
     /// Attach the per-user course-progress store (cross-device completion).
     pub fn with_course_progress(mut self, store: Arc<dyn CourseProgressStore>) -> Self {
         self.course_progress = Some(store);
+        self
+    }
+
+    /// Attach the erasure marks (change: add-music-data-erasure).
+    pub fn with_erasures(mut self, erasures: ErasureMarks) -> Self {
+        self.erasures = erasures;
         self
     }
 
@@ -728,6 +742,7 @@ impl ScoreService for ScoreGrpc {
                 instrument: f.instrument,
                 has_preview,
                 contributor_credit,
+                model: f.model.unwrap_or_default(),
             });
         }
         Ok(Response::new(ListSoundFontsResponse { soundfonts }))
@@ -803,8 +818,18 @@ impl ScoreService for ScoreGrpc {
         req: Request<RecordCourseCompletionRequest>,
     ) -> Result<Response<RecordCourseCompletionResponse>, Status> {
         let owner_id = owner(&req)?;
-        let course_id = req.into_inner().course_id;
+        let RecordCourseCompletionRequest {
+            course_id,
+            known_erased_at,
+        } = req.into_inner();
         let store = self.course_progress()?;
+        let erased_at = self.erasures.erased_at(&owner_id).await?;
+        if missed_erasure(known_erased_at, erased_at) {
+            return Ok(Response::new(RecordCourseCompletionResponse {
+                newly_completed: false,
+                play_count: 0,
+            }));
+        }
         let outcome = store
             .record_completion(&owner_id, &course_id)
             .await
@@ -832,9 +857,45 @@ impl ScoreService for ScoreGrpc {
                 course_id: p.course_id,
                 completed: p.completed,
                 play_count: p.play_count as i32,
+                passed_at_ms: p.passed_at.map_or(0, |t| t.timestamp_millis()),
+                best_sync_pct: p.best_sync_pct,
             })
             .collect();
         Ok(Response::new(GetCourseProgressResponse { progress }))
+    }
+
+    /// One piece-step run of a course (change: add-music-piece-lessons).
+    /// Owner-scoped; first pass wins, the best only rises; never a completion.
+    async fn record_course_piece_result(
+        &self,
+        req: Request<RecordCoursePieceResultRequest>,
+    ) -> Result<Response<RecordCoursePieceResultResponse>, Status> {
+        let owner_id = owner(&req)?;
+        let RecordCoursePieceResultRequest {
+            course_id,
+            passed,
+            sync_pct,
+            known_erased_at,
+        } = req.into_inner();
+        if !(0.0..=100.0).contains(&sync_pct) || !sync_pct.is_finite() {
+            return Err(Status::invalid_argument("sync_pct must be within 0..=100"));
+        }
+        let erased_at = self.erasures.erased_at(&owner_id).await?;
+        if missed_erasure(known_erased_at, erased_at) {
+            return Ok(Response::new(RecordCoursePieceResultResponse {
+                newly_passed: false,
+                best_sync_pct: 0.0,
+            }));
+        }
+        let store = self.course_progress()?;
+        let outcome = store
+            .record_piece_result(&owner_id, &course_id, passed, sync_pct)
+            .await
+            .map_err(|e| Status::internal(format!("record course piece result: {e}")))?;
+        Ok(Response::new(RecordCoursePieceResultResponse {
+            newly_passed: outcome.newly_passed,
+            best_sync_pct: outcome.best_sync_pct,
+        }))
     }
 
     /// Admin list of the SoundFont catalog (change:
@@ -934,6 +995,7 @@ impl ScoreService for ScoreGrpc {
                 // the pricing control. Never on the public `SoundFont`.
                 point_cost: f.point_cost as i32,
                 redeemable: f.redeemable,
+                model: f.model.unwrap_or_default(),
             });
         }
         Ok(Response::new(AdminListSoundFontsResponse {
@@ -960,8 +1022,21 @@ impl ScoreService for ScoreGrpc {
         let repo = self.soundfont_repo()?;
         let r = req.into_inner();
         let attribution = (!r.attribution.is_empty()).then_some(r.attribution.as_str());
+        // What the sound is (change: add-music-sound-models): checked against its
+        // instrument before anything is written.
+        let model = match r.model.as_deref() {
+            None => None,
+            Some(key) => {
+                let entry = repo
+                    .lookup(&r.id)
+                    .await
+                    .map_err(|e| Status::internal(format!("lookup soundfont: {e}")))?
+                    .ok_or_else(|| Status::not_found("soundfont not found"))?;
+                Some(crate::soundfont_model::decide(&entry.instrument, key)?)
+            }
+        };
         let updated = repo
-            .update_meta(&r.id, &r.label, &r.license, attribution)
+            .update_meta(&r.id, &r.label, &r.license, attribution, model)
             .await
             .map_err(|e| Status::internal(format!("update soundfont: {e}")))?;
         if !updated {
@@ -1184,6 +1259,56 @@ impl ScoreService for ScoreGrpc {
             .remove_from_collection(&owner_id, &r.collection_id, &r.score_id)
             .await?;
         Ok(Response::new(RemoveScoreFromCollectionResponse {}))
+    }
+
+    async fn add_catalog_score_to_collection(
+        &self,
+        req: Request<AddCatalogScoreToCollectionRequest>,
+    ) -> Result<Response<AddCatalogScoreToCollectionResponse>, Status> {
+        let owner_id = owner(&req)?;
+        let eligible = self.drums_eligible(&identity(&req)?).await;
+        let r = req.into_inner();
+        self.module
+            .file_catalog_score(&owner_id, &r.collection_id, &r.catalog_id, eligible)
+            .await?;
+        Ok(Response::new(AddCatalogScoreToCollectionResponse {}))
+    }
+
+    async fn remove_catalog_score_from_collection(
+        &self,
+        req: Request<RemoveCatalogScoreFromCollectionRequest>,
+    ) -> Result<Response<RemoveCatalogScoreFromCollectionResponse>, Status> {
+        let owner_id = owner(&req)?;
+        let r = req.into_inner();
+        self.module
+            .unfile_catalog_score(&owner_id, &r.collection_id, &r.catalog_id)
+            .await?;
+        Ok(Response::new(RemoveCatalogScoreFromCollectionResponse {}))
+    }
+
+    async fn list_filed_catalog_scores(
+        &self,
+        req: Request<ListFiledCatalogScoresRequest>,
+    ) -> Result<Response<ListFiledCatalogScoresResponse>, Status> {
+        let owner_id = owner(&req)?;
+        let eligible = self.drums_eligible(&identity(&req)?).await;
+        let (mut hits, mut filed) = self
+            .module
+            .list_filed_catalog_scores(&owner_id, eligible)
+            .await?;
+        // Public read: sanitise privileged proposer fields, add any opt-in credit.
+        self.module
+            .attach_public_credit(&mut hits, today_utc())
+            .await;
+        Ok(Response::new(ListFiledCatalogScoresResponse {
+            scores: hits
+                .into_iter()
+                .map(|h| FiledCatalogScore {
+                    collection_ids: filed.remove(&h.id).unwrap_or_default(),
+                    hit: Some(to_hit(h)),
+                })
+                .collect(),
+        }))
     }
 
     // --- private-score takedown (change: add-private-score-catalog) ----------
@@ -1773,6 +1898,10 @@ mod tests {
     /// add-score-moderation-gating / rate-pending-scores), so the moderation gate and
     /// the rating/preview paths can be exercised at the handler layer.
     async fn grpc() -> ScoreGrpc {
+        ScoreGrpc::new(Arc::new(catalogue_module().await))
+    }
+
+    async fn catalogue_module() -> ScoreModule {
         let store = Arc::new(FakeStore::default());
         for id in [DEBUSSY, SATIE, PENDING, REJECTED] {
             store
@@ -1790,7 +1919,7 @@ mod tests {
             FakeCatalogRow::new(REJECTED, "Rejected Piece", "Anon", Some("beginner"))
                 .with_moderation_status("rejected"),
         ]));
-        let module = Arc::new(ScoreModule::new(
+        ScoreModule::new(
             Arc::new(FakeUserScoreRepo::default()),
             catalog,
             Arc::new(FakeUserLibraryRepo::default()),
@@ -1799,8 +1928,7 @@ mod tests {
             5,
             7,
             8 * 1024 * 1024,
-        ));
-        ScoreGrpc::new(module)
+        )
     }
 
     /// Like [`grpc`] but with the per-user access limiter enabled at tiny thresholds
@@ -1854,6 +1982,7 @@ mod tests {
             redeemable: true,
             review_reason: None,
             resubmission_note: None,
+            model: None,
         }
     }
 
@@ -1948,6 +2077,7 @@ mod tests {
                     label: "x".into(),
                     license: "x".into(),
                     attribution: String::new(),
+                    model: None,
                 },
                 "u",
             ))
@@ -2051,6 +2181,52 @@ mod tests {
         assert!(row.has_preview);
     }
 
+    /// What a sound is reaches both listings, belongs to its instrument, and survives an
+    /// edit from a back office that does not know the field.
+    #[tokio::test]
+    async fn admin_chooses_what_a_sound_is() {
+        let (svc, repo, _store) = grpc_soundfont_admin().await;
+        let edit = |model: Option<&str>| {
+            svc.update_sound_font(authed_admin(
+                UpdateSoundFontRequest {
+                    id: "ydp-grand".into(),
+                    label: "YDP Grand".into(),
+                    license: "CC-BY 3.0".into(),
+                    attribution: String::new(),
+                    model: model.map(str::to_string),
+                },
+                "admin-1",
+            ))
+        };
+        edit(Some("grand")).await.unwrap();
+        edit(None).await.unwrap();
+        let listed = svc
+            .list_sound_fonts(authed(ListSoundFontsRequest {}, "u"))
+            .await
+            .unwrap()
+            .into_inner();
+        assert_eq!(listed.soundfonts[0].model, "grand");
+        let admin = svc
+            .admin_list_sound_fonts(authed_admin(
+                AdminListSoundFontsRequest::default(),
+                "admin-1",
+            ))
+            .await
+            .unwrap()
+            .into_inner();
+        assert_eq!(admin.soundfonts[0].model, "grand");
+
+        // A kit is not a piano: refused, and nothing is written.
+        let err = edit(Some("jazz")).await.unwrap_err();
+        assert_eq!(err.code(), tonic::Code::InvalidArgument);
+        let kept = repo.lookup("ydp-grand").await.unwrap().unwrap();
+        assert_eq!(kept.model.as_deref(), Some("grand"));
+
+        edit(Some("")).await.unwrap();
+        let cleared = repo.lookup("ydp-grand").await.unwrap().unwrap();
+        assert_eq!(cleared.model, None);
+    }
+
     #[tokio::test]
     async fn admin_updates_metadata() {
         let (svc, repo, _store) = grpc_soundfont_admin().await;
@@ -2060,6 +2236,7 @@ mod tests {
                 label: "YDP Grand (edited)".into(),
                 license: "CC-BY 3.0".into(),
                 attribution: "Roberto / Zenph".into(),
+                model: None,
             },
             "admin-1",
         ))
@@ -2079,6 +2256,7 @@ mod tests {
                     label: "x".into(),
                     license: "x".into(),
                     attribution: String::new(),
+                    model: None,
                 },
                 "admin-1",
             ))
@@ -3846,6 +4024,63 @@ mod tests {
         .unwrap();
     }
 
+    /// The catalogue pieces of a collection (change: restyle-music-app), and that only
+    /// their owner sees them.
+    #[tokio::test]
+    async fn filed_catalogue_pieces_round_trip_for_their_owner() {
+        let collections = Arc::new(crate::user_collections::FakeUserCollectionRepo::default());
+        let g = ScoreGrpc::new(Arc::new(
+            catalogue_module().await.with_collections(collections),
+        ));
+        let mut ids = Vec::new();
+        for name in ["A", "B"] {
+            let request = CreateScoreCollectionRequest { name: name.into() };
+            let created = g.create_score_collection(authed(request, "u1")).await;
+            ids.push(created.unwrap().into_inner().collection.unwrap().id);
+        }
+        let add = |collection_id: &String, catalog_id: &str| AddCatalogScoreToCollectionRequest {
+            collection_id: collection_id.clone(),
+            catalog_id: catalog_id.into(),
+        };
+        for id in &ids {
+            g.add_catalog_score_to_collection(authed(add(id, SATIE), "u1"))
+                .await
+                .unwrap();
+        }
+        // Not validated yet: unknown to a player.
+        let refused = g
+            .add_catalog_score_to_collection(authed(add(&ids[0], PENDING), "u1"))
+            .await
+            .unwrap_err();
+        assert_eq!(refused.code(), tonic::Code::NotFound);
+
+        g.remove_catalog_score_from_collection(authed(
+            RemoveCatalogScoreFromCollectionRequest {
+                collection_id: ids[0].clone(),
+                catalog_id: SATIE.into(),
+            },
+            "u1",
+        ))
+        .await
+        .unwrap();
+        for (user, expected) in [("u1", vec![(SATIE, vec![ids[1].clone()])]), ("u2", vec![])] {
+            let listed = g
+                .list_filed_catalog_scores(authed(ListFiledCatalogScoresRequest {}, user))
+                .await
+                .unwrap()
+                .into_inner()
+                .scores;
+            let seen: Vec<_> = listed
+                .iter()
+                .map(|s| {
+                    let hit = s.hit.as_ref().unwrap();
+                    (hit.id.as_str(), s.collection_ids.clone())
+                })
+                .collect();
+            assert_eq!(seen, expected);
+        }
+    }
+
     #[tokio::test]
     async fn creating_a_colliding_collection_name_is_already_exists() {
         let (g, _cols, _admin, _store) = grpc_with_collections();
@@ -4644,6 +4879,69 @@ mod tests {
         let one = list(Some("old".into())).await;
         assert_eq!(one.len(), 1);
         assert_eq!(one[0].collection_ids, ["new", "old"]);
+    }
+
+    /// A completion carries no date: it counts only from a device that has seen the
+    /// player's latest erasure (change: add-music-data-erasure).
+    #[tokio::test]
+    async fn a_completion_from_before_an_erasure_is_acknowledged_and_ignored() {
+        let store = Arc::new(crate::course_progress::FakeCourseProgressStore::default());
+        let mut marks = crate::erasure::MockMusicDataRepo::new();
+        marks.expect_erased_at().returning(|_| Ok(1_000));
+        let g = grpc().await;
+        let g = g
+            .with_course_progress(store.clone())
+            .with_erasures(ErasureMarks::new(Arc::new(marks)));
+        let complete = |known_erased_at| {
+            let mut req = Request::new(RecordCourseCompletionRequest {
+                course_id: "c1".into(),
+                known_erased_at,
+            });
+            req.extensions_mut().insert(AuthIdentity {
+                user_id: "u1".into(),
+                ..Default::default()
+            });
+            req
+        };
+
+        let old = g.record_course_completion(complete(0)).await.unwrap();
+        assert!(!old.into_inner().newly_completed);
+        assert!(store.list("u1").await.unwrap().is_empty());
+
+        let new = g.record_course_completion(complete(1_000)).await.unwrap();
+        assert!(new.into_inner().newly_completed);
+        assert_eq!(store.list("u1").await.unwrap().len(), 1);
+    }
+
+    /// The same for the piece of a lesson (change: add-music-piece-lessons).
+    #[tokio::test]
+    async fn a_piece_result_from_before_an_erasure_is_acknowledged_and_ignored() {
+        let store = Arc::new(crate::course_progress::FakeCourseProgressStore::default());
+        let mut marks = crate::erasure::MockMusicDataRepo::new();
+        marks.expect_erased_at().returning(|_| Ok(1_000));
+        let g = grpc()
+            .await
+            .with_course_progress(store.clone())
+            .with_erasures(ErasureMarks::new(Arc::new(marks)));
+        let result = |known_erased_at| {
+            authed(
+                RecordCoursePieceResultRequest {
+                    course_id: "c1".into(),
+                    passed: true,
+                    sync_pct: 84.0,
+                    known_erased_at,
+                },
+                "u1",
+            )
+        };
+
+        let old = g.record_course_piece_result(result(0)).await.unwrap();
+        assert!(!old.into_inner().newly_passed);
+        assert!(store.list("u1").await.unwrap().is_empty());
+
+        let new = g.record_course_piece_result(result(1_000)).await.unwrap();
+        assert!(new.into_inner().newly_passed);
+        assert_eq!(store.list("u1").await.unwrap().len(), 1);
     }
 
     #[tokio::test]
