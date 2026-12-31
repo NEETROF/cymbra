@@ -189,6 +189,8 @@ message RunTry {
   int64 played_at_ms = 2;
   float score = 3;
   PlayedWay way = 4;
+  // For PLAYED_WAY_PART_OF_KIT: what was left out.
+  repeated string muted_kit_pieces = 5;
 }
 
 // Whether a piece is one of the three in progress.

@@ -111,6 +111,7 @@ pub struct RunTry {
     pub played_at_ms: i64,
     pub score: f32,
     pub way: PlayedWay,
+    pub muted: Vec<String>,
 }
 
 /// The best run of one part of a piece.

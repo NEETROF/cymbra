@@ -39,6 +39,7 @@ import '../widgets/instrument_context_widgets.dart';
 import '../widgets/library_listeners.dart';
 import '../widgets/run_part_name.dart';
 import '../widgets/session_panel.dart';
+import '../widgets/streak_listener.dart';
 import '../widgets/streak_sheet.dart';
 import 'drum_calibration_screen.dart';
 import 'help_screen.dart';
@@ -54,29 +55,28 @@ import 'swap_window.dart';
 
 /// The Play area: the pieces in progress, and those to replay completed with
 /// included ones (change: add-music-practice-places).
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => LibraryListeners(
-    onPlay: () => _playSomething(context, ref),
-    child: const InstrumentChoiceListener(
+  Widget build(BuildContext context) => const LibraryListeners(
+    child: InstrumentChoiceListener(
       child: RedesignTheme(child: Scaffold(body: _Home())),
     ),
   );
+}
 
-  /// The piece the home puts forward: the latest in progress, else the latest
-  /// played, else the first to discover.
-  void _playSomething(BuildContext context, WidgetRef ref) {
-    if (ref.read(recentPiecesProvider).isLoading) return;
-    final played = ref.read(recentPiecesOfInstrumentProvider).valueOrNull;
-    final latest =
-        (played?.where((p) => p.holdsPlace).firstOrNull ?? played?.firstOrNull)
-            ?.entry;
-    final entry =
-        latest ?? ref.read(piecesToDiscoverProvider).valueOrNull?.firstOrNull;
-    if (entry != null) _open(context, ref, entry);
-  }
+/// The piece the home puts forward: the latest in progress, else the latest
+/// played, else the first to discover.
+void _playSomething(BuildContext context, WidgetRef ref) {
+  if (ref.read(recentPiecesProvider).isLoading) return;
+  final played = ref.read(recentPiecesOfInstrumentProvider).valueOrNull;
+  final latest =
+      (played?.where((p) => p.holdsPlace).firstOrNull ?? played?.firstOrNull)
+          ?.entry;
+  final entry =
+      latest ?? ref.read(piecesToDiscoverProvider).valueOrNull?.firstOrNull;
+  if (entry != null) _open(context, ref, entry);
 }
 
 void _open(BuildContext context, WidgetRef ref, CatalogEntry entry) =>
@@ -193,6 +193,7 @@ class _Home extends ConsumerWidget {
       ].take(3).toList(growable: false),
       firstDay: played.isEmpty,
       noneHere: noneHere,
+      reminder: StreakReminder(onPlay: () => _playSomething(context, ref)),
       side: drums
           ? _kit(context, ref)
           : _path(context, ref, firstDay: played.isEmpty),

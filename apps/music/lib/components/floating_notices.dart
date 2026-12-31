@@ -71,8 +71,8 @@ class DonePill extends StatelessWidget {
   }
 }
 
-/// A reminder that floats at the bottom of the home, in the opposite colours of
-/// the theme.
+/// A reminder in the line of the title of the home, in the opposite colours of the
+/// theme.
 ///
 /// Drawings: `Refonte-serie-rappel-*`.
 class ReminderPill extends StatelessWidget {
@@ -108,40 +108,41 @@ class ReminderPill extends StatelessWidget {
       liveRegion: true,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: compact ? 560 : 720,
-          minHeight: compact ? 56 : 72,
+          maxWidth: compact ? 474 : 700,
+          minHeight: compact ? 40 : 56,
         ),
         child: Material(
           color: tokens.text,
-          elevation: 12,
-          shadowColor: tokens.shadow,
           shape: const StadiumBorder(),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(compact ? 16 : 21, 6, 4, 6),
+            padding: EdgeInsets.fromLTRB(compact ? 11 : 18, 0, 0, 0),
             child: Row(
               children: [
-                Icon(icon, size: compact ? 24 : 30, color: flame),
-                SizedBox(width: compact ? 8 : 11),
+                Icon(icon, size: compact ? 22 : 28, color: flame),
+                SizedBox(width: compact ? 6 : 10),
                 Expanded(
                   child: Text(
                     text,
                     style: context.type.title(
-                      compact ? TitleSize.s15 : TitleSize.s19,
+                      compact ? TitleSize.s14 : TitleSize.s18,
                       weight: FontWeight.w600,
                       color: tokens.background,
                     ),
                   ),
                 ),
-                const SizedBox(width: Gaps.sm),
+                SizedBox(width: compact ? Gaps.xs : Gaps.sm),
                 if (onAction != null)
                   ConstrainedBox(
-                    constraints: BoxConstraints(minWidth: compact ? 88 : 112),
+                    constraints: BoxConstraints(
+                      minWidth: compact ? 76 : 108,
+                      maxHeight: compact ? 40 : double.infinity,
+                    ),
                     child: FilledButton(
                       onPressed: onAction,
                       style: cymbraButtonStyle(
                         tokens,
                         metrics,
-                        size: ButtonSize.medium,
+                        size: ButtonSize.reminder,
                         background: tokens.onPaper.accent,
                         foreground: tokens.onPaper.onAccent,
                       ),
@@ -149,7 +150,10 @@ class ReminderPill extends StatelessWidget {
                     ),
                   ),
                 if (!compact) const SizedBox(width: Gaps.sm),
-                _Close(onClose, color: tokens.background),
+                SizedBox.square(
+                  dimension: compact ? 40 : 48,
+                  child: _Close(onClose, color: tokens.background),
+                ),
               ],
             ),
           ),

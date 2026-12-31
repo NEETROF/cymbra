@@ -104,6 +104,18 @@ void main() {
     await h.close();
   });
 
+  testWidgets('an upright small tablet has it beside the settings', (
+    tester,
+  ) async {
+    final h = await open(tester, size: const Size(744, 1133));
+    expect(tester.takeException(), isNull);
+    final ring = tester.getRect(_ring);
+    final settings = tester.getRect(find.byTooltip('Settings'));
+    expect(ring.center.dy, closeTo(settings.center.dy, 1));
+    expect(ring.right, lessThanOrEqualTo(settings.left));
+    await h.close();
+  });
+
   testWidgets('is not there for another piece', (tester) async {
     final h = await open(
       tester,

@@ -73,7 +73,8 @@ several, at any speed and on any passage. The paper of a piece SHALL say how lon
 
 ### Requirement: A ring shows how long the piece of the day was played
 While the piece of today's session is played, the bar of the player SHALL show a ring that
-fills over the three minutes, from what was already played today. It SHALL NOT be there for
+fills over the three minutes, from what was already played today, beside the settings whatever
+the format. It SHALL NOT be there for
 another piece, or in a lesson.
 Once the piece is done a check SHALL take its place for the rest of the day, without stopping
 the piece or moving the controls.

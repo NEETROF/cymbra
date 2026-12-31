@@ -185,6 +185,7 @@ void main() {
                 playedAtMs: Int64(7000),
                 score: 50,
                 way: way,
+                mutedKitPieces: ['kick'],
               ),
           ],
           place: play.PlaceState(held: true, changedAtMs: Int64(9000)),
@@ -210,6 +211,7 @@ void main() {
         PlayedWay.leftHand, PlayedWay.partOfKit,
       ],
     );
+    expect(progress.tries.last.muted, {'kick'});
     expect(progress.tries.first.at.millisecondsSinceEpoch, 7000);
     expect(progress.place, (
       held: true,

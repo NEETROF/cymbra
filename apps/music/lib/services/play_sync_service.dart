@@ -212,6 +212,7 @@ class GrpcPlaySyncService implements PlaySyncService {
           at: _date(t.playedAtMs),
           score: t.score,
           way: _wayOf(t),
+          muted: t.mutedKitPieces.toSet(),
           id: t.sessionId,
         ),
     ],

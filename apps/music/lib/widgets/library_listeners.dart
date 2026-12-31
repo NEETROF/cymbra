@@ -34,12 +34,9 @@ import 'streak_listener.dart';
 /// [AsyncValue] and is surfaced here as a snackbar. Per the "no raw technical
 /// errors in UI" rule, the message is generic and the cause is only logged.
 class LibraryListeners extends ConsumerWidget {
-  const LibraryListeners({required this.child, this.onPlay, super.key});
+  const LibraryListeners({required this.child, super.key});
 
   final Widget child;
-
-  /// What "Play" of the streak reminder starts. Without it, no such button.
-  final VoidCallback? onPlay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,12 +67,10 @@ class LibraryListeners extends ConsumerWidget {
         AppLocalizations.of(context).libraryQuotaFull,
       );
     });
-    // The streak's own effects (recovery offer, at-risk nudge, outcome) and the
+    // The streak's own effects (the outcome of a recovery) and the
     // day-slot unlock outcome (change: add-score-daily-access-rewards) live in
     // their own listeners rather than here — one concern per listener widget.
-    return CatalogUnlockListener(
-      child: StreakListener(onPlay: onPlay, child: child),
-    );
+    return CatalogUnlockListener(child: StreakListener(child: child));
   }
 
   /// Says that an action failed. A list that could not be read the first time is

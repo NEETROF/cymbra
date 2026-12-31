@@ -21,24 +21,16 @@ import '../components/floating_notices.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/streak_service.dart';
 import '../state/streak_notifier.dart';
-import '../theme/cymbra_metrics.dart';
 import '../theme/redesign_theme.dart';
 import 'app_snackbar.dart';
 import 'streak_sheet.dart';
 
-/// What the app says about the streak without being asked: a reminder at the
-/// bottom of [child] when it is about to be lost, or when it can still be saved,
-/// and how a recovery went (changes: add-practice-streak, restyle-music-app).
-///
-/// Nothing here opens a window or spends anything. The reminder follows the
-/// streak, so it goes by itself once the player has played.
+/// Says how the recovery of a streak went (changes: add-practice-streak,
+/// restyle-music-app).
 class StreakListener extends ConsumerWidget {
-  const StreakListener({required this.child, this.onPlay, super.key});
+  const StreakListener({required this.child, super.key});
 
   final Widget child;
-
-  /// Starts something to play. Without it, the reminder has no "Play" button.
-  final VoidCallback? onPlay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,29 +38,7 @@ class StreakListener extends ConsumerWidget {
       streakProvider,
       (previous, next) => _reportOutcome(context, ref, previous, next),
     );
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        child,
-        Positioned.fill(
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                Gaps.md,
-                Gaps.md,
-                Gaps.md,
-                context.metrics.compact ? 14 : 28,
-              ),
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: _StreakReminder(onPlay: onPlay),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+    return child;
   }
 
   /// Surfaces the result of a recovery the player confirmed. Only a transition
@@ -100,12 +70,16 @@ class StreakListener extends ConsumerWidget {
   }
 }
 
-/// The reminder due now, if any.
+/// The reminder due now, if any, in the line of the title of the home: the streak is
+/// about to be lost, or can still be saved. It opens no window and spends nothing,
+/// and goes by itself once the player has played.
 ///
 /// Drawings: `Refonte-serie-rappel-*`. The one for a broken streak takes the
 /// same shape (spec: "in the same place as the reminder of a streak at risk").
-class _StreakReminder extends ConsumerWidget {
-  const _StreakReminder({required this.onPlay});
+class StreakReminder extends ConsumerWidget {
+  const StreakReminder({super.key, this.onPlay});
+
+  /// Starts something to play. Without it, the reminder has no "Play" button.
   final VoidCallback? onPlay;
 
   @override
