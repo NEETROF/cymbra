@@ -142,30 +142,20 @@ class PracticeBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
-    final margin = compact ? 16.0 : 24.0;
-    return HelpBubbleSurface(
-      padding: EdgeInsets.fromLTRB(
-        margin,
-        compact ? 6 : 16,
-        margin,
-        compact ? 12 : 24,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          HelpBubbleHeader(title: title, close: close, onClose: onClose),
-          HelpBubbleText(text),
-          SizedBox(height: compact ? 6 : 14),
-          Text(
-            left,
-            style: context.type.text(
-              compact ? TextSize.s14 : TextSize.s17,
-              weight: FontWeight.w700,
-              color: context.tokens.accent,
-            ),
-          ),
-        ],
+    return HelpBubble(
+      title: title,
+      text: text,
+      close: close,
+      onClose: onClose,
+      gap: compact ? 6 : 14,
+      phoneBottom: 12,
+      child: Text(
+        left,
+        style: context.type.text(
+          compact ? TextSize.s14 : TextSize.s17,
+          weight: FontWeight.w700,
+          color: context.tokens.accent,
+        ),
       ),
     );
   }

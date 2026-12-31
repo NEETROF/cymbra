@@ -41,6 +41,9 @@ import 'lesson_staff.dart';
 /// Rank of a lesson in its unit, from 1, and the name of the unit.
 typedef LessonRank = ({int number, String unit});
 
+/// How much of a piece was played today, and how long is left.
+typedef _Practice = ({double share, String left});
+
 double _radiusOf(BuildContext context) => context.metrics.compact ? 16 : 24;
 
 double _marginOf(BuildContext context) => context.metrics.compact ? 18 : 32;
@@ -55,7 +58,7 @@ EdgeInsets _paddingOf(BuildContext context, {double right = 0}) =>
 /// Says what an activity of today's session is, and starts it.
 ///
 /// Drawings: `Refonte-seance-*`.
-class SessionPaper extends ConsumerWidget {
+class SessionPaper extends StatelessWidget {
   const SessionPaper({
     super.key,
     required this.activity,
@@ -67,112 +70,157 @@ class SessionPaper extends ConsumerWidget {
   final LessonRank Function(CourseListing lesson) rankOf;
   final VoidCallback onOpen;
 
-  /// Two measures are enough to recognise a piece.
-  static String? _start(String? opening) =>
-      opening?.split(' | ').take(2).join(' | ');
+  @override
+  Widget build(BuildContext context) => switch (activity) {
+    PieceActivity(:final piece) => _PiecePaper(piece, onOpen: onOpen),
+    LessonActivity(:final lesson) => _LessonPaper(
+      lesson,
+      rank: rankOf(lesson),
+      review: false,
+      onOpen: onOpen,
+    ),
+    ReviewActivity(:final lesson) => _LessonPaper(
+      lesson,
+      rank: rankOf(lesson),
+      review: true,
+      onOpen: onOpen,
+    ),
+  };
+}
+
+Widget _opening(BuildContext context, String? notes, {String? timeSignature}) =>
+    OpeningStaff(
+      openingNotes: notes,
+      drums: false,
+      timeSignature: timeSignature,
+      space: context.metrics.compact ? 8.4 : 14,
+      radius: 0,
+      asPlayed: true,
+    );
+
+class _PiecePaper extends ConsumerWidget {
+  const _PiecePaper(this.piece, {required this.onOpen});
+
+  final PlayedPiece piece;
+  final VoidCallback onOpen;
+
+  String _eyebrow(
+    AppLocalizations l10n, {
+    required bool compact,
+    required bool begun,
+    required int left,
+  }) {
+    // A phone has no room for the text.
+    if (compact) {
+      return begun
+          ? l10n.sessionPieceShortLeft(left)
+          : l10n.sessionPieceShort(left);
+    }
+    final score = piece.best ?? piece.partBest?.score;
+    return score == null
+        ? l10n.sessionPiece
+        : l10n.sessionPieceScore(shownScore(score));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
-    switch (activity) {
-      case PieceActivity(:final piece):
-        final entry = piece.entry;
-        final composer = entry.displayComposer(l10n);
-        final score = piece.best ?? piece.partBest?.score;
-        final played = ref.watch(
-          todayLedgerProvider.select(
-            (s) => s.practiceOf(sessionPieceId(entry)),
-          ),
-        );
-        final left = minutesLeft(played);
-        final begun = played > Duration.zero;
-        return _Paper(
-          eyebrow: switch (score) {
-            // A phone has no room for the text.
-            _ when compact =>
-              begun
-                  ? l10n.sessionPieceShortLeft(left)
-                  : l10n.sessionPieceShort(left),
-            null => l10n.sessionPiece,
-            final score => l10n.sessionPieceScore(shownScore(score)),
-          },
-          title: unbroken(entry.displayTitle(l10n)),
-          text: [
-            if (composer.isNotEmpty) composer,
-            if (!begun) l10n.sessionPieceText(left),
-          ].join('\n'),
-          practice: begun
-              ? (
-                  share: shareOfPractice(played),
-                  left: l10n.sessionPieceTextLeft(left),
-                )
-              : null,
-          action: piece.onlyChosen ? l10n.homeBegin : l10n.homeResume,
-          onAction: onOpen,
-          picture: _opening(
-            context,
-            entry.openingNotes,
-            timeSignature: entry.timeSig,
-          ),
-        );
-      case LessonActivity(:final lesson) || ReviewActivity(:final lesson):
-        final review = activity is ReviewActivity;
-        final lang = Localizations.localeOf(context).languageCode;
-        // The summary and the notes come with the lesson; the paper is complete
-        // without them.
-        final manifest = ref
-            .watch(courseManifestProvider(lesson.id))
-            .valueOrNull;
-        final staff = lessonOpening(manifest?.blocks ?? const []);
-        final piece = manifest?.blocks.whereType<PieceBlock>().firstOrNull;
-        final entry = piece == null
-            ? null
-            : ref.watch(lessonStepPieceProvider(piece.score)).valueOrNull;
-        final (:number, :unit) = rankOf(lesson);
-        return _Paper(
-          eyebrow: switch ((review, compact)) {
-            (true, true) => l10n.sessionReview,
-            (true, false) => l10n.sessionReviewUnit(unit),
-            (false, true) => l10n.sessionLessonNumber(number),
-            (false, false) => l10n.pathLessonOf(number, unit),
-          },
-          title: resolveInline(piece?.title ?? lesson.title, lang),
-          text: review
-              ? l10n.sessionReviewText
-              : resolveInline(manifest?.summary ?? const {}, lang),
-          action: review ? l10n.sessionReviewStart : l10n.pathStart,
-          onAction: onOpen,
-          picture: piece != null
-              ? _opening(context, _start(piece.opening ?? entry?.openingNotes))
-              : staff == null
-              ? null
-              : ExcludeSemantics(
-                  child: LessonStaff(
-                    clef: staff.clef,
-                    keyFifths: staff.keyFifths,
-                    time: staff.time,
-                    elements: staff.elements,
-                    scale: LessonStaffScale.session,
-                    onBeats: true,
-                  ),
-                ),
-        );
-    }
+    final entry = piece.entry;
+    final composer = entry.displayComposer(l10n);
+    final played = ref.watch(
+      todayLedgerProvider.select((s) => s.practiceOf(sessionPieceId(entry))),
+    );
+    final left = minutesLeft(played);
+    final begun = played > Duration.zero;
+    return _Paper(
+      eyebrow: _eyebrow(l10n, compact: compact, begun: begun, left: left),
+      title: unbroken(entry.displayTitle(l10n)),
+      text: [
+        if (composer.isNotEmpty) composer,
+        if (!begun) l10n.sessionPieceText(left),
+      ].join('\n'),
+      practice: begun
+          ? (
+              share: shareOfPractice(played),
+              left: l10n.sessionPieceTextLeft(left),
+            )
+          : null,
+      action: piece.onlyChosen ? l10n.homeBegin : l10n.homeResume,
+      onAction: onOpen,
+      picture: _opening(
+        context,
+        entry.openingNotes,
+        timeSignature: entry.timeSig,
+      ),
+    );
   }
+}
 
-  static Widget _opening(
-    BuildContext context,
-    String? notes, {
-    String? timeSignature,
-  }) => OpeningStaff(
-    openingNotes: notes,
-    drums: false,
-    timeSignature: timeSignature,
-    space: context.metrics.compact ? 8.4 : 14,
-    radius: 0,
-    asPlayed: true,
-  );
+class _LessonPaper extends ConsumerWidget {
+  const _LessonPaper(
+    this.lesson, {
+    required this.rank,
+    required this.review,
+    required this.onOpen,
+  });
+
+  final CourseListing lesson;
+  final LessonRank rank;
+
+  /// Whether one exercise of it is done again.
+  final bool review;
+  final VoidCallback onOpen;
+
+  /// Two measures are enough to recognise a piece.
+  static String? _start(String? opening) =>
+      opening?.split(' | ').take(2).join(' | ');
+
+  String _eyebrow(AppLocalizations l10n, {required bool compact}) =>
+      switch ((review, compact)) {
+        (true, true) => l10n.sessionReview,
+        (true, false) => l10n.sessionReviewUnit(rank.unit),
+        (false, true) => l10n.sessionLessonNumber(rank.number),
+        (false, false) => l10n.pathLessonOf(rank.number, rank.unit),
+      };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final lang = Localizations.localeOf(context).languageCode;
+    // The summary and the notes come with the lesson; the paper is complete
+    // without them.
+    final manifest = ref.watch(courseManifestProvider(lesson.id)).valueOrNull;
+    final staff = lessonOpening(manifest?.blocks ?? const []);
+    final piece = manifest?.blocks.whereType<PieceBlock>().firstOrNull;
+    final entry = piece == null
+        ? null
+        : ref.watch(lessonStepPieceProvider(piece.score)).valueOrNull;
+    return _Paper(
+      eyebrow: _eyebrow(l10n, compact: compact),
+      title: resolveInline(piece?.title ?? lesson.title, lang),
+      text: review
+          ? l10n.sessionReviewText
+          : resolveInline(manifest?.summary ?? const {}, lang),
+      action: review ? l10n.sessionReviewStart : l10n.pathStart,
+      onAction: onOpen,
+      picture: piece != null
+          ? _opening(context, _start(piece.opening ?? entry?.openingNotes))
+          : staff == null
+          ? null
+          : ExcludeSemantics(
+              child: LessonStaff(
+                clef: staff.clef,
+                keyFifths: staff.keyFifths,
+                time: staff.time,
+                elements: staff.elements,
+                scale: LessonStaffScale.session,
+                onBeats: true,
+              ),
+            ),
+    );
+  }
 }
 
 class _Paper extends StatelessWidget {
@@ -197,7 +245,7 @@ class _Paper extends StatelessWidget {
 
   /// How much of a piece already begun today was played, and how long is left.
   /// A phone says it in [eyebrow].
-  final ({double share, String left})? practice;
+  final _Practice? practice;
 
   @override
   Widget build(BuildContext context) => PaperSurface(
@@ -216,35 +264,10 @@ class _Paper extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      spacing: 6,
-                      children: [
-                        if (practice case final practice? when compact)
-                          PracticeRing(value: practice.share),
-                        Flexible(
-                          child: Text(
-                            eyebrow,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.type.muted(
-                              compact ? TextSize.s12 : TextSize.s15,
-                              weight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: compact ? 2 : 7),
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.type
-                          .title(
-                            compact ? TitleSize.s22 : TitleSize.s34,
-                            weight: FontWeight.w800,
-                          )
-                          .copyWith(height: compact ? 26 / 22 : 38 / 34),
+                    _Heading(
+                      eyebrow: eyebrow,
+                      title: title,
+                      practice: practice,
                     ),
                     Expanded(
                       child: compact
@@ -284,12 +307,65 @@ class _Paper extends StatelessWidget {
   );
 }
 
+/// What kind of activity it is, over its title.
+class _Heading extends StatelessWidget {
+  const _Heading({
+    required this.eyebrow,
+    required this.title,
+    required this.practice,
+  });
+
+  final String eyebrow;
+  final String title;
+  final _Practice? practice;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          spacing: 6,
+          children: [
+            if (practice case final practice? when compact)
+              PracticeRing(value: practice.share),
+            Flexible(
+              child: Text(
+                eyebrow,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.type.muted(
+                  compact ? TextSize.s12 : TextSize.s15,
+                  weight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: compact ? 2 : 7),
+        Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: context.type
+              .title(
+                compact ? TitleSize.s22 : TitleSize.s34,
+                weight: FontWeight.w800,
+              )
+              .copyWith(height: compact ? 26 / 22 : 38 / 34),
+        ),
+      ],
+    );
+  }
+}
+
 /// As many whole lines as the height left has.
 class _Explanation extends StatelessWidget {
   const _Explanation(this.text, {this.practice});
 
   final String text;
-  final ({double share, String left})? practice;
+  final _Practice? practice;
 
   static const _line = 25.0;
 

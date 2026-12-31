@@ -189,6 +189,49 @@ class HelpBubbleText extends StatelessWidget {
   }
 }
 
+/// An explanation: its title and its cross, its words, and what follows them.
+class HelpBubble extends StatelessWidget {
+  const HelpBubble({
+    super.key,
+    required this.title,
+    required this.text,
+    required this.close,
+    required this.onClose,
+    required this.gap,
+    this.phoneBottom = 14,
+    required this.child,
+  });
+
+  final String title;
+  final String text;
+  final String close;
+  final VoidCallback onClose;
+
+  /// Between the words and [child].
+  final double gap;
+
+  /// Under [child] on a phone.
+  final double phoneBottom;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => HelpBubbleSurface(
+    padding: context.metrics.compact
+        ? EdgeInsets.fromLTRB(16, 6, 16, phoneBottom)
+        : const EdgeInsets.fromLTRB(24, 16, 24, 24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HelpBubbleHeader(title: title, close: close, onClose: onClose),
+        HelpBubbleText(text),
+        SizedBox(height: gap),
+        child,
+      ],
+    ),
+  );
+}
+
 /// The arrow over an explanation, towards what it is about.
 class HelpBubbleArrow extends StatelessWidget {
   const HelpBubbleArrow({super.key, required this.color});
@@ -249,33 +292,19 @@ class SignBubble extends StatelessWidget {
       context.metrics.compact ? 330 : 420;
 
   @override
-  Widget build(BuildContext context) {
-    final compact = context.metrics.compact;
-    final margin = compact ? 16.0 : 24.0;
-    return HelpBubbleSurface(
-      padding: EdgeInsets.fromLTRB(
-        margin,
-        compact ? 6 : 16,
-        margin,
-        compact ? 14 : 24,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          HelpBubbleHeader(title: title, close: close, onClose: onClose),
-          HelpBubbleText(text),
-          SizedBox(height: compact ? 14 : 36),
-          HelpBubbleActions(
-            listen: listen,
-            allSigns: allSigns,
-            onListen: onListen,
-            onAllSigns: onAllSigns,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => HelpBubble(
+    title: title,
+    text: text,
+    close: close,
+    onClose: onClose,
+    gap: context.metrics.compact ? 14 : 36,
+    child: HelpBubbleActions(
+      listen: listen,
+      allSigns: allSigns,
+      onListen: onListen,
+      onAllSigns: onAllSigns,
+    ),
+  );
 }
 
 /// The ring around a sign that is explained, and the arrow of its bubble.
