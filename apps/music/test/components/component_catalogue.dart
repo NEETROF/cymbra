@@ -64,6 +64,7 @@ import 'catalogue/piece_tile.dart';
 import 'catalogue/piece_title.dart';
 import 'catalogue/player_controls.dart';
 import 'catalogue/points.dart';
+import 'catalogue/practice_ring.dart';
 import 'catalogue/provider_button.dart';
 import 'catalogue/question_tile.dart';
 import 'catalogue/quiet_buttons.dart';
@@ -155,6 +156,7 @@ final componentCatalogue = <CatalogueEntry>[
   pieceTitleSamples,
   playerControlsSamples,
   pointsSamples,
+  practiceRingSamples,
   providerButtonSamples,
   questionTileSamples,
   quietButtonsSamples,

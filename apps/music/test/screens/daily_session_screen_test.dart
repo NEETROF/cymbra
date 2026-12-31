@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/components/pick_window.dart';
+import 'package:music/components/practice_ring.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
@@ -356,12 +357,12 @@ void main() {
     (
       Size(1440, 900),
       'Erik Satie\nPlay it for 3 minutes, or to the end.',
-      'Erik Satie\n1 more minute, or to the end.',
+      '1 more minute, or to the end.',
     ),
     (
       Size(956, 440),
       'Piece · 3 minutes, or to the end',
-      'Piece · 1 more minute, or to the end',
+      '1 more minute, or to the end',
     ),
   ]) {
     testWidgets('the paper says how long to play a piece, $size', (
@@ -382,6 +383,10 @@ void main() {
           );
       await tester.pump();
       expect(find.text(after), findsOneWidget);
+      expect(
+        tester.widget<PracticeRing>(find.byType(PracticeRing)).value,
+        closeTo(125 / 180, .001),
+      );
     });
   }
 

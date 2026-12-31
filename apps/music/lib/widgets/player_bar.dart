@@ -24,6 +24,7 @@ import '../components/text_height.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
 import '../screens/play_settings_panel.dart';
+import '../state/daily_session.dart';
 import '../state/player_data.dart';
 import '../state/player_input_source.dart';
 import '../state/player_notifier.dart';
@@ -34,6 +35,7 @@ import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'coach_target.dart';
 import 'live_score.dart';
+import 'session_ring.dart';
 
 /// Width under which a window has no room for the words of the bar.
 const double _kWordsWidth = 1100;
@@ -50,6 +52,9 @@ const double _kDriveWidth = 270;
 /// Where what drives the piece begins at the soonest beside icons, as far as
 /// the views allow: the title and the measure need the room before it.
 const double _kDriveLeftBesideIcons = 340;
+
+/// Between the ring of today's session and what follows it.
+const double _kRingGap = 16;
 
 /// The bar of the player: the piece, what drives it, the view and the settings.
 ///
@@ -75,6 +80,8 @@ class PlayerBar extends ConsumerWidget {
                 (d.mode == RenderMode.staff && !d.isPercussion),
           ),
         );
+    // Its place is kept once the piece is done: nothing moves while playing.
+    final ring = ref.watch(piecePracticeProvider.select((p) => p != null));
     return LayoutBuilder(
       builder: (context, box) {
         if (!compact && box.maxWidth < kNarrowWidth) {
@@ -82,12 +89,14 @@ class PlayerBar extends ConsumerWidget {
           return _TwoLines(
             percussion: percussion,
             score: scoreHere || percussion,
+            ring: ring,
           );
         }
         final places = _Places.of(
           context,
           width: box.maxWidth,
           percussion: percussion,
+          ring: ring,
         );
         return compact
             ? _PhoneLine(places)
@@ -103,6 +112,7 @@ class _Places {
     required this.iconsOnly,
     required this.driveLeft,
     required this.scoreRoom,
+    required this.ring,
   });
 
   /// What drives the piece stands in the middle, or as near to it as the two
@@ -111,6 +121,7 @@ class _Places {
     BuildContext context, {
     required double width,
     required bool percussion,
+    required bool ring,
   }) {
     final wait = AppLocalizations.of(context).playerWaitForMe;
     if (context.metrics.compact) {
@@ -119,7 +130,8 @@ class _Places {
           _Views.widthOf(percussion ? 3 : 2, iconsOnly: true) -
           50 -
           274 -
-          6;
+          6 -
+          (ring ? CymbraMetrics.touch + Gaps.md : 0);
       // The score ("100 %" at most, and its margin) stands beside the views.
       final score = isTextEnlarged(context) ? 72.0 : 66.0;
       final left = math.max(
@@ -130,8 +142,10 @@ class _Places {
         iconsOnly: true,
         driveLeft: left,
         scoreRoom: math.max(0, beside - left - Gaps.md),
+        ring: ring,
       );
     }
+    final ringRoom = ring ? CymbraMetrics.touch + _kRingGap : 0.0;
     final waitWidth = BarToggle.widthOf(context, wait);
     final growth =
         waitWidth -
@@ -142,7 +156,7 @@ class _Places {
       _kWordsWidth,
       _kLargeWordsWidth + growth + _kTitleWidth * math.max(0, textScale - 1),
     );
-    final iconsOnly = width < wordsWidth;
+    final iconsOnly = width - ringRoom < wordsWidth;
     final views = _Views.widthOf(percussion ? 4 : 3, iconsOnly: iconsOnly);
     final drive = _kDriveWidth + (iconsOnly ? CymbraMetrics.touch : waitWidth);
     final wanted = math.max(
@@ -151,8 +165,12 @@ class _Places {
     );
     return _Places(
       iconsOnly: iconsOnly,
-      driveLeft: math.max(0, math.min(wanted, width - views - 64 - drive - 8)),
+      driveLeft: math.max(
+        0,
+        math.min(wanted, width - views - ringRoom - 64 - drive - 8),
+      ),
       scoreRoom: double.infinity,
+      ring: ring,
     );
   }
 
@@ -161,6 +179,9 @@ class _Places {
 
   /// Beside the views, on a phone.
   final double scoreRoom;
+
+  /// Whether the piece is one of today's session.
+  final bool ring;
 }
 
 /// The bar of a phone. The score stands beside the views.
@@ -201,6 +222,10 @@ class _PhoneLine extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (places.ring) ...const [
+                SessionRing(),
+                SizedBox(width: Gaps.md),
+              ],
               Padding(
                 padding: const EdgeInsets.only(right: Gaps.md),
                 child: ConstrainedBox(
@@ -279,6 +304,10 @@ class _WideLine extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (places.ring) ...const [
+                  SessionRing(),
+                  SizedBox(width: _kRingGap),
+                ],
                 CoachTarget(
                   anchor: CoachAnchor.views,
                   child: _Views(iconsOnly: iconsOnly),
@@ -307,10 +336,15 @@ class _Settings extends StatelessWidget {
 ///
 /// Drawings: `Refonte-lecteur-barre-petits-formats-*`.
 class _TwoLines extends StatelessWidget {
-  const _TwoLines({required this.percussion, required this.score});
+  const _TwoLines({
+    required this.percussion,
+    required this.score,
+    required this.ring,
+  });
 
   final bool percussion;
   final bool score;
+  final bool ring;
 
   @override
   Widget build(BuildContext context) {
@@ -318,7 +352,9 @@ class _TwoLines extends StatelessWidget {
       context,
       AppLocalizations.of(context).playerWaitForMe,
     );
-    final views = _Views.widthOf(percussion ? 4 : 3, iconsOnly: true);
+    final views =
+        _Views.widthOf(percussion ? 4 : 3, iconsOnly: true) +
+        (ring ? CymbraMetrics.touch + Gaps.md : 0);
     return Padding(
       padding: const EdgeInsets.only(left: 12, right: 10),
       child: Column(
@@ -349,6 +385,7 @@ class _TwoLines extends StatelessWidget {
                         _kDriveWidth + wait + Gaps.lg + views > box.maxWidth,
                   ),
                   const Spacer(),
+                  if (ring) ...const [SessionRing(), SizedBox(width: Gaps.md)],
                   const CoachTarget(
                     anchor: CoachAnchor.views,
                     child: _Views(iconsOnly: true),

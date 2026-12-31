@@ -20,12 +20,13 @@ import '../components/cards.dart';
 import '../components/opening_staff.dart';
 import '../components/paper_actions.dart';
 import '../components/piece_title.dart';
+import '../components/practice_ring.dart';
 import '../courses/course_manifest.dart';
 import '../courses/lesson_opening.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/course_catalog_service.dart';
 import '../state/daily_session.dart';
-import '../state/daily_session_core.dart' show enoughPractice;
+import '../state/daily_session_core.dart' show minutesLeft, shareOfPractice;
 import '../state/lesson_piece.dart';
 import '../state/practice_places.dart' show shownScore;
 import '../state/recent_pieces.dart';
@@ -84,7 +85,7 @@ class SessionPaper extends ConsumerWidget {
             (s) => s.practiceOf(sessionPieceId(entry)),
           ),
         );
-        final left = ((enoughPractice - played).inSeconds / 60).ceil();
+        final left = minutesLeft(played);
         final begun = played > Duration.zero;
         return _Paper(
           eyebrow: switch (score) {
@@ -99,11 +100,14 @@ class SessionPaper extends ConsumerWidget {
           title: unbroken(entry.displayTitle(l10n)),
           text: [
             if (composer.isNotEmpty) composer,
-            if (begun)
-              l10n.sessionPieceTextLeft(left)
-            else
-              l10n.sessionPieceText(left),
+            if (!begun) l10n.sessionPieceText(left),
           ].join('\n'),
+          practice: begun
+              ? (
+                  share: shareOfPractice(played),
+                  left: l10n.sessionPieceTextLeft(left),
+                )
+              : null,
           action: piece.onlyChosen ? l10n.homeBegin : l10n.homeResume,
           onAction: onOpen,
           picture: _opening(
@@ -179,6 +183,7 @@ class _Paper extends StatelessWidget {
     required this.action,
     required this.onAction,
     required this.picture,
+    this.practice,
   });
 
   final String eyebrow;
@@ -189,6 +194,10 @@ class _Paper extends StatelessWidget {
   final String action;
   final VoidCallback onAction;
   final Widget? picture;
+
+  /// How much of a piece already begun today was played, and how long is left.
+  /// A phone says it in [eyebrow].
+  final ({double share, String left})? practice;
 
   @override
   Widget build(BuildContext context) => PaperSurface(
@@ -207,14 +216,23 @@ class _Paper extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      eyebrow,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.type.muted(
-                        compact ? TextSize.s12 : TextSize.s15,
-                        weight: FontWeight.w600,
-                      ),
+                    Row(
+                      spacing: 6,
+                      children: [
+                        if (practice case final practice? when compact)
+                          PracticeRing(value: practice.share),
+                        Flexible(
+                          child: Text(
+                            eyebrow,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.type.muted(
+                              compact ? TextSize.s12 : TextSize.s15,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     SizedBox(height: compact ? 2 : 7),
                     Text(
@@ -229,7 +247,9 @@ class _Paper extends StatelessWidget {
                           .copyWith(height: compact ? 26 / 22 : 38 / 34),
                     ),
                     Expanded(
-                      child: compact ? const SizedBox() : _Explanation(text),
+                      child: compact
+                          ? const SizedBox()
+                          : _Explanation(text, practice: practice),
                     ),
                     ButtonScale(
                       size: compact ? ButtonSize.medium : ButtonSize.large,
@@ -266,9 +286,10 @@ class _Paper extends StatelessWidget {
 
 /// As many whole lines as the height left has.
 class _Explanation extends StatelessWidget {
-  const _Explanation(this.text);
+  const _Explanation(this.text, {this.practice});
 
   final String text;
+  final ({double share, String left})? practice;
 
   static const _line = 25.0;
 
@@ -280,11 +301,36 @@ class _Explanation extends StatelessWidget {
         final line = MediaQuery.textScalerOf(context).scale(_line);
         final lines = box.maxHeight ~/ line;
         if (lines == 0) return const SizedBox();
-        return Text(
-          text,
-          maxLines: lines,
-          overflow: TextOverflow.ellipsis,
-          style: context.type.muted(TextSize.s17, height: _line / 17),
+        final style = context.type.muted(TextSize.s17, height: _line / 17);
+        final practice = this.practice;
+        // The line of the ring goes first when there is room for one only.
+        final above = practice == null ? lines : lines - 1;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (text.isNotEmpty && above > 0)
+              Text(
+                text,
+                maxLines: above,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+            if (practice != null)
+              Row(
+                spacing: 9,
+                children: [
+                  PracticeRing(value: practice.share),
+                  Flexible(
+                    child: Text(
+                      practice.left,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style,
+                    ),
+                  ),
+                ],
+              ),
+          ],
         );
       },
     ),

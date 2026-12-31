@@ -8,7 +8,7 @@
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798708969-a137"
+      "version": "1798714928-dea7"
     },
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
@@ -21,7 +21,7 @@
       "version": "1798657469-fb90"
     }
   },
-  "approved_on": "2026-12-30",
+  "approved_on": "2026-12-31",
   "drawings": [
     {
       "file": "project/Refonte-accueil-ordinateur.dc.html",
@@ -21627,6 +21627,270 @@
       "w": 956,
       "h": 440,
       "sha256": "6162168a42c9e9f0019914debb7434e3ad38ec20f2668a7337c1621879e498ed",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-anneau-ordinateur.dc.html",
+      "title": "478. Lecteur, l’anneau des 3 minutes · Ordinateur",
+      "page": "places",
+      "x": 106400,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "2f855cb4caaf8899994bc815eef354a19c11cbdd1b0dd35dafba573125692e0c",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-anneau-tablette.dc.html",
+      "title": "478. Lecteur, l’anneau des 3 minutes · Tablette",
+      "page": "places",
+      "x": 106400,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "f4e0d1ca2b7fe3213984139900c3ad1173a33a6207fef56a1615514bc5b6bc0c",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-anneau-mobile.dc.html",
+      "title": "478. Lecteur, l’anneau des 3 minutes · Mobile",
+      "page": "places",
+      "x": 106400,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "b5694a512463cb35ee14d3f3c9ad3b2761ed2ad0e8774aa8a79bd76f751008ae",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-anneau-clair-ordinateur.dc.html",
+      "title": "479. Lecteur, l’anneau des 3 minutes, thème clair · Ordinateur",
+      "page": "places",
+      "x": 107920,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "1cea1f16b19f4c48cbf25c278e4a133702ba04c0f89265af726a18bb2e01fa53",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-anneau-clair-tablette.dc.html",
+      "title": "479. Lecteur, l’anneau des 3 minutes, thème clair · Tablette",
+      "page": "places",
+      "x": 107920,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "197d05b1813a61399b0c3bb0766cc8d6ae35cacc3d635cebc831aa336ed9d104",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-anneau-clair-mobile.dc.html",
+      "title": "479. Lecteur, l’anneau des 3 minutes, thème clair · Mobile",
+      "page": "places",
+      "x": 107920,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "a785e1ef941adbc1bde481f4ead39a6018b17e57a8e2fe40ea164111b180515d",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-faite-ordinateur.dc.html",
+      "title": "480. Lecteur, les 3 minutes sont faites · Ordinateur",
+      "page": "places",
+      "x": 109440,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "13ea86b5d600fbbb642b9e06f281f11ef93f91c1e2bbecac217b99d92e93350b",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-faite-tablette.dc.html",
+      "title": "480. Lecteur, les 3 minutes sont faites · Tablette",
+      "page": "places",
+      "x": 109440,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "3537e31e8f583586c03d94125489e415815ae6b60d158a10f3f881ef2e139d89",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-faite-mobile.dc.html",
+      "title": "480. Lecteur, les 3 minutes sont faites · Mobile",
+      "page": "places",
+      "x": 109440,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "b30dbb29149c724ab7a486bd4a06359012004f4801b6ae5ebe1eccc18b93a401",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-faite-clair-ordinateur.dc.html",
+      "title": "481. Lecteur, les 3 minutes sont faites, thème clair · Ordinateur",
+      "page": "places",
+      "x": 110960,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "c04f27e2e6892daea868e26f4b8910ec7c0b2500c2b771292cd969a17ccf0430",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-faite-clair-tablette.dc.html",
+      "title": "481. Lecteur, les 3 minutes sont faites, thème clair · Tablette",
+      "page": "places",
+      "x": 110960,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "8a0f342272bc791d6ed28dec9700f6ed86529d9b4ad555a0696d3d3d02d2354c",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-faite-clair-mobile.dc.html",
+      "title": "481. Lecteur, les 3 minutes sont faites, thème clair · Mobile",
+      "page": "places",
+      "x": 110960,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "d9318f9126b1aca30d76e13548e94b856d57a790437df2e733630244aa7ad495",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-bulle-ordinateur.dc.html",
+      "title": "482. Lecteur, appui long sur l’anneau · Ordinateur",
+      "page": "places",
+      "x": 112480,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "c7145bb2207d5c9f2dd4582b3155aab8a654a4f3241fff04d53f5573e0c5f66a",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-bulle-tablette.dc.html",
+      "title": "482. Lecteur, appui long sur l’anneau · Tablette",
+      "page": "places",
+      "x": 112480,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "8b26739f286f2ecdb096043630e71f456dcd47d3818538f03a28e9210ca4952d",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-bulle-mobile.dc.html",
+      "title": "482. Lecteur, appui long sur l’anneau · Mobile",
+      "page": "places",
+      "x": 112480,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "86997e41707f9dbb2e492615533590c2d3da07da4d0cfbfe48cbc3b55a3e14f3",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-bulle-clair-ordinateur.dc.html",
+      "title": "483. Lecteur, appui long sur l’anneau, thème clair · Ordinateur",
+      "page": "places",
+      "x": 114000,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "eecae3519ad211434bfcf5d2443d69419f8e24249c662b3ee7510c8379a972a9",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-bulle-clair-tablette.dc.html",
+      "title": "483. Lecteur, appui long sur l’anneau, thème clair · Tablette",
+      "page": "places",
+      "x": 114000,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "cd0ce8dc169f1b3aab97cb956f3d7b880a9850a036a9eb6b4ef2d7fa2e40da22",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-bulle-clair-mobile.dc.html",
+      "title": "483. Lecteur, appui long sur l’anneau, thème clair · Mobile",
+      "page": "places",
+      "x": 114000,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "e143097b34e31d30a5a3ba89b0f9e3a8dae58144f1b7a8845106c5d81a10f7f5",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-seance-morceau-commence-ordinateur.dc.html",
+      "title": "484. Séance du jour, un morceau commencé · Ordinateur",
+      "page": "places",
+      "x": 115520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "a79b9e000489081cd8b4fcf705b66d1e5128a091a56cbf78f4c6bcf2d81eb553",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-seance-morceau-commence-tablette.dc.html",
+      "title": "484. Séance du jour, un morceau commencé · Tablette",
+      "page": "places",
+      "x": 115520,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "94b96180e5edf978f6daf9952dff4a061bb67492f85d0dff722fd142820d3468",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-seance-morceau-commence-mobile.dc.html",
+      "title": "484. Séance du jour, un morceau commencé · Mobile",
+      "page": "places",
+      "x": 115520,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "e49cfc8fe6249b7aa19812d866a05261c2bcb4463cc004527f3dfc99cda8cdfb",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-seance-morceau-commence-clair-ordinateur.dc.html",
+      "title": "485. Séance du jour, un morceau commencé, thème clair · Ordinateur",
+      "page": "places",
+      "x": 117040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "c29a1c9f4f6da67525648d13c979c76fcb599d2942f0568910fe6b1a7d95323e",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-seance-morceau-commence-clair-tablette.dc.html",
+      "title": "485. Séance du jour, un morceau commencé, thème clair · Tablette",
+      "page": "places",
+      "x": 117040,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "878cd516c0fe0819746be3f1936f17bf5f1cb4cae84fc8cc7a25e05cf5d5191c",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-seance-morceau-commence-clair-mobile.dc.html",
+      "title": "485. Séance du jour, un morceau commencé, thème clair · Mobile",
+      "page": "places",
+      "x": 117040,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "0492adfd70a2d80ce27cbad196cd38dbc0a06b73572300ca7035598592b7e66a",
       "document": "drums"
     }
   ]

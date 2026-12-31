@@ -126,6 +126,100 @@ class HelpBubbleClose extends StatelessWidget {
   );
 }
 
+/// The title of an explanation, and its cross.
+class HelpBubbleHeader extends StatelessWidget {
+  const HelpBubbleHeader({
+    super.key,
+    required this.title,
+    required this.close,
+    required this.onClose,
+  });
+
+  final String title;
+  final String close;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    return Padding(
+      padding: EdgeInsets.only(bottom: compact ? 0 : 6),
+      child: SizedBox(
+        height: MediaQuery.textScalerOf(context).scale(compact ? 44 : 48),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: context.type.title(
+                    compact ? TitleSize.s22 : TitleSize.s30,
+                  ),
+                ),
+              ),
+            ),
+            Transform.translate(
+              offset: const Offset(12, 0),
+              child: HelpBubbleClose(tooltip: close, onPressed: onClose),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The words of an explanation.
+class HelpBubbleText extends StatelessWidget {
+  const HelpBubbleText(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    return Text(
+      text,
+      style: context.type.text(
+        compact ? TextSize.s15 : TextSize.s19,
+        height: compact ? 21 / 15 : 27 / 19,
+      ),
+    );
+  }
+}
+
+/// The arrow over an explanation, towards what it is about.
+class HelpBubbleArrow extends StatelessWidget {
+  const HelpBubbleArrow({super.key, required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: CustomPaint(size: const Size(24, 12), painter: _ArrowPainter(color)),
+  );
+}
+
+class _ArrowPainter extends CustomPainter {
+  const _ArrowPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+    Path()..addPolygon([
+      Offset(size.width / 2, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+    ], true),
+    Paint()..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_ArrowPainter old) => old.color != color;
+}
+
 /// The explanation of a sign of the sheet, under it or above it.
 ///
 /// Drawings: `Refonte-bulle-signe-*`, `Refonte-batterie-bulle-signe-*`.
@@ -169,36 +263,8 @@ class SignBubble extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: MediaQuery.textScalerOf(context).scale(compact ? 44 : 48),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: context.type.title(
-                        compact ? TitleSize.s22 : TitleSize.s30,
-                      ),
-                    ),
-                  ),
-                ),
-                Transform.translate(
-                  offset: const Offset(12, 0),
-                  child: HelpBubbleClose(tooltip: close, onPressed: onClose),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: compact ? 0 : 6),
-          Text(
-            text,
-            style: context.type.text(
-              compact ? TextSize.s15 : TextSize.s19,
-              height: compact ? 21 / 15 : 27 / 19,
-            ),
-          ),
+          HelpBubbleHeader(title: title, close: close, onClose: onClose),
+          HelpBubbleText(text),
           SizedBox(height: compact ? 14 : 36),
           HelpBubbleActions(
             listen: listen,

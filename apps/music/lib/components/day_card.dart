@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'practice_ring.dart';
 
 /// How far the goal of the day is: a ring that fills, green once it is full.
 class GoalRing extends StatelessWidget {
@@ -27,18 +28,11 @@ class GoalRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
     final compact = context.metrics.compact;
-    return SizedBox.square(
-      dimension: compact ? 22 : 29,
-      child: CircularProgressIndicator(
-        value: done / goal,
-        strokeWidth: compact ? 4 : 5,
-        strokeAlign: BorderSide.strokeAlignInside,
-        strokeCap: done == 0 ? StrokeCap.butt : StrokeCap.round,
-        backgroundColor: tokens.raised,
-        color: done >= goal ? tokens.success : tokens.accent,
-      ),
+    return ProgressRing(
+      value: done / goal,
+      size: compact ? 22 : 29,
+      stroke: compact ? 4 : 5,
     );
   }
 }

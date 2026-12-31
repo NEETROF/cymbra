@@ -8869,7 +8869,7 @@
       }
     }
   },
-  "sessionPieceShortLeft": "{minutes, plural, =1{Piece · 1 more minute, or to the end} other{Piece · {minutes} more minutes, or to the end}}",
+  "sessionPieceShortLeft": "{minutes, plural, =1{1 more minute, or to the end} other{{minutes} more minutes, or to the end}}",
   "@sessionPieceShortLeft": {
     "description": "Over the title of a piece on a phone, which has no room for sessionPieceTextLeft.",
     "placeholders": {
@@ -8877,6 +8877,28 @@
         "type": "int"
       }
     }
+  },
+  "sessionRingText": "Play this piece for {minutes} minutes today, or to the end. Pauses don’t count.",
+  "@sessionRingText": {
+    "description": "What the ring in the bar of the player means, shown on a long press.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionRingLeft": "{minutes, plural, =1{1 more minute} other{{minutes} more minutes}}",
+  "@sessionRingLeft": {
+    "description": "Under sessionRingText: how long is left to play the piece today.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionRingDone": "Today’s session: piece done",
+  "@sessionRingDone": {
+    "description": "Read by a screen reader when the ring becomes a check."
   },
   "sessionReviewText": "One exercise from a lesson you already did, so you don’t forget it.",
   "@sessionReviewText": {
