@@ -38,7 +38,6 @@ import '../components/streak_flame.dart';
 import '../components/text_height.dart';
 import '../components/waiting_pill.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../state/home_pieces.dart' show PathStep;
 import '../state/practice_places.dart' show PracticeSteps, placesPerInstrument;
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
@@ -169,18 +168,19 @@ sealed class HomeSide {
   const HomeSide();
 }
 
+/// The first lesson of all, or the path once every lesson is done.
 class HomeLesson extends HomeSide {
   const HomeLesson({
     required this.title,
     required this.done,
     required this.total,
     required this.onContinue,
-    this.step = PathStep.next,
+    this.finished = false,
   });
 
   /// The lesson, or that all of them are done.
   final String title;
-  final PathStep step;
+  final bool finished;
 
   /// Lessons done, out of those of the block.
   final int done;
@@ -189,17 +189,33 @@ class HomeLesson extends HomeSide {
   /// Opens the lesson, or the path once every lesson is done.
   final VoidCallback onContinue;
 
-  String _label(AppLocalizations l10n) => switch (step) {
-    PathStep.first => l10n.homeFirstLesson,
-    PathStep.next => l10n.homeNextLesson,
-    PathStep.finished => l10n.navPath,
-  };
+  String _label(AppLocalizations l10n) =>
+      finished ? l10n.navPath : l10n.homeFirstLesson;
 
-  String _action(AppLocalizations l10n) => switch (step) {
-    PathStep.first => l10n.homeBegin,
-    PathStep.next => l10n.continueLabel,
-    PathStep.finished => l10n.homePathReview,
-  };
+  String _action(AppLocalizations l10n) =>
+      finished ? l10n.homePathReview : l10n.homeBegin;
+}
+
+/// Today's session, by its next activity (change: add-music-daily-session).
+///
+/// Drawings: `Refonte-accueil-seance-*`.
+class HomeSession extends HomeSide {
+  const HomeSession({
+    required this.title,
+    required this.done,
+    required this.goal,
+    required this.onContinue,
+  });
+
+  /// The next activity; null once the goal is reached.
+  final String? title;
+
+  /// Activities done, out of those that make the day.
+  final int done;
+  final int goal;
+
+  /// Opens the activity, or the path once the goal is reached.
+  final VoidCallback onContinue;
 }
 
 class HomeKit extends HomeSide {
@@ -2348,6 +2364,13 @@ class _SideCard extends StatelessWidget {
         side._action(l10n),
         side.onContinue,
       ),
+      HomeSession(:final title, :final done, :final goal) => (
+        // A phone has no room for the count beside the button.
+        compact ? l10n.homeSessionCount(done, goal) : l10n.homeSession,
+        title ?? l10n.sessionDone,
+        title == null ? l10n.homeSessionPath : l10n.continueLabel,
+        side.onContinue,
+      ),
       HomeKit(connected: true) => (
         compact ? l10n.homeKitConnectedShort : l10n.homeKitConnected,
         l10n.homeKit,
@@ -2431,8 +2454,8 @@ class _SideCard extends StatelessWidget {
                   ),
                   const Spacer(),
                   switch (side) {
-                    HomeLesson() when compact => button,
-                    HomeLesson() => Row(
+                    HomeLesson() || HomeSession() when compact => button,
+                    HomeLesson() || HomeSession() => Row(
                       children: [
                         button,
                         const SizedBox(width: Gaps.md),
@@ -2447,10 +2470,18 @@ class _SideCard extends StatelessWidget {
                                 constraints: const BoxConstraints(
                                   maxWidth: 180,
                                 ),
-                                child: StepDots(
-                                  done: side.done,
-                                  total: side.total,
-                                ),
+                                child: switch (side) {
+                                  HomeLesson(:final done, :final total) =>
+                                    StepDots(done: done, total: total),
+                                  HomeSession(:final done, :final goal) => Text(
+                                    l10n.sessionCount(done, goal),
+                                    style: context.type.text(
+                                      TextSize.s15,
+                                      weight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  HomeKit() => null,
+                                },
                               ),
                             ),
                           ),

@@ -39,23 +39,31 @@ import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/course_catalog_service.dart';
+import 'package:music/services/daily_session_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/music_data_service.dart';
 import 'package:music/services/play_sync_service.dart';
 import 'package:music/services/preferences_service.dart';
+import 'package:music/services/streak_service.dart';
 import 'package:music/services/token_store.dart';
 import 'package:music/state/community_invite.dart';
+import 'package:music/state/daily_session_core.dart';
 import 'package:music/state/drums_access.dart';
 import 'package:music/state/instrument_context.dart';
+import 'package:music/state/now_provider.dart';
+import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/state/streak_notifier.dart';
 import 'package:music/theme/cymbra_theme.dart';
 
 import '../support/auth_fakes.dart';
 import '../support/auth_harness.dart';
+import '../support/daily_session_fakes.dart';
 import '../support/fakes.dart';
 import '../support/lesson_driver.dart';
 import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
+import '../support/sample_home.dart';
 
 const _corpusDir = '../../backend/content/courses';
 
@@ -85,6 +93,50 @@ class _FakeCatalog implements CourseCatalogService {
   @override
   Future<String?> getCourseManifestJson(String id) async =>
       jsonEncode(_course(id)['content']);
+}
+
+/// The pieces in progress of the drawings.
+final _pieces = [
+  for (final (id, title, composer, best) in [
+    ('arabesque', 'Arabesque n° 1', 'Claude Debussy', 45.0),
+    ('gymnopedie', 'Gymnopédie n° 1', 'Erik Satie', 52.0),
+  ])
+    PlayedPiece(
+      entry: CatalogEntry(
+        id: id,
+        title: title,
+        composer: composer,
+        assetPath: 'x',
+        level: PracticeLevel.intermediate,
+        openingNotes:
+            drawnOpenings[title] ??
+            '1 G2 4 4/4 r/4 C5/8 E5/8 F5/8 G5/8 D5/8 B4/8 r/4',
+        timeSig: id == 'arabesque' ? '4/4' : '3/4',
+      ),
+      instrument: AppInstrument.keyboard,
+      playedAt: DateTime(2026, 12, 30),
+      best: best,
+      holdsPlace: true,
+    ),
+];
+
+class _Played extends RecentPieces {
+  _Played(this._pieces);
+  final List<PlayedPiece> _pieces;
+  @override
+  Future<List<PlayedPiece>> build() async => _pieces;
+}
+
+class _FiveDays extends Streak {
+  @override
+  Future<StreakView> build() async => const StreakView(
+    current: 5,
+    longest: 5,
+    playedToday: true,
+    recoverable: false,
+    recoverCost: 0,
+    recoverableStreak: 0,
+  );
 }
 
 final _all = Platform.environment['LESSON_SHOTS'];
@@ -125,6 +177,9 @@ void main() {
     String name,
     Widget home, {
     Set<String> completed = const {},
+    List<PlayedPiece> pieces = const [],
+    Map<ActivityKind, String> done = const {},
+    bool window = false,
     Future<void> Function(LessonDriver driver)? act,
   }) {
     for (final MapEntry(key: format, value: device) in _formats.entries) {
@@ -158,6 +213,17 @@ void main() {
                 FakeMusicDataService(),
               ),
               playSyncServiceProvider.overrideWithValue(NothingPlayed()),
+              dailySessionServiceProvider.overrideWithValue(
+                FakeDailySessionServer()
+                  ..done.addAll([
+                    for (final MapEntry(:key, :value) in done.entries)
+                      (kind: key, id: value, day: '2026-12-31', at: 1),
+                  ]),
+              ),
+              nowFnProvider.overrideWithValue(() => DateTime(2026, 12, 31, 18)),
+              if (pieces.isNotEmpty)
+                recentPiecesProvider.overrideWith(() => _Played(pieces)),
+              streakProvider.overrideWith(_FiveDays.new),
               drumsEnabledProvider.overrideWithValue(true),
               scoreCatalogProvider.overrideWithValue(const []),
               communityInviteEnabledProvider.overrideWithValue(false),
@@ -206,7 +272,9 @@ void main() {
           await tester.pump(const Duration(milliseconds: 20));
           final folder = _all;
           await expectLater(
-            find.byType(RepaintBoundary).first,
+            window
+                ? find.byType(MaterialApp)
+                : find.byType(RepaintBoundary).first,
             matchesGoldenFile(
               folder == null ? 'shots/$file.png' : '$folder/$file.png',
             ),
@@ -241,18 +309,51 @@ void main() {
   Future<void> skipShown(LessonDriver driver) =>
       driver.tester.pump(const Duration(seconds: 13));
 
-  shoot(
-    'parcours',
+  Future<void> openPath(LessonDriver driver) async {
+    await driver.tester.tap(find.byKey(const Key('rail-path')));
+    for (var i = 0; i < 10; i++) {
+      await driver.tester.pump(const Duration(milliseconds: 60));
+    }
+    expect(find.byType(LearningPathScreen), findsOneWidget);
+  }
+
+  // Today's session, at the foot of the path.
+  void session(
+    String name, {
+    required Set<String> completed,
+    int pieces = 1,
+    Map<ActivityKind, String> done = const {},
+    bool goal = false,
+  }) => shoot(
+    name,
     const AppShell(),
-    completed: before('sol-u2-02-noire-et-blanche'),
+    completed: completed,
+    pieces: _pieces.take(pieces).toList(),
+    done: done,
+    window: goal,
     act: (driver) async {
-      await driver.tester.tap(find.byKey(const Key('rail-path')));
-      for (var i = 0; i < 10; i++) {
-        await driver.tester.pump(const Duration(milliseconds: 60));
-      }
-      expect(find.byType(LearningPathScreen), findsOneWidget);
+      await openPath(driver);
+      if (!goal) return;
+      await driver.tester.tap(find.byKey(const Key('session-goal')));
+      await driver.tester.pump();
+      await driver.tester.pump(const Duration(milliseconds: 500));
     },
   );
+  const lesson2 = 'sol-u2-02-noire-et-blanche';
+  session('seance', completed: before(lesson2));
+  session(
+    'seance-en-cours',
+    completed: {...before(lesson2), lesson2},
+    done: {ActivityKind.lesson: lesson2},
+  );
+  session(
+    'seance-faite',
+    completed: {...before(lesson2), lesson2},
+    done: {ActivityKind.lesson: lesson2, ActivityKind.piece: 'arabesque'},
+  );
+  session('seance-premier-jour', completed: const {}, pieces: 0);
+  session('seance-parcours-fini', completed: ids.toSet(), pieces: 2);
+  session('seance-objectif', completed: before(lesson2), goal: true);
   lesson('lecon-texte', 'sol-u2-02-noire-et-blanche', 0);
   lesson('lecon-schema', 'sol-u1-02-la-portee', 1);
   lesson('lecon-schema-cle', 'sol-u1-03-la-cle-de-sol', 1);

@@ -24,7 +24,9 @@ import '../painters/lesson_path_painter.dart';
 import '../services/course_catalog_service.dart';
 import '../state/app_area.dart';
 import '../state/course_completion_notifier.dart';
+import '../state/daily_session.dart';
 import '../state/practice_places.dart' show shownScore;
+import '../state/today_ledger.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/redesign_theme.dart';
@@ -52,15 +54,28 @@ import 'open_area.dart';
 void openLessonPlayer(BuildContext context, String courseId) =>
     unawaited(pushFullScreen(context, LessonPlayerScreen(courseId: courseId)));
 
+/// Opens the exercise of the day of a lesson already done (change:
+/// add-music-daily-session).
+void openLessonReview(BuildContext context, String courseId) => unawaited(
+  pushFullScreen(context, LessonPlayerScreen(courseId: courseId, review: true)),
+);
+
 /// Runs a course's blocks at the user's pace: the question on the paper, the
 /// answer below it. Skippable and leaveable at any time; reaching the end marks
 /// the course completed (via [CourseCompletion]) and it stays replayable.
 ///
 /// Drawings: `Refonte-lecon-*`.
 class LessonPlayerScreen extends ConsumerStatefulWidget {
-  const LessonPlayerScreen({super.key, required this.courseId});
+  const LessonPlayerScreen({
+    super.key,
+    required this.courseId,
+    this.review = false,
+  });
 
   final String courseId;
+
+  /// Only its exercise of the day: it ends there, without completing anything.
+  final bool review;
 
   @override
   ConsumerState<LessonPlayerScreen> createState() => _LessonPlayerScreenState();
@@ -89,8 +104,12 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
 
   /// The blocks the player can show — dropping the ones it doesn't render
   /// (unsupported/unknown), so a forward-incompatible block never traps the user.
-  List<CourseBlock> _steps(CourseManifest m) =>
-      m.blocks.where((b) => b is! UnsupportedBlock).toList();
+  List<CourseBlock> _steps(CourseManifest m) => widget.review
+      ? [?exerciseOfDay(m.blocks, _day)]
+      : m.blocks.where((b) => b is! UnsupportedBlock).toList();
+
+  /// Read once: the exercise does not change at midnight.
+  late final String _day = ref.read(localDayProvider);
 
   /// Whether [block] gates the Next control until the learner has done it.
   /// Questions gate too — answering (right OR wrong) unlocks, so nobody is
@@ -150,6 +169,17 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
 
   void _finish(List<CourseBlock> steps) {
     _skipTimer?.cancel();
+    final today = ref.read(todayLedgerProvider.notifier);
+    if (widget.review) {
+      // Skipped, it was not done.
+      if (_flawless.isNotEmpty) unawaited(today.markReview(widget.courseId));
+      _backToPath();
+      return;
+    }
+    // A lesson taken again is not one of today's activities.
+    if (!ref.read(courseCompletionProvider).isCompleted(widget.courseId)) {
+      unawaited(today.markLesson(widget.courseId));
+    }
     ref.read(courseCompletionProvider.notifier).markCompleted(widget.courseId);
     if (steps.isEmpty) {
       // Nothing was shown, so there is nothing to celebrate.

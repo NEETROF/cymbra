@@ -24,6 +24,7 @@ import 'package:music/painters/hit_effects_painter.dart';
 import 'package:music/painters/staff_painter.dart';
 import 'package:music/screens/player_screen.dart';
 import 'package:music/services/audio_service.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/leaderboard_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
@@ -42,6 +43,7 @@ import 'package:music/widgets/session_summary_modal.dart';
 
 import '../support/fakes.dart';
 import '../support/localized.dart';
+import '../support/music_data_fakes.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
 import '../support/run_fixtures.dart';
@@ -82,6 +84,7 @@ Future<ProviderContainer> _pumpPlayer(WidgetTester tester) async {
   await tester.binding.setSurfaceSize(const Size(1400, 900));
   final container = ProviderContainer(
     overrides: [
+      connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
       scoreCatalogProvider.overrideWithValue(const [_entry]),
       scoreAssetSourceProvider.overrideWithValue(FakeScoreAssetSource()),
       notationEngineProvider.overrideWithValue(
@@ -145,6 +148,7 @@ Future<({ProviderContainer container, List<String> calls})> _pumpPlayerWithSync(
   final calls = <String>[];
   final container = ProviderContainer(
     overrides: [
+      connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
       scoreCatalogProvider.overrideWithValue(const [_entry]),
       scoreAssetSourceProvider.overrideWithValue(FakeScoreAssetSource()),
       notationEngineProvider.overrideWithValue(

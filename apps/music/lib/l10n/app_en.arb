@@ -7531,7 +7531,6 @@
       }
     }
   },
-  "homeNextLesson": "Next lesson",
   "homeWeek": "This week",
   "homeWeekDays": "{days, plural, =1{1 day out of 7} other{{days} days out of 7}}",
   "@homeWeekDays": {
@@ -7571,6 +7570,10 @@
   "homePlayableNow": "Playable right now",
   "homePathFinished": "Every lesson is done",
   "homePathReview": "Review",
+  "homeSessionPath": "See the path",
+  "@homeSessionPath": {
+    "description": "On the home, once the goal of the day is reached: opens the learning path."
+  },
   "homeWaiting": "Your pieces are on their way",
   "homeAlso": "Play these too",
   "homeDiscover": "To discover",
@@ -7980,10 +7983,6 @@
   "pathStart": "Start the lesson",
   "@pathStart": {
     "description": "Learning path: start the next lesson."
-  },
-  "pathReplay": "Take the lesson again",
-  "@pathReplay": {
-    "description": "Learning path: take a finished lesson again."
   },
   "swapPlacesTaken": "Your {count} spots are taken",
   "@swapPlacesTaken": {
@@ -8763,6 +8762,209 @@
     "description": "Under the title of the learning path, when the next lesson is a piece to play.",
     "placeholders": {
       "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionToday": "Today",
+  "@sessionToday": {
+    "description": "Title of the card with today's three activities."
+  },
+  "sessionCount": "{done} of {goal}",
+  "@sessionCount": {
+    "description": "Activities done today, out of those that make the day.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionGoalChange": "Today’s goal: {done} of {goal}. Change it",
+  "@sessionGoalChange": {
+    "description": "Screen reader: the goal of the day and the button that changes it.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionLesson": "Lesson",
+  "@sessionLesson": {
+    "description": "Kind of an activity of the day."
+  },
+  "sessionPiece": "Piece",
+  "@sessionPiece": {
+    "description": "Kind of an activity of the day: a piece in progress."
+  },
+  "sessionReview": "Review",
+  "@sessionReview": {
+    "description": "Kind of an activity of the day: an exercise of a lesson already done."
+  },
+  "sessionReviewOf": "Review: {lesson}",
+  "@sessionReviewOf": {
+    "description": "A review, on one line.",
+    "placeholders": {
+      "lesson": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionLessonNumber": "Lesson {number}",
+  "@sessionLessonNumber": {
+    "description": "Rank of a lesson in its unit, on a phone.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionPieceScore": "Piece · {percent}%",
+  "@sessionPieceScore": {
+    "description": "Over the title of a piece in progress: its best score.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionReviewUnit": "Review · {unit}",
+  "@sessionReviewUnit": {
+    "description": "Over the title of a review: the unit of the lesson.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionPieceText": "Play it for {minutes} minutes, or to the end.",
+  "@sessionPieceText": {
+    "description": "Under the title of a piece in progress: how long to play it for the activity to count.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionPieceTextLeft": "{minutes, plural, =1{1 more minute, or to the end.} other{{minutes} more minutes, or to the end.}}",
+  "@sessionPieceTextLeft": {
+    "description": "Same, once the piece was played for a while today: what is left.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionPieceShort": "Piece · {minutes} minutes, or to the end",
+  "@sessionPieceShort": {
+    "description": "Over the title of a piece on a phone, which has no room for sessionPieceText.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionPieceShortLeft": "{minutes, plural, =1{Piece · 1 more minute, or to the end} other{Piece · {minutes} more minutes, or to the end}}",
+  "@sessionPieceShortLeft": {
+    "description": "Over the title of a piece on a phone, which has no room for sessionPieceTextLeft.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionReviewText": "One exercise from a lesson you already did, so you don’t forget it.",
+  "@sessionReviewText": {
+    "description": "Says what a review is."
+  },
+  "sessionReviewStart": "Review",
+  "@sessionReviewStart": {
+    "description": "Button that starts a review."
+  },
+  "sessionActivityDone": "{activity}, done",
+  "@sessionActivityDone": {
+    "description": "Screen reader: an activity of the day already done.",
+    "placeholders": {
+      "activity": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionDone": "That’s it for today",
+  "@sessionDone": {
+    "description": "The goal of the day is reached."
+  },
+  "sessionStreak": "{days, plural, =1{1 day in a row.} other{{days} days in a row.}}",
+  "@sessionStreak": {
+    "description": "Days played in a row, once the goal of the day is reached.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionLeft": "If you want more, there {what, select, lesson{is a lesson} piece{is a piece} review{is a review} other{are {count} activities}} left.",
+  "@sessionLeft": {
+    "description": "What is still proposed once the goal of the day is reached.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionTomorrow": "Come back tomorrow for more.",
+  "@sessionTomorrow": {
+    "description": "Everything proposed today is done."
+  },
+  "sessionGoalTitle": "Your daily goal",
+  "@sessionGoalTitle": {
+    "description": "Title of the window that sets how many activities make a day."
+  },
+  "sessionGoalText": "The three activities are offered in any case.",
+  "@sessionGoalText": {
+    "description": "Under the title of the goal window."
+  },
+  "sessionGoalCount": "{count, plural, =1{1 activity} other{{count} activities}}",
+  "@sessionGoalCount": {
+    "description": "A choice of the goal window.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionGoalLight": "For busy days",
+  "@sessionGoalLight": {
+    "description": "What one activity a day is for."
+  },
+  "sessionGoalSteady": "To move forward steadily",
+  "@sessionGoalSteady": {
+    "description": "What two activities a day are for."
+  },
+  "sessionGoalFast": "To go faster",
+  "@sessionGoalFast": {
+    "description": "What three activities a day are for."
+  },
+  "homeSession": "Today’s session",
+  "@homeSession": {
+    "description": "Card of the home that opens the next activity of the day."
+  },
+  "homeSessionCount": "Today’s session · {done} of {goal}",
+  "@homeSessionCount": {
+    "description": "The same card on a phone, with the activities done.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
         "type": "int"
       }
     }

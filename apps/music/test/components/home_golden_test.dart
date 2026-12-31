@@ -25,6 +25,7 @@ import '../support/sample_home.dart';
 final _states = <(String, Widget)>[
   ('waiting', sampleWaitingHome()),
   ('piano_path_done', sampleHome(drums: false, pathDone: true)),
+  ('piano_session_done', sampleHome(drums: false, sessionDone: true)),
   for (final drums in [false, true])
     for (final (state, view) in [
       ('', sampleHome(drums: drums)),

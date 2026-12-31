@@ -1,0 +1,396 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../components/buttons.dart';
+import '../components/cards.dart';
+import '../components/opening_staff.dart';
+import '../components/paper_actions.dart';
+import '../components/piece_title.dart';
+import '../courses/course_manifest.dart';
+import '../courses/lesson_opening.dart';
+import '../l10n/gen/app_localizations.dart';
+import '../services/course_catalog_service.dart';
+import '../state/daily_session.dart';
+import '../state/daily_session_core.dart' show enoughPractice;
+import '../state/lesson_piece.dart';
+import '../state/practice_places.dart' show shownScore;
+import '../state/recent_pieces.dart';
+import '../state/streak_notifier.dart';
+import '../state/today_ledger.dart';
+import '../theme/app_theme.dart' show ButtonSize;
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/cymbra_type.dart';
+import 'lesson_staff.dart';
+
+/// Rank of a lesson in its unit, from 1, and the name of the unit.
+typedef LessonRank = ({int number, String unit});
+
+double _radiusOf(BuildContext context) => context.metrics.compact ? 16 : 24;
+
+double _marginOf(BuildContext context) => context.metrics.compact ? 18 : 32;
+
+EdgeInsets _paddingOf(BuildContext context, {double right = 0}) =>
+    EdgeInsets.only(
+      left: _marginOf(context),
+      right: right,
+      bottom: context.metrics.compact ? 16 : 30,
+    );
+
+/// Says what an activity of today's session is, and starts it.
+///
+/// Drawings: `Refonte-seance-*`.
+class SessionPaper extends ConsumerWidget {
+  const SessionPaper({
+    super.key,
+    required this.activity,
+    required this.rankOf,
+    required this.onOpen,
+  });
+
+  final SessionActivity activity;
+  final LessonRank Function(CourseListing lesson) rankOf;
+  final VoidCallback onOpen;
+
+  /// Two measures are enough to recognise a piece.
+  static String? _start(String? opening) =>
+      opening?.split(' | ').take(2).join(' | ');
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    switch (activity) {
+      case PieceActivity(:final piece):
+        final entry = piece.entry;
+        final composer = entry.displayComposer(l10n);
+        final score = piece.best ?? piece.partBest?.score;
+        final played = ref.watch(
+          todayLedgerProvider.select(
+            (s) => s.practiceOf(sessionPieceId(entry)),
+          ),
+        );
+        final left = ((enoughPractice - played).inSeconds / 60).ceil();
+        final begun = played > Duration.zero;
+        return _Paper(
+          eyebrow: switch (score) {
+            // A phone has no room for the text.
+            _ when compact =>
+              begun
+                  ? l10n.sessionPieceShortLeft(left)
+                  : l10n.sessionPieceShort(left),
+            null => l10n.sessionPiece,
+            final score => l10n.sessionPieceScore(shownScore(score)),
+          },
+          title: unbroken(entry.displayTitle(l10n)),
+          text: [
+            if (composer.isNotEmpty) composer,
+            if (begun)
+              l10n.sessionPieceTextLeft(left)
+            else
+              l10n.sessionPieceText(left),
+          ].join('\n'),
+          action: piece.onlyChosen ? l10n.homeBegin : l10n.homeResume,
+          onAction: onOpen,
+          picture: _opening(
+            context,
+            entry.openingNotes,
+            timeSignature: entry.timeSig,
+          ),
+        );
+      case LessonActivity(:final lesson) || ReviewActivity(:final lesson):
+        final review = activity is ReviewActivity;
+        final lang = Localizations.localeOf(context).languageCode;
+        // The summary and the notes come with the lesson; the paper is complete
+        // without them.
+        final manifest = ref
+            .watch(courseManifestProvider(lesson.id))
+            .valueOrNull;
+        final staff = lessonOpening(manifest?.blocks ?? const []);
+        final piece = manifest?.blocks.whereType<PieceBlock>().firstOrNull;
+        final entry = piece == null
+            ? null
+            : ref.watch(lessonStepPieceProvider(piece.score)).valueOrNull;
+        final (:number, :unit) = rankOf(lesson);
+        return _Paper(
+          eyebrow: switch ((review, compact)) {
+            (true, true) => l10n.sessionReview,
+            (true, false) => l10n.sessionReviewUnit(unit),
+            (false, true) => l10n.sessionLessonNumber(number),
+            (false, false) => l10n.pathLessonOf(number, unit),
+          },
+          title: resolveInline(piece?.title ?? lesson.title, lang),
+          text: review
+              ? l10n.sessionReviewText
+              : resolveInline(manifest?.summary ?? const {}, lang),
+          action: review ? l10n.sessionReviewStart : l10n.pathStart,
+          onAction: onOpen,
+          picture: piece != null
+              ? _opening(context, _start(piece.opening ?? entry?.openingNotes))
+              : staff == null
+              ? null
+              : ExcludeSemantics(
+                  child: LessonStaff(
+                    clef: staff.clef,
+                    keyFifths: staff.keyFifths,
+                    time: staff.time,
+                    elements: staff.elements,
+                    scale: LessonStaffScale.session,
+                    onBeats: true,
+                  ),
+                ),
+        );
+    }
+  }
+
+  static Widget _opening(
+    BuildContext context,
+    String? notes, {
+    String? timeSignature,
+  }) => OpeningStaff(
+    openingNotes: notes,
+    drums: false,
+    timeSignature: timeSignature,
+    space: context.metrics.compact ? 8.4 : 14,
+    radius: 0,
+    asPlayed: true,
+  );
+}
+
+class _Paper extends StatelessWidget {
+  const _Paper({
+    required this.eyebrow,
+    required this.title,
+    required this.text,
+    required this.action,
+    required this.onAction,
+    required this.picture,
+  });
+
+  final String eyebrow;
+  final String title;
+
+  /// Left out on a phone, which has no room for it.
+  final String text;
+  final String action;
+  final VoidCallback onAction;
+  final Widget? picture;
+
+  @override
+  Widget build(BuildContext context) => PaperSurface(
+    radius: _radiusOf(context),
+    child: Builder(
+      builder: (context) {
+        final compact = context.metrics.compact;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: _paddingOf(
+                  context,
+                ).copyWith(top: compact ? 18 : 35, right: compact ? 10 : 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      eyebrow,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.type.muted(
+                        compact ? TextSize.s12 : TextSize.s15,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: compact ? 2 : 7),
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.type
+                          .title(
+                            compact ? TitleSize.s22 : TitleSize.s34,
+                            weight: FontWeight.w800,
+                          )
+                          .copyWith(height: compact ? 26 / 22 : 38 / 34),
+                    ),
+                    Expanded(
+                      child: compact ? const SizedBox() : _Explanation(text),
+                    ),
+                    ButtonScale(
+                      size: compact ? ButtonSize.medium : ButtonSize.large,
+                      child: FilledButton.icon(
+                        key: const Key('path-start'),
+                        onPressed: onAction,
+                        icon: const Icon(Icons.play_arrow),
+                        label: Text(action),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (picture case final picture?)
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: compact ? 6 : 18),
+                child: SizedBox(
+                  width: context.byFormat(
+                    phone: 180,
+                    tablet: 290,
+                    desktop: 300,
+                  ),
+                  child: picture,
+                ),
+              ),
+            SizedBox(width: compact ? 12 : 28),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// As many whole lines as the height left has.
+class _Explanation extends StatelessWidget {
+  const _Explanation(this.text);
+
+  final String text;
+
+  static const _line = 25.0;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 14),
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final line = MediaQuery.textScalerOf(context).scale(_line);
+        final lines = box.maxHeight ~/ line;
+        if (lines == 0) return const SizedBox();
+        return Text(
+          text,
+          maxLines: lines,
+          overflow: TextOverflow.ellipsis,
+          style: context.type.muted(TextSize.s17, height: _line / 17),
+        );
+      },
+    ),
+  );
+}
+
+/// The goal of the day is reached: the days in a row, and what is left for who
+/// wants more.
+///
+/// Drawings: `Refonte-seance-faite-*`.
+class SessionDonePaper extends ConsumerWidget {
+  const SessionDonePaper({super.key, required this.left, required this.onOpen});
+
+  /// The activities still proposed.
+  final List<SessionActivity> left;
+  final ValueChanged<SessionActivity> onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final streak = ref.watch(streakProvider).valueOrNull?.current ?? 0;
+    final next = left.firstOrNull;
+    final text = [
+      if (streak > 0) l10n.sessionStreak(streak),
+      if (next == null)
+        l10n.sessionTomorrow
+      else
+        l10n.sessionLeft(
+          left.length > 1
+              ? 'other'
+              : switch (next) {
+                  LessonActivity() => 'lesson',
+                  PieceActivity() => 'piece',
+                  ReviewActivity() => 'review',
+                },
+          left.length,
+        ),
+    ].join(' ');
+    return PaperSurface(
+      radius: _radiusOf(context),
+      child: Builder(
+        builder: (context) {
+          final compact = context.metrics.compact;
+          return Padding(
+            padding: _paddingOf(
+              context,
+              right: _marginOf(context),
+            ).copyWith(top: compact ? 15 : 30),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  spacing: compact ? 10 : 15,
+                  children: [
+                    Icon(
+                      Icons.check_circle,
+                      size: compact ? 24 : 36,
+                      color: context.tokens.success,
+                    ),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          l10n.sessionDone,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.type.title(
+                            compact ? TitleSize.s22 : TitleSize.s34,
+                            weight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: compact ? 6 : 14),
+                Expanded(
+                  child: Text(
+                    text,
+                    style: context.type.muted(
+                      compact ? TextSize.s14 : TextSize.s19,
+                      height: compact ? 20 / 14 : 28 / 19,
+                    ),
+                  ),
+                ),
+                if (next != null)
+                  ButtonScale(
+                    size: compact ? ButtonSize.medium : ButtonSize.large,
+                    child: SoftButton(
+                      key: const Key('session-more'),
+                      label: switch (next) {
+                        LessonActivity() => l10n.pathStart,
+                        PieceActivity(piece: PlayedPiece(onlyChosen: true)) =>
+                          l10n.homeBegin,
+                        PieceActivity() => l10n.homeResume,
+                        ReviewActivity() => l10n.sessionReviewStart,
+                      },
+                      icon: Icons.play_arrow,
+                      onPressed: () => onOpen(next),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

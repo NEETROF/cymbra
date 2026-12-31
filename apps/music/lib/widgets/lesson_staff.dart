@@ -46,7 +46,17 @@ enum LessonStaffScale {
   placing(desktop: 42, tablet: 42, phone: 19, width: 900, phoneWidth: 560),
 
   /// The start of a lesson, beside its title.
-  excerpt(desktop: 18, tablet: 18, phone: 11, width: 520, phoneWidth: 360);
+  excerpt(desktop: 18, tablet: 18, phone: 11, width: 520, phoneWidth: 360),
+
+  /// The notes alone, from side to side, on the paper of today's session.
+  session(
+    desktop: 16,
+    tablet: 16,
+    phone: 9.5,
+    width: 300,
+    phoneWidth: 180,
+    bare: true,
+  );
 
   const LessonStaffScale({
     required this.desktop,
@@ -54,6 +64,7 @@ enum LessonStaffScale {
     required this.phone,
     required this.width,
     required this.phoneWidth,
+    this.bare = false,
   });
 
   final double desktop;
@@ -61,6 +72,9 @@ enum LessonStaffScale {
   final double phone;
   final double width;
   final double phoneWidth;
+
+  /// Without margins, nor anything written under the notes.
+  final bool bare;
 }
 
 /// The staff every lesson draws on: a clef, a key and a time signature, and
@@ -145,12 +159,19 @@ class LessonStaff extends StatelessWidget {
     final slots = spread
         ? _slotsOver(beats)
         : places ?? (stacked ? 1 : elements.length);
-    final names = spread
+    final names = scale.bare
+        ? const <StaffName>[]
+        : spread
         ? _namesOver(context, beats, slots)
         : _namesUnder(context, beats);
     final size = Size(
       math.min(
-        constraints.maxWidth - (compact ? 28 : 56),
+        constraints.maxWidth -
+            (scale.bare
+                ? 0
+                : compact
+                ? 28
+                : 56),
         compact ? scale.phoneWidth : scale.width,
       ),
       constraints.maxHeight,

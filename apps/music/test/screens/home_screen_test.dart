@@ -31,6 +31,7 @@ import 'package:music/screens/my_scores_screen.dart';
 import 'package:music/screens/settings_screen.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/course_catalog_service.dart';
+import 'package:music/services/daily_session_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/offline_score_cache.dart';
 import 'package:music/services/play_sync_service.dart';
@@ -55,9 +56,11 @@ import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/session_state.dart';
 import 'package:music/state/streak_notifier.dart';
+import 'package:music/state/today_ledger.dart';
 
 import '../support/auth_fakes.dart';
 import '../support/auth_harness.dart';
+import '../support/daily_session_fakes.dart';
 import '../support/fakes.dart';
 import '../support/localized.dart';
 import '../support/prefs_fakes.dart';
@@ -157,6 +160,7 @@ void main() {
     when(uploads.listMyScores()).thenAnswer((_) async => const []);
     final container = ProviderContainer(
       overrides: [
+        dailySessionServiceProvider.overrideWithValue(FakeDailySessionServer()),
         ...authOverrides(
           store: guest
               ? FakeTokenStore(guest: true)
@@ -470,6 +474,34 @@ void main() {
     await show(tester, container);
     expect(container.read(playedDaysOfWeekProvider), {1, 3});
     expect(find.text('2 days out of 7'), findsOneWidget);
+  });
+
+  // change: add-music-daily-session
+  testWidgets('the card goes on with the day, then leads to the path', (
+    tester,
+  ) async {
+    const lessons = [
+      CourseListing(id: 'l1', schemaVersion: 1, title: {'en': 'Find C'}),
+      CourseListing(id: 'l2', schemaVersion: 1, title: {'en': 'Next'}),
+      CourseListing(id: 'l3', schemaVersion: 1, title: {'en': 'Last'}),
+    ];
+    final container = await open(tester, lessons: lessons, lessonsDone: {'l1'});
+    container.listen(currentAreaProvider, (_, _) {});
+    await show(tester, container);
+    expect(find.text('Today’s session'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+    expect(find.text('0 of 2'), findsOneWidget);
+    final ledger = container.read(todayLedgerProvider.notifier);
+    await ledger.markLesson('l2');
+    await tester.pumpAndSettle();
+    expect(find.text('Last'), findsOneWidget);
+    expect(find.text('1 of 2'), findsOneWidget);
+    await ledger.markLesson('l3');
+    await tester.pumpAndSettle();
+    expect(find.text('That’s it for today'), findsOneWidget);
+    await tester.tap(find.text('See the path'));
+    await tester.pump();
+    expect(container.read(currentAreaProvider), AppArea.path);
   });
 
   testWidgets('the first lesson is offered', (tester) async {

@@ -200,7 +200,8 @@ class PlayPalette extends ThemeExtension<PlayPalette> {
       boundary: tokens.mutedText,
       text: tokens.text,
       accent: tokens.accent,
-      pressed: tokens.accent,
+      // One pink in both themes: the accent is too close to the right-hand blue.
+      pressed: const Color(0xFFFF5FA2),
       effect: tokens.accent,
       rightHand: tokens.rightHand,
       leftHand: tokens.leftHand,

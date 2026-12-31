@@ -20,14 +20,17 @@ import '../l10n/gen/app_localizations.dart';
 import '../layout/device_class.dart';
 import '../services/course_catalog_service.dart';
 import '../state/course_completion_notifier.dart';
+import '../state/daily_session.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import '../theme/redesign_theme.dart';
 import '../widgets/lesson_frame.dart' show drawnFormatOf;
-import '../widgets/lesson_path_panel.dart';
 import '../widgets/lesson_path_staff.dart';
+import '../widgets/session_panel.dart';
+import '../widgets/session_paper.dart' show LessonRank;
 import 'lesson_player_screen.dart';
+import 'open_activity.dart';
 
 /// One unit of the path: its listings in catalogue order, sharing a slug and
 /// an inline-i18n title.
@@ -53,10 +56,10 @@ List<PathUnit> pathUnitsOf(List<CourseListing> listings) {
 }
 
 /// The learning path: every lesson is a note on one long staff, checked when
-/// done, and the next one waits on the paper below. The order guides, it never
-/// locks: every note opens its lesson.
+/// done, and today's session waits below. The order guides, it never locks: every
+/// note opens its lesson.
 ///
-/// Drawings: `Refonte-parcours-*`.
+/// Drawings: `Refonte-parcours-*`, `Refonte-seance-*`.
 class LearningPathScreen extends StatelessWidget {
   const LearningPathScreen({super.key});
 
@@ -114,11 +117,15 @@ class _Path extends ConsumerWidget {
         ),
     ];
     final next = listings.where((l) => !completed.contains(l.id)).firstOrNull;
-    // Once everything is done, the path starts over.
-    final shown = next ?? listings.first;
-    final unit = units.firstWhere(
-      (unit) => unit.lessons.any((lesson) => lesson.id == shown.id),
-    );
+    final session = ref.watch(dailySessionProvider);
+    LessonRank rankOf(CourseListing lesson) {
+      for (final unit in units) {
+        final index = unit.lessons.indexWhere((l) => l.id == lesson.id);
+        if (index >= 0) return (number: index + 1, unit: unit.title);
+      }
+      return (number: 1, unit: '');
+    }
+
     final playsPiece =
         next != null &&
         (ref
@@ -146,9 +153,9 @@ class _Path extends ConsumerWidget {
         builder: (context, constraints) {
           final height = constraints.maxHeight;
           final (panel, bottom) = compact
-              ? ((height * .34).clamp(134.0, 150.0), 14.0)
+              ? ((height * .382).clamp(134.0, 168.0), 14.0)
               : (
-                  (height * .37).clamp(270.0, 330.0),
+                  (height * .362).clamp(270.0, 336.0),
                   (height * .042).clamp(24.0, 40.0),
                 );
           final least = ((compact ? 212.0 : 435.0) + panel) * larger + bottom;
@@ -182,15 +189,14 @@ class _Path extends ConsumerWidget {
                     padding: EdgeInsets.fromLTRB(side, 0, end + inset, bottom),
                     child: SizedBox(
                       height: panel * larger,
-                      child: LessonPathPanel(
-                        listing: shown,
-                        unit: unit.title,
-                        number:
-                            unit.lessons.indexWhere((l) => l.id == shown.id) +
-                            1,
-                        done: next == null,
-                        onOpen: () => open(shown.id),
-                      ),
+                      child: session == null
+                          ? null
+                          : SessionPanel(
+                              session: session,
+                              rankOf: rankOf,
+                              onOpen: (activity) =>
+                                  openActivity(context, ref, activity),
+                            ),
                     ),
                   ),
                 ],

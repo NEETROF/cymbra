@@ -25,6 +25,7 @@ import '../state/instrument_context.dart';
 import '../state/offline_copies.dart';
 import '../state/session_notifier.dart';
 import '../theme/redesign_theme.dart';
+import '../widgets/midnight_listener.dart';
 import 'community_screen.dart';
 import 'home_screen.dart';
 import 'learning_path_screen.dart';
@@ -108,36 +109,38 @@ class _AppShellState extends ConsumerState<AppShell> {
       final wanted = ref.read(wantedAreaProvider.notifier);
       WidgetsBinding.instance.addPostFrameCallback((_) => wanted.forget());
     }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        RedesignTheme(
-          child: _Rail(
-            current: area,
-            onOpen: (area) => unawaited(_open(area)),
-            onSettings: _openSettings,
+    return MidnightListener(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RedesignTheme(
+            child: _Rail(
+              current: area,
+              onOpen: (area) => unawaited(_open(area)),
+              onSettings: _openSettings,
+            ),
           ),
-        ),
-        Expanded(
-          child: MediaQuery.removePadding(
-            context: context,
-            removeLeft: true,
-            child: ClipRect(
-              child: NavigatorPopHandler(
-                onPopWithResult: (_) => _navigator.currentState?.maybePop(),
-                child: Navigator(
-                  key: _navigator,
-                  pages: [
-                    const _AreaPage(AppArea.play),
-                    if (area != AppArea.play) _AreaPage(area),
-                  ],
-                  onDidRemovePage: _areaRemoved,
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeLeft: true,
+              child: ClipRect(
+                child: NavigatorPopHandler(
+                  onPopWithResult: (_) => _navigator.currentState?.maybePop(),
+                  child: Navigator(
+                    key: _navigator,
+                    pages: [
+                      const _AreaPage(AppArea.play),
+                      if (area != AppArea.play) _AreaPage(area),
+                    ],
+                    onDidRemovePage: _areaRemoved,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

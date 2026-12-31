@@ -21,6 +21,7 @@ import '../courses/course_manifest.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/connectivity_service.dart';
 import '../state/app_area.dart';
+import '../state/daily_session.dart';
 import '../state/help_questions.dart';
 import '../state/home_pieces.dart';
 import '../state/instrument_context.dart';
@@ -36,6 +37,7 @@ import '../theme/redesign_theme.dart';
 import '../widgets/instrument_context_widgets.dart';
 import '../widgets/library_listeners.dart';
 import '../widgets/run_part_name.dart';
+import '../widgets/session_panel.dart';
 import '../widgets/streak_sheet.dart';
 import 'drum_calibration_screen.dart';
 import 'help_screen.dart';
@@ -43,6 +45,7 @@ import 'home_view.dart';
 import 'lesson_player_screen.dart';
 import 'my_scores_screen.dart';
 import 'onboarding/sign_in_invitation.dart';
+import 'open_activity.dart';
 import 'open_area.dart';
 import 'open_score.dart';
 import 'settings_screen.dart';
@@ -189,7 +192,9 @@ class _Home extends ConsumerWidget {
       ].take(3).toList(growable: false),
       firstDay: played.isEmpty,
       noneHere: noneHere,
-      side: drums ? _kit(context, ref) : _lesson(context, ref),
+      side: drums
+          ? _kit(context, ref)
+          : _path(context, ref, firstDay: played.isEmpty),
       playedDays: ref.watch(playedDaysOfWeekProvider),
       player: _player(
         context,
@@ -237,23 +242,49 @@ class _Home extends ConsumerWidget {
     );
   }
 
-  HomeLesson? _lesson(BuildContext context, WidgetRef ref) {
+  /// [firstDay] is before any piece: the first lesson comes on its own then.
+  HomeSide? _path(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool firstDay,
+  }) {
     final next = ref.watch(nextLessonProvider);
     if (next == null) return null;
-    final finished = next.step == PathStep.finished;
+    void path() => unawaited(goToArea(context, ref, AppArea.path));
+    if (firstDay && next.step == PathStep.first) {
+      return HomeLesson(
+        title: resolveInline(
+          next.lesson.title,
+          Localizations.localeOf(context).languageCode,
+        ),
+        done: next.done,
+        total: next.total,
+        onContinue: () => openLessonPlayer(context, next.lesson.id),
+      );
+    }
+    final session = ref.watch(dailySessionProvider);
+    if (session != null) {
+      final activity = session.isReached ? null : session.left.firstOrNull;
+      return HomeSession(
+        title: activity == null ? null : activityTitle(context, activity),
+        done: session.done,
+        goal: session.goal,
+        onContinue: activity == null
+            ? path
+            : () => openActivity(context, ref, activity),
+      );
+    }
+    // Not known yet: the card does not change under the eyes.
+    if (next.step != PathStep.finished ||
+        ref.watch(reviewsOfSessionProvider).isLoading) {
+      return null;
+    }
     return HomeLesson(
-      title: finished
-          ? AppLocalizations.of(context).homePathFinished
-          : resolveInline(
-              next.lesson.title,
-              Localizations.localeOf(context).languageCode,
-            ),
+      title: AppLocalizations.of(context).homePathFinished,
+      finished: true,
       done: next.done,
       total: next.total,
-      step: next.step,
-      onContinue: finished
-          ? () => unawaited(goToArea(context, ref, AppArea.path))
-          : () => openLessonPlayer(context, next.lesson.id),
+      onContinue: path,
     );
   }
 }

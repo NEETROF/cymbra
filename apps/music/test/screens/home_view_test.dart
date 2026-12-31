@@ -126,6 +126,7 @@ void main() {
     bool scored = true,
     bool lesson = true,
     bool pathDone = false,
+    bool sessionDone = false,
     String? latest,
     bool long = false,
   }) async {
@@ -171,6 +172,7 @@ void main() {
                       onDevice: onDevice,
                       scored: scored,
                       pathDone: pathDone,
+                      sessionDone: sessionDone,
                       long: long,
                       latest: latest,
                       onAction: actions.add,
@@ -396,6 +398,17 @@ void main() {
       expect(find.text('Path'), findsOneWidget);
       expect(find.text('Next lesson'), findsNothing);
       await tester.tap(find.text('Review'));
+      expect(actions, ['lesson']);
+    }
+  });
+
+  testWidgets('once the goal of the day is reached, the card leads to the '
+      'path', (tester) async {
+    for (final size in [phone, desktop]) {
+      final actions = await pump(tester, size: size, sessionDone: true);
+      expect(find.text('That’s it for today'), findsOneWidget);
+      expect(find.text('Review'), findsNothing);
+      await tester.tap(find.text('See the path'));
       expect(actions, ['lesson']);
     }
   });

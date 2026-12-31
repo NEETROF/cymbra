@@ -123,7 +123,7 @@ enum _KeyState {
 /// Draws the piano keyboard at the bottom of the screen with feedback: keys the
 /// player must press now ([requiredNotes]) glow in their hand's colour (right =
 /// blue, left = amber — [leftHandNotes] marks the left-hand subset), turn green
-/// once correctly held, while any other pressed key ([activeNotes]) glows purple.
+/// once correctly held, while any other pressed key ([activeNotes]) glows pink.
 class PianoKeyboardPainter extends CustomPainter {
   /// Colours of the theme in force (see [PlayPalette.of]).
   final PlayPalette palette;
@@ -512,7 +512,7 @@ class PianoKeyboardPainter extends CustomPainter {
             fontSize: fontSize,
             height: 1.0,
             fontWeight: isMiddle ? FontWeight.w800 : FontWeight.w500,
-            color: isMiddle ? palette.pressed : palette.octaveLabel,
+            color: isMiddle ? palette.accent : palette.octaveLabel,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -523,7 +523,7 @@ class PianoKeyboardPainter extends CustomPainter {
         canvas.drawCircle(
           Offset(r.left + r.width / 2, height - fontSize - 8),
           math.max(2.0, r.width * 0.06),
-          Paint()..color = palette.pressed,
+          Paint()..color = palette.accent,
         );
       }
 

@@ -26,6 +26,7 @@ import 'catalogue/catalogue_entry.dart';
 import 'catalogue/chips.dart';
 import 'catalogue/choice_menu.dart';
 import 'catalogue/countdown_figure.dart';
+import 'catalogue/day_card.dart';
 import 'catalogue/discord_invitation.dart';
 import 'catalogue/drums_offer_dialog.dart';
 import 'catalogue/edge_panel.dart';
@@ -54,6 +55,7 @@ import 'catalogue/ornament_explanation.dart';
 import 'catalogue/page_frame.dart';
 import 'catalogue/page_parts.dart';
 import 'catalogue/paper_prompt.dart';
+import 'catalogue/pick_window.dart';
 import 'catalogue/picture_window.dart';
 import 'catalogue/piece_card.dart';
 import 'catalogue/piece_heading.dart';
@@ -115,6 +117,7 @@ final componentCatalogue = <CatalogueEntry>[
   chipsSamples,
   choiceMenuSamples,
   countdownFigureSamples,
+  dayCardSamples,
   discordInvitationSamples,
   drumsOfferDialogSamples,
   edgePanelSamples,
@@ -143,6 +146,7 @@ final componentCatalogue = <CatalogueEntry>[
   pageFrameSamples,
   pagePartsSamples,
   paperPromptSamples,
+  pickWindowSamples,
   pictureWindowSamples,
   pieceCardSamples,
   pieceHeadingSamples,

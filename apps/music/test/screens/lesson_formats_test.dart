@@ -28,6 +28,7 @@ import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
 import 'package:music/services/audio_service.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
@@ -35,6 +36,7 @@ import 'package:music/services/preferences_service.dart';
 
 import '../support/fakes.dart';
 import '../support/lesson_driver.dart';
+import '../support/music_data_fakes.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
 
@@ -102,6 +104,7 @@ void main() {
             FakePreferencesService({'app_theme': as.theme}),
           ),
           audioServiceProvider.overrideWithValue(RecordingAudioService()),
+          connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
           midiServiceProvider.overrideWithValue(midi),
           notationEngineProvider.overrideWithValue(FakeNotationEngine()),
         ],

@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package cymbra.music.v1;
+
+// Today's session (change: add-music-daily-session): what the player did today, and
+// how many activities make a day for them, on every device of the account. The app
+// chooses the activities; the server only remembers. The caller's identity comes from
+// the access token, never the body.
+service DailySessionService {
+  // Sends what this device knows and reads back the day. Safe to repeat: an activity
+  // is kept once, at its earliest time, and the latest change of the goal wins. What is
+  // dated before an erasure of the player's Music data is ignored.
+  rpc SyncDay(SyncDayRequest) returns (SyncDayResponse);
+}
+
+enum ActivityKind {
+  ACTIVITY_KIND_UNSPECIFIED = 0;
+  ACTIVITY_KIND_LESSON = 1;
+  ACTIVITY_KIND_PIECE = 2;
+  ACTIVITY_KIND_REVIEW = 3;
+}
+
+message DoneActivity {
+  ActivityKind kind = 1;
+  string item_id = 2;    // the course, or the piece as in PlaySession.score_id
+  string local_day = 3;  // the player's own day, YYYY-MM-DD
+  int64 done_at_ms = 4;  // epoch millis
+}
+
+message DailyGoal {
+  int32 activities = 1;     // 1 to 3
+  int64 changed_at_ms = 2;  // epoch millis
+}
+
+message SyncDayRequest {
+  string local_day = 1;            // the day to read back, YYYY-MM-DD
+  repeated DoneActivity done = 2;  // not known to the server yet, of any day; 100 at most
+  DailyGoal goal = 3;              // absent while the player never chose one
+}
+
+message SyncDayResponse {
+  repeated DoneActivity done = 1;  // all those of `local_day`, earliest first
+  DailyGoal goal = 2;              // absent while the player never chose one
+}

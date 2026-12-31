@@ -21,11 +21,15 @@ import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/painters/lesson_path_painter.dart';
 import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/preferences_service.dart';
+import 'package:music/state/recent_pieces.dart';
 
 import '../support/fakes.dart';
+import '../support/music_data_fakes.dart';
+import '../support/played_samples.dart';
 import '../support/prefs_fakes.dart';
 
 class _FakeService implements CourseCatalogService {
@@ -62,12 +66,15 @@ Future<void> _pump(
   WidgetTester tester, {
   FakePreferencesService? prefs,
   List<CourseListing>? listings,
+  List<PlayedPiece> pieces = const [],
 }) async {
   final midi = FakeMidiService();
   addTearDown(midi.close);
   final container = ProviderContainer(
     overrides: [
+      connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
       midiServiceProvider.overrideWithValue(midi),
+      recentPiecesProvider.overrideWith(() => SampleRecentPieces(pieces)),
       courseCatalogServiceProvider.overrideWithValue(
         _FakeService(listings ?? _listings),
       ),
@@ -155,7 +162,8 @@ void main() {
       }),
     );
     expect(find.text('You finished every lesson.'), findsOneWidget);
-    expect(find.text('Take the lesson again'), findsOneWidget);
+    // Nothing to play nor to do again: these lessons have no exercise.
+    expect(find.byKey(const Key('path-start')), findsNothing);
   });
 
   testWidgets('every node stays tappable — order guides, never locks', (
