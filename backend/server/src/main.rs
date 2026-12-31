@@ -347,6 +347,7 @@ async fn main() -> anyhow::Result<()> {
     let (
         play_svc,
         music_data_svc,
+        daily_session_svc,
         score_svc,
         soundfont_repo,
         user_soundfont_repo,
@@ -458,6 +459,16 @@ async fn main() -> anyhow::Result<()> {
             let music_data_svc = Some(
                 cymbra_music::proto::music_data_service_server::MusicDataServiceServer::with_interceptor(
                     cymbra_music::MusicDataGrpc::new(data_repo),
+                    strict.clone(),
+                ),
+            );
+            // Today's session (change: add-music-daily-session).
+            let daily_session_svc = Some(
+                cymbra_music::proto::daily_session_service_server::DailySessionServiceServer::with_interceptor(
+                    cymbra_music::DailySessionGrpc::new(
+                        Arc::new(cymbra_music::PgDailySessionRepo::new(music_pool.clone())),
+                        erasures.clone(),
+                    ),
                     strict.clone(),
                 ),
             );
@@ -658,6 +669,7 @@ async fn main() -> anyhow::Result<()> {
             (
                 play_svc,
                 music_data_svc,
+                daily_session_svc,
                 score_svc,
                 Some(soundfont_repo),
                 Some(user_soundfont_repo),
@@ -674,7 +686,7 @@ async fn main() -> anyhow::Result<()> {
                 ));
             }
             tracing::info!("music services disabled (CYMBRA_MUSIC_DATABASE_URL unset)");
-            (None, None, None, None, None, None, None, None)
+            (None, None, None, None, None, None, None, None, None)
         }
     };
 
@@ -1017,6 +1029,9 @@ async fn main() -> anyhow::Result<()> {
     }
     if let Some(music_data_svc) = music_data_svc {
         router = router.add_service(music_data_svc);
+    }
+    if let Some(daily_session_svc) = daily_session_svc {
+        router = router.add_service(daily_session_svc);
     }
     if let Some(leaderboard_svc) = leaderboard_svc {
         router = router.add_service(leaderboard_svc);

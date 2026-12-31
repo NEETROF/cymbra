@@ -20,6 +20,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "proto/leaderboard.proto",
                 "proto/global_leaderboard.proto",
                 "proto/music_data.proto",
+                "proto/daily_session.proto",
             ],
             &["proto"],
         )?;
