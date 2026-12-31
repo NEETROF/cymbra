@@ -130,3 +130,7 @@ goal is reached it SHALL say so and lead to the path.
 #### Scenario: Coming back during the day
 - **WHEN** one activity out of two is done and the learner opens the home
 - **THEN** the card names the next one and says one out of two
+
+#### Scenario: Goal reached
+- **WHEN** the goal of the day is reached and the learner opens the home
+- **THEN** the card says that today is done, and its button names the path and opens it

@@ -8,7 +8,7 @@
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798706422-1ab7"
+      "version": "1798708969-a137"
     },
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
@@ -21495,6 +21495,138 @@
       "w": 956,
       "h": 440,
       "sha256": "af392f47c37368856f346c89c1f42f4856069d0bf69bbc79b70e1d96e56f0404",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-accueil-seance-faite-ordinateur.dc.html",
+      "title": "474. Accueil, objectif du jour atteint · Ordinateur",
+      "page": "places",
+      "x": 100320,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "9b680b4a15ed40a3f2f4b940c51eaa61895073c5b5f81b477042b65d23a5d0cd",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-accueil-seance-faite-tablette.dc.html",
+      "title": "474. Accueil, objectif du jour atteint · Tablette",
+      "page": "places",
+      "x": 100320,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "ab2ed97f33438406dd5c12396d19f6391278c61d516835d7a77f785a0142aa66",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-accueil-seance-faite-mobile.dc.html",
+      "title": "474. Accueil, objectif du jour atteint · Mobile",
+      "page": "places",
+      "x": 100320,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "f6d5e0458dfc78c5a92b13d2df3e7472474fb3799b1e56a50bca84f832aa5c0a",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-accueil-seance-faite-clair-ordinateur.dc.html",
+      "title": "475. Accueil, objectif du jour atteint, thème clair · Ordinateur",
+      "page": "places",
+      "x": 101840,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "a163ddf32ffe2cf428f4bf8dec64a72f201acf1dca1e06ac8245e3d2ffc94437",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-accueil-seance-faite-clair-tablette.dc.html",
+      "title": "475. Accueil, objectif du jour atteint, thème clair · Tablette",
+      "page": "places",
+      "x": 101840,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "8a42dc680d4f39246d3028a16e5b57bbf0f93943bfdf7a9e5d890868e84ce616",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-accueil-seance-faite-clair-mobile.dc.html",
+      "title": "475. Accueil, objectif du jour atteint, thème clair · Mobile",
+      "page": "places",
+      "x": 101840,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "fecf4f6c57d65fd960d5c0216e6bceee9b6f554b2bc3e34b8b21c18946c9da8e",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-touche-appuyee-ordinateur.dc.html",
+      "title": "476. Lecteur, une touche encore appuyée · Ordinateur",
+      "page": "places",
+      "x": 103360,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "90bed7dbc93386804e597e88d8994c14c3d64f0c9a5a3a593c814ff7ee0fd02d",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-touche-appuyee-tablette.dc.html",
+      "title": "476. Lecteur, une touche encore appuyée · Tablette",
+      "page": "places",
+      "x": 103360,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "12f8fc19e489386146be3c54de223fdfb4948448b8bc3099de4e8bfe2231b346",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-touche-appuyee-mobile.dc.html",
+      "title": "476. Lecteur, une touche encore appuyée · Mobile",
+      "page": "places",
+      "x": 103360,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "ece9f9618e7405e8e62407ef8322570ec864c1f126378c48fccbba7f907a5612",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-touche-appuyee-clair-ordinateur.dc.html",
+      "title": "477. Lecteur, une touche encore appuyée, thème clair · Ordinateur",
+      "page": "places",
+      "x": 104880,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "ec826876bb98747703591f44ce214fdd59e000aa6c199833bacd29edb51f540e",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-touche-appuyee-clair-tablette.dc.html",
+      "title": "477. Lecteur, une touche encore appuyée, thème clair · Tablette",
+      "page": "places",
+      "x": 104880,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "7f5d5a1a5c32e8306c761a2b3929130345f9cdf31801862d19fc125ca7837a6a",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-touche-appuyee-clair-mobile.dc.html",
+      "title": "477. Lecteur, une touche encore appuyée, thème clair · Mobile",
+      "page": "places",
+      "x": 104880,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "6162168a42c9e9f0019914debb7434e3ad38ec20f2668a7337c1621879e498ed",
       "document": "drums"
     }
   ]

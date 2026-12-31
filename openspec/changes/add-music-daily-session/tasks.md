@@ -20,6 +20,7 @@
 - [x] 3.5 The texts in four languages; verify ARB alignment and `dart run custom_lint`.
 
 - [x] 3.6 Three minutes on a piece, the easiest piece first, and the paper that says so; verify unit and widget tests and compare with the drawings.
+- [x] 3.7 The card of the home once the goal is reached; verify a widget test and compare with the drawings.
 
 ## 4. Release
 

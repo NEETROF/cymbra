@@ -499,7 +499,7 @@ void main() {
     await ledger.markLesson('l3');
     await tester.pumpAndSettle();
     expect(find.text('That’s it for today'), findsOneWidget);
-    await tester.tap(find.text('Review'));
+    await tester.tap(find.text('See the path'));
     await tester.pump();
     expect(container.read(currentAreaProvider), AppArea.path);
   });

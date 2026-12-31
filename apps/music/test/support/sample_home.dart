@@ -64,6 +64,7 @@ HomeView sampleHome({
   bool onDevice = true,
   bool scored = true,
   bool pathDone = false,
+  bool sessionDone = false,
   String? latest,
   bool long = false,
 }) {
@@ -181,8 +182,8 @@ HomeView sampleHome({
             onContinue: act('lesson'),
           )
         : HomeSession(
-            title: 'La noire et la blanche',
-            done: 0,
+            title: sessionDone ? null : 'La noire et la blanche',
+            done: sessionDone ? 2 : 0,
             goal: 2,
             onContinue: act('lesson'),
           ),

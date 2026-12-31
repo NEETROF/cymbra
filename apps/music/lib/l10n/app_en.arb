@@ -7570,6 +7570,10 @@
   "homePlayableNow": "Playable right now",
   "homePathFinished": "Every lesson is done",
   "homePathReview": "Review",
+  "homeSessionPath": "See the path",
+  "@homeSessionPath": {
+    "description": "On the home, once the goal of the day is reached: opens the learning path."
+  },
   "homeWaiting": "Your pieces are on their way",
   "homeAlso": "Play these too",
   "homeDiscover": "To discover",

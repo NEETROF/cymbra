@@ -121,6 +121,27 @@ void main() {
     expect(outline, light.playingOutline);
   });
 
+  testWidgets('a key held that is not asked is the same pink in both themes, '
+      'the key to press beside it keeps the colour of its hand', (
+    tester,
+  ) async {
+    for (final palette in [dark, light]) {
+      final [held, asked] = await _pixels(
+        tester,
+        PianoKeyboardPainter(
+          palette: palette,
+          layout: _layout,
+          activeNotes: const {60},
+          requiredNotes: const {62},
+          crafted: true,
+        ),
+        [Offset(_layout.centerX(60), 480), Offset(_layout.centerX(62), 480)],
+      );
+      expect(held, const Color(0xFFFF5FA2));
+      expect(asked, palette.rightHand);
+    }
+  });
+
   testWidgets('a note played right turns to the colour of right notes', (
     tester,
   ) async {

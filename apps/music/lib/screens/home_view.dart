@@ -2368,7 +2368,7 @@ class _SideCard extends StatelessWidget {
         // A phone has no room for the count beside the button.
         compact ? l10n.homeSessionCount(done, goal) : l10n.homeSession,
         title ?? l10n.sessionDone,
-        title == null ? l10n.homePathReview : l10n.continueLabel,
+        title == null ? l10n.homeSessionPath : l10n.continueLabel,
         side.onContinue,
       ),
       HomeKit(connected: true) => (

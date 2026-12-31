@@ -1883,6 +1883,11 @@ CN=455;for(const dr of [false,true])for(const t of [dark,light]){const c=CN++;DR
  // the home card opens the session
  both('Accueil, carte de la séance','accueil-seance',(f,t)=>{const p=f==='P';let b=BODYS[`Refonte-places-${t===light?'clair-':''}${nm[f]}`];b=need(b,'Leçon suivante',p?'Séance du jour · 0 sur 2':'Séance du jour');
   if(!p){const a=b.indexOf('Continuer</button>'),c=b.slice(a),d=c.replace(/<div style="[^"]*justify-content: flex-end; gap: 5px[^"]*">.*?<\/div>/,z=>need(z,/>.*<\/div>$/,`><span style="color: ${t.tx}; font-size: 15px; font-weight: 700">0 sur 2</span></div>`));if(c===d)throw Error('dots');b=b.slice(0,a)+d;}return b;});}
+// the goal of the day is reached: the card of the home leads to the path. A key held down is pink in both themes
+{CN=473;const LE_='La noire et la blanche';
+ both('Accueil, objectif du jour atteint','accueil-seance-faite',(f,t)=>{const p=f==='P';let b=BODYS[`Refonte-accueil-seance-${t===light?'clair-':''}${nm[f]}`];const i=b.lastIndexOf(LE_),a=b.lastIndexOf('Séance du jour',i),c0=b.slice(a);
+  let c=need(need(c0,'0 sur 2','2 sur 2'),LE_,'C’est fait pour aujourd’hui');c=need(c,'>Continuer</button>','>Voir le parcours</button>');if(!p)c=need(c,/width: 128px; height: 44px/,'width: 176px; height: 44px');return b.slice(0,a)+c;});
+ both('Lecteur, une touche encore appuyée','lecteur-touche-appuyee',(f,t)=>{ORN={w:{19:t.L},b:{17:'#FF5FA2'},lab:[[19,'La',t.on]]};PT=t;PV=1;const b=grab(()=>player(f));PV=0;PT=dark;ORN=null;return b;});}
 //NEXT
 if(process.env.VID==='drum'){const fs=await import('node:fs');DR=true;dcascade('D',{bare:1,anim:1});DR=false;const pn=BODYS['Refonte-batterie-reglages-premiere-fois-ordinateur'],X=DX(DG.D),bl=(x)=>ready('D',dark,{card:1,x:Math.max((X.h+X.c)/2-280,X.h+1440*.115*.55+10),y:120,w:560,ti:['Frappe pour commencer'],...x});
  fs.writeFileSync(ROOT+'/drum.json',JSON.stringify({player:BODYS.dopenD,panel:pn.slice(pn.lastIndexOf('<div role="dialog"')),home:BODYS['Refonte-batterie-accueil-ordinateur'],b1:bl({su:['Crash et grosse caisse ensemble.'],bt:[]}),b2:bl({su:['Crash et grosse caisse ensemble, ou touche lecture.'],v:48,bt:[['Modifier les réglages','tune',0,236]]}),ev:UP(40,0)}));}
