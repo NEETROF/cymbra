@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "A dot written after a note makes it longer by half. The quarter note lasts one beat, so the dotted quarter note lasts one and a half.",
-          "fr": "Un point écrit après une note la rallonge de la moitié. La noire dure un temps ; la noire pointée dure donc un temps et demi.",
-          "es": "Un puntillo escrito después de una nota la alarga la mitad. La negra dura un tiempo; la negra con puntillo dura entonces un tiempo y medio.",
-          "it": "Un punto scritto dopo una nota la allunga della metà. La semiminima dura un tempo; la semiminima col punto dura quindi un tempo e mezzo."
+          "en": "A dot written after a note adds half of its length. The quarter note lasts one beat, so the dotted quarter note lasts one and a half.",
+          "fr": "Un point écrit après une note ajoute la moitié de sa durée. La noire dure un temps ; la noire pointée dure donc un temps et demi.",
+          "es": "Un puntillo escrito después de una nota añade la mitad de su duración. La negra dura un tiempo; la negra con puntillo dura entonces un tiempo y medio.",
+          "it": "Un punto scritto dopo una nota aggiunge metà della sua durata. La semiminima dura un tempo; la semiminima col punto dura quindi un tempo e mezzo."
         }
       },
       {
@@ -75,10 +75,10 @@
         "beatType": 4,
         "bpm": 60,
         "prompt": {
-          "en": "Tap on 1. The next tap comes after the click of 2, halfway between 2 and 3. Then tap on 3 and on 4.",
-          "fr": "Tape sur 1. Le tap suivant arrive après le clic du 2, au milieu entre 2 et 3. Puis tape sur 3 et sur 4.",
-          "es": "Toca en el 1. El toque siguiente llega después del clic del 2, a medio camino entre el 2 y el 3. Luego toca en el 3 y en el 4.",
-          "it": "Batti su 1. Il colpo successivo arriva dopo il clic del 2, a metà tra 2 e 3. Poi batti su 3 e su 4."
+          "en": "Tap on 1. Then tap after the click of 2, halfway between 2 and 3. Then tap on 3 and on 4.",
+          "fr": "Tape sur 1. Tape ensuite après le clic du 2, au milieu entre 2 et 3. Puis tape sur 3 et sur 4.",
+          "es": "Toca en el 1. Luego toca después del clic del 2, a medio camino entre el 2 y el 3. Después toca en el 3 y en el 4.",
+          "it": "Batti su 1. Poi batti dopo il clic del 2, a metà tra 2 e 3. Infine batti su 3 e su 4."
         }
       },
       {
@@ -105,10 +105,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "The dot adds half the value: one beat plus a half makes a beat and a half.",
-          "fr": "Le point ajoute la moitié de la valeur : un temps plus une moitié, cela fait un temps et demi.",
-          "es": "El puntillo añade la mitad del valor: un tiempo más medio hacen un tiempo y medio.",
-          "it": "Il punto aggiunge metà del valore: un tempo più mezzo fa un tempo e mezzo."
+          "en": "The dot adds half the length: one beat plus a half makes a beat and a half.",
+          "fr": "Le point ajoute la moitié de la durée : un temps plus une moitié, cela fait un temps et demi.",
+          "es": "El puntillo añade la mitad de la duración: un tiempo más medio hacen un tiempo y medio.",
+          "it": "Il punto aggiunge metà della durata: un tempo più mezzo fa un tempo e mezzo."
         }
       },
       {
@@ -122,10 +122,10 @@
         "beatType": 4,
         "bpm": 60,
         "prompt": {
-          "en": "The same start, then just one tap on 3: the half note lasts until the end.",
-          "fr": "Le même départ, puis un seul tap sur 3 : la blanche dure jusqu'à la fin.",
-          "es": "El mismo comienzo y luego un solo toque en el 3: la blanca dura hasta el final.",
-          "it": "Lo stesso inizio, poi un colpo solo su 3: la minima dura fino alla fine."
+          "en": "The same start, then tap just once more, on 3: the half note lasts until the end.",
+          "fr": "Le même départ, puis tape une seule fois, sur 3 : la blanche dure jusqu'à la fin.",
+          "es": "El mismo comienzo y luego toca una sola vez, en el 3: la blanca dura hasta el final.",
+          "it": "Lo stesso inizio, poi batti una volta sola, su 3: la minima dura fino alla fine."
         }
       },
       {
@@ -149,10 +149,10 @@
       {
         "type": "text",
         "text": {
-          "en": "The dot adds half the value: a dotted quarter lasts a beat and a half. You tapped it — now you'll recognize it everywhere.",
-          "fr": "Le point ajoute la moitié de la valeur : une noire pointée dure un temps et demi. Tu l'as tapée — tu la reconnaîtras partout.",
-          "es": "El puntillo añade la mitad del valor: una negra con puntillo dura un tiempo y medio. La tocaste, y ahora la reconocerás en todas partes.",
-          "it": "Il punto aggiunge metà del valore: una semiminima col punto dura un tempo e mezzo. L'hai battuta — ora la riconoscerai ovunque."
+          "en": "The dot adds half the length: a dotted quarter lasts a beat and a half. You tapped it — now you'll recognize it everywhere.",
+          "fr": "Le point ajoute la moitié de la durée : une noire pointée dure un temps et demi. Tu l'as tapée — tu la reconnaîtras partout.",
+          "es": "El puntillo añade la mitad de la duración: una negra con puntillo dura un tiempo y medio. La tocaste, y ahora la reconocerás en todas partes.",
+          "it": "Il punto aggiunge metà della durata: una semiminima col punto dura un tempo e mezzo. L'hai battuta — ora la riconoscerai ovunque."
         }
       }
     ]

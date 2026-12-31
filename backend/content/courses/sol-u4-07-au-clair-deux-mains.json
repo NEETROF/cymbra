@@ -123,10 +123,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Two staves, two hands, one tune: that is the grand staff doing its job.",
-          "fr": "Deux portées, deux mains, un seul air : la grande portée fait son travail.",
-          "es": "Dos pentagramas, dos manos, una sola melodía: el sistema de piano hace su trabajo.",
-          "it": "Due pentagrammi, due mani, una sola melodia: il sistema pianistico fa il suo lavoro."
+          "en": "Two staves, two hands, one tune. The two staves together are called the grand staff.",
+          "fr": "Deux portées, deux mains, un seul air. Les deux portées réunies s'appellent la grande portée.",
+          "es": "Dos pentagramas, dos manos, una sola melodía. Los dos pentagramas juntos se llaman sistema de piano.",
+          "it": "Due pentagrammi, due mani, una sola melodia. I due pentagrammi uniti si chiamano sistema pianistico."
         }
       }
     ]

@@ -91,4 +91,4 @@
 
 ## 6. Follow-up, once the redesign is done
 
-- [ ] 6.1 Open a separate change to review the lesson content: some wording is not understandable for a beginner (starting points in the design, "Lesson content review")
+- [x] 6.1 Open a separate change to review the lesson content: some wording is not understandable for a beginner (starting points in the design, "Lesson content review")

@@ -60,10 +60,10 @@
         "beatType": 4,
         "bpm": 70,
         "prompt": {
-          "en": "First figure check: 'ONE … and-of-two, three, four-and'.",
-          "fr": "Premier contrôle : « UN … et-de-deux, trois, quatre-et ».",
-          "es": "Primera prueba: 'UN… y-de-dos, tres, cuatro-y'.",
-          "it": "Prima verifica: 'UNO… e-di-due, tre, quattro-e'."
+          "en": "Tap on 1, between 2 and 3, on 3, on 4, then just after 4.",
+          "fr": "Tape sur 1, entre 2 et 3, sur 3, sur 4, puis juste après le 4.",
+          "es": "Toca en el 1, entre el 2 y el 3, en el 3, en el 4 y justo después del 4.",
+          "it": "Batti su 1, tra 2 e 3, su 3, su 4, poi subito dopo il 4."
         }
       },
       {
@@ -78,10 +78,10 @@
         "beatType": 4,
         "bpm": 70,
         "prompt": {
-          "en": "Back to the waltz bar: 'one, two-and, three'.",
-          "fr": "Retour à la mesure de valse : « un, deux-et, trois ».",
-          "es": "De vuelta al compás de vals: 'un, dos-y, tres'.",
-          "it": "Di nuovo nella battuta di valzer: 'uno, due-e, tre'."
+          "en": "A bar of three beats. Tap on 1, on 2, between 2 and 3, then on 3.",
+          "fr": "Une mesure à trois temps. Tape sur 1, sur 2, entre 2 et 3, puis sur 3.",
+          "es": "Un compás de tres tiempos. Toca en el 1, en el 2, entre el 2 y el 3, y luego en el 3.",
+          "it": "Una battuta di tre tempi. Batti su 1, su 2, tra 2 e 3, poi su 3."
         }
       },
       {
@@ -94,24 +94,24 @@
         },
         "options": [
           {
-            "en": "It adds half the note's value",
-            "fr": "Il ajoute la moitié de la valeur de la note",
-            "es": "Añade la mitad del valor de la nota",
-            "it": "Aggiunge metà del valore della nota"
+            "en": "It adds half the note's length",
+            "fr": "Il ajoute la moitié de la durée de la note",
+            "es": "Añade la mitad de la duración de la nota",
+            "it": "Aggiunge metà della durata della nota"
           },
           {
-            "en": "It doubles the note's value",
-            "fr": "Il double la valeur de la note",
-            "es": "Duplica el valor de la nota",
-            "it": "Raddoppia il valore della nota"
+            "en": "It doubles the note's length",
+            "fr": "Il double la durée de la note",
+            "es": "Duplica la duración de la nota",
+            "it": "Raddoppia la durata della nota"
           }
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Half again: a dotted quarter is a quarter plus an eighth.",
-          "fr": "La moitié en plus : une noire pointée vaut une noire plus une croche.",
-          "es": "La mitad más: una negra con puntillo vale una negra más una corchea.",
-          "it": "Metà in più: una semiminima col punto vale una semiminima più una croma."
+          "en": "Half the length more: a dotted quarter lasts a quarter plus an eighth.",
+          "fr": "La moitié de la durée en plus : une noire pointée dure une noire plus une croche.",
+          "es": "La mitad de la duración más: una negra con puntillo dura una negra más una corchea.",
+          "it": "Metà della durata in più: una semiminima col punto dura una semiminima più una croma."
         }
       },
       {
@@ -126,10 +126,10 @@
         "beatType": 8,
         "bpm": 90,
         "prompt": {
-          "en": "And the 6/8 swing: one big 'ONE…', then 'four-five-six' to finish.",
-          "fr": "Et le balancement du 6/8 : un grand « UN… », puis « quatre-cinq-six » pour finir.",
-          "es": "Y el vaivén del 6/8: un gran 'UN…', y luego 'cuatro-cinco-seis' para terminar.",
-          "it": "E il dondolio del 6/8: un grande 'UNO…', poi 'quattro-cinque-sei' per finire."
+          "en": "In 6/8. Tap on 1, count 2 and 3 without tapping, then tap on 4, 5 and 6.",
+          "fr": "En 6/8. Tape sur 1, compte 2 et 3 sans taper, puis tape sur 4, 5 et 6.",
+          "es": "En 6/8. Toca en el 1, cuenta el 2 y el 3 sin tocar y luego toca en el 4, el 5 y el 6.",
+          "it": "In 6/8. Batti su 1, conta 2 e 3 senza battere, poi batti su 4, 5 e 6."
         }
       },
       {

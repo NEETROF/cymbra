@@ -32,10 +32,10 @@
       "it": "Do, fa, sol: i tre pilastri"
     },
     "summary": {
-      "en": "Own the C, F and G chords",
-      "fr": "Maîtriser les accords de do, fa et sol",
-      "es": "Dominar los acordes de do, fa y sol",
-      "it": "Padroneggiare gli accordi di do, fa e sol"
+      "en": "Three major chords: C, F and G",
+      "fr": "Trois accords majeurs : do, fa et sol",
+      "es": "Tres acordes mayores: do, fa y sol",
+      "it": "Tre accordi maggiori: do, fa e sol"
     },
     "blocks": [
       {
@@ -132,10 +132,10 @@
       {
         "type": "text",
         "text": {
-          "en": "C, F, G — three major triads, three pillars. With them under your hands, whole songbooks open up.",
-          "fr": "Do, fa, sol — trois triades majeures, trois piliers. Avec eux sous les doigts, des répertoires entiers s'ouvrent à toi.",
-          "es": "Do, fa, sol — tres tríadas mayores, tres pilares. Con ellos bajo tus manos se abren cancioneros enteros.",
-          "it": "Do, fa, sol — tre triadi maggiori, tre pilastri. Con loro sotto le mani si aprono interi canzonieri."
+          "en": "C, F, G: three major chords, three pillars. With them under your hands, whole songbooks open up.",
+          "fr": "Do, fa, sol : trois accords majeurs, trois piliers. Avec eux sous les doigts, des répertoires entiers s'ouvrent à toi.",
+          "es": "Do, fa, sol: tres acordes mayores, tres pilares. Con ellos bajo tus manos se abren cancioneros enteros.",
+          "it": "Do, fa, sol: tre accordi maggiori, tre pilastri. Con loro sotto le mani si aprono interi canzonieri."
         }
       }
     ]

@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Time to put it all together: you now read every note from middle C to high D. A famous tune awaits at the end!",
-          "fr": "L'heure du bilan : tu lis maintenant toutes les notes du do central au ré aigu. Un air célèbre t'attend à la fin !",
-          "es": "Hora del repaso: ya lees todas las notas del do central al re agudo. ¡Al final te espera una melodía famosa!",
-          "it": "È ora del ripasso: ormai leggi tutte le note dal do centrale al re acuto. Alla fine ti aspetta una melodia famosa!"
+          "en": "Time to put it all together: you can now read the notes of the whole staff. A famous tune awaits at the end!",
+          "fr": "L'heure du bilan : tu lis maintenant les notes de toute la portée. Un air célèbre t'attend à la fin !",
+          "es": "Hora del repaso: ya lees las notas de todo el pentagrama. ¡Al final te espera una melodía famosa!",
+          "it": "È ora del ripasso: ormai leggi le note di tutto il pentagramma. Alla fine ti aspetta una melodia famosa!"
         }
       },
       {
@@ -135,10 +135,10 @@
       {
         "type": "text",
         "text": {
-          "en": "You read the whole treble staff — lines, spaces and ledger lines, from middle C to high D. And that was a real melody you just played!",
-          "fr": "Tu lis toute la clé de sol — lignes, interlignes et lignes supplémentaires, du do central au ré aigu. Et c'est une vraie mélodie que tu viens de jouer !",
-          "es": "Ya lees toda la clave de sol: líneas, espacios y líneas adicionales, del do central al re agudo. ¡Y acabas de tocar una melodía de verdad!",
-          "it": "Leggi tutta la chiave di violino: righe, spazi e tagli addizionali, dal do centrale al re acuto. E hai appena suonato una vera melodia!"
+          "en": "You can now read the notes of the whole staff: the lines, the spaces, and the small line of middle C. And that was a real melody you just played!",
+          "fr": "Tu lis maintenant les notes de toute la portée : les lignes, les interlignes, et la petite ligne du do central. Et c'est une vraie mélodie que tu viens de jouer !",
+          "es": "Ya lees las notas de todo el pentagrama: las líneas, los espacios y la pequeña línea del do central. ¡Y acabas de tocar una melodía de verdad!",
+          "it": "Ormai leggi le note di tutto il pentagramma: le righe, gli spazi e la piccola riga del do centrale. E hai appena suonato una vera melodia!"
         }
       }
     ]

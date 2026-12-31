@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Beethoven's theme has a sharp waiting in it. Right hand, left hand, then both — and the last run is at tempo.",
-          "fr": "Le thème de Beethoven cache un dièse. Main droite, main gauche, puis les deux — et le dernier passage est au tempo.",
-          "es": "El tema de Beethoven esconde un sostenido. Mano derecha, mano izquierda, luego las dos; la última pasada es a tempo.",
-          "it": "Il tema di Beethoven nasconde un diesis. Mano destra, mano sinistra, poi le due: l’ultima esecuzione è a tempo."
+          "en": "Beethoven’s theme hides two sharps, in the left hand. Right hand, left hand, then both. The last time, you play it at its real speed.",
+          "fr": "Le thème de Beethoven cache deux dièses, à la main gauche. Main droite, main gauche, puis les deux. La dernière fois, tu le joues à sa vraie vitesse.",
+          "es": "El tema de Beethoven esconde dos sostenidos, en la mano izquierda. Mano derecha, mano izquierda, luego las dos. La última vez, lo tocas a su velocidad real.",
+          "it": "Il tema di Beethoven nasconde due diesis, nella mano sinistra. Mano destra, mano sinistra, poi le due. L’ultima volta lo suoni alla sua vera velocità."
         }
       },
       {
@@ -60,7 +60,7 @@
         "passPct": 60,
         "title": {
           "en": "Ode to Joy",
-          "fr": "Ode à la joie",
+          "fr": "Hymne à la joie",
           "es": "Himno a la alegría",
           "it": "Inno alla gioia"
         },
@@ -84,7 +84,7 @@
         "passPct": 60,
         "title": {
           "en": "Ode to Joy",
-          "fr": "Ode à la joie",
+          "fr": "Hymne à la joie",
           "es": "Himno a la alegría",
           "it": "Inno alla gioia"
         },
@@ -109,7 +109,7 @@
         "passPct": 60,
         "title": {
           "en": "Ode to Joy",
-          "fr": "Ode à la joie",
+          "fr": "Hymne à la joie",
           "es": "Himno a la alegría",
           "it": "Inno alla gioia"
         },
@@ -133,7 +133,7 @@
         "passPct": 60,
         "title": {
           "en": "Ode to Joy",
-          "fr": "Ode à la joie",
+          "fr": "Hymne à la joie",
           "es": "Himno a la alegría",
           "it": "Inno alla gioia"
         },

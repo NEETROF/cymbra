@@ -32,19 +32,19 @@
       "it": "Tocca a te"
     },
     "summary": {
-      "en": "The whole treble staff up to A, in a tune everyone knows.",
-      "fr": "Toute la clé de sol jusqu’au la, dans un air que tout le monde connaît.",
-      "es": "Toda la clave de sol hasta el la, en una melodía que todos conocen.",
-      "it": "Tutta la chiave di violino fino al la, in una melodia che tutti conoscono."
+      "en": "The notes from C to A, in a tune everyone knows.",
+      "fr": "Les notes de do à la, dans un air que tout le monde connaît.",
+      "es": "Las notas de do a la, en una melodía que todos conocen.",
+      "it": "Le note dal do al la, in una melodia che tutti conoscono."
     },
     "blocks": [
       {
         "type": "text",
         "text": {
-          "en": "With A on the staff you can play Twinkle, Twinkle. Twelve bars, right hand, from C to A.",
-          "fr": "Avec le la sur la portée, tu peux jouer Twinkle, Twinkle. Douze mesures, main droite, du do au la.",
-          "es": "Con el la en el pentagrama puedes tocar Twinkle, Twinkle. Doce compases, mano derecha, de do a la.",
-          "it": "Con il la sul pentagramma puoi suonare Twinkle, Twinkle. Dodici battute, mano destra, dal do al la."
+          "en": "You can play Twinkle, Twinkle, Little Star. Twelve bars, right hand, from C to A.",
+          "fr": "Tu peux jouer « Ah ! vous dirai-je, maman ». Douze mesures, main droite, du do au la.",
+          "es": "Ya puedes tocar «Estrellita, ¿dónde estás?». Doce compases, mano derecha, de do a la.",
+          "it": "Puoi suonare «Brilla, brilla la stellina». Dodici battute, mano destra, dal do al la."
         }
       },
       {
@@ -59,10 +59,10 @@
         "readingAid": "name",
         "passPct": 60,
         "title": {
-          "en": "Twinkle, Twinkle",
-          "fr": "Twinkle, Twinkle",
-          "es": "Twinkle, Twinkle",
-          "it": "Twinkle, Twinkle"
+          "en": "Twinkle, Twinkle, Little Star",
+          "fr": "Ah ! vous dirai-je, maman",
+          "es": "Estrellita, ¿dónde estás?",
+          "it": "Brilla, brilla la stellina"
         },
         "prompt": {
           "en": "With your right hand, slowly. The piano waits for each note.",
@@ -92,10 +92,10 @@
         "readingAid": "name",
         "passPct": 60,
         "title": {
-          "en": "Twinkle, Twinkle",
-          "fr": "Twinkle, Twinkle",
-          "es": "Twinkle, Twinkle",
-          "it": "Twinkle, Twinkle"
+          "en": "Twinkle, Twinkle, Little Star",
+          "fr": "Ah ! vous dirai-je, maman",
+          "es": "Estrellita, ¿dónde estás?",
+          "it": "Brilla, brilla la stellina"
         },
         "prompt": {
           "en": "With your right hand, in time. The piano no longer waits for you.",

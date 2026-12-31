@@ -32,10 +32,10 @@
       "it": "Tutta la chiave di basso"
     },
     "summary": {
-      "en": "Map every line and space of the bass staff",
-      "fr": "Cartographier toutes les lignes et interlignes de la portée de fa",
-      "es": "Trazar todas las líneas y espacios de la clave de fa",
-      "it": "Mappare tutte le righe e gli spazi della chiave di basso"
+      "en": "Read every line and every space of the bass staff",
+      "fr": "Lire toutes les lignes et tous les interlignes de la portée de fa",
+      "es": "Leer todas las líneas y todos los espacios de la clave de fa",
+      "it": "Leggere tutte le righe e tutti gli spazi della chiave di basso"
     },
     "blocks": [
       {

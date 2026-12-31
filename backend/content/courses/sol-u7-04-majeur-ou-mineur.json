@@ -32,10 +32,10 @@
       "it": "Maggiore o minore"
     },
     "summary": {
-      "en": "Hear how the third turns a chord major or minor",
-      "fr": "Entendre comment la tierce rend un accord majeur ou mineur",
-      "es": "Escuchar cómo la tercera hace un acorde mayor o menor",
-      "it": "Sentire come la terza rende un accordo maggiore o minore"
+      "en": "Hear how the middle note makes a chord major or minor",
+      "fr": "Entendre comment la note du milieu rend un accord majeur ou mineur",
+      "es": "Escuchar cómo la nota del medio hace un acorde mayor o menor",
+      "it": "Sentire come la nota di mezzo rende un accordo maggiore o minore"
     },
     "blocks": [
       {
@@ -154,10 +154,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Major or minor is one note's decision: the third. Your ear caught it — that colour will follow you into every piece you play.",
-          "fr": "Majeur ou mineur, c'est la décision d'une seule note : la tierce. Ton oreille l'a saisi — cette couleur t'accompagnera dans chaque morceau.",
-          "es": "Mayor o menor es la decisión de una sola nota: la tercera. Tu oído lo captó — ese color te acompañará en cada pieza.",
-          "it": "Maggiore o minore è la decisione di una sola nota: la terza. Il tuo orecchio l'ha colto — quel colore ti accompagnerà in ogni brano."
+          "en": "Major or minor: the middle note decides. Your ear caught it, and that colour will follow you into every piece you play.",
+          "fr": "Majeur ou mineur : c'est la note du milieu qui décide. Ton oreille l'a saisi, et cette couleur t'accompagnera dans chaque morceau.",
+          "es": "Mayor o menor: lo decide la nota del medio. Tu oído lo captó, y ese color te acompañará en cada pieza.",
+          "it": "Maggiore o minore: decide la nota di mezzo. Il tuo orecchio l'ha colto, e quel colore ti accompagnerà in ogni brano."
         }
       }
     ]
