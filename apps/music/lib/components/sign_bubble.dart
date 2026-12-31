@@ -126,6 +126,143 @@ class HelpBubbleClose extends StatelessWidget {
   );
 }
 
+/// The title of an explanation, and its cross.
+class HelpBubbleHeader extends StatelessWidget {
+  const HelpBubbleHeader({
+    super.key,
+    required this.title,
+    required this.close,
+    required this.onClose,
+  });
+
+  final String title;
+  final String close;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    return Padding(
+      padding: EdgeInsets.only(bottom: compact ? 0 : 6),
+      child: SizedBox(
+        height: MediaQuery.textScalerOf(context).scale(compact ? 44 : 48),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: context.type.title(
+                    compact ? TitleSize.s22 : TitleSize.s30,
+                  ),
+                ),
+              ),
+            ),
+            Transform.translate(
+              offset: const Offset(12, 0),
+              child: HelpBubbleClose(tooltip: close, onPressed: onClose),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The words of an explanation.
+class HelpBubbleText extends StatelessWidget {
+  const HelpBubbleText(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    return Text(
+      text,
+      style: context.type.text(
+        compact ? TextSize.s15 : TextSize.s19,
+        height: compact ? 21 / 15 : 27 / 19,
+      ),
+    );
+  }
+}
+
+/// An explanation: its title and its cross, its words, and what follows them.
+class HelpBubble extends StatelessWidget {
+  const HelpBubble({
+    super.key,
+    required this.title,
+    required this.text,
+    required this.close,
+    required this.onClose,
+    required this.gap,
+    this.phoneBottom = 14,
+    required this.child,
+  });
+
+  final String title;
+  final String text;
+  final String close;
+  final VoidCallback onClose;
+
+  /// Between the words and [child].
+  final double gap;
+
+  /// Under [child] on a phone.
+  final double phoneBottom;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => HelpBubbleSurface(
+    padding: context.metrics.compact
+        ? EdgeInsets.fromLTRB(16, 6, 16, phoneBottom)
+        : const EdgeInsets.fromLTRB(24, 16, 24, 24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HelpBubbleHeader(title: title, close: close, onClose: onClose),
+        HelpBubbleText(text),
+        SizedBox(height: gap),
+        child,
+      ],
+    ),
+  );
+}
+
+/// The arrow over an explanation, towards what it is about.
+class HelpBubbleArrow extends StatelessWidget {
+  const HelpBubbleArrow({super.key, required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: CustomPaint(size: const Size(24, 12), painter: _ArrowPainter(color)),
+  );
+}
+
+class _ArrowPainter extends CustomPainter {
+  const _ArrowPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+    Path()..addPolygon([
+      Offset(size.width / 2, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+    ], true),
+    Paint()..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_ArrowPainter old) => old.color != color;
+}
+
 /// The explanation of a sign of the sheet, under it or above it.
 ///
 /// Drawings: `Refonte-bulle-signe-*`, `Refonte-batterie-bulle-signe-*`.
@@ -155,61 +292,19 @@ class SignBubble extends StatelessWidget {
       context.metrics.compact ? 330 : 420;
 
   @override
-  Widget build(BuildContext context) {
-    final compact = context.metrics.compact;
-    final margin = compact ? 16.0 : 24.0;
-    return HelpBubbleSurface(
-      padding: EdgeInsets.fromLTRB(
-        margin,
-        compact ? 6 : 16,
-        margin,
-        compact ? 14 : 24,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: MediaQuery.textScalerOf(context).scale(compact ? 44 : 48),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: context.type.title(
-                        compact ? TitleSize.s22 : TitleSize.s30,
-                      ),
-                    ),
-                  ),
-                ),
-                Transform.translate(
-                  offset: const Offset(12, 0),
-                  child: HelpBubbleClose(tooltip: close, onPressed: onClose),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: compact ? 0 : 6),
-          Text(
-            text,
-            style: context.type.text(
-              compact ? TextSize.s15 : TextSize.s19,
-              height: compact ? 21 / 15 : 27 / 19,
-            ),
-          ),
-          SizedBox(height: compact ? 14 : 36),
-          HelpBubbleActions(
-            listen: listen,
-            allSigns: allSigns,
-            onListen: onListen,
-            onAllSigns: onAllSigns,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => HelpBubble(
+    title: title,
+    text: text,
+    close: close,
+    onClose: onClose,
+    gap: context.metrics.compact ? 14 : 36,
+    child: HelpBubbleActions(
+      listen: listen,
+      allSigns: allSigns,
+      onListen: onListen,
+      onAllSigns: onAllSigns,
+    ),
+  );
 }
 
 /// The ring around a sign that is explained, and the arrow of its bubble.

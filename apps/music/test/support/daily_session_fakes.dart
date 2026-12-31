@@ -12,8 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music/services/daily_session_service.dart';
+import 'package:music/state/daily_session.dart';
 import 'package:music/state/daily_session_core.dart';
+import 'package:music/state/instrument_context.dart';
+import 'package:music/state/recent_pieces.dart';
+import 'package:music/state/score_catalog.dart';
+import 'package:music/state/today_ledger.dart';
+
+import 'played_samples.dart';
 
 /// The days of one account, as the server joins them. [error] makes every call
 /// fail.
@@ -49,4 +57,30 @@ class FakeDailySessionServer implements DailySessionService {
       goal: this.goal,
     );
   }
+}
+
+/// Makes [entry] the piece of today's session, done when the ledger says so.
+List<Override> pieceOfTheDay(CatalogEntry entry) {
+  final piece = PlayedPiece(
+    entry: entry,
+    instrument: AppInstrument.keyboard,
+    playedAt: DateTime(2026, 12, 30),
+    holdsPlace: true,
+  );
+  return [
+    recentPiecesProvider.overrideWith(() => SampleRecentPieces([piece])),
+    dailySessionProvider.overrideWith(
+      (ref) => DailySession(
+        goal: 1,
+        activities: [
+          SessionActivity.piece(
+            piece: piece,
+            done: ref.watch(
+              todayLedgerProvider.select((s) => s.done.isNotEmpty),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ];
 }

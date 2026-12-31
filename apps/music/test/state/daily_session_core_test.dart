@@ -133,4 +133,19 @@ void main() {
       expect(reviewsOf(blocks: blocks, doneBefore: {}, day: _day), isEmpty);
     });
   });
+
+  test('the time played is told in whole minutes left, one at least', () {
+    for (final (seconds, minutes, share) in const [
+      (0, 3, 0.0),
+      (60, 2, 1 / 3),
+      (61, 2, 61 / 180),
+      (175, 1, 175 / 180),
+      (180, 1, 1.0),
+      (400, 1, 1.0),
+    ]) {
+      final played = Duration(seconds: seconds);
+      expect(minutesLeft(played), minutes, reason: '$seconds');
+      expect(shareOfPractice(played), closeTo(share, .0001));
+    }
+  });
 }

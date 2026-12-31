@@ -54,6 +54,7 @@ import 'package:music/state/now_provider.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/streak_notifier.dart';
+import 'package:music/state/today_ledger.dart';
 import 'package:music/theme/cymbra_theme.dart';
 
 import '../support/auth_fakes.dart';
@@ -324,6 +325,7 @@ void main() {
     int pieces = 1,
     Map<ActivityKind, String> done = const {},
     bool goal = false,
+    int minutes = 0,
   }) => shoot(
     name,
     const AppShell(),
@@ -333,6 +335,15 @@ void main() {
     window: goal,
     act: (driver) async {
       await openPath(driver);
+      if (minutes > 0) {
+        await ProviderScope.containerOf(
+              driver.tester.element(find.byType(LearningPathScreen)),
+            )
+            .read(todayLedgerProvider.notifier)
+            .practise('arabesque', Duration(minutes: minutes));
+        await driver.tester.pump();
+        await driver.tester.pump(const Duration(milliseconds: 500));
+      }
       if (!goal) return;
       await driver.tester.tap(find.byKey(const Key('session-goal')));
       await driver.tester.pump();
@@ -345,6 +356,12 @@ void main() {
     'seance-en-cours',
     completed: {...before(lesson2), lesson2},
     done: {ActivityKind.lesson: lesson2},
+  );
+  session(
+    'seance-morceau-commence',
+    completed: {...before(lesson2), lesson2},
+    done: {ActivityKind.lesson: lesson2},
+    minutes: 1,
   );
   session(
     'seance-faite',

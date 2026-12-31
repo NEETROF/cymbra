@@ -1840,6 +1840,7 @@ CN=441;
 // ================= SOUNDS WITH A PAID ACCESS: everything is open, the price in points is crossed out
 CN=455;for(const dr of [false,true])for(const t of [dark,light]){const c=CN++;DR=dr;for(const f of all_)sounds(f,t,t===light?'clair-':'',c,`${c+1}. Sons ${dr?'de batterie ':''}offerts, prix barré${t===light?', thème clair':''}`,0,dr,1);DR=false;}
 // ================= TODAY'S SESSION: three activities at the foot of the path; the paper shows the one to do, the card beside it the day
+let SES=null;
 {const LES={k:'Leçon',s:'La noire et la blanche',e:'Leçon 2 · La pulsation et le rythme',d:'Une noire dure un temps, une blanche en dure deux. Tu les lis, tu les frappes, puis tu les joues.',go:'Commencer la leçon',a:'beat'},
  MOR={k:'Morceau',s:'Arabesque n° 1',e:'Morceau · 45 %',pe:'Morceau · 3 minutes, ou jusqu’au bout',d:'Claude Debussy|Joue-le 3 minutes, ou jusqu’au bout.',go:'Reprendre',a:'arab'},
  REV={k:'Révision',s:'Fa et sol',e:'Révision · La portée et tes premières notes',d:'Un exercice d’une leçon que tu as déjà faite, pour ne pas l’oublier.',go:'Réviser',a:'rev'},
@@ -1881,6 +1882,7 @@ CN=455;for(const dr of [false,true])for(const t of [dark,light]){const c=CN++;DR
   [['1 activité','Pour les jours chargés'],['2 activités','Pour avancer régulièrement'],['3 activités','Pour aller plus vite']].forEach(([a,s],i)=>{const on=i===1,Y=y0+i*(rh+(p?6:10));k+=`<button role="radio" aria-checked="${on}" style="position: absolute; left: ${m}px; top: ${Y}px; width: ${W-2*m}px; height: ${rh}px; border-radius: ${p?14:18}px; background: ${on?t.acs:t.up}; ${on?`box-shadow: inset 0 0 0 2px ${t.ac}`:''}">`+T(p?18:24,rh/2-(p?11:14),a,{z:p?16:20,w:700,f:DISP,c:t.tx})+T(p?18:24,rh/2+(p?11:14),s,{z:p?13:16,c:t.mu})+(on?I(W-2*m-(p?28:36),rh/2,p?24:28,'cc',t.ac):'')+'</button>';});
   return dlg(f,t,(F[f].w-W)/2,(F[f].h-H_)/2,W,H_,'Ton objectif par jour',k,sd(S0)(f,t));});
  // the home card opens the session
+ SES={ring,panel,sd,sheet,LES,MOR,REV,S1};
  both('Accueil, carte de la séance','accueil-seance',(f,t)=>{const p=f==='P';let b=BODYS[`Refonte-places-${t===light?'clair-':''}${nm[f]}`];b=need(b,'Leçon suivante',p?'Séance du jour · 0 sur 2':'Séance du jour');
   if(!p){const a=b.indexOf('Continuer</button>'),c=b.slice(a),d=c.replace(/<div style="[^"]*justify-content: flex-end; gap: 5px[^"]*">.*?<\/div>/,z=>need(z,/>.*<\/div>$/,`><span style="color: ${t.tx}; font-size: 15px; font-weight: 700">0 sur 2</span></div>`));if(c===d)throw Error('dots');b=b.slice(0,a)+d;}return b;});}
 // the goal of the day is reached: the card of the home leads to the path. A key held down is pink in both themes
@@ -1888,6 +1890,19 @@ CN=455;for(const dr of [false,true])for(const t of [dark,light]){const c=CN++;DR
  both('Accueil, objectif du jour atteint','accueil-seance-faite',(f,t)=>{const p=f==='P';let b=BODYS[`Refonte-accueil-seance-${t===light?'clair-':''}${nm[f]}`];const i=b.lastIndexOf(LE_),a=b.lastIndexOf('Séance du jour',i),c0=b.slice(a);
   let c=need(need(c0,'0 sur 2','2 sur 2'),LE_,'C’est fait pour aujourd’hui');c=need(c,'>Continuer</button>','>Voir le parcours</button>');if(!p)c=need(c,/width: 128px; height: 44px/,'width: 176px; height: 44px');return b.slice(0,a)+c;});
  both('Lecteur, une touche encore appuyée','lecteur-touche-appuyee',(f,t)=>{ORN={w:{19:t.L},b:{17:'#FF5FA2'},lab:[[19,'La',t.on]]};PT=t;PV=1;const b=grab(()=>player(f));PV=0;PT=dark;ORN=null;return b;});}
+// three minutes of a piece: a ring in the bar of the player, and the same one on the paper of the path
+{CN=477;const dial=(cx,cy,r,v,t,sw,q)=>v>=1?I(cx,cy,2*r+4,'cc',t.ok):SES.ring(cx,cy,r,v,t,sw)+I(cx,cy,q,'note',t.ac),
+ bar=(v,w)=>(f,t)=>{const p=f==='P',[x,y]={D:[1072,36],T:[1010,70],P:[660,27]}[f],b=BODYS[`Refonte-lecteur-portee-${t===light?'clair-':''}${nm[f]}`];return b+`<div role="img" aria-label="${w}">`+dial(x,y,p?12:14,v,t,p?3.5:4,p?14:16)+'</div>';};
+ both('Lecteur, l’anneau des 3 minutes','lecteur-seance-anneau',bar(1/3,'Séance du jour : 1 minute sur 3'));
+ both('Lecteur, les 3 minutes sont faites','lecteur-seance-faite',bar(1,'Séance du jour : morceau fait'));
+ both('Lecteur, appui long sur l’anneau','lecteur-seance-bulle',(f,t)=>{const p=f==='P',W=F[f].w,[cx,cy]={D:[1072,36],T:[1010,70],P:[660,27]}[f],w=p?330:440,m=p?16:24,h=p?130:186,x=Math.min(cx-w/2,W-w-28),y=cy+(p?34:40);
+  let b=need(BODYS[`Refonte-lecteur-seance-anneau-${t===light?'clair-':''}${nm[f]}`].split(G('pause',0,'').slice(-8,-7)).join(String.fromCodePoint(IC.play)),'aria-label="Pause"','aria-label="Lecture"');
+  b+=SVG(cx-12,y-10,24,12,`<path d="M0 12L12 0L24 12z" fill="${t.sf}"/>`,'0 0 24 12');
+  return b+`<div role="dialog" aria-label="Séance du jour" style="position: absolute; left: ${n(x)}px; top: ${n(y)}px; width: ${w}px; height: ${h}px; border-radius: ${p?18:24}px; background: ${t.sf}; box-shadow: 0 18px 44px #0B091066">`+T(m,p?28:40,'Séance du jour',{z:p?22:30,w:800,f:DISP,c:t.tx,ls:-.6,tag:'h2'})+B(w-(p?28:36),p?28:40,22,'close',t.mu,'Fermer')+para(m,p?50:70,w-2*m,'Joue ce morceau 3 minutes aujourd’hui, ou jusqu’au bout. Sans compter les pauses.',p?15:19,t.tx,{lh:p?21:27})+T(m,p?108:150,'Encore 2 minutes',{z:p?14:17,w:700,c:t.ac})+'</div>';});
+ const M={...SES.MOR,pe:'Encore 2 minutes, ou jusqu’au bout',d:'Claude Debussy|Encore 2 minutes, ou jusqu’au bout.'};
+ both('Séance du jour, un morceau commencé','seance-morceau-commence',(f,t)=>{const p=f==='P',L_='Encore 2 minutes, ou jusqu’au bout'+(p?'':'.');const b=SES.sd({...SES.S1,panel:SES.panel([SES.LES,M,SES.REV],[0],1,2)})(f,t),i=b.indexOf(L_);if(i<0)throw Error('paper');
+  const j=b.lastIndexOf('<',i),o=b.slice(j,i),x=+o.match(/left: ([\d.]+)px/)[1],y=+o.match(/top: ([\d.]+)px/)[1],lh=+o.match(/line-height: ([\d.]+)px/)[1],r=p?6:8,P={...t,up:'#D8CCB4',ac:'#4B1FB0',ok:'#0D704A'};
+  return b.slice(0,j)+SES.ring(x+r+2,y+lh/2,r,1/3,P,p?3:3.5)+o.replace(/left: [\d.]+px/,`left: ${x+2*r+(p?10:13)}px`)+b.slice(i);});}
 //NEXT
 if(process.env.VID==='drum'){const fs=await import('node:fs');DR=true;dcascade('D',{bare:1,anim:1});DR=false;const pn=BODYS['Refonte-batterie-reglages-premiere-fois-ordinateur'],X=DX(DG.D),bl=(x)=>ready('D',dark,{card:1,x:Math.max((X.h+X.c)/2-280,X.h+1440*.115*.55+10),y:120,w:560,ti:['Frappe pour commencer'],...x});
  fs.writeFileSync(ROOT+'/drum.json',JSON.stringify({player:BODYS.dopenD,panel:pn.slice(pn.lastIndexOf('<div role="dialog"')),home:BODYS['Refonte-batterie-accueil-ordinateur'],b1:bl({su:['Crash et grosse caisse ensemble.'],bt:[]}),b2:bl({su:['Crash et grosse caisse ensemble, ou touche lecture.'],v:48,bt:[['Modifier les réglages','tune',0,236]]}),ev:UP(40,0)}));}

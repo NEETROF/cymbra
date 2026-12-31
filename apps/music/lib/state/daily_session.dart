@@ -22,6 +22,7 @@ import 'course_completion_notifier.dart';
 import 'daily_session_core.dart';
 import 'home_pieces.dart';
 import 'instrument_context.dart';
+import 'player_notifier.dart';
 import 'recent_pieces.dart';
 import 'score_catalog.dart';
 import 'today_ledger.dart';
@@ -245,5 +246,32 @@ DailySession? dailySession(Ref ref) {
           ),
         },
     ],
+  );
+}
+
+/// How long the piece of today's session that is on the stand was played, and
+/// whether it is done. Null for any other piece, and in a lesson.
+@riverpod
+({Duration played, bool done})? piecePractice(Ref ref) {
+  final entry = ref.watch(selectedScoreProvider);
+  if (entry == null ||
+      ref.watch(playerProvider.select((d) => d.lessonContext != null))) {
+    return null;
+  }
+  bool isIt(PlayedPiece piece) => piece.isAnyOf({entry.id});
+  // The session is not composed for a piece that cannot be in it.
+  final played = ref.watch(recentPiecesProvider).valueOrNull ?? const [];
+  if (!played.any(isIt)) return null;
+  final activity = ref
+      .watch(dailySessionProvider)
+      ?.activities
+      .whereType<PieceActivity>()
+      .where((a) => isIt(a.piece))
+      .firstOrNull;
+  if (activity == null) return null;
+  final id = sessionPieceId(activity.piece.entry);
+  return (
+    played: ref.watch(todayLedgerProvider.select((s) => s.practiceOf(id))),
+    done: activity.done,
   );
 }

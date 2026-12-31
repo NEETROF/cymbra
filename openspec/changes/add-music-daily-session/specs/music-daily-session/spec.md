@@ -71,6 +71,31 @@ several, at any speed and on any passage. The paper of a piece SHALL say how lon
 - **WHEN** the learner goes through a lesson that was already done
 - **THEN** nothing is ticked
 
+### Requirement: A ring shows how long the piece of the day was played
+While the piece of today's session is played, the bar of the player SHALL show a ring that
+fills over the three minutes, from what was already played today. It SHALL NOT be there for
+another piece, in a lesson, or once the piece is done.
+A piece ticked while it is played SHALL show a check for a few seconds, without stopping the
+piece or moving the controls.
+The paper of the path SHALL show the same ring for a piece already begun today.
+
+#### Scenario: Pausing
+- **WHEN** the learner plays the piece of the day for one minute and pauses
+- **THEN** a third of the ring is filled, and it does not move until the piece goes on
+
+#### Scenario: Three minutes are reached
+- **WHEN** the learner reaches the third minute while playing
+- **THEN** the ring becomes a check, which leaves by itself, and the piece goes on
+
+### Requirement: The ring explains itself
+A long press on the ring SHALL pause the piece and say what the ring is, with the minutes
+left. A short touch SHALL do nothing.
+
+#### Scenario: Asking what the ring is
+- **WHEN** the learner holds a finger on the ring
+- **THEN** the piece pauses and an explanation opens under the ring, closed by its cross or by
+  a touch beside it
+
 ### Requirement: The learner sizes the day
 The learner SHALL choose how many activities make a day, from one to three, two to begin
 with. The three activities SHALL stay proposed whatever the goal.

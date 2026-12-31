@@ -30,12 +30,15 @@ import 'package:music/services/connectivity_service.dart';
 import 'package:music/src/rust/api/musicxml.dart';
 import 'package:music/state/player_data.dart';
 import 'package:music/state/player_setup.dart';
+import 'package:music/state/daily_session.dart';
 import 'package:music/state/drum_kit.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/state/today_ledger.dart';
 
 import '../state/music_data_erasure_test.mocks.dart'
     show MockConnectivityService;
+import '../support/daily_session_fakes.dart';
 import '../support/notation_fakes.dart';
 import '../support/opening_document.dart';
 import '../support/ornament_fakes.dart';
@@ -198,6 +201,24 @@ CatalogEntry _piece(String title, String composer) => CatalogEntry(
   level: PracticeLevel.intermediate,
 );
 
+/// The piece of the day, played for so long before what is shown.
+Future<void> Function(PlayerHarness) _practised(
+  int minutes, {
+  bool explained = false,
+}) => (h) async {
+  final c = h.container;
+  await c
+      .read(todayLedgerProvider.notifier)
+      .practise(
+        sessionPieceId(c.read(selectedScoreProvider)!),
+        Duration(minutes: minutes),
+      );
+  await h.settle(20);
+  if (!explained) return;
+  await h.tester.longPress(find.byKey(const Key('session-ring')));
+  await h.settle(20);
+};
+
 const _tourSteps = ['att', 'pass', 'vues', 'reg', 'signe'];
 
 final _scenes = <String, _Scene>{
@@ -234,6 +255,12 @@ final _scenes = <String, _Scene>{
   'lecteur-partition': _piano(RenderMode.partition, phone: false),
   'lecteur-pause': _piano(RenderMode.synthesia, phone: false, go: _pause),
   'compte-a-rebours': _piano(RenderMode.synthesia, at: -1),
+  'lecteur-seance-anneau': _piano(RenderMode.staff, go: _practised(1)),
+  'lecteur-seance-faite': _piano(RenderMode.staff, go: _practised(3)),
+  'lecteur-seance-bulle': _piano(
+    RenderMode.staff,
+    go: _practised(1, explained: true),
+  ),
   'passage': _piano(RenderMode.staff, at: 0, go: _passage),
   'lecteur-quitter': _piano(RenderMode.synthesia, go: _leave),
   'batterie-quitter': _drums(RenderMode.synthesia, go: _leave),
@@ -378,6 +405,8 @@ void main() {
               connectivityServiceProvider.overrideWithValue(
                 MockConnectivityService(),
               ),
+              if (name.startsWith('lecteur-seance'))
+                ...pieceOfTheDay(_piece('Arabesque n° 1', 'Claude Debussy')),
             ],
             piece:
                 scene.piece ??

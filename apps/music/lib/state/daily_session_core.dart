@@ -16,6 +16,8 @@
 /// day. Pure rules, with nothing of the app around them.
 library;
 
+import 'dart:math' as math;
+
 enum ActivityKind {
   /// The next lesson of the path.
   lesson,
@@ -49,6 +51,14 @@ const int activitiesOfDay = 3;
 
 /// Played this long in a day, a piece counts without being played to its end.
 const Duration enoughPractice = Duration(minutes: 3);
+
+/// How much of [enoughPractice] a piece [played] for that long has, 0 to 1.
+double shareOfPractice(Duration played) =>
+    (played.inMilliseconds / enoughPractice.inMilliseconds).clamp(0, 1);
+
+/// Whole minutes still to play, one at least.
+int minutesLeft(Duration played) =>
+    math.max(1, ((enoughPractice - played).inSeconds / 60).ceil());
 
 /// The day of the player at [now], as `2026-12-31`.
 String localDayOf(DateTime now) =>
