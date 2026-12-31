@@ -33,7 +33,7 @@
     },
     "summary": {
       "en": "Read, tap, hear and build — the victory lap",
-      "fr": "Lire, frapper, écouter et construire — le tour d'honneur",
+      "fr": "Lire, taper, écouter et construire — le tour d'honneur",
       "es": "Leer, marcar, escuchar y construir: la vuelta de honor",
       "it": "Leggere, battere, ascoltare e costruire: il giro d'onore"
     },
@@ -99,10 +99,10 @@
         "beatType": 4,
         "bpm": 80,
         "prompt": {
-          "en": "The closing rhythm: two short, one long. Tap ta-ta-taa with the metronome.",
-          "fr": "Le rythme final : deux brèves, une longue. Frappe ta-ta-taa avec le métronome.",
-          "es": "El ritmo final: dos breves, una larga. Marca ta-ta-taa con el metrónomo.",
-          "it": "Il ritmo finale: due brevi, una lunga. Batti ta-ta-taa con il metronomo."
+          "en": "The closing rhythm: two short notes, one long. Tap ta-ta-taa with the metronome.",
+          "fr": "Le rythme final : deux notes courtes, une longue. Tape ta-ta-taa avec le métronome.",
+          "es": "El ritmo final: dos notas cortas, una larga. Marca ta-ta-taa con el metrónomo.",
+          "it": "Il ritmo finale: due note corte, una lunga. Batti ta-ta-taa con il metronomo."
         }
       },
       {

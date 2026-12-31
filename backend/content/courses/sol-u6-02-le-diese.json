@@ -150,10 +150,10 @@
       {
         "type": "text",
         "text": {
-          "en": "You just read and played your first sharps. F♯ and G♯ are half steps up from F and G — the ♯ sign makes it official.",
-          "fr": "Tu viens de lire et de jouer tes premiers dièses. Fa♯ et sol♯ sont un demi-ton au-dessus de fa et sol — le signe ♯ le rend officiel.",
-          "es": "Acabas de leer y tocar tus primeros sostenidos. Fa♯ y sol♯ están un semitono por encima de fa y sol — el signo ♯ lo hace oficial.",
-          "it": "Hai appena letto e suonato i tuoi primi diesis. Fa♯ e sol♯ sono un semitono sopra fa e sol — il segno ♯ lo rende ufficiale."
+          "en": "You just read and played your first sharps. F♯ and G♯ are half steps up from F and G.",
+          "fr": "Tu viens de lire et de jouer tes premiers dièses. Fa♯ et sol♯ sont un demi-ton au-dessus de fa et sol.",
+          "es": "Acabas de leer y tocar tus primeros sostenidos. Fa♯ y sol♯ están un semitono por encima de fa y sol.",
+          "it": "Hai appena letto e suonato i tuoi primi diesis. Fa♯ e sol♯ sono un semitono sopra fa e sol."
         }
       }
     ]
