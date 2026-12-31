@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../theme/cymbra_tokens.dart';
+import 'celebration_motion.dart';
 import 'smufl.dart';
 
 /// Where a lesson stands for the player.
@@ -36,6 +37,10 @@ class LessonNote {
     required this.line,
     required this.stage,
     this.halo = false,
+    this.glow = 1,
+    this.scale = 1,
+    this.lift = 0,
+    this.ripple,
   });
 
   /// Centre of the note head.
@@ -48,16 +53,28 @@ class LessonNote {
   /// Draws the eye to this one.
   final bool halo;
 
+  /// How strong the halo is, how big the note is, how far above its place, and
+  /// the circle that leaves it: only while it is celebrated.
+  final double glow;
+  final double scale;
+  final double lift;
+  final double? ripple;
+
   @override
   bool operator ==(Object other) =>
       other is LessonNote &&
       other.x == x &&
       other.line == line &&
       other.stage == stage &&
-      other.halo == halo;
+      other.halo == halo &&
+      other.glow == glow &&
+      other.scale == scale &&
+      other.lift == lift &&
+      other.ripple == ripple;
 
   @override
-  int get hashCode => Object.hash(x, line, stage, halo);
+  int get hashCode =>
+      Object.hash(x, line, stage, halo, glow, scale, lift, ripple);
 }
 
 /// Where the lessons of a unit sit on the staff: a tune that goes up, another
@@ -70,11 +87,18 @@ int lessonLine({required int unit, required int lesson}) {
   return tunes[unit % 2][lesson % 7];
 }
 
+/// The double bar at the end of a staff, [grown] from the bottom, 0 to 1. The one
+/// that ends a whole piece [isFinal] is thick.
+typedef ClosingBar = ({double x, double grown, bool isFinal});
+
+/// Lines plucked at [x], [seconds] ago.
+typedef PluckedStrings = ({double x, double seconds});
+
 /// Lessons as the notes of a staff: a check when done, hollow when acquired, an
 /// arrow on the next.
 ///
 /// Drawings: `Refonte-parcours-*`, `Refonte-lecon-finie-*`,
-/// `Refonte-test-resultat-*`.
+/// `Refonte-test-resultat-*`, `Refonte-chapitre-fini-*`.
 class LessonPathPainter extends CustomPainter {
   const LessonPathPainter({
     required this.tokens,
@@ -89,6 +113,8 @@ class LessonPathPainter extends CustomPainter {
     this.margin = 0,
     this.stem,
     this.emptyHead,
+    this.strings,
+    this.closing,
   });
 
   final CymbraTokens tokens;
@@ -114,6 +140,10 @@ class LessonPathPainter extends CustomPainter {
   /// Inside of a lesson that is not done.
   final Color? emptyHead;
 
+  /// Null when the lines are still.
+  final PluckedStrings? strings;
+  final ClosingBar? closing;
+
   double _y(num line) => top + line * space / 2;
 
   @override
@@ -123,11 +153,7 @@ class LessonPathPainter extends CustomPainter {
       ..strokeWidth = space > 20 ? 1.6 : 1.2;
     if (staff) {
       for (var i = 0; i <= 8; i += 2) {
-        canvas.drawLine(
-          Offset(margin, _y(i)),
-          Offset(size.width - margin, _y(i)),
-          line,
-        );
+        _paintLine(canvas, size.width, i, line);
       }
     }
     if (clef case final color?) {
@@ -142,13 +168,96 @@ class LessonPathPainter extends CustomPainter {
           ..strokeWidth = 2,
       );
     }
+    if (closing case final closing?) _paintClosing(canvas, closing);
     for (final note in notes) {
       _paintNote(canvas, note, line);
     }
   }
 
+  void _paintLine(Canvas canvas, double width, int line, Paint paint) {
+    final from = Offset(margin, _y(line));
+    final length = width - 2 * margin;
+    final plucked = strings;
+    if (plucked == null) {
+      canvas.drawLine(from, from.translate(length, 0), paint);
+      return;
+    }
+    const steps = 80;
+    final path = Path()..moveTo(from.dx, from.dy);
+    for (var i = 1; i <= steps; i++) {
+      final offset = stringOffset(
+        along: i / steps,
+        at: (plucked.x - margin) / length,
+        seconds: plucked.seconds,
+        string: line ~/ 2,
+      );
+      path.lineTo(
+        from.dx + length * i / steps,
+        from.dy + offset * space * .62 * (1 - .12 * (line ~/ 2 - 2).abs()),
+      );
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = paint.strokeWidth
+        ..color = paint.color,
+    );
+  }
+
+  void _paintClosing(Canvas canvas, ClosingBar bar) {
+    if (bar.grown <= 0) return;
+    final bottom = _y(8);
+    final height = 4 * space * bar.grown;
+    final paint = Paint()..color = tokens.text;
+    void stroke(double left, double width) => canvas.drawRect(
+      Rect.fromLTWH(left, bottom - height, width, height),
+      paint,
+    );
+    final thin = space * .12;
+    stroke(bar.x, thin);
+    stroke(
+      bar.x + space * (bar.isFinal ? .34 : .38),
+      bar.isFinal ? space * .38 : thin,
+    );
+  }
+
+  /// The circle that leaves a note.
+  void _paintRipple(Canvas canvas, Offset centre, double share) {
+    final grown = Curves.easeOutCubic.transform(share);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: centre,
+        width: 2 * radius * (1.2 + 2.6 * grown),
+        height: 2 * radius * (1.1 + 2.4 * grown),
+      ),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = space * .16
+        ..color = tokens.success.withValues(alpha: .55 * (1 - share)),
+    );
+  }
+
   void _paintNote(Canvas canvas, LessonNote note, Paint ledger) {
-    final centre = Offset(note.x, _y(note.line));
+    final centre = Offset(note.x, _y(note.line) - note.lift);
+    if (note.ripple case final share?) _paintRipple(canvas, centre, share);
+    // Without a detour while it is still: rounding would move its edges.
+    if (note.scale == 1) return _paintStill(canvas, note, centre, ledger);
+    canvas
+      ..save()
+      ..translate(centre.dx, centre.dy)
+      ..scale(note.scale)
+      ..translate(-centre.dx, -centre.dy);
+    _paintStill(canvas, note, centre, ledger);
+    canvas.restore();
+  }
+
+  void _paintStill(
+    Canvas canvas,
+    LessonNote note,
+    Offset centre,
+    Paint ledger,
+  ) {
     final hollow =
         note.stage == LessonStage.later || note.stage == LessonStage.acquired;
     final color = switch (note.stage) {
@@ -170,7 +279,7 @@ class LessonPathPainter extends CustomPainter {
           width: radius * 3.8,
           height: radius * 3.4,
         ),
-        Paint()..color = color.withValues(alpha: .2),
+        Paint()..color = color.withValues(alpha: .2 * note.glow),
       );
     }
     final up = note.line > 4;
@@ -236,7 +345,9 @@ class LessonPathPainter extends CustomPainter {
       old.radius != radius ||
       old.staff != staff ||
       old.clef != clef ||
-      old.margin != margin;
+      old.margin != margin ||
+      old.strings != strings ||
+      old.closing != closing;
 }
 
 /// Five quiet lines behind a text or a round button. With a [gap], they leave

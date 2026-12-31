@@ -75,6 +75,10 @@ Map<String, dynamic> _course(String id) =>
     jsonDecode(File('$_corpusDir/$id.json').readAsStringSync())
         as Map<String, dynamic>;
 
+/// How many steps lead to the end of the lesson [id].
+int _stepsOf(String id) =>
+    ((_course(id)['content'] as Map)['blocks'] as List).length;
+
 CourseListing _listing(String id) {
   final doc = _course(id);
   return CourseListing(
@@ -302,16 +306,21 @@ void main() {
     String id,
     int step, [
     Future<void> Function(LessonDriver driver)? act,
+    Duration settle = const Duration(milliseconds: 500),
   ]) => shoot(
     name,
     LessonPlayerScreen(courseId: id),
     completed: before(id),
     act: (driver) async {
       await driver.pass(step);
-      await driver.tester.pump(const Duration(milliseconds: 500));
+      await driver.tester.pump(settle);
       await act?.call(driver);
     },
   );
+
+  /// Waits for the end of a celebration.
+  Future<void> celebrated(LessonDriver driver) =>
+      driver.tester.pump(const Duration(seconds: 2));
 
   /// Waits for the "skip" that the drawings show.
   Future<void> skipShown(LessonDriver driver) =>
@@ -374,6 +383,25 @@ void main() {
     'seance-faite',
     completed: {...before(lesson2), lesson2},
     done: {ActivityKind.lesson: lesson2, ActivityKind.piece: 'arabesque'},
+  );
+  shoot(
+    'seance-faite-mouvement',
+    const AppShell(),
+    completed: {...before(lesson2), lesson2},
+    pieces: _pieces.take(1).toList(),
+    done: {ActivityKind.lesson: lesson2},
+    act: (driver) async {
+      await openPath(driver);
+      await ProviderScope.containerOf(
+            driver.tester.element(find.byType(LearningPathScreen)),
+          )
+          .read(todayLedgerProvider.notifier)
+          .practise('arabesque', const Duration(minutes: 3));
+      await driver.tester.pump();
+      await driver.tester.pump();
+      // Once uncovered, then where the drawing is.
+      await driver.tester.pump(const Duration(milliseconds: 300 + 1040));
+    },
   );
   session('seance-premier-jour', completed: const {}, pieces: 0);
   session('seance-parcours-fini', completed: ids.toSet(), pieces: 2);
@@ -446,7 +474,27 @@ void main() {
     await driver.press('buildchord-keyboard', 60);
     await driver.press('buildchord-keyboard', 64);
   });
-  lesson('lecon-finie', 'sol-u2-02-noire-et-blanche', 9);
+  lesson('lecon-finie', 'sol-u2-02-noire-et-blanche', 9, celebrated);
+
+  // The celebrations, during them and after.
+  lesson(
+    'lecon-finie-mouvement',
+    lesson2,
+    9,
+    (driver) => driver.tester.pump(const Duration(milliseconds: 260)),
+    Duration.zero,
+  );
+  final lastOfUnit = ids.lastWhere((id) => id.startsWith('sol-u2-'));
+  final steps = _stepsOf(lastOfUnit);
+  final frozen = <String, Future<void> Function(LessonDriver)>{
+    'chapitre-fini-mouvement': (driver) =>
+        driver.tester.pump(const Duration(milliseconds: 800)),
+    'chapitre-fini': celebrated,
+  };
+  for (final MapEntry(key: name, value: act) in frozen.entries) {
+    lesson(name, lastOfUnit, steps, act, Duration.zero);
+  }
+  lesson('parcours-termine', ids.last, _stepsOf(ids.last), celebrated);
 
   // The placement test.
   const bassClef = 'sol-u4-01-la-cle-de-fa';

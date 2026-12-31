@@ -13,9 +13,11 @@
 // limitations under the License.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/painters/celebration_motion.dart';
 import 'package:music/painters/lesson_path_painter.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/theme/redesign_theme.dart';
@@ -25,6 +27,17 @@ import '../support/prefs_fakes.dart';
 
 void main() {
   late List<String> calls;
+  late int vibrations;
+
+  LessonPathPainter painter(WidgetTester tester) =>
+      tester
+              .widget<CustomPaint>(
+                find.byWidgetPredicate(
+                  (w) => w is CustomPaint && w.painter is LessonPathPainter,
+                ),
+              )
+              .painter!
+          as LessonPathPainter;
 
   Future<void> show(
     WidgetTester tester, {
@@ -32,8 +45,18 @@ void main() {
     double textScale = 1,
     int gated = 4,
     String? next = 'Do, fa, sol : les trois piliers',
+    LessonMilestone milestone = LessonMilestone.lesson,
+    bool settled = true,
   }) async {
     calls = [];
+    vibrations = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') vibrations++;
+        return null;
+      },
+    );
     tester.view
       ..physicalSize = size
       ..devicePixelRatio = 1;
@@ -66,13 +89,17 @@ void main() {
                 nextLessonTitle: next,
                 onNext: () => calls.add('next'),
                 onClose: () => calls.add('close'),
+                milestone: milestone,
+                unitTitle: 'La pulsation',
+                nextUnitTitle: 'Toute la clé de sol',
+                onChoosePiece: () => calls.add('choose'),
               ),
             ),
           ),
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settled) await tester.pumpAndSettle();
   }
 
   for (final size in const [Size(740, 360), Size(852, 393), Size(1376, 1032)]) {
@@ -100,6 +127,56 @@ void main() {
     await show(tester, next: null);
     expect(find.byKey(const Key('lesson-celebration-next')), findsNothing);
     expect(find.byKey(const Key('lesson-celebration-close')), findsOneWidget);
+  });
+
+  testWidgets('it plays once, and its buttons answer from the start', (
+    tester,
+  ) async {
+    await show(tester, settled: false);
+    expect(painter(tester).notes.first.stage, LessonStage.next);
+    await tester.tap(find.byKey(const Key('lesson-celebration-next')));
+    expect(calls, ['next']);
+    await tester.pump(const Duration(milliseconds: 260));
+    expect(painter(tester).strings, isNotNull);
+    expect(painter(tester).notes.first.scale, greaterThan(1.2));
+    expect(painter(tester).notes[1].stage, LessonStage.later);
+    await tester.pump(const Duration(milliseconds: 1740));
+    expect(painter(tester).strings, isNull);
+    expect(painter(tester).notes[1].stage, LessonStage.next);
+    expect(vibrations, 1);
+  });
+
+  testWidgets('with animations reduced, the final picture shows at once', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await show(tester, milestone: LessonMilestone.unit, settled: false);
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(painter(tester).closing?.grown, 1);
+    expect(painter(tester).notes.first.stage, LessonStage.done);
+  });
+
+  testWidgets('a unit: its name, a double bar and the next unit', (
+    tester,
+  ) async {
+    await show(tester, milestone: LessonMilestone.unit);
+    expect(find.text('Chapitre terminé'), findsOneWidget);
+    expect(
+      find.text('« La pulsation » : tes 3 leçons sont faites.'),
+      findsOneWidget,
+    );
+    expect(find.text('Suite : Toute la clé de sol'), findsOneWidget);
+    expect(painter(tester).closing?.isFinal, isFalse);
+  });
+
+  testWidgets('the path: the final bar, and a piece to choose', (tester) async {
+    await show(tester, milestone: LessonMilestone.path, next: null);
+    expect(find.text('Parcours terminé'), findsOneWidget);
+    expect(painter(tester).closing?.isFinal, isTrue);
+    await tester.tap(find.text('Choisir un morceau'));
+    expect(calls, ['choose']);
   });
 
   testWidgets('a lesson without exercises has no count', (tester) async {

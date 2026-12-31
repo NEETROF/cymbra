@@ -23,7 +23,7 @@
     "path": {
       "id": "aa8281e8-053d-4455-a0c5-bb6ebb05c2a9",
       "title": "Cymbra Music, refonte, parcours",
-      "version": "1798722016-75fa"
+      "version": "1798725590-d398"
     }
   },
   "approved_on": "2026-12-31",
@@ -22490,6 +22490,336 @@
       "w": 956,
       "h": 440,
       "sha256": "294851a2a21b878d2df82029c46fe1f2f2294ab70038ed2ed1487c135a3cc3ec",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-lecon-finie-mouvement-ordinateur.dc.html",
+      "title": "496. Leçon finie, la portée vibre · Ordinateur",
+      "page": "fete",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "cb1d5b8fd73f396bf0bfba9703d11f0213a9a220f25405dbc0f5f6bac3255d2b",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-lecon-finie-mouvement-tablette.dc.html",
+      "title": "496. Leçon finie, la portée vibre · Tablette",
+      "page": "fete",
+      "x": 0,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "abb830d2b2d60dd1233c62b94b8f47725159608091081e0bf1d6644d0c6213ee",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-lecon-finie-mouvement-mobile.dc.html",
+      "title": "496. Leçon finie, la portée vibre · Mobile",
+      "page": "fete",
+      "x": 0,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "cc730984fd261c75c1423f0036e26cec92301721aa6e43469c90d955158e3b80",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-lecon-finie-mouvement-clair-ordinateur.dc.html",
+      "title": "497. Leçon finie, la portée vibre, thème clair · Ordinateur",
+      "page": "fete",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "1317f25189ddbd6d123f9baa90e5e97360cedb6829d67d2c36059d6881a07ef5",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-lecon-finie-mouvement-clair-tablette.dc.html",
+      "title": "497. Leçon finie, la portée vibre, thème clair · Tablette",
+      "page": "fete",
+      "x": 1520,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "c6ca22158b02fe5a830c11177d6e4901bb385d777d5fb094d69d403d8ac3b593",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-lecon-finie-mouvement-clair-mobile.dc.html",
+      "title": "497. Leçon finie, la portée vibre, thème clair · Mobile",
+      "page": "fete",
+      "x": 1520,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "48ee6afb3e11f387dc0dcc6df38fc14933ecc5d3638e0a08859920677188271e",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-chapitre-fini-mouvement-ordinateur.dc.html",
+      "title": "498. Chapitre terminé, les notes sautent · Ordinateur",
+      "page": "fete",
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "90430c79df94e97e852d874c2fccf38f8e85f7c9216114952fb48064a4303a10",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-chapitre-fini-mouvement-tablette.dc.html",
+      "title": "498. Chapitre terminé, les notes sautent · Tablette",
+      "page": "fete",
+      "x": 3040,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "249112f0cfc5aacabfc0b16a094d022c2d18cbc397c0de6650e100a2e2f567d2",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-chapitre-fini-mouvement-mobile.dc.html",
+      "title": "498. Chapitre terminé, les notes sautent · Mobile",
+      "page": "fete",
+      "x": 3040,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "f6e479a00d44f33e72a242d7c011a83f68890704d1bbdc329851e63667a7b9e3",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-chapitre-fini-mouvement-clair-ordinateur.dc.html",
+      "title": "499. Chapitre terminé, les notes sautent, thème clair · Ordinateur",
+      "page": "fete",
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "8289285a3c5b095fceb47b5325fe633fffd209aba93f66ccc6dc00e17df0a331",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-chapitre-fini-mouvement-clair-tablette.dc.html",
+      "title": "499. Chapitre terminé, les notes sautent, thème clair · Tablette",
+      "page": "fete",
+      "x": 4560,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "a8c03511bae8930a20d12747da528224b688dbef6520dd3114b1e5f3b5958eaf",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-chapitre-fini-mouvement-clair-mobile.dc.html",
+      "title": "499. Chapitre terminé, les notes sautent, thème clair · Mobile",
+      "page": "fete",
+      "x": 4560,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "7b4f0e0341be90dad33c2dc001b7405c28fc52f0590852823ebd9326e8b1a370",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-chapitre-fini-ordinateur.dc.html",
+      "title": "500. Chapitre terminé · Ordinateur",
+      "page": "fete",
+      "x": 6080,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "6b8799d932cac98d57996f62a597fac3bc9d829320d40b90d8e77ced6ea684ca",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-chapitre-fini-tablette.dc.html",
+      "title": "500. Chapitre terminé · Tablette",
+      "page": "fete",
+      "x": 6080,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "dcb0f8f73d2a573853053d4a03637d38bb19d809a3d999d20851c2ebae22c322",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-chapitre-fini-mobile.dc.html",
+      "title": "500. Chapitre terminé · Mobile",
+      "page": "fete",
+      "x": 6080,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "158766e2e6469c66c3b4e7c39da332ebde50d020cccf3aa7a72204a207d10638",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-chapitre-fini-clair-ordinateur.dc.html",
+      "title": "501. Chapitre terminé, thème clair · Ordinateur",
+      "page": "fete",
+      "x": 7600,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "94169037072e7bf34be584dc3aa663abe2a1f40272a652fd75d9f937be98b8ef",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-chapitre-fini-clair-tablette.dc.html",
+      "title": "501. Chapitre terminé, thème clair · Tablette",
+      "page": "fete",
+      "x": 7600,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "54819335ce5e2c9dbdbe8b52f0ea22b41721c5204242baf448c1ab31cb191edb",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-chapitre-fini-clair-mobile.dc.html",
+      "title": "501. Chapitre terminé, thème clair · Mobile",
+      "page": "fete",
+      "x": 7600,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "0d6d7d00b5efed0f5c10e33172b4eb2bce95715f01b20d21aec5ca8f4a6afa26",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-parcours-termine-ordinateur.dc.html",
+      "title": "502. Parcours terminé · Ordinateur",
+      "page": "fete",
+      "x": 9120,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "f7129658ecae698e9c8905b7f01df51bd8d143aadb957f6bc8b4eade651762e3",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-parcours-termine-tablette.dc.html",
+      "title": "502. Parcours terminé · Tablette",
+      "page": "fete",
+      "x": 9120,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "4e06c623ce0eead5d11437e630f0fef4532475af2d6669a5bc0ce41c74a31807",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-parcours-termine-mobile.dc.html",
+      "title": "502. Parcours terminé · Mobile",
+      "page": "fete",
+      "x": 9120,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "5c03201369207df73624459edf9a4067376045dd736e1fef8609a403f08bf686",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-parcours-termine-clair-ordinateur.dc.html",
+      "title": "503. Parcours terminé, thème clair · Ordinateur",
+      "page": "fete",
+      "x": 10640,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "9740706e40fc0f36ff4e515573694dc742392b2cbb6c2a91ef89ba47057c6f71",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-parcours-termine-clair-tablette.dc.html",
+      "title": "503. Parcours terminé, thème clair · Tablette",
+      "page": "fete",
+      "x": 10640,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "ba14cd828c46ccd3a86b31e5c32b81638bb2c0ecccf11219597252e4dc1b8a83",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-parcours-termine-clair-mobile.dc.html",
+      "title": "503. Parcours terminé, thème clair · Mobile",
+      "page": "fete",
+      "x": 10640,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "6c481b3fc0cc4ca887847632cebdff82f1006f837c38656e7e461bc9845cea82",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-seance-faite-mouvement-ordinateur.dc.html",
+      "title": "504. Objectif du jour, l’anneau se ferme · Ordinateur",
+      "page": "fete",
+      "x": 12160,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "f5cc3480f6fac2e1cef2f98efa9d4687c127182415e7050bf595d6e3ab02a53a",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-seance-faite-mouvement-tablette.dc.html",
+      "title": "504. Objectif du jour, l’anneau se ferme · Tablette",
+      "page": "fete",
+      "x": 12160,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "8e5a523838225c1a596e627fd135198a987acfc50da966db116cc45315211043",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-seance-faite-mouvement-mobile.dc.html",
+      "title": "504. Objectif du jour, l’anneau se ferme · Mobile",
+      "page": "fete",
+      "x": 12160,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "2f4087607af6f0544d2d09a72f534262c0b5a3809c1ac3ac1470f4b3be022579",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-seance-faite-mouvement-clair-ordinateur.dc.html",
+      "title": "505. Objectif du jour, l’anneau se ferme, thème clair · Ordinateur",
+      "page": "fete",
+      "x": 13680,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "788baab61e6c5008da32e7aa6a03cae911bf49350b0944ea324d01a7ae704e1f",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-seance-faite-mouvement-clair-tablette.dc.html",
+      "title": "505. Objectif du jour, l’anneau se ferme, thème clair · Tablette",
+      "page": "fete",
+      "x": 13680,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "e09449cdb5941d13c6fa182d2ab963011b08dbdf4a55b2d8c0dce2c2f6d893ae",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-seance-faite-mouvement-clair-mobile.dc.html",
+      "title": "505. Objectif du jour, l’anneau se ferme, thème clair · Mobile",
+      "page": "fete",
+      "x": 13680,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "1b06d475926b6ccf4b776530830f45700ef8dc8d4976712e427b7bbbf0681efb",
       "document": "path"
     }
   ]

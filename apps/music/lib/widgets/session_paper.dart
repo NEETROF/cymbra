@@ -25,6 +25,7 @@ import '../courses/course_manifest.dart';
 import '../courses/lesson_opening.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/course_catalog_service.dart';
+import '../painters/celebration_motion.dart';
 import '../state/daily_session.dart';
 import '../state/daily_session_core.dart' show minutesLeft, shareOfPractice;
 import '../state/lesson_piece.dart';
@@ -418,11 +419,19 @@ class _Explanation extends StatelessWidget {
 ///
 /// Drawings: `Refonte-seance-faite-*`.
 class SessionDonePaper extends ConsumerWidget {
-  const SessionDonePaper({super.key, required this.left, required this.onOpen});
+  const SessionDonePaper({
+    super.key,
+    required this.left,
+    required this.onOpen,
+    this.motion,
+  });
 
   /// The activities still proposed.
   final List<SessionActivity> left;
   final ValueChanged<SessionActivity> onOpen;
+
+  /// While the goal just reached is celebrated: its check lands with the ring.
+  final GoalMotion? motion;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -461,10 +470,13 @@ class SessionDonePaper extends ConsumerWidget {
                 Row(
                   spacing: compact ? 10 : 15,
                   children: [
-                    Icon(
-                      Icons.check_circle,
-                      size: compact ? 24 : 36,
-                      color: context.tokens.success,
+                    Transform.scale(
+                      scale: motion?.checkScale ?? 1,
+                      child: Icon(
+                        Icons.check_circle,
+                        size: compact ? 24 : 36,
+                        color: context.tokens.success,
+                      ),
                     ),
                     Expanded(
                       child: Semantics(

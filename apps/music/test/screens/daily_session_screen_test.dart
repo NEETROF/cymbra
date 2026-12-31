@@ -12,9 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/day_card.dart';
+import 'package:music/painters/celebration_motion.dart';
+import 'package:music/state/day_goal_cue.dart';
 import 'package:music/components/pick_window.dart';
 import 'package:music/components/practice_ring.dart';
 import 'package:music/courses/course_manifest.dart';
@@ -223,6 +228,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('session-more')), findsNothing);
+    // Once the ring is closed.
+    await tester.pump(const Duration(seconds: 2));
     expect(find.text('2 of 2'), findsOneWidget);
   });
 
@@ -419,5 +426,92 @@ void main() {
       'unknown',
       'fugue',
     ]);
+  });
+
+  group('the goal of the day', () {
+    GoalMotion? motion(WidgetTester tester) =>
+        tester.widget<GoalRing>(find.byType(GoalRing)).motion;
+
+    Future<void> mark(
+      WidgetTester tester,
+      ProviderContainer container,
+      String lesson,
+    ) async {
+      await container.read(todayLedgerProvider.notifier).markLesson(lesson);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('is celebrated once, by the activity that reaches it', (
+      tester,
+    ) async {
+      final container = await pump(tester);
+      await mark(tester, container, 'l1');
+      expect(motion(tester), isNull);
+      await mark(tester, container, 'l2');
+      // The ring is still open, and says so.
+      expect(find.text('1 of 2'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1340));
+      expect(motion(tester)?.isClosed, isTrue);
+      expect(find.text('2 of 2'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(motion(tester), isNull);
+      // One more activity changes nothing.
+      await mark(tester, container, 'l3');
+      expect(motion(tester), isNull);
+      expect(container.read(dayGoalCueProvider), isFalse);
+    });
+
+    testWidgets('waits until the path is uncovered', (tester) async {
+      final container = await pump(tester);
+      await mark(tester, container, 'l1');
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await mark(tester, container, 'l2');
+      await tester.pump(const Duration(seconds: 3));
+      expect(container.read(dayGoalCueProvider), isTrue);
+      navigator.pop();
+      await tester.pump();
+      await tester.pump();
+      expect(container.read(dayGoalCueProvider), isFalse);
+      expect(motion(tester)?.isClosed, isFalse);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('lowered to what is done, is not celebrated', (tester) async {
+      final container = await pump(tester);
+      await mark(tester, container, 'l1');
+      await container.read(todayLedgerProvider.notifier).setGoal(1);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('1 of 1'), findsOneWidget);
+      expect(motion(tester), isNull);
+      expect(container.read(dayGoalCueProvider), isFalse);
+    });
+
+    testWidgets('shows its final picture when animations are reduced', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final container = await pump(tester);
+      await mark(tester, container, 'l1');
+      await mark(tester, container, 'l2');
+      expect(motion(tester), isNull);
+      expect(find.text('2 of 2'), findsOneWidget);
+      expect(container.read(dayGoalCueProvider), isFalse);
+    });
   });
 }

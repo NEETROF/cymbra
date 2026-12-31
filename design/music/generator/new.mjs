@@ -1944,6 +1944,41 @@ let SESB;{CN=477;const dial=(cx,cy,r,v,t,sw,q)=>v>=1?I(cx,cy,2*r+4,'cc',t.ok):SE
  both('Test de niveau, on part du début','test-debut',test(2,'debut'));
  both('Parcours, des leçons déjà acquises','parcours-acquis',(f,t)=>{const p=f==='P',g={D:[1408,52],T:[1352,76],P:[886,30]}[f];const b=SES.sd({sub:p?'21 leçons déjà acquises.':'21 leçons déjà acquises, tu commences à la clé de fa.',dn:[7,0],nu:1,acq:0,un:[['Toute la clé de sol',7,['La et si','Le do aigu et l’octave','Lignes et interlignes','Les lignes supplémentaires','Secondes et tierces','Bilan : toute la portée','À toi de jouer']],['La clé de fa et la main gauche',0,['La clé de fa','Do, si, la, sol : on descend','Toute la portée de fa','Le do central, le pont','Lire des deux côtés','Bilan : la clé de fa','À toi de jouer']]],panel:SES.panel(FA,[],0,2)})(f,t);
   const w=p?148:182;return b+abtn(g[0]-w,g[1]-(p?20:22),w,p?40:44,`background: ${t.sf}; color: ${t.tx}; font-size: ${p?14:16}px; font-weight: 600`,G('replay',p?18:20,t.mu)+'Refaire le test');});}
+// celebrations of the path: the staff is an instrument. A note takes its colour, the lines vibrate like strings; a chapter closes on a double bar
+let FETE=null;
+{CN=495;const cl=v=>Math.max(0,Math.min(1,v)),oc=v=>1-Math.pow(1-cl(v),3),ob=v=>{const u=cl(v)-1;return 1+2.70158*u*u*u+1.70158*u*u;},se=(a,d,T_)=>cl((T_-a)/d);
+ const PS={lecon:[8,6,4,5,3,2],chapitre:[8,7,6,5,4,3,2],parcours:[8,7,6,5,4,3,2]};
+ // the paper at T_ milliseconds: everything is a function of the time, 9999 is the picture that stays
+ const paper=(kind,f,t,T_)=>{const p=f==='P',D=f==='D',{w,ph}={D:{w:1360,ph:796},T:{w:1304,ph:888},P:{w:800,ph:370}}[f],m=p?14:28,bh=p?44:56,cy_=p?116:D?250:280,gap=p?14:28,Y=v=>cy_+(v-4)*gap/2,r=p?13:25,ps=PS[kind],les=kind==='lecon',end=kind==='parcours';
+  const sx=w/2-(p?270:430)+(p?60:90)-(les?0:p?30:45),dx=les?(p?90:143):(p?80:128),X_=i=>sx+i*dx,pl=les?1:6,x0=m+10,x1=w-m-10;
+  // the strings: plucked under the note at 120 ms, still after a second and a half
+  const q=(T_-120)/1000,amp=q>0?(p?9:17)*Math.exp(-3*q):0,line=i=>{const yy=Y(2*i);if(amp<.15)return L(x0,yy,x1,yy,'#C9BDA8',1.4);const xp=(X_(pl)-x0)/(x1-x0),pts=[];for(let k=0;k<=80;k++){const u=k/80;let d=0;for(let h=1;h<=5;h++)d+=Math.sin(h*Math.PI*xp)*Math.sin(h*Math.PI*u)*Math.cos(2*Math.PI*(3.4+i*.35)*h*q)/h;pts.push(`${n(x0+u*(x1-x0))} ${n(yy+amp*d*(1-.12*Math.abs(i-2)))}`);}return `<path d="M${pts.join('L')}" fill="none" stroke="#C9BDA8" stroke-width="1.6"/>`;};
+  let o=[0,1,2,3,4].map(line).join('')+BV(m+(p?14:30),Y(6),p?56:112,0xE050,t.ink);
+  // the double bar of a chapter, the final one of the path
+  if(!les){const xb=X_(6)+(p?50:92),g=oc(se(900,420,T_)),H=4*gap,yb=Y(8)-H*g;if(g>0)o+=L(xb,Y(8),xb,yb,t.ink,p?1.8:3)+(end?RC(xb+(p?5:9),yb,p?6:10,H*g,`fill="${t.ink}"`):L(xb+(p?6:10),Y(8),xb+(p?6:10),yb,t.ink,p?1.8:3));}
+  o+=ps.map((v,i)=>{const X=X_(i),up=v>4,isN=i===pl,nx=les&&i===pl+1;
+   const fill=i<pl?1:isN?oc(se(100,260,T_)):0,lit=nx?oc(se(620,320,T_)):0,hop=les?0:Math.sin(Math.PI*se(420+i*85,340,T_))*(p?13:26),sc=isN?1+.38*Math.sin(Math.PI*se(100,420,T_)):nx?.8+.2*ob(se(620,380,T_)):1,y=Y(v)-hop,wait=isN&&fill<1,c=i<pl||isN?(fill>.5?GR:VI):nx&&lit>0?VI:t.pmu,ico=i<=pl?(fill>.5?'check':'play'):nx&&lit>.4?'play':null,full=i<=pl||(nx&&lit>0);
+   const rip=isN?se(140,720,T_):0,halo=isN&&les?.18*oc(se(200,400,T_)):0;
+   return (rip>0&&rip<1?E(X,y,r*(1.2+2.6*oc(rip)),r*(1.1+2.4*oc(rip)),`fill="none" stroke="${GR}" stroke-opacity="${n(.55*(1-rip))}" stroke-width="${p?2.4:4}"`):'')+(halo?E(X,y,r*2,r*1.8,`fill="${GR}" fill-opacity="${n(halo)}"`):'')
+    +`<g transform="translate(${n(X)} ${n(y)}) scale(${n(sc)})">`+L((up?1:-1)*r,0,(up?1:-1)*r,(up?-1:1)*(p?42:82),c,p?2:3.4)+`<ellipse cx="0" cy="0" rx="${n(r*1.16)}" ry="${n(r*.88)}" transform="rotate(-20)" fill="${full?c:t.pa}" stroke="${c}" stroke-width="${full?0:2}"/>`+(ico?`<text x="0" y="${p?7:13}" font-family="MIcons" font-size="${p?15:28}" fill="#fff" text-anchor="middle">${String.fromCodePoint(IC[ico])}</text>`:'')+'</g>';}).join('');
+  const W={lecon:['Leçon terminée','3 exercices sur 4 réussis du premier coup','Retour au parcours',p?'Suite : La ronde et la mesure':'Continuer : La ronde et la mesure','play'],chapitre:['Chapitre terminé','« La pulsation et le rythme » : tes sept leçons sont faites.','Retour au parcours',p?'Suite : Toute la clé de sol':'Continuer : Toute la clé de sol','play'],parcours:['Parcours terminé','Toutes les leçons sont faites. À toi les morceaux !','Retour au parcours','Choisir un morceau','search']}[kind];
+  const w1=p?330:470,w2=p?180:250,XB=(w-w1-w2-14)/2,Yb=ph-(p?74:D?150:170);
+  return SVG(0,0,w,ph,o,`0 0 ${w} ${ph}`,les?'Deux leçons sur six terminées':'Les sept leçons du chapitre sont faites')+T(w/2,p?218:D?478:540,W[0],{z:p?34:72,w:800,f:DISP,c:t.ink,ls:p?-1:-2.4,a:'c',cw:1000,tag:'h2'})+T(w/2,p?253:D?548:616,W[1],{z:p?16:24,w:500,c:t.pmu,a:'c',cw:1000})
+   +abtn(XB,Yb,w2,bh,`background: ${VI}1A; color: ${VI}; font-size: ${p?16:19}px; font-weight: 700`,W[2])+abtn(XB+w2+14,Yb,w1,bh,`background: ${VI}; color: #fff; font-size: ${p?16:19}px; font-weight: 700`,G(W[4],p?22:28,'#fff')+W[3]);};
+ const fin=(kind,T_)=>(f,t)=>{const p=f==='P',b=BODYS[`Refonte-lecon-finie-${t===light?'clair-':''}${nm[f]}`],k=`background: ${t.pa}; border-radius: ${p?16:26}px; overflow: hidden`,i=b.indexOf(k);if(i<0)throw Error('paper');const j=b.lastIndexOf('<div',i),e=b.indexOf('>',i)+1;let h=b.slice(0,j);if(kind!=='lecon')h=need(h,'La noire et la blanche','À toi de jouer');if(kind==='parcours')h=need(h,'La pulsation et le rythme','Intervalles, accords et oreille');return h+b.slice(j,e)+paper(kind,f,t,T_)+'</div>';};
+ // the goal of the day: the ring closes, turns green, and the paper says it
+ const goal=T_=>(f,t)=>{const p=f==='P',su=`${t===light?'clair-':''}${nm[f]}`,cx=p?18:22,r=p?9:12,sw=p?4:5,v=.5+.5*oc(se(150,700,T_)),dn=T_>=850,S1=SES.ring(cx,22,r,1,t,sw);
+  let b=BODYS['Refonte-seance-faite-'+su];const pop=1+.3*Math.sin(Math.PI*se(850,380,T_)),rp=se(850,650,T_),R1=dn?`<div style="position: absolute; left: 0px; top: 0px; width: ${2*cx}px; height: 44px; transform: scale(${n(pop)})">${SES.ring(cx,22,r,1,t,sw)}</div>`+(rp<1?SVG(cx-40,22-40,80,80,E(40,40,r*(1.1+.55*oc(rp)),r*(1.1+.55*oc(rp)),`fill="none" stroke="${t.ok}" stroke-opacity="${n(.7*(1-rp))}" stroke-width="${p?2.4:3}"`),'0 0 80 80',''):''):SES.ring(cx,22,r,Math.min(v,.995),t,sw);
+  b=need(b,S1,R1);if(!dn)b=need(b,/2 sur 2/g,'1 sur 2').replace(new RegExp(`(color: )${t.ok}([^>]*>1 sur 2)`),`$1${t.tx}$2`);
+  // the check of the paper lands with the ring
+  const c0=I(p?29:49,p?30:52,p?24:36,'cc','#0D704A'),cs=ob(se(850,420,T_));b=need(b,c0,`<div style="position: absolute; left: 0px; top: 0px; width: ${p?58:98}px; height: ${p?60:104}px; transform: scale(${n(cs)})">${c0}</div>`);return b;};
+ FETE={fin,goal};
+ both('Leçon finie, la portée vibre','lecon-finie-mouvement',fin('lecon',260));
+ both('Chapitre terminé, les notes sautent','chapitre-fini-mouvement',fin('chapitre',800));
+ both('Chapitre terminé','chapitre-fini',fin('chapitre',9999));
+ both('Parcours terminé','parcours-termine',fin('parcours',9999));
+ both('Objectif du jour, l’anneau se ferme','seance-faite-mouvement',goal(1040));}
 //NEXT
+if(process.env.VID==='fete'){const fs=await import('node:fs'),o=[],go=(fn,ms)=>{for(let T_=0;T_<=ms;T_+=40)o.push(fn(T_>=ms-40?9999:T_)('P',dark));};go(x=>FETE.fin('lecon',x),2000);go(x=>FETE.fin('chapitre',x),2600);go(x=>FETE.fin('parcours',x),2600);go(x=>FETE.goal(x),2400);fs.writeFileSync(ROOT+'/fete.json',JSON.stringify(o));}
 if(process.env.VID==='drum'){const fs=await import('node:fs');DR=true;dcascade('D',{bare:1,anim:1});DR=false;const pn=BODYS['Refonte-batterie-reglages-premiere-fois-ordinateur'],X=DX(DG.D),bl=(x)=>ready('D',dark,{card:1,x:Math.max((X.h+X.c)/2-280,X.h+1440*.115*.55+10),y:120,w:560,ti:['Frappe pour commencer'],...x});
  fs.writeFileSync(ROOT+'/drum.json',JSON.stringify({player:BODYS.dopenD,panel:pn.slice(pn.lastIndexOf('<div role="dialog"')),home:BODYS['Refonte-batterie-accueil-ordinateur'],b1:bl({su:['Crash et grosse caisse ensemble.'],bt:[]}),b2:bl({su:['Crash et grosse caisse ensemble, ou touche lecture.'],v:48,bt:[['Modifier les réglages','tune',0,236]]}),ev:UP(40,0)}));}
