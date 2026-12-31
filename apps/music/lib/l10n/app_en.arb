@@ -8998,5 +8998,151 @@
         "type": "int"
       }
     }
+  },
+  "placementQuestion": "Have you played the piano before?",
+  "@placementQuestion": {
+    "description": "Title of the window shown at the first opening of the learning path."
+  },
+  "placementBeginner": "I'm a beginner",
+  "@placementBeginner": {
+    "description": "Answer to placementQuestion: starts at the first lesson."
+  },
+  "placementBeginnerText": "We start with middle C.",
+  "@placementBeginnerText": {
+    "description": "Under placementBeginner."
+  },
+  "placementPlayer": "I can already play a little",
+  "@placementPlayer": {
+    "description": "Answer to placementQuestion: starts the placement test."
+  },
+  "placementPlayerText": "Six short exercises, two minutes at most, to find your lesson.",
+  "@placementPlayerText": {
+    "description": "Under placementPlayer."
+  },
+  "placementTitle": "Find your lesson",
+  "@placementTitle": {
+    "description": "Name of the placement test, at the top of its screen."
+  },
+  "placementStep": "Exercise {step} of {total}",
+  "@placementStep": {
+    "description": "Which exercise of the placement test is under way.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "placementOver": "Test finished",
+  "@placementOver": {
+    "description": "Under placementTitle once the test is over."
+  },
+  "placementLeave": "Stop the test",
+  "@placementLeave": {
+    "description": "Name of the cross that leaves the placement test."
+  },
+  "placementUnknown": "I don’t know",
+  "@placementUnknown": {
+    "description": "Goes on to the next exercise of the placement test."
+  },
+  "placementNotes": "Play these notes, one by one.",
+  "@placementNotes": {
+    "description": "Exercise of the placement test: notes on a staff."
+  },
+  "placementRhythm": "Tap this rhythm with the metronome.",
+  "@placementRhythm": {
+    "description": "Exercise of the placement test: a rhythm to tap."
+  },
+  "placementHands": "Play both hands together.",
+  "@placementHands": {
+    "description": "Exercise of the placement test: two staves."
+  },
+  "placementSigns": "Play these notes. Look closely at the signs.",
+  "@placementSigns": {
+    "description": "Exercise of the placement test: notes with a sharp and a flat."
+  },
+  "placementFoundText": "{count, plural, =1{You already know 1 lesson. It stays open if you want to see it again.} other{You already know {count} lessons. They stay open if you want to see them again.}}",
+  "@placementFoundText": {
+    "description": "Result of the placement test: lessons before the one to start at.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "placementFirstTitle": "Let’s start from the beginning",
+  "@placementFirstTitle": {
+    "description": "Result of the placement test: start at the first lesson."
+  },
+  "placementFirstText": "The first lesson shows you the keyboard and middle C.",
+  "@placementFirstText": {
+    "description": "Under placementFirstTitle."
+  },
+  "placementSeePath": "See the path",
+  "@placementSeePath": {
+    "description": "Leaves the result of the placement test for the learning path."
+  },
+  "placementStartAt": "Start: {title}",
+  "@placementStartAt": {
+    "description": "Opens the lesson found by the placement test.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "placementStartFirst": "Start lesson 1",
+  "@placementStartFirst": {
+    "description": "Opens the first lesson, from the result of the placement test."
+  },
+  "placementTake": "Take the test",
+  "@placementTake": {
+    "description": "Button of the learning path that opens the placement test, never taken yet."
+  },
+  "placementAgain": "Retake the test",
+  "@placementAgain": {
+    "description": "Button of the learning path that opens the placement test again."
+  },
+  "pathAcquired": "Already known",
+  "@pathAcquired": {
+    "description": "Under the name of a unit of the learning path that the placement test found known."
+  },
+  "pathAcquiredShort": "{count, plural, =1{1 lesson already known.} other{{count} lessons already known.}}",
+  "@pathAcquiredShort": {
+    "description": "Under the title of the learning path, on a phone, after the placement test.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "placementFoundTitle": "You start {unit, select, u2{with rhythm} u3{with higher notes} u4{with the bass clef} u5{with eighth notes} u6{with sharps and flats} u7{with intervals and chords} other{with “{title}”}}",
+  "@placementFoundTitle": {
+    "description": "Result of the placement test: the unit to start at.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pathAcquiredIntro": "{count, plural, =1{1 lesson already known, you start {unit, select, u2{with rhythm} u3{with higher notes} u4{with the bass clef} u5{with eighth notes} u6{with sharps and flats} u7{with intervals and chords} other{with “{title}”}}.} other{{count} lessons already known, you start {unit, select, u2{with rhythm} u3{with higher notes} u4{with the bass clef} u5{with eighth notes} u6{with sharps and flats} u7{with intervals and chords} other{with “{title}”}}.}}",
+  "@pathAcquiredIntro": {
+    "description": "Under the title of the learning path, after the placement test.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }

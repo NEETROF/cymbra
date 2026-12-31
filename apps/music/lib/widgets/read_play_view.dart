@@ -29,6 +29,7 @@ import '../state/note_label.dart';
 import 'lesson_frame.dart';
 import 'lesson_keyboard.dart';
 import 'lesson_staff.dart';
+import 'state_timers.dart';
 
 /// A course `readPlay` step (change: add-notation-courses, schema v2): read one
 /// or more notes on a [LessonStaff] and play them on the on-screen keyboard or
@@ -62,14 +63,13 @@ class ReadPlayView extends ConsumerStatefulWidget {
   ConsumerState<ReadPlayView> createState() => _ReadPlayViewState();
 }
 
-class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
+class _ReadPlayViewState extends ConsumerState<ReadPlayView> with StateTimers {
   /// Non-empty by construction: the manifest parser declines a `readPlay`
   /// block without notes.
   late final List<LessonPitch> _notes = widget.block.notes;
 
   late final LessonSounder _sounder;
   StreamSubscription<MidiEvent>? _sub;
-  final Set<Timer> _timers = {};
 
   /// Next note to play (drill and melody); notes before it are done.
   int _index = 0;
@@ -114,21 +114,8 @@ class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
   @override
   void dispose() {
     _sub?.cancel();
-    for (final t in _timers) {
-      t.cancel();
-    }
     _sounder.dispose();
     super.dispose();
-  }
-
-  /// A cancellable delay that never leaks a timer past [dispose].
-  void _after(Duration d, VoidCallback fn) {
-    late final Timer t;
-    t = Timer(d, () {
-      _timers.remove(t);
-      if (mounted) fn();
-    });
-    _timers.add(t);
   }
 
   void _play(int pitch, {required bool fromScreen}) {
@@ -152,7 +139,7 @@ class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
       _named = null;
       flash.add(pitch);
     });
-    _after(const Duration(milliseconds: 260), () {
+    after(const Duration(milliseconds: 260), () {
       setState(() => flash.remove(pitch));
     });
     if (_advancing) return;
@@ -175,7 +162,7 @@ class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
       // Let the learner *see* the note validate on the staff before it is
       // replaced by the next one.
       setState(() => _advancing = true);
-      _after(const Duration(milliseconds: 350), _advance);
+      after(const Duration(milliseconds: 350), _advance);
     } else {
       _advance();
     }
@@ -210,7 +197,7 @@ class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
     if (_done) return;
     setState(() => _done = true);
     _sounder.chime();
-    _after(const Duration(milliseconds: 450), () {
+    after(const Duration(milliseconds: 450), () {
       widget.onCompleted(flawless: !_flawed);
     });
   }

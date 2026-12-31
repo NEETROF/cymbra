@@ -30,12 +30,13 @@ abstract class DailySessionService {
   /// Most activities one call may send.
   static const int mostAtOnce = 100;
 
-  /// Sends [done] and [goal], and returns what the server knows of [day]. Safe
+  /// Sends [done], [goal] and [placement], and returns what the server knows of [day]. Safe
   /// to repeat. Throws when the server did not answer.
   Future<DayRecord> syncDay({
     required String day,
     required List<DoneActivity> done,
     GoalChoice? goal,
+    PathPlacement? placement,
   });
 }
 
@@ -58,6 +59,7 @@ class GrpcDailySessionService implements DailySessionService {
     required String day,
     required List<DoneActivity> done,
     GoalChoice? goal,
+    PathPlacement? placement,
   }) => _authed((bearer) async {
     final answer = await _client.syncDay(
       daily.SyncDayRequest(
@@ -69,6 +71,12 @@ class GrpcDailySessionService implements DailySessionService {
                 activities: goal.activities,
                 changedAtMs: Int64(goal.changedAt),
               ),
+        placement: placement == null
+            ? null
+            : daily.PathPlacement(
+                lessonId: placement.lessonId,
+                placedAtMs: Int64(placement.placedAt),
+              ),
       ),
       options: bearerOptions(bearer),
     );
@@ -78,6 +86,12 @@ class GrpcDailySessionService implements DailySessionService {
           ? (
               activities: answer.goal.activities,
               changedAt: answer.goal.changedAtMs.toInt(),
+            )
+          : null,
+      placement: answer.hasPlacement()
+          ? (
+              lessonId: answer.placement.lessonId,
+              placedAt: answer.placement.placedAtMs.toInt(),
             )
           : null,
     );

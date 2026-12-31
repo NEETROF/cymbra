@@ -65,11 +65,20 @@ pub struct DailyGoal {
     pub changed_at_ms: i64,
 }
 
+/// Where the learning path starts (change: add-music-placement-test).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PathPlacement {
+    /// Empty when the player starts from the beginning without the test.
+    pub lesson_id: String,
+    pub placed_at_ms: i64,
+}
+
 /// What a device sends, or reads back.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DayState {
     pub done: Vec<DoneActivity>,
     pub goal: Option<DailyGoal>,
+    pub placement: Option<PathPlacement>,
 }
 
 /// Storage port of the session.
@@ -103,6 +112,13 @@ pub fn admissible(news: DayState, erased_at: i64, now: i64) -> Result<DayState> 
     if news.goal.is_some_and(|g| !(1..=3).contains(&g.activities)) {
         return refuse("a goal is 1 to 3 activities");
     }
+    if news
+        .placement
+        .as_ref()
+        .is_some_and(|p| p.lesson_id.len() > MAX_ITEM_ID)
+    {
+        return refuse("the id of the lesson is too long");
+    }
     Ok(DayState {
         done: news
             .done
@@ -119,6 +135,13 @@ pub fn admissible(news: DayState, erased_at: i64, now: i64) -> Result<DayState> 
             .map(|g| DailyGoal {
                 changed_at_ms: g.changed_at_ms.min(now),
                 ..g
+            }),
+        placement: news
+            .placement
+            .filter(|p| !predates_erasure(p.placed_at_ms, erased_at))
+            .map(|p| PathPlacement {
+                placed_at_ms: p.placed_at_ms.min(now),
+                ..p
             }),
     })
 }
@@ -143,6 +166,13 @@ mod tests {
         })
     }
 
+    fn placement(lesson: &str, at: i64) -> Option<PathPlacement> {
+        Some(PathPlacement {
+            lesson_id: lesson.into(),
+            placed_at_ms: at,
+        })
+    }
+
     #[test]
     fn a_kind_reads_back_as_it_is_written() {
         for kind in ActivityKind::ALL {
@@ -163,10 +193,12 @@ mod tests {
         let news = DayState {
             done: vec![lesson("a", 10), lesson("b", 11)],
             goal: goal(3, 10),
+            placement: placement("b", 10),
         };
         let kept = admissible(news, 10, 100).unwrap();
         assert_eq!(kept.done, [lesson("b", 11)]);
         assert_eq!(kept.goal, None);
+        assert_eq!(kept.placement, None);
     }
 
     #[test]
@@ -174,10 +206,12 @@ mod tests {
         let news = DayState {
             done: vec![lesson("a", 500)],
             goal: goal(1, 500),
+            placement: placement("", 500),
         };
         let kept = admissible(news, 0, 100).unwrap();
         assert_eq!(kept.done[0].done_at_ms, 100);
         assert_eq!(kept.goal.unwrap().changed_at_ms, 100);
+        assert_eq!(kept.placement, placement("", 100));
     }
 
     #[test]
@@ -185,23 +219,27 @@ mod tests {
         let bad = [
             DayState {
                 done: vec![lesson("a", 1); MAX_DONE + 1],
-                goal: None,
+                ..DayState::default()
             },
             DayState {
                 done: vec![lesson("", 1)],
-                goal: None,
+                ..DayState::default()
             },
             DayState {
                 done: vec![lesson(&"x".repeat(MAX_ITEM_ID + 1), 1)],
-                goal: None,
+                ..DayState::default()
             },
             DayState {
-                done: vec![],
                 goal: goal(0, 1),
+                ..DayState::default()
             },
             DayState {
-                done: vec![],
                 goal: goal(4, 1),
+                ..DayState::default()
+            },
+            DayState {
+                placement: placement(&"x".repeat(MAX_ITEM_ID + 1), 1),
+                ..DayState::default()
             },
         ];
         for news in bad {

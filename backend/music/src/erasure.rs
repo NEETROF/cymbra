@@ -108,6 +108,7 @@ pub const USER_COLUMNS: &[UserColumn] = &[
     col("music.practice_places", "user_id", Treatment::Delete),
     col("music.daily_activities", "user_id", Treatment::Delete),
     col("music.daily_goals", "user_id", Treatment::Delete),
+    col("music.path_placements", "user_id", Treatment::Delete),
     // The moderators still need the report, not who made it.
     col("music.content_reports", "reporter_id", Treatment::Unname),
     col("music.content_reports", "reviewed_by", MODERATION),

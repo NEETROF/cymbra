@@ -27,12 +27,15 @@ import 'package:music/courses/course_manifest.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/learning_path_screen.dart';
 import 'package:music/screens/lesson_player_screen.dart';
+import 'package:music/screens/placement_test_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
 import 'package:music/services/preferences_service.dart';
+import 'package:music/state/path_placement.dart';
+import 'package:music/state/placement_core.dart';
 
 import '../support/fakes.dart';
 import '../support/lesson_driver.dart';
@@ -156,6 +159,9 @@ void main() {
     testWidgets('the path: $name', (tester) async {
       debugDefaultTargetPlatformOverride = as.platform;
       await show(tester, const LearningPathScreen(), as);
+      expect(tester.takeException(), isNull, reason: 'the question');
+      await tester.tap(find.byKey(const Key('placement-beginner')));
+      await tester.pumpAndSettle();
       debugDefaultTargetPlatformOverride = null;
       expect(tester.takeException(), isNull);
       final start = find.byKey(const Key('path-start'));
@@ -163,6 +169,49 @@ void main() {
       await tester.ensureVisible(start);
       await tester.pump();
       expect(start.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('the placement test: $name', (tester) async {
+      debugDefaultTargetPlatformOverride = as.platform;
+      final broken = <String>[];
+      // Every result, from the first unit to the last.
+      for (var passed = 0; passed <= placementExercises.length; passed++) {
+        await show(tester, const LearningPathScreen(), as);
+        await tester.tap(find.byKey(const Key('placement-player')));
+        await tester.pumpAndSettle();
+        final test = ProviderScope.containerOf(
+          tester.element(find.byType(PlacementTestScreen)),
+        ).read(placementTestProvider.notifier);
+        void look(String where) {
+          if (tester.takeException() case final Object error) {
+            broken.add('$passed, $where: ${'$error'.split('\n').first}');
+          }
+        }
+
+        for (var i = 0; i < passed; i++) {
+          look('exercise $i');
+          test.answer(passed: true);
+          await tester.pump();
+        }
+        while (find.byKey(const Key('lesson-skip')).evaluate().isNotEmpty) {
+          look('an exercise');
+          await tester.tap(find.byKey(const Key('lesson-skip')));
+          await tester.pump();
+        }
+        look('result');
+        for (final key in ['close', 'next']) {
+          final button = find.byKey(Key('lesson-celebration-$key'));
+          if (button.hitTestable().evaluate().isEmpty) {
+            broken.add('$passed: no $key');
+          }
+        }
+        await tester.tap(find.byKey(const Key('lesson-celebration-close')));
+        await tester.pumpAndSettle();
+        look('path');
+      }
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+      expect(broken, isEmpty);
     });
 
     testWidgets('every step of every lesson: $name', (tester) async {

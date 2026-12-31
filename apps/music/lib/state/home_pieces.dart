@@ -22,6 +22,7 @@ import '../services/offline_score_cache.dart';
 import 'course_completion_notifier.dart';
 import 'instrument_context.dart';
 import 'now_provider.dart';
+import 'path_placement.dart';
 import 'play_activity_notifier.dart';
 import 'recent_pieces.dart';
 import 'score_catalog.dart';
@@ -108,7 +109,7 @@ enum PathStep {
   first,
   next,
 
-  /// Every lesson was done.
+  /// Every lesson was done, or acquired before.
   finished,
 }
 
@@ -131,10 +132,8 @@ NextLesson? nextLesson(Ref ref) {
     courseCompletionProvider.select((state) => state.completed),
   );
   bool isDone(CourseListing lesson) => completed.contains(lesson.id);
-  final next = lessons.firstWhere(
-    (lesson) => !isDone(lesson),
-    orElse: () => lessons.last,
-  );
+  final left = ref.watch(lessonsLeftProvider);
+  final next = left.firstOrNull ?? lessons.last;
   final block = lessons.where(
     (lesson) => lesson.unit == next.unit && lesson.level == next.level,
   );
@@ -142,9 +141,9 @@ NextLesson? nextLesson(Ref ref) {
     lesson: next,
     done: block.where(isDone).length,
     total: block.length,
-    step: isDone(next)
+    step: left.isEmpty
         ? PathStep.finished
-        : lessons.any(isDone)
+        : lessons.any(isDone) || left.first != lessons.first
         ? PathStep.next
         : PathStep.first,
   );

@@ -23,7 +23,7 @@ import 'lesson_midi_chip.dart';
 /// The line above the paper: leave, the lesson and its unit, the steps, the
 /// instrument.
 ///
-/// Drawings: `Refonte-lecon-*`.
+/// Drawings: `Refonte-lecon-*`, `Refonte-test-*`.
 class LessonHeader extends StatelessWidget {
   const LessonHeader({
     super.key,
@@ -31,6 +31,9 @@ class LessonHeader extends StatelessWidget {
     required this.unit,
     required this.done,
     required this.total,
+    this.leaveLabel,
+    this.stepLabel,
+    this.look = StepLook.lesson,
   });
 
   final String title;
@@ -39,6 +42,11 @@ class LessonHeader extends StatelessWidget {
   /// Steps behind the player, all of them once the lesson is over.
   final int done;
   final int total;
+
+  /// Said of the cross and of the steps, where it is not a lesson.
+  final String? leaveLabel;
+  final String? stepLabel;
+  final StepLook look;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +61,7 @@ class LessonHeader extends StatelessWidget {
             children: [
               IconButton(
                 key: const Key('lesson-leave'),
-                tooltip: l10n.lessonLeave,
+                tooltip: leaveLabel ?? l10n.lessonLeave,
                 onPressed: () => Navigator.of(context).maybePop(),
                 icon: const Icon(Icons.close),
               ),
@@ -99,8 +107,8 @@ class LessonHeader extends StatelessWidget {
               child: StepBar(
                 done: done,
                 total: total,
-                achieved: true,
-                semanticLabel: l10n.lessonStep(step, total),
+                look: look,
+                semanticLabel: stepLabel ?? l10n.lessonStep(step, total),
               ),
             ),
           ),

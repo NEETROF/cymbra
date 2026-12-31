@@ -19,7 +19,14 @@ import '../theme/cymbra_tokens.dart';
 import 'smufl.dart';
 
 /// Where a lesson stands for the player.
-enum LessonStage { done, next, later }
+enum LessonStage {
+  done,
+
+  /// Known before the path was started: not done, not to do either.
+  acquired,
+  next,
+  later,
+}
 
 /// One lesson, drawn as a note.
 @immutable
@@ -63,9 +70,11 @@ int lessonLine({required int unit, required int lesson}) {
   return tunes[unit % 2][lesson % 7];
 }
 
-/// Lessons as the notes of a staff: a check when done, an arrow on the next.
+/// Lessons as the notes of a staff: a check when done, hollow when acquired, an
+/// arrow on the next.
 ///
-/// Drawings: `Refonte-parcours-*`, `Refonte-lecon-finie-*`.
+/// Drawings: `Refonte-parcours-*`, `Refonte-lecon-finie-*`,
+/// `Refonte-test-resultat-*`.
 class LessonPathPainter extends CustomPainter {
   const LessonPathPainter({
     required this.tokens,
@@ -102,7 +111,7 @@ class LessonPathPainter extends CustomPainter {
   final double clefLeft;
   final double? stem;
 
-  /// Inside of a lesson still to come.
+  /// Inside of a lesson that is not done.
   final Color? emptyHead;
 
   double _y(num line) => top + line * space / 2;
@@ -140,9 +149,10 @@ class LessonPathPainter extends CustomPainter {
 
   void _paintNote(Canvas canvas, LessonNote note, Paint ledger) {
     final centre = Offset(note.x, _y(note.line));
-    final later = note.stage == LessonStage.later;
+    final hollow =
+        note.stage == LessonStage.later || note.stage == LessonStage.acquired;
     final color = switch (note.stage) {
-      LessonStage.done => tokens.success,
+      LessonStage.done || LessonStage.acquired => tokens.success,
       LessonStage.next => tokens.accent,
       LessonStage.later => tokens.mutedText,
     };
@@ -183,9 +193,9 @@ class LessonPathPainter extends CustomPainter {
       ..rotate(-20 * 3.14159 / 180)
       ..drawOval(
         head,
-        Paint()..color = later ? emptyHead ?? tokens.raised : color,
+        Paint()..color = hollow ? emptyHead ?? tokens.raised : color,
       );
-    if (later) {
+    if (hollow) {
       canvas.drawOval(
         head,
         Paint()
@@ -195,10 +205,10 @@ class LessonPathPainter extends CustomPainter {
       );
     }
     canvas.restore();
-    if (!later) {
-      final icon = note.stage == LessonStage.done
-          ? Icons.check
-          : Icons.play_arrow;
+    if (note.stage != LessonStage.later) {
+      final icon = note.stage == LessonStage.next
+          ? Icons.play_arrow
+          : Icons.check;
       final glyph = TextPainter(
         text: TextSpan(
           text: String.fromCharCode(icon.codePoint),
@@ -206,7 +216,7 @@ class LessonPathPainter extends CustomPainter {
             fontFamily: icon.fontFamily,
             fontSize: radius * 1.05,
             height: 1,
-            color: tokens.onAccent,
+            color: hollow ? color : tokens.onAccent,
           ),
         ),
         textDirection: TextDirection.ltr,

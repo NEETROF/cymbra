@@ -18,7 +18,7 @@
 //! Run: `cargo test -p cymbra-music --test daily_session_it -- --ignored`
 
 use cymbra_music::daily_session::{
-    ActivityKind, DailyGoal, DailySessionRepo, DayState, DoneActivity, parse_day,
+    ActivityKind, DailyGoal, DailySessionRepo, DayState, DoneActivity, PathPlacement, parse_day,
 };
 use cymbra_music::{MusicDataRepo, PgDailySessionRepo, PgMusicDataRepo};
 use sqlx::PgPool;
@@ -36,6 +36,13 @@ fn goal(activities: i32, at: i64) -> Option<DailyGoal> {
     Some(DailyGoal {
         activities,
         changed_at_ms: at,
+    })
+}
+
+fn placement(lesson: &str, at: i64) -> Option<PathPlacement> {
+    Some(PathPlacement {
+        lesson_id: lesson.into(),
+        placed_at_ms: at,
     })
 }
 
@@ -60,6 +67,7 @@ async fn two_devices_share_the_day_and_the_goal() {
     let phone = DayState {
         done: vec![lesson.clone(), yesterday],
         goal: goal(3, 2_000),
+        placement: placement("", 1_000),
     };
     let known = repo.sync(&user, today, phone.clone()).await.unwrap();
     assert_eq!(known.done, std::slice::from_ref(&lesson));
@@ -72,10 +80,12 @@ async fn two_devices_share_the_day_and_the_goal() {
             review.clone(),
         ],
         goal: goal(1, 1_000),
+        placement: placement("u4", 3_000),
     };
     let known = repo.sync(&user, today, tablet).await.unwrap();
     assert_eq!(known.done, [review, lesson]);
     assert_eq!(known.goal, goal(3, 2_000));
+    assert_eq!(known.placement, placement("u4", 3_000));
 
     // Sent again, nothing changes; somebody else sees nothing.
     assert_eq!(repo.sync(&user, today, phone).await.unwrap(), known);

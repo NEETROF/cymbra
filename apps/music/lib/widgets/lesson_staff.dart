@@ -39,6 +39,9 @@ enum LessonStaffScale {
   /// One question above the keyboard or the answers.
   exercise(desktop: 28, tablet: 32, phone: 14, width: 700, phoneWidth: 400),
 
+  /// A few notes in a row, in the placement test.
+  row(desktop: 28, tablet: 28, phone: 13, width: 764, phoneWidth: 434),
+
   /// A picture to look at.
   picture(desktop: 34, tablet: 34, phone: 19, width: 1080, phoneWidth: 620),
 

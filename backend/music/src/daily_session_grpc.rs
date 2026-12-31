@@ -23,13 +23,14 @@ use cymbra_platform::AuthIdentity;
 use tonic::{Request, Response, Status};
 
 use crate::daily_session::{
-    ActivityKind, DailyGoal, DailySessionRepo, DayState, DoneActivity, admissible, parse_day,
+    ActivityKind, DailyGoal, DailySessionRepo, DayState, DoneActivity, PathPlacement, admissible,
+    parse_day,
 };
 use crate::erasure::ErasureMarks;
 use crate::proto::daily_session_service_server::DailySessionService;
 use crate::proto::{
-    ActivityKind as ProtoKind, DailyGoal as ProtoGoal, DoneActivity as ProtoDone, SyncDayRequest,
-    SyncDayResponse,
+    ActivityKind as ProtoKind, DailyGoal as ProtoGoal, DoneActivity as ProtoDone,
+    PathPlacement as ProtoPlacement, SyncDayRequest, SyncDayResponse,
 };
 
 pub struct DailySessionGrpc {
@@ -97,6 +98,10 @@ impl DailySessionService for DailySessionGrpc {
                 activities: g.activities,
                 changed_at_ms: g.changed_at_ms,
             }),
+            placement: body.placement.map(|p| PathPlacement {
+                lesson_id: p.lesson_id,
+                placed_at_ms: p.placed_at_ms,
+            }),
         };
         let erased_at = self.erasures.erased_at(&user).await?;
         let news = admissible(news, erased_at, chrono::Utc::now().timestamp_millis())?;
@@ -106,6 +111,10 @@ impl DailySessionService for DailySessionGrpc {
             goal: known.goal.map(|g| ProtoGoal {
                 activities: g.activities,
                 changed_at_ms: g.changed_at_ms,
+            }),
+            placement: known.placement.map(|p| ProtoPlacement {
+                lesson_id: p.lesson_id,
+                placed_at_ms: p.placed_at_ms,
             }),
         }))
     }
@@ -143,6 +152,10 @@ mod tests {
                 activities: 3,
                 changed_at_ms: 20,
             }),
+            placement: Some(ProtoPlacement {
+                lesson_id: "u4".into(),
+                placed_at_ms: 20,
+            }),
         }
     }
 
@@ -174,6 +187,7 @@ mod tests {
             .into_inner();
         assert_eq!(answer.done, sent[1..]);
         assert_eq!(answer.goal.unwrap().activities, 3);
+        assert_eq!(answer.placement.unwrap().lesson_id, "u4");
     }
 
     #[tokio::test]
@@ -184,6 +198,7 @@ mod tests {
         let answer = DailySessionGrpc::new(Arc::new(repo), ErasureMarks::default())
             .sync_day(signed_in(SyncDayRequest {
                 goal: None,
+                placement: None,
                 ..today(sent.clone())
             }))
             .await
@@ -191,6 +206,7 @@ mod tests {
             .into_inner();
         assert_eq!(answer.done, sent);
         assert_eq!(answer.goal, None);
+        assert_eq!(answer.placement, None);
     }
 
     #[tokio::test]

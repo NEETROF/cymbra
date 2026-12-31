@@ -77,6 +77,7 @@ void main() {
           daily.DoneActivity(itemId: 'x', localDay: '2026-12-30'),
         ],
         goal: daily.DailyGoal(activities: 3, changedAtMs: Int64(900)),
+        placement: daily.PathPlacement(lessonId: 'l8', placedAtMs: Int64(950)),
       ),
     );
     final s = await service(server);
@@ -87,6 +88,7 @@ void main() {
         (kind: ActivityKind.review, id: 'l0', day: '2026-12-30', at: 700),
       ],
       goal: (activities: 1, changedAt: 800),
+      placement: (lessonId: 'l3', placedAt: 850),
     );
     final sent = server.requests.single;
     expect(sent.localDay, '2026-12-30');
@@ -112,6 +114,11 @@ void main() {
       (kind: ActivityKind.piece, id: 'p1', day: '2026-12-30', at: 1200),
     ]);
     expect(day.goal, (activities: 3, changedAt: 900));
+    expect(
+      (sent.placement.lessonId, sent.placement.placedAtMs),
+      ('l3', Int64(850)),
+    );
+    expect(day.placement, (lessonId: 'l8', placedAt: 950));
   });
 
   test('a goal never chosen is absent both ways', () async {
@@ -120,6 +127,8 @@ void main() {
       server,
     )).syncDay(day: '2026-12-30', done: const []);
     expect(server.requests.single.hasGoal(), isFalse);
+    expect(server.requests.single.hasPlacement(), isFalse);
+    expect(day.placement, isNull);
     expect(day.done, isEmpty);
     expect(day.goal, isNull);
   });

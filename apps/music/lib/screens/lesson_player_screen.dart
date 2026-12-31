@@ -19,12 +19,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/fitted_title.dart';
 import '../courses/course_manifest.dart';
-import '../layout/device_class.dart';
 import '../painters/lesson_path_painter.dart';
 import '../services/course_catalog_service.dart';
 import '../state/app_area.dart';
 import '../state/course_completion_notifier.dart';
 import '../state/daily_session.dart';
+import '../state/path_placement.dart';
 import '../state/practice_places.dart' show shownScore;
 import '../state/today_ledger.dart';
 import '../theme/cymbra_metrics.dart';
@@ -38,6 +38,7 @@ import '../widgets/lesson_celebration.dart';
 import '../widgets/lesson_frame.dart';
 import '../widgets/lesson_header.dart';
 import '../widgets/lesson_media.dart';
+import '../widgets/lesson_page.dart';
 import '../widgets/lesson_question.dart';
 import '../widgets/lesson_staff.dart';
 import '../widgets/name_note_view.dart';
@@ -150,9 +151,13 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
     final supported = all
         .where((l) => l.schemaVersion <= kCourseSchemaVersion)
         .toList();
-    final i = supported.indexWhere((l) => l.id == widget.courseId);
-    if (i < 0 || i + 1 >= supported.length) return null;
-    return supported[i + 1];
+    final acquired = ref.watch(acquiredLessonsProvider);
+    // After an acquired lesson taken again, the path goes on where it is.
+    return supported
+        .skipWhile((l) => l.id != widget.courseId)
+        .skip(1)
+        .where((l) => !acquired.contains(l.id))
+        .firstOrNull;
   }
 
   /// The unit of this course, its rank in the path and the course's in it.
@@ -216,48 +221,25 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
     final async = ref.watch(courseManifestProvider(widget.courseId));
     final manifest = async.valueOrNull;
     final steps = manifest == null ? const <CourseBlock>[] : _steps(manifest);
-    final (side, header, bottom) = switch (drawnFormatOf(context)) {
-      DeviceClass.phone => (16.0, 56.0, 14.0),
-      DeviceClass.tablet => (36.0, 80.0, 32.0),
-      DeviceClass.desktop => (40.0, 76.0, 28.0),
-    };
-    return Scaffold(
-      body: SafeArea(
-        // The home indicator of a phone stays under the paper's own margin.
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(side, 0, side, bottom),
-          child: Column(
-            children: [
-              SizedBox(
-                height: header,
-                child: LessonHeader(
-                  title: resolveInline(manifest?.title ?? const {}, lang),
-                  unit: resolveInline(_place()?.unit.title ?? const {}, lang),
-                  done: _finished ? steps.length : _index,
-                  total: steps.length,
-                ),
-              ),
-              Expanded(
-                child: switch (async) {
-                  AsyncData(:final value?) => _run(value, steps, lang),
-                  AsyncLoading() => const Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                  // Unknown or unpublished course, or a schema too recent.
-                  _ => Center(
-                    child: Icon(
-                      Icons.school_outlined,
-                      size: 40,
-                      color: context.tokens.mutedText,
-                    ),
-                  ),
-                },
-              ),
-            ],
+    return LessonPage(
+      header: LessonHeader(
+        title: resolveInline(manifest?.title ?? const {}, lang),
+        unit: resolveInline(_place()?.unit.title ?? const {}, lang),
+        done: _finished ? steps.length : _index,
+        total: steps.length,
+      ),
+      child: switch (async) {
+        AsyncData(:final value?) => _run(value, steps, lang),
+        AsyncLoading() => const Center(child: CircularProgressIndicator()),
+        // Unknown or unpublished course, or a schema too recent.
+        _ => Center(
+          child: Icon(
+            Icons.school_outlined,
+            size: 40,
+            color: context.tokens.mutedText,
           ),
         ),
-      ),
+      },
     );
   }
 
@@ -352,6 +334,7 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
     );
     final place = _place();
     final next = _nextListing();
+    final acquired = ref.watch(acquiredLessonsProvider);
     return LessonCelebration(
       stages: [
         if (place == null)
@@ -362,6 +345,8 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
                 ? LessonStage.done
                 : lesson.id == next?.id
                 ? LessonStage.next
+                : acquired.contains(lesson.id)
+                ? LessonStage.acquired
                 : LessonStage.later,
       ],
       current: place?.lesson ?? 0,
