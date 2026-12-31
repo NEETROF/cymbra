@@ -19,7 +19,8 @@ import 'package:flutter/material.dart';
 import '../state/piano_catalog.dart' show SoundFamily;
 
 /// What a sound looks like. The [key] is the text the server sends for a
-/// catalogue sound; [home] and [ownKit] stand for the sounds the player added.
+/// catalogue sound (`backend/music/src/soundfont_model.rs` lists the same ones);
+/// [home] and [ownKit] stand for the sounds the player added.
 ///
 /// Drawings: `Refonte-sons-*`, `Refonte-batterie-sons-*`; recipes `KB` and `KT`
 /// of `design/music/generator/new.mjs`.
@@ -30,6 +31,13 @@ enum SoundModel {
   harpsichord('harpsichord', SoundFamily.keyboard),
   electric('electric', SoundFamily.keyboard),
   organ('organ', SoundFamily.keyboard),
+  honkyTonk('honky_tonk', SoundFamily.keyboard),
+  clavinet('clavinet', SoundFamily.keyboard),
+  softElectric('soft_electric', SoundFamily.keyboard),
+  eightiesElectric('eighties_electric', SoundFamily.keyboard),
+  drawbarOrgan('drawbar_organ', SoundFamily.keyboard),
+  percussiveOrgan('percussive_organ', SoundFamily.keyboard),
+  rockOrgan('rock_organ', SoundFamily.keyboard),
   home('home', SoundFamily.keyboard),
   standardKit('standard', SoundFamily.percussion),
   jazzKit('jazz', SoundFamily.percussion),
@@ -37,6 +45,9 @@ enum SoundModel {
   studioKit('studio', SoundFamily.percussion),
   electronicKit('electronic', SoundFamily.percussion),
   drumMachine('drum_machine', SoundFamily.percussion),
+  brushKit('brushes', SoundFamily.percussion),
+  powerKit('power', SoundFamily.percussion),
+  synthesizerKit('synthesizer', SoundFamily.percussion),
   ownKit('own_kit', SoundFamily.percussion);
 
   const SoundModel(this.key, this.family);
@@ -85,7 +96,22 @@ CustomPainter soundPicturePainter(
 };
 
 /// What sets a keyboard apart, besides its three colours.
-enum KeyboardDetail { none, feltStrip, brassLine, panel, secondKeyboard }
+enum KeyboardDetail {
+  none,
+  feltStrip,
+  brassLine,
+  panel,
+  secondKeyboard,
+  tacks,
+  chromeRail,
+  buttons,
+  switches,
+  drawbars,
+  tabs;
+
+  /// Controls that stand where the hint is written on a keyboard to touch.
+  bool get isUnderHint => index >= tacks.index;
+}
 
 /// Colours and detail of one keyboard.
 class KeyboardRecipe {
@@ -131,6 +157,48 @@ class KeyboardRecipe {
       Color(0xFF2A1B16),
       KeyboardDetail.secondKeyboard,
     ),
+    SoundModel.honkyTonk => const KeyboardRecipe(
+      Color(0xFFA8662C),
+      Color(0xFFEBD49C),
+      Color(0xFF2A1D18),
+      KeyboardDetail.tacks,
+    ),
+    SoundModel.clavinet => const KeyboardRecipe(
+      Color(0xFFE39A35),
+      Color(0xFF241E2A),
+      Color(0xFFF6EFDF),
+      KeyboardDetail.switches,
+    ),
+    SoundModel.softElectric => const KeyboardRecipe(
+      Color(0xFF17141C),
+      Color(0xFFF6EEDC),
+      Color(0xFF1B1621),
+      KeyboardDetail.chromeRail,
+    ),
+    SoundModel.eightiesElectric => const KeyboardRecipe(
+      Color(0xFF241F2A),
+      Color(0xFFF8F7FB),
+      Color(0xFF1D1A24),
+      KeyboardDetail.buttons,
+    ),
+    SoundModel.drawbarOrgan => const KeyboardRecipe(
+      Color(0xFF3A2218),
+      Color(0xFFF5EAD0),
+      Color(0xFF23150F),
+      KeyboardDetail.drawbars,
+    ),
+    SoundModel.percussiveOrgan => const KeyboardRecipe(
+      Color(0xFF5A6B4A),
+      Color(0xFFF8F2E2),
+      Color(0xFF22281C),
+      KeyboardDetail.tabs,
+    ),
+    SoundModel.rockOrgan => const KeyboardRecipe(
+      Color(0xFFCF3F2E),
+      Color(0xFF241E2A),
+      Color(0xFFF6EFDF),
+      KeyboardDetail.secondKeyboard,
+    ),
     _ => const KeyboardRecipe(
       Color(0xFF1A151F),
       Color(0xFFFBF7EC),
@@ -142,6 +210,12 @@ class KeyboardRecipe {
   final Color naturals;
   final Color sharps;
   final KeyboardDetail detail;
+
+  /// The body of a keyboard to touch: a vivid one is darkened, so that the ivory
+  /// hint written on it stays readable and dark keys still stand out.
+  Color get playedBody => body.computeLuminance() > .1
+      ? Color.lerp(const Color(0xFF000000), body, .55)!
+      : body;
 }
 
 const _naturalSteps = [0, 2, 4, 5, 7, 9, 11];
@@ -240,7 +314,10 @@ class KeyboardPicturePainter extends CustomPainter {
     canvas
       ..save()
       ..clipRect(Offset.zero & size)
-      ..drawRect(Offset.zero & size, Paint()..color = recipe.body);
+      ..drawRect(
+        Offset.zero & size,
+        Paint()..color = playable ? recipe.playedBody : recipe.body,
+      );
     if (recipe.detail == KeyboardDetail.secondKeyboard && !playable) {
       _row(
         canvas,
@@ -266,7 +343,9 @@ class KeyboardPicturePainter extends CustomPainter {
       );
     } else {
       _row(canvas, playRow(size));
-      _detail(canvas, size, height * keysTop);
+      if (!playable || !recipe.detail.isUnderHint) {
+        _detail(canvas, size, height * keysTop);
+      }
     }
     canvas.restore();
   }
@@ -297,10 +376,118 @@ class KeyboardPicturePainter extends CustomPainter {
             Paint()..color = const Color(0xFFC9CEDA),
           );
         }
+      case KeyboardDetail.tacks:
+        final count = (width / (height * .17)).round();
+        for (var i = 0; i < count; i++) {
+          canvas.drawCircle(
+            Offset((i + .5) * width / count, top * .48),
+            height * .026,
+            Paint()..color = const Color(0xFFE9C46A),
+          );
+        }
+      case KeyboardDetail.chromeRail:
+        final y = top - height * .13;
+        canvas
+          ..drawRect(
+            Rect.fromLTWH(0, y, width, height * .075),
+            Paint()..color = const Color(0xFFC9CEDA),
+          )
+          ..drawRect(
+            Rect.fromLTWH(0, y, width, height * .02),
+            Paint()..color = const Color(0xFFF4F6FA),
+          );
+      case KeyboardDetail.buttons:
+        for (var i = 0; i < 9; i++) {
+          _block(
+            canvas,
+            Rect.fromLTWH(
+              width * (.366 + i * .066),
+              top * .32,
+              width * .05,
+              top * .36,
+            ),
+            height * .012,
+            i < 6 ? const Color(0xFF38C6B4) : const Color(0xFFF06AA0),
+          );
+        }
+      case KeyboardDetail.switches:
+        for (var i = 0; i < 6; i++) {
+          final x = width * (.604 + i * .06);
+          _block(
+            canvas,
+            Rect.fromLTWH(x, top * .22, width * .036, top * .56),
+            height * .014,
+            const Color(0xFF241E2A),
+          );
+          _block(
+            canvas,
+            Rect.fromLTWH(
+              x + width * .006,
+              top * (i % 3 == 1 ? .52 : .28),
+              width * .024,
+              top * .2,
+            ),
+            height * .01,
+            const Color(0xFFF6EFDF),
+          );
+        }
+      case KeyboardDetail.drawbars:
+        for (final (i, (length, color)) in _drawbars.indexed) {
+          final x = width * (.486 + i * .052);
+          canvas.drawRect(
+            Rect.fromLTWH(x + width * .013, 0, width * .012, top * length),
+            Paint()..color = const Color(0xFFD9D3DD),
+          );
+          _block(
+            canvas,
+            Rect.fromLTWH(x, top * (length - .2), width * .038, top * .28),
+            height * .012,
+            color,
+          );
+        }
+      case KeyboardDetail.tabs:
+        for (var i = 0; i < 8; i++) {
+          final x = width * (.392 + i * .07);
+          _block(
+            canvas,
+            Rect.fromLTWH(x, top * .2, width * .058, top * .62),
+            height * .016,
+            _tabs[i >> 1],
+          );
+          canvas.drawRect(
+            Rect.fromLTWH(x, top * .62, width * .058, top * .2),
+            Paint()..color = const Color(0x29000000),
+          );
+        }
       case KeyboardDetail.none || KeyboardDetail.secondKeyboard:
         break;
     }
   }
+
+  /// How far each bar is pulled, and its handle.
+  static const _drawbars = [
+    (.8, Color(0xFF8A4B2A)),
+    (.8, Color(0xFF8A4B2A)),
+    (.62, Color(0xFFF4EFE3)),
+    (.5, Color(0xFFF4EFE3)),
+    (.34, Color(0xFF17131C)),
+    (.5, Color(0xFFF4EFE3)),
+    (.3, Color(0xFF17131C)),
+    (.42, Color(0xFF17131C)),
+    (.6, Color(0xFFF4EFE3)),
+  ];
+  static const _tabs = [
+    Color(0xFFF4EFE3),
+    Color(0xFFF0C84A),
+    Color(0xFFE98A2E),
+    Color(0xFFD5473C),
+  ];
+
+  void _block(Canvas canvas, Rect rect, double radius, Color color) =>
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, Radius.circular(radius)),
+        Paint()..color = color,
+      );
 
   void _row(Canvas canvas, KeyRow row) {
     final step = row.width / row.naturals;
@@ -351,6 +538,8 @@ class KitRecipe {
     this.wideRide = false,
     this.floorTom = false,
     this.pads = false,
+    this.secondHiHat = false,
+    this.brushes = false,
   });
 
   factory KitRecipe.of(SoundModel model) => switch (model) {
@@ -397,6 +586,25 @@ class KitRecipe {
       floorTom: true,
       pads: true,
     ),
+    SoundModel.brushKit => const KitRecipe(
+      background: Color(0xFFCFE0DC),
+      shell: Color(0xFFE7D3AE),
+      kick: 25,
+      toms: 1,
+      ride: true,
+      wideRide: true,
+      brushes: true,
+    ),
+    SoundModel.powerKit => const KitRecipe(
+      background: Color(0xFFF3D6C6),
+      shell: Color(0xFFC2352B),
+      kick: 44,
+      toms: 2,
+      crash: true,
+      ride: true,
+      floorTom: true,
+      secondHiHat: true,
+    ),
     _ => const KitRecipe(
       background: Color(0xFFEFE6D4),
       shell: Color(0xFF7A2333),
@@ -419,6 +627,12 @@ class KitRecipe {
 
   /// Rubber pads instead of drums and cymbals.
   final bool pads;
+
+  /// A small cymbal on the right too.
+  final bool secondHiHat;
+
+  /// Two brushes crossed over the snare.
+  final bool brushes;
 }
 
 /// A drum kit seen from the front, or the panel of a drum machine.
@@ -432,10 +646,13 @@ class SoundKitPainter extends CustomPainter {
     canvas
       ..save()
       ..clipRect(Offset.zero & size);
-    if (model == SoundModel.drumMachine) {
-      _DrumMachine(canvas, size).paint();
-    } else {
-      _Kit(canvas, size, KitRecipe.of(model)).paint();
+    switch (model) {
+      case SoundModel.drumMachine:
+        _DrumMachine(canvas, size).paint();
+      case SoundModel.synthesizerKit:
+        _SynthesizerPads(canvas, size).paint();
+      default:
+        _Kit(canvas, size, KitRecipe.of(model)).paint();
     }
     canvas.restore();
   }
@@ -451,37 +668,96 @@ void _ellipse(Canvas canvas, Offset centre, double rx, double ry, Paint paint) {
   );
 }
 
-class _Kit {
-  _Kit(this.canvas, this.size, this.recipe)
+/// Where the parts of a kit, 100 high, stand in a picture.
+class _KitFrame {
+  _KitFrame(this.canvas, this.size)
     : unit = math.min(size.height / 100 * 1.12, size.width / 196);
 
   final Canvas canvas;
   final Size size;
-  final KitRecipe recipe;
 
-  /// Length of one part of the recipe.
+  /// Length of one part of the kit.
   final double unit;
+
+  Offset _at(double x, double y) =>
+      Offset(size.width / 2 + (x + 4) * unit, size.height - (87.5 - y) * unit);
+
+  void _stand(Offset top, Color color) => canvas.drawLine(
+    top,
+    Offset(top.dx, size.height + 4),
+    Paint()
+      ..color = color
+      ..strokeWidth = 2 * unit,
+  );
+}
+
+/// Six-sided pads on stands, as on the first electronic kits.
+class _SynthesizerPads extends _KitFrame {
+  _SynthesizerPads(super.canvas, super.size);
+
+  static const _yellow = Color(0xFFF0C84A);
+  static const _teal = Color(0xFF38C6B4);
+  static const _pink = Color(0xFFF06AA0);
+
+  static const _pads = [
+    (-76.0, 34.0, 15.0, _yellow),
+    (-42.0, 14.0, 15.0, _yellow),
+    (66.0, 20.0, 16.0, _yellow),
+    (-26.0, 36.0, 15.0, _teal),
+    (4.0, 24.0, 15.0, _teal),
+    (35.0, 34.0, 15.0, _teal),
+    (-50.0, 64.0, 16.0, _pink),
+    (56.0, 64.0, 17.0, _teal),
+    (2.0, 68.0, 25.0, _pink),
+  ];
+
+  void paint() {
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xFF2A1F45),
+    );
+    for (final (x, y, radius, color) in _pads) {
+      final centre = _at(x, y);
+      _stand(centre, const Color(0xFF6E5FA0));
+      canvas
+        ..drawPath(_hexagon(centre, radius), Paint()..color = color)
+        ..drawPath(
+          _hexagon(centre, radius - 2.6),
+          Paint()..color = const Color(0xFF17112A),
+        )
+        ..drawPath(
+          _hexagon(centre, radius * .34),
+          Paint()..color = color.withValues(alpha: .55),
+        );
+    }
+  }
+
+  Path _hexagon(Offset centre, double radius) => Path()
+    ..addPolygon([
+      for (var i = 0; i < 6; i++)
+        centre +
+            Offset(math.cos(i * math.pi / 3), math.sin(i * math.pi / 3) * .92) *
+                radius *
+                unit,
+    ], true);
+}
+
+class _Kit extends _KitFrame {
+  _Kit(super.canvas, super.size, this.recipe);
+
+  final KitRecipe recipe;
 
   Color get _head =>
       recipe.pads ? const Color(0xFF3A4050) : const Color(0xFFFBF6EA);
   Color get _rim =>
       recipe.pads ? const Color(0xFF7FB2FF) : const Color(0xFFCFC7B8);
-  Color get _stand =>
+  Color get _metal =>
       recipe.pads ? const Color(0xFF6B7284) : const Color(0xFF8D8595);
-
-  Offset _at(double x, double y) =>
-      Offset(size.width / 2 + (x + 4) * unit, size.height - (87.5 - y) * unit);
 
   void _oval(double x, double y, double rx, double ry, Color color) =>
       _ellipse(canvas, _at(x, y), rx * unit, ry * unit, Paint()..color = color);
 
-  void _standAt(double x, double y) => canvas.drawLine(
-    _at(x, y),
-    Offset(_at(x, y).dx, size.height + 4),
-    Paint()
-      ..color = _stand
-      ..strokeWidth = 2 * unit,
-  );
+  void _standAt(double x, double y) => _stand(_at(x, y), _metal);
 
   void _cymbal(double x, double y, double r) {
     _standAt(x, y);
@@ -570,6 +846,36 @@ class _Kit {
     if (recipe.floorTom || recipe.wideRide) {
       _drum(recipe.floorTom ? 56 : 50, 58, 18, 34);
     }
+    if (recipe.secondHiHat) _cymbal(78, 46, 15);
+    if (recipe.brushes) {
+      _brush(-50, 1);
+      _brush(-44, -1);
+    }
+  }
+
+  /// A brush whose wires fan out around [x], its handle towards [side].
+  void _brush(double x, int side) {
+    const y = 60.0;
+    final ferrule = _at(x + side * 24, y - 25);
+    final wire = Paint()
+      ..color = const Color(0xFF5E6672)
+      ..strokeWidth = .8 * unit;
+    for (var i = -4; i <= 4; i++) {
+      final spread = i.abs();
+      canvas.drawLine(
+        ferrule,
+        _at(x - side * (1 + spread * .4) + i * 2.4, y + 1 - spread * .3),
+        wire,
+      );
+    }
+    canvas.drawLine(
+      ferrule,
+      _at(x + side * 37, y - 38),
+      Paint()
+        ..color = const Color(0xFF23262F)
+        ..strokeWidth = 3.6 * unit
+        ..strokeCap = StrokeCap.round,
+    );
   }
 }
 

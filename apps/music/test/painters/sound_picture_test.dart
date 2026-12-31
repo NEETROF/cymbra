@@ -85,6 +85,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('the hint above a keyboard to touch stays readable', () {
+    const hint = KitStagePainter.hintColor;
+    for (final model in SoundModel.values) {
+      final behind = KeyboardRecipe.of(model).playedBody;
+      final contrast =
+          (hint.computeLuminance() + .05) / (behind.computeLuminance() + .05);
+      expect(contrast, greaterThanOrEqualTo(4.5), reason: model.name);
+      expect(
+        behind,
+        isNot(KeyboardRecipe.of(model).naturals),
+        reason: model.name,
+      );
+    }
+  });
+
+  testWidgets('every keyboard paints to be touched', (tester) async {
+    await tester.pumpWidget(
+      Column(
+        children: [
+          for (final model in SoundModel.values)
+            if (model.family == SoundFamily.keyboard)
+              CustomPaint(
+                size: const Size(300, 30),
+                painter: KeyboardPicturePainter(
+                  KeyboardRecipe.of(model),
+                  playable: true,
+                ),
+              ),
+        ],
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   test('a picture is painted again only when it changes', () {
     KeyboardPicturePainter keys(Set<int> pressed) => KeyboardPicturePainter(
       KeyboardRecipe.of(SoundModel.upright),

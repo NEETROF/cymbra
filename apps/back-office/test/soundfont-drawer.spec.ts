@@ -27,14 +27,18 @@ type ScoreFake = Record<string, (req?: unknown) => Promise<unknown>>;
 
 interface Fakes {
   updateCalls: unknown[];
+  listed: unknown[];
+  refuseUpdate: boolean;
 }
 
 function setup({ hits = [{ id: "p1", title: "Bella Ciao" }] }: { hits?: unknown[] } = {}): Fakes {
   const { clients } = makeFakeClients({ hits: hits as never });
   const score = clients.score as unknown as ScoreFake;
-  const fakes: Fakes = { updateCalls: [] };
+  const fakes: Fakes = { updateCalls: [], listed: [], refuseUpdate: false };
   score.adminListSoundFonts = async () => ({ soundfonts: [] });
+  score.listSoundFonts = async () => ({ soundfonts: fakes.listed });
   score.updateSoundFont = async (req) => {
+    if (fakes.refuseUpdate) throw new Error("refused");
     fakes.updateCalls.push(req);
     return {};
   };
@@ -190,6 +194,94 @@ describe("SoundFontDrawer", () => {
     await flushPromises();
 
     expect(w.find(".hint.err").exists()).toBe(true);
+  });
+
+  // What the sound is in the app (change: add-music-sound-models).
+  const model = 'select[aria-label="model"]';
+  const values = (w: ReturnType<typeof mountDrawer>) =>
+    w
+      .get(model)
+      .findAll("option")
+      .map((o) => o.attributes("value"));
+
+  function stubFont() {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(new Uint8Array([9]), { status: 200 }))),
+    );
+  }
+
+  it("saves the name and picture chosen for a sound, among those of its instrument", async () => {
+    const fakes = setup();
+    stubFont();
+    const w = mountDrawer({
+      mode: "edit",
+      entry: { id: "o", label: "Church Organ", license: "MIT", attribution: "", instrument: "keyboard", model: "" },
+    });
+    await flushPromises();
+
+    expect(w.text()).toContain("keeps its own name");
+    expect(values(w)).toContain("organ");
+    expect(values(w)).not.toContain("jazz");
+    await w.get(model).setValue("organ");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(fakes.updateCalls[0]).toMatchObject({ id: "o", model: "organ" });
+  });
+
+  it("warns when another listed sound already has the same model, not for the sound itself", async () => {
+    const fakes = setup();
+    stubFont();
+    fakes.listed.push(
+      { id: "a", label: "Grand Piano", model: "grand" },
+      { id: "b", label: "Clavinet", model: "clavinet" },
+    );
+    const w = mountDrawer({
+      mode: "edit",
+      entry: { id: "b", label: "Clavinet", license: "MIT", attribution: "", instrument: "keyboard", model: "clavinet" },
+    });
+    await flushPromises();
+
+    expect((w.get(model).element as HTMLSelectElement).value).toBe("clavinet");
+    expect(w.find('[role="status"]').exists()).toBe(false);
+    await w.get(model).setValue("grand");
+    expect(w.get('[role="status"]').text()).toContain("Grand Piano");
+  });
+
+  async function addKit(w: ReturnType<typeof mountDrawer>) {
+    await flushPromises();
+    await w.find('input[aria-label="label"]').setValue("Brush Kit");
+    await w.get(model).setValue("grand");
+    // The choice belongs to the instrument: changing it starts again from none.
+    await w.find('select[aria-label="instrument"]').setValue("percussion");
+    expect((w.get(model).element as HTMLSelectElement).value).toBe("");
+    await w.get(model).setValue("brushes");
+    const fileInput = w.find('input[type="file"]');
+    Object.defineProperty(fileInput.element, "files", { value: [validSf2], configurable: true });
+    await fileInput.trigger("change");
+    await flushPromises();
+    await w.find("form").trigger("submit");
+    await flushPromises();
+  }
+
+  it("saves the model of a new sound once it is uploaded", async () => {
+    const fakes = setup();
+    setUploadForTest(async () => {});
+    const w = mountDrawer({ mode: "create" });
+    await addKit(w);
+    expect(fakes.updateCalls).toHaveLength(1);
+    expect(fakes.updateCalls[0]).toMatchObject({ label: "Brush Kit", model: "brushes" });
+    expect(w.emitted("close")).toBeTruthy();
+  });
+
+  it("says the sound is there without its model when only that failed", async () => {
+    const fakes = setup();
+    setUploadForTest(async () => {});
+    fakes.refuseUpdate = true;
+    const w = mountDrawer({ mode: "create" });
+    await addKit(w);
+    expect(w.get('[role="alert"]').text()).toContain("The sound was added");
+    expect(w.emitted("close")).toBeFalsy();
   });
 
   it("renders nothing when mode is null", () => {

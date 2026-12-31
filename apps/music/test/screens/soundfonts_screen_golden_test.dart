@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/screens/soundfonts_screen.dart';
+import 'package:music/state/instrument_context.dart';
 import 'package:music/state/sound_audition.dart';
 
 import '../support/localized.dart';
@@ -50,25 +51,37 @@ void main() {
       TargetPlatform.macOS,
     ),
   };
-  final drawings = {
-    'sons': (SoundsScene.drawnPianos, const [60, 64, 67], null),
-    'sons-debloquer': (
-      SoundsScene.drawnPianos,
-      const <int>[],
-      RegExp('80 points'),
-    ),
-    'batterie-sons': (SoundsScene.drawnKits, const [38], null),
-    'sons-offerts': (
-      () => SoundsScene.drawnPianos().allOpen(),
-      const [60, 64, 67],
-      null,
-    ),
-    'batterie-sons-offerts': (
-      () => SoundsScene.drawnKits().allOpen(),
-      const [38],
-      null,
-    ),
-  };
+  final drawings =
+      <String, (SoundsScene Function(bool phone), List<int>, RegExp?)>{
+        'sons': ((_) => SoundsScene.drawnPianos(), const [60, 64, 67], null),
+        'sons-debloquer': (
+          (_) => SoundsScene.drawnPianos(),
+          const <int>[],
+          RegExp('80 points'),
+        ),
+        'batterie-sons': ((_) => SoundsScene.drawnKits(), const [38], null),
+        'sons-offerts': (
+          (_) => SoundsScene.drawnPianos().allOpen(),
+          const [60, 64, 67],
+          null,
+        ),
+        'batterie-sons-offerts': (
+          (_) => SoundsScene.drawnKits().allOpen(),
+          const [38],
+          null,
+        ),
+        'sons-modeles': (
+          (phone) =>
+              SoundsScene.catalogue(AppInstrument.keyboard, phone: phone),
+          const [60, 64, 67],
+          null,
+        ),
+        'batterie-sons-modeles': (
+          (phone) => SoundsScene.catalogue(AppInstrument.drums, phone: phone),
+          const [38],
+          null,
+        ),
+      };
 
   for (final MapEntry(key: drawing, value: state) in drawings.entries) {
     for (final MapEntry(key: format, value: shape) in formats.entries) {
@@ -90,7 +103,7 @@ void main() {
             addTearDown(tester.platformDispatcher.clearAllTestValues);
             await tester.pumpWidget(
               ProviderScope(
-                overrides: scene().overrides,
+                overrides: scene(format == 'mobile').overrides,
                 child: localizedApp(
                   Builder(
                     builder: (context) => MediaQuery(

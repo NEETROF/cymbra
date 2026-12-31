@@ -23,7 +23,7 @@
     "path": {
       "id": "aa8281e8-053d-4455-a0c5-bb6ebb05c2a9",
       "title": "Cymbra Music, refonte, parcours",
-      "version": "1798725590-d398"
+      "version": "1798731522-10a2"
     }
   },
   "approved_on": "2026-12-31",
@@ -22820,6 +22820,138 @@
       "w": 956,
       "h": 440,
       "sha256": "1b06d475926b6ccf4b776530830f45700ef8dc8d4976712e427b7bbbf0681efb",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-sons-modeles-ordinateur.dc.html",
+      "title": "506. Sons du catalogue, un nom et une image · Ordinateur",
+      "page": "sons",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "8af81ff9d7cd0890d5f17c03a9b82eade7a8a9fe41b48ef1e6c9ff4dd8049dda",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-sons-modeles-tablette.dc.html",
+      "title": "506. Sons du catalogue, un nom et une image · Tablette",
+      "page": "sons",
+      "x": 0,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "83346631e0aafbe1e1ea24bee7d4f0ea5733e6f4bab1272354c56281d595478d",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-sons-modeles-mobile.dc.html",
+      "title": "506. Sons du catalogue, un nom et une image · Mobile",
+      "page": "sons",
+      "x": 0,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "74ad311ebc9e6dacbeaa783e37451289129e90ee63423db9dcb4f42db613e716",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-sons-modeles-clair-ordinateur.dc.html",
+      "title": "507. Sons du catalogue, un nom et une image, thème clair · Ordinateur",
+      "page": "sons",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "ef7ed228f3cb7ffa19024efa5a05948e69a24e1c53fdaee9475db7b480ec22ed",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-sons-modeles-clair-tablette.dc.html",
+      "title": "507. Sons du catalogue, un nom et une image, thème clair · Tablette",
+      "page": "sons",
+      "x": 1520,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "e5f0fd4ed6142650911378b3300aa28a02bdc16ff3549e0f33037cbdcd6c3556",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-sons-modeles-clair-mobile.dc.html",
+      "title": "507. Sons du catalogue, un nom et une image, thème clair · Mobile",
+      "page": "sons",
+      "x": 1520,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "7cb2afc48afa081ea9064ba1accb9266790103169dd2d5c56cff84e88e23017a",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-batterie-sons-modeles-ordinateur.dc.html",
+      "title": "508. Sons de batterie du catalogue, un nom et une image · Ordinateur",
+      "page": "sons",
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "b1d553c7641ea5ea3f680c59f6bd96c8674f1dbb3b6c7e1621a03eb1b1810f3e",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-batterie-sons-modeles-tablette.dc.html",
+      "title": "508. Sons de batterie du catalogue, un nom et une image · Tablette",
+      "page": "sons",
+      "x": 3040,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "7de096dc01497bd96ff2156116511650ac69f3af6b81cb1e00a83d78c94451f4",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-batterie-sons-modeles-mobile.dc.html",
+      "title": "508. Sons de batterie du catalogue, un nom et une image · Mobile",
+      "page": "sons",
+      "x": 3040,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "2131a40d5166b343f355940b5d1f05d5b18b8c0d672dd0530b4d22512033fce4",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-batterie-sons-modeles-clair-ordinateur.dc.html",
+      "title": "509. Sons de batterie du catalogue, un nom et une image, thème clair · Ordinateur",
+      "page": "sons",
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "30e67b040911fe8af8a36647a16acb4e24b3c85536b33c6312e99a80c6d689c3",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-batterie-sons-modeles-clair-tablette.dc.html",
+      "title": "509. Sons de batterie du catalogue, un nom et une image, thème clair · Tablette",
+      "page": "sons",
+      "x": 4560,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "ddbabe5c91124a42646540367a5e799b5044e5503428cb7e5c70d0199754773e",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-batterie-sons-modeles-clair-mobile.dc.html",
+      "title": "509. Sons de batterie du catalogue, un nom et une image, thème clair · Mobile",
+      "page": "sons",
+      "x": 4560,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "372192e7cb6ef8516fec8f3acb117e4bb4ab3718fc1194511a7e95387c12b73c",
       "document": "path"
     }
   ]

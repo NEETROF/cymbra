@@ -77,6 +77,7 @@ pub mod search_rebuild;
 pub mod soundfont;
 pub mod soundfont_access;
 pub mod soundfont_http;
+pub mod soundfont_model;
 pub mod soundfont_preview;
 pub mod soundfont_pricing;
 pub mod soundfont_synth;

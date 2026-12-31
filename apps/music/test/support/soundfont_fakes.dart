@@ -258,6 +258,7 @@ PianoEntry fakeDownloadPiano({
   String license = 'CC-BY 3.0',
   String? attribution,
   String? contributorCredit,
+  String? model,
   bool hasPreview = false,
 }) => PianoEntry(
   id: id,
@@ -268,6 +269,7 @@ PianoEntry fakeDownloadPiano({
   license: license,
   attribution: attribution,
   contributorCredit: contributorCredit,
+  model: model,
   hasPreview: hasPreview,
 );
 

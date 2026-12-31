@@ -363,7 +363,7 @@
   "@soundsAddedByYou": {
     "description": "Under a sound the player added."
   },
-  "soundModelName": "{model, select, upright{Upright piano} felt{Felt piano} grand{Grand piano} harpsichord{Harpsichord} electric{Electric piano} organ{Chapel organ} standard{Standard kit} jazz{Jazz kit} rock{Rock kit} studio{Studio kit} electronic{Electronic kit} drum_machine{Drum machine} other{Upright piano}}",
+  "soundModelName": "{model, select, upright{Upright piano} felt{Felt piano} grand{Grand piano} harpsichord{Harpsichord} electric{Electric piano} organ{Church organ} standard{Standard kit} jazz{Jazz kit} rock{Rock kit} studio{Studio kit} electronic{Electronic kit} drum_machine{Drum machine} honky_tonk{Honky-tonk piano} clavinet{Clavinet} soft_electric{Soft electric piano} eighties_electric{Eighties piano} drawbar_organ{Drawbar organ} percussive_organ{Percussive organ} rock_organ{Rock organ} brushes{Brush kit} power{Power kit} synthesizer{Synthesizer kit} other{Upright piano}}",
   "@soundModelName": {
     "description": "Name of a kind of sound.",
     "placeholders": {
@@ -372,7 +372,7 @@
       }
     }
   },
-  "soundUnlockTitle": "{model, select, upright{Unlock the upright piano?} felt{Unlock the felt piano?} grand{Unlock the grand piano?} harpsichord{Unlock the harpsichord?} electric{Unlock the electric piano?} organ{Unlock the chapel organ?} standard{Unlock the standard kit?} jazz{Unlock the jazz kit?} rock{Unlock the rock kit?} studio{Unlock the studio kit?} electronic{Unlock the electronic kit?} drum_machine{Unlock the drum machine?} other{Unlock “{name}”?}}",
+  "soundUnlockTitle": "{model, select, upright{Unlock the upright piano?} felt{Unlock the felt piano?} grand{Unlock the grand piano?} harpsichord{Unlock the harpsichord?} electric{Unlock the electric piano?} organ{Unlock the church organ?} standard{Unlock the standard kit?} jazz{Unlock the jazz kit?} rock{Unlock the rock kit?} studio{Unlock the studio kit?} electronic{Unlock the electronic kit?} drum_machine{Unlock the drum machine?} honky_tonk{Unlock the honky-tonk piano?} clavinet{Unlock the clavinet?} soft_electric{Unlock the soft electric piano?} eighties_electric{Unlock the eighties piano?} drawbar_organ{Unlock the drawbar organ?} percussive_organ{Unlock the percussive organ?} rock_organ{Unlock the rock organ?} brushes{Unlock the brush kit?} power{Unlock the power kit?} synthesizer{Unlock the synthesizer kit?} other{Unlock “{name}”?}}",
   "@soundUnlockTitle": {
     "description": "Asks whether to unlock a sound: by its kind, or by its own name.",
     "placeholders": {
