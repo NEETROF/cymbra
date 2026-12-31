@@ -17,11 +17,13 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../state/daily_session.dart';
 import '../state/performance_scoring.dart';
 import '../state/practice_places.dart';
 import '../state/player_notifier.dart';
 import '../state/recent_pieces.dart';
 import '../state/score_catalog.dart';
+import '../state/today_ledger.dart';
 
 /// Placed over the player: keeps the list of played pieces up to date (change:
 /// restyle-music-app). A piece counts as played once it starts, so a run left
@@ -52,6 +54,18 @@ class PlayedPieceListener extends ConsumerWidget {
       final entry = ref.read(selectedScoreProvider);
       if (result == null || identical(result, former) || entry == null) return;
       final player = ref.read(playerProvider);
+      // Before the run is recorded: it may free the place.
+      final held = ref
+          .read(piecesOfSessionProvider)
+          .where((piece) => piece.isAnyOf({entry.id}))
+          .firstOrNull;
+      if (held != null) {
+        unawaited(
+          ref
+              .read(todayLedgerProvider.notifier)
+              .markPiece(sessionPieceId(held.entry)),
+        );
+      }
       unawaited(
         ref
             .read(recentPiecesProvider.notifier)

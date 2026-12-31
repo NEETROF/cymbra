@@ -43,6 +43,7 @@ import 'state/acoustic_input_access.dart';
 import 'state/session_notifier.dart';
 import 'state/drums_access.dart';
 import 'state/screen_wake.dart';
+import 'state/today_ledger.dart';
 import 'state/update_listener.dart';
 import 'state/update_notifier.dart';
 import 'state/usage_tracking_notifier.dart';
@@ -201,6 +202,9 @@ class _ForegroundLifecycleObserver with WidgetsBindingObserver {
       // version/ETag) so a kill-switch flip is picked up without a restart.
       unawaited(_container.read(flagsProvider.notifier).refresh());
       unawaited(_container.read(musicDataErasureProvider.notifier).refresh());
+      // Another day, or activities done on another device.
+      _container.read(localDayProvider.notifier).refresh();
+      unawaited(_container.read(todayLedgerProvider.notifier).sync());
       // The daily free-open quota may have rolled over while backgrounded
       // (change: add-score-daily-access-rewards).
       unawaited(_container.read(catalogDailyAccessProvider.notifier).refresh());

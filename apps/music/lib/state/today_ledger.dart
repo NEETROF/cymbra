@@ -1,0 +1,309 @@
+// Copyright 2026 NEETROF
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../services/connectivity_service.dart';
+import '../services/daily_session_service.dart';
+import '../services/preferences_service.dart';
+import 'daily_session_core.dart';
+import 'music_data_epoch.dart';
+import 'music_data_erasure.dart';
+import 'now_provider.dart';
+import 'session_notifier.dart';
+
+part 'today_ledger.freezed.dart';
+part 'today_ledger.g.dart';
+
+/// Where the days of [userId] are stored, or those of a guest when null.
+String todayLedgerKey(String? userId) => 'daily_session:${userId ?? 'guest'}';
+
+/// The day of the player. It only moves when told to: at midnight, or when the
+/// app comes back.
+@Riverpod(keepAlive: true)
+class LocalDay extends _$LocalDay {
+  @override
+  String build() => localDayOf(ref.read(nowFnProvider)());
+
+  void refresh() {
+    final today = localDayOf(ref.read(nowFnProvider)());
+    if (today != state) state = today;
+  }
+}
+
+/// What was done today, and the goal of the day.
+@freezed
+abstract class TodayState with _$TodayState {
+  const TodayState._();
+
+  const factory TodayState({
+    /// False until what the device kept is read.
+    @Default(false) bool loaded,
+    required String day,
+
+    /// All that is known of today, and what the server does not have yet of the
+    /// days before.
+    @Default(<DoneActivity>[]) List<DoneActivity> known,
+    @Default(<DoneActivity>[]) List<DoneActivity> unsent,
+
+    /// Null while the player never chose.
+    GoalChoice? goal,
+    @Default(false) bool goalUnsent,
+  }) = _TodayState;
+
+  /// Done today, earliest first.
+  List<DoneActivity> get done => [
+    for (final a in known)
+      if (a.day == day) a,
+  ];
+
+  int get activities => goal?.activities ?? usualGoal;
+}
+
+bool _isSame(DoneActivity a, DoneActivity b) =>
+    a.kind == b.kind && a.id == b.id && a.day == b.day;
+
+/// Both lists, each activity once at its earliest time, earliest first.
+List<DoneActivity> _join(List<DoneActivity> a, List<DoneActivity> b) {
+  final joined = [...a, ...b]..sort((x, y) => x.at.compareTo(y.at));
+  return [
+    for (final (i, x) in joined.indexed)
+      if (!joined.take(i).any((y) => _isSame(x, y))) x,
+  ];
+}
+
+/// Remembers what was done today, on this device and on the others of the account
+/// (change: add-music-daily-session). One record per account, and one for a guest:
+/// nothing passes from one to the other. It works offline; what the server does
+/// not have waits here.
+@Riverpod(keepAlive: true)
+class TodayLedger extends _$TodayLedger {
+  late Future<void> _restoring;
+  bool _syncing = false;
+  bool _syncAgain = false;
+
+  @override
+  TodayState build() {
+    ref.watch(musicDataEpochProvider);
+    final userId = ref.watch(currentUserIdProvider);
+    ref.listen(localDayProvider, (_, day) {
+      state = state.copyWith(day: day);
+      unawaited(sync());
+    });
+    if (userId != null) {
+      final online = ref
+          .watch(connectivityServiceProvider)
+          .onOnline
+          .listen((_) => unawaited(sync()));
+      ref.onDispose(online.cancel);
+    }
+    _restoring = _restore(userId);
+    unawaited(sync());
+    return TodayState(day: ref.read(localDayProvider));
+  }
+
+  /// Lesson [id] was finished for the first time.
+  Future<void> markLesson(String id) => _mark(ActivityKind.lesson, id);
+
+  /// The piece in progress [id] was played to its end.
+  Future<void> markPiece(String id) => _mark(ActivityKind.piece, id);
+
+  /// An exercise of lesson [id] was done again.
+  Future<void> markReview(String id) => _mark(ActivityKind.review, id);
+
+  Future<void> _mark(ActivityKind kind, String id) async {
+    // The app may have stayed open past midnight.
+    final now = ref.read(nowFnProvider)();
+    final done = (
+      kind: kind,
+      id: id,
+      day: localDayOf(now),
+      at: now.millisecondsSinceEpoch,
+    );
+    if (state.known.any((a) => _isSame(a, done))) return;
+    state = state.copyWith(
+      known: _join(state.known, [done]),
+      unsent: _join(state.unsent, [done]),
+    );
+    ref.read(localDayProvider.notifier).refresh();
+    await _keep();
+    await sync();
+  }
+
+  /// Makes a day of [activities], 1 to 3.
+  Future<void> setGoal(int activities) async {
+    assert(activities >= leastGoal && activities <= mostGoal);
+    if (activities == state.activities) return;
+    final former = state.goal?.changedAt ?? 0;
+    final now = ref.read(nowFnProvider)().millisecondsSinceEpoch;
+    state = state.copyWith(
+      goal: (
+        activities: activities,
+        // Always later than the one it replaces: the clock of the other device
+        // may be ahead.
+        changedAt: now > former ? now : former + 1,
+      ),
+      goalUnsent: true,
+    );
+    await _keep();
+    await sync();
+  }
+
+  /// Sends what the server does not have, and adds what the other devices did.
+  /// Best-effort: without an answer the device goes on alone.
+  Future<void> sync() async {
+    if (_syncing) {
+      _syncAgain = true;
+      return;
+    }
+    _syncing = true;
+    try {
+      do {
+        _syncAgain = false;
+        await _syncOnce();
+      } while (_syncAgain);
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  Future<void> _syncOnce() async {
+    final userId = ref.read(currentUserIdProvider);
+    if (userId == null) return;
+    final epochs = ref.read(musicDataEpochProvider.notifier);
+    final epoch = ref.read(musicDataEpochProvider);
+    final erasure = ref.read(musicDataErasureProvider.notifier);
+    final service = ref.read(dailySessionServiceProvider);
+    bool isCurrent() =>
+        epochs.isNow(epoch) && ref.read(currentUserIdProvider) == userId;
+    try {
+      await _restoring;
+      if (!await erasure.ensureFresh() || !isCurrent()) return;
+      // The server ignores what is dated before an erasure.
+      final erasedAt = await erasure.knownErasedAt();
+      int stamp(int at) => at > erasedAt ? at : erasedAt + 1;
+      final before = state;
+      final sent = before.unsent.reversed
+          .take(DailySessionService.mostAtOnce)
+          .toList();
+      final goal = before.goalUnsent ? before.goal : null;
+      final record = await service.syncDay(
+        day: before.day,
+        done: [
+          for (final a in sent)
+            (kind: a.kind, id: a.id, day: a.day, at: stamp(a.at)),
+        ],
+        goal: goal == null
+            ? null
+            : (activities: goal.activities, changedAt: stamp(goal.changedAt)),
+      );
+      if (!isCurrent()) return;
+      final chosenMeanwhile = state.goal != before.goal;
+      state = state.copyWith(
+        known: _join(state.known, record.done),
+        unsent: [
+          for (final a in state.unsent)
+            if (!sent.any((b) => _isSame(a, b))) a,
+        ],
+        goal: chosenMeanwhile ? state.goal : record.goal ?? state.goal,
+        goalUnsent: chosenMeanwhile,
+      );
+      await _keep();
+    } catch (e) {
+      debugPrint('session of the day not synchronised ($e)');
+    }
+  }
+
+  Future<void> _restore(String? userId) async {
+    final prefs = ref.read(preferencesServiceProvider);
+    final epochs = ref.read(musicDataEpochProvider.notifier);
+    final epoch = ref.read(musicDataEpochProvider);
+    TodayState? stored;
+    try {
+      stored = _decode(await prefs.getString(todayLedgerKey(userId)));
+    } catch (e) {
+      debugPrint('session of the day not read ($e)');
+    }
+    if (!epochs.isNow(epoch) || ref.read(currentUserIdProvider) != userId) {
+      return;
+    }
+    // Joined with what was done before the storage answered.
+    state = state.copyWith(
+      loaded: true,
+      known: _join(stored?.known ?? const [], state.known),
+      unsent: _join(stored?.unsent ?? const [], state.unsent),
+      goal: state.goal ?? stored?.goal,
+      goalUnsent: state.goalUnsent || (stored?.goalUnsent ?? false),
+    );
+  }
+
+  /// Keeps today, and what is still to send.
+  Future<void> _keep() async {
+    final userId = ref.read(currentUserIdProvider);
+    final epochs = ref.read(musicDataEpochProvider.notifier);
+    final epoch = ref.read(musicDataEpochProvider);
+    try {
+      await _restoring;
+      if (!epochs.isNow(epoch) || ref.read(currentUserIdProvider) != userId) {
+        return;
+      }
+      await ref
+          .read(preferencesServiceProvider)
+          .setString(todayLedgerKey(userId), _encode(state));
+    } catch (e) {
+      debugPrint('session of the day not kept ($e)');
+    }
+  }
+
+  static String _encode(TodayState s) {
+    List<Object> rows(List<DoneActivity> done) => [
+      for (final a in done) [a.kind.name, a.id, a.day, a.at],
+    ];
+    return jsonEncode({
+      'done': rows(s.done),
+      'unsent': rows(s.unsent),
+      if (s.goal case final goal?)
+        'goal': [goal.activities, goal.changedAt, s.goalUnsent],
+    });
+  }
+
+  static TodayState? _decode(String? raw) {
+    if (raw == null) return null;
+    final j = jsonDecode(raw) as Map<String, dynamic>;
+    List<DoneActivity> rows(String key) => [
+      for (final row in (j[key] as List?) ?? const [])
+        if (row case [String kind, String id, String day, int at])
+          (kind: ActivityKind.values.byName(kind), id: id, day: day, at: at),
+    ];
+    final goal = switch (j['goal']) {
+      [int activities, int at, bool unsent] => (
+        choice: (activities: activities, changedAt: at),
+        unsent: unsent,
+      ),
+      _ => null,
+    };
+    return TodayState(
+      day: '',
+      known: rows('done'),
+      unsent: rows('unsent'),
+      goal: goal?.choice,
+      goalUnsent: goal?.unsent ?? false,
+    );
+  }
+}

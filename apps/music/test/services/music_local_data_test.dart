@@ -78,6 +78,7 @@ const _erasedFiles = {
   'state/recent_pieces.dart',
   'state/session_summary_store.dart',
   'state/streak_notifier.dart',
+  'state/today_ledger.dart',
 };
 
 Map<String, dynamic> _played(String userId) => PlaySessionEnvelope(
@@ -110,6 +111,7 @@ void main() {
       'favorites-index:u1': 'x',
       'recent_pieces:u1': 'x',
       'sounds_owned:u1': 'x',
+      'daily_session:u1': 'x',
       'sounds_owned:u2': 'x',
       'recent_pieces:u2': 'x',
       'recent_pieces:guest': 'x',

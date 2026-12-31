@@ -8,7 +8,8 @@ The first screen of the Music app: what to play now, for the current instrument.
 
 ### Requirement: The home shows what to play now
 The home SHALL show, for the current instrument, the piece played last with a way to resume it, the
-other recent pieces, the next lesson when the instrument has lessons, and the week of practice. For the
+other recent pieces, the next activity of today's session when the instrument has lessons, and the week
+of practice. For the
 drums it SHALL show the state of the kit instead of the lesson.
 
 #### Scenario: Coming back
@@ -92,9 +93,9 @@ on the device, the row under the cards SHALL hold pieces that can be played at o
 - **THEN** the latest piece says that it waits for the network, and the row offers three pieces that open without it
 
 ### Requirement: The home says that every lesson is done
-Once every lesson of the instrument is done, the card of the next lesson SHALL say so and lead to the
-learning path, rather than offer a lesson again.
+Once every lesson of the instrument is done and today's session has nothing to propose, the card SHALL
+say so and lead to the learning path, rather than offer a lesson again.
 
 #### Scenario: Last lesson done
-- **WHEN** the player has done every piano lesson and opens the home
+- **WHEN** the player has done every piano lesson, has nothing to do today and opens the home
 - **THEN** the card says that all the lessons are done, and its button opens the path

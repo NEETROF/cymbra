@@ -88,6 +88,20 @@ Set<int> playedDaysOfWeek(Ref ref) {
   };
 }
 
+/// The piano lessons, in the order of the path. Empty while none is known, such as
+/// for a guest who never received them.
+@riverpod
+List<CourseListing> pianoLessons(Ref ref) {
+  final stored = ref.watch(storedCoursesProvider).valueOrNull;
+  final received = ref.watch(canUseOnlineServicesProvider)
+      ? ref.watch(coursesProvider).valueOrNull
+      : null;
+  return [
+    for (final lesson in received ?? stored ?? const <CourseListing>[])
+      if (lesson.instrument case 'piano' || 'keyboard') lesson,
+  ];
+}
+
 /// Where the player is on the learning path.
 enum PathStep {
   /// No lesson was done yet.
@@ -111,14 +125,7 @@ typedef NextLesson = ({
 /// received them.
 @riverpod
 NextLesson? nextLesson(Ref ref) {
-  final stored = ref.watch(storedCoursesProvider).valueOrNull;
-  final received = ref.watch(canUseOnlineServicesProvider)
-      ? ref.watch(coursesProvider).valueOrNull
-      : null;
-  final lessons = [
-    for (final lesson in received ?? stored ?? const <CourseListing>[])
-      if (lesson.instrument case 'piano' || 'keyboard') lesson,
-  ];
+  final lessons = ref.watch(pianoLessonsProvider);
   if (lessons.isEmpty) return null;
   final completed = ref.watch(
     courseCompletionProvider.select((state) => state.completed),

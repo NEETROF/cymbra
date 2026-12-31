@@ -13,7 +13,6 @@
 // limitations under the License.
 
 import 'package:music/screens/home_view.dart';
-import 'package:music/state/home_pieces.dart' show PathStep;
 import 'package:music/state/practice_places.dart' show PracticeSteps;
 
 import 'long_titles.dart';
@@ -23,7 +22,7 @@ const _absent = {'Menuet en sol', 'Pop à la noire'};
 
 /// The first notes of the drawn pieces. The Arabesque has none: the server
 /// cannot tell its opening on one staff.
-const _openings = {
+const drawnOpenings = {
   'Gymnopédie n° 1':
       '1 G2 2 3/4 r/4 F5/4 A5/4 | G5/4 F5/4 C5/4 | B4/4 C5/4 D5/4',
   'Frère Jacques': '1 G2 0 4/4 C4/4 D4/4 E4/4 C4/4 | C4/4 D4/4 E4/4 C4/4',
@@ -71,8 +70,11 @@ HomeView sampleHome({
   String named(String title) => long ? longTitles[title] ?? title : title;
   void Function() act(String name) =>
       () => onAction?.call(name);
-  HomeNotes notes(String title) =>
-      HomeNotes(opening: _openings[title], drums: drums, timeSignature: '4/4');
+  HomeNotes notes(String title) => HomeNotes(
+    opening: drawnOpenings[title],
+    drums: drums,
+    timeSignature: '4/4',
+  );
   HomeSuggestion toTry(String title, [String level = 'Débutant']) =>
       HomeSuggestion(
         notes: notes(title),
@@ -170,13 +172,18 @@ HomeView sampleHome({
           },
     side: drums
         ? HomeKit(connected: connected, onOpen: act('kit'))
-        : HomeLesson(
-            title: pathDone
-                ? 'Toutes les leçons sont faites'
-                : 'La noire et la blanche',
-            step: pathDone ? PathStep.finished : PathStep.next,
-            done: pathDone ? 6 : 1,
+        : pathDone
+        ? HomeLesson(
+            title: 'Toutes les leçons sont faites',
+            finished: true,
+            done: 6,
             total: 6,
+            onContinue: act('lesson'),
+          )
+        : HomeSession(
+            title: 'La noire et la blanche',
+            done: 0,
+            goal: 2,
             onContinue: act('lesson'),
           ),
     playedDays: const {1, 2, 3, 4},
@@ -205,7 +212,7 @@ HomeView sampleFirstDay({
   HomeSuggestion toTry(String title, [String level = 'Débutant']) =>
       HomeSuggestion(
         notes: HomeNotes(
-          opening: _openings[title],
+          opening: drawnOpenings[title],
           drums: drums,
           timeSignature: '4/4',
         ),
@@ -236,7 +243,6 @@ HomeView sampleFirstDay({
         ? null
         : HomeLesson(
             title: 'Trouver le Do',
-            step: PathStep.first,
             done: 0,
             total: 6,
             onContinue: act('lesson'),

@@ -51,6 +51,7 @@ import 'package:music/services/audio_service.dart';
 import 'package:music/services/auth_service.dart';
 import 'package:music/services/catalog_service.dart';
 import 'package:music/services/course_catalog_service.dart';
+import 'package:music/services/daily_session_service.dart';
 import 'package:music/services/global_leaderboard_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
@@ -74,6 +75,7 @@ import 'package:music/widgets/catalogue_guest.dart';
 import '../support/auth_fakes.dart';
 import '../support/auth_harness.dart';
 import '../support/community_samples.dart';
+import '../support/daily_session_fakes.dart';
 import '../support/fakes.dart';
 import '../support/localized.dart';
 import '../support/notation_fakes.dart';
@@ -179,6 +181,7 @@ void main() {
     when(uploads.listMyScores()).thenAnswer((_) async => const []);
     final container = ProviderContainer(
       overrides: [
+        dailySessionServiceProvider.overrideWithValue(FakeDailySessionServer()),
         ...authOverrides(
           store: guest
               ? FakeTokenStore(guest: true)
