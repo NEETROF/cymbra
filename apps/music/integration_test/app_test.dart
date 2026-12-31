@@ -157,7 +157,11 @@ void main() {
 
     // Then a piece, which opens the player: two taps, no account.
     await watch(tester);
-    await tester.tap(find.byKey(const Key('first-piece-ode-to-joy')));
+    await tester.tap(
+      find.byKey(
+        const Key('first-piece-catalog-01a2a827-6782-71a3-8fa4-37b4e780d276'),
+      ),
+    );
     await settle(25);
     // The settings show before the first piece.
     final play = find.byKey(const Key('play-settings-done'));
@@ -169,7 +173,12 @@ void main() {
     // Leaving before the end asks for nothing: the pieces are still there.
     await tester.tap(find.byTooltip('Back to library'));
     await settle(12);
-    expect(find.byKey(const Key('first-piece-ode-to-joy')), findsOneWidget);
+    expect(
+      find.byKey(
+        const Key('first-piece-catalog-01a2a827-6782-71a3-8fa4-37b4e780d276'),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('first-launch-skip')));
     await settle(12);
 
