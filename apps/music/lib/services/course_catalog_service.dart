@@ -64,7 +64,7 @@ class GrpcCourseCatalogService implements CourseCatalogService {
       score.ListCoursesRequest(),
       options: bearerOptions(bearer),
     );
-    return resp.courses.map(_listingOf).toList();
+    return inPathOrder(resp.courses.map(_listingOf));
   });
 
   @override
@@ -285,6 +285,27 @@ Future<String?> _readCache(PreferencesService prefs, String key) async {
   }
 }
 
+/// [listings] from the easiest level to the hardest. The server puts the levels in
+/// alphabetical order, the advanced one first. A level of a later version goes last.
+List<CourseListing> inPathOrder(Iterable<CourseListing> listings) {
+  const levels = ['beginner', 'intermediate', 'advanced'];
+  int rankOf(CourseListing lesson) {
+    final rank = levels.indexOf(lesson.level);
+    return rank < 0 ? levels.length : rank;
+  }
+
+  return [...listings]..sort((a, b) {
+    for (final order in [
+      a.track.compareTo(b.track),
+      rankOf(a).compareTo(rankOf(b)),
+      a.sortOrder.compareTo(b.sortOrder),
+    ]) {
+      if (order != 0) return order;
+    }
+    return a.id.compareTo(b.id);
+  });
+}
+
 /// Encodes listings for the cache, keeping the title as its raw inline-i18n map.
 String _encodeListings(List<CourseListing> listings) => jsonEncode([
   for (final l in listings)
@@ -312,7 +333,7 @@ List<CourseListing> _decodeListings(String source) {
   try {
     final decoded = jsonDecode(source);
     if (decoded is! List) return const [];
-    return [
+    return inPathOrder([
       for (final e in decoded)
         if (e is Map && e['id'] is String && e['schemaVersion'] is int)
           CourseListing(
@@ -328,7 +349,7 @@ List<CourseListing> _decodeListings(String source) {
             sortOrder: e['sortOrder'] is int ? e['sortOrder'] as int : 0,
             title: _cachedInline(e['title']),
           ),
-    ];
+    ]);
   } catch (_) {
     return const [];
   }

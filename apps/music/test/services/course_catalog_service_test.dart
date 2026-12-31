@@ -156,4 +156,19 @@ void main() {
     ).read(courseManifestProvider('nope').future);
     expect(m, isNull);
   });
+
+  test('the path goes from the easiest level to the hardest', () {
+    CourseListing lesson(String id, String level, int order) =>
+        CourseListing(id: id, schemaVersion: 2, level: level, sortOrder: order);
+    expect(
+      inPathOrder([
+        lesson('g', 'advanced', 701),
+        lesson('b', 'beginner', 102),
+        lesson('a', 'beginner', 101),
+        lesson('z', 'later', 1),
+        lesson('d', 'intermediate', 401),
+      ]).map((l) => l.id),
+      ['a', 'b', 'd', 'g', 'z'],
+    );
+  });
 }
