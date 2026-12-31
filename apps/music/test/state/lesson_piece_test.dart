@@ -19,6 +19,7 @@ import 'package:mockito/mockito.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/services/catalog_service.dart';
 import 'package:music/state/lesson_piece.dart';
+import 'package:music/state/included_scores.dart';
 import 'package:music/state/score_catalog.dart';
 
 import 'lesson_piece_test.mocks.dart';

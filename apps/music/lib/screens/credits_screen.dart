@@ -20,6 +20,7 @@ import '../components/page_frame.dart';
 import '../components/side_list.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/bundled_credits.dart';
+import '../state/included_scores.dart';
 import '../state/score_catalog.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/redesign_theme.dart';

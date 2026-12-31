@@ -245,29 +245,145 @@ const List<CatalogEntry> includedScores = [
   ),
 ];
 
-/// The file of [entry] in the app: that of an included piece, wherever [entry]
-/// comes from, or of a lesson. Null when its notes come from the server.
-String? shippedFileOf(CatalogEntry entry) {
-  if (entry.contributedId != null) return null;
-  if (entry.catalogId case final id?) {
-    return includedScores
-        .where((piece) => piece.catalogId == id)
-        .firstOrNull
-        ?.assetPath;
-  }
-  return entry.assetPath.isEmpty ? null : entry.assetPath;
-}
-
-/// The pieces shipped before [includedScores], as the versions that were tried
-/// kept them: their files are gone, or only the lessons use them.
-bool isFormerPiece(CatalogEntry entry) => const {
-  'ode-to-joy',
-  'twinkle',
-  'minuet-in-g',
-  'arabesque-l-66-no-1-in-e-major',
-  'prelude-e-minor',
-  'premiers-pas-batterie',
-  'rock-basique',
-  'groove-ouvert',
-  'autour-des-futs',
-}.contains(entry.id);
+/// The pieces shipped only for the lessons, which the credits name too. Their
+/// first notes are written here because the server, which computes them for the
+/// catalogue, never sees these files.
+const List<CatalogEntry> lessonOnlyPieces = [
+  CatalogEntry(
+    id: 'au-clair-de-la-lune',
+    title: 'Au clair de la lune',
+    composer: 'Traditional',
+    arranger: 'Cymbra',
+    assetPath: 'assets/scores/beginner/au_clair_de_la_lune.musicxml',
+    level: PracticeLevel.beginner,
+    localizedNames: {
+      'en': LocalizedName(title: 'Au clair de la lune'),
+      'fr': LocalizedName(
+        title: 'Au clair de la lune',
+        composer: 'Traditionnel',
+      ),
+      'es': LocalizedName(
+        title: 'Au clair de la lune',
+        composer: 'Tradicional',
+      ),
+      'it': LocalizedName(
+        title: 'Au clair de la lune',
+        composer: 'Tradizionale',
+      ),
+    },
+    openingNotes:
+        '1 G2 0 4/4 C4/4 C4/4 C4/4 D4/4 | '
+        'E4/2 D4/2 | '
+        'C4/4 E4/4 D4/4 D4/4 | '
+        'C4/1',
+  ),
+  CatalogEntry(
+    id: 'mary-had-a-little-lamb',
+    title: 'Mary Had a Little Lamb',
+    composer: 'Traditional',
+    arranger: 'Cymbra',
+    assetPath: 'assets/scores/beginner/mary_had_a_little_lamb.musicxml',
+    level: PracticeLevel.beginner,
+    localizedNames: {
+      'en': LocalizedName(title: 'Mary Had a Little Lamb'),
+      'fr': LocalizedName(
+        title: 'Mary Had a Little Lamb',
+        composer: 'Traditionnel',
+      ),
+      'es': LocalizedName(
+        title: 'Mary Had a Little Lamb',
+        composer: 'Tradicional',
+      ),
+      'it': LocalizedName(
+        title: 'Mary Had a Little Lamb',
+        composer: 'Tradizionale',
+      ),
+    },
+    openingNotes:
+        '1 G2 0 4/4 E4/4 D4/4 C4/4 D4/4 | '
+        'E4/4 E4/4 E4/2 | '
+        'D4/4 D4/4 D4/4 r/4 | '
+        'E4/4 G4/4 G4/4 r/4',
+  ),
+  CatalogEntry(
+    id: 'twinkle-simple',
+    title: 'Twinkle, Twinkle (simple)',
+    composer: 'Traditional',
+    arranger: 'Cymbra',
+    assetPath: 'assets/scores/beginner/twinkle_simple.musicxml',
+    level: PracticeLevel.beginner,
+    localizedNames: {
+      'en': LocalizedName(title: 'Twinkle, Twinkle, Little Star'),
+      'fr': LocalizedName(
+        title: 'Ah ! vous dirai-je, maman',
+        composer: 'Traditionnel',
+      ),
+      'es': LocalizedName(
+        title: 'Estrellita, ¿dónde estás?',
+        composer: 'Tradicional',
+      ),
+      'it': LocalizedName(
+        title: 'Brilla, brilla la stellina',
+        composer: 'Tradizionale',
+      ),
+    },
+    openingNotes:
+        '1 G2 0 4/4 C4/4 C4/4 G4/4 G4/4 | '
+        'A4/4 A4/4 G4/2 | '
+        'F4/4 F4/4 E4/4 E4/4 | '
+        'D4/4 D4/4 C4/2',
+  ),
+  CatalogEntry(
+    id: 'frere-jacques',
+    title: 'Frère Jacques',
+    composer: 'Traditional',
+    arranger: 'Cymbra',
+    assetPath: 'assets/scores/beginner/frere_jacques.musicxml',
+    level: PracticeLevel.beginner,
+    localizedNames: {
+      'en': LocalizedName(title: 'Frère Jacques'),
+      'fr': LocalizedName(title: 'Frère Jacques', composer: 'Traditionnel'),
+      'es': LocalizedName(title: 'Frère Jacques', composer: 'Tradicional'),
+      'it': LocalizedName(title: 'Frère Jacques', composer: 'Tradizionale'),
+    },
+    openingNotes:
+        '1 G2 0 4/4 C4/4 D4/4 E4/4 C4/4 | '
+        'C4/4 D4/4 E4/4 C4/4 | '
+        'E4/4 F4/4 G4/2 | '
+        'E4/4 F4/4 G4/2',
+  ),
+  CatalogEntry(
+    id: 'ode-to-joy',
+    title: 'Ode to Joy (theme)',
+    composer: 'Ludwig van Beethoven',
+    arranger: 'Cymbra',
+    assetPath: 'assets/scores/beginner/ode_to_joy.musicxml',
+    level: PracticeLevel.beginner,
+    localizedNames: {
+      'fr': LocalizedName(title: 'Hymne à la joie'),
+      'es': LocalizedName(title: 'Himno a la alegría'),
+      'it': LocalizedName(title: 'Inno alla gioia'),
+    },
+    openingNotes:
+        '1 G2 0 4/4 E4/4 E4/4 F4/4 G4/4 | '
+        'G4/4 F4/4 E4/4 D4/4 | '
+        'C4/4 C4/4 D4/4 E4/4',
+  ),
+  CatalogEntry(
+    id: 'minuet-in-g',
+    title: 'Minuet in G (BWV Anh. 114)',
+    composer: 'Christian Petzold',
+    arranger: 'Cymbra',
+    assetPath: 'assets/scores/intermediate/minuet_in_g.musicxml',
+    level: PracticeLevel.intermediate,
+    localizedNames: {
+      'fr': LocalizedName(title: 'Menuet en sol'),
+      'es': LocalizedName(title: 'Minueto en sol'),
+      'it': LocalizedName(title: 'Minuetto in sol'),
+    },
+    openingNotes:
+        '1 G2 1 3/4 D5/4 G4/8 A4/8 B4/8 C5/8 | '
+        'D5/4 G4/4 G4/4 | '
+        'E5/4 C5/8 D5/8 E5/8 F5/8',
+  ),
+];
