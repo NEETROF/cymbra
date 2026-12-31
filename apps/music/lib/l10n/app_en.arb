@@ -8838,9 +8838,41 @@
       }
     }
   },
-  "sessionPieceText": "Pick it up where you left off, even for a few measures.",
+  "sessionPieceText": "Play it for {minutes} minutes, or to the end.",
   "@sessionPieceText": {
-    "description": "Invites to play a piece in progress. Follows the name of the composer."
+    "description": "Under the title of a piece in progress: how long to play it for the activity to count.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionPieceTextLeft": "{minutes, plural, =1{1 more minute, or to the end.} other{{minutes} more minutes, or to the end.}}",
+  "@sessionPieceTextLeft": {
+    "description": "Same, once the piece was played for a while today: what is left.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionPieceShort": "Piece · {minutes} minutes, or to the end",
+  "@sessionPieceShort": {
+    "description": "Over the title of a piece on a phone, which has no room for sessionPieceText.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionPieceShortLeft": "{minutes, plural, =1{Piece · 1 more minute, or to the end} other{Piece · {minutes} more minutes, or to the end}}",
+  "@sessionPieceShortLeft": {
+    "description": "Over the title of a piece on a phone, which has no room for sessionPieceTextLeft.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
   },
   "sessionReviewText": "One exercise from a lesson you already did, so you don’t forget it.",
   "@sessionReviewText": {

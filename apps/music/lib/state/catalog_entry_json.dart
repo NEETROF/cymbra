@@ -41,6 +41,7 @@ Map<String, dynamic> catalogEntryToJson(CatalogEntry e) => {
   if (e.openingNotes != null) 'openingNotes': e.openingNotes,
   if (e.timeSig != null) 'timeSig': e.timeSig,
   if (e.tempoBpm != null) 'tempoBpm': e.tempoBpm,
+  if (e.measureCount != null) 'measureCount': e.measureCount,
   if (e.instrument != null) 'instrument': e.instrument!.name,
 };
 
@@ -71,5 +72,6 @@ CatalogEntry catalogEntryFromJson(Map<String, dynamic> j) => CatalogEntry(
   openingNotes: j['openingNotes'] as String?,
   timeSig: j['timeSig'] as String?,
   tempoBpm: j['tempoBpm'] as int?,
+  measureCount: j['measureCount'] as int?,
   instrument: scoreInstrumentFromWire(j['instrument'] as String?),
 );

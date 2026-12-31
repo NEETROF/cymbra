@@ -19,6 +19,8 @@
 - [x] 3.4 The card of the home; verify widget tests and compare with the drawings.
 - [x] 3.5 The texts in four languages; verify ARB alignment and `dart run custom_lint`.
 
+- [x] 3.6 Three minutes on a piece, the easiest piece first, and the paper that says so; verify unit and widget tests and compare with the drawings.
+
 ## 4. Release
 
 - [ ] 4.1 Try the session on two real devices of one account, offline and across midnight.

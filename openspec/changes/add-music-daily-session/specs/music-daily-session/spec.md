@@ -12,10 +12,15 @@ The learning path of the piano SHALL propose three activities for today: the nex
 piece in progress taken from the practice places, and a review.
 A kind with nothing to propose SHALL leave its place to another. Once every lesson is done,
 the session SHALL be two pieces and a review.
+Among the pieces in progress the easiest SHALL come first, then the shortest.
 
 #### Scenario: In the middle of the path
 - **WHEN** a learner has done some lessons and has a piece in progress
 - **THEN** the session lists the next lesson, that piece and a review
+
+#### Scenario: A hard piece played last
+- **WHEN** a learner last played a long advanced piece and has an easy one in progress
+- **THEN** the session proposes the easy one
 
 #### Scenario: The very first day
 - **WHEN** a learner has done no lesson and has no piece in progress
@@ -48,11 +53,18 @@ it. Every activity of the day SHALL also open by touching it, in any order.
 
 ### Requirement: An activity ticks itself
 An activity SHALL count as done when it is done, wherever it was opened from: a lesson
-completed for the first time, a piece in progress played to its end whatever the score, an
-exercise reviewed.
+completed for the first time, a piece in progress played to its end whatever the score or
+for three minutes in the day, an exercise reviewed.
+The three minutes SHALL be those when the piece is under way on this device, in one go or
+several, at any speed and on any passage. The paper of a piece SHALL say how long is left.
 
 #### Scenario: A piece opened from the home
 - **WHEN** the learner plays to its end a piece that holds a place, opened from the home
+- **THEN** a piece is ticked in today's session
+
+#### Scenario: A long piece
+- **WHEN** the learner plays a piece of a quarter of an hour for two minutes, pauses, and plays
+  one minute more
 - **THEN** a piece is ticked in today's session
 
 #### Scenario: A lesson taken again

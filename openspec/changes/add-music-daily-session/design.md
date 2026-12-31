@@ -36,9 +36,15 @@ lesson is no longer the next one, the piece has freed its place.
 The lesson turns with the date, block after block, and its exercise with the week. Lessons
 that only play pieces are left out. *Alternative:* review a whole unit; too long for a day.
 
-### D6. A piece counts once played to its end
-Whatever its score, and only if it held a place when the run ended: the session is about
-pieces in progress. A lesson run or a passage does not count.
+### D6. A piece counts once played to its end, or for three minutes
+Whatever its score, and only if it holds a place: the session is about pieces in progress. A
+lesson run does not count. Tried with the end alone, a piece of 244 measures asked for about
+fourteen minutes in one go. The time is that of the player under way, so waiting for the
+right note counts and a pause does not. It stays on the device; only the tick is sent.
+
+### D6b. The easiest piece first
+By level, then by number of measures; a length that is not known goes last. The latest piece
+played used to come first, which offered the hardest one to who had just tried it.
 
 ### D7. Guest and account are kept apart
 As for the rest of the Music data, what a guest did stays on the device and is not carried

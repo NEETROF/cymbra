@@ -25,10 +25,12 @@ import '../courses/lesson_opening.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/course_catalog_service.dart';
 import '../state/daily_session.dart';
+import '../state/daily_session_core.dart' show enoughPractice;
 import '../state/lesson_piece.dart';
 import '../state/practice_places.dart' show shownScore;
 import '../state/recent_pieces.dart';
 import '../state/streak_notifier.dart';
+import '../state/today_ledger.dart';
 import '../theme/app_theme.dart' show ButtonSize;
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
@@ -77,15 +79,31 @@ class SessionPaper extends ConsumerWidget {
         final entry = piece.entry;
         final composer = entry.displayComposer(l10n);
         final score = piece.best ?? piece.partBest?.score;
+        final played = ref.watch(
+          todayLedgerProvider.select(
+            (s) => s.practiceOf(sessionPieceId(entry)),
+          ),
+        );
+        final left = ((enoughPractice - played).inSeconds / 60).ceil();
+        final begun = played > Duration.zero;
         return _Paper(
-          eyebrow: score == null
-              ? l10n.sessionPiece
-              : l10n.sessionPieceScore(shownScore(score)),
+          eyebrow: switch (score) {
+            // A phone has no room for the text.
+            _ when compact =>
+              begun
+                  ? l10n.sessionPieceShortLeft(left)
+                  : l10n.sessionPieceShort(left),
+            null => l10n.sessionPiece,
+            final score => l10n.sessionPieceScore(shownScore(score)),
+          },
           title: unbroken(entry.displayTitle(l10n)),
           text: [
-            if (composer.isNotEmpty) '$composer.',
-            if (!piece.onlyChosen) l10n.sessionPieceText,
-          ].join(' '),
+            if (composer.isNotEmpty) composer,
+            if (begun)
+              l10n.sessionPieceTextLeft(left)
+            else
+              l10n.sessionPieceText(left),
+          ].join('\n'),
           action: piece.onlyChosen ? l10n.homeBegin : l10n.homeResume,
           onAction: onOpen,
           picture: _opening(

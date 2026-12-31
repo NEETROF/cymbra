@@ -31,6 +31,7 @@ import 'package:music/state/home_pieces.dart';
 import 'package:music/state/now_provider.dart';
 import 'package:music/state/performance_scoring.dart';
 import 'package:music/state/player_data.dart';
+import 'package:music/state/player_notifier.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/streak_notifier.dart';
@@ -70,6 +71,14 @@ class _Courses implements CourseCatalogService {
 class _Days extends Streak {
   @override
   Future<StreakView> build() async => StreakView.none.copyWith(current: 5);
+}
+
+/// A player told when it plays.
+class _Player extends Player {
+  @override
+  PlayerData build() => const PlayerData();
+
+  void playing(bool playing) => state = state.copyWith(isPlaying: playing);
 }
 
 void main() {
@@ -309,5 +318,101 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     container.dispose();
     await tester.pump(const Duration(minutes: 1));
+  });
+
+  testWidgets('a piece is ticked after three minutes of play, pauses aside', (
+    tester,
+  ) async {
+    final container = await pump(
+      tester,
+      pieces: [started],
+      home: const PlayedPieceListener(child: SizedBox()),
+      overrides: [playerProvider.overrideWith(_Player.new)],
+    );
+    await container.read(recentPiecesProvider.future);
+    container.read(selectedScoreProvider.notifier).select(started.entry);
+    final player = container.read(playerProvider.notifier) as _Player;
+    TodayState today() => container.read(todayLedgerProvider);
+    final id = sessionPieceId(started.entry);
+
+    player.playing(true);
+    await tester.pump(const Duration(seconds: 100));
+    player.playing(false);
+    await tester.pump(const Duration(minutes: 5));
+    expect(today().practiceOf(id), const Duration(seconds: 100));
+    expect(today().done, isEmpty);
+
+    player.playing(true);
+    for (var i = 0; i < 16; i++) {
+      await tester.pump(const Duration(seconds: 5));
+    }
+    expect(today().done.map((a) => a.id), [id]);
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
+    await tester.pump(const Duration(minutes: 1));
+  });
+
+  for (final (size, before, after) in const [
+    (
+      Size(1440, 900),
+      'Erik Satie\nPlay it for 3 minutes, or to the end.',
+      'Erik Satie\n1 more minute, or to the end.',
+    ),
+    (
+      Size(956, 440),
+      'Piece · 3 minutes, or to the end',
+      'Piece · 1 more minute, or to the end',
+    ),
+  ]) {
+    testWidgets('the paper says how long to play a piece, $size', (
+      tester,
+    ) async {
+      final container = await pump(
+        tester,
+        completed: {'l1', 'l2', 'l3', 'l4'},
+        pieces: [started],
+        size: size,
+      );
+      expect(find.text(before), findsOneWidget);
+      await container
+          .read(todayLedgerProvider.notifier)
+          .practise(
+            sessionPieceId(started.entry),
+            const Duration(seconds: 125),
+          );
+      await tester.pump();
+      expect(find.text(after), findsOneWidget);
+    });
+  }
+
+  testWidgets('the easiest piece comes first, then the shortest', (
+    tester,
+  ) async {
+    PlayedPiece piece(String id, PracticeLevel level, int? measures) =>
+        started.copyWith(
+          entry: CatalogEntry(
+            id: id,
+            title: id,
+            composer: '',
+            assetPath: '',
+            level: level,
+            measureCount: measures,
+          ),
+        );
+    final container = await pump(
+      tester,
+      pieces: [
+        piece('fugue', PracticeLevel.advanced, 244),
+        piece('unknown', PracticeLevel.beginner, null),
+        piece('long', PracticeLevel.beginner, 60),
+        piece('short', PracticeLevel.beginner, 16),
+      ],
+    );
+    expect(container.read(piecesOfSessionProvider).map((p) => p.entry.id), [
+      'short',
+      'long',
+      'unknown',
+      'fugue',
+    ]);
   });
 }

@@ -108,12 +108,13 @@ CourseBlock? exerciseOfDay(List<CourseBlock> blocks, String day) {
       : exercises[dayNumber(day) ~/ 7 % exercises.length];
 }
 
-/// The piano pieces in progress that can be opened now, latest first.
+/// The piano pieces in progress that can be opened now: the easiest first, then the
+/// shortest. A day must not start with the longest one because it was played last.
 @riverpod
 List<PlayedPiece> piecesOfSession(Ref ref) {
   final unreachable =
       ref.watch(unreachablePiecesProvider).valueOrNull ?? const <String>{};
-  return [
+  final pieces = [
     for (final piece
         in ref.watch(recentPiecesProvider).valueOrNull ?? const <PlayedPiece>[])
       if (piece.instrument == AppInstrument.keyboard &&
@@ -121,6 +122,18 @@ List<PlayedPiece> piecesOfSession(Ref ref) {
           !unreachable.contains(piece.entry.id))
         piece,
   ];
+  // A length that is not known goes last.
+  int lengthOf(PlayedPiece piece) => piece.entry.measureCount ?? 1 << 30;
+  final latest = {for (final (i, piece) in pieces.indexed) piece: i};
+  return pieces..sort((a, b) {
+    for (final order in [
+      a.entry.level.index.compareTo(b.entry.level.index),
+      lengthOf(a).compareTo(lengthOf(b)),
+    ]) {
+      if (order != 0) return order;
+    }
+    return latest[a]!.compareTo(latest[b]!);
+  });
 }
 
 /// The lessons with an exercise to do again today, as many as the session needs,

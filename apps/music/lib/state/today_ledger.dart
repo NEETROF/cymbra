@@ -65,7 +65,15 @@ abstract class TodayState with _$TodayState {
     /// Null while the player never chose.
     GoalChoice? goal,
     @Default(false) bool goalUnsent,
+
+    /// Seconds each piece was played on this device, on [practisedOn] only.
+    @Default(<String, int>{}) Map<String, int> practised,
+    @Default('') String practisedOn,
   }) = _TodayState;
+
+  /// How long the piece [id] was played today on this device.
+  Duration practiceOf(String id) =>
+      Duration(seconds: practisedOn == day ? practised[id] ?? 0 : 0);
 
   /// Done today, earliest first.
   List<DoneActivity> get done => [
@@ -123,6 +131,26 @@ class TodayLedger extends _$TodayLedger {
 
   /// The piece in progress [id] was played to its end.
   Future<void> markPiece(String id) => _mark(ActivityKind.piece, id);
+
+  /// The piece in progress [id] was played for [time] more. It is done once
+  /// played for [enoughPractice] today, in one go or several.
+  Future<void> practise(String id, Duration time) async {
+    ref.read(localDayProvider.notifier).refresh();
+    final day = state.day;
+    if (state.done.any((a) => a.kind == ActivityKind.piece && a.id == id)) {
+      return;
+    }
+    final total = state.practiceOf(id) + time;
+    state = state.copyWith(
+      practised: {
+        if (state.practisedOn == day) ...state.practised,
+        id: total.inSeconds,
+      },
+      practisedOn: day,
+    );
+    if (total >= enoughPractice) return markPiece(id);
+    await _keep();
+  }
 
   /// An exercise of lesson [id] was done again.
   Future<void> markReview(String id) => _mark(ActivityKind.review, id);
@@ -250,6 +278,11 @@ class TodayLedger extends _$TodayLedger {
       unsent: _join(stored?.unsent ?? const [], state.unsent),
       goal: state.goal ?? stored?.goal,
       goalUnsent: state.goalUnsent || (stored?.goalUnsent ?? false),
+      practised: {
+        if (stored?.practisedOn == state.day) ...?stored?.practised,
+        if (state.practisedOn == state.day) ...state.practised,
+      },
+      practisedOn: state.day,
     );
   }
 
@@ -280,6 +313,7 @@ class TodayLedger extends _$TodayLedger {
       'unsent': rows(s.unsent),
       if (s.goal case final goal?)
         'goal': [goal.activities, goal.changedAt, s.goalUnsent],
+      if (s.practised.isNotEmpty) 'practised': [s.practisedOn, s.practised],
     });
   }
 
@@ -298,12 +332,21 @@ class TodayLedger extends _$TodayLedger {
       ),
       _ => null,
     };
+    final practised = switch (j['practised']) {
+      [String day, Map<String, dynamic> seconds] => (
+        day: day,
+        seconds: seconds.cast<String, int>(),
+      ),
+      _ => (day: '', seconds: const <String, int>{}),
+    };
     return TodayState(
       day: '',
       known: rows('done'),
       unsent: rows('unsent'),
       goal: goal?.choice,
       goalUnsent: goal?.unsent ?? false,
+      practised: practised.seconds,
+      practisedOn: practised.day,
     );
   }
 }

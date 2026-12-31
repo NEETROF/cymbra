@@ -1841,7 +1841,7 @@ CN=441;
 CN=455;for(const dr of [false,true])for(const t of [dark,light]){const c=CN++;DR=dr;for(const f of all_)sounds(f,t,t===light?'clair-':'',c,`${c+1}. Sons ${dr?'de batterie ':''}offerts, prix barré${t===light?', thème clair':''}`,0,dr,1);DR=false;}
 // ================= TODAY'S SESSION: three activities at the foot of the path; the paper shows the one to do, the card beside it the day
 {const LES={k:'Leçon',s:'La noire et la blanche',e:'Leçon 2 · La pulsation et le rythme',d:'Une noire dure un temps, une blanche en dure deux. Tu les lis, tu les frappes, puis tu les joues.',go:'Commencer la leçon',a:'beat'},
- MOR={k:'Morceau',s:'Arabesque n° 1',e:'Morceau · 45 %',d:'Claude Debussy. Reprends-le là où tu en es, même pour quelques mesures.',go:'Reprendre',a:'arab'},
+ MOR={k:'Morceau',s:'Arabesque n° 1',e:'Morceau · 45 %',pe:'Morceau · 3 minutes, ou jusqu’au bout',d:'Claude Debussy|Joue-le 3 minutes, ou jusqu’au bout.',go:'Reprendre',a:'arab'},
  REV={k:'Révision',s:'Fa et sol',e:'Révision · La portée et tes premières notes',d:'Un exercice d’une leçon que tu as déjà faite, pour ne pas l’oublier.',go:'Réviser',a:'rev'},
  L1=[['Le piano et le do central','Le do central est ton point de repère. Tu le trouves sur le clavier, puis tu le joues.'],['La portée',''],['La clé de sol','']].map(([s,d],i)=>({k:`Leçon ${i+1}`,s,e:`Leçon ${i+1} · La portée et tes premières notes`,d,go:'Commencer la leçon',a:'do'})),
  MO2={...MOR,s:'Gymnopédie n° 1',e:'Morceau · 52 %'};
@@ -1851,8 +1851,8 @@ CN=455;for(const dr of [false,true])for(const t of [dark,light]){const c=CN++;DR
   const N_={beat:[[6,1],[6,1],[4,0]],rev:[[7,1],[6,1],[7,1],[6,1]],do:[[10,1]]}[a],d=(w-x-sp)/N_.length;
   N_.forEach(([v,q],i)=>{const X=x+(a==='do'?d/2-sp:i*d+sp*.3);for(let j=10;j<=v;j+=2)o.push(L(X-sp*.5,Y(j),X+sp*1.7,Y(j),'#8D8478',1.4));o.push(BV(X,Y(v),4*sp,q?0xE1D5:0xE1D3,t.PR));});o.push(L(w-1,Y(0),w-1,Y(8),'#8D8478',2));return SVG(0,0,w,h,o.join(''),`0 0 ${n(w)} ${n(h)}`,a==='do'?'Le do central':'Les notes de l’activité');};
  const sheet=(f,t,w,h,q)=>{const p=f==='P',m=p?18:32,aw=p?180:f==='D'?300:290,fz=p?22:34;
-  let k=T(m,p?26:44,p?q.e.replace(/ · La .*/,''):q.e,{z:p?12:15,w:600,c:t.pmu})+para(m-1,p?36:62,w-aw-m-(p?22:56),q.s,fz,t.ink,{w:800,f:DISP,ls:p?-.5:-1,lh:p?26:38});
-  if(!p)k+=para(m,q.s.length>26?148:116,w-aw-m-64,q.d,17,t.pmu,{lh:25});
+  let k=T(m,p?26:44,p?q.pe||q.e.replace(/ · La .*/,''):q.e,{z:p?12:15,w:600,c:t.pmu})+para(m-1,p?36:62,w-aw-m-(p?22:56),q.s,fz,t.ink,{w:800,f:DISP,ls:p?-.5:-1,lh:p?26:38});
+  if(!p)q.d.split('|').forEach((d,i)=>{k+=para(m,(q.s.length>26?148:116)+i*25,w-aw-m-64,d,17,t.pmu,{lh:25});});
   k+=R(w-aw-(p?12:28),p?6:18,aw,h-(p?12:36),'overflow: hidden',q.a==='arab'?inc(PCS[3],aw,h-(p?12:36),p?8.4:14,t):art(q.a,aw,h-(p?12:36),p?9.5:16,t));
   return k+`<button style="position: absolute; left: ${m}px; bottom: ${p?16:30}px; height: ${p?44:56}px; padding: 0 ${p?18:28}px 0 ${p?12:20}px; ${flex} gap: 8px; border-radius: 28px; background: #4B1FB0; color: #fff; font-size: ${p?15:18}px; font-weight: 700; white-space: nowrap">${G('play',p?22:28,'#fff')}${q.go}</button>`;};
  // the goal of the day is reached: what was done, and what is left for who wants more

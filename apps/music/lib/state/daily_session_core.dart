@@ -47,6 +47,9 @@ const int mostGoal = 3;
 /// Activities proposed in a day, whatever the goal.
 const int activitiesOfDay = 3;
 
+/// Played this long in a day, a piece counts without being played to its end.
+const Duration enoughPractice = Duration(minutes: 3);
+
 /// The day of the player at [now], as `2026-12-31`.
 String localDayOf(DateTime now) =>
     '${now.year.toString().padLeft(4, '0')}-'

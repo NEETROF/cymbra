@@ -197,4 +197,39 @@ void main() {
     expect(device.today.loaded, isTrue);
     expect(device.today.activities, usualGoal);
   });
+
+  test('a piece is done after three minutes, in several goes', () async {
+    final prefs = FakePreferencesService();
+    final before = _Device(prefs: prefs);
+    await pumpEventQueue();
+    await before.ledger.practise('p1', const Duration(seconds: 100));
+    expect(before.done, isEmpty);
+
+    // After a restart, the time played is still there.
+    final device = _Device(prefs: prefs);
+    await pumpEventQueue();
+    expect(device.today.practiceOf('p1'), const Duration(seconds: 100));
+    await device.ledger.practise('p2', const Duration(seconds: 100));
+    expect(device.done, isEmpty);
+    await device.ledger.practise('p1', const Duration(seconds: 80));
+    expect(device.done, ['p1']);
+    // Done, it is not counted any more.
+    await device.ledger.practise('p1', const Duration(seconds: 80));
+    expect(device.today.practiceOf('p1'), enoughPractice);
+  });
+
+  test('the time played starts again at midnight', () async {
+    final prefs = FakePreferencesService();
+    final device = _Device(prefs: prefs);
+    await pumpEventQueue();
+    await device.ledger.practise('p1', const Duration(seconds: 170));
+    device.now = DateTime(2027, 1, 1, 0, 1);
+    await device.ledger.practise('p1', const Duration(seconds: 20));
+    expect(device.done, isEmpty);
+    expect(device.today.practiceOf('p1'), const Duration(seconds: 20));
+
+    final later = _Device(prefs: prefs, now: DateTime(2027, 1, 2));
+    await pumpEventQueue();
+    expect(later.today.practiceOf('p1'), Duration.zero);
+  });
 }
