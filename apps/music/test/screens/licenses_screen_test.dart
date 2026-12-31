@@ -22,6 +22,7 @@ import 'package:music/screens/credits_screen.dart';
 import 'package:music/screens/licenses_screen.dart';
 import 'package:music/services/bundled_credits.dart';
 import 'package:music/state/drums_access.dart';
+import 'package:music/state/included_scores.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/software_licences.dart';
 

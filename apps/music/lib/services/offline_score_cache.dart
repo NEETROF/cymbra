@@ -23,7 +23,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../state/included_scores.dart';
 import '../state/score_catalog.dart';
 import '../state/session_notifier.dart';
 import 'offline_key_provider.dart';
