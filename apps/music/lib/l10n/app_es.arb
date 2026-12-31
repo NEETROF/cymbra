@@ -1778,6 +1778,8 @@
   "sessionRingText": "Toca esta pieza {minutes} minutos hoy, o hasta el final. Sin contar las pausas.",
   "sessionRingLeft": "{minutes, plural, =1{1 minuto más} other{{minutes} minutos más}}",
   "sessionRingDone": "Sesión del día: pieza hecha",
+  "sessionRingDoneText": "Esta pieza ya cuenta para hoy. Puedes seguir tocándola.",
+  "sessionRingDoneShort": "Pieza hecha",
   "sessionReviewText": "Un ejercicio de una lección que ya hiciste, para no olvidarla.",
   "sessionReviewStart": "Repasar",
   "sessionActivityDone": "{activity}, hecho",

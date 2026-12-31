@@ -8,7 +8,7 @@
     "drums": {
       "id": "ff48084c-ab05-4205-b828-08db5e9197a0",
       "title": "Cymbra Music, refonte batterie",
-      "version": "1798714928-dea7"
+      "version": "1798719713-a0af"
     },
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
@@ -21891,6 +21891,72 @@
       "w": 956,
       "h": 440,
       "sha256": "0492adfd70a2d80ce27cbad196cd38dbc0a06b73572300ca7035598592b7e66a",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-faite-bulle-ordinateur.dc.html",
+      "title": "486. Lecteur, appui long sur la coche · Ordinateur",
+      "page": "places",
+      "x": 118560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "aec2dbb36e182fd28ba4812cb9072df5ed580ecccced54330a780560dbdef341",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-faite-bulle-tablette.dc.html",
+      "title": "486. Lecteur, appui long sur la coche · Tablette",
+      "page": "places",
+      "x": 118560,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "1411e1b3ae137913094e5543cbc5b3db54ad9a668503fef1c19a3ac1843fac1c",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-faite-bulle-mobile.dc.html",
+      "title": "486. Lecteur, appui long sur la coche · Mobile",
+      "page": "places",
+      "x": 118560,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "74652eb9fe8ac98a2e68635125d882a757d0b00a5ae3d1d1a387e95dec199545",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-faite-bulle-clair-ordinateur.dc.html",
+      "title": "487. Lecteur, appui long sur la coche, thème clair · Ordinateur",
+      "page": "places",
+      "x": 120080,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "76652e89ec76172708f07c10dc5d26aa2c91f50de83c5ba28038a57fbd38499e",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-faite-bulle-clair-tablette.dc.html",
+      "title": "487. Lecteur, appui long sur la coche, thème clair · Tablette",
+      "page": "places",
+      "x": 120080,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "046dabf0787fbbf6fd92aa830cb1de79c283690d60bef9c28a0bfacd28ab65e7",
+      "document": "drums"
+    },
+    {
+      "file": "project/Refonte-lecteur-seance-faite-bulle-clair-mobile.dc.html",
+      "title": "487. Lecteur, appui long sur la coche, thème clair · Mobile",
+      "page": "places",
+      "x": 120080,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "1e20a9d385eecf343ee68b65714c2a0a0183034a32970608801f65cb5dd10a7f",
       "document": "drums"
     }
   ]

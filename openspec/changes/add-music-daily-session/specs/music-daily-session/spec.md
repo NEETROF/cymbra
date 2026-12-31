@@ -74,9 +74,9 @@ several, at any speed and on any passage. The paper of a piece SHALL say how lon
 ### Requirement: A ring shows how long the piece of the day was played
 While the piece of today's session is played, the bar of the player SHALL show a ring that
 fills over the three minutes, from what was already played today. It SHALL NOT be there for
-another piece, in a lesson, or once the piece is done.
-A piece ticked while it is played SHALL show a check for a few seconds, without stopping the
-piece or moving the controls.
+another piece, or in a lesson.
+Once the piece is done a check SHALL take its place for the rest of the day, without stopping
+the piece or moving the controls.
 The paper of the path SHALL show the same ring for a piece already begun today.
 
 #### Scenario: Pausing
@@ -85,11 +85,16 @@ The paper of the path SHALL show the same ring for a piece already begun today.
 
 #### Scenario: Three minutes are reached
 - **WHEN** the learner reaches the third minute while playing
-- **THEN** the ring becomes a check, which leaves by itself, and the piece goes on
+- **THEN** the ring becomes a check, which stays, and the piece goes on
+
+#### Scenario: Opening a piece already done today
+- **WHEN** the learner opens the piece of the day after it was ticked
+- **THEN** the check is there from the start
 
 ### Requirement: The ring explains itself
 A long press on the ring SHALL pause the piece and say what the ring is, with the minutes
-left. A short touch SHALL do nothing.
+left. On the check it SHALL say that the piece already counts for today and can go on.
+A short touch SHALL do nothing.
 
 #### Scenario: Asking what the ring is
 - **WHEN** the learner holds a finger on the ring

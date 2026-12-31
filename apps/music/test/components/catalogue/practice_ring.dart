@@ -38,7 +38,20 @@ final practiceRingSamples = CatalogueEntry('practice_ring', (context) {
           text:
               'Joue ce morceau 3 minutes aujourd’hui, ou jusqu’au bout. '
               'Sans compter les pauses.',
-          left: 'Encore 2 minutes',
+          state: 'Encore 2 minutes',
+          close: 'Fermer',
+          onClose: nothing,
+        ),
+      ),
+      SizedBox(
+        width: PracticeBubble.widthOf(context),
+        child: PracticeBubble(
+          title: 'Séance du jour',
+          text:
+              'Ce morceau compte déjà pour aujourd’hui. '
+              'Tu peux continuer à le jouer.',
+          state: 'Morceau fait',
+          done: true,
           close: 'Fermer',
           onClose: nothing,
         ),
