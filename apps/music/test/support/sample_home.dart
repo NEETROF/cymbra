@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'package:flutter/material.dart';
+import 'package:music/components/floating_notices.dart';
 import 'package:music/screens/home_view.dart';
 import 'package:music/state/practice_places.dart' show PracticeSteps;
 
@@ -67,6 +69,7 @@ HomeView sampleHome({
   bool sessionDone = false,
   String? latest,
   bool long = false,
+  Widget? reminder,
 }) {
   String named(String title) => long ? longTitles[title] ?? title : title;
   void Function() act(String name) =>
@@ -195,8 +198,18 @@ HomeView sampleHome({
       onSettings: act('settings'),
     ),
     offline: offline,
+    reminder: reminder,
   );
 }
+
+/// `Refonte-serie-rappel-*`.
+Widget sampleReminder([void Function(String name)? onAction]) => ReminderPill(
+  icon: Icons.local_fire_department,
+  text: 'Joue aujourd’hui pour garder ta série de 4 jours',
+  actionLabel: 'Jouer',
+  onAction: () => onAction?.call('reminder'),
+  onClose: () => onAction?.call('close reminder'),
+);
 
 /// The home of the drawings before any piece. Not in the drawings: a piano
 /// without a [lesson].

@@ -246,6 +246,7 @@ class HomeView extends StatelessWidget {
     this.firstDay = false,
     this.offline = false,
     this.noneHere = false,
+    this.reminder,
   });
 
   /// The pieces in progress, latest first, three at most.
@@ -278,6 +279,9 @@ class HomeView extends StatelessWidget {
   /// played without it.
   final bool noneHere;
 
+  /// Over the title and what is said beside it, while there is something to say.
+  final Widget? reminder;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -306,6 +310,7 @@ class HomeView extends StatelessWidget {
     return _HomeFrame(
       title: firstDay ? l10n.homeThreePlaces : l10n.homeMyThree,
       note: _note(l10n),
+      reminder: reminder,
       offline: switch ((offline, firstDay, compact)) {
         (false, _, _) => null,
         (_, true, true) => l10n.homeOfflinePlayShort,
@@ -719,6 +724,7 @@ class _HomeFrame extends StatelessWidget {
   const _HomeFrame({
     required this.title,
     this.note,
+    this.reminder,
     required this.offline,
     required this.player,
     this.community = true,
@@ -732,6 +738,9 @@ class _HomeFrame extends StatelessWidget {
 
   /// Beside the title, when online.
   final _HeaderNote? note;
+
+  /// Over both, when there is one.
+  final Widget? reminder;
 
   /// What to say while offline, null when online.
   final String? offline;
@@ -771,23 +780,67 @@ class _HomeFrame extends StatelessWidget {
 
   Widget get _title => SizedBox(
     height: _titleHeight,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: Gaps.lg,
-      children: [
-        if (offline == null && note == null)
-          Expanded(child: _Heading(title, TitleSize.s32))
-        else ...[
-          _Heading(title, TitleSize.s32),
-          Expanded(
-            child: offline == null
-                ? Padding(padding: const EdgeInsets.only(top: 11), child: note)
-                : _OfflineChip(offline!, Alignment.topRight),
-          ),
+    child: _reminded(
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Gaps.lg,
+        children: [
+          if (offline == null && note == null)
+            Expanded(child: _Heading(title, TitleSize.s32))
+          else ...[
+            _Heading(title, TitleSize.s32),
+            Expanded(
+              child: offline == null
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 11),
+                      child: note,
+                    )
+                  : _OfflineChip(offline!, Alignment.topRight),
+            ),
+          ],
         ],
-      ],
+      ),
+      alignment: AlignmentDirectional.topEnd,
+      top: -6,
     ),
   );
+
+  /// [line] under the reminder, [top] below its own top.
+  Widget _reminded(
+    Widget line, {
+    required AlignmentDirectional alignment,
+    required double top,
+  }) => switch (reminder) {
+    null => line,
+    final reminder => Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.expand,
+      children: [
+        line,
+        PositionedDirectional(
+          start: 0,
+          end: 0,
+          top: top,
+          child: Align(
+            alignment: alignment,
+            // Nothing of the line shows around its round ends. Without a
+            // reminder, this has no height.
+            child: Builder(
+              builder: (context) => ColoredBox(
+                color: context.tokens.background,
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    end: context.metrics.compact ? Gaps.sm : 0,
+                  ),
+                  child: reminder,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  };
 
   /// Drawings: `Refonte-accueil-debout-*`.
   Widget _oneColumn(BuildContext context, EdgeInsets padding, double width) {
@@ -917,19 +970,23 @@ class _HomeFrame extends StatelessWidget {
             // the rail.
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.15,
-              child: Row(
-                spacing: 11,
-                children: [
-                  _Heading(title, TitleSize.s20),
-                  Expanded(
-                    child: switch (offline) {
-                      final text? => _OfflineChip(text),
-                      null => note ?? const SizedBox.shrink(),
-                    },
-                  ),
-                  if (_invites) const DiscordInvitation.homeHeader(),
-                  ..._playerActions(context, player),
-                ],
+              child: _reminded(
+                Row(
+                  spacing: 11,
+                  children: [
+                    _Heading(title, TitleSize.s20),
+                    Expanded(
+                      child: switch (offline) {
+                        final text? => _OfflineChip(text),
+                        null => note ?? const SizedBox.shrink(),
+                      },
+                    ),
+                    if (_invites) const DiscordInvitation.homeHeader(),
+                    ..._playerActions(context, player),
+                  ],
+                ),
+                alignment: AlignmentDirectional.topStart,
+                top: 0,
               ),
             ),
           ),

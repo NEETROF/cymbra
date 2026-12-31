@@ -772,6 +772,7 @@ void main() {
             at: DateTime(2026, 12, 12),
             score: s,
             way: PlayedWay.whole,
+            muted: const {},
             id: null,
           ),
       ],

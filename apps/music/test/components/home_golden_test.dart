@@ -26,6 +26,7 @@ final _states = <(String, Widget)>[
   ('waiting', sampleWaitingHome()),
   ('piano_path_done', sampleHome(drums: false, pathDone: true)),
   ('piano_session_done', sampleHome(drums: false, sessionDone: true)),
+  ('piano_reminder', sampleHome(drums: false, reminder: sampleReminder())),
   for (final drums in [false, true])
     for (final (state, view) in [
       ('', sampleHome(drums: drums)),

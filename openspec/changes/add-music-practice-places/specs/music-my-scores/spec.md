@@ -43,7 +43,8 @@ hand SHALL have a single score without a mark.
 ### Requirement: A piece shows how its score evolved
 Selecting a piece SHALL show its best scores, what is missing for the next step, its last twenty
 tries in order, and a way to replay it. When there were more tries, the screen SHALL say how many.
-Each way of playing SHALL have its own line, in the colour of its score, on one common time line.
+Each way of playing SHALL have its own line, in the colour of its score, on one common time line. The
+line of a partial kit SHALL only follow the tries that left out the same pieces as its best score.
 The tries SHALL also be available as text to assistive technologies.
 
 #### Scenario: What is missing
@@ -53,6 +54,12 @@ The tries SHALL also be available as text to assistive technologies.
 #### Scenario: Many tries
 - **WHEN** the player selects a piece played 34 times
 - **THEN** the curve shows the last twenty, named as the last 20 of 34
+
+#### Scenario: Different pieces of the kit left out
+- **WHEN** the player played a piece three times without the kick and twice without the snare, and
+  the row names the kick
+- **THEN** the line of the partial kit follows the three tries without the kick, and the piece still
+  counts five tries
 
 #### Scenario: A single try
 - **WHEN** the player selects a piece played once

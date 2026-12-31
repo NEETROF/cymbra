@@ -345,6 +345,7 @@ fn to_proto_progress(p: PieceProgress) -> ProtoPieceProgress {
                 played_at_ms: t.played_at_ms,
                 score: t.score,
                 way: to_proto_way(t.way).into(),
+                muted_kit_pieces: t.muted,
             })
             .collect(),
         place: p.place.map(|s| ProtoPlaceState {
@@ -789,7 +790,8 @@ mod tests {
                 session_id: "s".into(),
                 played_at_ms: PLAYED_AT,
                 score: 91.0,
-                way: PlayedWay::Whole,
+                way: PlayedWay::PartOfKit,
+                muted: vec!["kick".into()],
             }],
             place: Some(PlaceState {
                 held: true,
@@ -800,7 +802,8 @@ mod tests {
         assert_eq!(progress.best_mastering_pct, Some(91.0));
         assert_eq!(progress.part_bests[0].way(), ProtoPlayedWay::LeftHand);
         assert_eq!(progress.run_count, 25);
-        assert_eq!(progress.tries[0].way(), ProtoPlayedWay::Whole);
+        assert_eq!(progress.tries[0].way(), ProtoPlayedWay::PartOfKit);
+        assert_eq!(progress.tries[0].muted_kit_pieces, ["kick"]);
         assert_eq!(progress.place.unwrap().started_at_ms, Some(5));
     }
 

@@ -400,7 +400,36 @@ void main() {
         (85.0, PlayedWay.partOfKit),
         (92.0, PlayedWay.whole),
       ]);
+      expect(read.tries.first.muted, {'kick'});
+      expect(read.tries.first.id, isNull);
+      expect(read.comparableTries, hasLength(2));
     });
+
+    test(
+      'the curve of part of the kit follows what its best score left out',
+      () async {
+        final c = container(FakePreferencesService());
+        final notifier = c.read(recentPiecesProvider.notifier);
+        for (final (score, muted) in [
+          (62.0, {'kick'}),
+          (70.0, {'snare'}),
+          (85.0, {'kick'}),
+          (42.0, <String>{}),
+        ]) {
+          await notifier.recordRun(
+            _entry('a'),
+            isPercussion: true,
+            run: _run(
+              score,
+              part: muted.isEmpty ? null : (hand: null, muted: muted),
+            ),
+          );
+        }
+        final piece = (await pieces(c)).single;
+        expect(piece.tryCount, 4);
+        expect(piece.comparableTries.map((t) => t.score), [62, 85, 42]);
+      },
+    );
 
     test('a list from before the scores of each hand loses nothing', () async {
       final prefs = FakePreferencesService();

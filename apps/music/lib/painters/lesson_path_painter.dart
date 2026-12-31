@@ -276,8 +276,9 @@ class LessonPathPainter extends CustomPainter {
       canvas.drawOval(
         Rect.fromCenter(
           center: centre,
-          width: radius * 3.8,
-          height: radius * 3.4,
+          // Smaller on a phone, clear of the name under it.
+          width: radius * (radius > 20 ? 3.8 : 3.2),
+          height: radius * (radius > 20 ? 3.4 : 2.7),
         ),
         Paint()..color = color.withValues(alpha: .2 * note.glow),
       );

@@ -334,7 +334,8 @@ class _Settings extends StatelessWidget {
 /// The bar on two lines, on a tablet too narrow to write the title on the line
 /// of the buttons: the piece and its score above what drives it.
 ///
-/// Drawings: `Refonte-lecteur-barre-petits-formats-*`.
+/// Drawings: `Refonte-lecteur-barre-petits-formats-*`,
+/// `Refonte-lecteur-seance-petite-tablette-*`.
 class _TwoLines extends StatelessWidget {
   const _TwoLines({
     required this.percussion,
@@ -352,9 +353,7 @@ class _TwoLines extends StatelessWidget {
       context,
       AppLocalizations.of(context).playerWaitForMe,
     );
-    final views =
-        _Views.widthOf(percussion ? 4 : 3, iconsOnly: true) +
-        (ring ? CymbraMetrics.touch + Gaps.md : 0);
+    final views = _Views.widthOf(percussion ? 4 : 3, iconsOnly: true);
     return Padding(
       padding: const EdgeInsets.only(left: 12, right: 10),
       child: Column(
@@ -371,6 +370,7 @@ class _TwoLines extends StatelessWidget {
                     padding: EdgeInsets.symmetric(horizontal: Gaps.md),
                     child: _Score(LiveScoreSize.bar),
                   ),
+                if (ring) const SessionRing(),
                 const _Settings(),
               ],
             ),
@@ -385,7 +385,6 @@ class _TwoLines extends StatelessWidget {
                         _kDriveWidth + wait + Gaps.lg + views > box.maxWidth,
                   ),
                   const Spacer(),
-                  if (ring) ...const [SessionRing(), SizedBox(width: Gaps.md)],
                   const CoachTarget(
                     anchor: CoachAnchor.views,
                     child: _Views(iconsOnly: true),

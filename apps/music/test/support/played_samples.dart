@@ -59,7 +59,13 @@ PlayedPiece playedSample(
       mixed ??
       [
         for (final t in tries)
-          (at: day, score: t.toDouble(), way: PlayedWay.whole, id: null),
+          (
+            at: day,
+            score: t.toDouble(),
+            way: PlayedWay.whole,
+            muted: const {},
+            id: null,
+          ),
       ];
   double? bestOf(PlayedWay way) => all
       .where((t) => t.way == way)
@@ -103,6 +109,7 @@ List<PieceTry> mixedTries(DateTime day, String tries) => [
         'P' => PlayedWay.partOfKit,
         _ => PlayedWay.whole,
       },
+      muted: t[0] == 'P' ? const {'kick'} : const {},
       id: null,
     ),
 ];

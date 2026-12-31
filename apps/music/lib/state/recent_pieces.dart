@@ -15,7 +15,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show debugPrint, listEquals;
+import 'package:flutter/foundation.dart' show debugPrint, listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart'
     show ProviderListenable, Ref;
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -42,7 +42,15 @@ String recentPiecesKey(String? userId) => 'recent_pieces:${userId ?? 'guest'}';
 
 /// A finished run, and how the piece was played.
 /// [id] is the same on every device, null for those of before.
-typedef PieceTry = ({DateTime at, double score, PlayedWay way, String? id});
+/// A finished run. `muted` are the pieces of the kit left out; empty too for a run
+/// from before they were kept.
+typedef PieceTry = ({
+  DateTime at,
+  double score,
+  PlayedWay way,
+  Set<String> muted,
+  String? id,
+});
 
 /// The best score on a part of a piece.
 typedef PartBest = ({RunPart part, double score});
@@ -167,7 +175,13 @@ abstract class PlayedPiece with _$PlayedPiece {
       tryCount: tryCount + 1,
       tries: lastTries([
         ...tries,
-        (at: at, score: run.score, way: run.way, id: run.id),
+        (
+          at: at,
+          score: run.score,
+          way: run.way,
+          muted: run.part?.muted ?? const {},
+          id: run.id,
+        ),
       ]),
       oneHanded: run.oneHanded,
       best: run.isWhole && (best == null || run.score > best)
@@ -187,6 +201,20 @@ abstract class PlayedPiece with _$PlayedPiece {
   PartBest? get partBest => partBests.isEmpty
       ? null
       : partBests.reduce((a, b) => a.score >= b.score ? a : b);
+
+  /// The [tries] its curve shows. Those with part of the kit follow the one its best
+  /// score names: played without other pieces, a score says something else.
+  List<PieceTry> get comparableTries {
+    final named = partBests
+        .where((p) => PlayedWay.of(p.part) == PlayedWay.partOfKit)
+        .firstOrNull
+        ?.part
+        .muted;
+    return [
+      for (final t in tries)
+        if (t.way != PlayedWay.partOfKit || setEquals(t.muted, named)) t,
+    ];
+  }
 
   /// The best run played in this [way], null while there is none.
   double? bestOf(PlayedWay way) => way == PlayedWay.whole
@@ -496,7 +524,8 @@ class RecentPieces extends _$RecentPieces {
             t.at.millisecondsSinceEpoch,
             t.score,
             if (t.way != PlayedWay.whole || t.id != null) t.way.name,
-            ?t.id,
+            if (t.id != null || t.muted.isNotEmpty) t.id,
+            if (t.muted.isNotEmpty) t.muted.toList(),
           ],
       ],
   };
@@ -537,7 +566,8 @@ class RecentPieces extends _$RecentPieces {
             way: t.length < 3
                 ? PlayedWay.whole
                 : PlayedWay.values.byName(t[2] as String),
-            id: t.length < 4 ? null : t[3] as String,
+            id: t.length < 4 ? null : t[3] as String?,
+            muted: t.length < 5 ? const {} : {...(t[4] as List).cast<String>()},
           ),
       ],
     );

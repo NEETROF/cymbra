@@ -80,7 +80,13 @@ class _Account {
           runCount: runs[id]?.length ?? 0,
           tries: PlayedPiece.lastTries([
             for (final (run, at) in runs[id] ?? const <(RunCount, DateTime)>[])
-              (at: at, score: run.score, way: run.way, id: run.id),
+              (
+                at: at,
+                score: run.score,
+                way: run.way,
+                muted: run.part?.muted ?? const {},
+                id: run.id,
+              ),
           ]),
           place: places[id],
         ),
@@ -325,7 +331,7 @@ void main() {
     const steps = (free: 60, mastered: 90);
     final at = DateTime(2026, 12, 20);
     PieceTry one(double score, String? id, [PlayedWay way = PlayedWay.whole]) =>
-        (at: at, score: score, way: way, id: id);
+        (at: at, score: score, way: way, muted: const {}, id: id);
     final device = PlayedPiece(
       entry: _entry('a'),
       instrument: AppInstrument.keyboard,

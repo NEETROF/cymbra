@@ -129,8 +129,9 @@ Widget _hostListener(
   overrides: _overrides(service, prefs: prefs, now: now),
   child: localizedApp(
     StreakListener(
-      onPlay: onPlay,
-      child: const Scaffold(body: SizedBox.shrink()),
+      child: RedesignTheme(
+        child: Scaffold(body: StreakReminder(onPlay: onPlay)),
+      ),
     ),
   ),
 );

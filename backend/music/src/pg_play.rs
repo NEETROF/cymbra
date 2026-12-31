@@ -195,6 +195,7 @@ impl PgPlayRepo {
                     played_at_ms: r.get("played_ms"),
                     score: r.get("score"),
                     way,
+                    muted: r.get("muted"),
                 });
             }
         }

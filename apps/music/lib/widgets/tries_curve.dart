@@ -39,8 +39,8 @@ class TriesCurve extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final steps = ref.watch(practiceStepsProvider);
-    final tries = piece.tries;
-    final shown = tries.length;
+    final tries = piece.comparableTries;
+    final shown = piece.tries.length;
     final count = piece.tryCount;
     final ways = hasWays(piece);
     String spoken(Iterable<PieceTry> tries) =>

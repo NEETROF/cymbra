@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/floating_notices.dart';
 import 'package:music/components/piece_title.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
@@ -129,6 +130,7 @@ void main() {
     bool sessionDone = false,
     String? latest,
     bool long = false,
+    bool reminder = false,
   }) async {
     final actions = <String>[];
     tester.view
@@ -175,6 +177,7 @@ void main() {
                       sessionDone: sessionDone,
                       long: long,
                       latest: latest,
+                      reminder: reminder ? sampleReminder(actions.add) : null,
                       onAction: actions.add,
                     ),
             ),
@@ -188,6 +191,41 @@ void main() {
 
   const phone = Size(820, 440);
   const desktop = Size(1224, 900);
+
+  for (final (name, size) in [
+    ('phone', phone),
+    ('small phone', const Size(560, 375)),
+    ('desktop', desktop),
+    ('upright tablet', upright),
+  ]) {
+    testWidgets('a reminder covers no card nor the menu, $name', (
+      tester,
+    ) async {
+      final actions = await pump(tester, size: size, reminder: true);
+      expect(tester.takeException(), isNull);
+      final pill = tester.getRect(find.byType(ReminderPill));
+      expect(pill.top, greaterThanOrEqualTo(0));
+      expect(
+        pill.bottom,
+        lessThanOrEqualTo(tester.getRect(find.text('Arabesque n° 1')).top),
+      );
+      if (size == phone) {
+        expect(pill.height, 40);
+        expect(
+          pill.right,
+          lessThanOrEqualTo(tester.getRect(find.text('Discord')).left),
+        );
+      }
+      await tester.tap(find.text('Jouer'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ReminderPill),
+          matching: find.byIcon(Icons.close),
+        ),
+      );
+      expect(actions, ['reminder', 'close reminder']);
+    });
+  }
 
   testWidgets('every piece and card of the phone leads somewhere', (
     tester,

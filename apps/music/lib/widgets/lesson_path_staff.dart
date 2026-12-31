@@ -71,7 +71,7 @@ _Sizes _sizesOf(BuildContext context) => switch (drawnFormatOf(context)) {
     unitGap: 20,
     radius: 14.5,
     above: 58,
-    toLabels: 22,
+    toLabels: 32,
     nextAt: 329,
   ),
   DeviceClass.tablet => (
