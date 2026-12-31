@@ -35,6 +35,7 @@ import 'package:music/state/drum_kit.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/today_ledger.dart';
+import 'package:music/widgets/session_ring.dart';
 
 import '../state/music_data_erasure_test.mocks.dart'
     show MockConnectivityService;
@@ -215,7 +216,7 @@ Future<void> Function(PlayerHarness) _practised(
       );
   await h.settle(20);
   if (!explained) return;
-  await h.tester.longPress(find.byKey(const Key('session-ring')));
+  await h.tester.longPress(find.byType(SessionRing));
   await h.settle(20);
 };
 
@@ -260,6 +261,10 @@ final _scenes = <String, _Scene>{
   'lecteur-seance-bulle': _piano(
     RenderMode.staff,
     go: _practised(1, explained: true),
+  ),
+  'lecteur-seance-faite-bulle': _piano(
+    RenderMode.staff,
+    go: _practised(3, explained: true),
   ),
   'passage': _piano(RenderMode.staff, at: 0, go: _passage),
   'lecteur-quitter': _piano(RenderMode.synthesia, go: _leave),

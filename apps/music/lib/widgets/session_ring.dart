@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -29,45 +28,17 @@ import '../theme/cymbra_tokens.dart';
 import 'sheet_help_overlay.dart';
 
 /// How long the piece of today's session was played, in the bar of the player
-/// (change: add-music-daily-session). A long press says what it is.
-///
-/// A piece ticked while it is played shows a check, then an empty place: what
-/// stands beside does not move.
+/// (change: add-music-daily-session), then a check for the rest of the day. A long
+/// press says what it is.
 class SessionRing extends ConsumerStatefulWidget {
   const SessionRing({super.key});
-
-  /// How long the check stays.
-  static const checkTime = Duration(seconds: 5);
 
   @override
   ConsumerState<SessionRing> createState() => _SessionRingState();
 }
 
 class _SessionRingState extends ConsumerState<SessionRing> {
-  Timer? _check;
   bool _explained = false;
-
-  @override
-  void initState() {
-    super.initState();
-    ref.listenManual(piecePracticeProvider, (before, now) {
-      if (before == null || before.done || now == null || !now.done) return;
-      _check?.cancel();
-      setState(() {
-        _explained = false;
-        _check = Timer(
-          SessionRing.checkTime,
-          () => setState(() => _check = null),
-        );
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _check?.cancel();
-    super.dispose();
-  }
 
   void _explain() {
     ref.read(playerProvider.notifier).setPlaying(false);
@@ -78,54 +49,54 @@ class _SessionRingState extends ConsumerState<SessionRing> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final practice = ref.watch(piecePracticeProvider);
-    final Widget dial;
-    if (practice == null || (practice.done && _check == null)) {
-      dial = const SizedBox();
-    } else if (practice.done) {
-      dial = Semantics(
-        key: const Key('session-check'),
-        label: l10n.sessionRingDone,
-        liveRegion: true,
-        child: const Center(child: PracticeDial(value: 1)),
-      );
-    } else {
-      dial = Semantics(
-        key: const Key('session-ring'),
-        label: l10n.homeSession,
-        value: l10n.sessionRingLeft(minutesLeft(practice.played)),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onLongPress: _explain,
-          child: Center(
-            child: PracticeDial(value: shareOfPractice(practice.played)),
-          ),
-        ),
-      );
-    }
+    if (practice == null) return const SizedBox.square(dimension: _size);
+    final (:played, :done) = practice;
     return SizedBox.square(
-      dimension: CymbraMetrics.touch,
+      dimension: _size,
       child: Stack(
         fit: StackFit.expand,
         children: [
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
-            child: dial,
+            child: Semantics(
+              key: Key(done ? 'session-check' : 'session-ring'),
+              label: done ? l10n.sessionRingDone : l10n.homeSession,
+              value: done ? null : l10n.sessionRingLeft(minutesLeft(played)),
+              liveRegion: done,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onLongPress: _explain,
+                child: Center(
+                  child: PracticeDial(
+                    value: done ? 1 : shareOfPractice(played),
+                  ),
+                ),
+              ),
+            ),
           ),
-          if (_explained && practice != null && !practice.done)
+          if (_explained)
             _Explanation(
-              left: l10n.sessionRingLeft(minutesLeft(practice.played)),
+              played: played,
+              done: done,
               onClose: () => setState(() => _explained = false),
             ),
         ],
       ),
     );
   }
+
+  static const _size = CymbraMetrics.touch;
 }
 
 class _Explanation extends StatelessWidget {
-  const _Explanation({required this.left, required this.onClose});
+  const _Explanation({
+    required this.played,
+    required this.done,
+    required this.onClose,
+  });
 
-  final String left;
+  final Duration played;
+  final bool done;
   final VoidCallback onClose;
 
   @override
@@ -172,8 +143,13 @@ class _Explanation extends StatelessWidget {
                 ),
                 child: PracticeBubble(
                   title: l10n.homeSession,
-                  text: l10n.sessionRingText(enoughPractice.inMinutes),
-                  left: left,
+                  text: done
+                      ? l10n.sessionRingDoneText
+                      : l10n.sessionRingText(enoughPractice.inMinutes),
+                  state: done
+                      ? l10n.sessionRingDoneShort
+                      : l10n.sessionRingLeft(minutesLeft(played)),
+                  done: done,
                   close: l10n.notationHelpClose,
                   onClose: onClose,
                 ),

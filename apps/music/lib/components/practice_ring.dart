@@ -117,13 +117,14 @@ class PracticeDial extends StatelessWidget {
 
 /// What the ring of the player means, on a long press.
 ///
-/// Drawings: `Refonte-lecteur-seance-bulle-*`.
+/// Drawings: `Refonte-lecteur-seance-bulle-*`, `Refonte-lecteur-seance-faite-bulle-*`.
 class PracticeBubble extends StatelessWidget {
   const PracticeBubble({
     super.key,
     required this.title,
     required this.text,
-    required this.left,
+    required this.state,
+    this.done = false,
     required this.close,
     required this.onClose,
   });
@@ -131,8 +132,9 @@ class PracticeBubble extends StatelessWidget {
   final String title;
   final String text;
 
-  /// How long is left to play.
-  final String left;
+  /// How long is left to play, or that the piece is [done].
+  final String state;
+  final bool done;
   final String close;
   final VoidCallback onClose;
 
@@ -150,11 +152,11 @@ class PracticeBubble extends StatelessWidget {
       gap: compact ? 6 : 14,
       phoneBottom: 12,
       child: Text(
-        left,
+        state,
         style: context.type.text(
           compact ? TextSize.s14 : TextSize.s17,
           weight: FontWeight.w700,
-          color: context.tokens.accent,
+          color: done ? context.tokens.success : context.tokens.accent,
         ),
       ),
     );

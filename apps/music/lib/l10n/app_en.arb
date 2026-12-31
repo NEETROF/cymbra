@@ -8898,7 +8898,15 @@
   },
   "sessionRingDone": "Today’s session: piece done",
   "@sessionRingDone": {
-    "description": "Read by a screen reader when the ring becomes a check."
+    "description": "Read by a screen reader on the check that takes the place of the ring once the piece is done."
+  },
+  "sessionRingDoneText": "This piece already counts for today. You can go on playing it.",
+  "@sessionRingDoneText": {
+    "description": "What the check in the bar of the player means, shown on a long press."
+  },
+  "sessionRingDoneShort": "Piece done",
+  "@sessionRingDoneShort": {
+    "description": "Under sessionRingDoneText: the piece of today is done."
   },
   "sessionReviewText": "One exercise from a lesson you already did, so you don’t forget it.",
   "@sessionReviewText": {

@@ -52,7 +52,7 @@ void main() {
   double shown(WidgetTester tester) =>
       tester.widget<PracticeDial>(find.byType(PracticeDial)).value;
 
-  testWidgets('fills over three minutes, then a check that leaves', (
+  testWidgets('fills over three minutes, then a check that stays', (
     tester,
   ) async {
     final h = await open(tester);
@@ -63,12 +63,33 @@ void main() {
     await play(h, const Duration(minutes: 2));
     expect(_ring, findsNothing);
     expect(_check, findsOneWidget);
-    await tester.pump(SessionRing.checkTime);
+    await tester.pump(const Duration(minutes: 1));
     await h.settle();
-    expect(_check, findsNothing);
-    // Its place stays: the bar does not move under the finger.
+    expect(_check, findsOneWidget);
+    // The bar does not move under the finger.
     expect(tester.getRect(find.byTooltip('Settings')), views);
-    expect(find.byType(SessionRing), findsOneWidget);
+    await h.close();
+  });
+
+  testWidgets('a piece already done opens with its check, which says so', (
+    tester,
+  ) async {
+    final h = PlayerHarness(tester);
+    await h.open(
+      size: const Size(1400, 900),
+      overrides: pieceOfTheDay(kHarnessPiece, done: true),
+    );
+    expect(_ring, findsNothing);
+    expect(shown(tester), 1);
+    h.player.startPlayback();
+    await h.settle();
+    await tester.longPress(_check);
+    await h.settle();
+    expect(h.data.isPlaying, isFalse);
+    expect(find.textContaining('already counts for today'), findsOneWidget);
+    expect(find.text('Piece done'), findsOneWidget);
+    await h.tap('notation-help-close');
+    expect(find.byType(PracticeBubble), findsNothing);
     await h.close();
   });
 

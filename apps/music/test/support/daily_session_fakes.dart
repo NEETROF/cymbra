@@ -59,8 +59,9 @@ class FakeDailySessionServer implements DailySessionService {
   }
 }
 
-/// Makes [entry] the piece of today's session, done when the ledger says so.
-List<Override> pieceOfTheDay(CatalogEntry entry) {
+/// Makes [entry] the piece of today's session, [done] before or when the ledger says
+/// so.
+List<Override> pieceOfTheDay(CatalogEntry entry, {bool done = false}) {
   final piece = PlayedPiece(
     entry: entry,
     instrument: AppInstrument.keyboard,
@@ -75,9 +76,9 @@ List<Override> pieceOfTheDay(CatalogEntry entry) {
         activities: [
           SessionActivity.piece(
             piece: piece,
-            done: ref.watch(
-              todayLedgerProvider.select((s) => s.done.isNotEmpty),
-            ),
+            done:
+                done ||
+                ref.watch(todayLedgerProvider.select((s) => s.done.isNotEmpty)),
           ),
         ],
       ),
