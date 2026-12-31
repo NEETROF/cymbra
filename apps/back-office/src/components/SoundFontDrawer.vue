@@ -3,6 +3,7 @@ import { computed, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { type NewSoundFont, type SoundFontEdit, useSoundFontsStore } from "@/stores/soundfonts";
 import { familyOf } from "@/lib/audio/family";
+import { SOUND_MODELS } from "@/lib/audio/models";
 import { useAuthStore } from "@/stores/auth";
 import { useScorePlayer } from "@/composables/useScorePlayer";
 import { sampleScoreBytes } from "@/lib/sampleScore";
@@ -37,6 +38,7 @@ const form = ref({
   license: "CC0-1.0",
   attribution: "",
   instrument: "keyboard",
+  model: "",
   pointCost: 0,
   redeemable: true,
 });
@@ -72,6 +74,19 @@ const licenseHint = computed(() => {
 });
 const file = ref<File | null>(null);
 
+// What the sound is (change: add-music-sound-models): its picture and its translated
+// name in the app. Only the models of its own instrument are offered.
+const modelOptions = computed(() => SOUND_MODELS[familyOf(form.value.instrument)]);
+watch(modelOptions, (options) => {
+  if (!options.includes(form.value.model)) form.value.model = "";
+});
+/** The listed sound that already has this model: the app then titles both with their
+ *  own names, so two cards never read the same. */
+const sameModel = computed(() => {
+  if (!form.value.model || store.listed.status !== "success") return null;
+  return store.listed.data.find((f) => f.model === form.value.model && f.id !== form.value.id) ?? null;
+});
+
 /** A row's pricing, normalized. Read through this on BOTH sides of the "did the price
  *  change?" test: comparing a normalized form value against a raw row would report a
  *  change on a row that carries no pricing fields, firing a needless (and admin-only)
@@ -95,6 +110,7 @@ watch(
         // Legacy rows spoke `piano`; read them as `keyboard` (the family is
         // immutable in edit mode, so this only affects the displayed label).
         instrument: familyOf(e.instrument),
+        model: e.model ?? "",
         ...currentPricing(e),
       };
     } else {
@@ -106,6 +122,7 @@ watch(
         license: "CC0-1.0",
         attribution: "",
         instrument: "keyboard",
+        model: "",
         pointCost: 0,
         redeemable: true,
       };
@@ -168,6 +185,7 @@ function metaFields() {
     label: form.value.label.trim(),
     license: form.value.license.trim(),
     attribution: form.value.attribution.trim(),
+    model: form.value.model,
   };
 }
 
@@ -186,6 +204,7 @@ watch(
   () => props.mode,
   async (mode) => {
     if (!mode) return;
+    void store.loadListed();
     player.stop();
     sf2Bytes.value = null;
     fontError.value = null;
@@ -250,6 +269,17 @@ const audioState = computed(() => player.audio.value.status);
           <label>
             <span>{{ t("soundfonts.attribution") }}</span>
             <input v-model="form.attribution" aria-label="attribution" />
+          </label>
+          <label>
+            <span>{{ t("soundfonts.model") }}</span>
+            <select v-model="form.model" aria-label="model">
+              <option value="">{{ t("soundfonts.modelNone") }}</option>
+              <option v-for="m in modelOptions" :key="m" :value="m">{{ t(`soundfonts.models.${m}`) }}</option>
+            </select>
+            <small v-if="sameModel" class="fieldhint" role="status">{{
+              t("soundfonts.modelShared", { name: sameModel.label })
+            }}</small>
+            <small v-else-if="!form.model" class="fieldhint">{{ t("soundfonts.modelNoneHint") }}</small>
           </label>
           <label v-if="!isEdit">
             <span>{{ t("soundfonts.file") }}</span>

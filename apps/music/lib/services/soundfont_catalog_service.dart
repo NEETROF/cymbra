@@ -82,6 +82,7 @@ class GrpcSoundFontCatalogService implements SoundFontCatalogService {
                 contributorCredit: f.contributorCredit.isEmpty
                     ? null
                     : f.contributorCredit,
+                model: f.model.isEmpty ? null : f.model,
                 // Whether a server preview clip exists (change:
                 // add-soundfont-entitlement-previews) — greys a locked font's play
                 // control up front when there is nothing to audition.

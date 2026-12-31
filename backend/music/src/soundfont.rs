@@ -232,6 +232,9 @@ pub struct FontEntry {
     /// (which reopens that row); `None` until a resubmission. Surfaced to the
     /// moderator on the privileged read.
     pub resubmission_note: Option<String>,
+    /// What the sound is, a key of [`crate::soundfont_model`] (change:
+    /// add-music-sound-models); `None` until somebody chooses it.
+    pub model: Option<String>,
 }
 
 impl FontEntry {
@@ -305,7 +308,8 @@ pub trait SoundFontRepo: Send + Sync {
     /// Insert a new font row (change: add-soundfont-back-office-management). Errors if
     /// the id already exists — callers refuse a duplicate before storing the object.
     async fn insert(&self, entry: &FontEntry) -> Result<()>;
-    /// Update a font's editable metadata (label, licence, attribution). The id,
+    /// Update a font's editable metadata (label, licence, attribution, and `model` when
+    /// given: `Some(None)` removes it, `None` leaves it unchanged). The id,
     /// `object_key`, and `instrument` are immutable. Returns whether a row matched.
     async fn update_meta(
         &self,
@@ -313,6 +317,7 @@ pub trait SoundFontRepo: Send + Sync {
         label: &str,
         license: &str,
         attribution: Option<&str>,
+        model: Option<Option<&str>>,
     ) -> Result<bool>;
     /// Set a font's reward pricing (change: add-soundfont-reward-pricing):
     /// `point_cost` in curation points (`0` = free) and `redeemable` (whether the shop
@@ -348,12 +353,13 @@ fn row_to_entry(row: &PgRow) -> FontEntry {
         redeemable: row.get::<bool, _>("redeemable"),
         review_reason: row.get::<Option<String>, _>("review_reason"),
         resubmission_note: row.get::<Option<String>, _>("resubmission_note"),
+        model: row.get::<Option<String>, _>("model"),
     }
 }
 
 const SELECT_COLS: &str = "id, label, object_key, instrument, license, attribution, \
      size_bytes, moderation_status, reviewed_by, reviewed_at, uploaded_by, content_sha256, \
-     point_cost, redeemable, review_reason, resubmission_note";
+     point_cost, redeemable, review_reason, resubmission_note, model";
 
 /// Postgres-backed [`SoundFontRepo`] over the `music.soundfonts` table.
 pub struct PgSoundFontRepo {
@@ -614,15 +620,20 @@ impl SoundFontRepo for PgSoundFontRepo {
         label: &str,
         license: &str,
         attribution: Option<&str>,
+        model: Option<Option<&str>>,
     ) -> Result<bool> {
         let r = sqlx::query(
             "UPDATE music.soundfonts \
-             SET label = $2, license = $3, attribution = $4 WHERE id = $1",
+             SET label = $2, license = $3, attribution = $4, \
+                 model = CASE WHEN $5 THEN $6 ELSE model END \
+             WHERE id = $1",
         )
         .bind(id)
         .bind(label)
         .bind(license)
         .bind(attribution)
+        .bind(model.is_some())
+        .bind(model.flatten())
         .execute(&self.pool)
         .await
         .context("update soundfont")?;
@@ -839,6 +850,7 @@ impl SoundFontRepo for FakeSoundFontRepo {
         label: &str,
         license: &str,
         attribution: Option<&str>,
+        model: Option<Option<&str>>,
     ) -> Result<bool> {
         let mut e = self.entries.lock().unwrap();
         match e.iter_mut().find(|x| x.id == id) {
@@ -846,6 +858,9 @@ impl SoundFontRepo for FakeSoundFontRepo {
                 x.label = label.to_string();
                 x.license = license.to_string();
                 x.attribution = attribution.map(str::to_string);
+                if let Some(model) = model {
+                    x.model = model.map(str::to_string);
+                }
                 Ok(true)
             }
             None => Ok(false),
@@ -896,6 +911,7 @@ mod tests {
             redeemable: true,
             review_reason: None,
             resubmission_note: None,
+            model: None,
         }
     }
 
@@ -918,6 +934,7 @@ mod tests {
             redeemable: true,
             review_reason: None,
             resubmission_note: None,
+            model: None,
         }
     }
 
@@ -959,9 +976,15 @@ mod tests {
     async fn fake_repo_update_meta_and_delete() {
         let repo = FakeSoundFontRepo::with(vec![upright()]);
         assert!(
-            repo.update_meta("upright-piano-kw", "Renamed", "CC0-1.0", Some("Someone"),)
-                .await
-                .unwrap()
+            repo.update_meta(
+                "upright-piano-kw",
+                "Renamed",
+                "CC0-1.0",
+                Some("Someone"),
+                None
+            )
+            .await
+            .unwrap()
         );
         let e = repo.lookup("upright-piano-kw").await.unwrap().unwrap();
         assert_eq!(e.label, "Renamed");
@@ -971,7 +994,12 @@ mod tests {
         assert_eq!(e.instrument, "piano");
 
         // Updating an unknown id matches nothing.
-        assert!(!repo.update_meta("nope", "x", "x", None).await.unwrap());
+        assert!(
+            !repo
+                .update_meta("nope", "x", "x", None, None)
+                .await
+                .unwrap()
+        );
 
         assert!(repo.delete("upright-piano-kw").await.unwrap());
         assert!(repo.list().await.unwrap().is_empty());

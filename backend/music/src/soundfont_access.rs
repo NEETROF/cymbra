@@ -90,6 +90,7 @@ mod tests {
             redeemable: true,
             review_reason: None,
             resubmission_note: None,
+            model: None,
         }
     }
 

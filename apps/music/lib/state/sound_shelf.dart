@@ -91,11 +91,12 @@ SoundFamily shelfFamily(Ref ref) =>
 
 /// The model of each catalogue sound that has one, by id.
 ///
-/// Only the two sounds shipped with the app are known today. The server will
-/// name the others (task 4.1b of `restyle-music-app`); until then they show the
-/// default picture under their own name, and nothing is guessed from it.
+/// The app knows the two it ships with; the server names the others (change:
+/// add-music-sound-models). One without a model shows the default picture under
+/// its own name, and nothing is guessed from it.
 @riverpod
 Map<String, String> soundModelKeys(Ref ref) => {
+  for (final entry in ref.watch(pianoCatalogProvider)) entry.id: ?entry.model,
   defaultPianoId: SoundModel.upright.key,
   defaultKitId: SoundModel.standardKit.key,
 };

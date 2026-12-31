@@ -290,6 +290,73 @@ class SoundsScene {
     );
   }
 
+  /// The sounds of `Refonte-sons-modeles-*`: those of the online catalogue, for
+  /// an account that has them all, with the model the server names.
+  factory SoundsScene.catalogue(
+    AppInstrument instrument, {
+    bool phone = false,
+  }) {
+    const wen = ('Frank Wen (Fluid R3)', 'MIT');
+    const freePats = ('FreePats (Roberto)', 'CC0-1.0');
+    const strix = ('Strix SoundFont Team / FreePats', 'CC0-1.0');
+    final drums = instrument == AppInstrument.drums;
+    final sounds = drums
+        ? const [
+            ('studio', 'Studio Kit', wen, 10),
+            ('synthesizer', 'Synthesizer Kit', freePats, 10),
+            ('brushes', 'Brush Kit', wen, 20),
+            ('electronic', 'Electronic Kit', wen, 20),
+            ('jazz', 'Jazz Kit', wen, 20),
+            ('drum_machine', 'Drum Machine', wen, 20),
+            ('power', 'Power Kit', wen, 20),
+          ]
+        : const [
+            ('honky_tonk', 'Honky-Tonk Piano', wen, 10),
+            ('clavinet', 'Clavinet', wen, 10),
+            ('drawbar_organ', 'Drawbar Organ', freePats, 10),
+            ('percussive_organ', 'Percussive Organ', strix, 10),
+            ('soft_electric', 'Soft Electric Piano', wen, 20),
+            ('eighties_electric', 'Electric Piano 80s', freePats, 20),
+            ('rock_organ', 'Rock Organ', strix, 20),
+          ];
+    const onPhone = {
+      'synthesizer',
+      'brushes',
+      'drum_machine',
+      'power',
+      'honky_tonk',
+      'drawbar_organ',
+      'eighties_electric',
+      'rock_organ',
+    };
+    final shown = [
+      for (final s in sounds)
+        if (!phone || onPhone.contains(s.$1)) s,
+    ];
+    return SoundsScene(
+      instrument: instrument,
+      points: 140,
+      plan: const PlanSnapshotView(plan: 'premium'),
+      catalogue: [
+        for (final (model, label, (author, licence), _) in shown)
+          fakeDownloadPiano(
+            id: 'id-$model',
+            label: label,
+            family: drums ? SoundFamily.percussion : SoundFamily.keyboard,
+            license: licence,
+            attribution: author,
+            hasPreview: true,
+            model: model,
+          ),
+      ],
+      withClip: {for (final s in shown) 'id-${s.$1}'},
+      shop: [
+        for (final (model, _, _, cost) in shown)
+          shopItem('id-$model', cost, owned: true),
+      ],
+    );
+  }
+
   final AppInstrument instrument;
 
   /// Whether the drums are switched on.

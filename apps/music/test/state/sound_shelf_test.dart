@@ -176,6 +176,21 @@ void main() {
     },
   );
 
+  test('a sound takes the picture and the name the server gives it', () async {
+    final (_, shelf) = await _shelf(
+      SoundsScene(
+        catalogue: [
+          fakeDownloadPiano(id: 'a', label: 'Church Organ', model: 'organ'),
+          fakeDownloadPiano(id: 'b', label: 'New one', model: 'theremin'),
+        ],
+      ),
+    );
+    final [bundled, a, b] = shelf.mine;
+    expect(bundled.model, SoundModel.upright);
+    expect((a.model, a.namedByModel), (SoundModel.organ, true));
+    expect((b.model, b.namedByModel), (SoundModel.upright, false));
+  });
+
   test('added sounds have a picture of their own', () async {
     final (_, shelf) = await _shelf(SoundsScene(added: [addedSound('x', 'X')]));
     expect(shelf.mine.last.model, SoundModel.home);

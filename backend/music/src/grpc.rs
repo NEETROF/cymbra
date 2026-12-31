@@ -742,6 +742,7 @@ impl ScoreService for ScoreGrpc {
                 instrument: f.instrument,
                 has_preview,
                 contributor_credit,
+                model: f.model.unwrap_or_default(),
             });
         }
         Ok(Response::new(ListSoundFontsResponse { soundfonts }))
@@ -994,6 +995,7 @@ impl ScoreService for ScoreGrpc {
                 // the pricing control. Never on the public `SoundFont`.
                 point_cost: f.point_cost as i32,
                 redeemable: f.redeemable,
+                model: f.model.unwrap_or_default(),
             });
         }
         Ok(Response::new(AdminListSoundFontsResponse {
@@ -1020,8 +1022,21 @@ impl ScoreService for ScoreGrpc {
         let repo = self.soundfont_repo()?;
         let r = req.into_inner();
         let attribution = (!r.attribution.is_empty()).then_some(r.attribution.as_str());
+        // What the sound is (change: add-music-sound-models): checked against its
+        // instrument before anything is written.
+        let model = match r.model.as_deref() {
+            None => None,
+            Some(key) => {
+                let entry = repo
+                    .lookup(&r.id)
+                    .await
+                    .map_err(|e| Status::internal(format!("lookup soundfont: {e}")))?
+                    .ok_or_else(|| Status::not_found("soundfont not found"))?;
+                Some(crate::soundfont_model::decide(&entry.instrument, key)?)
+            }
+        };
         let updated = repo
-            .update_meta(&r.id, &r.label, &r.license, attribution)
+            .update_meta(&r.id, &r.label, &r.license, attribution, model)
             .await
             .map_err(|e| Status::internal(format!("update soundfont: {e}")))?;
         if !updated {
@@ -1967,6 +1982,7 @@ mod tests {
             redeemable: true,
             review_reason: None,
             resubmission_note: None,
+            model: None,
         }
     }
 
@@ -2061,6 +2077,7 @@ mod tests {
                     label: "x".into(),
                     license: "x".into(),
                     attribution: String::new(),
+                    model: None,
                 },
                 "u",
             ))
@@ -2164,6 +2181,52 @@ mod tests {
         assert!(row.has_preview);
     }
 
+    /// What a sound is reaches both listings, belongs to its instrument, and survives an
+    /// edit from a back office that does not know the field.
+    #[tokio::test]
+    async fn admin_chooses_what_a_sound_is() {
+        let (svc, repo, _store) = grpc_soundfont_admin().await;
+        let edit = |model: Option<&str>| {
+            svc.update_sound_font(authed_admin(
+                UpdateSoundFontRequest {
+                    id: "ydp-grand".into(),
+                    label: "YDP Grand".into(),
+                    license: "CC-BY 3.0".into(),
+                    attribution: String::new(),
+                    model: model.map(str::to_string),
+                },
+                "admin-1",
+            ))
+        };
+        edit(Some("grand")).await.unwrap();
+        edit(None).await.unwrap();
+        let listed = svc
+            .list_sound_fonts(authed(ListSoundFontsRequest {}, "u"))
+            .await
+            .unwrap()
+            .into_inner();
+        assert_eq!(listed.soundfonts[0].model, "grand");
+        let admin = svc
+            .admin_list_sound_fonts(authed_admin(
+                AdminListSoundFontsRequest::default(),
+                "admin-1",
+            ))
+            .await
+            .unwrap()
+            .into_inner();
+        assert_eq!(admin.soundfonts[0].model, "grand");
+
+        // A kit is not a piano: refused, and nothing is written.
+        let err = edit(Some("jazz")).await.unwrap_err();
+        assert_eq!(err.code(), tonic::Code::InvalidArgument);
+        let kept = repo.lookup("ydp-grand").await.unwrap().unwrap();
+        assert_eq!(kept.model.as_deref(), Some("grand"));
+
+        edit(Some("")).await.unwrap();
+        let cleared = repo.lookup("ydp-grand").await.unwrap().unwrap();
+        assert_eq!(cleared.model, None);
+    }
+
     #[tokio::test]
     async fn admin_updates_metadata() {
         let (svc, repo, _store) = grpc_soundfont_admin().await;
@@ -2173,6 +2236,7 @@ mod tests {
                 label: "YDP Grand (edited)".into(),
                 license: "CC-BY 3.0".into(),
                 attribution: "Roberto / Zenph".into(),
+                model: None,
             },
             "admin-1",
         ))
@@ -2192,6 +2256,7 @@ mod tests {
                     label: "x".into(),
                     license: "x".into(),
                     attribution: String::new(),
+                    model: None,
                 },
                 "admin-1",
             ))

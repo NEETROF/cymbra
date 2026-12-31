@@ -23,6 +23,8 @@ export interface NewSoundFont {
   license: string;
   attribution: string;
   instrument: string;
+  /** What the sound is; empty for none (change: add-music-sound-models). */
+  model: string;
   file: File;
 }
 
@@ -32,6 +34,8 @@ export interface SoundFontEdit {
   label: string;
   license: string;
   attribution: string;
+  /** What the sound is; empty removes it (change: add-music-sound-models). */
+  model: string;
 }
 
 /** Base origin of the SoundFont HTTP routes (delivery + upload) — the web-auth/API
@@ -125,6 +129,7 @@ function isFamilyMismatch(e: unknown): boolean {
 export const useSoundFontsStore = defineStore("soundfonts", () => {
   const catalog = ref<Async<AdminSoundFont[]>>(idle);
   const op = ref<Async<void>>(idle);
+  const listed = ref<Async<SoundFont[]>>(idle);
   // "Generate sample" state (change: add-soundfont-entitlement-previews): its own
   // `Async` union so the button reflects in-flight/success/error without colliding
   // with the other mutations in `op`. `previewTarget` is the font being (re)generated.
@@ -167,7 +172,7 @@ export const useSoundFontsStore = defineStore("soundfonts", () => {
     op.value = loading;
     try {
       await uploadImpl(font, useAuthStore().accessToken);
-      op.value = success(undefined);
+      op.value = (await saveModelOfNew(font)) ? success(undefined) : failure(t("soundfonts.modelNotSaved"));
       await list();
     } catch (e) {
       if (isFamilyMismatch(e)) {
@@ -179,6 +184,25 @@ export const useSoundFontsStore = defineStore("soundfonts", () => {
       }
     }
     return op.value;
+  }
+
+  /** The upload route takes no model: it is saved right after, on the new row (change:
+   *  add-music-sound-models). Returns false when the sound is there without its model. */
+  async function saveModelOfNew({ id, label, license, attribution, model }: NewSoundFont) {
+    if (!model) return true;
+    try {
+      await api().score.updateSoundFont({ id, label, license, attribution, model });
+      return true;
+    } catch (e) {
+      humanError(e); // logs the cause; the drawer shows what is left to do
+      return false;
+    }
+  }
+
+  /** Load the sounds the app lists, to tell which models are taken (change:
+   *  add-music-sound-models). */
+  async function loadListed() {
+    await run(listed, publicList);
   }
 
   /** Edit a font's metadata, then re-list. */
@@ -300,6 +324,8 @@ export const useSoundFontsStore = defineStore("soundfonts", () => {
   return {
     catalog,
     op,
+    listed,
+    loadListed,
     preview,
     previewTarget,
     total,

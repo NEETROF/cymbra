@@ -429,6 +429,7 @@ async fn upload(
         redeemable: true,
         review_reason: None,
         resubmission_note: None,
+        model: None,
     };
     if repo.insert(&entry).await.is_err() {
         let _ = store.delete(&object_key).await;
@@ -836,6 +837,7 @@ async fn propose_mine(
         redeemable: true,
         review_reason: None,
         resubmission_note: None,
+        model: None,
     };
     if catalog.insert(&entry).await.is_err() {
         let _ = store.delete(&object_key).await;
@@ -1168,6 +1170,7 @@ mod tests {
             redeemable: true,
             review_reason: None,
             resubmission_note: None,
+            model: None,
         }
     }
 
@@ -1907,6 +1910,7 @@ mod tests {
             redeemable: true,
             review_reason: None,
             resubmission_note: None,
+            model: None,
         };
         let repo: Arc<dyn SoundFontRepo> = Arc::new(crate::FakeSoundFontRepo::with(vec![existing]));
         let r = soundfont_router(
@@ -1945,6 +1949,7 @@ mod tests {
                 redeemable: true,
                 review_reason: None,
                 resubmission_note: None,
+                model: None,
             }]));
         let r = soundfont_router(
             SoundfontState {
@@ -2519,6 +2524,7 @@ mod tests {
             redeemable: true,
             review_reason: None,
             resubmission_note: None,
+            model: None,
         };
         let catalog: Arc<dyn SoundFontRepo> =
             Arc::new(crate::FakeSoundFontRepo::with(vec![cataloged]));
@@ -2683,6 +2689,7 @@ mod tests {
             redeemable: true,
             review_reason: None,
             resubmission_note: None,
+            model: None,
         };
         let catalog: Arc<dyn SoundFontRepo> =
             Arc::new(crate::FakeSoundFontRepo::with(vec![existing]));

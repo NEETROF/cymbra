@@ -496,6 +496,10 @@ message SoundFont {
   string instrument = 5;
   bool has_preview = 6;
   string contributor_credit = 7;
+  // What the sound is, e.g. "harpsichord" (change: add-music-sound-models): the app
+  // draws its picture and names it in its own language. Empty when none was chosen;
+  // an app that does not know the value falls back to its default picture.
+  string model = 8;
 }
 
 message ListSoundFontsRequest {}
@@ -633,6 +637,8 @@ message AdminSoundFont {
   string resubmission_note = 16;
   int32 point_cost = 17;
   bool redeemable = 18;
+  // What the sound is (change: add-music-sound-models); empty when none was chosen.
+  string model = 19;
 }
 
 // Paginated admin listing (change: add-soundfont-moderation). `moderation_status`
@@ -662,6 +668,10 @@ message UpdateSoundFontRequest {
   string label = 2;
   string license = 3;
   string attribution = 4;
+  // What the sound is (change: add-music-sound-models). Absent leaves it unchanged, so
+  // an older back office never erases it; empty removes it; a value outside the known
+  // set, or of the other instrument, is refused.
+  optional string model = 5;
 }
 
 message UpdateSoundFontResponse {}

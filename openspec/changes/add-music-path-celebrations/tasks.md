@@ -15,4 +15,4 @@
 
 - [x] 3.1 The final picture at once when animations are reduced; verify widget tests.
 - [x] 3.2 The texts in four languages; verify ARB alignment and `dart run custom_lint`.
-- [ ] 3.3 Try them on real devices, the vibration included.
+- [x] 3.3 Try them on real devices, the vibration included.

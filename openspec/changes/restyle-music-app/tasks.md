@@ -46,7 +46,7 @@
 
 - [ ] 4.1 Home, catalogue and filters, path, sounds, profile
 - [x] 4.1a Sound pictures: the two painters with the default picture of each instrument, and the picture of sounds the player added
-- [ ] 4.1b Later, step 4 of the order: optional model on a catalogue font (migration, listing, admin update with its checks), choice in the back office; the existing catalogue fonts given a model
+- [x] 4.1b Optional model on a catalogue font, choice in the back office, models for the existing fonts: done in `add-music-sound-models`
 - [x] 4.1c On the first day, the button to choose a piece is never cut: the home gets taller on a small screen
 - [x] 4.1d With the first pieces, the picture of the lesson or of the kit is never crushed on a small tablet
 - [x] 4.1e The card of the latest piece keeps its title, its score and its button on a small tablet and in a narrow window
