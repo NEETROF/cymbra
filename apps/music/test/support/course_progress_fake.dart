@@ -25,6 +25,9 @@ class FakeCourseProgress implements CourseProgressService {
 
   final Set<String> serverIds;
 
+  /// Makes every call fail.
+  Object? error;
+
   /// Whether the goal of a lesson's piece was reached, and its best score.
   final Map<String, (bool, double)> pieces;
   final List<String> recorded = [];
@@ -38,21 +41,25 @@ class FakeCourseProgress implements CourseProgressService {
     String courseId, {
     int knownErasedAt = 0,
   }) async {
+    if (error case final error?) throw error;
     marks.add(knownErasedAt);
     recorded.add(courseId);
     serverIds.add(courseId);
   }
 
   @override
-  Future<List<CourseProgressRecord>> progress() async => [
-    for (final id in {...serverIds, ...pieces.keys})
-      CourseProgressRecord(
-        courseId: id,
-        completed: serverIds.contains(id),
-        passed: pieces[id]?.$1 ?? false,
-        bestSyncPct: pieces[id]?.$2,
-      ),
-  ];
+  Future<List<CourseProgressRecord>> progress() async {
+    if (error case final error?) throw error;
+    return [
+      for (final id in {...serverIds, ...pieces.keys})
+        CourseProgressRecord(
+          courseId: id,
+          completed: serverIds.contains(id),
+          passed: pieces[id]?.$1 ?? false,
+          bestSyncPct: pieces[id]?.$2,
+        ),
+    ];
+  }
 
   @override
   Future<void> recordPieceResult(
@@ -61,6 +68,7 @@ class FakeCourseProgress implements CourseProgressService {
     required double syncPct,
     int knownErasedAt = 0,
   }) async {
+    if (error case final error?) throw error;
     marks.add(knownErasedAt);
     pieceRecorded.add((courseId, passed, syncPct));
     final (before, best) = pieces[courseId] ?? (false, 0.0);

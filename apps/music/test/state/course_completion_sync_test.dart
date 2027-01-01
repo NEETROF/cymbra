@@ -12,8 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/music_data_service.dart';
 import 'package:music/services/music_local_data.dart';
@@ -21,10 +24,12 @@ import 'package:music/services/preferences_service.dart';
 import 'package:music/state/course_completion_notifier.dart';
 import 'package:music/state/music_data_erasure.dart';
 import 'package:music/state/session_notifier.dart';
+import 'package:music/state/sync_retry.dart';
 
 import '../support/course_progress_fake.dart';
 import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
+import '../support/retry_fakes.dart';
 
 /// Only what this test looks at: the rest needs the storage of a device.
 class _ForgetsCourses implements MusicLocalData {
@@ -39,17 +44,29 @@ class _ForgetsCourses implements MusicLocalData {
   }
 }
 
+class _Network extends SteadyNetwork {
+  const _Network(this.onOnline);
+  @override
+  final Stream<void> onOnline;
+}
+
 ProviderContainer _container({
   required bool online,
   required FakePreferencesService prefs,
   required FakeCourseProgress progress,
   FakeMusicDataService? musicData,
+  HandRetryScheduler? retry,
+  Stream<void> back = const Stream.empty(),
 }) {
   final c = ProviderContainer(
     overrides: [
       preferencesServiceProvider.overrideWithValue(prefs),
       courseProgressServiceProvider.overrideWithValue(progress),
       canUseOnlineServicesProvider.overrideWithValue(online),
+      connectivityServiceProvider.overrideWithValue(_Network(back)),
+      retrySchedulerFactoryProvider.overrideWithValue(
+        () => retry ?? HandRetryScheduler(),
+      ),
       currentUserIdProvider.overrideWithValue(online ? 'u1' : null),
       musicDataServiceProvider.overrideWithValue(
         musicData ?? FakeMusicDataService(),
@@ -73,6 +90,48 @@ ProviderContainer _container({
 Future<void> _settle() => pumpEventQueue();
 
 void main() {
+  group('a lesson finished without the network', () {
+    late FakeCourseProgress progress;
+    late HandRetryScheduler retry;
+    late StreamController<void> back;
+
+    setUp(() async {
+      progress = FakeCourseProgress();
+      retry = HandRetryScheduler();
+      back = StreamController<void>.broadcast();
+      addTearDown(back.close);
+      final c = _container(
+        online: true,
+        prefs: FakePreferencesService(),
+        progress: progress,
+        retry: retry,
+        back: back.stream,
+      );
+      await _settle();
+      progress.error = Exception('offline');
+      await c.read(courseCompletionProvider.notifier).markCompleted('l1');
+      expect(progress.recorded, isEmpty);
+    });
+
+    test('is sent when it is back', () async {
+      progress.error = null;
+      back.add(null);
+      await _settle();
+      expect(progress.recorded, ['l1']);
+      expect(retry.pending, isNull);
+    });
+
+    test('is sent later when it was announced too early', () async {
+      back.add(null);
+      await _settle();
+      expect(progress.recorded, isEmpty);
+      progress.error = null;
+      await retry.elapse();
+      expect(progress.recorded, ['l1']);
+      expect(retry.pending, isNull);
+    });
+  });
+
   test('lessons from before an erasure are forgotten, not sent', () async {
     final progress = FakeCourseProgress();
     final prefs = FakePreferencesService({'courses.completed.v1': '["old"]'});
