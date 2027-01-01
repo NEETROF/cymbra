@@ -75,7 +75,7 @@
 - [x] 4.4k Catalogue scores filed on the server: additive migration and calls, used by the app
 - [x] 4.4m Deleting a collection says which catalogue scores leave "Mes partitions"
 - [x] 4.4n Titles of pieces on two lines at most: home, catalogue, My scores, swap window, bar of the playing screen
-- [ ] 4.4l Trial kept on the device removed, once the server with those calls is deployed
+- [x] 4.4l Trial kept on the device removed, once the server with those calls is deployed
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 
 ## 5. Verification

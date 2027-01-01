@@ -32,7 +32,6 @@ import '../state/recent_pieces.dart' show recentPiecesKey;
 import '../state/session_summary_store.dart';
 import '../state/streak_notifier.dart';
 import '../state/today_ledger.dart' show TodayLedger, todayLedgerKey;
-import 'catalogue_filing_service.dart';
 import 'offline_score_cache.dart';
 import 'offline_server_secret_service.dart';
 import 'preferences_service.dart';
@@ -70,7 +69,6 @@ class DeviceMusicLocalData implements MusicLocalData {
     CuratorActivitySeen.prefsKey,
     AchievementsSeen.prefsKey,
     ImportedSoundFonts.prefsKey,
-    OnDeviceFilingService.prefsKey,
   ];
 
   @override
