@@ -164,10 +164,15 @@ class _Catalogue extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (compact) const _PhoneBar() else const _LargeBar(),
+        if (compact)
+          const _PhoneBar()
+        else if (context.isUpright)
+          const _UprightBar()
+        else
+          const _LargeBar(),
         // Says how many free openings are left, while they are counted.
         const CatalogAccessChip(),
-        SizedBox(height: compact ? 14 : 22),
+        SizedBox(height: compact ? 14 : (context.isUpright ? 18 : 22)),
         Expanded(child: _Content(onOpen: onOpen)),
       ],
     );
@@ -186,13 +191,12 @@ class _FilterPage extends StatelessWidget {
 }
 
 /// Title, search and import on a line; what is shown on the next one.
-class _LargeBar extends ConsumerWidget {
+class _LargeBar extends StatelessWidget {
   const _LargeBar();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final state = ref.watch(catalogSearchProvider);
     return Padding(
       // The cards of the list keep a frame around them; the bars do not.
       padding: const EdgeInsets.symmetric(horizontal: PieceCard.frame),
@@ -209,44 +213,129 @@ class _LargeBar extends ConsumerWidget {
               const SizedBox(width: 48),
               Expanded(child: _Search(hint: l10n.scoreHubSearchHint)),
               const SizedBox(width: Gaps.lg),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 210, minHeight: 52),
-                child: ButtonScale(
-                  size: ButtonSize.small,
-                  side: 16,
-                  child: ElevatedButton.icon(
-                    key: const Key('hub-add'),
-                    onPressed: () => _addScore(context),
-                    icon: const Icon(Icons.add, size: 20),
-                    label: Text(l10n.catalogueAddScore),
-                  ),
-                ),
-              ),
+              const _AddButton(),
             ],
           ),
           const SizedBox(height: 22),
           Row(
-            spacing: 28,
+            spacing: 10,
             children: [
-              SegmentedTabs<CatalogPlace>(
-                key: const Key('hub-tabs'),
-                values: CatalogPlace.values,
-                selected: state.place,
-                labelOf: (place) => _placeName(l10n, place),
-                onSelected: (place) => _goTo(ref, place),
-              ),
+              const _Places(),
               const Expanded(child: _Pills()),
-              if (!state.loading &&
-                  state.problem == null &&
-                  !state.isEmptyResult)
-                Text(
-                  l10n.scoreHubResultsCount(state.displayCount),
-                  style: context.type.muted(TextSize.s15),
-                ),
+              const _Count(),
             ],
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The same on three lines, for a small tablet held upright: one button opens
+/// all the filters.
+///
+/// Drawings: `Refonte-partitions-debout-*`.
+class _UprightBar extends ConsumerWidget {
+  const _UprightBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final filters = ref.watch(catalogSearchProvider.select(_Pills.shownIn));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: PieceCard.frame),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              ?_BackButton.maybe(context),
+              Expanded(
+                child: Text(
+                  l10n.catalogueTitle,
+                  style: context.type
+                      .title(TitleSize.s42)
+                      .copyWith(height: 1.2),
+                ),
+              ),
+              const _AddButton(),
+            ],
+          ),
+          const SizedBox(height: Gaps.lg),
+          Row(
+            spacing: 10,
+            children: [
+              Expanded(child: _Search(hint: l10n.scoreHubSearchHint)),
+              if (filters) const CatalogueFiltersButton(),
+            ],
+          ),
+          const SizedBox(height: 14),
+          // Written smaller rather than cut, in the longer languages.
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: Gaps.md,
+            children: [
+              Flexible(
+                child: FittedBox(fit: BoxFit.scaleDown, child: _Places()),
+              ),
+              _Count(),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddButton extends StatelessWidget {
+  const _AddButton();
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minWidth: 210, minHeight: 52),
+    child: ButtonScale(
+      size: ButtonSize.small,
+      side: 16,
+      child: ElevatedButton.icon(
+        key: const Key('hub-add'),
+        onPressed: () => _addScore(context),
+        icon: const Icon(Icons.add, size: 20),
+        label: Text(AppLocalizations.of(context).catalogueAddScore),
+      ),
+    ),
+  );
+}
+
+/// The catalogue, the favourites, or the player's own scores.
+class _Places extends ConsumerWidget {
+  const _Places();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return SegmentedTabs<CatalogPlace>(
+      key: const Key('hub-tabs'),
+      values: CatalogPlace.values,
+      selected: ref.watch(catalogSearchProvider.select((s) => s.place)),
+      labelOf: (place) => _placeName(l10n, place),
+      onSelected: (place) => _goTo(ref, place),
+    );
+  }
+}
+
+/// How many scores are found, once it is known.
+class _Count extends ConsumerWidget {
+  const _Count();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(catalogSearchProvider);
+    if (state.loading || state.problem != null || state.isEmptyResult) {
+      return const SizedBox.shrink();
+    }
+    return Text(
+      AppLocalizations.of(context).scoreHubResultsCount(state.displayCount),
+      style: context.type.muted(TextSize.s15),
     );
   }
 }
@@ -359,10 +448,7 @@ class _Pills extends ConsumerWidget {
     if (!ref.watch(catalogSearchProvider.select(shownIn))) {
       return const SizedBox.shrink();
     }
-    return const SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: CatalogueFilterPills(),
-    );
+    return const CatalogueFilterPills();
   }
 }
 
@@ -410,9 +496,56 @@ class _Content extends ConsumerWidget {
       );
     }
     final selected = state.selected;
+    final panel = switch (selected) {
+      _ when filtering => _FilterPage(page),
+      _ when state.loading => const PieceGhost(panel: true),
+      final entry? => CataloguePiecePanel(
+        key: ValueKey(entry.id),
+        entry: entry,
+        onPlay: () => onOpen(entry),
+      ),
+      null => const SizedBox.shrink(),
+    };
+    final upright = context.isUpright;
+    if (upright && filtering) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          PieceCard.frame,
+          2,
+          PieceCard.frame,
+          bottom,
+        ),
+        child: panel,
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
+        if (upright) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _Pieces(onOpen: onOpen)),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  PieceCard.frame,
+                  Gaps.lg,
+                  PieceCard.frame,
+                  bottom,
+                ),
+                child: state.loading
+                    ? SizedBox(height: 322, child: panel)
+                    : ConstrainedBox(
+                        // Some of the list always stays above it.
+                        constraints: BoxConstraints(
+                          maxHeight: constraints.maxHeight * .6,
+                        ),
+                        child: panel,
+                      ),
+              ),
+            ],
+          );
+        }
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: compact ? 14 : 16,
@@ -427,17 +560,8 @@ class _Content extends ConsumerWidget {
               child: SizedBox(
                 width: compact
                     ? (width * .48).clamp(0, 352)
-                    : (width * .4).clamp(0, 372),
-                child: switch (selected) {
-                  _ when filtering => _FilterPage(page),
-                  _ when state.loading => const PieceGhost(panel: true),
-                  final entry? => CataloguePiecePanel(
-                    key: ValueKey(entry.id),
-                    entry: entry,
-                    onPlay: () => onOpen(entry),
-                  ),
-                  null => const SizedBox.shrink(),
-                },
+                    : math.min(width * .47, 372),
+                child: panel,
               ),
             ),
           ],
@@ -477,14 +601,12 @@ class _Pieces extends ConsumerWidget {
         final columns = compact
             ? 1
             : (constraints.maxWidth / 230).floor().clamp(1, 6);
+        final low = isDesktopOrWebPlatform || context.isUpright;
         final grid = SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: columns,
           crossAxisSpacing: 2,
-          mainAxisSpacing: compact ? 8 : (isDesktopOrWebPlatform ? 4 : 10),
-          mainAxisExtent: PieceCard.heightOf(
-            context,
-            paper: isDesktopOrWebPlatform ? 130 : 146,
-          ),
+          mainAxisSpacing: compact ? 8 : (low ? 4 : 10),
+          mainAxisExtent: PieceCard.heightOf(context, paper: low ? 130 : 146),
         );
         final padding = EdgeInsets.only(bottom: compact ? 14 : 24);
         if (state.loading) {

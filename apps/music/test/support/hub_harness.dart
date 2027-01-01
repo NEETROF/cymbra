@@ -386,6 +386,9 @@ ProviderContainer hubContainer({
 const hubTablet = Size(1176, 1032);
 const hubPhone = Size(820, 440);
 
+/// A small tablet held upright.
+const hubUpright = Size(601, 1133);
+
 Future<void> pumpHub(
   WidgetTester tester,
   ProviderContainer container, {

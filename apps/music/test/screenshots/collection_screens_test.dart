@@ -153,7 +153,7 @@ void main() {
           for (final button in buttons) {
             await tester.tap(
               button.evaluate().isEmpty
-                  ? find.byKey(const Key('hub-pill-collection'))
+                  ? find.byKey(const Key('hub-all-filters'))
                   : button,
             );
             await settleHub(tester);

@@ -13,6 +13,7 @@
 // limitations under the License.
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../painters/rising_notes_painter.dart';
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
@@ -51,6 +52,7 @@ class AccountOffer extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, constraints) {
         final compact = context.metrics.compact;
+        final upright = context.isUpright;
         final tokens = context.tokens;
         return Padding(
           padding: compact
@@ -64,27 +66,29 @@ class AccountOffer extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SizedBox(
-                        height: context.byFormat(
-                          phone: number == null ? 72 : 92,
-                          tablet: 240,
-                          desktop: 200,
-                        ),
-                        child: ExcludeSemantics(
-                          child: CustomPaint(
-                            painter: RisingNotesPainter(
-                              drums: drums,
-                              line: CymbraTokens.staffLine,
-                              ink: tokens.text,
-                              notes: tokens.rightHand,
+                      // Under a list, the words need its room.
+                      if (!upright)
+                        SizedBox(
+                          height: context.byFormat(
+                            phone: number == null ? 72 : 92,
+                            tablet: 240,
+                            desktop: 200,
+                          ),
+                          child: ExcludeSemantics(
+                            child: CustomPaint(
+                              painter: RisingNotesPainter(
+                                drums: drums,
+                                line: CymbraTokens.staffLine,
+                                ink: tokens.text,
+                                notes: tokens.rightHand,
+                              ),
                             ),
                           ),
                         ),
-                      ),
                       if (number case final number?)
                         // On one line, whatever the language adds around it.
                         SizedBox(
-                          height: compact ? 64 : 136,
+                          height: compact ? 64 : (upright ? 96 : 136),
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
@@ -107,11 +111,13 @@ class AccountOffer extends StatelessWidget {
                             .copyWith(height: 1.25),
                       ),
                       SizedBox(
-                        height: context.byFormat(
-                          phone: 8,
-                          tablet: 26,
-                          desktop: 18,
-                        ),
+                        height: upright
+                            ? 12
+                            : context.byFormat(
+                                phone: 8,
+                                tablet: 26,
+                                desktop: 18,
+                              ),
                       ),
                       Text(
                         text,

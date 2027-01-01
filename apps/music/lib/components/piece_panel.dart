@@ -13,6 +13,7 @@
 // limitations under the License.
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
@@ -60,7 +61,8 @@ typedef PieceFact = ({String label, String value});
 /// A piece in detail: its first notes, what is known about it, what one can do.
 ///
 /// Drawings: `Refonte-catalogue-*`, `Refonte-batterie-catalogue-*`,
-/// `Refonte-catalogue-mes-*`, `Refonte-collection-*`.
+/// `Refonte-catalogue-mes-*`, `Refonte-collection-*`; under the list,
+/// `Refonte-partitions-debout-*`.
 class PiecePanel extends StatelessWidget {
   const PiecePanel({
     super.key,
@@ -111,6 +113,7 @@ class PiecePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.isUpright) return _under(context);
     final compact = context.metrics.compact;
     final margin = compact ? 14.0 : 24.0;
     final edge = compact ? 8.0 : 12.0;
@@ -186,6 +189,105 @@ class PiecePanel extends StatelessWidget {
     );
   }
 
+  /// The same, lower and over the whole width, for the foot of a page. It is as
+  /// high as what it says.
+  Widget _under(BuildContext context) {
+    final beside = apart ?? _firstFact(context);
+    return Material(
+      color: context.tokens.surface,
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 24 - _aroundIcon, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 20,
+                children: [
+                  SizedBox(
+                    width: 206,
+                    height: _pictureHeight,
+                    child: OpeningStaff(
+                      openingNotes: openingNotes,
+                      drums: drums,
+                      timeSignature: timeSignature,
+                      title: title,
+                      space: 8.4,
+                      radius: 16,
+                    ),
+                  ),
+                  Expanded(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: _pictureHeight,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: Gaps.sm),
+                            child: _titleLine(context),
+                          ),
+                          ?beside,
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  score ?? _Facts(facts: facts.skip(1).toList()),
+                  const SizedBox(height: Gaps.lg),
+                  Row(
+                    spacing: 10,
+                    children: [
+                      if (secondary case final secondary?)
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 190,
+                            minHeight: 48,
+                          ),
+                          child: ButtonScale(
+                            size: ButtonSize.small,
+                            child: secondary,
+                          ),
+                        ),
+                      Expanded(
+                        child: ButtonScale(
+                          size: ButtonSize.medium,
+                          child: main,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: Gaps.xs),
+                  _wholeLine(links, around: true),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static const double _pictureHeight = 136;
+
+  Widget? _firstFact(BuildContext context) => switch (facts.firstOrNull) {
+    final fact? => _ShortFact(fact),
+    null => null,
+  };
+
   static TitleSize _titleSize(bool compact) =>
       compact ? TitleSize.s19 : TitleSize.s30;
 
@@ -234,8 +336,10 @@ class PiecePanel extends StatelessWidget {
             children: [
               PieceTitle(
                 title,
-                size: _titleSize(compact),
-                longSize: _longSize(compact),
+                size: context.isUpright ? TitleSize.s28 : _titleSize(compact),
+                longSize: context.isUpright
+                    ? TitleSize.s24
+                    : _longSize(compact),
                 weight: FontWeight.w800,
                 height: 1.2,
               ),
@@ -244,7 +348,9 @@ class PiecePanel extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.type.muted(
-                  compact ? TextSize.s13 : TextSize.s17,
+                  compact
+                      ? TextSize.s13
+                      : (context.isUpright ? TextSize.s16 : TextSize.s17),
                 ),
               ),
             ],
@@ -279,21 +385,7 @@ class PiecePanel extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [for (final link in links) Flexible(child: link)],
           )
-        // Three words are longer than the line in some languages: they are
-        // written smaller, never cut.
-        : LayoutBuilder(
-            builder: (context, box) => FittedBox(
-              fit: BoxFit.scaleDown,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: box.maxWidth),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  spacing: Gaps.sm,
-                  children: links,
-                ),
-              ),
-            ),
-          );
+        : _wholeLine(links);
     final play = ButtonScale(size: ButtonSize.large, child: main);
     final other = secondary == null
         ? null
@@ -340,7 +432,56 @@ class PiecePanel extends StatelessWidget {
   }
 }
 
-/// Lines on a large screen, short columns on a phone.
+/// [children] over the whole width. They are longer than the line in some
+/// languages: they are written smaller then, never cut.
+Widget _wholeLine(List<Widget> children, {bool around = false}) =>
+    LayoutBuilder(
+      builder: (context, box) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: box.maxWidth),
+          child: Row(
+            mainAxisAlignment: around
+                ? MainAxisAlignment.spaceAround
+                : MainAxisAlignment.spaceBetween,
+            spacing: Gaps.sm,
+            children: children,
+          ),
+        ),
+      ),
+    );
+
+/// A fact in a short column, its name above.
+class _ShortFact extends StatelessWidget {
+  const _ShortFact(this.fact);
+
+  final PieceFact fact;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.metrics.compact;
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            fact.label,
+            style: context.type.muted(compact ? TextSize.s12 : TextSize.s13),
+          ),
+          Text(
+            fact.value,
+            style: context.type.text(
+              compact ? TextSize.s14 : TextSize.s15,
+              weight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lines on a large screen, short columns on a phone and at the foot of a page.
 class _Facts extends StatelessWidget {
   const _Facts({required this.facts});
 
@@ -349,25 +490,12 @@ class _Facts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = context.type;
-    if (context.metrics.compact) {
+    if (context.metrics.compact || context.isUpright) {
       return Wrap(
         alignment: WrapAlignment.spaceBetween,
         spacing: Gaps.md,
-        children: [
-          for (final (:label, :value) in facts)
-            MergeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: type.muted(TextSize.s12)),
-                  Text(
-                    value,
-                    style: type.text(TextSize.s14, weight: FontWeight.w600),
-                  ),
-                ],
-              ),
-            ),
-        ],
+        runSpacing: context.metrics.compact ? 0 : Gaps.sm,
+        children: [for (final fact in facts) _ShortFact(fact)],
       );
     }
     return Column(
@@ -520,7 +648,7 @@ class PanelScore extends StatelessWidget {
 }
 
 /// The best score of each way of playing a piece, in its panel. A phone has room
-/// for the rows only.
+/// for the rows only, and so has the foot of a page.
 ///
 /// Drawings: `Refonte-catalogue-scores-*`, `Refonte-catalogue-une-main-*`,
 /// `Refonte-batterie-catalogue-partiel-*`.
@@ -533,8 +661,11 @@ class PanelWays extends StatelessWidget {
     required this.steps,
     this.text,
     this.curve,
+    this.brief = false,
   });
 
+  /// The rows alone, where there is no room for more.
+  final bool brief;
   final String title;
 
   /// How many, null when unknown.
@@ -550,7 +681,7 @@ class PanelWays extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = context.type;
     final rows = WayScores(ways: ways, steps: steps);
-    if (context.metrics.compact) {
+    if (brief) {
       return Padding(
         padding: EdgeInsets.only(top: ways.length < 3 ? 5 : 0),
         child: rows,

@@ -23,6 +23,7 @@ import '../components/opening_staff.dart';
 import '../components/piece_panel.dart';
 import '../components/score_bar.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../layout/device_class.dart';
 import '../services/content_report_service.dart';
 import '../services/score_upload_service.dart' show ScoreCollection;
 import '../state/catalog_search_notifier.dart';
@@ -94,7 +95,7 @@ class CataloguePiecePanel extends ConsumerWidget {
         final piece? when listedScore(piece) != null =>
           hasWays(piece)
               ? _ways(context, ref, piece)
-              : _score(l10n, ref, piece),
+              : _score(context, ref, piece),
         _ => null,
       },
       notes: own && compact ? _notes(l10n, collections, collection) : const [],
@@ -119,7 +120,8 @@ class CataloguePiecePanel extends ConsumerWidget {
     );
   }
 
-  Widget _score(AppLocalizations l10n, WidgetRef ref, PlayedPiece piece) {
+  Widget _score(BuildContext context, WidgetRef ref, PlayedPiece piece) {
+    final l10n = AppLocalizations.of(context);
     final steps = ref.watch(practiceStepsProvider);
     final now = ref.watch(nowFnProvider)();
     final score = shownScore(piece.best!);
@@ -141,7 +143,7 @@ class CataloguePiecePanel extends ConsumerWidget {
         masteredAt: piece.mastered ? 0 : double.infinity,
         semanticLabel: l10n.homeScoreSpoken(score),
       ),
-      curve: piece.tries.isEmpty
+      curve: piece.tries.isEmpty || context.isUpright
           ? null
           : TriesCurve(piece: piece, named: false),
     );
@@ -152,6 +154,7 @@ class CataloguePiecePanel extends ConsumerWidget {
     final steps = ref.watch(practiceStepsProvider);
     return PanelWays(
       key: const Key('hub-score'),
+      brief: context.metrics.compact || context.isUpright,
       title: l10n.scoresBests,
       tries: piece.tryCount == 0 ? null : l10n.scoresPlayed(piece.tryCount),
       ways: wayScores(context, piece),
@@ -219,7 +222,7 @@ class CataloguePiecePanel extends ConsumerWidget {
       label: Text(
         active
             ? l10n.catalogPreviewStop
-            : context.metrics.compact
+            : context.metrics.compact || context.isUpright
             ? l10n.catalogPreviewPlay
             : l10n.catalogUnlockListen,
       ),
