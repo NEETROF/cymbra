@@ -1846,5 +1846,6 @@
   "signOutUnsentTitle": "{count, plural, =1{1 elemento aún no se ha enviado} other{{count} elementos aún no se han enviado}}",
   "signOutFailedBody": "{count, plural, =1{El servidor no responde. Este elemento se queda en este dispositivo y se enviará la próxima vez que se abra aquí esta cuenta.} other{El servidor no responde. Estos elementos se quedan en este dispositivo y se enviarán la próxima vez que se abra aquí esta cuenta.}}",
   "signOutOfflineBody": "{count, plural, =1{No tienes Internet. Este elemento se queda en este dispositivo y se enviará la próxima vez que se abra aquí esta cuenta.} other{No tienes Internet. Estos elementos se quedan en este dispositivo y se enviarán la próxima vez que se abra aquí esta cuenta.}}",
-  "signOutAnyway": "Cerrar sesión de todos modos"
+  "signOutAnyway": "Cerrar sesión de todos modos",
+  "profileKept": "Tu perfil {kind, select, near{de {day}} other{del {day}}}, {time}"
 }

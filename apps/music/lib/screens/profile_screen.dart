@@ -28,14 +28,14 @@ import '../services/profile_service.dart';
 import '../services/streak_service.dart';
 import '../state/achievements_notifier.dart';
 import '../state/app_area.dart';
+import '../state/app_locale.dart';
 import '../state/badge_progress.dart';
 import '../state/curator_profile_notifier.dart';
-import '../state/global_leaderboard_notifier.dart';
-import '../state/instrument_context.dart';
-import '../state/leaderboard.dart';
+import '../state/kept_profile.dart';
 import '../state/now_provider.dart';
 import '../state/play_activity.dart';
 import '../state/play_activity_notifier.dart';
+import '../state/points_movement.dart' show dayKind, shortDay, shortTime;
 import '../state/profile_notifier.dart';
 import '../state/session_notifier.dart';
 import '../state/streak_notifier.dart';
@@ -90,7 +90,10 @@ class _Page extends ConsumerWidget {
     // there would be false. Another player's unavailable profile keeps it.
     final unresolvedSelf =
         targetId == currentUserId &&
-        ref.watch(sessionNotifierProvider).accountUnresolved;
+        ref.watch(sessionNotifierProvider).accountUnresolved &&
+        !(targetId != null &&
+            ref.watch(playerProfileProvider(targetId)).hasValue) &&
+        ref.watch(shownKeptProfileProvider) == null;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -258,8 +261,11 @@ class _ProfileBody extends ConsumerWidget {
         }
       });
     }
+    final kept = isSelf ? ref.watch(shownKeptProfileProvider) : null;
+    if (isSelf) ref.watch(profileKeeperProvider);
     return ref
         .watch(playerProfileProvider(targetId))
+        .orKept(kept?.profile)
         .when(
           loading: () => isSelf && context.metrics.compact
               ? const _NoProfile(
@@ -342,8 +348,16 @@ class _SyncLine extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final tokens = context.tokens;
     final (:phase, :count) = ref.watch(syncLineProvider);
+    final kept = ref.watch(shownKeptProfileProvider);
+    final note = kept == null ? null : _keptNote(l10n, ref, kept.savedAt);
     void send() => ref.read(syncLineProvider.notifier).sendNow();
     return switch (phase) {
+      SyncPhase.hidden when note != null => StatusLine(
+        icon: Icons.wifi_off,
+        iconColor: tokens.leftHand,
+        label: l10n.homeOffline,
+        note: note,
+      ),
       SyncPhase.hidden => const SizedBox.shrink(),
       SyncPhase.waiting => StatusLine(
         icon: Icons.cloud_upload_rounded,
@@ -366,6 +380,7 @@ class _SyncLine extends ConsumerWidget {
         icon: Icons.cloud_off_rounded,
         iconColor: tokens.mutedText,
         label: l10n.syncOffline(count),
+        note: note,
       ),
       SyncPhase.failed => StatusLine(
         icon: Icons.cloud_upload_rounded,
@@ -377,10 +392,29 @@ class _SyncLine extends ConsumerWidget {
       ),
     };
   }
+
+  static String _keptNote(AppLocalizations l10n, WidgetRef ref, DateTime at) {
+    final now = ref.watch(nowFnProvider)();
+    return l10n.profileKept(
+      dayKind(at, now),
+      shortDay(l10n, at, now),
+      shortTime(l10n, at),
+    );
+  }
 }
 
-bool _hasSyncLine(WidgetRef ref) =>
-    ref.watch(syncLineProvider.select((s) => s.phase != SyncPhase.hidden));
+bool _hasSyncLine(WidgetRef ref) {
+  final waits = ref.watch(
+    syncLineProvider.select((s) => s.phase != SyncPhase.hidden),
+  );
+  final kept = ref.watch(shownKeptProfileProvider) != null;
+  return waits || kept;
+}
+
+extension<T> on AsyncValue<T> {
+  /// What is [kept] stands in for what cannot be read.
+  AsyncValue<T> orKept(T? kept) => kept == null ? this : AsyncData(kept);
+}
 
 /// Two columns that fill the height of the phone.
 class _PhoneLayout extends ConsumerWidget {
@@ -659,6 +693,13 @@ class _VisibilityButton extends ConsumerWidget {
         onPressed: () => openSettings(context, group: SettingsGroup.privacy),
       );
     }
+    if (ref.watch(shownKeptProfileProvider) != null) {
+      // Who sees the profile is for the server to change.
+      return ButtonScale(
+        size: ButtonSize.small,
+        child: LockedButton(key: key, icon: icon, label: state),
+      );
+    }
     final changing = ref.watch(profileVisibilityControllerProvider).isLoading;
     return Tooltip(
       message: isPublic ? l10n.profilePublicHint : l10n.profileGoPublicHint,
@@ -690,7 +731,10 @@ class _ActivityCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final compact = context.metrics.compact;
     final padding = compact ? 16.0 : 28.0;
-    final activity = ref.watch(playActivityProvider(targetId));
+    final kept = isSelf ? ref.watch(shownKeptProfileProvider) : null;
+    final activity = ref
+        .watch(playActivityProvider(targetId))
+        .orKept(kept?.activity);
     return Card(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -712,7 +756,10 @@ class _ActivityCard extends ConsumerWidget {
                     ),
                     child: StreakHeadline(
                       streak:
-                          ref.watch(streakProvider).valueOrNull ??
+                          ref
+                              .watch(streakProvider)
+                              .orKept(kept?.streak)
+                              .valueOrNull ??
                           StreakView.none,
                     ),
                   ),
@@ -759,7 +806,7 @@ class _Totals extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
-    final badges = isSelf ? ref.watch(achievementsProvider).valueOrNull : null;
+    final badges = isSelf ? _badges(ref).valueOrNull : null;
     int? metric(String name) =>
         badges == null ? null : badgeMetric(badges, name);
     final songs = activity.totalSessions;
@@ -770,17 +817,7 @@ class _Totals extends ConsumerWidget {
         activity.days.where((day) => day.hasActivity).length;
     final distinct = compact ? null : metric('distinct_pieces');
     final rank = isSelf && compact
-        ? ref
-              .watch(
-                globalLeaderboardProvider(
-                  LeaderboardMode.tempo,
-                  '',
-                  ref.watch(effectiveInstrumentContextProvider),
-                ),
-              )
-              .valueOrNull
-              ?.own
-              ?.rank
+        ? ref.watch(ownStandingProvider).valueOrNull?.own?.rank
         : null;
     return Wrap(
       spacing: compact ? 14 : 34,
@@ -838,6 +875,7 @@ class _LevelCard extends ConsumerWidget {
       child: Card(
         child: ref
             .watch(curatorProfileProvider)
+            .orKept(ref.watch(shownKeptProfileProvider)?.rewards)
             .when(
               loading: () => const Center(
                 heightFactor: 2,
@@ -936,19 +974,17 @@ class _SoonCard extends ConsumerWidget {
       child: Card(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 0, 8),
-          child: ref
-              .watch(achievementsProvider)
-              .when(
-                loading: () => const Center(
-                  heightFactor: 2,
-                  child: CircularProgressIndicator(),
-                ),
-                error: (_, _) => Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 8, 16, 0),
-                  child: _badgesError(ref, l10n),
-                ),
-                data: (view) => _content(context, l10n, view),
-              ),
+          child: _badges(ref).when(
+            loading: () => const Center(
+              heightFactor: 2,
+              child: CircularProgressIndicator(),
+            ),
+            error: (_, _) => Padding(
+              padding: const EdgeInsets.fromLTRB(0, 8, 16, 0),
+              child: _badgesError(ref, l10n),
+            ),
+            data: (view) => _content(context, l10n, view),
+          ),
         ),
       ),
     );
@@ -985,6 +1021,18 @@ class _SoonCard extends ConsumerWidget {
         ),
     ],
   );
+}
+
+AsyncValue<AchievementsView> _badges(WidgetRef ref) {
+  final kept = ref.watch(shownKeptProfileProvider)?.badges;
+  final languageCode = ref.watch(appLocaleProvider).languageCode;
+  return ref
+      .watch(achievementsProvider)
+      .orKept(
+        kept == null
+            ? null
+            : groupAchievements(kept, languageCode: languageCode),
+      );
 }
 
 Widget _badgesError(WidgetRef ref, AppLocalizations l10n) => SectionRetry(
@@ -1069,15 +1117,13 @@ class _LargeBadges extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return ref
-        .watch(achievementsProvider)
-        .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => _badgesError(ref, l10n),
-          data: (view) => view.isEmpty
-              ? const SizedBox.shrink()
-              : _content(context, l10n, view),
-        );
+    return _badges(ref).when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (_, _) => _badgesError(ref, l10n),
+      data: (view) => view.isEmpty
+          ? const SizedBox.shrink()
+          : _content(context, l10n, view),
+    );
   }
 
   Widget _content(

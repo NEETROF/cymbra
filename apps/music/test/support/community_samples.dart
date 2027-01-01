@@ -15,6 +15,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/global_leaderboard_service.dart';
 import 'package:music/services/legal_links.dart';
 import 'package:music/state/app_theme_choice.dart';
@@ -27,6 +28,7 @@ import 'package:music/state/session_notifier.dart';
 
 import 'global_leaderboard_fakes.dart';
 import 'localized.dart';
+import 'music_data_fakes.dart';
 
 /// The screens the redesign is drawn for: size, platform, safe areas.
 enum DrawnFormat {
@@ -127,6 +129,7 @@ ProviderContainer communityContainer(
   final container = ProviderContainer(
     overrides: [
       globalLeaderboardServiceProvider.overrideWithValue(service),
+      connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
       canUseOnlineServicesProvider.overrideWithValue(signedIn),
       currentUserIdProvider.overrideWithValue(signedIn ? 'me' : null),
       communityInviteEnabledProvider.overrideWithValue(invite),

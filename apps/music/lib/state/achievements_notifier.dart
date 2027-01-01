@@ -20,6 +20,7 @@ import '../services/preferences_service.dart';
 import 'app_locale.dart';
 import 'music_data_epoch.dart';
 import 'play_sync_notifier.dart';
+import 'profile_asked_again.dart';
 
 part 'achievements_notifier.freezed.dart';
 part 'achievements_notifier.g.dart';
@@ -245,6 +246,7 @@ class Achievements extends _$Achievements {
     ref.listen(playSyncNotifierProvider, (previous, next) {
       if (previous != null && next < previous) ref.invalidateSelf();
     });
+    ref.listen(profileAskedAgainProvider, (_, _) => ref.invalidateSelf());
     final languageCode = ref.watch(appLocaleProvider).languageCode;
     final lastSeen = await ref.read(achievementsSeenProvider.future);
     final badges = await ref

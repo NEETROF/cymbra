@@ -18,6 +18,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../services/play_sync_service.dart';
 import 'music_data_epoch.dart';
 import 'play_activity.dart';
+import 'profile_asked_again.dart';
 
 part 'play_activity_notifier.g.dart';
 
@@ -28,5 +29,6 @@ part 'play_activity_notifier.g.dart';
 @riverpod
 Future<PlayActivity> playActivity(Ref ref, String userId) {
   ref.watch(musicDataEpochProvider);
+  ref.listen(profileAskedAgainProvider, (_, _) => ref.invalidateSelf());
   return ref.watch(playSyncServiceProvider).getPlayActivity(userId);
 }

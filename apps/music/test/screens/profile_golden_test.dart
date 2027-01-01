@@ -19,6 +19,8 @@ import 'package:music/screens/badges_screen.dart';
 import 'package:music/screens/points_screen.dart';
 import 'package:music/screens/profile_screen.dart';
 import 'package:music/state/app_theme_choice.dart';
+import 'package:music/state/kept_profile.dart';
+import 'package:music/state/kept_profile_store.dart';
 import 'package:music/state/sync_line.dart';
 import 'package:music/widgets/streak_sheet.dart';
 
@@ -36,6 +38,14 @@ class _DrawnLine extends SyncLine {
 
   @override
   SyncLineState build() => _line;
+}
+
+/// Read yesterday at 18:40.
+class _DrawnKept extends ShownKeptProfile {
+  @override
+  KeptProfile build() => drawnKept(
+    DateTime(drawnNow.year, drawnNow.month, drawnNow.day - 1, 18, 40),
+  );
 }
 
 void main() {
@@ -66,6 +76,8 @@ void main() {
     'profile_sync_done': (phase: SyncPhase.done, count: 0),
     'profile_sync_offline': (phase: SyncPhase.offline, count: 3),
     'profile_sync_failed': (phase: SyncPhase.failed, count: 3),
+    'profile_kept': (phase: SyncPhase.hidden, count: 0),
+    'profile_kept_waiting': (phase: SyncPhase.offline, count: 3),
   };
   for (final MapEntry(key: format, value: (size, platform, padding))
       in formats.entries) {
@@ -95,6 +107,8 @@ void main() {
                 ),
                 if (lines[name] case final line?)
                   syncLineProvider.overrideWith(() => _DrawnLine(line)),
+                if (name.startsWith('profile_kept'))
+                  shownKeptProfileProvider.overrideWith(_DrawnKept.new),
               ],
             );
             addTearDown(container.dispose);

@@ -9281,5 +9281,14 @@
   "signOutAnyway": "Sign out anyway",
   "@signOutAnyway": {
     "description": "Button: sign out although things are not sent."
+  },
+  "profileKept": "Your profile {kind, select, far{on {day}} other{from {day}}}, {time}",
+  "@profileKept": {
+    "description": "Without network, under the line that says so: when the profile shown was read. kind says how day is written: near is today or yesterday, week the name of a day, far a day and a month.",
+    "placeholders": {
+      "kind": {"type": "String"},
+      "day": {"type": "String"},
+      "time": {"type": "String"}
+    }
   }
 }

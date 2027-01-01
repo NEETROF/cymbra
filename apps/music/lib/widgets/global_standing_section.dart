@@ -17,9 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/ranking.dart';
 import '../state/app_area.dart';
-import '../state/global_leaderboard_notifier.dart';
-import '../state/instrument_context.dart';
-import '../state/leaderboard.dart';
+import '../state/kept_profile.dart';
 import '../theme/redesign_theme.dart';
 import 'leaderboard_text.dart';
 
@@ -37,13 +35,7 @@ class GlobalStandingSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = LeaderboardText.of(context);
-    final board = ref.watch(
-      globalLeaderboardProvider(
-        LeaderboardMode.tempo,
-        '',
-        ref.watch(effectiveInstrumentContextProvider),
-      ),
-    );
+    final board = ref.watch(ownStandingProvider);
     return RedesignTheme(
       child: StandingCard(
         key: const Key('global-standing-open'),

@@ -19,6 +19,7 @@ import '../services/preferences_service.dart';
 import '../services/streak_service.dart';
 import 'curator_profile_notifier.dart';
 import 'music_data_epoch.dart';
+import 'profile_asked_again.dart';
 import 'session_notifier.dart';
 
 part 'streak_notifier.g.dart';
@@ -51,6 +52,7 @@ class Streak extends _$Streak {
     // persists and this provider invalidates ITSELF — no provider reaches in and
     // invalidates a sibling (architecture rule 2).
     ref.listen(streakRevisionProvider, (_, _) => ref.invalidateSelf());
+    ref.listen(profileAskedAgainProvider, (_, _) => ref.invalidateSelf());
     // A streak is server-owned account data: a signed-out (or offline-only)
     // session has none, and must not reach for the network to learn that. The
     // chip then renders its muted zero state, and signing in re-reads.
