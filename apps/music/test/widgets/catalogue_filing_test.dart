@@ -85,9 +85,7 @@ void main() {
           collections: [_c('c1', 'Chopin'), _c('c2', 'Etudes')],
         ),
         overrides: [
-          catalogueFilingServiceProvider.overrideWithValue(
-            _Filing(),
-          ),
+          catalogueFilingServiceProvider.overrideWithValue(_Filing()),
         ],
       );
       await pumpHub(tester, c, size: size);

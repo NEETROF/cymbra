@@ -158,6 +158,8 @@ class _NotationHelpAreaState extends ConsumerState<NotationHelpArea> {
     final child = GestureDetector(
       // Long-press only: taps and drags fall through to the canvas / scroll view,
       // so playing and scrubbing keep working while help is available.
+      // The signs are drawn: the glossary is what can be read aloud.
+      excludeFromSemantics: true,
       onLongPressStart: _onLongPressStart,
       child: widget.builder(context, _hits),
     );

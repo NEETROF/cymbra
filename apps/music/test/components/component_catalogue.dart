@@ -95,6 +95,7 @@ import 'catalogue/surfaces.dart';
 import 'catalogue/switches.dart';
 import 'catalogue/tour_step.dart';
 import 'catalogue/waiting_pill.dart';
+import 'catalogue/whole_line.dart';
 import 'catalogue/window_rows.dart';
 
 /// Every shared component of the redesign, in its states.
@@ -189,6 +190,7 @@ final componentCatalogue = <CatalogueEntry>[
   switchesSamples,
   tourStepSamples,
   waitingPillSamples,
+  wholeLineSamples,
   windowRowsSamples,
 ];
 

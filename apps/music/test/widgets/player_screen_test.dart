@@ -336,6 +336,36 @@ void main() {
     },
   );
 
+  testWidgets('with animations reduced, the expected keys stay still', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpScreen(tester);
+    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump();
+    expect(state().blocked, isTrue);
+    await tester.pump(const Duration(milliseconds: 550));
+    final keys = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((w) => w.painter)
+        .whereType<PianoKeyboardPainter>();
+    expect(keys.first.waitPulse, 0);
+    await teardownScreen(tester);
+  });
+
+  testWidgets('every control of the player has a name to read aloud', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpScreen(tester);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    handle.dispose();
+    await teardownScreen(tester);
+  });
+
   testWidgets('on-screen key press/release toggles the note', (tester) async {
     await pumpScreen(tester);
     final gesture = await tester.startGesture(keyPos(tester, 60)); // C4

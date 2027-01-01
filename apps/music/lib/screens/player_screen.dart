@@ -339,7 +339,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     // Breathe the expected-key highlight only while a note is awaited with
     // the playhead still; back to the steady highlight the moment it releases.
     ref.listen(playerProvider.select((d) => d.awaitsNote), (_, waiting) {
-      if (waiting) {
+      if (waiting && !MediaQuery.disableAnimationsOf(context)) {
         _waitPulse.repeat();
       } else {
         _waitPulse

@@ -26,11 +26,12 @@ import 'rpc_deadlines.dart';
 part 'catalogue_filing_service.g.dart';
 
 @riverpod
-CatalogueFilingService catalogueFilingService(Ref ref) => GrpcCatalogueFilingService(
-        channel: ref.watch(cymbraChannelProvider),
-        authed: ref.watch(authedRunnerProvider),
-        deadlines: ref.watch(rpcDeadlinesProvider),
-      );
+CatalogueFilingService catalogueFilingService(Ref ref) =>
+    GrpcCatalogueFilingService(
+      channel: ref.watch(cymbraChannelProvider),
+      authed: ref.watch(authedRunnerProvider),
+      deadlines: ref.watch(rpcDeadlinesProvider),
+    );
 
 /// The pieces of the public catalogue that the player put in collections.
 abstract class CatalogueFilingService {

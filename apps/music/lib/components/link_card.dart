@@ -18,6 +18,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'text_height.dart';
+import 'whole_line.dart';
 
 /// A card that opens a page: what it says on the left, where it goes on the
 /// right.
@@ -61,10 +62,8 @@ class LinkCard extends StatelessWidget {
             children: [
               Icon(icon, size: compact ? 20 : 24, color: tokens.accent),
               Expanded(
-                child: Text(
+                child: WholeLine(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: context.type.text(
                     compact ? TextSize.s14 : TextSize.s16,
                     weight: FontWeight.w700,

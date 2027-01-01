@@ -45,6 +45,7 @@ class OpeningAction {
     if (bare != null) {
       return Tooltip(
         message: label,
+        excludeFromSemantics: true,
         child: (main ? FilledButton.new : ElevatedButton.new)(
           key: key,
           onPressed: onPressed,
@@ -52,7 +53,7 @@ class OpeningAction {
             padding: const WidgetStatePropertyAll(EdgeInsets.zero),
             fixedSize: WidgetStatePropertyAll(bare),
           ),
-          child: Icon(icon),
+          child: Icon(icon, semanticLabel: label),
         ),
       );
     }

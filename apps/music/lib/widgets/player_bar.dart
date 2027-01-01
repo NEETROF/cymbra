@@ -599,12 +599,13 @@ class _BackToStart extends ConsumerWidget {
     // would win over this one. Hovering still shows it.
     return Tooltip(
       message: l10n.playerBackToStart,
+      excludeFromSemantics: true,
       triggerMode: TooltipTriggerMode.manual,
       child: IconButton(
         key: const Key('back-to-start'),
         onPressed: player.restartFromTop,
         onLongPress: canRewind ? player.rewindOneMeasure : null,
-        icon: const Icon(Icons.skip_previous),
+        icon: Icon(Icons.skip_previous, semanticLabel: l10n.playerBackToStart),
       ),
     );
   }

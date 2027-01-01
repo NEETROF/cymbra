@@ -22,6 +22,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'text_height.dart';
+import 'whole_line.dart';
 
 /// One kit piece in a [StrokeTiming].
 typedef StrokeTimingRow = ({
@@ -192,17 +193,19 @@ class StrokeTiming extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  words(
-                                    row.verdict,
-                                    color: row.off
-                                        ? tokens.error
-                                        : tokens.success,
-                                    bold: true,
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: words(
+                                      row.verdict,
+                                      color: row.off
+                                          ? tokens.error
+                                          : tokens.success,
+                                      bold: true,
+                                    ),
                                   ),
-                                  Text(
+                                  WholeLine(
                                     row.detail,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                    alignment: AlignmentDirectional.centerEnd,
                                     style: context.type.muted(
                                       compact ? TextSize.s12 : TextSize.s14,
                                       weight: FontWeight.w500,

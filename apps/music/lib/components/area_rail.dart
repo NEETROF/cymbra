@@ -21,6 +21,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'segmented_tabs.dart';
+import 'whole_line.dart';
 
 /// One place of the [AreaRail].
 @immutable
@@ -183,11 +184,9 @@ class _PhoneEntry extends StatelessWidget {
           spacing: 2,
           children: [
             Icon(entry.icon, size: 24, color: color),
-            Text(
+            WholeLine(
               entry.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              // The entry has a fixed size; the full label is read aloud.
+              // The entry has a fixed size.
               textScaler: MediaQuery.textScalerOf(
                 context,
               ).clamp(maxScaleFactor: 1.15),
