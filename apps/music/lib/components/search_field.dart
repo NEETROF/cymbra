@@ -93,47 +93,51 @@ class _SearchFieldState extends State<SearchField> {
     final size = small ? TextSize.s15 : TextSize.s17;
     final link = widget.onTap != null;
     final active = !link && widget.query.isNotEmpty;
-    return SearchBar(
-      controller: _text,
-      autoFocus: widget.autofocus,
-      hintText: widget.hint,
-      onChanged: widget.onChanged,
-      onSubmitted: widget.onSubmitted,
-      onTap: widget.onTap,
-      readOnly: link,
-      textInputAction: TextInputAction.search,
-      constraints: BoxConstraints(minHeight: small ? 44 : 52),
-      padding: WidgetStatePropertyAll(
-        // Flutter puts it before the icon, and again before the words.
-        EdgeInsets.only(left: small ? 10 : 12, right: 4),
-      ),
-      elevation: const WidgetStatePropertyAll(0),
-      backgroundColor: WidgetStatePropertyAll(
-        widget.onCard ? tokens.raised : tokens.surface,
-      ),
-      side: WidgetStateProperty.resolveWith(
-        (states) => active || (!link && states.contains(WidgetState.focused))
-            ? BorderSide(color: tokens.accent, width: 2)
-            : BorderSide.none,
-      ),
-      textStyle: WidgetStatePropertyAll(context.type.text(size)),
-      hintStyle: WidgetStatePropertyAll(context.type.muted(size)),
-      leading: Padding(
-        padding: EdgeInsets.only(left: small ? 4 : 8),
-        child: Icon(
-          Icons.search,
-          size: small ? 20 : 24,
-          color: tokens.mutedText,
+    // Flutter's bar answers the touch around its text field without a name.
+    return Semantics(
+      label: widget.hint,
+      child: SearchBar(
+        controller: _text,
+        autoFocus: widget.autofocus,
+        hintText: widget.hint,
+        onChanged: widget.onChanged,
+        onSubmitted: widget.onSubmitted,
+        onTap: widget.onTap,
+        readOnly: link,
+        textInputAction: TextInputAction.search,
+        constraints: BoxConstraints(minHeight: small ? 44 : 52),
+        padding: WidgetStatePropertyAll(
+          // Flutter puts it before the icon, and again before the words.
+          EdgeInsets.only(left: small ? 10 : 12, right: 4),
         ),
-      ),
-      trailing: [
-        if (active || widget.onClosed != null)
-          IconButton(
-            onPressed: widget.onClosed ?? () => widget.onChanged?.call(''),
-            tooltip: widget.clearLabel,
-            icon: Icon(Icons.close, size: 20, color: tokens.mutedText),
+        elevation: const WidgetStatePropertyAll(0),
+        backgroundColor: WidgetStatePropertyAll(
+          widget.onCard ? tokens.raised : tokens.surface,
+        ),
+        side: WidgetStateProperty.resolveWith(
+          (states) => active || (!link && states.contains(WidgetState.focused))
+              ? BorderSide(color: tokens.accent, width: 2)
+              : BorderSide.none,
+        ),
+        textStyle: WidgetStatePropertyAll(context.type.text(size)),
+        hintStyle: WidgetStatePropertyAll(context.type.muted(size)),
+        leading: Padding(
+          padding: EdgeInsets.only(left: small ? 4 : 8),
+          child: Icon(
+            Icons.search,
+            size: small ? 20 : 24,
+            color: tokens.mutedText,
           ),
-      ],
+        ),
+        trailing: [
+          if (active || widget.onClosed != null)
+            IconButton(
+              onPressed: widget.onClosed ?? () => widget.onChanged?.call(''),
+              tooltip: widget.clearLabel,
+              icon: Icon(Icons.close, size: 20, color: tokens.mutedText),
+            ),
+        ],
+      ),
     );
   }
 }

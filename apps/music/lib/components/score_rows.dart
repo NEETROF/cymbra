@@ -21,6 +21,7 @@ import '../theme/cymbra_type.dart';
 import 'opening_staff.dart';
 import 'piece_title.dart';
 import 'score_bar.dart';
+import 'whole_line.dart';
 
 /// The name of a group of [ScoreRow]s, with what is still to reach in it.
 ///
@@ -212,10 +213,9 @@ class ScoreRow extends StatelessWidget {
         const SizedBox(width: 12),
       SizedBox(
         width: 58,
-        child: Text(
+        child: WholeLine(
           scoreLabel,
-          textAlign: TextAlign.end,
-          maxLines: 1,
+          alignment: AlignmentDirectional.centerEnd,
           style: type.title(TitleSize.s20, weight: FontWeight.w700),
         ),
       ),
@@ -367,10 +367,8 @@ class _Network extends StatelessWidget {
     children: [
       Icon(Icons.wifi_off, size: 14, color: context.tokens.leftHand),
       Flexible(
-        child: Text(
+        child: WholeLine(
           words,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: context.type.muted(
             context.metrics.compact ? TextSize.s12 : TextSize.s13,
           ),

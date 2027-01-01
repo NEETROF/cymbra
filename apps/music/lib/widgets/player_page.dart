@@ -352,6 +352,8 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                     },
                     builder: (context, hitIndex) => GestureDetector(
                       behavior: HitTestBehavior.opaque,
+                      // Where it is touched matters: nothing to read aloud.
+                      excludeFromSemantics: true,
                       onTapUp: _onScoreTap,
                       child: CustomPaint(
                         key: const Key('partition-canvas'),

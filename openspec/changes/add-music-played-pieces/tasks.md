@@ -21,4 +21,4 @@
 
 - [x] 3.1 Format, analyze, custom_lint, clippy, coverage at or above 80 % on both sides
 - [ ] 3.2 `buf breaking` clean, on the pull request
-- [ ] 3.3 Deploy the server before the app
+- [x] 3.3 Deploy the server before the app

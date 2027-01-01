@@ -128,10 +128,15 @@ class _LessonPathStaffState extends State<LessonPathStaff> {
     if (old.nextId == widget.nextId || scroll == null || !scroll.hasClients) {
       return;
     }
+    final next = _offsetOfNext(
+      _sizesOf(context),
+    ).clamp(0.0, scroll.position.maxScrollExtent);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      scroll.jumpTo(next);
+      return;
+    }
     scroll.animateTo(
-      _offsetOfNext(
-        _sizesOf(context),
-      ).clamp(0, scroll.position.maxScrollExtent),
+      next,
       duration: const Duration(milliseconds: 400),
       curve: Curves.easeInOut,
     );

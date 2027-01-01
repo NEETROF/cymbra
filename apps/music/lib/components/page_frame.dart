@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'whole_line.dart';
 
 /// A page with its title and, when there is somewhere to go back to, an arrow.
 ///
@@ -108,10 +109,8 @@ class PageFrame extends StatelessWidget {
                       Expanded(
                         child: Semantics(
                           header: true,
-                          child: Text(
+                          child: WholeLine(
                             title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: context.type.title(
                               compact ? TitleSize.s26 : TitleSize.s42,
                             ),

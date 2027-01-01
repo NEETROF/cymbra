@@ -21,4 +21,4 @@
 ## 4. Release
 
 - [ ] 4.1 Try the test on real devices, with a piano and on the screen.
-- [ ] 4.2 Deploy the server, with migration 0044, before the app.
+- [x] 4.2 Deploy the server, with migration 0044, before the app.
