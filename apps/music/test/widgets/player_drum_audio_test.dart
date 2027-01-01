@@ -37,6 +37,8 @@ import '../support/localized.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
 import '../support/soundfont_fakes.dart';
+import 'package:music/state/session_notifier.dart';
+import '../support/session_fakes.dart';
 
 // The percussion readiness seam, widget-tested through the real PlayerScreen
 // subtree (change: add-drum-audio-channel): opening a percussion score swaps
@@ -63,6 +65,7 @@ Future<ProviderContainer> _pump(
   await tester.binding.setSurfaceSize(const Size(1400, 900));
   final container = ProviderContainer(
     overrides: [
+      sessionNotifierProvider.overrideWith(FixedSession.new),
       scoreCatalogProvider.overrideWithValue(const [_entry]),
       scoreAssetSourceProvider.overrideWithValue(FakeScoreAssetSource()),
       notationEngineProvider.overrideWithValue(

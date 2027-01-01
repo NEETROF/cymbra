@@ -54,6 +54,7 @@ import 'package:music/state/notation_notifier.dart';
 import 'package:music/state/player_input_source.dart';
 import 'package:music/state/player_notifier.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/src/rust/api/musicxml.dart';
 
 import '../state/input_calibration_notifier_test.mocks.dart';
 import '../support/fakes.dart';
@@ -97,6 +98,7 @@ class _Desk {
     double? delay,
     bool allowed = true,
     Completer<CalibrationMeasurement?>? measure,
+    ScoreDocument? document,
   }) async {
     _drums = port == 'Kit';
     final audio = RecordingAudioService();
@@ -125,7 +127,9 @@ class _Desk {
         scoreSourceProvider.overrideWithValue(FakeScoreSource()),
         scoreAssetSourceProvider.overrideWithValue(FakeScoreAssetSource()),
         scoreCatalogProvider.overrideWithValue(const [_groove]),
-        notationEngineProvider.overrideWithValue(FakeNotationEngine()),
+        notationEngineProvider.overrideWithValue(
+          FakeNotationEngine(document: document),
+        ),
         communityInviteEnabledProvider.overrideWithValue(true),
         effectiveInstrumentContextProvider.overrideWithValue(
           drums ? AppInstrument.drums : AppInstrument.keyboard,
@@ -141,6 +145,9 @@ class _Desk {
     );
     container.listen(playerProvider, (_, _) {}, fireImmediately: true);
     await container.read(drumInputMappingStoreProvider.notifier).restored;
+    if (document != null) {
+      container.read(selectedScoreProvider.notifier).select(_groove);
+    }
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -276,6 +283,19 @@ final Map<String, _Scene> _pages = {
   'batterie-regler-kit': (d) async {
     await _setUp(d);
     await d.tap(find.byKey(const Key('calibration-finish')));
+  },
+  'batterie-regler-kit-morceau': (d) async {
+    await d.open(
+      const DrumCalibrationScreen(forPiece: true),
+      port: 'Kit',
+      document: drumDocumentOf(const [36, 38, 42, 48, 43, 49]),
+    );
+    final store = d.container.read(drumInputMappingStoreProvider.notifier);
+    for (final (i, id)
+        in d.container.read(playerProvider).calibrationTargets.indexed) {
+      store.setPiece('Kit', id, 20 + i);
+    }
+    await d.settle();
   },
   'batterie-regler-piece': _setUp,
   'batterie-regler-conflit': (d) async {

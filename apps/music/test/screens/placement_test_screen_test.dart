@@ -42,6 +42,8 @@ import '../support/lesson_driver.dart';
 import '../support/music_data_fakes.dart';
 import '../support/played_samples.dart';
 import '../support/prefs_fakes.dart';
+import 'package:music/state/session_notifier.dart';
+import '../support/session_fakes.dart';
 
 /// Seven units of two lessons: `u1a`, `u1b`, `u2a`...
 class _Courses implements CourseCatalogService {
@@ -87,6 +89,7 @@ void main() {
     addTearDown(midi.close);
     final container = ProviderContainer(
       overrides: [
+        sessionNotifierProvider.overrideWith(FixedSession.new),
         audioServiceProvider.overrideWithValue(RecordingAudioService()),
         connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
         courseCatalogServiceProvider.overrideWithValue(_Courses(units)),

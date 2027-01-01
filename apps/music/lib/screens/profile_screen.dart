@@ -89,17 +89,12 @@ class _Page extends ConsumerWidget {
     // (change: fix-session-account-retry): saying "this profile isn't available"
     // there would be false. Another player's unavailable profile keeps it.
     final unresolvedSelf =
-        targetId == null &&
+        targetId == currentUserId &&
         ref.watch(sessionNotifierProvider).accountUnresolved;
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: targetId != null
-            ? _ProfileBody(
-                targetId: targetId,
-                isSelf: targetId == currentUserId,
-              )
-            : unresolvedSelf
+        child: unresolvedSelf
             // The retry is fired, never awaited: this page watches
             // [currentUserIdProvider] and rebuilds once the account lands.
             ? _Message(
@@ -107,6 +102,11 @@ class _Page extends ConsumerWidget {
                 isSelf: true,
                 onRetry: () =>
                     ref.read(sessionNotifierProvider.notifier).refreshAccount(),
+              )
+            : targetId != null
+            ? _ProfileBody(
+                targetId: targetId,
+                isSelf: targetId == currentUserId,
               )
             : _Message(l10n.profileUnavailable, isSelf: true),
       ),

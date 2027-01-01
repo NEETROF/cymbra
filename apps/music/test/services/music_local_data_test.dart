@@ -24,6 +24,8 @@ import 'package:music/services/offline_score_cache.dart';
 import 'package:music/services/offline_server_secret_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/soundfont_importer.dart';
+import 'package:music/state/course_completion_notifier.dart';
+import 'package:music/state/imported_soundfonts.dart';
 import 'package:music/state/play_session_envelope.dart';
 
 import '../support/prefs_fakes.dart';
@@ -55,6 +57,8 @@ const _keptFiles = {
   // Both fall back by themselves when the sound is gone.
   'state/selected_kit.dart',
   'state/selected_piano.dart',
+  // Who is signed in: forgotten with the session.
+  'state/session_notifier.dart',
   'state/update_notifier.dart',
   // A choice about privacy, and counts that name nobody.
   'state/usage_consent.dart',
@@ -123,7 +127,7 @@ void main() {
     });
   });
 
-  Future<void> erase() async {
+  MusicLocalData device() {
     final c = ProviderContainer(
       overrides: [
         preferencesServiceProvider.overrideWithValue(prefs),
@@ -133,8 +137,10 @@ void main() {
       ],
     );
     addTearDown(c.dispose);
-    await c.read(musicLocalDataProvider).erase('u1');
+    return c.read(musicLocalDataProvider);
   }
+
+  Future<void> erase() => device().erase('u1');
 
   test('forgets the data and the files, keeps the settings', () async {
     await erase();
@@ -150,6 +156,42 @@ void main() {
     expect([for (final e in importer.deleted) e.id], ['a', 'b']);
     verify(cache.purgeAll()).called(1);
     verify(secret.clear('u1')).called(1);
+  });
+
+  group('signing out', () {
+    String lessons(String key) => CourseCompletion.keyOf(key, 'u1');
+    final own = {
+      lessons(CourseCompletion.prefsKey): '["l1"]',
+      lessons(CourseCompletion.unsentKey): '[]',
+      'daily_session:u1': '{}',
+      'recent_pieces:u1': 'x',
+    };
+    final kept = {
+      lessons(CourseCompletion.stepBestKey): '{"l1#1": 90}',
+      ImportedSoundFonts.keyOf('u1'): sounds,
+      'recent_pieces:u2': 'x',
+      CourseCompletion.keyOf(CourseCompletion.prefsKey, 'u2'): '["l2"]',
+    };
+
+    test('forgets what the server has, and nobody else', () async {
+      prefs = FakePreferencesService({...own, ...kept, 'sounds_owned:u1': 'x'});
+      await device().eraseSent('u1');
+      expect(prefs.store, kept);
+      expect(importer.deleted, isEmpty);
+    });
+
+    test('keeps what was not sent', () async {
+      final waiting = {
+        ...own,
+        ...kept,
+        lessons(CourseCompletion.unsentKey): '["l1"]',
+        'daily_session:u1': '{"unsent":[["lesson","l1","2027-01-01",1]]}',
+        'playOutbox': jsonEncode([_played('u1')]),
+      };
+      prefs = FakePreferencesService({...waiting});
+      await device().eraseSent('u1');
+      expect(prefs.store, waiting);
+    });
   });
 
   test('a part that fails does not keep the others', () async {

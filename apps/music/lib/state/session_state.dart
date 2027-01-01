@@ -33,8 +33,12 @@ sealed class SessionState with _$SessionState {
   /// A live Cymbra ID session. [account] is null when it could not be fetched
   /// (e.g. offline at startup) — see [accountUnresolved]; [needsHandle] then
   /// defaults to false.
-  const factory SessionState.authenticated({Account? account}) =
-      SessionAuthenticated;
+  ///
+  /// [knownUserId] then says whose session it is, as this device last knew it.
+  const factory SessionState.authenticated({
+    Account? account,
+    String? knownUserId,
+  }) = SessionAuthenticated;
 
   /// No session and no guest choice — the entry screen is shown.
   const factory SessionState.unauthenticated() = SessionUnauthenticated;
@@ -47,12 +51,18 @@ sealed class SessionState with _$SessionState {
     _ => false,
   };
 
+  /// The id of the player signed in, null when nobody is, or nobody knows who.
+  String? get userId => switch (this) {
+    SessionAuthenticated(:final account, :final knownUserId) =>
+      account?.userId ?? knownUserId,
+    _ => null,
+  };
+
   /// The **degraded** session: live (the tokens are good) but carrying no
   /// account, because `GetAccount` failed transiently. The user is signed in
-  /// yet the app has no identity for them — no handle, no user id — so every
-  /// identity-keyed feature (play-session capture, flag targeting, favorites
-  /// index, offline cache, plan) is silently off. [SessionNotifier] retries
-  /// resolution while this holds; it is never a resting state.
+  /// yet the app has no profile for them, and no user id either on a device that
+  /// never knew it. [SessionNotifier] retries resolution while this holds; it is
+  /// never a resting state.
   bool get accountUnresolved => switch (this) {
     SessionAuthenticated(:final account) => account == null,
     _ => false,

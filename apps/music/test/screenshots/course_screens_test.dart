@@ -32,6 +32,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/count_in.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/screens/app_shell.dart';
@@ -55,6 +56,7 @@ import 'package:music/state/now_provider.dart';
 import 'package:music/state/path_placement.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/state/session_notifier.dart';
 import 'package:music/state/streak_notifier.dart';
 import 'package:music/state/today_ledger.dart';
 import 'package:music/theme/cymbra_theme.dart';
@@ -257,6 +259,9 @@ void main() {
               midiServiceProvider.overrideWithValue(midi),
             ],
           );
+          // As in the app, who is there is known before any of these screens.
+          container.read(sessionNotifierProvider);
+          await tester.pump();
           await tester.pumpWidget(
             UncontrolledProviderScope(
               container: container,
@@ -453,6 +458,36 @@ void main() {
     await _tapRhythm(driver, taps: 1);
     await driver.tester.pump(const Duration(seconds: 8));
   });
+  lesson('lecon-rythme-decompte', 'sol-u2-02-noire-et-blanche', 4, (
+    driver,
+  ) async {
+    await _countIn(driver);
+  });
+  lesson('lecon-rythme-attends', 'sol-u2-02-noire-et-blanche', 4, (
+    driver,
+  ) async {
+    await skipShown(driver);
+    await _countIn(driver);
+    await driver.tester.tap(find.byKey(const Key('rhythm-count-in')));
+    await driver.tester.pump(const Duration(seconds: 8));
+  });
+  lesson('lecon-rythme-rien', 'sol-u2-02-noire-et-blanche', 4, (driver) async {
+    await skipShown(driver);
+    await _tapRhythm(driver, taps: 0);
+    await driver.tester.pump(const Duration(seconds: 8));
+  });
+  lesson('lecon-rythme-irregulier', 'sol-u2-02-noire-et-blanche', 4, (
+    driver,
+  ) async {
+    await skipShown(driver);
+    await _tapRhythm(driver, taps: 0);
+    await driver.tester.pump(const Duration(milliseconds: 370));
+    for (var i = 0; i < 3; i++) {
+      await driver.tester.tap(find.byKey(const Key('rhythm-pad')));
+      await driver.tester.pump(const Duration(milliseconds: 20));
+    }
+    await driver.tester.pump(const Duration(seconds: 8));
+  });
   lesson('lecon-question', 'sol-u2-02-noire-et-blanche', 5, (driver) async {
     await driver.tester.tap(find.byKey(const Key('lesson-option-0')));
   });
@@ -517,6 +552,7 @@ void main() {
     List<bool> answers, [
     List<int> keys = const [],
     int taps = 0,
+    bool countIn = false,
   ]) => shoot(
     name,
     const AppShell(),
@@ -538,14 +574,26 @@ void main() {
         await driver.press('placement-keyboard', key);
       }
       if (taps > 0) await _tapRhythm(driver, taps: taps);
+      if (countIn) await _countIn(driver);
     },
   );
   placement('test-notes', const [], [64]);
   placement('test-rythme', const [true], const [], 1);
+  placement('test-rythme-decompte', const [true], const [], 0, true);
   placement('test-deux-mains', const [true, true, true], [64, 48]);
   placement('test-alterations', const [true, true, true, true, true], [67]);
   placement('test-resultat', const [true, true, true, false, false]);
   placement('test-debut', const [false, false]);
+}
+
+/// Starts the rhythm and stops at the third beat counted.
+Future<void> _countIn(LessonDriver driver) async {
+  await driver.tester.tap(find.byKey(const Key('rhythm-start')));
+  await driver.tester.pump();
+  CountIn shown() => driver.tester.widget(find.byType(CountIn));
+  while (shown().left > 2) {
+    await driver.tester.pump(const Duration(milliseconds: 20));
+  }
 }
 
 /// Starts the rhythm, waits for the end of the count-in and taps the first

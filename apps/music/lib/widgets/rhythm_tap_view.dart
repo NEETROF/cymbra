@@ -20,6 +20,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/answer_tiles.dart';
+import '../components/count_in.dart';
 import '../courses/course_manifest.dart' show RhythmTapBlock, resolveInline;
 import '../courses/lesson_rhythm.dart';
 import '../courses/lesson_sounder.dart';
@@ -50,7 +51,7 @@ const int _tapPitch = 76;
 /// The widget only schedules and displays; every timed truth is the pure core:
 /// [rhythmOnsets] says where the attacks fall, [metronomeBeatsCrossed] (steady
 /// grid, shifted so count-in and pattern share one grid) says which clicks a
-/// frame crosses, and [gradeRhythmTaps] says how the taps compare. A single
+/// frame crosses, and [gradeSteadyTaps] says how the taps compare. A single
 /// [Ticker] is the only clock — no periodic timers — so stopping it stops the
 /// cadence outright, and [dispose] silences everything.
 class RhythmTapView extends ConsumerStatefulWidget {
@@ -98,7 +99,8 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
   double get _beatMs => 60000.0 / widget.block.bpm;
   double get _barMs => widget.block.beats * _beatMs;
 
-  /// How far from its note a tap still counts, before or after.
+  /// How far from its note a tap still counts, before or after. A delay common
+  /// to all the taps is forgiven on top, see [gradeSteadyTaps].
   double get _windowMs => (0.25 * _beatMs).clamp(120.0, 260.0);
 
   _Phase _phase = _Phase.intro;
@@ -112,6 +114,9 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
   int _nextDemoOnset = 0;
   StreamSubscription<MidiEvent>? _sub;
   final List<double> _taps = [];
+
+  /// Whether the player tapped while the bar was counted, too soon to count.
+  bool _tooSoon = false;
   List<bool> _hit = const [];
   bool _passed = false;
   bool _everFailed = false;
@@ -233,6 +238,7 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     _sounder.stopAll();
     _demo = false;
     _taps.clear();
+    _tooSoon = false;
     _hit = const [];
     _passed = false;
     _clockMs = -_barMs;
@@ -244,10 +250,11 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     _ticker.start();
   }
 
-  ({List<bool> hit, int extras}) _grade() => gradeRhythmTaps(
+  ({List<bool> hit, int extras}) _grade() => gradeSteadyTaps(
     onsetsMs: _resolved.onsetsMs,
     tapsMs: _taps,
     windowMs: _windowMs,
+    beatMs: _beatMs,
   );
 
   void _finish() {
@@ -290,7 +297,10 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
       _Phase.countIn => _clockMs >= _resolved.onsetsMs.first - _windowMs,
       _ => false,
     };
-    if (!open) return;
+    if (!open) {
+      _tooSoon |= _phase == _Phase.countIn;
+      return;
+    }
     _taps.add(_clockMs);
     if (sound) _sounder.tap(_tapPitch, durationMs: 90);
     // The notes tapped in time are marked at once; the others wait for the end.
@@ -300,12 +310,18 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
   /// What the player reads above the rhythm.
   String _prompt(AppLocalizations l10n, String asked) => switch (_phase) {
     _ when widget.onJudged != null => asked,
-    _Phase.countIn || _Phase.tapping => l10n.lessonTapWithMetronome,
+    _Phase.countIn when widget.block.pattern.first.rest =>
+      l10n.lessonCountInRest,
+    _Phase.countIn => l10n.lessonCountIn,
+    _Phase.tapping => l10n.lessonTapWithMetronome,
     _Phase.result when !_passed => _toRedo(l10n),
     _ => asked.isEmpty ? l10n.lessonYourTurn : asked,
   };
 
   String _toRedo(AppLocalizations l10n) {
+    if (_taps.isEmpty) {
+      return _tooSoon ? l10n.lessonTapsTooSoon : l10n.lessonTapsNone;
+    }
     final missed = [
       for (final (i, hit) in _hit.indexed)
         if (!hit) i + 1,
@@ -313,20 +329,12 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     return switch (missed) {
       [] => l10n.lessonTapsExtra,
       [final only] => l10n.lessonTapMissed('$only'),
+      _ when _taps.length >= _hit.length => l10n.lessonTapsUneven,
       _ => l10n.lessonTapsMissed(missed.length),
     };
   }
 
   List<Answer> _answers(AppLocalizations l10n) => switch (_phase) {
-    _Phase.countIn => [
-      Answer(
-        key: const Key('rhythm-count-in'),
-        label: '$_left',
-        onPressed: _padTap,
-        onTouched: _padTap,
-        tone: AnswerTone.main,
-      ),
-    ],
     _Phase.tapping => [
       Answer(
         key: const Key('rhythm-pad'),
@@ -343,7 +351,7 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
         tone: AnswerTone.right,
       ),
     ],
-    _Phase.intro || _Phase.result => [
+    _ => [
       if (widget.onJudged == null)
         Answer(
           key: const Key('rhythm-listen'),
@@ -376,24 +384,33 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     final lang = Localizations.localeOf(context).languageCode;
     final compact = context.metrics.compact;
     final block = widget.block;
-    final large = _phase == _Phase.tapping || _phase == _Phase.countIn;
+    final large = _phase == _Phase.tapping;
     return LessonFrame(
       prompt: _prompt(l10n, resolveInline(block.prompt, lang)),
       bodyLeast: compact ? 140 : 250,
       body: _RhythmBar(
         block: block,
+        onTouched: _padTap,
         beat: _beat,
         verdict: _hit,
-        judged: _phase == _Phase.result && !_passed,
+        // With no tap at all, there is no note to blame.
+        judged: _phase == _Phase.result && !_passed && _taps.isNotEmpty,
       ),
       answerKind: LessonAnswerKind.keyboard,
-      answer: AnswerTiles(
-        size: large
-            ? (compact ? TitleSize.s28 : TitleSize.s46)
-            : (compact ? TitleSize.s22 : TitleSize.s34),
-        weight: large ? FontWeight.w800 : FontWeight.w700,
-        answers: _answers(l10n),
-      ),
+      answer: _phase == _Phase.countIn
+          ? CountIn(
+              key: const Key('rhythm-count-in'),
+              beats: block.beats,
+              left: _left,
+              onTouched: _padTap,
+            )
+          : AnswerTiles(
+              size: large
+                  ? (compact ? TitleSize.s28 : TitleSize.s46)
+                  : (compact ? TitleSize.s22 : TitleSize.s34),
+              weight: large ? FontWeight.w800 : FontWeight.w700,
+              answers: _answers(l10n),
+            ),
     );
   }
 }
@@ -402,12 +419,17 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
 class _RhythmBar extends StatelessWidget {
   const _RhythmBar({
     required this.block,
+    required this.onTouched,
     required this.beat,
     required this.verdict,
     required this.judged,
   });
 
   final RhythmTapBlock block;
+
+  /// Called as soon as a finger lands on it: the numbered beats look like keys,
+  /// so tapping the rhythm on them counts as on the pad.
+  final VoidCallback onTouched;
   final ValueListenable<int> beat;
   final List<bool> verdict;
   final bool judged;
@@ -430,18 +452,22 @@ class _RhythmBar extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: compact ? 560 : 920),
-          child: CustomPaint(
-            key: const Key('rhythm-bar'),
-            size: Size.infinite,
-            painter: RhythmBarPainter(
-              tokens: context.tokens,
-              compact: compact,
-              pattern: block.pattern,
-              beats: block.beats,
-              beatType: block.beatType,
-              beat: beat,
-              verdict: verdict,
-              judged: judged,
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (_) => onTouched(),
+            child: CustomPaint(
+              key: const Key('rhythm-bar'),
+              size: Size.infinite,
+              painter: RhythmBarPainter(
+                tokens: context.tokens,
+                compact: compact,
+                pattern: block.pattern,
+                beats: block.beats,
+                beatType: block.beatType,
+                beat: beat,
+                verdict: verdict,
+                judged: judged,
+              ),
             ),
           ),
         ),

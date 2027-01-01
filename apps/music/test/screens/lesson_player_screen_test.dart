@@ -32,6 +32,8 @@ import 'package:music/widgets/keep_screen_awake.dart';
 
 import '../support/fakes.dart';
 import '../support/prefs_fakes.dart';
+import 'package:music/state/session_notifier.dart';
+import '../support/session_fakes.dart';
 
 class _FakeService implements CourseCatalogService {
   _FakeService(this.manifests, {this.listings = const []});
@@ -84,6 +86,7 @@ void main() {
     addTearDown(midi.close);
     final container = ProviderContainer(
       overrides: [
+        sessionNotifierProvider.overrideWith(FixedSession.new),
         courseCatalogServiceProvider.overrideWithValue(
           _FakeService(manifests, listings: listings),
         ),
@@ -218,6 +221,7 @@ void main() {
       addTearDown(midi.close);
       final container = ProviderContainer(
         overrides: [
+          sessionNotifierProvider.overrideWith(FixedSession.new),
           courseCatalogServiceProvider.overrideWithValue(
             _FakeService(
               const {'c1': gated, 'c2': next},

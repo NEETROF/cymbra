@@ -380,6 +380,9 @@ class TodayLedger extends _$TodayLedger {
     });
   }
 
+  /// How many things the server does not have in what is kept as [raw].
+  static int unsentIn(String? raw) => _decode(raw)?.unsentCount ?? 0;
+
   static TodayState? _decode(String? raw) {
     if (raw == null) return null;
     final j = jsonDecode(raw) as Map<String, dynamic>;

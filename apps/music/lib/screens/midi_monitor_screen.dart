@@ -28,6 +28,7 @@ import '../components/outlined_panel.dart';
 import '../components/strength_bar.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../state/acoustic_input_access.dart';
+import '../state/drum_input_mapping_notifier.dart';
 import '../state/drum_kit.dart';
 import '../state/midi_monitor.dart';
 import '../state/midi_monitor_notifier.dart';
@@ -507,6 +508,7 @@ class _Stroke extends ConsumerWidget {
         ? null
         : drumPieceIdOf(last.mappedPitch);
     final part = piece == null ? null : kitPartOf(piece);
+    final set = ref.watch(activeDrumMappingProvider).byPiece.keys;
     final name = piece == null ? null : kitPieceLabelOf(l10n, piece);
     final align = compact ? TextAlign.start : TextAlign.center;
     final detail = last == null
@@ -561,7 +563,15 @@ class _Stroke extends ConsumerWidget {
               for (final p in KitPart.values)
                 p: p == part ? KitMark.lit : KitMark.plain,
             },
-            labels: compact ? const {} : kitPartNames(l10n),
+            labels: compact
+                ? const {}
+                : kitPartNames(
+                    l10n,
+                    drawnKitPieces([
+                      [?piece],
+                      set,
+                    ]),
+                  ),
           ),
         ),
       ),

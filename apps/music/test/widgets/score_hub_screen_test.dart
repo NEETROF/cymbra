@@ -378,6 +378,11 @@ void main() {
     expect(sent.maxKitPieces, 3);
     expect(sent.hasOpenHiHat, isTrue);
     expect(sent.instrument, ScoreInstrument.percussion);
+
+    await _tap(tester, find.text('6 and more'));
+    expect(catalog.searches.last.filters.minKitPieces, 6);
+    expect(catalog.searches.last.filters.maxKitPieces, isNull);
+    expect(find.text('6 pieces and more'), findsOneWidget);
   });
 
   testWidgets('a composer is found by the first letters', (tester) async {

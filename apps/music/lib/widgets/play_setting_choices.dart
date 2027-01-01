@@ -190,7 +190,7 @@ class InstrumentChoices extends ConsumerWidget {
               ? PanelLink(
                   key: const Key('open-drum-calibration'),
                   label: l10n.calibrationOpen,
-                  onPressed: () => openDrumCalibration(context),
+                  onPressed: () => openDrumCalibration(context, forPiece: true),
                 )
               : PanelLink(
                   key: const Key('open-midi-monitor'),

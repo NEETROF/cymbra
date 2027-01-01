@@ -30,6 +30,8 @@ import 'package:music/state/sign_player.dart';
 import '../support/fakes.dart';
 import '../support/prefs_fakes.dart';
 import '../support/soundfont_fakes.dart';
+import 'package:music/state/session_notifier.dart';
+import '../support/session_fakes.dart';
 
 void main() {
   late RecordingAudioService audio;
@@ -41,6 +43,7 @@ void main() {
     audio = RecordingAudioService();
     container = ProviderContainer(
       overrides: [
+        sessionNotifierProvider.overrideWith(FixedSession.new),
         audioServiceProvider.overrideWithValue(audio),
         preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
         soundFontSourceProvider.overrideWithValue(FakeSoundFontSource()),

@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,10 +23,12 @@ import '../../state/music_data_erasure.dart';
 import '../../state/profile_notifier.dart';
 import '../../state/session_notifier.dart';
 import '../../state/session_state.dart';
+import '../../state/sign_out.dart';
 import '../../state/sign_out_everywhere.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/done_pill.dart';
 import 'account_dialogs.dart';
+import 'sign_out_dialog.dart';
 
 /// Closes the settings, and whatever is open above them, once the session has
 /// ended: signed out, signed out everywhere, password changed or account
@@ -88,6 +92,15 @@ class _AccountActionsListenerState
       if (next is AsyncError && _onScreen) {
         _tell((l10n) => l10n.signOutEverywhereError);
       }
+    });
+    ref.listen(signOutProvider, (previous, next) {
+      if (!next.asks || (previous?.asks ?? false) || !_onScreen) return;
+      unawaited(
+        showSignOutDialog(context).whenComplete(
+          // Closed in any way, unless signing out closed it.
+          ref.read(signOutProvider.notifier).cancel,
+        ),
+      );
     });
     ref.listen(musicDataErasureProvider, (_, next) {
       if (!_onScreen) return;

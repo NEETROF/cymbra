@@ -55,6 +55,8 @@ import '../support/localized.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
 import '../support/soundfont_fakes.dart';
+import 'package:music/state/session_notifier.dart';
+import '../support/session_fakes.dart';
 
 const _entry = CatalogEntry(
   id: 'drums-1',
@@ -75,6 +77,7 @@ Future<ProviderContainer> _pumpPercussion(
   await tester.binding.setSurfaceSize(size);
   final container = ProviderContainer(
     overrides: [
+      sessionNotifierProvider.overrideWith(FixedSession.new),
       if (prefs != null && !kitReady)
         preferencesServiceProvider.overrideWithValue(prefs),
       scoreCatalogProvider.overrideWithValue(const [_entry]),

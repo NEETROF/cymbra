@@ -30,6 +30,7 @@ import 'music_data_epoch.dart';
 import 'music_data_erasure.dart';
 import 'piano_catalog.dart';
 import 'session_notifier.dart';
+import 'session_state.dart';
 import 'usage_tracking_notifier.dart';
 
 part 'imported_soundfonts.g.dart';
@@ -49,14 +50,24 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
   /// Preferences key under which the JSON-encoded registry lives.
   static const String prefsKey = 'imported_soundfonts';
 
+  /// Where those of an account are. [prefsKey] alone holds those of nobody: a guest,
+  /// or the app from before they were kept by account.
+  static String keyOf(String? userId) =>
+      userId == null ? prefsKey : '$prefsKey:$userId';
+
+  String? _userId;
+
   @override
   Future<List<PianoEntry>> build() async {
     ref.watch(musicDataEpochProvider);
-    // At launch the account is often known after this is built.
-    ref.listen(currentUserIdProvider, (_, userId) {
-      if (userId != null) unawaited(refresh());
-    });
-    final local = await _loadLocal();
+    final userId = _userId = ref.watch(currentUserIdProvider);
+    // Who is there is not known yet: whoever waits for the sounds waits for the
+    // right ones, or a selected import would be taken for a removed one.
+    if (userId == null &&
+        ref.watch(sessionNotifierProvider.select((s) => s is SessionUnknown))) {
+      return Completer<List<PianoEntry>>().future;
+    }
+    final local = await _loadLocal(userId);
     // Best-effort server sync (change: add-soundfont-moderation): imports are now
     // server-backed and follow the user across devices. Offline / unauthenticated
     // → the local registry stands, and syncs on a later build.
@@ -75,19 +86,32 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
   Future<void> refresh() async {
     final current = state.valueOrNull;
     if (current == null) return; // still loading; build() will sync
+    final userId = _userId;
     try {
-      state = AsyncData(await _sync(current));
+      final synced = await _sync(current);
+      if (userId == _userId) state = AsyncData(synced);
     } catch (_) {
       // Keep the current state on a sync failure.
     }
   }
 
-  Future<List<PianoEntry>> _loadLocal() async {
+  Future<List<PianoEntry>> _loadLocal(String? userId) async {
+    final prefs = ref.read(preferencesServiceProvider);
     try {
-      final raw = await ref
-          .read(preferencesServiceProvider)
-          .getString(prefsKey);
-      return decode(raw) ?? const [];
+      final own = decode(await prefs.getString(keyOf(userId))) ?? const [];
+      if (userId == null) return own;
+      // Those of nobody belong to whoever signs in.
+      final nobodys = decode(await prefs.getString(prefsKey)) ?? const [];
+      if (nobodys.isEmpty) return own;
+      final held = {for (final e in own) e.id};
+      final all = [
+        ...own,
+        for (final e in nobodys)
+          if (!held.contains(e.id)) e,
+      ];
+      await prefs.setString(keyOf(userId), _encode(all));
+      await prefs.remove(prefsKey);
+      return all;
     } catch (_) {
       return const []; // storage unavailable / corrupt → empty
     }
@@ -104,6 +128,7 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
     final importer = ref.read(soundFontImporterProvider);
     final epochs = ref.read(musicDataEpochProvider.notifier);
     final epoch = ref.read(musicDataEpochProvider);
+    final userId = _userId;
     if (!await ref.read(musicDataErasureProvider.notifier).ensureFresh()) {
       return local;
     }
@@ -117,6 +142,8 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
       }
       throw const _ErasedMeanwhile();
     }
+    // Someone else is there: the sounds stay with whose they are.
+    if (userId != _userId) throw const _ErasedMeanwhile();
     // Only persist when the sync actually changed the registry, so a no-op sync
     // never writes. `result` carries no proposal status, so the comparison stays
     // structural.
@@ -419,7 +446,7 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
     try {
       await ref
           .read(preferencesServiceProvider)
-          .setString(prefsKey, _encode(entries));
+          .setString(keyOf(_userId), _encode(entries));
     } catch (_) {
       // Best-effort: the in-memory registry still applies this session.
     }
@@ -428,7 +455,7 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
   static String _encode(List<PianoEntry> entries) =>
       jsonEncode([for (final e in entries) e.toJson()]);
 
-  /// The registry as stored under [prefsKey]; null when it cannot be read.
+  /// The registry as stored under [keyOf]; null when it cannot be read.
   static List<PianoEntry>? decode(String? raw) {
     if (raw == null) return null;
     try {
@@ -454,7 +481,7 @@ class LibraryQuotaCue extends _$LibraryQuotaCue {
   void bump() => state = state + 1;
 }
 
-/// The device was emptied while a sync was under way: its result is dropped.
+/// The device was emptied, or changed hands, while a sync was under way: its result is dropped.
 class _ErasedMeanwhile implements Exception {
   const _ErasedMeanwhile();
 }

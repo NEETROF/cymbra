@@ -5433,6 +5433,18 @@
       }
     }
   },
+  "kitCountForPiece": "For this piece: {done, plural, =1{1 part set out of {total}} other{{done} parts set out of {total}}}",
+  "@kitCountForPiece": {
+    "description": "How many of the parts of the kit that the open piece of music uses are set.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "kitRestart": "Start again",
   "@kitRestart": {
     "description": "Button: set up the whole kit again."
@@ -6255,9 +6267,25 @@
       }
     }
   },
-  "catalogueKitFull": "Full kit",
-  "@catalogueKitFull": {
-    "description": "Filter answer: more than five pieces of the kit"
+  "catalogueKitMin": "{count} and more",
+  "@catalogueKitMin": {
+    "description": "Filter answer: at least this many pieces of the kit",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueKitMinPieces": "{count} pieces and more",
+  "@catalogueKitMinPieces": {
+    "description": "The same answer where nothing else names the kit",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "catalogueDotted": "Dotted notes",
   "@catalogueDotted": {
@@ -7922,6 +7950,26 @@
   "@lessonTapsExtra": {
     "description": "Rhythm exercise: every note was tapped, with too many other taps."
   },
+  "lessonCountIn": "Listen to the count-in. Tap right after the 1.",
+  "@lessonCountIn": {
+    "description": "Rhythm exercise, while one bar is counted down 4, 3, 2, 1: what to do. The rhythm starts right after the 1."
+  },
+  "lessonCountInRest": "Listen to the count-in.",
+  "@lessonCountInRest": {
+    "description": "As lessonCountIn, for a rhythm that starts with a rest."
+  },
+  "lessonTapsTooSoon": "Wait for the count-in to end, then tap.",
+  "@lessonTapsTooSoon": {
+    "description": "Rhythm exercise: the player only tapped during the count-in."
+  },
+  "lessonTapsNone": "I didn’t hear any taps.",
+  "@lessonTapsNone": {
+    "description": "Rhythm exercise: the player did not tap at all."
+  },
+  "lessonTapsUneven": "Your taps are not steady enough.",
+  "@lessonTapsUneven": {
+    "description": "Rhythm exercise: enough taps, but several are not on the notes."
+  },
   "lessonBeats": "{span, select, two{{first} and {last}} other{{first} to {last}}}",
   "@lessonBeats": {
     "description": "Under a note that lasts several beats: \"3 and 4\". More than two beats: \"1 to 4\".",
@@ -9189,5 +9237,49 @@
   "syncFailedNote": "We will try again on our own",
   "@syncFailedNote": {"description": "Under it: the app will send by itself later."},
   "syncRetry": "Try again",
-  "@syncRetry": {"description": "Button of that line after a failure."}
+  "@syncRetry": {"description": "Button of that line after a failure."},
+  "signOutSendingTitle": "One moment, sending everything",
+  "@signOutSendingTitle": {
+    "description": "Window shown while what is left is sent before signing out: its title."
+  },
+  "signOutSendingBody": "{count, plural, =1{1 more item before you are signed out.} other{{count} more items before you are signed out.}}",
+  "@signOutSendingBody": {
+    "description": "What is still to send before signing out.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signOutUnsentTitle": "{count, plural, =1{1 item has not been sent yet} other{{count} items have not been sent yet}}",
+  "@signOutUnsentTitle": {
+    "description": "Window shown when signing out with things the server does not have: its title.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signOutFailedBody": "{count, plural, =1{The server is not answering. This item stays on this device and will be sent the next time this account is opened here.} other{The server is not answering. These items stay on this device and will be sent the next time this account is opened here.}}",
+  "@signOutFailedBody": {
+    "description": "What happens to them when the server does not answer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signOutOfflineBody": "{count, plural, =1{You are offline. This item stays on this device and will be sent the next time this account is opened here.} other{You are offline. These items stay on this device and will be sent the next time this account is opened here.}}",
+  "@signOutOfflineBody": {
+    "description": "What happens to them without Internet.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signOutAnyway": "Sign out anyway",
+  "@signOutAnyway": {
+    "description": "Button: sign out although things are not sent."
+  }
 }
