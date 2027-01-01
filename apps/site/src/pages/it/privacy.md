@@ -3,7 +3,7 @@ layout: ../../layouts/Legal.astro
 title: Informativa sulla privacy
 description: Quali dati personali trattano i servizi Cymbra, perché, con chi vengono condivisi e quali sono i tuoi diritti.
 lang: it
-updated: 16/10/2026
+updated: 01/01/2027
 frenchOriginal: /confidentialite
 alternates:
   fr: /confidentialite
@@ -37,12 +37,10 @@ dell'account e dell'applicazione.
 | Preferenze dell'applicazione | tu | memorizzare le tue impostazioni |
 | Token di sessione (refresh token) | generati all'accesso | mantenere attiva la tua sessione |
 | Log tecnici (indirizzo IP, marcature temporali, errori) | server | sicurezza, prevenzione degli abusi, corretto funzionamento |
-| Stato dell'abbonamento (piano, origine, date di inizio/fine), **identificativi opachi** dell'abbonamento presso il canale d'acquisto (Apple, Google, Paddle — tramite RevenueCat per l'App Store e Google Play), campagne beta a cui hai aderito, codici di accesso utilizzati | canale d'acquisto / tu | attivare il piano Premium sui tuoi dispositivi, gestire prove e beta |
+| Campagne beta a cui hai aderito, codici di accesso utilizzati | tu | aprire l'accesso alle beta |
 
 **Non** raccogliamo dati di localizzazione precisa, non vendiamo alcun dato e non
-utilizziamo pubblicità di terzi né tracker pubblicitari. Non riceviamo e non conserviamo
-**mai** i numeri della tua carta, gli indirizzi di fatturazione né le fatture: sono
-trattati esclusivamente dal canale d'acquisto (Apple, Google, Paddle).
+utilizziamo pubblicità di terzi né tracker pubblicitari.
 
 **Cifre pubblicate nella community Cymbra.** Pubblichiamo nei canali pubblici della
 community Cymbra (server Discord) cifre di attività **aggregate**, calcolate a partire
@@ -69,31 +67,16 @@ Condividiamo lo stretto necessario con fornitori che agiscono per nostro conto:
 - **OVHcloud** (Francia, UE): hosting del server e dei backup.
 - **Brevo** (UE): invio delle email transazionali (verifica, reimpostazione).
 - **Google** / **Apple**: solo se usi il loro accesso (verifica della tua identità
-  tramite il loro token), o se ti abboni tramite l'App Store / Google Play (sono i
-  venditori ufficiali: incassano e fatturano; non vediamo mai i tuoi dati di pagamento).
-- **RevenueCat, Inc.** (Stati Uniti): solo se ti abboni tramite l'App Store o Google
-  Play. Verifica l'acquisto presso lo store e segue il ciclo di vita dell'abbonamento
-  (rinnovo, periodo di tolleranza, disdetta, rimborso) per nostro conto, e ci fornisce
-  statistiche aggregate su abbonamenti e ricavi. Riceve un **identificativo di account
-  opaco**, informazioni tecniche sull'applicazione e sul dispositivo e i dati della
-  transazione forniti dallo store (prodotto, prezzo, valuta, paese, date): mai il tuo nome,
-  la tua email, il tuo nome utente né i tuoi dati di pagamento. Questo trasferimento fuori
-  dall'UE è disciplinato dalle clausole contrattuali tipo della Commissione europea
-  (accordo sul trattamento dei dati firmato con RevenueCat). Il tuo profilo presso RevenueCat viene
-  eliminato quando elimini il tuo account.
-- **Paddle** (venditore ufficiale, Regno Unito/UE): solo se ti abboni da Linux, Windows o
-  dal sito web. Incassa, fattura e ci notifica lo stato dell'abbonamento associato a un
-  identificativo opaco.
+  tramite il loro token).
 - **Google** (API Gemini) e **Anthropic, PBC** (API Claude, Stati Uniti): solo se usi la
   **Traduzione online** di Cymbra Lingua (*Allegato B*). Ricevono la frase da tradurre,
   senza il tuo account né la tua email, la traducono e non la conservano. Questo
   trasferimento fuori dall'UE è disciplinato dalle clausole contrattuali tipo della
   Commissione europea previste dalle loro condizioni sul trattamento dei dati.
 
-I tuoi dati sono **ospitati nell'Unione europea** (Francia). Al di fuori della verifica
-degli abbonamenti e della Traduzione online descritte sopra (RevenueCat, Google e
-Anthropic, con clausole contrattuali tipo), non effettuiamo alcun trasferimento fuori
-dall'UE.
+I tuoi dati sono **ospitati nell'Unione europea** (Francia). Al di fuori della
+Traduzione online descritta sopra (Google e Anthropic, con clausole contrattuali tipo), non
+effettuiamo alcun trasferimento fuori dall'UE.
 
 ## 5. Periodo di conservazione
 
@@ -122,6 +105,8 @@ Disponi dei diritti di **accesso**, **rettifica**, **cancellazione**, **limitazi
   nell'applicazione** (Impostazioni → Elimina account). L'eliminazione è irreversibile e
   cancella i tuoi dati personali. Poiché il tuo account è comune a tutte le app Cymbra, la
   sua eliminazione vale per ciascuna di esse (Cymbra Music, Cymbra Lingua).
+- **Cymbra Music**: puoi anche cancellare **solo** i tuoi dati di Music, senza eliminare il
+  tuo account (vedi *Allegato A*).
 - **Cymbra Lingua**: puoi anche cancellare **soltanto** i tuoi dati di Lingua, senza
   eliminare il tuo account (vedi *Allegato B*).
 - Per qualsiasi altra richiesta, scrivi a **privacy@cymbra.app**. Puoi anche proporre
@@ -144,16 +129,20 @@ verrà modificata di conseguenza. In caso di modifica importante, te ne informer
 
 ## Allegato A — Cymbra Music
 
-Il servizio **Cymbra Music** ti permette di caricare i tuoi contenuti. Per questo, in
-aggiunta al §2, trattiamo:
+Il servizio **Cymbra Music** conserva la tua pratica sul tuo account e ti permette di
+caricare i tuoi contenuti. Per questo, in aggiunta al §2, trattiamo:
 
 | Dato | Origine | Finalità |
 |---|---|---|
+| La tua pratica: brani suonati, punteggi, lezioni, livello di partenza, sessioni, serie di giorni, punti, badge, preferiti e raccolte | tu, usando l'applicazione | ritrovare i tuoi progressi su tutti i tuoi dispositivi |
 | File caricati (spartiti, suoni di pianoforte / *soundfont*) | tu | fornire le funzioni di riproduzione e di pratica |
 | Metadati associati (nome del file, attestazione di origine, marcatura temporale) | tu | gestione e tracciabilità dei tuoi contenuti |
 
 - **Base giuridica**: esecuzione del contratto (fornitura della funzionalità).
-- **Conservazione**: finché conservi il contenuto; l'**eliminazione** rimuove il file e la
+- **Conservazione della tua pratica**: finché esiste il tuo account, o finché non scegli
+  *Cancella i miei dati di Music* nelle impostazioni dell'applicazione. Questa cancellazione
+  rimuove anche i tuoi file caricati; ciò che hai pubblicato nel catalogo vi rimane.
+- **Conservazione dei tuoi file**: finché conservi il contenuto; l'**eliminazione** rimuove il file e la
   sua registrazione (vedi i Termini di utilizzo, *Allegato A — Cymbra Music*).
 - Questi file sono **ospitati nell'Unione europea** (Francia), come il resto dei tuoi dati.
 

@@ -24,16 +24,9 @@ To help us help you quickly, please include if you can:
 
 ## Frequent questions
 
-### My subscription
+### Do I have to pay?
 
-Cymbra Music is free: no subscription is for sale. If you still have one running, it is
-managed from the store that charged it:
-
-- **App Store**: Settings → your name → *Subscriptions*;
-- **Google Play**: Play Store → your profile → *Payments & subscriptions*;
-- **web purchase**: [Account](/en/account).
-
-After switching devices, open *Subscription* in the app and tap *Restore purchases*.
+No. Cymbra Music is free: no subscription and no content is for sale.
 
 ### My account
 

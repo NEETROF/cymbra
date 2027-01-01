@@ -7,7 +7,7 @@ alternates:
   en: /en/privacy
   es: /es/privacidad
   it: /it/privacy
-updated: 16/10/2026
+updated: 01/01/2027
 ---
 
 This policy explains what personal data the **Cymbra services** (published by
@@ -35,12 +35,10 @@ account and the application.
 | App preferences | you | remember your settings |
 | Session tokens (refresh tokens) | generated at login | keep you signed in |
 | Technical logs (IP address, timestamps, errors) | server | security, abuse prevention, correct operation |
-| Subscription status (plan, source, start/end dates), **opaque identifiers** of the subscription at the purchase channel (Apple, Google, Paddle — via RevenueCat for the App Store and Google Play), beta campaigns joined, access codes used | purchase channel / you | activate the Premium plan on your devices, manage trials and betas |
+| Beta campaigns joined, access codes used | you | open access to betas |
 
 We do **not** collect precise location data, do **not** sell any data, and do **not**
-use third-party advertising or advertising trackers. We **never** receive or store your
-card numbers, billing addresses or invoices: they are processed exclusively by the
-purchase channel (Apple, Google, Paddle).
+use third-party advertising or advertising trackers.
 
 **Figures published in the Cymbra community.** We publish **aggregate** activity figures,
 computed from the use of the services, in the public channels of the Cymbra community (our
@@ -65,29 +63,16 @@ We share only what is necessary with providers acting on our behalf:
 - **OVHcloud** (France, EU) — hosting of the server and backups.
 - **Brevo** (EU) — sending transactional emails (verification, password reset).
 - **Google** / **Apple** — only if you use their sign-in (verifying your identity via
-  their token), or if you subscribe through the App Store / Google Play (they are the
-  merchants of record: they charge and invoice; we never see your payment data).
-- **RevenueCat, Inc.** (United States) — only if you subscribe through the App Store or
-  Google Play: it verifies the purchase with the store and tracks the subscription
-  lifecycle (renewal, grace period, cancellation, refund) on our behalf, and provides
-  us with aggregated subscription and revenue analytics. It receives an **opaque
-  account identifier**, technical information about the app and device, and the
-  store's transaction facts (product, price, currency, country, dates) — never your
-  name, email, handle or payment details. This transfer outside the EU is framed by
-  the European Commission's Standard Contractual Clauses (data processing agreement
-  signed with RevenueCat). Its record is deleted when you delete your account.
-- **Paddle** (merchant of record, UK/EU) — only if you subscribe from Linux, Windows or
-  the website: it charges, invoices and notifies us of the subscription state bound to
-  an opaque identifier.
+  their token).
 - **Google** (Gemini API) and **Anthropic, PBC** (Claude API, United States) — only if you
   use Cymbra Lingua's **Online translation** (*Annex B*): they receive the sentence to
   translate, without your account or email, translate it and do not keep it. This
   transfer outside the EU is framed by the European Commission's Standard Contractual
   Clauses in their data processing terms.
 
-Your data is **hosted in the European Union** (France). Apart from the subscription
-verification and Online translation described above (RevenueCat, Google and Anthropic,
-under Standard Contractual Clauses), we do not transfer data outside the EU.
+Your data is **hosted in the European Union** (France). Apart from the Online
+translation described above (Google and Anthropic, under Standard Contractual Clauses), we
+do not transfer data outside the EU.
 
 ## 5. Retention
 
@@ -114,6 +99,8 @@ You have the rights of **access**, **rectification**, **erasure**, **restriction
   app** (Settings → Delete my account). Deletion is irreversible and erases your
   personal data. Your account is shared by every Cymbra app, so deleting it applies to
   each of them (Cymbra Music, Cymbra Lingua).
+- **Cymbra Music**: you can also erase **only** your Music data, without deleting your
+  account (see *Annex A*).
 - **Cymbra Lingua**: you can also erase **only** your Lingua data, without deleting your
   account (see *Annex B*).
 - For any other request, write to **privacy@cymbra.app**. You may also lodge a
@@ -137,16 +124,20 @@ will inform you of any material change.
 
 ## Annex A — Cymbra Music
 
-The **Cymbra Music** service lets you upload your own content. For that purpose, in
-addition to §2, we process:
+The **Cymbra Music** service keeps your practice on your account and lets you upload your
+own content. For that purpose, in addition to §2, we process:
 
 | Data | Source | Purpose |
 |---|---|---|
+| Your practice: pieces played, scores, lessons, starting level, sessions, day streak, points, badges, favourites and collections | you, by using the app | find your progress on all your devices |
 | Uploaded files (scores, piano sounds / *soundfonts*) | you | provide playback and practice features |
 | Associated metadata (file name, origin attestation, timestamp) | you | management and traceability of your content |
 
 - **Legal basis**: performance of a contract (providing the feature).
-- **Retention**: for as long as you keep the content; **deletion** removes the file and
+- **Retention of your practice**: for as long as your account exists, or until you choose
+  *Erase my Music data* in the app's settings. This also removes your uploaded files; what
+  you published in the catalogue stays there.
+- **Retention of your files**: for as long as you keep the content; **deletion** removes the file and
   its record (see Terms of Service, *Annex A — Cymbra Music*).
 - These files are **hosted in the European Union** (France), like the rest of your data.
 

@@ -10,7 +10,7 @@ alternates:
   it: /it/assistenza
 ---
 
-Una domanda su Cymbra Music, un problema con il tuo account o con il tuo abbonamento?
+Una domanda su Cymbra Music, un problema con il tuo account?
 Scrivici: ogni messaggio riceve una risposta.
 
 ## Contattaci
@@ -25,15 +25,9 @@ Per aiutarci a risponderti in fretta, indica se possibile:
 
 ## Domande frequenti
 
-### Il mio abbonamento
+### È a pagamento?
 
-Un abbonamento si gestisce dallo store in cui lo hai sottoscritto:
-
-- **App Store**: Impostazioni → il tuo nome → *Abbonamenti*;
-- **Google Play**: Play Store → il tuo profilo → *Pagamenti e abbonamenti*;
-- **acquisto sul web**: [Il mio account](/en/account).
-
-Dopo un cambio di dispositivo, apri *Abbonamento* nell'app e tocca *Ripristina acquisti*.
+No. Cymbra Music è gratuita: nessun abbonamento e nessun contenuto è in vendita.
 
 ### Il mio account
 

@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/Legal.astro
 title: Ayuda y soporte
-description: Cómo contactar con Cymbra, y las preguntas frecuentes sobre tu cuenta, tu suscripción y tus datos.
+description: Cómo contactar con Cymbra, y las preguntas frecuentes sobre tu cuenta y tus datos.
 lang: es
 alternates:
   fr: /support
@@ -10,7 +10,7 @@ alternates:
   it: /it/assistenza
 ---
 
-¿Una pregunta sobre Cymbra Music, un problema con tu cuenta o con tu suscripción?
+¿Una pregunta sobre Cymbra Music, un problema con tu cuenta?
 Escríbenos: cada mensaje recibe una respuesta.
 
 ## Contacto
@@ -25,15 +25,9 @@ Para que podamos ayudarte rápidamente, indica si es posible:
 
 ## Preguntas frecuentes
 
-### Mi suscripción
+### ¿Es de pago?
 
-Una suscripción se gestiona desde la tienda que la cobró:
-
-- **App Store**: Ajustes → tu nombre → *Suscripciones*;
-- **Google Play**: Play Store → tu perfil → *Pagos y suscripciones*;
-- **compra en la web**: [Mi cuenta](/en/account).
-
-Tras cambiar de dispositivo, abre *Suscripción* en la app y toca *Restaurar compras*.
+No. Cymbra Music es gratis: no hay ninguna suscripción ni contenido a la venta.
 
 ### Mi cuenta
 
