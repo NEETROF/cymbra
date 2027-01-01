@@ -30,7 +30,7 @@ import '../state/practice_settings_store.dart';
 import '../state/recent_pieces.dart' show recentPiecesKey;
 import '../state/session_summary_store.dart';
 import '../state/streak_notifier.dart';
-import '../state/today_ledger.dart' show todayLedgerKey;
+import '../state/today_ledger.dart' show TodayLedger, todayLedgerKey;
 import 'catalogue_filing_service.dart';
 import 'offline_score_cache.dart';
 import 'offline_server_secret_service.dart';
@@ -46,6 +46,11 @@ abstract class MusicLocalData {
   /// Forgets it all for [userId]. Never throws: a part that cannot be emptied
   /// does not keep the others.
   Future<void> erase(String userId);
+
+  /// Forgets what the server has of [userId], who signs out: it comes back with
+  /// them. A part that still holds something unsent stays whole, for them alone
+  /// (change: add-music-sign-out). Never throws.
+  Future<void> eraseSent(String userId);
 }
 
 class DeviceMusicLocalData implements MusicLocalData {
@@ -56,11 +61,7 @@ class DeviceMusicLocalData implements MusicLocalData {
   /// The preferences that hold Music data of the device as a whole. Read by its test, which checks
   /// that a new key of the app is sorted into erased or kept.
   static const List<String> keys = [
-    CourseCompletion.prefsKey,
-    CourseCompletion.passedKey,
-    CourseCompletion.bestKey,
-    CourseCompletion.stepBestKey,
-    CourseCompletion.unsentKey,
+    ...CourseCompletion.keys,
     SessionSummaryStore.prefsKey,
     PracticeSettingsStore.prefsKey,
     StreakRecoveryCue.prefsKey,
@@ -75,14 +76,24 @@ class DeviceMusicLocalData implements MusicLocalData {
   Future<void> erase(String userId) async {
     final prefs = _ref.read(preferencesServiceProvider);
     // The registry says where the files are: before its key goes.
-    await _try(() async {
-      final importer = _ref.read(soundFontImporterProvider);
-      final registry = await prefs.getString(ImportedSoundFonts.prefsKey);
-      for (final entry in ImportedSoundFonts.decode(registry) ?? const []) {
-        await importer.deleteImport(entry);
-      }
-    });
-    for (final key in keys) {
+    for (final key in [
+      ImportedSoundFonts.prefsKey,
+      ImportedSoundFonts.keyOf(userId),
+    ]) {
+      await _try(() async {
+        final importer = _ref.read(soundFontImporterProvider);
+        final registry = await prefs.getString(key);
+        for (final entry in ImportedSoundFonts.decode(registry) ?? const []) {
+          await importer.deleteImport(entry);
+        }
+      });
+    }
+    for (final key in [
+      ...keys,
+      for (final key in CourseCompletion.keys)
+        CourseCompletion.keyOf(key, userId),
+      ImportedSoundFonts.keyOf(userId),
+    ]) {
       await _try(() => prefs.remove(key));
     }
     await _try(() => _ref.read(playOutboxStoreProvider).removeAllOf(userId));
@@ -97,6 +108,36 @@ class DeviceMusicLocalData implements MusicLocalData {
     await _try(
       () => _ref.read(offlineServerSecretServiceProvider).clear(userId),
     );
+  }
+
+  @override
+  Future<void> eraseSent(String userId) async {
+    final prefs = _ref.read(preferencesServiceProvider);
+    await _try(() async {
+      final plays = await _ref.read(playOutboxStoreProvider).all();
+      final waiting = plays.any((play) => play.userId == userId);
+      final placesUnsent = await prefs.getString(placesUnsentKey(userId));
+      // The pieces carry the score of a play that waits.
+      if (waiting || placesUnsent != null) return;
+      await prefs.remove(recentPiecesKey(userId));
+    });
+    await _try(() async {
+      final today = await prefs.getString(todayLedgerKey(userId));
+      if (TodayLedger.unsentIn(today) > 0) return;
+      await prefs.remove(todayLedgerKey(userId));
+    });
+    await _try(() async {
+      final unsent = await prefs.getString(
+        CourseCompletion.keyOf(CourseCompletion.unsentKey, userId),
+      );
+      if (unsent != null && unsent != '[]') return;
+      for (final key in CourseCompletion.keys) {
+        // The best of each exercise is on this device only.
+        if (key == CourseCompletion.stepBestKey) continue;
+        await prefs.remove(CourseCompletion.keyOf(key, userId));
+      }
+    });
+    await _try(() => prefs.remove(OwnedSoundsStore.keyOf(userId)));
   }
 
   Future<void> _try(Future<void> Function() step) async {

@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -29,6 +30,7 @@ import 'package:music/state/session_notifier.dart';
 
 import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
+import '../support/session_fakes.dart';
 import '../support/soundfont_fakes.dart';
 
 // Import family detection (change: add-drum-audio-channel): the family is
@@ -127,6 +129,46 @@ void main() {
       expect(private.importedFamilies, ['percussion']);
     });
 
+    test('each account has its own sounds; those of nobody go to the first '
+        'who signs in', () async {
+      final who = StateProvider<String?>((_) => null);
+      final mine = PianoEntry(
+        id: 'mine',
+        label: 'Mine',
+        kind: PianoKind.user,
+        source: '${tmp.path}/mine.sf2',
+      );
+      final prefs = FakePreferencesService({
+        ImportedSoundFonts.prefsKey: jsonEncode([mine.toJson()]),
+      });
+      final c = ProviderContainer(
+        overrides: [
+          preferencesServiceProvider.overrideWithValue(prefs),
+          soundFontImporterProvider.overrideWithValue(FakeSoundFontImporter()),
+          privateSoundFontServiceProvider.overrideWithValue(
+            FakePrivateSoundFontService(),
+          ),
+          musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
+          sessionNotifierProvider.overrideWith(FixedSession.new),
+          currentUserIdProvider.overrideWith((ref) => ref.watch(who)),
+          soundFontStorageDirProvider.overrideWith((ref) async => tmp),
+        ],
+      );
+      addTearDown(c.dispose);
+      Future<List<String>> sounds(String? userId) async {
+        c.read(who.notifier).state = userId;
+        return [
+          for (final e in await c.read(importedSoundFontsProvider.future)) e.id,
+        ];
+      }
+
+      expect(await sounds(null), ['mine']);
+      expect(await sounds('u1'), ['mine']);
+      expect(await sounds(null), isEmpty);
+      expect(await sounds('u2'), isEmpty);
+      expect(await sounds('u1'), ['mine']);
+    });
+
     test('an imported kit is persisted with its detected family and survives a '
         'relaunch', () async {
       final prefs = FakePreferencesService();
@@ -145,7 +187,7 @@ void main() {
 
       // Persisted with the detected family…
       expect(
-        prefs.store[ImportedSoundFonts.prefsKey],
+        prefs.store[ImportedSoundFonts.keyOf('u1')],
         contains('"family":"percussion"'),
       );
 
@@ -175,7 +217,7 @@ void main() {
         expect(pulled.single.remoteId, 'r1');
         expect(pulled.single.family, SoundFamily.percussion);
         expect(
-          prefs.store[ImportedSoundFonts.prefsKey],
+          prefs.store[ImportedSoundFonts.keyOf('u1')],
           contains('"family":"percussion"'),
         );
       },

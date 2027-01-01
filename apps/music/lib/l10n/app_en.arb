@@ -9189,5 +9189,49 @@
   "syncFailedNote": "We will try again on our own",
   "@syncFailedNote": {"description": "Under it: the app will send by itself later."},
   "syncRetry": "Try again",
-  "@syncRetry": {"description": "Button of that line after a failure."}
+  "@syncRetry": {"description": "Button of that line after a failure."},
+  "signOutSendingTitle": "One moment, sending everything",
+  "@signOutSendingTitle": {
+    "description": "Window shown while what is left is sent before signing out: its title."
+  },
+  "signOutSendingBody": "{count, plural, =1{1 more item before you are signed out.} other{{count} more items before you are signed out.}}",
+  "@signOutSendingBody": {
+    "description": "What is still to send before signing out.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signOutUnsentTitle": "{count, plural, =1{1 item has not been sent yet} other{{count} items have not been sent yet}}",
+  "@signOutUnsentTitle": {
+    "description": "Window shown when signing out with things the server does not have: its title.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signOutFailedBody": "{count, plural, =1{The server is not answering. This item stays on this device and will be sent the next time this account is opened here.} other{The server is not answering. These items stay on this device and will be sent the next time this account is opened here.}}",
+  "@signOutFailedBody": {
+    "description": "What happens to them when the server does not answer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signOutOfflineBody": "{count, plural, =1{You are offline. This item stays on this device and will be sent the next time this account is opened here.} other{You are offline. These items stay on this device and will be sent the next time this account is opened here.}}",
+  "@signOutOfflineBody": {
+    "description": "What happens to them without Internet.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signOutAnyway": "Sign out anyway",
+  "@signOutAnyway": {
+    "description": "Button: sign out although things are not sent."
+  }
 }

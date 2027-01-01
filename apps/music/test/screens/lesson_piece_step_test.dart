@@ -42,6 +42,8 @@ import '../support/localized.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
 import '../support/run_ender.dart';
+import 'package:music/state/session_notifier.dart';
+import '../support/session_fakes.dart';
 
 class _FakeService implements CourseCatalogService {
   _FakeService(this.manifest);
@@ -97,6 +99,7 @@ Future<ProviderContainer> _pump(
   addTearDown(midi.close);
   final container = ProviderContainer(
     overrides: [
+      sessionNotifierProvider.overrideWith(FixedSession.new),
       performanceScorerProvider.overrideWith(RunEnder.new),
       courseCatalogServiceProvider.overrideWithValue(
         _FakeService(manifest ?? _manifest(bundled: bundled ?? 'ode-to-joy')),

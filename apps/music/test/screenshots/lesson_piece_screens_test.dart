@@ -39,6 +39,8 @@ import '../support/notation_fakes.dart';
 import '../support/player_harness.dart';
 import '../support/run_ender.dart';
 import '../support/screen_shots.dart';
+import 'package:music/state/session_notifier.dart';
+import '../support/session_fakes.dart';
 
 const _id = 'sol-u1-07-au-clair-de-la-lune';
 
@@ -175,6 +177,7 @@ void main() {
               },
             },
             overrides: [
+              sessionNotifierProvider.overrideWith(FixedSession.new),
               courseCatalogServiceProvider.overrideWithValue(courses),
               // The lesson to review changes with the day.
               nowFnProvider.overrideWithValue(() => DateTime(2026, 12, 31, 18)),

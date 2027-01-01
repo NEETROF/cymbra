@@ -18,6 +18,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/connectivity_service.dart';
@@ -26,6 +27,7 @@ import '../services/preferences_service.dart';
 import 'music_data_epoch.dart';
 import 'music_data_erasure.dart';
 import 'session_notifier.dart';
+import 'session_state.dart';
 import 'sync_retry.dart';
 
 part 'course_completion_notifier.freezed.dart';
@@ -93,28 +95,40 @@ class CourseCompletion extends _$CourseCompletion {
   static const String bestKey = 'courses.best.v1';
   static const String stepBestKey = 'courses.stepbest.v1';
   static const String unsentKey = 'courses.unsent.v1';
+  static const keys = [prefsKey, passedKey, bestKey, stepBestKey, unsentKey];
+
+  /// Where [key] is kept for an account. Alone, it is that of nobody: a guest, or
+  /// the app from before the lessons were kept by account.
+  static String keyOf(String key, String? userId) =>
+      userId == null ? key : '$key:$userId';
 
   /// The reconciliation waits for it: a result recorded on a previous launch is
   /// sent instead of being read as absent.
   late Future<void> _restoring;
+  String? _userId;
+
+  /// False once let go, until built again: an answer that comes then is dropped.
+  bool _here = false;
   late SyncRetry _retry;
   StreamSubscription<void>? _online;
 
   @override
   CourseCompletionState build() {
     ref.watch(musicDataEpochProvider);
-    _restoring = _restore();
+    // Who is there is not known yet: nothing is shown as not done.
+    final userId = _userId = ref.watch(currentUserIdProvider);
+    final starting =
+        userId == null &&
+        ref.watch(sessionNotifierProvider.select((s) => s is SessionUnknown));
+    _restoring = starting ? Future.value() : _restore();
     _retry = SyncRetry(ref, _sync);
+    _here = true;
     ref.onDispose(() {
+      _here = false;
       _online?.cancel();
       _online = null;
     });
-    // Reconcile with the server as soon as the player is known (sign-in, or an
-    // account resolved late), and once now if they already are.
-    ref.listen(currentUserIdProvider, (_, userId) {
-      if (userId != null) unawaited(_retry.ask());
-    });
-    if (ref.read(currentUserIdProvider) != null) unawaited(_retry.ask());
+    if (userId != null) unawaited(_retry.ask());
     return const CourseCompletionState();
   }
 
@@ -139,15 +153,25 @@ class CourseCompletion extends _$CourseCompletion {
   Future<void> _setUnsent(Set<String> ids) async {
     if (setEquals(ids, state.unsent)) return;
     state = state.copyWith(unsent: ids);
-    await _store(unsentKey, ids.toList());
+    await _keep();
   }
+
+  /// Not through [ref], which refuses between a change of account, or an erasure,
+  /// and the next [build].
+  T _read<T>(ProviderListenable<T> provider) => ref.container.read(provider);
+
+  /// Whether nothing was forgotten since [epoch], with [userId] still there.
+  bool _isNow(int epoch, String? userId) =>
+      _here &&
+      _read(musicDataEpochProvider.notifier).isNow(epoch) &&
+      userId == _userId;
 
   /// False when the server is to be asked again.
   Future<bool> _reconcile() async {
     // Nothing from before an erasure goes up (change: add-music-data-erasure).
     final service = ref.read(courseProgressServiceProvider);
     final erasure = ref.read(musicDataErasureProvider.notifier);
-    final epochs = ref.read(musicDataEpochProvider.notifier);
+    final userId = _userId;
     final epoch = ref.read(musicDataEpochProvider);
     await _restoring;
     if (!await erasure.ensureFresh()) {
@@ -160,8 +184,8 @@ class CourseCompletion extends _$CourseCompletion {
     } catch (_) {
       return false; // offline: local only for now
     }
-    // Emptied meanwhile: this is built again, and reconciles again.
-    if (!epochs.isNow(epoch)) return true;
+    // Emptied meanwhile, or someone else is there: this is built again, and reconciles again.
+    if (!_isNow(epoch, userId)) return true;
     final refused = <String>{};
     final server = {for (final r in records) r.courseId: r};
     state = state.copyWith(
@@ -207,7 +231,7 @@ class CourseCompletion extends _$CourseCompletion {
         refused.add(id);
       }
     }
-    if (!epochs.isNow(epoch)) return true;
+    if (!_isNow(epoch, userId)) return true;
     await _setUnsent({
       // Done meanwhile: each sends itself.
       for (final id in state.unsent)
@@ -229,24 +253,77 @@ class CourseCompletion extends _$CourseCompletion {
 
   Future<void> _restore() async {
     final prefs = ref.read(preferencesServiceProvider);
-    final epochs = ref.read(musicDataEpochProvider.notifier);
+    final userId = _userId;
     final epoch = ref.read(musicDataEpochProvider);
-    final completed = await _ids(prefs, prefsKey);
-    final passed = await _ids(prefs, passedKey);
-    final best = await _scores(prefs, bestKey);
-    final stepBest = await _scores(prefs, stepBestKey);
-    final unsent = await _ids(prefs, unsentKey);
-    if (!epochs.isNow(epoch)) return;
+    var stored = await _storedOf(prefs, userId);
+    // Done by nobody yet: it belongs to whoever signs in, and the server may not
+    // have it.
+    final nobodys = userId == null
+        ? const CourseCompletionState()
+        : await _storedOf(prefs, null);
+    final adopts = nobodys != const CourseCompletionState();
+    if (!_isNow(epoch, userId)) return;
+    if (adopts) {
+      stored = _join(stored, nobodys).copyWith(
+        unsent: {
+          ...stored.unsent,
+          ...nobodys.completed,
+          ...nobodys.bestPct.keys,
+        },
+      );
+    }
     // Union with anything already marked in memory: a completion recorded before
     // the restore finished (a race) must not be clobbered by the restored set.
-    state = state.copyWith(
-      loaded: true,
-      completed: {...completed, ...state.completed},
-      passed: {...passed, ...state.passed},
-      bestPct: _best(best, state.bestPct),
-      stepBest: _best(stepBest, state.stepBest),
-      unsent: {...unsent, ...state.unsent},
-    );
+    state = _join(stored, state).copyWith(loaded: true);
+    if (!adopts) return;
+    await _write(userId, state);
+    for (final key in keys) {
+      try {
+        await prefs.remove(key);
+      } catch (_) {}
+    }
+  }
+
+  static CourseCompletionState _join(
+    CourseCompletionState a,
+    CourseCompletionState b,
+  ) => CourseCompletionState(
+    completed: {...a.completed, ...b.completed},
+    passed: {...a.passed, ...b.passed},
+    bestPct: _best(a.bestPct, b.bestPct),
+    stepBest: _best(a.stepBest, b.stepBest),
+    unsent: {...a.unsent, ...b.unsent},
+  );
+
+  static Future<CourseCompletionState> _storedOf(
+    PreferencesService prefs,
+    String? userId,
+  ) async => CourseCompletionState(
+    completed: await _ids(prefs, keyOf(prefsKey, userId)),
+    passed: await _ids(prefs, keyOf(passedKey, userId)),
+    bestPct: await _scores(prefs, keyOf(bestKey, userId)),
+    stepBest: await _scores(prefs, keyOf(stepBestKey, userId)),
+    unsent: await _ids(prefs, keyOf(unsentKey, userId)),
+  );
+
+  /// Keeps what is known, once what was kept before is part of it.
+  Future<void> _keep() async {
+    final userId = _userId;
+    final epoch = _read(musicDataEpochProvider);
+    await _restoring;
+    if (_isNow(epoch, userId)) await _write(userId, state);
+  }
+
+  Future<void> _write(String? userId, CourseCompletionState s) async {
+    for (final (key, value) in [
+      (prefsKey, s.completed.toList()),
+      (passedKey, s.passed.toList()),
+      (bestKey, s.bestPct),
+      (stepBestKey, s.stepBest),
+      (unsentKey, s.unsent.toList()),
+    ]) {
+      await _store(keyOf(key, userId), value);
+    }
   }
 
   /// What is stored under [key], or null: without storage nothing is falsely
@@ -279,9 +356,7 @@ class CourseCompletion extends _$CourseCompletion {
 
   Future<void> _store(String key, Object value) async {
     try {
-      await ref
-          .read(preferencesServiceProvider)
-          .setString(key, jsonEncode(value));
+      await _read(preferencesServiceProvider).setString(key, jsonEncode(value));
     } catch (_) {}
   }
 
@@ -292,15 +367,19 @@ class CourseCompletion extends _$CourseCompletion {
     Future<void> Function(CourseProgressService service, int knownErasedAt)
     call,
   ) async {
-    if (ref.read(currentUserIdProvider) == null) return;
+    final userId = _userId;
+    if (userId == null) return;
+    final epoch = _read(musicDataEpochProvider);
     await _setUnsent({...state.unsent, id});
-    if (!ref.read(canUseOnlineServicesProvider)) return;
+    if (!_read(canUseOnlineServicesProvider)) return;
     try {
-      final service = ref.read(courseProgressServiceProvider);
-      final erasure = ref.read(musicDataErasureProvider.notifier);
+      final service = _read(courseProgressServiceProvider);
+      final erasure = _read(musicDataErasureProvider.notifier);
       await call(service, await erasure.knownErasedAt());
+      if (!_isNow(epoch, userId)) return;
       await _setUnsent({...state.unsent}..remove(id));
     } catch (_) {
+      if (!_isNow(epoch, userId)) return;
       await _setUnsent({...state.unsent, id});
       _retry.failed();
     }
@@ -323,9 +402,7 @@ class CourseCompletion extends _$CourseCompletion {
     );
     if (state == before) return;
     final now = state;
-    await _store(passedKey, now.passed.toList());
-    await _store(bestKey, now.bestPct);
-    await _store(stepBestKey, now.stepBest);
+    await _keep();
     if (now.passed.length == before.passed.length &&
         now.bestPct[id] == before.bestPct[id]) {
       return;
@@ -347,7 +424,7 @@ class CourseCompletion extends _$CourseCompletion {
     if (state.completed.contains(id)) return;
     final next = {...state.completed, id};
     state = state.copyWith(completed: next);
-    await _store(prefsKey, next.toList());
+    await _keep();
     await _send(
       id,
       (service, knownErasedAt) =>

@@ -42,6 +42,8 @@ import '../support/lesson_driver.dart';
 import '../support/music_data_fakes.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
+import 'package:music/state/session_notifier.dart';
+import '../support/session_fakes.dart';
 
 class _Shipped implements CourseCatalogService {
   _Shipped(this.lessons);
@@ -102,6 +104,7 @@ void main() {
       ProviderScope(
         key: UniqueKey(),
         overrides: [
+          sessionNotifierProvider.overrideWith(FixedSession.new),
           courseCatalogServiceProvider.overrideWithValue(_Shipped(lessons)),
           preferencesServiceProvider.overrideWithValue(
             FakePreferencesService({'app_theme': as.theme}),

@@ -50,6 +50,7 @@ import 'catalogue/message_dialog.dart';
 import 'catalogue/mistake_review.dart';
 import 'catalogue/notation_sheet.dart';
 import 'catalogue/note_views.dart';
+import 'catalogue/notice_dialog.dart';
 import 'catalogue/opening_message.dart';
 import 'catalogue/ornament_explanation.dart';
 import 'catalogue/page_frame.dart';
@@ -143,6 +144,7 @@ final componentCatalogue = <CatalogueEntry>[
   mistakeReviewSamples,
   notationSheetSamples,
   noteViewsSamples,
+  noticeDialogSamples,
   openingMessageSamples,
   ornamentExplanationSamples,
   pageFrameSamples,

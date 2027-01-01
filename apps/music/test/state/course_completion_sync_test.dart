@@ -30,6 +30,7 @@ import '../support/course_progress_fake.dart';
 import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
 import '../support/retry_fakes.dart';
+import '../support/session_fakes.dart';
 
 /// Only what this test looks at: the rest needs the storage of a device.
 class _ForgetsCourses implements MusicLocalData {
@@ -38,10 +39,14 @@ class _ForgetsCourses implements MusicLocalData {
 
   @override
   Future<void> erase(String userId) async {
-    for (final key in DeviceMusicLocalData.keys) {
-      if (key.startsWith('courses.')) await _prefs.remove(key);
+    for (final key in CourseCompletion.keys) {
+      await _prefs.remove(key);
+      await _prefs.remove(CourseCompletion.keyOf(key, userId));
     }
   }
+
+  @override
+  Future<void> eraseSent(String userId) async {}
 }
 
 class _Network extends SteadyNetwork {
@@ -185,6 +190,69 @@ void main() {
         .recordPieceResult('new', stepIndex: 1, passed: true, syncPct: 84);
     expect(progress.pieceRecorded, [('new', true, 84.0)]);
     expect(progress.marks, [5000]);
+  });
+
+  group('several accounts on a device', () {
+    final who = StateProvider<String?>((_) => null);
+    late FakePreferencesService prefs;
+    late FakeCourseProgress progress;
+    late ProviderContainer c;
+
+    Future<Set<String>> done(String? userId) async {
+      c.read(who.notifier).state = userId;
+      await _settle();
+      return c.read(courseCompletionProvider).completed;
+    }
+
+    void open() {
+      c = ProviderContainer(
+        overrides: [
+          preferencesServiceProvider.overrideWithValue(prefs),
+          courseProgressServiceProvider.overrideWithValue(progress),
+          canUseOnlineServicesProvider.overrideWith(
+            (ref) => ref.watch(who) != null,
+          ),
+          connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
+          retrySchedulerFactoryProvider.overrideWithValue(
+            HandRetryScheduler.new,
+          ),
+          sessionNotifierProvider.overrideWith(FixedSession.new),
+          currentUserIdProvider.overrideWith((ref) => ref.watch(who)),
+          musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(courseCompletionProvider, (_, _) {});
+    }
+
+    test('each has its own lessons', () async {
+      prefs = FakePreferencesService();
+      progress = FakeCourseProgress()..error = 'offline';
+      open();
+      await done('u1');
+      await c.read(courseCompletionProvider.notifier).markCompleted('one');
+      expect(await done('u2'), isEmpty);
+      await c.read(courseCompletionProvider.notifier).markCompleted('two');
+      expect(await done(null), isEmpty);
+      expect(await done('u1'), {'one'});
+      expect(c.read(courseCompletionProvider).unsent, {'one'});
+    });
+
+    test('those of nobody go to the first who signs in, and wait to be '
+        'sent', () async {
+      prefs = FakePreferencesService({
+        'courses.completed.v1': '["old"]',
+        'courses.stepbest.v1': '{"old#1": 90}',
+      });
+      progress = FakeCourseProgress()..error = 'offline';
+      open();
+      expect(await done(null), {'old'});
+      expect(await done('u1'), {'old'});
+      expect(c.read(courseCompletionProvider).unsent, {'old'});
+      expect(c.read(courseCompletionProvider).stepBest, {'old#1': 90});
+      expect(await done('u2'), isEmpty);
+      expect(prefs.store, isNot(contains('courses.completed.v1')));
+    });
   });
 
   test('signed in, server completions merge into local state', () async {

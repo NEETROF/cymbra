@@ -35,6 +35,8 @@ import '../support/fakes.dart';
 import '../support/localized.dart';
 import '../support/prefs_fakes.dart';
 import '../support/soundfont_fakes.dart';
+import 'package:music/state/session_notifier.dart';
+import '../support/session_fakes.dart';
 
 const _tablet = Size(1176, 1032);
 const _phone = Size(758, 440);
@@ -61,6 +63,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     final container = ProviderContainer(
       overrides: [
+        sessionNotifierProvider.overrideWith(FixedSession.new),
         audioServiceProvider.overrideWithValue(audio),
         preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
         soundFontSourceProvider.overrideWithValue(FakeSoundFontSource()),

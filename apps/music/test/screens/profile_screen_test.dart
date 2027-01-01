@@ -837,7 +837,9 @@ class _KeptProfile extends _FakeProfile {
 
 class _SignedIn extends SessionNotifier {
   @override
-  SessionState build() => const SessionState.authenticated();
+  SessionState build() => const SessionState.authenticated(
+    account: Account(userId: 'me', version: 1),
+  );
 }
 
 /// The server refuses a player whose age it does not know.

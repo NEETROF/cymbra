@@ -33,6 +33,7 @@ import '../../state/connected_accounts_state.dart';
 import '../../state/music_data_erasure.dart';
 import '../../state/profile_notifier.dart';
 import '../../state/session_notifier.dart';
+import '../../state/sign_out.dart';
 import '../../state/update_notifier.dart';
 import '../../state/usage_consent.dart';
 import '../../theme/cymbra_metrics.dart';
@@ -180,7 +181,7 @@ class AccountGroup extends ConsumerWidget {
           key: const Key('settings-signout'),
           icon: Icons.logout,
           label: l10n.accountSignOut,
-          onTap: () => ref.read(sessionNotifierProvider.notifier).signOut(),
+          onTap: () => ref.read(signOutProvider.notifier).ask(),
         ),
         ListRow(
           key: const Key('settings-signout-all'),

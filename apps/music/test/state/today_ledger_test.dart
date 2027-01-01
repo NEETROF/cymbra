@@ -44,6 +44,9 @@ class _ForgetsDays implements MusicLocalData {
   final PreferencesService _prefs;
   @override
   Future<void> erase(String userId) => _prefs.remove(todayLedgerKey(userId));
+
+  @override
+  Future<void> eraseSent(String userId) async {}
 }
 
 class _Device {

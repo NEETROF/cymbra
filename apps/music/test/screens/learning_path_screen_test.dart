@@ -31,6 +31,8 @@ import '../support/fakes.dart';
 import '../support/music_data_fakes.dart';
 import '../support/played_samples.dart';
 import '../support/prefs_fakes.dart';
+import 'package:music/state/session_notifier.dart';
+import '../support/session_fakes.dart';
 
 class _FakeService implements CourseCatalogService {
   _FakeService(this.listings);
@@ -72,6 +74,7 @@ Future<void> _pump(
   addTearDown(midi.close);
   final container = ProviderContainer(
     overrides: [
+      sessionNotifierProvider.overrideWith(FixedSession.new),
       connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
       midiServiceProvider.overrideWithValue(midi),
       recentPiecesProvider.overrideWith(() => SampleRecentPieces(pieces)),

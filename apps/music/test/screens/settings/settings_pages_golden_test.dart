@@ -24,6 +24,7 @@ import 'package:music/services/account_service.dart';
 import 'package:music/state/app_theme_choice.dart';
 import 'package:music/state/drums_access.dart';
 import 'package:music/state/now_provider.dart';
+import 'package:music/state/sign_out.dart';
 import 'package:music/state/software_licences.dart';
 import 'package:music/widgets/done_pill.dart';
 
@@ -61,6 +62,18 @@ void main() {
       identities: [linkedGoogle, linkedApple],
       act: (tester) => tapKey(tester, 'unlink-apple'),
     ),
+    for (final (name, step) in [
+      ('signout_sending', SignOutStep.sending),
+      ('signout_failed', SignOutStep.failed),
+      ('signout_offline', SignOutStep.offline),
+    ])
+      _Page(
+        name,
+        const SettingsScreen(),
+        everywhere: true,
+        signOut: step,
+        act: (tester) => account(tester, 'settings-signout'),
+      ),
     _Page(
       'signout_everywhere',
       const SettingsScreen(),
@@ -160,6 +173,8 @@ void main() {
               drumsEnabledProvider.overrideWithValue(true),
               nowFnProvider.overrideWithValue(() => DateTime(2026, 12, 27)),
               softwareLicencesProvider.overrideWith((_) async => _licences),
+              if (page.signOut case final step?)
+                signOutProvider.overrideWith(() => _SigningOut(step)),
             ],
           );
           await page.act?.call(tester);
@@ -201,6 +216,7 @@ class _Page {
     this.everywhere = false,
     this.identities,
     this.apple = true,
+    this.signOut,
     this.act,
   });
   final String name;
@@ -214,7 +230,18 @@ class _Page {
 
   /// Whether the device can open the window of Apple.
   final bool apple;
+
+  /// Where signing out stays once asked for, with three things to send.
+  final SignOutStep? signOut;
   final Future<void> Function(WidgetTester tester)? act;
+}
+
+class _SigningOut extends SignOut {
+  _SigningOut(this._step);
+  final SignOutStep _step;
+
+  @override
+  Future<void> ask() async => state = (step: _step, count: 3);
 }
 
 class _Theme extends AppThemeChoiceNotifier {

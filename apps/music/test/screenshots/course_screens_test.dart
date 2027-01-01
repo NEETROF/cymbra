@@ -55,6 +55,7 @@ import 'package:music/state/now_provider.dart';
 import 'package:music/state/path_placement.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
+import 'package:music/state/session_notifier.dart';
 import 'package:music/state/streak_notifier.dart';
 import 'package:music/state/today_ledger.dart';
 import 'package:music/theme/cymbra_theme.dart';
@@ -257,6 +258,9 @@ void main() {
               midiServiceProvider.overrideWithValue(midi),
             ],
           );
+          // As in the app, who is there is known before any of these screens.
+          container.read(sessionNotifierProvider);
+          await tester.pump();
           await tester.pumpWidget(
             UncontrolledProviderScope(
               container: container,

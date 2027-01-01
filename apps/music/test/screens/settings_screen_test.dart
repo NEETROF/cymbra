@@ -41,6 +41,7 @@ import 'package:music/state/session_state.dart';
 import 'package:music/state/update_notifier.dart';
 import 'package:music/state/update_state.dart';
 import 'package:music/state/usage_consent.dart';
+import 'package:music/state/sync_line.dart';
 import 'package:music/widgets/done_pill.dart';
 
 import '../support/auth_fakes.dart';
@@ -201,6 +202,7 @@ void main() {
         tester,
         const SettingsScreen(),
         auth: auth,
+        overrides: [unsentCountProvider.overrideWithValue(0)],
       );
       await tapKey(tester, 'settings-signout');
       expect(auth.calls, contains('logout:r'));

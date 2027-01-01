@@ -51,6 +51,8 @@ import '../support/localized.dart';
 import '../support/music_data_fakes.dart';
 import '../support/played_samples.dart';
 import '../support/prefs_fakes.dart';
+import 'package:music/state/session_notifier.dart';
+import '../support/session_fakes.dart';
 
 /// Lessons with one exercise, a question about the staff above it.
 class _Courses implements CourseCatalogService {
@@ -107,6 +109,7 @@ void main() {
     addTearDown(midi.close);
     final container = ProviderContainer(
       overrides: [
+        sessionNotifierProvider.overrideWith(FixedSession.new),
         audioServiceProvider.overrideWithValue(RecordingAudioService()),
         connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
         courseCatalogServiceProvider.overrideWithValue(_Courses()),

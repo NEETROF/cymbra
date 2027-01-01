@@ -29,10 +29,12 @@ import 'package:music/state/reward_shop_notifier.dart';
 import 'package:music/state/player_data.dart';
 import 'package:music/state/player_notifier.dart';
 import 'package:music/state/selected_piano.dart';
+import 'package:music/state/session_notifier.dart';
 import 'package:music/widgets/play_setting_choices.dart';
 
 import '../support/localized.dart';
 import '../support/prefs_fakes.dart';
+import '../support/session_fakes.dart';
 import '../support/soundfont_fakes.dart';
 
 // The page of the sounds (SoundChoices), driven in isolation over the fake
@@ -89,6 +91,7 @@ ProviderContainer _container({
   List<PianoEntry>? catalogOverride,
 }) => ProviderContainer(
   overrides: [
+    sessionNotifierProvider.overrideWith(FixedSession.new),
     playerProvider.overrideWith(() => _StubPlayer(percussion)),
     if (catalogOverride != null)
       pianoCatalogProvider.overrideWith((ref) => catalogOverride),

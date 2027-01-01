@@ -26,6 +26,7 @@ import 'package:music/services/music_local_data.dart';
 import 'package:music/services/offline_key_provider.dart';
 import 'package:music/services/offline_score_cache.dart';
 import 'package:music/services/oidc_token_source.dart';
+import 'package:music/services/preferences_service.dart';
 import 'package:music/services/token_store.dart';
 import 'package:music/state/music_data_epoch.dart';
 import 'package:music/state/session_notifier.dart';
@@ -33,6 +34,7 @@ import 'package:music/state/session_state.dart';
 
 import '../support/auth_fakes.dart';
 import '../support/auth_harness.dart';
+import '../support/prefs_fakes.dart';
 @GenerateNiceMocks([MockSpec<MusicLocalData>()])
 import 'session_notifier_test.mocks.dart';
 
@@ -49,6 +51,7 @@ ProviderContainer makeContainer({
       accountServiceProvider.overrideWithValue(account ?? FakeAccountService()),
       oidcTokenSourceProvider.overrideWithValue(oidc ?? FakeOidcTokenSource()),
       offlineScoreCacheProvider.overrideWithValue(InMemoryOfflineScoreCache()),
+      preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
       secureBytesStoreProvider.overrideWithValue(InMemorySecureBytesStore()),
     ],
   );
@@ -271,6 +274,55 @@ void main() {
       expect(c.read(musicDataEpochProvider), 1);
       expect(store.tokens, isNull);
       expect(c.read(sessionNotifierProvider), isA<SessionUnauthenticated>());
+    });
+
+    test('signing out forgets here what the server has', () async {
+      final device = MockMusicLocalData();
+      final c = ProviderContainer(
+        overrides: [
+          ...authOverrides(
+            store: _signedInStore(),
+            account: FakeAccountService(account: account(handle: 'a')),
+          ),
+          musicLocalDataProvider.overrideWithValue(device),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.read(sessionNotifierProvider);
+      await pumpEventQueue();
+      await c.read(sessionNotifierProvider.notifier).signOut();
+      verify(device.eraseSent('user-1')).called(1);
+      verifyNever(device.erase(any));
+    });
+
+    test('without network, it knows whose session it is', () async {
+      final prefs = FakePreferencesService();
+      final store = _signedInStore();
+      final answers = FakeAccountService(account: account(handle: 'a'));
+      ProviderContainer open() {
+        final c = ProviderContainer(
+          overrides: [
+            ...authOverrides(store: store, account: answers),
+            preferencesServiceProvider.overrideWithValue(prefs),
+            musicLocalDataProvider.overrideWithValue(MockMusicLocalData()),
+          ],
+        );
+        addTearDown(c.dispose);
+        c.read(sessionNotifierProvider);
+        return c;
+      }
+
+      open();
+      await pumpEventQueue();
+      answers.getError = _transient;
+      final c = open();
+      await pumpEventQueue();
+      expect(c.read(sessionNotifierProvider).accountUnresolved, isTrue);
+      expect(c.read(currentUserIdProvider), 'user-1');
+
+      await c.read(sessionNotifierProvider.notifier).signOut();
+      expect(c.read(currentUserIdProvider), isNull);
+      expect(prefs.store, isNot(contains(SessionNotifier.knownUserKey)));
     });
 
     test('signOut also forgets the cached Google account', () async {

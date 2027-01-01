@@ -42,6 +42,25 @@ int unsentCount(Ref ref) {
   return plays + lessons + day + pieces;
 }
 
+/// Sends what [unsentCount] counts; ends once the server answered, or did not. What
+/// stays unsent says it: one that fails does not stop the others.
+Future<void> sendEverything(Ref ref) async {
+  await Future.wait([
+    _quietly(ref.read(playSyncNotifierProvider.notifier).drain),
+    _quietly(ref.read(courseCompletionProvider.notifier).syncNow),
+    _quietly(ref.read(todayLedgerProvider.notifier).syncNow),
+    _quietly(ref.read(recentPiecesProvider.notifier).syncNow),
+  ]);
+}
+
+Future<void> _quietly(Future<void> Function() send) async {
+  try {
+    await send();
+  } catch (e) {
+    debugPrint('not synchronised ($e)');
+  }
+}
+
 enum SyncPhase { hidden, waiting, sending, done, offline, failed }
 
 typedef SyncLineState = ({SyncPhase phase, int count});
@@ -123,22 +142,10 @@ class SyncLine extends _$SyncLine {
     state = (phase: SyncPhase.sending, count: _count);
     await Future.wait([
       Future<void>.delayed(shortestSending),
-      _quietly(ref.read(playSyncNotifierProvider.notifier).drain),
-      _quietly(ref.read(courseCompletionProvider.notifier).syncNow),
-      _quietly(ref.read(todayLedgerProvider.notifier).syncNow),
-      _quietly(ref.read(recentPiecesProvider.notifier).syncNow),
+      sendEverything(ref),
     ]);
     if (_ended) return;
     if (_count == 0) return _done();
     state = _offline ? _waiting : (phase: SyncPhase.failed, count: _count);
-  }
-
-  /// What stays unsent says it: one that fails does not stop the others.
-  Future<void> _quietly(Future<void> Function() send) async {
-    try {
-      await send();
-    } catch (e) {
-      debugPrint('not synchronised ($e)');
-    }
   }
 }

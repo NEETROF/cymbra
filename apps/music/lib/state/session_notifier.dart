@@ -25,6 +25,7 @@ import '../services/music_local_data.dart';
 import '../services/offline_score_cache.dart';
 import '../services/offline_server_secret_service.dart';
 import '../services/oidc_token_source.dart';
+import '../services/preferences_service.dart';
 import '../services/token_store.dart';
 import 'favorites_index_store.dart';
 import 'music_data_epoch.dart';
@@ -40,6 +41,9 @@ part 'session_notifier.g.dart';
 /// deadline — and only while the app is in the foreground.
 const Duration kAccountRetryInitialDelay = Duration(seconds: 2);
 
+/// How long signing out waits for a server that may not answer.
+const Duration kLogoutPatience = Duration(seconds: 3);
+
 /// Ceiling for the retry backoff. Deliberately not "give up": an app left open
 /// on a desktop for hours must still recover on its own.
 const Duration kAccountRetryMaxDelay = Duration(seconds: 60);
@@ -49,6 +53,8 @@ const Duration kAccountRetryMaxDelay = Duration(seconds: 60);
 /// `home` in [CymbraApp] switches on the resolved [SessionState].
 @Riverpod(keepAlive: true)
 class SessionNotifier extends _$SessionNotifier {
+  static const knownUserKey = 'session.user.v1';
+
   TokenStore get _tokens => ref.read(tokenStoreProvider);
   AuthService get _auth => ref.read(authServiceProvider);
   AccountService get _account => ref.read(accountServiceProvider);
@@ -134,6 +140,7 @@ class SessionNotifier extends _$SessionNotifier {
       if (generation != _generation) return; // the session ended meanwhile
       _stopAccountRetry(); // resolved: cancel the loop and reset the backoff
       state = SessionState.authenticated(account: account);
+      unawaited(_known((p) => p.setString(knownUserKey, account.userId)));
     } on AuthException catch (e) {
       // Same guard: a stale failure must neither revive a signed-out session
       // nor clear the tokens of the session that replaced it.
@@ -148,10 +155,12 @@ class SessionNotifier extends _$SessionNotifier {
       if (e.error == AuthError.unauthenticated ||
           e.error == AuthError.notFound) {
         _stopAccountRetry();
-        await _tokens.clear();
+        await _clearSession();
         state = const SessionState.unauthenticated();
       } else {
-        state = const SessionState.authenticated();
+        final knownUserId = await _known((p) => p.getString(knownUserKey));
+        if (generation != _generation) return;
+        state = SessionState.authenticated(knownUserId: knownUserId);
         _scheduleAccountRetry();
       }
     }
@@ -233,7 +242,7 @@ class SessionNotifier extends _$SessionNotifier {
   /// Leave guest mode and return to the entry screen so the user can sign in.
   Future<void> leaveGuest() async {
     _endResolution();
-    await _tokens.clear();
+    await _clearSession();
     state = const SessionState.unauthenticated();
   }
 
@@ -243,6 +252,7 @@ class SessionNotifier extends _$SessionNotifier {
     // A new session never inherits the previous one's backoff, nor joins a
     // `GetAccount` still in flight for it.
     _endResolution();
+    await _known((prefs) => prefs.remove(knownUserKey));
     await _tokens.writeTokens(tokens.toStored());
     state = const SessionState.unknown();
     await _resolveAuthenticated();
@@ -272,7 +282,7 @@ class SessionNotifier extends _$SessionNotifier {
     final stored = await _tokens.readTokens();
     if (stored != null) {
       try {
-        await _auth.logout(stored.refreshToken);
+        await _auth.logout(stored.refreshToken).timeout(kLogoutPatience);
       } catch (_) {
         // Offline or already-revoked: fall through to local clear.
       }
@@ -300,16 +310,34 @@ class SessionNotifier extends _$SessionNotifier {
       // Best-effort: never block local sign-out on the native SDK.
     }
     await _purgeOfflineData();
-    await _tokens.clear();
+    final userId = _userId;
+    await _clearSession();
     state = const SessionState.unauthenticated();
+    // Once nobody is there: what was being written for them is dropped. What the
+    // server has comes back with the account (change: add-music-sign-out).
+    if (userId != null) {
+      await ref.read(musicLocalDataProvider).eraseSent(userId);
+    }
   }
 
   /// Not [currentUserIdProvider]: it depends on this notifier, which may then
   /// not read it.
-  String? get _userId => switch (state) {
-    SessionAuthenticated(:final account) => account?.userId,
-    _ => null,
-  };
+  String? get _userId => state.userId;
+
+  /// Who was last signed in here, so that what they did on this device is theirs
+  /// again when it starts without network (change: add-music-sign-out).
+  Future<T?> _known<T>(Future<T> Function(PreferencesService prefs) use) async {
+    try {
+      return await use(ref.read(preferencesServiceProvider));
+    } catch (_) {
+      return null; // Without storage the account is known once the network is there.
+    }
+  }
+
+  Future<void> _clearSession() async {
+    await _known((prefs) => prefs.remove(knownUserKey));
+    await _tokens.clear();
+  }
 
   /// Purge the offline score cache + its key material and clear this user's
   /// plaintext favorites-index snapshot and cached server secret (change:
@@ -348,7 +376,7 @@ class SessionNotifier extends _$SessionNotifier {
           .read(musicDataEpochProvider.notifier)
           .forget(() => ref.read(musicLocalDataProvider).erase(userId));
     }
-    await _tokens.clear();
+    await _clearSession();
     state = const SessionState.unauthenticated();
   }
 
@@ -363,7 +391,7 @@ class SessionNotifier extends _$SessionNotifier {
   Future<void> deleteOrphanForLink() async {
     _endResolution();
     await _account.deleteAccount();
-    await _tokens.clear();
+    await _clearSession();
     state = const SessionState.unknown();
   }
 
@@ -387,7 +415,7 @@ class SessionNotifier extends _$SessionNotifier {
     } catch (_) {
       // Best-effort: leave even if DeleteAccount can't reach the backend.
     }
-    await _tokens.clear();
+    await _clearSession();
     state = const SessionState.unauthenticated();
   }
 }
@@ -421,5 +449,5 @@ String? currentUserHandle(Ref ref) {
 @riverpod
 String? currentUserId(Ref ref) {
   final session = ref.watch(sessionNotifierProvider);
-  return session is SessionAuthenticated ? session.account?.userId : null;
+  return session.userId;
 }

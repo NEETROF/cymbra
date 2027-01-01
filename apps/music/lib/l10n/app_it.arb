@@ -1833,5 +1833,11 @@
   "syncDone": "Tutto è aggiornato",
   "syncFailed": "Non ancora inviato",
   "syncFailedNote": "Riproveremo da soli",
-  "syncRetry": "Riprova"
+  "syncRetry": "Riprova",
+  "signOutSendingTitle": "Un attimo, inviamo tutto",
+  "signOutSendingBody": "{count, plural, =1{Ancora 1 elemento prima di disconnetterti.} other{Ancora {count} elementi prima di disconnetterti.}}",
+  "signOutUnsentTitle": "{count, plural, =1{1 elemento non è ancora stato inviato} other{{count} elementi non sono ancora stati inviati}}",
+  "signOutFailedBody": "{count, plural, =1{Il server non risponde. Questo elemento resta su questo dispositivo e partirà la prossima volta che questo account verrà aperto qui.} other{Il server non risponde. Questi elementi restano su questo dispositivo e partiranno la prossima volta che questo account verrà aperto qui.}}",
+  "signOutOfflineBody": "{count, plural, =1{Non hai Internet. Questo elemento resta su questo dispositivo e partirà la prossima volta che questo account verrà aperto qui.} other{Non hai Internet. Questi elementi restano su questo dispositivo e partiranno la prossima volta che questo account verrà aperto qui.}}",
+  "signOutAnyway": "Disconnettimi comunque"
 }
