@@ -27,6 +27,7 @@ import 'package:music/services/clock_service.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/src/rust/api/musicxml.dart';
+import 'package:music/state/now_provider.dart';
 import 'package:music/state/performance_scoring.dart';
 import 'package:music/state/performance_scoring_core.dart';
 import 'package:music/state/session_summary.dart';
@@ -175,6 +176,8 @@ void main() {
             },
             overrides: [
               courseCatalogServiceProvider.overrideWithValue(courses),
+              // The lesson to review changes with the day.
+              nowFnProvider.overrideWithValue(() => DateTime(2026, 12, 31, 18)),
               connectivityServiceProvider.overrideWithValue(
                 MockConnectivityService(),
               ),
