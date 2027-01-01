@@ -80,7 +80,11 @@ typedef BadgeRun = ({
 
 /// Places the families on rows of [columns] badges, as drawn: a row starts with
 /// the next family, then takes the following ones that still fit whole.
-List<List<BadgeRun>> packFamilies(AchievementsView view, {int columns = 4}) {
+List<List<BadgeRun>> packFamilies(
+  AchievementsView view, {
+  int columns = 4,
+  bool share = true,
+}) {
   final waiting = [...view.families];
   final rows = <List<BadgeRun>>[];
   while (waiting.isNotEmpty) {
@@ -92,6 +96,7 @@ List<List<BadgeRun>> packFamilies(AchievementsView view, {int columns = 4}) {
         (family: family, tiles: tiles.sublist(at, end), isFirst: at == 0),
       ]);
     }
+    if (!share) continue;
     var free = (columns - tiles.length % columns) % columns;
     for (final other in [...waiting]) {
       if (other.tiles.length > free) continue;

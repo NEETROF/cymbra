@@ -81,7 +81,7 @@
 ## 5. Verification
 
 - [ ] 5.1 Golden images refreshed in both themes; rail and settings in the four languages
-- [ ] 5.2 Text at 130 %, screen reader labels, reduced motion, tall window on iPad
+- [x] 5.2 Text at 130 %, screen reader labels, reduced motion, tall window on iPad
 - [ ] 5.3 Frame times of the cascade on a mid-range Android device, no worse than before
 - [x] 5.4 Every screen compared with its approved drawing, in three formats and both themes
       (the screens of `add-music-practice-places` are compared with that change)

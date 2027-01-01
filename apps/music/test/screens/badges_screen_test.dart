@@ -71,14 +71,38 @@ void main() {
     await pumpProfilePage(
       tester,
       const BadgesScreen(),
-      size: const Size(700, 1600),
+      size: const Size(700, 690),
     );
     expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('badge-panel')), findsOneWidget);
+    final family = find.byKey(const Key('badge-family-play'));
+    await tester.scrollUntilVisible(
+      family,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(family, findsOneWidget);
+  });
+
+  testWidgets('held upright, the panel stands under three badges a line', (
+    tester,
+  ) async {
+    await pumpProfilePage(
+      tester,
+      const BadgesScreen(),
+      size: const Size(601, 1133),
+    );
+    expect(find.text('7 of 16'), findsOneWidget);
+    final tiles = find.byType(BadgeTile);
+    double top(int i) => tester.getTopLeft(tiles.at(i)).dy;
+    expect(top(2), top(0));
+    expect(top(3), greaterThan(top(0)));
+    final panel = find.byKey(const Key('badge-panel'));
+    expect(tester.getTopLeft(panel).dy, greaterThan(top(3)));
+    // The levels are on one line.
     expect(
-      tester.getBottomLeft(find.byKey(const Key('badge-panel'))).dy,
-      lessThan(
-        tester.getTopLeft(find.byKey(const Key('badge-family-play'))).dy,
-      ),
+      tester.getTopLeft(_inPanel('10 days')).dy,
+      tester.getTopLeft(_inPanel('200 days')).dy,
     );
   });
 

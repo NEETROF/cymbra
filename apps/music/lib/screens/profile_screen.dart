@@ -23,6 +23,7 @@ import '../components/round_button.dart';
 import '../components/see_all_link.dart';
 import '../components/status_line.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../layout/device_class.dart';
 import '../services/curator_rewards_service.dart';
 import '../services/profile_service.dart';
 import '../services/streak_service.dart';
@@ -64,7 +65,7 @@ import 'settings_screen.dart';
 /// Without a [userId] it is the signed-in player's own: streak, points, ranking
 /// and badges. Another player's shows only the public fields.
 ///
-/// Drawings: `Refonte-profil-*`.
+/// Drawings: `Refonte-profil-*`, `Refonte-aide-profil-debout-*`.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, this.userId});
 
@@ -305,11 +306,20 @@ class _ProfileBody extends ConsumerWidget {
 }
 
 /// Margins of the page, per format.
-EdgeInsets _pageMargin(BuildContext context) => context.byFormat(
-  phone: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-  tablet: const EdgeInsets.fromLTRB(28, 28, 28, 24),
-  desktop: const EdgeInsets.fromLTRB(32, 28, 32, 28),
-);
+EdgeInsets _pageMargin(BuildContext context) => context.isUpright
+    ? const EdgeInsets.fromLTRB(28, 20, 24, 32)
+    : context.byFormat(
+        phone: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+        tablet: const EdgeInsets.fromLTRB(28, 28, 28, 24),
+        desktop: const EdgeInsets.fromLTRB(32, 28, 32, 28),
+      );
+
+/// Margin of the words in a card.
+double _cardMargin(BuildContext context) => context.metrics.compact
+    ? 16
+    : context.isUpright
+    ? 24
+    : 28;
 
 /// The arrow of a phone stands out of the margin, its sign near the edge.
 const _phoneArrowLeft = 6.0;
@@ -510,11 +520,13 @@ class _LargeLayout extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hasSyncLine = _hasSyncLine(ref);
     final tablet = context.byFormat(phone: false, tablet: true, desktop: false);
+    final upright = context.isUpright;
     final cardHeight = tablet ? 420.0 : 400.0;
-    final levelHeight = tablet ? 246.0 : 214.0;
-    const gap = 20.0;
+    final levelHeight = upright ? 164.0 : (tablet ? 246.0 : 214.0);
+    final gap = upright ? 16.0 : 20.0;
     final left = ConstrainedBox(
-      constraints: BoxConstraints(minHeight: cardHeight),
+      // One under the other, each card is as high as what it holds.
+      constraints: BoxConstraints(minHeight: upright ? 0 : cardHeight),
       child: activity,
     );
     final right = Column(
@@ -526,7 +538,7 @@ class _LargeLayout extends ConsumerWidget {
         // the community. A private player sees it too: only others do not.
         ConstrainedBox(
           constraints: BoxConstraints(
-            minHeight: cardHeight - levelHeight - gap,
+            minHeight: upright ? 84 : cardHeight - levelHeight - gap,
           ),
           child: const GlobalStandingSection(),
         ),
@@ -547,7 +559,7 @@ class _LargeLayout extends ConsumerWidget {
                   )
                 : _SyncBeside(shown: hasSyncLine, child: header),
           ),
-          const SizedBox(height: 26),
+          SizedBox(height: upright ? 20 : 26),
           LayoutBuilder(
             builder: (context, constraints) => constraints.maxWidth < 800
                 ? Column(
@@ -632,7 +644,11 @@ class _Header extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.type.title(
-                  compact ? TitleSize.s22 : TitleSize.s36,
+                  compact
+                      ? TitleSize.s22
+                      : context.isUpright
+                      ? TitleSize.s38
+                      : TitleSize.s36,
                 ),
               ),
               if (handle != null)
@@ -730,7 +746,7 @@ class _ActivityCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final compact = context.metrics.compact;
-    final padding = compact ? 16.0 : 28.0;
+    final padding = _cardMargin(context);
     final kept = isSelf ? ref.watch(shownKeptProfileProvider) : null;
     final activity = ref
         .watch(playActivityProvider(targetId))
@@ -819,14 +835,22 @@ class _Totals extends ConsumerWidget {
     final rank = isSelf && compact
         ? ref.watch(ownStandingProvider).valueOrNull?.own?.rank
         : null;
+    final upright = context.isUpright;
     return Wrap(
-      spacing: compact ? 14 : 34,
+      alignment: upright ? WrapAlignment.spaceBetween : WrapAlignment.start,
+      spacing: compact || upright ? 14 : 34,
       runSpacing: Gaps.xs,
       children: [
         _total(context, '$songs', l10n.profileStatPieces(songs)),
         _total(context, '$days', l10n.profileStatDays(days)),
         if (distinct != null)
-          _total(context, '$distinct', l10n.profileStatDistinct(distinct)),
+          _total(
+            context,
+            '$distinct',
+            upright
+                ? l10n.profileStatDistinctShort(distinct)
+                : l10n.profileStatDistinct(distinct),
+          ),
         if (rank != null)
           _total(
             context,
@@ -839,14 +863,27 @@ class _Totals extends ConsumerWidget {
 
   Widget _total(BuildContext context, String number, String label) {
     final compact = context.metrics.compact;
+    final upright = context.isUpright;
     return Text.rich(
       TextSpan(
         text: number,
-        style: context.type.title(compact ? TitleSize.s15 : TitleSize.s20),
+        style: context.type.title(
+          compact
+              ? TitleSize.s15
+              : upright
+              ? TitleSize.s19
+              : TitleSize.s20,
+        ),
         children: [
           TextSpan(
             text: ' $label',
-            style: context.type.muted(compact ? TextSize.s13 : TextSize.s16),
+            style: context.type.muted(
+              compact
+                  ? TextSize.s13
+                  : upright
+                  ? TextSize.s15
+                  : TextSize.s16,
+            ),
           ),
         ],
       ),
@@ -864,7 +901,7 @@ class _LevelCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final compact = context.metrics.compact;
     final padding = EdgeInsets.symmetric(
-      horizontal: compact ? 16 : 28,
+      horizontal: _cardMargin(context),
       vertical: compact ? 10 : 18,
     );
     return ConstrainedBox(
@@ -914,7 +951,11 @@ class _LevelCard extends ConsumerWidget {
       children: [
         LevelProgress(
           rewards: rewards,
-          titleSize: compact ? TitleSize.s22 : TitleSize.s32,
+          titleSize: compact
+              ? TitleSize.s22
+              : context.isUpright
+              ? TitleSize.s30
+              : TitleSize.s32,
         ),
         Row(
           spacing: Gaps.sm,
@@ -951,7 +992,7 @@ class _LevelCard extends ConsumerWidget {
             ),
           ],
         ),
-        if (!compact)
+        if (!compact && !context.isUpright)
           Text(l10n.pointsHowEarned, style: context.type.muted(TextSize.s14)),
       ],
     );
@@ -1054,8 +1095,13 @@ class _NextBadge extends StatelessWidget {
     final next = tile.target;
     final name = Text(
       next.labelIn(languageCode),
+      textAlign: context.isUpright ? TextAlign.center : null,
       style: context.type.title(
-        compact ? TitleSize.s15 : TitleSize.s19,
+        compact
+            ? TitleSize.s15
+            : context.isUpright
+            ? TitleSize.s17
+            : TitleSize.s19,
         weight: FontWeight.w700,
       ),
     );
@@ -1063,6 +1109,23 @@ class _NextBadge extends StatelessWidget {
       badgeRemaining(l10n, next),
       style: context.type.muted(compact ? TextSize.s13 : TextSize.s15),
     );
+    final count = Text(
+      l10n.badgeProgressOf('${next.value}', next.threshold),
+      style: context.type.text(TextSize.s15, weight: FontWeight.w600),
+    );
+    if (context.isUpright) {
+      return MergeSemantics(
+        child: Column(
+          key: Key('next-badge-${tile.id}'),
+          children: [
+            TileSeal(tile, towardsNext: true, size: 84),
+            const SizedBox(height: Gaps.sm),
+            name,
+            count,
+          ],
+        ),
+      );
+    }
     return MergeSemantics(
       child: Row(
         key: Key('next-badge-${tile.id}'),
@@ -1093,14 +1156,7 @@ class _NextBadge extends StatelessWidget {
                 else
                   name,
                 left,
-                if (!compact)
-                  Text(
-                    l10n.badgeProgressOf('${next.value}', next.threshold),
-                    style: context.type.text(
-                      TextSize.s15,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
+                if (!compact) count,
               ],
             ),
           ),
@@ -1133,7 +1189,9 @@ class _LargeBadges extends ConsumerWidget {
   ) {
     final title = context.type.title(TitleSize.s24, weight: FontWeight.w700);
     final next = nextBadges(view);
-    final earned = earnedBadges(view);
+    final upright = context.isUpright;
+    final places = upright ? 4 : 7;
+    final earned = earnedBadges(view, count: places);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1142,7 +1200,7 @@ class _LargeBadges extends ConsumerWidget {
           const SizedBox(height: Gaps.md),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: Gaps.xl,
+            spacing: upright ? Gaps.xs : Gaps.xl,
             children: [
               for (final tile in next)
                 Expanded(
@@ -1175,9 +1233,9 @@ class _LargeBadges extends ConsumerWidget {
           children: [
             for (final tile in earned)
               Expanded(child: _earnedBadge(context, view, tile)),
-            // Seven places, so a single badge does not sit in the middle.
-            if (earned.isNotEmpty && earned.length < 7)
-              Spacer(flex: 7 - earned.length),
+            // As many places, so a single badge does not sit in the middle.
+            if (earned.isNotEmpty && earned.length < places)
+              Spacer(flex: places - earned.length),
           ],
         ),
       ],
@@ -1193,7 +1251,9 @@ class _LargeBadges extends ConsumerWidget {
     children: [
       TileSeal(
         tile,
-        size: context.byFormat(phone: 72, tablet: 92, desktop: 72),
+        size: context.isUpright
+            ? 80
+            : context.byFormat(phone: 72, tablet: 92, desktop: 72),
       ),
       Text(
         tile.badge.labelIn(view.languageCode),

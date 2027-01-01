@@ -12,10 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
+import 'text_height.dart';
 
 /// Top of a page opened over the areas: a cross, its title, and room for one
 /// group of [actions] on the right.
@@ -109,7 +113,9 @@ class ClosablePage extends StatelessWidget {
 
 /// A page in two parts: what is being looked at, then a narrow [form] with its
 /// one [action] at the bottom. The form scrolls when it is short of room, the
-/// action stays.
+/// action stays. Held upright, a small tablet has the form under the content.
+///
+/// Drawings: `Refonte-import-verifier-*`, `Refonte-partitions-debout-*`.
 class ContentAndForm extends StatelessWidget {
   const ContentAndForm({
     super.key,
@@ -125,30 +131,50 @@ class ContentAndForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
+    final upright = context.isUpright;
+    final answers = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.only(top: compact || upright ? 0 : 6),
+            child: form,
+          ),
+        ),
+        const SizedBox(height: Gaps.sm),
+        action,
+      ],
+    );
     return LayoutBuilder(
-      builder: (context, constraints) => Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: compact ? 14 : 28,
-        children: [
-          Expanded(child: content),
-          SizedBox(
-            width: (constraints.maxWidth * .47).clamp(0, compact ? 356 : 440),
-            child: Column(
+      builder: (context, constraints) => upright
+          ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 22,
               children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.only(top: compact ? 0 : 6),
-                    child: form,
+                SizedBox(
+                  height: math.min(
+                    heightForText(context, 366),
+                    constraints.maxHeight * .45,
                   ),
+                  child: content,
                 ),
-                const SizedBox(height: Gaps.sm),
-                action,
+                Expanded(child: answers),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: compact ? 14 : 28,
+              children: [
+                Expanded(child: content),
+                SizedBox(
+                  width: (constraints.maxWidth * .47).clamp(
+                    0,
+                    compact ? 356 : 440,
+                  ),
+                  child: answers,
+                ),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }

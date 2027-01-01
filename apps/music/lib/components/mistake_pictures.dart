@@ -16,6 +16,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../painters/kit_piece_painter.dart';
 import '../painters/mini_keyboard_painter.dart';
 import '../painters/timing_painter.dart';
@@ -311,7 +312,10 @@ class KeysPicture extends StatelessWidget {
               : (compact ? 220 : 400),
         ),
         child: CustomPaint(
-          size: Size(double.infinity, compact ? 60 : 104),
+          size: Size(
+            double.infinity,
+            compact ? 60 : (context.isUpright ? 150 : 104),
+          ),
           painter: painter,
         ),
       ),

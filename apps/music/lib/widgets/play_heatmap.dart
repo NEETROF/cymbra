@@ -18,6 +18,7 @@ import 'package:intl/intl.dart';
 
 import '../components/activity_calendar.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../layout/device_class.dart';
 import '../state/play_activity.dart';
 import '../theme/cymbra_metrics.dart';
 
@@ -78,7 +79,9 @@ class PlayHeatmap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final weeks = this.weeks ?? (context.metrics.compact ? 15 : 26);
+    final weeks =
+        this.weeks ??
+        (context.metrics.compact ? 15 : (context.isUpright ? 18 : 26));
     final end = heatmapDayKey(endDate ?? DateTime.now());
     final columns = heatmapColumns(end, weeks);
     final byDay = activity.byDay();

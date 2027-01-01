@@ -14,6 +14,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../painters/podium_painter.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
@@ -339,7 +340,9 @@ class StandingCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
+            padding: context.isUpright
+                ? const EdgeInsets.symmetric(horizontal: 24, vertical: 12)
+                : const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
             child: Row(
               children: [
                 Expanded(
@@ -348,7 +351,12 @@ class StandingCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: context.type.title(TitleSize.s24)),
+                      Text(
+                        title,
+                        style: context.type.title(
+                          context.isUpright ? TitleSize.s22 : TitleSize.s24,
+                        ),
+                      ),
                       Text(subtitle, style: context.type.muted(TextSize.s15)),
                     ],
                   ),

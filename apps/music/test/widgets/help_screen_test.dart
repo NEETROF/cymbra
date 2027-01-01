@@ -254,4 +254,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(answer, findsNothing);
   });
+
+  testWidgets('held upright, the search opens from the title line', (
+    tester,
+  ) async {
+    await _pumpHelp(tester, size: const Size(601, 1133));
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.byKey(const Key('help-search-open')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'score');
+    await tester.pumpAndSettle();
+    expect(find.byType(QuestionTile), findsNWidgets(3));
+  });
+
+  testWidgets('held upright, the question asked for is in sight', (
+    tester,
+  ) async {
+    await _pumpHelp(
+      tester,
+      size: const Size(601, 800),
+      textScale: 1.3,
+      question: HelpQuestion.device,
+    );
+    expect(
+      find.text('Mon clavier n’est pas reconnu').hitTestable(),
+      findsOneWidget,
+    );
+  });
 }
