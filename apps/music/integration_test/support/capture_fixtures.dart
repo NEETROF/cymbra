@@ -30,6 +30,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/services/account_service.dart';
 import 'package:music/services/audio_service.dart';
+import 'package:music/services/catalog_service.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/grpc_client.dart';
@@ -53,15 +54,16 @@ import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 
+import 'capture_catalogue.dart';
 import 'capture_courses.dart';
 
 /// The MIDI instrument the captures show as connected. A plausible product name
 /// rather than a test string: it is legible in the player's settings menu.
 const String kCaptureMidiDevice = 'Yamaha P-145';
 
-/// How many lessons the captured account has finished — enough for the learning
-/// path to show progress rather than an untouched curriculum.
-const int kCaptureCompletedLessons = 7;
+/// Best scores of the pieces played, the latest first: three still in progress,
+/// then those that freed their place.
+const List<double> _bests = [52, 41, 34, 88, 73, 66];
 
 /// Records the bundled pieces as played, each entry of [latest] after the
 /// others of its instrument: the home puts it forward.
@@ -69,15 +71,22 @@ Future<void> seedPlayedPieces(
   ProviderContainer container, {
   required Set<String> latest,
 }) async {
-  final entries = container.read(scoreCatalogProvider);
   final pieces = container.read(recentPiecesProvider.notifier);
-  for (final last in [false, true]) {
-    for (final (i, entry) in entries.indexed) {
-      if (latest.contains(entry.id) != last) continue;
+  for (final drums in [false, true]) {
+    final entries =
+        [
+          for (final e in container.read(scoreCatalogProvider))
+            if ((e.instrument == ScoreInstrument.percussion) == drums) e,
+        ]..sort(
+          (a, b) =>
+              latest.contains(a.id) ? -1 : (latest.contains(b.id) ? 1 : 0),
+        );
+    for (final (i, entry)
+        in entries.take(_bests.length).indexed.toList().reversed) {
       await pieces.recordRun(
         entry,
-        isPercussion: entry.instrument == ScoreInstrument.percussion,
-        run: RunCount(score: 94 - 7.0 * i, atSpeed: true, withoutWait: true),
+        isPercussion: drums,
+        run: RunCount(score: _bests[i], atSpeed: true, withoutWait: true),
       );
     }
   }
@@ -122,6 +131,9 @@ List<Override> captureOverrides({
   // so they resolve empty.
   myUploadsProvider.overrideWith(CaptureUploads.new),
   savedCatalogScoresProvider.overrideWith(CaptureSavedCatalogScores.new),
+  catalogServiceProvider.overrideWithValue(
+    CaptureCatalogue(captureCatalogue(locale)),
+  ),
   courseCatalogServiceProvider.overrideWithValue(const CaptureCourseCatalog()),
   courseProgressServiceProvider.overrideWithValue(
     const CaptureCourseProgress(),
@@ -248,10 +260,12 @@ class CaptureCourseCatalog implements CourseCatalogService {
   @override
   Future<List<CourseListing>> listCourses() async => kCaptureCourses;
 
-  /// The captures show the learning *path*, never a lesson's interior, so no
-  /// manifest body is needed.
+  /// The path shows the first notes of the next lesson, and opens none.
   @override
-  Future<String?> getCourseManifestJson(String id) async => null;
+  Future<String?> getCourseManifestJson(String id) async =>
+      id == kCaptureCourses[kCaptureCompletedLessons].id
+      ? kCaptureNextLesson
+      : null;
 }
 
 /// Reports the first [kCaptureCompletedLessons] lessons as done, so the path

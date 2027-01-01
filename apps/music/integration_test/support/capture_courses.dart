@@ -151,6 +151,26 @@ const List<CourseListing> kCaptureCourses = [
     },
   ),
   CourseListing(
+    id: 'sol-u1-07-au-clair-de-la-lune',
+    schemaVersion: 2,
+    track: 'solfege',
+    level: 'beginner',
+    unit: 'u1',
+    unitTitle: {
+      'en': 'The staff and your first notes',
+      'fr': 'La portée et tes premières notes',
+      'it': 'Il pentagramma e le tue prime note',
+      'es': 'El pentagrama y tus primeras notas',
+    },
+    sortOrder: 107,
+    title: {
+      'en': 'Your turn',
+      'fr': 'À toi de jouer',
+      'it': 'Tocca a te',
+      'es': 'Te toca',
+    },
+  ),
+  CourseListing(
     id: 'sol-u2-01-la-pulsation',
     schemaVersion: 2,
     track: 'solfege',
@@ -268,6 +288,26 @@ const List<CourseListing> kCaptureCourses = [
       'fr': 'Bilan : le rythme',
       'it': 'Ripasso: il ritmo',
       'es': 'Repaso: el ritmo',
+    },
+  ),
+  CourseListing(
+    id: 'sol-u2-07-mary-had-a-little-lamb',
+    schemaVersion: 2,
+    track: 'solfege',
+    level: 'beginner',
+    unit: 'u2',
+    unitTitle: {
+      'en': 'Pulse and rhythm',
+      'fr': 'La pulsation et le rythme',
+      'it': 'La pulsazione e il ritmo',
+      'es': 'El pulso y el ritmo',
+    },
+    sortOrder: 207,
+    title: {
+      'en': 'Your turn',
+      'fr': 'À toi de jouer',
+      'it': 'Tocca a te',
+      'es': 'Te toca',
     },
   ),
   CourseListing(
@@ -391,6 +431,26 @@ const List<CourseListing> kCaptureCourses = [
     },
   ),
   CourseListing(
+    id: 'sol-u3-07-twinkle-twinkle',
+    schemaVersion: 2,
+    track: 'solfege',
+    level: 'beginner',
+    unit: 'u3',
+    unitTitle: {
+      'en': 'The whole treble staff',
+      'fr': 'Toute la clé de sol',
+      'it': 'Tutta la chiave di violino',
+      'es': 'Toda la clave de sol',
+    },
+    sortOrder: 307,
+    title: {
+      'en': 'Your turn',
+      'fr': 'À toi de jouer',
+      'it': 'Tocca a te',
+      'es': 'Te toca',
+    },
+  ),
+  CourseListing(
     id: 'sol-u4-01-la-cle-de-fa',
     schemaVersion: 2,
     track: 'solfege',
@@ -508,6 +568,26 @@ const List<CourseListing> kCaptureCourses = [
       'fr': 'Bilan : la clé de fa',
       'it': 'Ripasso: la chiave di basso',
       'es': 'Repaso: la clave de fa',
+    },
+  ),
+  CourseListing(
+    id: 'sol-u4-07-au-clair-deux-mains',
+    schemaVersion: 2,
+    track: 'solfege',
+    level: 'intermediate',
+    unit: 'u4',
+    unitTitle: {
+      'en': 'Bass clef and the left hand',
+      'fr': 'La clé de fa et la main gauche',
+      'it': 'La chiave di basso e la mano sinistra',
+      'es': 'La clave de fa y la mano izquierda',
+    },
+    sortOrder: 407,
+    title: {
+      'en': 'Your turn',
+      'fr': 'À toi de jouer',
+      'it': 'Tocca a te',
+      'es': 'Te toca',
     },
   ),
   CourseListing(
@@ -631,6 +711,26 @@ const List<CourseListing> kCaptureCourses = [
     },
   ),
   CourseListing(
+    id: 'sol-u5-07-frere-jacques',
+    schemaVersion: 2,
+    track: 'solfege',
+    level: 'intermediate',
+    unit: 'u5',
+    unitTitle: {
+      'en': 'Eighth notes and new meters',
+      'fr': 'Croches et nouvelles mesures',
+      'it': 'Crome e nuovi tempi',
+      'es': 'Corcheas y nuevos compases',
+    },
+    sortOrder: 507,
+    title: {
+      'en': 'Your turn',
+      'fr': 'À toi de jouer',
+      'it': 'Tocca a te',
+      'es': 'Te toca',
+    },
+  ),
+  CourseListing(
     id: 'sol-u6-01-ton-et-demi-ton',
     schemaVersion: 2,
     track: 'solfege',
@@ -748,6 +848,26 @@ const List<CourseListing> kCaptureCourses = [
       'fr': 'Bilan : les altérations',
       'it': 'Ripasso: le alterazioni',
       'es': 'Repaso: las alteraciones',
+    },
+  ),
+  CourseListing(
+    id: 'sol-u6-07-ode-a-la-joie',
+    schemaVersion: 2,
+    track: 'solfege',
+    level: 'intermediate',
+    unit: 'u6',
+    unitTitle: {
+      'en': 'Sharps, flats and keys',
+      'fr': 'Dièses, bémols et tonalités',
+      'it': 'Diesis, bemolli e tonalità',
+      'es': 'Sostenidos, bemoles y tonalidades',
+    },
+    sortOrder: 607,
+    title: {
+      'en': 'Your turn',
+      'fr': 'À toi de jouer',
+      'it': 'Tocca a te',
+      'es': 'Te toca',
     },
   ),
   CourseListing(
@@ -870,4 +990,31 @@ const List<CourseListing> kCaptureCourses = [
       'es': 'El gran final',
     },
   ),
+  CourseListing(
+    id: 'sol-u7-07-menuet-en-sol',
+    schemaVersion: 2,
+    track: 'solfege',
+    level: 'advanced',
+    unit: 'u7',
+    unitTitle: {
+      'en': 'Intervals, chords and ear',
+      'fr': 'Intervalles, accords et oreille',
+      'it': 'Intervalli, accordi e orecchio',
+      'es': 'Intervalos, acordes y oído',
+    },
+    sortOrder: 707,
+    title: {
+      'en': 'Your turn',
+      'fr': 'À toi de jouer',
+      'it': 'Tocca a te',
+      'es': 'Te toca',
+    },
+  ),
 ];
+
+/// How many lessons the captured account has finished.
+const int kCaptureCompletedLessons = 8;
+
+/// The lesson that comes next: the path shows its first notes.
+const String kCaptureNextLesson =
+    '{"schemaVersion":2,"id":"sol-u2-02-noire-et-blanche","instrument":"piano","track":"solfege","level":"beginner","title":{"en":"Quarter and half notes","fr":"La noire et la blanche","es":"La negra y la blanca","it":"La semiminima e la minima"},"summary":{"en":"One-beat and two-beat notes","fr":"Des notes d\'un temps et de deux temps","es":"Notas de un tiempo y de dos tiempos","it":"Note da un tempo e da due tempi"},"blocks":[{"type":"text","text":{"en":"Some notes are short, others are long. The quarter note is filled in and lasts one beat; the half note is hollow and lasts two beats.","fr":"Certaines notes sont courtes, d\'autres longues. La noire est pleine et dure un temps ; la blanche est creuse et dure deux temps.","es":"Algunas notas son cortas y otras largas. La negra está rellena y dura un tiempo; la blanca está hueca y dura dos tiempos.","it":"Alcune note sono corte, altre lunghe. La semiminima è piena e dura un tempo; la minima è vuota e dura due tempi."}},{"type":"diagram","id":"note-quarter"},{"type":"diagram","id":"note-half"},{"type":"staff","clef":"treble","time":{"beats":4,"beatType":4},"elements":[{"p":"C4","fig":"quarter"},{"p":"D4","fig":"quarter"},{"p":"E4","fig":"half"}],"caption":{"en":"Two quarter notes (C, D), then a half note (E): 1 + 1 + 2 = 4 beats. The 4/4 at the start announces groups of four beats, called measures.","fr":"Deux noires (do, ré), puis une blanche (mi) : 1 + 1 + 2 = 4 temps. Le 4/4 du début annonce des groupes de quatre temps, qu\'on appelle des mesures.","es":"Dos negras (do, re) y una blanca (mi): 1 + 1 + 2 = 4 tiempos. El 4/4 del principio anuncia grupos de cuatro tiempos, que se llaman compases.","it":"Due semiminime (do, re), poi una minima (mi): 1 + 1 + 2 = 4 tempi. Il 4/4 all\'inizio annuncia gruppi di quattro tempi, che si chiamano battute."}},{"type":"rhythmTap","pattern":[{"fig":"quarter"},{"fig":"quarter"},{"fig":"half"}],"beats":4,"beatType":4,"bpm":80,"prompt":{"en":"Tap once at the start of each note: on 1, on 2 and on 3. Don\'t tap on 4: the half note is still going.","fr":"Tape une fois au début de chaque note : sur 1, sur 2 et sur 3. Au 4, ne tape pas : la blanche dure encore.","es":"Toca una vez al principio de cada nota: en el 1, en el 2 y en el 3. En el 4 no toques: la blanca sigue sonando.","it":"Batti una volta all\'inizio di ogni nota: su 1, su 2 e su 3. Sul 4 non battere: la minima dura ancora."}},{"type":"question","prompt":{"en":"Which note lasts longer?","fr":"Quelle note dure le plus longtemps ?","es":"¿Qué nota dura más?","it":"Quale nota dura di più?"},"options":[{"en":"The half note (2 beats)","fr":"La blanche (2 temps)","es":"La blanca (2 tiempos)","it":"La minima (2 tempi)"},{"en":"The quarter note (1 beat)","fr":"La noire (1 temps)","es":"La negra (1 tiempo)","it":"La semiminima (1 tempo)"}],"figures":["half","quarter"],"answerIndex":0,"feedback":{"en":"One half note lasts as long as two quarter notes.","fr":"Une blanche dure aussi longtemps que deux noires.","es":"Una blanca dura tanto como dos negras.","it":"Una minima dura quanto due semiminime."}},{"type":"rhythmTap","pattern":[{"fig":"half"},{"fig":"half"}],"beats":4,"beatType":4,"bpm":70,"prompt":{"en":"Two half notes: tap on 1 and on 3. In between, count without tapping.","fr":"Deux blanches : tape sur 1 et sur 3. Entre les deux, compte sans taper.","es":"Dos blancas: toca en el 1 y en el 3. Entre las dos, cuenta sin tocar.","it":"Due minime: batti su 1 e su 3. Tra le due, conta senza battere."}},{"type":"question","prompt":{"en":"How many quarter notes fit inside one half note?","fr":"Combien de noires tiennent dans une blanche ?","es":"¿Cuántas negras caben en una blanca?","it":"Quante semiminime stanno in una minima?"},"options":[{"en":"Two","fr":"Deux","es":"Dos","it":"Due"},{"en":"Four","fr":"Quatre","es":"Cuatro","it":"Quattro"}],"answerIndex":0,"feedback":{"en":"Two quarters make one half: 1 + 1 = 2 beats.","fr":"Deux noires font une blanche : 1 + 1 = 2 temps.","es":"Dos negras hacen una blanca, 1 + 1 = 2 tiempos.","it":"Due semiminime fanno una minima: 1 + 1 = 2 tempi."}},{"type":"text","text":{"en":"You now read two durations: the quarter note (one beat) and the half note (two). Short against long is what makes a rhythm.","fr":"Tu lis maintenant deux durées : la noire (un temps) et la blanche (deux). C\'est le jeu du court et du long qui fait un rythme.","es":"Ya lees dos duraciones: la negra (un tiempo) y la blanca (dos). El juego de corto y largo es lo que hace un ritmo.","it":"Ora leggi due durate: la semiminima (un tempo) e la minima (due). È il gioco di corto e lungo che crea un ritmo."}}]}';

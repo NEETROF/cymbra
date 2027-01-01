@@ -103,7 +103,8 @@ const List<String> kCaptureSurfaces = [
   // rather than interleaved so the existing images keep their numbers: the kit
   // cascade mid-run, then the same groove read as engraved percussion.
   'drums',
-  'drums_staff',
+  // What there is to play (change: restyle-music-app).
+  'catalogue',
   // The perspective stage (RenderMode.stage): percussion-only, and the FIRST
   // segment of the mode row because it is the reading a beginner reaches for
   // (lib/screens/player_screen.dart). It is never the default — a fresh run
@@ -171,11 +172,12 @@ const List<CaptureTarget> kCaptureTargets = [
     sizeClass: 'tablet_7',
     widthPx: 1920,
     heightPx: 1080,
-    devicePixelRatio: 1.6,
+    devicePixelRatio: 1.5,
     device: 'Android emulator',
     why:
-        'Play requires 7-inch tablet screenshots in 16:9; dpr 1.6 puts the '
-        'viewport at 1200x675 dp — a tablet by the app\'s own breakpoint.',
+        'Play requires 7-inch tablet screenshots in 16:9; dpr 1.5 puts the '
+        'viewport at 1280x720 dp — a tablet by the app\'s own breakpoint, high '
+        'enough for the button of the lesson on the path.',
   ),
   CaptureTarget(
     platform: 'android',

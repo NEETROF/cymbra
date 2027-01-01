@@ -44,6 +44,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:music/components/piece_card.dart';
 import 'package:music/main.dart';
 import 'package:music/src/rust/frb_generated.dart';
 import 'package:music/state/course_completion_notifier.dart';
@@ -76,6 +77,14 @@ const String _drumScoreId = 'catalog-01a2ccfe-1515-7250-a952-a273610903b9';
 /// piece, so the falling notes and the staff have something to show.
 const String _scoreId = 'catalog-01a2a826-62ff-76f2-abc7-cd76cefa0e21';
 
+/// The platform the target stands for. The layout of the app follows it, so a
+/// run on the Mac still draws the phone and the tablet as they are.
+final TargetPlatform _platform = switch (_targetId.split('/').first) {
+  'ios' => TargetPlatform.iOS,
+  'android' => TargetPlatform.android,
+  _ => TargetPlatform.macOS,
+};
+
 /// Root boundary the captures are rendered from.
 const Key _rootKey = Key('capture-root');
 
@@ -83,211 +92,222 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async => RustLib.init());
 
-  testWidgets('captures the store listing set', (tester) async {
-    final target = captureTargetById(_targetId);
-    expect(
-      target,
-      isNotNull,
-      reason:
-          '"$_targetId" is not a declared capture target. Declared: '
-          '${kCaptureTargets.map((t) => t.id).join(', ')}.',
-    );
-    expect(
-      kCaptureLocales,
-      contains(_locale),
-      reason: '"$_locale" is not a shipping locale.',
-    );
+  testWidgets(
+    'captures the store listing set',
+    variant: TargetPlatformVariant.only(_platform),
+    (tester) async {
+      final target = captureTargetById(_targetId);
+      expect(
+        target,
+        isNotNull,
+        reason:
+            '"$_targetId" is not a declared capture target. Declared: '
+            '${kCaptureTargets.map((t) => t.id).join(', ')}.',
+      );
+      expect(
+        kCaptureLocales,
+        contains(_locale),
+        reason: '"$_locale" is not a shipping locale.',
+      );
 
-    // The target's declared pixel size and density drive the layout, so the run
-    // reproduces the device class the store asks about — and the capture comes
-    // out at exactly the declared dimensions whatever the host device is.
-    tester.view.physicalSize = Size(
-      target!.widthPx.toDouble(),
-      target.heightPx.toDouble(),
-    );
-    tester.view.devicePixelRatio = target.devicePixelRatio;
-    addTearDown(tester.view.reset);
+      // The target's declared pixel size and density drive the layout, so the run
+      // reproduces the device class the store asks about — and the capture comes
+      // out at exactly the declared dimensions whatever the host device is.
+      tester.view.physicalSize = Size(
+        target!.widthPx.toDouble(),
+        target.heightPx.toDouble(),
+      );
+      tester.view.devicePixelRatio = target.devicePixelRatio;
+      addTearDown(tester.view.reset);
 
-    final midi = CaptureMidiService();
-    addTearDown(midi.dispose);
+      final midi = CaptureMidiService();
+      addTearDown(midi.dispose);
 
-    await tester.pumpWidget(
-      RepaintBoundary(
-        key: _rootKey,
-        child: ProviderScope(
-          overrides: captureOverrides(locale: _locale, midi: midi),
-          child: const CymbraApp(),
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: _rootKey,
+          child: ProviderScope(
+            overrides: captureOverrides(locale: _locale, midi: midi),
+            child: const CymbraApp(),
+          ),
         ),
-      ),
-    );
-    await _settle(tester, frames: 20);
+      );
+      await _settle(tester, frames: 20);
 
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(CymbraApp)),
-    );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CymbraApp)),
+      );
 
-    // --- The seeded state actually took effect (task 2.7) --------------------
-    expect(
-      container.read(favoriteScoresProvider).valueOrNull,
-      isNotEmpty,
-      reason: 'the favourites would be empty',
-    );
-    expect(
-      container.read(courseCompletionProvider).completed,
-      isNotEmpty,
-      reason: 'the learning path would show an untouched curriculum',
-    );
+      // --- The seeded state actually took effect (task 2.7) --------------------
+      expect(
+        container.read(favoriteScoresProvider).valueOrNull,
+        isNotEmpty,
+        reason: 'the favourites would be empty',
+      );
+      expect(
+        container.read(courseCompletionProvider).completed,
+        isNotEmpty,
+        reason: 'the learning path would show an untouched curriculum',
+      );
 
-    // --- 01 library: the home ------------------------------------------------
-    await seedPlayedPieces(container, latest: {_scoreId, _drumScoreId});
-    await _settle(tester, frames: 10);
-    await _shot(tester, binding, target, 'library');
+      // --- 01 library: the home ------------------------------------------------
+      await seedPlayedPieces(container, latest: {_scoreId, _drumScoreId});
+      await _settle(tester, frames: 10);
+      await _shot(tester, binding, target, 'library');
 
-    // --- Open a real bundled score -----------------------------------------
-    final latest = find.byKey(const Key('home-latest'));
-    expect(latest, findsOneWidget, reason: 'no played piece on the home');
-    await tester.tap(latest);
-    // Navigation + asset load + the real bridge parse/layout.
-    await _settle(tester, frames: 30);
+      // --- Open a real bundled score -----------------------------------------
+      final latest = find.byKey(const Key('home-latest'));
+      expect(latest, findsOneWidget, reason: 'no played piece on the home');
+      await tester.tap(latest);
+      // Navigation + asset load + the real bridge parse/layout.
+      await _settle(tester, frames: 30);
 
-    // The settings show the first time an instrument is used.
-    await tester.tap(find.byKey(const Key('play-settings-done')));
-    await _settle(tester, frames: 10);
+      // The settings show the first time an instrument is used.
+      await tester.tap(find.byKey(const Key('play-settings-done')));
+      await _settle(tester, frames: 10);
 
-    expect(
-      container.read(playerProvider).midiConnected,
-      isTrue,
-      reason: 'the player would show its "no MIDI device" chip',
-    );
+      expect(
+        container.read(playerProvider).midiConnected,
+        isTrue,
+        reason: 'the player would show its "no MIDI device" chip',
+      );
 
-    // --- Perform the opening bars ------------------------------------------
-    // Wait Mode (the default) freezes the playhead on each onset until the
-    // expected keys are pressed, so the harness plays the piece exactly instead
-    // of racing a clock: the gauge earns a real, high percentage and the run
-    // stops wherever it is told to, never reaching the end-of-session summary
-    // that covered the July captures.
-    container.read(playerProvider.notifier).setPlaying(true);
-    await _settle(tester, frames: 10);
-    await _perform(tester, container, midi, onsets: 12);
+      // --- Perform the opening bars ------------------------------------------
+      // Wait Mode (the default) freezes the playhead on each onset until the
+      // expected keys are pressed, so the harness plays the piece exactly instead
+      // of racing a clock: the gauge earns a real, high percentage and the run
+      // stops wherever it is told to, never reaching the end-of-session summary
+      // that covered the July captures.
+      container.read(playerProvider.notifier).setPlaying(true);
+      await _settle(tester, frames: 10);
+      await _perform(tester, container, midi, onsets: 12);
 
-    expect(
-      container.read(performanceScorerProvider).syncPercent,
-      greaterThan(50),
-      reason: 'the score gauge would advertise a failed performance',
-    );
+      expect(
+        container.read(performanceScorerProvider).syncPercent,
+        greaterThan(50),
+        reason: 'the score gauge would advertise a failed performance',
+      );
 
-    // --- 02 synthesia / 03 staff -------------------------------------------
-    container.read(playerProvider.notifier).setMode(RenderMode.synthesia);
-    await _settle(tester, frames: 10);
-    await _shot(tester, binding, target, 'synthesia');
+      // --- 02 synthesia / 03 staff -------------------------------------------
+      container.read(playerProvider.notifier).setMode(RenderMode.synthesia);
+      await _settle(tester, frames: 10);
+      await _shot(tester, binding, target, 'synthesia');
 
-    container.read(playerProvider.notifier).setMode(RenderMode.staff);
-    await _settle(tester, frames: 10);
-    await _perform(tester, container, midi, onsets: 4);
-    await _shot(tester, binding, target, 'staff');
+      container.read(playerProvider.notifier).setMode(RenderMode.staff);
+      await _settle(tester, frames: 10);
+      await _perform(tester, container, midi, onsets: 4);
+      await _shot(tester, binding, target, 'staff');
 
-    // Playback must not be left running behind the remaining surfaces.
-    container.read(playerProvider.notifier).setPlaying(false);
-    await _settle(tester, frames: 6);
+      // Playback must not be left running behind the remaining surfaces.
+      container.read(playerProvider.notifier).setPlaying(false);
+      await _settle(tester, frames: 6);
 
-    // --- 05 measure selection ----------------------------------------------
-    // Slide along the measures: the in-game entry point.
-    await tester.drag(
-      find.byKey(const Key('player-measures')),
-      const Offset(120, 0),
-    );
-    await _settle(tester, frames: 15);
-    expect(
-      find.byKey(const Key('measure-select-canvas')),
-      findsOneWidget,
-      reason: 'measure selection did not open',
-    );
-    await _shot(tester, binding, target, 'measures');
+      // --- 05 measure selection ----------------------------------------------
+      // Slide along the measures: the in-game entry point.
+      await tester.drag(
+        find.byKey(const Key('player-measures')),
+        const Offset(120, 0),
+      );
+      await _settle(tester, frames: 15);
+      expect(
+        find.byKey(const Key('measure-select-canvas')),
+        findsOneWidget,
+        reason: 'measure selection did not open',
+      );
+      await _shot(tester, binding, target, 'measures');
 
-    // Leave measure selection and the player, back to the home.
-    final navigator = tester.state<NavigatorState>(
-      find.byType(Navigator).first,
-    );
-    navigator.pop();
-    await _settle(tester, frames: 10);
-    navigator.pop();
-    await _settle(tester, frames: 15);
+      // Leave measure selection and the player, back to the home.
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+      navigator.pop();
+      await _settle(tester, frames: 10);
+      navigator.pop();
+      await _settle(tester, frames: 15);
 
-    // --- 04 courses ---------------------------------------------------------
-    await tester.tap(find.byKey(const Key('rail-path')));
-    await _settle(tester, frames: 15);
-    expect(
-      find.byKey(const Key('path-screen')),
-      findsOneWidget,
-      reason: 'the learning path did not open',
-    );
-    await _shot(tester, binding, target, 'courses');
+      // --- 04 courses ---------------------------------------------------------
+      await tester.tap(find.byKey(const Key('rail-path')));
+      await _settle(tester, frames: 15);
+      expect(
+        find.byKey(const Key('path-screen')),
+        findsOneWidget,
+        reason: 'the learning path did not open',
+      );
+      await _shot(tester, binding, target, 'courses');
 
-    // --- 06 drums / 07 drums_staff -----------------------------------------
-    // Back to the home, then switch the instrument context the way a user does —
-    // in the rail — which re-seeds the home on the bundled drum grooves.
-    await tester.tap(find.byKey(const Key('rail-play')));
-    await _settle(tester, frames: 15);
-    final switcher = find.byKey(const Key('rail-instrument'));
-    expect(
-      switcher,
-      findsOneWidget,
-      reason: 'the drum feature is not visible — the capture override is gone',
-    );
-    // A phone has one button, which goes to the other instrument; larger
-    // screens have one per instrument, the drums last.
-    await tester.tap(
-      find.descendant(of: switcher, matching: find.byType(InkWell)).last,
-    );
-    await _settle(tester, frames: 15);
+      // --- 07 catalogue -------------------------------------------------------
+      await tester.tap(find.byKey(const Key('rail-catalogue')));
+      await _settle(tester, frames: 20);
+      expect(
+        find.byType(PieceCard),
+        findsWidgets,
+        reason: 'the catalogue would be empty',
+      );
+      await _shot(tester, binding, target, 'catalogue');
 
-    expect(latest, findsOneWidget, reason: 'no played groove on the home');
-    await tester.tap(latest);
-    await _settle(tester, frames: 30);
+      // --- 06 drums -----------------------------------------------------------
+      // Back to the home, then switch the instrument context the way a user does —
+      // in the rail — which re-seeds the home on the bundled drum grooves.
+      await tester.tap(find.byKey(const Key('rail-play')));
+      await _settle(tester, frames: 15);
+      final switcher = find.byKey(const Key('rail-instrument'));
+      expect(
+        switcher,
+        findsOneWidget,
+        reason:
+            'the drum feature is not visible — the capture override is gone',
+      );
+      // A phone has one button, which goes to the other instrument; larger
+      // screens have one per instrument, the drums last.
+      await tester.tap(
+        find.descendant(of: switcher, matching: find.byType(InkWell)).last,
+      );
+      await _settle(tester, frames: 15);
 
-    await tester.tap(find.byKey(const Key('play-settings-done')));
-    await _settle(tester, frames: 10);
-    expect(
-      container.read(playerProvider).isPercussion,
-      isTrue,
-      reason: 'the drum score did not route to the percussion presentation',
-    );
+      expect(latest, findsOneWidget, reason: 'no played groove on the home');
+      await tester.tap(latest);
+      await _settle(tester, frames: 30);
 
-    // Strokes arrive exactly as an electronic kit sends them — the same
-    // performed-not-raced approach as the piano leg (changes:
-    // add-drum-input-mapping, add-drum-scoring).
-    container.read(playerProvider.notifier).setPlaying(true);
-    await _settle(tester, frames: 10);
-    await _perform(tester, container, midi, onsets: 10);
-    expect(
-      container.read(performanceScorerProvider).syncPercent,
-      greaterThan(50),
-      reason: 'the drum gauge would advertise a failed performance',
-    );
-    await _shot(tester, binding, target, 'drums');
+      await tester.tap(find.byKey(const Key('play-settings-done')));
+      await _settle(tester, frames: 10);
+      expect(
+        container.read(playerProvider).isPercussion,
+        isTrue,
+        reason: 'the drum score did not route to the percussion presentation',
+      );
 
-    container.read(playerProvider.notifier).setMode(RenderMode.staff);
-    await _settle(tester, frames: 10);
-    await _perform(tester, container, midi, onsets: 4);
-    await _shot(tester, binding, target, 'drums_staff');
+      // Strokes arrive exactly as an electronic kit sends them — the same
+      // performed-not-raced approach as the piano leg (changes:
+      // add-drum-input-mapping, add-drum-scoring).
+      container.read(playerProvider.notifier).setPlaying(true);
+      await _settle(tester, frames: 10);
+      await _perform(tester, container, midi, onsets: 10);
+      expect(
+        container.read(performanceScorerProvider).syncPercent,
+        greaterThan(50),
+        reason: 'the drum gauge would advertise a failed performance',
+      );
+      await _shot(tester, binding, target, 'drums');
 
-    // --- 08 drums_stage ----------------------------------------------------
-    // The perspective stage leads the mode row on a percussion score, yet it is
-    // never what a fresh run selects: `_modeForLoadedScore` resolves percussion
-    // to the cascade when no preference is stored. Ask for it explicitly, or the
-    // one reading the app puts first is the one the store never shows.
-    container.read(playerProvider.notifier).setMode(RenderMode.stage);
-    await _settle(tester, frames: 10);
-    await _perform(tester, container, midi, onsets: 6);
-    expect(
-      container.read(playerProvider).mode,
-      RenderMode.stage,
-      reason: 'the stage is percussion-only; a keyboard score would fall back',
-    );
-    await _shot(tester, binding, target, 'drums_stage');
-    container.read(playerProvider.notifier).setPlaying(false);
-    await _settle(tester, frames: 6);
-  });
+      // --- 08 drums_stage ----------------------------------------------------
+      // The perspective stage leads the mode row on a percussion score, yet it is
+      // never what a fresh run selects: `_modeForLoadedScore` resolves percussion
+      // to the cascade when no preference is stored. Ask for it explicitly, or the
+      // one reading the app puts first is the one the store never shows.
+      container.read(playerProvider.notifier).setMode(RenderMode.stage);
+      await _settle(tester, frames: 10);
+      await _perform(tester, container, midi, onsets: 6);
+      expect(
+        container.read(playerProvider).mode,
+        RenderMode.stage,
+        reason:
+            'the stage is percussion-only; a keyboard score would fall back',
+      );
+      await _shot(tester, binding, target, 'drums_stage');
+      container.read(playerProvider.notifier).setPlaying(false);
+      await _settle(tester, frames: 6);
+    },
+  );
 }
 
 /// Plays the next [onsets] expected onsets, exactly as a player following the
