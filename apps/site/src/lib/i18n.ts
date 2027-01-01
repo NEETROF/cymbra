@@ -135,10 +135,14 @@ const fr = {
   dlLinuxUnavailable: "La version Linux n'est pas encore disponible.",
   dlReleasesPage: "Toutes les versions sur GitHub",
   dlLinuxOneFile: "Un seul fichier pour toutes les distributions.",
-  dlLinuxExecutable: "Autorisez-le à s'exécuter : Propriétés du fichier → « Autoriser l'exécution comme un programme », ou chmod +x dans un terminal.",
-  dlLinuxFolder: "Rangez-le dans un dossier qui vous appartient, par exemple ~/Applications : l'application s'y met à jour toute seule. Ailleurs, elle vous prévient seulement.",
+  dlLinuxExecutable: "Autoriser son exécution : Propriétés du fichier → « Autoriser l'exécution comme un programme », ou chmod +x dans un terminal.",
+  dlLinuxFolder: "À ranger dans un dossier personnel, par exemple ~/Applications : l'application s'y met à jour toute seule. Ailleurs, elle signale seulement les nouvelles versions.",
   dlLinuxFuse: "Il lui faut FUSE, que les bureaux actuels incluent.",
   dlLinuxMenu: "Gear Lever ou AppImageLauncher l'ajoutent au menu des applications.",
+  dlWindowsShort: "Avec le Microsoft Store.",
+  dlLinuxShort: "Un seul fichier à lancer.",
+  dlLinuxHow: "Comment faire",
+  dlDownload: "Télécharger",
   dlYourSystem: "Votre système",
 };
 
@@ -261,6 +265,10 @@ const en: typeof fr = {
   dlLinuxFolder: "Keep it in a folder you own, such as ~/Applications: the app updates itself there. Anywhere else, it only lets you know.",
   dlLinuxFuse: "It needs FUSE, which current desktops include.",
   dlLinuxMenu: "Gear Lever or AppImageLauncher add it to the application menu.",
+  dlWindowsShort: "With the Microsoft Store.",
+  dlLinuxShort: "One file to run.",
+  dlLinuxHow: "How to",
+  dlDownload: "Download",
   dlYourSystem: "Your system",
 };
 
@@ -386,6 +394,10 @@ const es: typeof fr = {
   dlLinuxFolder: "Guárdalo en una carpeta tuya, por ejemplo ~/Applications: la aplicación se actualiza sola ahí. En otro sitio, solo te avisa.",
   dlLinuxFuse: "Necesita FUSE, que incluyen los escritorios actuales.",
   dlLinuxMenu: "Gear Lever o AppImageLauncher lo añaden al menú de aplicaciones.",
+  dlWindowsShort: "Con Microsoft Store.",
+  dlLinuxShort: "Un solo archivo para ejecutar.",
+  dlLinuxHow: "Cómo hacerlo",
+  dlDownload: "Descargar",
   dlYourSystem: "Tu sistema",
 };
 
@@ -514,6 +526,10 @@ const it: typeof fr = {
   dlLinuxFolder: "Tienilo in una cartella tua, per esempio ~/Applications: lì l'app si aggiorna da sola. Altrove, ti avvisa soltanto che c'è una nuova versione.",
   dlLinuxFuse: "Ha bisogno di FUSE, incluso negli ambienti desktop attuali.",
   dlLinuxMenu: "Gear Lever o AppImageLauncher lo aggiungono al menu delle applicazioni.",
+  dlWindowsShort: "Con il Microsoft Store.",
+  dlLinuxShort: "Un solo file da avviare.",
+  dlLinuxHow: "Come fare",
+  dlDownload: "Scarica",
   dlYourSystem: "Il tuo sistema",
 };
 

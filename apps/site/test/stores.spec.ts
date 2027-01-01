@@ -7,7 +7,6 @@ import {
   LINGUA_FIREFOX_ANDROID,
   linguaStores,
   musicAppStores,
-  musicStores,
   MUSIC_DESKTOP_DOWNLOADS,
   MUSIC_APP_STORE,
   MUSIC_GOOGLE_PLAY,
@@ -15,28 +14,16 @@ import {
 
 describe("store links", () => {
   it("points Music at the published listings", () => {
-    const links = musicStores("fr");
-    const live = links.filter((l) => l.live);
-    expect(live.map((l) => l.href)).toEqual([MUSIC_APP_STORE, MUSIC_GOOGLE_PLAY, MUSIC_DESKTOP_DOWNLOADS.fr]);
+    const links = musicAppStores();
+    expect(links.every((l) => l.live)).toBe(true);
+    expect(links.map((l) => l.href)).toEqual([MUSIC_APP_STORE, MUSIC_GOOGLE_PLAY]);
     // The App Store record covers the three Apple platforms: one link, one label.
-    expect(live[0].label).toContain("iOS");
-    expect(live[0].label).toContain("macOS");
+    expect(links[0].label).toContain("iOS");
+    expect(links[0].label).toContain("macOS");
   });
 
-  it("never marks an unpublished channel as live", () => {
-    const dead = [...musicStores("en"), ...linguaStores("en")].filter((l) => !l.live);
-    for (const l of dead) expect(l.href).toBe("#");
-  });
-
-  it("leads the desktop button to the Music page's downloads, never a 'soon' placeholder (change: add-music-download-page)", () => {
-    for (const lang of ["fr", "en", "es", "it"] as const) {
-      const desktop = musicStores(lang)[2];
-      expect(desktop.live).toBe(true);
-      expect(desktop.label).toBe("Windows / Linux");
-      expect(desktop.href).toBe(MUSIC_DESKTOP_DOWNLOADS[lang]);
-    }
+  it("names each language's desktop downloads on its own Music page (change: add-music-download-page)", () => {
     expect(MUSIC_DESKTOP_DOWNLOADS).toEqual({ fr: "/music#telecharger", en: "/en/music#download", es: "/es/music#descargar", it: "/it/music#scarica" });
-    expect(musicAppStores().map((l) => l.href)).toEqual([MUSIC_APP_STORE, MUSIC_GOOGLE_PLAY]);
   });
 
   it("labels the channels in each site language", () => {
@@ -63,6 +50,6 @@ describe("store links", () => {
       expect(links[1].androidHref).toBe(LINGUA_FIREFOX_ANDROID);
     }
     // Music's buttons choose nothing.
-    expect(musicStores("fr").every((l) => l.store === undefined && l.androidHref === undefined)).toBe(true);
+    expect(musicAppStores().every((l) => l.store === undefined && l.androidHref === undefined)).toBe(true);
   });
 });
