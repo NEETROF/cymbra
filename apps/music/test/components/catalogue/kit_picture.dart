@@ -48,5 +48,26 @@ final kitPictureSamples = CatalogueEntry(
         ),
       ),
     ]),
+    const CatalogueSection('KitPicture: what a piece of music leaves out', [
+      SizedBox(
+        width: 520,
+        height: 312,
+        child: KitPicture(
+          semanticLabel: 'Ta batterie',
+          marks: {
+            KitPart.tomHigh: KitMark.faint,
+            KitPart.tomLow: KitMark.faint,
+            KitPart.crash: KitMark.faint,
+          },
+          checked: {KitPart.kick, KitPart.snare, KitPart.tomFloor},
+          labels: {
+            KitPart.kick: 'Grosse caisse',
+            KitPart.tomHigh: 'Tom aigu',
+            KitPart.tomFloor: 'Tom basse',
+            KitPart.crash: 'Crash',
+          },
+        ),
+      ),
+    ]),
   ],
 );

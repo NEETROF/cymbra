@@ -41,9 +41,9 @@ String filterValue(
   CatalogFilter.span => l10n.catalogueOctavesMax(
     criteria.maxAmbitusSemitones! ~/ 12,
   ),
-  CatalogFilter.kit => switch (criteria.kit!.max) {
-    final max? => l10n.catalogueKitMaxPieces(max),
-    null => l10n.catalogueKitFull,
+  CatalogFilter.kit => switch (criteria.kit!) {
+    KitSize(:final max?) => l10n.catalogueKitMaxPieces(max),
+    KitSize(:final min) => l10n.catalogueKitMinPieces(min!),
   },
   CatalogFilter.tempo => _tempoLabel(l10n, criteria.tempo!),
   CatalogFilter.chords => l10n.scoreHubChords,
@@ -295,9 +295,9 @@ class CatalogueFilters extends ConsumerWidget {
             answers: oneOf(
               KitSize.values,
               criteria.kit,
-              (v) => switch (v.max) {
-                final max? => l10n.catalogueKitMax(max),
-                null => l10n.catalogueKitFull,
+              (v) => switch (v) {
+                KitSize(:final max?) => l10n.catalogueKitMax(max),
+                KitSize(:final min) => l10n.catalogueKitMin(min!),
               },
               (v) => criteria.copyWith(kit: v),
             ),

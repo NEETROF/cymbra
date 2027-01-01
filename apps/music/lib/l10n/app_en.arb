@@ -5433,6 +5433,18 @@
       }
     }
   },
+  "kitCountForPiece": "For this piece: {done, plural, =1{1 part set out of {total}} other{{done} parts set out of {total}}}",
+  "@kitCountForPiece": {
+    "description": "How many of the parts of the kit that the open piece of music uses are set.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "kitRestart": "Start again",
   "@kitRestart": {
     "description": "Button: set up the whole kit again."
@@ -6255,9 +6267,25 @@
       }
     }
   },
-  "catalogueKitFull": "Full kit",
-  "@catalogueKitFull": {
-    "description": "Filter answer: more than five pieces of the kit"
+  "catalogueKitMin": "{count} and more",
+  "@catalogueKitMin": {
+    "description": "Filter answer: at least this many pieces of the kit",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catalogueKitMinPieces": "{count} pieces and more",
+  "@catalogueKitMinPieces": {
+    "description": "The same answer where nothing else names the kit",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "catalogueDotted": "Dotted notes",
   "@catalogueDotted": {

@@ -36,7 +36,10 @@ enum KitMark {
   waiting,
 
   /// Plain outline: the kit has none.
-  absent;
+  absent,
+
+  /// Barely there: the music being looked at is not played on it.
+  faint;
 
   bool get outlined => this == waiting || this == absent;
 }
@@ -94,19 +97,36 @@ class KitPicturePainter extends CustomPainter {
       ..save()
       ..clipRect(Offset.zero & size)
       ..scale(scale);
-    _kick(canvas, scale);
+    _on(canvas, KitPart.kick, () => _kick(canvas, scale));
     final floor = size.height / scale;
-    _cymbal(canvas, scale, KitPart.hiHat, const Offset(135, 235), 112, floor);
-    _cymbal(canvas, scale, KitPart.crash, const Offset(868, 120), 122, floor);
-    _drum(canvas, scale, KitPart.tomHigh, const Offset(352, 150), 78, 84);
-    _drum(canvas, scale, KitPart.tomHiMid, const Offset(516, 128), 78, 84);
-    _drum(canvas, scale, KitPart.tomLow, const Offset(680, 150), 78, 84);
-    _drum(canvas, scale, KitPart.snare, const Offset(262, 335), 104, 78);
-    _drum(canvas, scale, KitPart.tomFloor, const Offset(762, 330), 104, 128);
+    void cymbal(KitPart part, Offset center, double rx) => _on(
+      canvas,
+      part,
+      () => _cymbal(canvas, scale, part, center, rx, floor),
+    );
+    void drum(KitPart part, Offset center, double rx, double height) =>
+        _on(canvas, part, () => _drum(canvas, scale, part, center, rx, height));
+    cymbal(KitPart.hiHat, const Offset(135, 235), 112);
+    cymbal(KitPart.crash, const Offset(868, 120), 122);
+    drum(KitPart.tomHigh, const Offset(352, 150), 78, 84);
+    drum(KitPart.tomHiMid, const Offset(516, 128), 78, 84);
+    drum(KitPart.tomLow, const Offset(680, 150), 78, 84);
+    drum(KitPart.snare, const Offset(262, 335), 104, 78);
+    drum(KitPart.tomFloor, const Offset(762, 330), 104, 128);
     canvas.restore();
   }
 
   KitMark _mark(KitPart part) => marks[part] ?? KitMark.plain;
+
+  /// [draw]s [part], seen through when it is faint.
+  void _on(Canvas canvas, KitPart part, VoidCallback draw) {
+    final faint = _mark(part) == KitMark.faint;
+    if (faint) {
+      canvas.saveLayer(null, Paint()..color = const Color(0x4D000000));
+    }
+    draw();
+    if (faint) canvas.restore();
+  }
 
   void _kick(Canvas canvas, double scale) {
     const center = Offset(500, 425);

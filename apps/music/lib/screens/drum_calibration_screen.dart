@@ -48,24 +48,34 @@ import 'open_area.dart';
 ///
 /// A page of its own rather than a section of the settings: the settings pause
 /// the session, and this needs the strokes to keep sounding.
-Future<void> openDrumCalibration(BuildContext context) =>
-    pushFullScreen(context, const DrumCalibrationScreen());
+///
+/// [forPiece] shows only what the loaded score is played on, and says so.
+Future<void> openDrumCalibration(
+  BuildContext context, {
+  bool forPiece = false,
+}) => pushFullScreen(context, DrumCalibrationScreen(forPiece: forPiece));
 
 /// Teaches the app which pad is which piece, then shows what is set.
 ///
 /// Drawings: `Refonte-batterie-regler-*`.
 class DrumCalibrationScreen extends StatelessWidget {
-  const DrumCalibrationScreen({super.key});
+  const DrumCalibrationScreen({super.key, this.forPiece = false});
+
+  final bool forPiece;
 
   @override
   Widget build(BuildContext context) =>
       // The pass is played on the kit, never on the device (change:
       // keep-play-surfaces-awake).
-      const KeepScreenAwake(child: RedesignTheme(child: _KitSetup()));
+      KeepScreenAwake(
+        child: RedesignTheme(child: _KitSetup(forPiece: forPiece)),
+      );
 }
 
 class _KitSetup extends ConsumerWidget {
-  const _KitSetup();
+  const _KitSetup({required this.forPiece});
+
+  final bool forPiece;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -76,7 +86,7 @@ class _KitSetup extends ConsumerWidget {
     );
     final pass = ref.watch(drumCalibrationProvider);
     if (!connected) return const _NoKit();
-    return pass.isRunning ? _Pass(pass) : const _Kit();
+    return pass.isRunning ? _Pass(pass) : _Kit(forPiece: forPiece);
   }
 }
 
@@ -152,17 +162,23 @@ class _Pass extends ConsumerWidget {
       textAlign: compact ? TextAlign.start : TextAlign.center,
       style: context.type.muted(compact ? TextSize.s16 : TextSize.s20),
     );
+    final drawn = drawnKitPieces([
+      [?conflict?.heldBy],
+      [piece],
+      pass.mapping.byPiece.keys,
+      pass.pieces,
+    ]);
     final picture = KitPicture(
       semanticLabel: l10n.kitPicture,
-      marks: _marks(piece),
+      marks: _marks(piece, drawn),
       checked: {
-        for (final MapEntry(:key, :value) in kDrawnKitPieces.entries)
+        for (final MapEntry(:key, :value) in drawn.entries)
           if (_isSet(value) &&
               value != conflict?.heldBy &&
               kitPartOf(piece) != key)
             key,
       },
-      labels: compact ? const {} : kitPartNames(l10n),
+      labels: compact ? const {} : kitPartNames(l10n, drawn),
     );
 
     final none = PageButton(
@@ -312,12 +328,12 @@ class _Pass extends ConsumerWidget {
     return pass.mapping.byPiece.containsKey(id);
   }
 
-  Map<KitPart, KitMark> _marks(String piece) {
+  Map<KitPart, KitMark> _marks(String piece, Map<KitPart, String> drawn) {
     final asked = kitPartOf(piece);
     final conflict = pass.conflict;
     final wrong = conflict == null ? null : kitPartOf(conflict.heldBy);
     return {
-      for (final MapEntry(:key, :value) in kDrawnKitPieces.entries)
+      for (final MapEntry(:key, :value) in drawn.entries)
         key: key == wrong
             ? KitMark.wrong
             : key == asked && conflict == null
@@ -451,16 +467,19 @@ class _TwoActions extends StatelessWidget {
 
 /// What is set: the picture answers the strokes, the list learns a piece again.
 class _Kit extends ConsumerWidget {
-  const _Kit();
+  const _Kit({required this.forPiece});
 
-  /// The pieces the loaded score is played on. Without one, the drawn kit and
-  /// whatever else this device was taught.
+  final bool forPiece;
+
+  /// The pieces the loaded score is played on, [asked]. Without one, the drawn kit
+  /// and whatever else this device was taught.
   static List<String> rowsOf(List<String> asked, DrumInputMapping mapping) {
     if (asked.isNotEmpty) return asked;
     final known = {...mapping.byPiece.keys, ...mapping.absent};
+    final drawn = drawnKitPieces([mapping.byPiece.keys]);
     return [
       for (final id in kCalibrationPieceOrder)
-        if (kDrawnKitPieces.containsValue(id) || known.contains(id)) id,
+        if (drawn.containsValue(id) || known.contains(id)) id,
       for (final id in known)
         if (!kCalibrationPieceOrder.contains(id)) id,
     ];
@@ -473,7 +492,9 @@ class _Kit extends ConsumerWidget {
     final mapping = ref.watch(activeDrumMappingProvider);
     final calibration = ref.read(drumCalibrationProvider.notifier);
     // `read`: this page covers the player, so its score cannot change below.
-    final asked = ref.read(playerProvider).calibrationTargets;
+    final asked = forPiece
+        ? ref.read(playerProvider).calibrationTargets
+        : const <String>[];
     final rows = rowsOf(asked, mapping);
     final missing = [
       for (final id in rows)
@@ -483,17 +504,22 @@ class _Kit extends ConsumerWidget {
     final done = rows.where(mapping.byPiece.containsKey).length;
     final untouched = missing.length == rows.length;
     final gap = compact ? 10.0 : 16.0;
+    void all() => forPiece
+        ? calibration.start()
+        : calibration.learn(kCalibrationPieceOrder);
 
     return FullPage(
       title: l10n.kitTitle,
-      info: l10n.kitCount(done, rows.length),
+      info: asked.isEmpty
+          ? l10n.kitCount(done, rows.length)
+          : l10n.kitCountForPiece(done, rows.length),
       actions: [
         if (!untouched)
           ButtonScale(
             size: ButtonSize.medium,
             child: TextButton(
               key: const Key('calibration-start'),
-              onPressed: calibration.start,
+              onPressed: all,
               child: Text(l10n.kitRestart),
             ),
           ),
@@ -509,7 +535,11 @@ class _Kit extends ConsumerWidget {
                   child: Align(
                     child: AspectRatio(
                       aspectRatio: 1.68,
-                      child: _AnsweringKit(rows: rows, mapping: mapping),
+                      child: _AnsweringKit(
+                        rows: rows,
+                        mapping: mapping,
+                        forPiece: asked.isNotEmpty,
+                      ),
                     ),
                   ),
                 ),
@@ -563,7 +593,7 @@ class _Kit extends ConsumerWidget {
                     child: untouched
                         ? FilledButton(
                             key: const Key('calibration-start'),
-                            onPressed: calibration.start,
+                            onPressed: all,
                             child: Text(l10n.kitSetUp),
                           )
                         : FilledButton(
@@ -615,37 +645,52 @@ class _TryHint extends StatelessWidget {
 
 /// The picture of the kit, whose pieces light up when they are struck.
 class _AnsweringKit extends ConsumerWidget {
-  const _AnsweringKit({required this.rows, required this.mapping});
+  const _AnsweringKit({
+    required this.rows,
+    required this.mapping,
+    required this.forPiece,
+  });
 
   final List<String> rows;
   final DrumInputMapping mapping;
+
+  /// Whether what is not in [rows] is barely drawn.
+  final bool forPiece;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final struck = ref.watch(struckPieceProvider);
     final lit = struck == null ? null : kitPartOf(struck);
+    final drawn = drawnKitPieces([
+      rows.where(mapping.byPiece.containsKey),
+      rows,
+    ]);
+    // The piece that speaks for each part: a score may ask for the pedal alone.
+    final pieces = {
+      for (final MapEntry(:key, :value) in drawn.entries)
+        key: rows.contains(value)
+            ? value
+            : rows.where((id) => kitPartOf(id) == key).firstOrNull,
+    };
+    KitMark mark(KitPart part) {
+      final id = pieces[part];
+      if (part == lit) return KitMark.lit;
+      if (id == null) return forPiece ? KitMark.faint : KitMark.plain;
+      if (mapping.byPiece.containsKey(id)) return KitMark.plain;
+      return mapping.absent.contains(id) ? KitMark.absent : KitMark.waiting;
+    }
+
     return KitPicture(
       semanticLabel: struck == null
           ? l10n.kitPicture
           : l10n.kitPictureLit(kitPieceLabelOf(l10n, struck)),
-      labels: context.metrics.compact ? const {} : kitPartNames(l10n),
+      labels: context.metrics.compact ? const {} : kitPartNames(l10n, drawn),
       checked: {
-        for (final MapEntry(:key, :value) in kDrawnKitPieces.entries)
+        for (final MapEntry(:key, :value) in pieces.entries)
           if (mapping.byPiece.containsKey(value)) key,
       },
-      marks: {
-        for (final MapEntry(:key, :value) in kDrawnKitPieces.entries)
-          key: key == lit
-              ? KitMark.lit
-              : mapping.byPiece.containsKey(value)
-              ? KitMark.plain
-              : mapping.absent.contains(value)
-              ? KitMark.absent
-              : rows.contains(value)
-              ? KitMark.waiting
-              : KitMark.plain,
-      },
+      marks: {for (final part in drawn.keys) part: mark(part)},
     );
   }
 }

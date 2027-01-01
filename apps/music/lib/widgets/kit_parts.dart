@@ -18,15 +18,31 @@ import '../l10n/gen/app_localizations.dart';
 import '../state/drum_kit.dart';
 import 'kit_piece_labels.dart';
 
+const _lowFloorTom = 'kitPieceTomFloorLow';
+const _highFloorTom = 'kitPieceTomFloorHigh';
+
 /// The pieces of the drawn kit, and the identity of the piece each stands for.
-const Map<KitPart, String> kDrawnKitPieces = {
+///
+/// The drawing has one floor tom, and a kit one of two: it is the one found in the
+/// first of [groups] that names either.
+Map<KitPart, String> drawnKitPieces([
+  List<Iterable<String>> groups = const [],
+]) => {
   KitPart.kick: kKickPieceId,
   KitPart.snare: 'kitPieceSnare',
   KitPart.hiHat: 'kitPieceHiHat',
   KitPart.tomHigh: 'kitPieceTomHigh',
   KitPart.tomHiMid: 'kitPieceTomHiMid',
   KitPart.tomLow: 'kitPieceTomLow',
-  KitPart.tomFloor: 'kitPieceTomFloorLow',
+  KitPart.tomFloor:
+      [
+        for (final ids in groups)
+          if (ids.contains(_lowFloorTom))
+            _lowFloorTom
+          else if (ids.contains(_highFloorTom))
+            _highFloorTom,
+      ].firstOrNull ??
+      _lowFloorTom,
   KitPart.crash: 'kitPieceCrash',
 };
 
@@ -36,7 +52,8 @@ const Map<KitPart, String> kDrawnKitPieces = {
 /// neighbour instead would point at the wrong thing.
 KitPart? kitPartOf(String pieceId) {
   final piece = _pieceOfZone(pieceId);
-  for (final MapEntry(:key, :value) in kDrawnKitPieces.entries) {
+  if (piece == _highFloorTom) return KitPart.tomFloor;
+  for (final MapEntry(:key, :value) in drawnKitPieces().entries) {
     if (value == piece) return key;
   }
   return null;
@@ -62,9 +79,12 @@ KitPieceShape kitPieceShapeOf(String pieceId) =>
       _ => KitPieceShape.snare,
     };
 
-/// The names written on the drawn kit.
-Map<KitPart, String> kitPartNames(AppLocalizations l10n) => {
-  for (final MapEntry(:key, :value) in kDrawnKitPieces.entries)
+/// The names written on the drawn kit, where [drawn] says which piece is which.
+Map<KitPart, String> kitPartNames(
+  AppLocalizations l10n,
+  Map<KitPart, String> drawn,
+) => {
+  for (final MapEntry(:key, :value) in drawn.entries)
     key: kitPieceLabelOf(l10n, value),
 };
 

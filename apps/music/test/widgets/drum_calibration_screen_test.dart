@@ -28,6 +28,7 @@ import 'package:music/src/rust/api/musicxml.dart' show ScoreDocument;
 import 'package:music/state/drum_calibration_notifier.dart';
 import 'package:music/state/drum_input_mapping_notifier.dart';
 import 'package:music/state/drum_kit.dart';
+import 'package:music/state/player_notifier.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/struck_piece.dart';
 import 'package:music/widgets/keep_screen_awake.dart';
@@ -63,6 +64,7 @@ void main() {
     Map<String, String>? storedPrefs,
     ScoreDocument? document,
     Locale? locale,
+    bool? forPiece,
   }) async {
     stamp = 0;
     audio = RecordingAudioService();
@@ -99,7 +101,10 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: localizedApp(const DrumCalibrationScreen(), locale: locale),
+        child: localizedApp(
+          DrumCalibrationScreen(forPiece: forPiece ?? document != null),
+          locale: locale,
+        ),
       ),
     );
     await tester.pump();
@@ -610,6 +615,99 @@ void main() {
     expect(kit().marks[KitPart.snare], KitMark.absent);
     await tap(tester, 'calibration-back');
     expect(kit().marks[KitPart.snare], KitMark.lit);
+    await teardown(tester);
+  });
+
+  testWidgets('from the home, the whole kit is shown whatever piece was opened '
+      'before', (tester) async {
+    await pump(tester, document: sampleDrumDocument(), forPiece: false);
+    expect(container.read(playerProvider).calibrationTargets, hasLength(3));
+    container
+        .read(drumInputMappingStoreProvider.notifier)
+        .setPiece('Drum kit', kKickPieceId, 12);
+    await tester.pump();
+    KitPicture kit() => tester.widget(find.byType(KitPicture));
+    expect(find.text('1 piece set out of 8'), findsOneWidget);
+    expect(kit().marks.values, isNot(contains(KitMark.faint)));
+    await tap(tester, 'calibration-start-missing');
+    expect(container.read(drumCalibrationProvider).pieces, hasLength(7));
+    await tap(tester, 'page-back');
+    await teardown(tester);
+  });
+
+  testWidgets('from the home, starting again covers the whole kit', (
+    tester,
+  ) async {
+    await pump(tester, document: sampleDrumDocument(), forPiece: false);
+    await tap(tester, 'calibration-start');
+    expect(
+      container.read(drumCalibrationProvider).pieces,
+      kCalibrationPieceOrder,
+    );
+    await teardown(tester);
+  });
+
+  testWidgets('from a piece, the page speaks of that piece alone', (
+    tester,
+  ) async {
+    await pump(tester, document: sampleDrumDocument());
+    KitPicture kit() => tester.widget(find.byType(KitPicture));
+    container.read(drumInputMappingStoreProvider.notifier)
+      ..setPiece('Drum kit', kKickPieceId, 12)
+      ..setPiece('Drum kit', 'kitPieceCrash', 91);
+    await tester.pump();
+    expect(find.text('For this piece: 1 part set out of 3'), findsOneWidget);
+    expect(kit().marks[KitPart.kick], KitMark.plain);
+    expect(kit().marks[KitPart.snare], KitMark.waiting);
+    expect(kit().marks[KitPart.crash], KitMark.faint);
+    expect(kit().marks[KitPart.tomFloor], KitMark.faint);
+    expect(kit().checked, {KitPart.kick});
+    // It is there all the same: a stroke lights it.
+    await strike(tester, 91);
+    expect(kit().marks[KitPart.crash], KitMark.lit);
+    await tester.pump(kStruckPieceLit);
+    await teardown(tester);
+  });
+
+  testWidgets('the one floor tom drawn is the one that is set', (tester) async {
+    await pump(tester);
+    KitPicture kit() => tester.widget(find.byType(KitPicture));
+    final store = container.read(drumInputMappingStoreProvider.notifier);
+    expect(kit().labels[KitPart.tomFloor], 'Low floor tom');
+    expect(kit().marks[KitPart.tomFloor], KitMark.waiting);
+
+    store.setPiece('Drum kit', 'kitPieceTomFloorHigh', 41);
+    await tester.pump();
+    expect(kit().labels[KitPart.tomFloor], 'Floor tom');
+    expect(kit().marks[KitPart.tomFloor], KitMark.plain);
+    expect(kit().checked, {KitPart.tomFloor});
+    expect(find.text('1 piece set out of 8'), findsOneWidget);
+
+    // With both, the list has both, and either lights the drawn one.
+    store.setPiece('Drum kit', 'kitPieceTomFloorLow', 44);
+    await tester.pump();
+    expect(find.text('2 pieces set out of 9'), findsOneWidget);
+    for (final pad in [41, 44]) {
+      await strike(tester, pad);
+      expect(kit().marks[KitPart.tomFloor], KitMark.lit);
+      await tester.pump(kStruckPieceLit);
+      await tester.pump();
+    }
+    await teardown(tester);
+  });
+
+  testWidgets('a piece played on the high floor tom names that one', (
+    tester,
+  ) async {
+    await pump(tester, document: drumDocumentOf(const [36, 43]));
+    KitPicture kit() => tester.widget(find.byType(KitPicture));
+    container
+        .read(drumInputMappingStoreProvider.notifier)
+        .setPiece('Drum kit', 'kitPieceTomFloorLow', 44);
+    await tester.pump();
+    expect(kit().labels[KitPart.tomFloor], 'Floor tom');
+    expect(kit().marks[KitPart.tomFloor], KitMark.waiting);
+    expect(kit().checked, isEmpty);
     await teardown(tester);
   });
 
