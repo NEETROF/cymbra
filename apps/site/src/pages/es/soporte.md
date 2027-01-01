@@ -33,7 +33,7 @@ No. Cymbra Music es gratis: no hay ninguna suscripción ni contenido a la venta.
 
 - **Contraseña olvidada**: en la pantalla de inicio de sesión, toca *¿Olvidaste tu
   contraseña?*
-- **Eliminar mi cuenta**: en la app (menú de la cuenta → *Eliminar cuenta*), o
+- **Eliminar mi cuenta**: en la app (Ajustes → *Eliminar mi cuenta de Cymbra*), o
   [desde el sitio web](/es/eliminar-cuenta).
 
 ### Mis datos

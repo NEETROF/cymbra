@@ -31,7 +31,7 @@ No. Cymbra Music is free: no subscription and no content is for sale.
 ### My account
 
 - **Forgot your password**: on the sign-in screen, tap *Forgot password?*
-- **Delete my account**: in the app (account menu → *Delete account*), or
+- **Delete my account**: in the app (Settings → *Delete my Cymbra account*), or
   [from the website](/en/delete-account).
 
 ### My data

@@ -31,7 +31,7 @@ Non. Cymbra Music est gratuit : aucun abonnement ni contenu n'est en vente.
 ### Mon compte
 
 - **Mot de passe oublié** : sur l'écran de connexion, touchez *Mot de passe oublié ?*
-- **Supprimer mon compte** : dans l'app (menu du compte → *Supprimer le compte*), ou
+- **Supprimer mon compte** : dans l'app (Réglages → *Supprimer mon compte Cymbra*), ou
   [depuis le site](/suppression-compte).
 
 ### Mes données

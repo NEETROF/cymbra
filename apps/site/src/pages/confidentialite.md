@@ -36,6 +36,7 @@ fonctionnement du compte et de l'application.
 | Jetons de session (refresh tokens) | généré au login | maintenir votre session connectée |
 | Journaux techniques (adresse IP, horodatages, erreurs) | serveur | sécurité, prévention des abus, bon fonctionnement |
 | Campagnes bêta rejointes, codes d'accès utilisés | vous | ouvrir l'accès aux bêtas |
+| Identifiant de notification de votre appareil, fuseau horaire et vos choix de notifications | votre appareil / vous | vous envoyer, à la bonne heure, les notifications que vous acceptez |
 
 Nous **ne** collectons **pas** de données de localisation précise, ne vendons aucune
 donnée, et n'utilisons pas de publicité tierce ni de traceurs publicitaires.
@@ -56,7 +57,8 @@ l'activité que de très peu de personnes.
 - **Intérêt légitime** : sécurité, prévention de la fraude/des abus, limitation de
   débit, bon fonctionnement, publication de chiffres d'activité agrégés sur les canaux
   de la communauté Cymbra (voir §2).
-- **Consentement** : connexion via Google/Apple (vous choisissez ce mode).
+- **Consentement** : connexion via Google/Apple (vous choisissez ce mode) ;
+  envoi de notifications sur votre appareil.
 
 ## 4. Sous-traitants et tiers
 
@@ -66,15 +68,19 @@ Nous partageons le strict nécessaire avec des prestataires agissant pour notre 
 - **Brevo** (UE) — envoi des emails transactionnels (vérification, réinitialisation).
 - **Google** / **Apple** — uniquement si vous utilisez leur connexion (vérification de
   votre identité via leur jeton).
+- **Google** (Firebase Cloud Messaging, États-Unis) — uniquement si vous acceptez les
+  notifications : il reçoit l'identifiant de notification de votre appareil et le texte de la
+  notification, pour la remettre à votre appareil. Ce transfert hors UE est encadré par le
+  cadre de protection des données UE – États-Unis (*Data Privacy Framework*) et, à défaut,
+  par les clauses contractuelles types de la Commission européenne.
 - **Google** (API Gemini) et **Anthropic, PBC** (API Claude, États-Unis) — uniquement si
   vous utilisez la **Traduction en ligne** de Cymbra Lingua (*Annexe B*) : ils reçoivent la
   phrase à traduire, sans votre compte ni votre email, la traduisent et ne la conservent pas.
   Ce transfert hors UE est encadré par les clauses contractuelles types de la Commission
   européenne prévues par leurs conditions de traitement des données.
 
-Vos données sont **hébergées dans l'Union européenne** (France). En dehors de la
-Traduction en ligne décrite ci-dessus (Google et Anthropic, sous clauses contractuelles
-types), nous ne procédons à aucun transfert hors UE.
+Vos données sont **hébergées dans l'Union européenne** (France). En dehors des
+notifications et de la Traduction en ligne décrites ci-dessus (Google et Anthropic), nous ne procédons à aucun transfert hors UE.
 
 ## 5. Durée de conservation
 

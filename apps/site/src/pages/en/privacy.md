@@ -36,6 +36,7 @@ account and the application.
 | Session tokens (refresh tokens) | generated at login | keep you signed in |
 | Technical logs (IP address, timestamps, errors) | server | security, abuse prevention, correct operation |
 | Beta campaigns joined, access codes used | you | open access to betas |
+| Your device's notification identifier, time zone and your notification choices | your device / you | send you, at the right time, the notifications you accept |
 
 We do **not** collect precise location data, do **not** sell any data, and do **not**
 use third-party advertising or advertising trackers.
@@ -54,7 +55,8 @@ small, a figure may nevertheless reflect the activity of very few people.
 - **Legitimate interest**: security, fraud/abuse prevention, rate limiting, correct
   operation, publishing aggregate activity figures in the Cymbra community channels (see
   §2).
-- **Consent**: signing in with Google/Apple (you choose this method).
+- **Consent**: signing in with Google/Apple (you choose this method);
+  sending notifications to your device.
 
 ## 4. Processors and third parties
 
@@ -64,15 +66,20 @@ We share only what is necessary with providers acting on our behalf:
 - **Brevo** (EU) — sending transactional emails (verification, password reset).
 - **Google** / **Apple** — only if you use their sign-in (verifying your identity via
   their token).
+- **Google** (Firebase Cloud Messaging, United States) — only if you accept notifications:
+  it receives your device's notification identifier and the text of the notification, to
+  deliver it to your device. This transfer outside the EU is framed by the EU–US Data
+  Privacy Framework and, failing that, by the European Commission's Standard Contractual
+  Clauses.
 - **Google** (Gemini API) and **Anthropic, PBC** (Claude API, United States) — only if you
   use Cymbra Lingua's **Online translation** (*Annex B*): they receive the sentence to
   translate, without your account or email, translate it and do not keep it. This
   transfer outside the EU is framed by the European Commission's Standard Contractual
   Clauses in their data processing terms.
 
-Your data is **hosted in the European Union** (France). Apart from the Online
-translation described above (Google and Anthropic, under Standard Contractual Clauses), we
-do not transfer data outside the EU.
+Your data is **hosted in the European Union** (France). Apart from the
+notifications and Online translation described above (Google and Anthropic), we do not
+transfer data outside the EU.
 
 ## 5. Retention
 
