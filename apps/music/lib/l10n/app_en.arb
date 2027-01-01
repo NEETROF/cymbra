@@ -6618,7 +6618,7 @@
       }
     }
   },
-  "catalogueIncludedShort": "{count, plural, =1{1 piece included} other{{count} pieces included}}",
+  "catalogueIncludedShort": "{count, plural, =1{1 included} other{{count} included}}",
   "@catalogueIncludedShort": {
     "description": "The same, where there is little room",
     "placeholders": {
