@@ -63,6 +63,7 @@ import 'catalogue/piece_heading.dart';
 import 'catalogue/piece_panel.dart';
 import 'catalogue/piece_tile.dart';
 import 'catalogue/piece_title.dart';
+import 'catalogue/pill_menu.dart';
 import 'catalogue/player_controls.dart';
 import 'catalogue/points.dart';
 import 'catalogue/practice_ring.dart';
@@ -158,6 +159,7 @@ final componentCatalogue = <CatalogueEntry>[
   piecePanelSamples,
   pieceTileSamples,
   pieceTitleSamples,
+  pillMenuSamples,
   playerControlsSamples,
   pointsSamples,
   practiceRingSamples,

@@ -13,6 +13,7 @@
 // limitations under the License.
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
@@ -55,7 +56,8 @@ class FilterPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
-    const margin = 20.0;
+    final upright = context.isUpright;
+    final margin = upright ? 24.0 : 20.0;
     return ColumnPanel(
       body: Padding(
         padding: EdgeInsets.fromLTRB(margin, compact ? 8 : 12, margin, 12),
@@ -90,15 +92,19 @@ class FilterPanel extends StatelessWidget {
                 size: ButtonSize.small,
                 side: 16,
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: compact ? 140 : 124),
+                  constraints: BoxConstraints(
+                    minWidth: compact || upright ? 140 : 124,
+                  ),
                   child: clear,
                 ),
               ),
             ),
             ButtonScale(
-              size: compact ? ButtonSize.large : ButtonSize.medium,
+              size: compact || upright ? ButtonSize.large : ButtonSize.medium,
               child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: compact ? 260 : 200),
+                constraints: BoxConstraints(
+                  minWidth: compact ? 260 : (upright ? 270 : 200),
+                ),
                 child: apply,
               ),
             ),
@@ -127,7 +133,9 @@ class _Heading extends StatelessWidget {
             child: Text(
               title,
               style: context.type.title(
-                context.metrics.compact ? TitleSize.s22 : TitleSize.s26,
+                context.metrics.compact
+                    ? TitleSize.s22
+                    : (context.isUpright ? TitleSize.s28 : TitleSize.s26),
               ),
             ),
           ),
@@ -172,8 +180,10 @@ class _Pair extends StatelessWidget {
 EdgeInsets _under(BuildContext context) =>
     EdgeInsets.only(bottom: context.byFormat(phone: 8, tablet: 21, desktop: 7));
 
+double _between(BuildContext context) => context.isUpright ? Gaps.sm : 6;
+
 TextStyle _nameStyle(BuildContext context) => context.type.text(
-  TextSize.s14,
+  context.isUpright ? TextSize.s15 : TextSize.s14,
   weight: FontWeight.w600,
   color: context.tokens.mutedText,
 );
@@ -211,7 +221,10 @@ class _Lead extends StatelessWidget {
                       scrollDirection: Axis.horizontal,
                       // The panel cuts them at its edge, not at its margin.
                       clipBehavior: Clip.none,
-                      child: Row(spacing: 6, children: group.answers),
+                      child: Row(
+                        spacing: _between(context),
+                        children: group.answers,
+                      ),
                     ),
                   )
                 else
@@ -254,7 +267,11 @@ class _Group extends StatelessWidget {
           ExcludeSemantics(
             child: Text(group.label, style: _nameStyle(context)),
           ),
-          Wrap(spacing: 6, runSpacing: 6, children: group.answers),
+          Wrap(
+            spacing: _between(context),
+            runSpacing: 6,
+            children: group.answers,
+          ),
         ],
       ),
     ),
