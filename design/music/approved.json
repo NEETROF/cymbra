@@ -23,7 +23,7 @@
     "path": {
       "id": "aa8281e8-053d-4455-a0c5-bb6ebb05c2a9",
       "title": "Cymbra Music, refonte, parcours",
-      "version": "1798815920-dfba"
+      "version": "1798822957-8e7b"
     }
   },
   "approved_on": "2026-12-31",
@@ -23898,6 +23898,138 @@
       "w": 956,
       "h": 440,
       "sha256": "e78e36cfc8eb7aaac9490a5ae177d302561d82472c0c58345f8b996f3aa7d251",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-garde-ordinateur.dc.html",
+      "title": "540. Profil, gardé sur l’appareil, sans Internet · Ordinateur",
+      "page": "synchro",
+      "x": 15200,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "591d2d82a623cecb55a56806ca9fb7f48a4fbeacefd6be6169a35e06fa86831f",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-garde-tablette.dc.html",
+      "title": "540. Profil, gardé sur l’appareil, sans Internet · Tablette",
+      "page": "synchro",
+      "x": 15200,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "6ac8f12935bba96feef6b7199930d9a2d97ac74dcc1e826edf2b7e721bb4b163",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-garde-mobile.dc.html",
+      "title": "540. Profil, gardé sur l’appareil, sans Internet · Mobile",
+      "page": "synchro",
+      "x": 15200,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "508aa3677bd5371ba5566b3694128c326a88690978a649f5ccce9b5f49217bd0",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-garde-clair-ordinateur.dc.html",
+      "title": "541. Profil, gardé sur l’appareil, sans Internet, thème clair · Ordinateur",
+      "page": "synchro",
+      "x": 16720,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "e7614afa9d262ef19dc3c932bac51cc2ada287473278f43aa411be6c34f98a27",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-garde-clair-tablette.dc.html",
+      "title": "541. Profil, gardé sur l’appareil, sans Internet, thème clair · Tablette",
+      "page": "synchro",
+      "x": 16720,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "7328fa958fe79aeeec4e48f856b90acad317c7690f94de6e1136292803b67124",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-garde-clair-mobile.dc.html",
+      "title": "541. Profil, gardé sur l’appareil, sans Internet, thème clair · Mobile",
+      "page": "synchro",
+      "x": 16720,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "e5bd0bfb04e839087b95bfc2b2c699de5c4eab744fdd9ebde10a19e922544319",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-garde-envoi-ordinateur.dc.html",
+      "title": "542. Profil, gardé sur l’appareil, avec des choses à envoyer · Ordinateur",
+      "page": "synchro",
+      "x": 18240,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "23fae6c98f4687fbb553d01e94c5a0e07fe4a1b8e4370c90316a5dddbd3c5d3d",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-garde-envoi-tablette.dc.html",
+      "title": "542. Profil, gardé sur l’appareil, avec des choses à envoyer · Tablette",
+      "page": "synchro",
+      "x": 18240,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "05bdf91e4b59e34f89a8ac50467ac112c8d055ffde063ecdcd77164eeb5e4b2f",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-garde-envoi-mobile.dc.html",
+      "title": "542. Profil, gardé sur l’appareil, avec des choses à envoyer · Mobile",
+      "page": "synchro",
+      "x": 18240,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "2ca5f4bf5a588784020ecd8a1486624950405445159c5edbe88009c491a32cee",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-garde-envoi-clair-ordinateur.dc.html",
+      "title": "543. Profil, gardé sur l’appareil, avec des choses à envoyer, thème clair · Ordinateur",
+      "page": "synchro",
+      "x": 19760,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "fd0d593d50d2c6c9de8955e870a2d5afecf0bb31d7085cef202b83c74fa173bd",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-garde-envoi-clair-tablette.dc.html",
+      "title": "543. Profil, gardé sur l’appareil, avec des choses à envoyer, thème clair · Tablette",
+      "page": "synchro",
+      "x": 19760,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "ab34ae31e83179f7362452db1a7925861e986eb911f3caaa3efa3128ef1e2021",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-garde-envoi-clair-mobile.dc.html",
+      "title": "543. Profil, gardé sur l’appareil, avec des choses à envoyer, thème clair · Mobile",
+      "page": "synchro",
+      "x": 19760,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "00082cc55b0d86054da3a8965a1faa8ae9b714868be854e407bb8138da05c30e",
       "document": "path"
     }
   ]

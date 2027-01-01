@@ -26,6 +26,8 @@ import 'package:music/services/streak_service.dart';
 import 'package:music/state/app_locale.dart';
 import 'package:music/state/app_theme_choice.dart';
 import 'package:music/state/global_leaderboard.dart';
+import 'package:music/state/instrument_context.dart';
+import 'package:music/state/kept_profile_store.dart';
 import 'package:music/state/leaderboard.dart';
 import 'package:music/state/now_provider.dart';
 import 'package:music/state/play_activity.dart';
@@ -113,6 +115,7 @@ class _FixedLocale extends AppLocale {
 /// with the player of the drawings by default.
 List<Override> profileOverrides({
   PlayerProfile profile = drawnProfile,
+  ConnectivityService connectivity = const SteadyNetwork(),
   FakeStreakService? streak,
   FakeRewardsService? rewards,
   FakeAchievementsService? achievements,
@@ -121,18 +124,23 @@ List<Override> profileOverrides({
   AppThemeChoice theme = AppThemeChoice.dark,
   bool online = true,
   Locale locale = const Locale('fr'),
+
+  /// Leaves the profile, its activity and the count of what waits to the test.
+  bool bare = false,
 }) => [
   appLocaleProvider.overrideWith(() => _FixedLocale(locale)),
   playSyncNotifierProvider.overrideWith(_IdlePlaySync.new),
   // Its own tests count; here nothing waits.
-  unsentCountProvider.overrideWithValue(0),
+  if (!bare) unsentCountProvider.overrideWithValue(0),
   nowFnProvider.overrideWithValue(() => drawnNow),
   currentUserIdProvider.overrideWithValue('me'),
   canUseOnlineServicesProvider.overrideWithValue(online),
-  playerProfileProvider('me').overrideWith((ref) async => profile),
-  playActivityProvider(
-    'me',
-  ).overrideWith((ref) async => activity ?? drawnActivity()),
+  if (!bare) ...[
+    playerProfileProvider('me').overrideWith((ref) async => profile),
+    playActivityProvider(
+      'me',
+    ).overrideWith((ref) async => activity ?? drawnActivity()),
+  ],
   streakServiceProvider.overrideWithValue(
     streak ?? FakeStreakService(drawnStreak),
   ),
@@ -157,7 +165,7 @@ List<Override> profileOverrides({
       },
     ),
   ),
-  connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
+  connectivityServiceProvider.overrideWithValue(connectivity),
   musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
   preferencesServiceProvider.overrideWithValue(
     preferences ??
@@ -198,3 +206,20 @@ Future<ProviderContainer> pumpProfilePage(
   await tester.pumpAndSettle();
   return container;
 }
+
+/// The profile of the drawings as the device keeps it.
+KeptProfile drawnKept(DateTime at) => KeptProfile(
+  savedAt: at,
+  profile: drawnProfile,
+  activity: drawnActivity(),
+  streak: drawnStreak,
+  rewards: drawnRewards(),
+  badges: drawnBadges(),
+  standing: GlobalLeaderboard(
+    seasonId: '',
+    entries: const [],
+    total: 212,
+    own: globalEntry(rank: 34, userId: 'me'),
+  ),
+  instrument: AppInstrument.keyboard,
+);

@@ -115,3 +115,10 @@ String dayKind(DateTime date, DateTime now) =>
       < 7 => 'week',
       _ => 'far',
     };
+
+/// The time of [date], as the language writes it: "6:40 PM", "18 h 40".
+String shortTime(AppLocalizations l10n, DateTime date) =>
+    (l10n.localeName == 'fr'
+            ? DateFormat("H\u00a0'h'\u00a0mm", 'fr')
+            : DateFormat.jm(l10n.localeName))
+        .format(date);

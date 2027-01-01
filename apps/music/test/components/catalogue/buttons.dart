@@ -35,7 +35,7 @@ final buttonsSamples = CatalogueEntry(
         const FilledButton(onPressed: null, child: Text('Indisponible')),
       ],
     ),
-    const CatalogueSection('Button sizes, DangerButton', [
+    const CatalogueSection('Button sizes, DangerButton, LockedButton', [
       ButtonScale(
         size: ButtonSize.small,
         child: FilledButton(onPressed: nothing, child: Text('Petit')),
@@ -45,6 +45,7 @@ final buttonsSamples = CatalogueEntry(
         child: FilledButton(onPressed: nothing, child: Text('Grand')),
       ),
       DangerButton(label: 'Supprimer', onPressed: nothing),
+      LockedButton(icon: Icons.lock, label: 'Profil privé'),
     ]),
   ],
 );

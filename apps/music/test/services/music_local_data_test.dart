@@ -73,6 +73,7 @@ const _erasedFiles = {
   'state/achievements_notifier.dart',
   'state/course_completion_notifier.dart',
   'state/curator_profile_notifier.dart',
+  'state/kept_profile_store.dart',
   'state/favorites_index_store.dart',
   'state/imported_soundfonts.dart',
   'state/owned_sounds_store.dart',
@@ -175,6 +176,7 @@ void main() {
 
     test('forgets what the server has, and nobody else', () async {
       prefs = FakePreferencesService({...own, ...kept, 'sounds_owned:u1': 'x'});
+      prefs.store['profile_kept:u1'] = 'x';
       await device().eraseSent('u1');
       expect(prefs.store, kept);
       expect(importer.deleted, isEmpty);

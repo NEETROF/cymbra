@@ -51,6 +51,36 @@ class ButtonScale extends StatelessWidget {
   );
 }
 
+/// A soft button that says a state and cannot change it for now: it keeps its look,
+/// faded.
+///
+/// Drawings: `Refonte-profil-synchro-garde-*`.
+class LockedButton extends StatelessWidget {
+  const LockedButton({super.key, required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final ink = WidgetStatePropertyAll(tokens.accent);
+    return Opacity(
+      opacity: .45,
+      child: ElevatedButton.icon(
+        style: ElevatedButtonTheme.of(context).style?.copyWith(
+          backgroundColor: WidgetStatePropertyAll(tokens.accentSoft),
+          foregroundColor: ink,
+          iconColor: ink,
+        ),
+        icon: Icon(icon, size: 18),
+        label: Text(label),
+        onPressed: null,
+      ),
+    );
+  }
+}
+
 /// The action that erases something for good, in a confirmation.
 ///
 /// Drawings: `Refonte-supprimer-compte-*`, `Refonte-collection-supprimer-*`.

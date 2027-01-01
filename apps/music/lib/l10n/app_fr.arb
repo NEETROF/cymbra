@@ -1846,5 +1846,6 @@
   "signOutUnsentTitle": "{count, plural, =1{1 élément n’est pas encore envoyé} other{{count} éléments ne sont pas encore envoyés}}",
   "signOutFailedBody": "{count, plural, =1{Le serveur ne répond pas. Cet élément reste sur cet appareil, et partira la prochaine fois que ce compte y sera ouvert.} other{Le serveur ne répond pas. Ces éléments restent sur cet appareil, et partiront la prochaine fois que ce compte y sera ouvert.}}",
   "signOutOfflineBody": "{count, plural, =1{Tu n’as pas d’Internet. Cet élément reste sur cet appareil, et partira la prochaine fois que ce compte y sera ouvert.} other{Tu n’as pas d’Internet. Ces éléments restent sur cet appareil, et partiront la prochaine fois que ce compte y sera ouvert.}}",
-  "signOutAnyway": "Me déconnecter quand même"
+  "signOutAnyway": "Me déconnecter quand même",
+  "profileKept": "Ton profil {kind, select, near{d’{day}} week{de {day}} other{du {day}}}, {time}"
 }

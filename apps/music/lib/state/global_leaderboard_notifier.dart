@@ -21,6 +21,7 @@ import 'instrument_context.dart';
 import 'leaderboard.dart';
 import 'music_data_epoch.dart';
 import 'play_sync_notifier.dart';
+import 'profile_asked_again.dart';
 
 part 'global_leaderboard_notifier.g.dart';
 
@@ -51,6 +52,7 @@ Future<GlobalLeaderboard> globalLeaderboard(
   ref.listen(playSyncNotifierProvider, (previous, next) {
     if (previous != null && next < previous) ref.invalidateSelf();
   });
+  ref.listen(profileAskedAgainProvider, (_, _) => ref.invalidateSelf());
   return ref
       .watch(globalLeaderboardServiceProvider)
       .getGlobalLeaderboard(
