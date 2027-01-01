@@ -293,6 +293,65 @@ void main() {
     expect(audio.noteOns.where((n) => n.pitch == 76), isEmpty);
   });
 
+  testWidgets('tapping only while the bar is counted is told, and no note is '
+      'to blame', (tester) async {
+    await pumpView(tester, audio: RecordingAudioService(), completions: []);
+    await tester.tap(find.byKey(const Key('rhythm-start')));
+    await tester.pump();
+    expect(
+      find.text('Écoute le décompte. Tu tapes juste après le 1.'),
+      findsOneWidget,
+    );
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byKey(const Key('rhythm-count-in')));
+      await advance(tester, 700);
+    }
+    await advance(tester, 3200);
+    expect(find.text('Attends la fin du décompte, puis tape.'), findsOneWidget);
+    expect(barOf(tester).judged, isFalse);
+
+    // The next pass starts afresh: nothing tapped at all is another sentence.
+    await tester.tap(find.byKey(const Key('rhythm-retry')));
+    await tester.pump();
+    await advance(tester, 4600);
+    expect(find.text('Je n’ai entendu aucune frappe.'), findsOneWidget);
+    expect(barOf(tester).judged, isFalse);
+  });
+
+  testWidgets('enough taps out of time are called uneven', (tester) async {
+    await pumpView(tester, audio: RecordingAudioService(), completions: []);
+    await startIntoTapping(tester);
+    await advance(tester, 500);
+    await tester.tap(find.byKey(const Key('rhythm-pad')));
+    await tester.tap(find.byKey(const Key('rhythm-pad')));
+    await advance(tester, 2100);
+    expect(missedOf(tester), {0, 1});
+    expect(
+      find.text('Tes frappes ne sont pas assez régulières.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a rhythm that starts with a rest does not say when to tap', (
+    tester,
+  ) async {
+    await pumpView(
+      tester,
+      audio: RecordingAudioService(),
+      completions: [],
+      block: const RhythmTapBlock(
+        pattern: [_qRest, _q],
+        beats: 2,
+        beatType: 4,
+        bpm: 60,
+        prompt: {'fr': 'Tape le rythme'},
+      ),
+    );
+    await tester.tap(find.byKey(const Key('rhythm-start')));
+    await tester.pump();
+    expect(find.text('Écoute le décompte.'), findsOneWidget);
+  });
+
   testWidgets('one missed tap is shown on the pattern and told', (
     tester,
   ) async {

@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:music/components/answer_tiles.dart';
 import 'package:music/components/cards.dart';
 import 'package:music/components/chips.dart';
+import 'package:music/components/count_in.dart';
 import 'package:music/components/facts_card.dart';
 import 'package:music/components/fitted_title.dart';
 import 'package:music/components/instrument_chip.dart';
@@ -66,6 +67,9 @@ final lessonAnswersSamples = CatalogueEntry(
           ],
         ),
       ),
+    ]),
+    const CatalogueSection('CountIn', [
+      SizedBox(height: 180, child: CountIn(beats: 4, left: 2)),
     ]),
     const CatalogueSection(
       'RoundAction, FoundDisc, PaperStatement, SoftButton, DiscreetButton',

@@ -7950,6 +7950,26 @@
   "@lessonTapsExtra": {
     "description": "Rhythm exercise: every note was tapped, with too many other taps."
   },
+  "lessonCountIn": "Listen to the count-in. Tap right after the 1.",
+  "@lessonCountIn": {
+    "description": "Rhythm exercise, while one bar is counted down 4, 3, 2, 1: what to do. The rhythm starts right after the 1."
+  },
+  "lessonCountInRest": "Listen to the count-in.",
+  "@lessonCountInRest": {
+    "description": "As lessonCountIn, for a rhythm that starts with a rest."
+  },
+  "lessonTapsTooSoon": "Wait for the count-in to end, then tap.",
+  "@lessonTapsTooSoon": {
+    "description": "Rhythm exercise: the player only tapped during the count-in."
+  },
+  "lessonTapsNone": "I didn’t hear any taps.",
+  "@lessonTapsNone": {
+    "description": "Rhythm exercise: the player did not tap at all."
+  },
+  "lessonTapsUneven": "Your taps are not steady enough.",
+  "@lessonTapsUneven": {
+    "description": "Rhythm exercise: enough taps, but several are not on the notes."
+  },
   "lessonBeats": "{span, select, two{{first} and {last}} other{{first} to {last}}}",
   "@lessonBeats": {
     "description": "Under a note that lasts several beats: \"3 and 4\". More than two beats: \"1 to 4\".",

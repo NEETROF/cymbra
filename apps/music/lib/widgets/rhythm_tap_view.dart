@@ -20,6 +20,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/answer_tiles.dart';
+import '../components/count_in.dart';
 import '../courses/course_manifest.dart' show RhythmTapBlock, resolveInline;
 import '../courses/lesson_rhythm.dart';
 import '../courses/lesson_sounder.dart';
@@ -113,6 +114,9 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
   int _nextDemoOnset = 0;
   StreamSubscription<MidiEvent>? _sub;
   final List<double> _taps = [];
+
+  /// Whether the player tapped while the bar was counted, too soon to count.
+  bool _tooSoon = false;
   List<bool> _hit = const [];
   bool _passed = false;
   bool _everFailed = false;
@@ -234,6 +238,7 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     _sounder.stopAll();
     _demo = false;
     _taps.clear();
+    _tooSoon = false;
     _hit = const [];
     _passed = false;
     _clockMs = -_barMs;
@@ -292,7 +297,10 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
       _Phase.countIn => _clockMs >= _resolved.onsetsMs.first - _windowMs,
       _ => false,
     };
-    if (!open) return;
+    if (!open) {
+      _tooSoon |= _phase == _Phase.countIn;
+      return;
+    }
     _taps.add(_clockMs);
     if (sound) _sounder.tap(_tapPitch, durationMs: 90);
     // The notes tapped in time are marked at once; the others wait for the end.
@@ -302,12 +310,18 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
   /// What the player reads above the rhythm.
   String _prompt(AppLocalizations l10n, String asked) => switch (_phase) {
     _ when widget.onJudged != null => asked,
-    _Phase.countIn || _Phase.tapping => l10n.lessonTapWithMetronome,
+    _Phase.countIn when widget.block.pattern.first.rest =>
+      l10n.lessonCountInRest,
+    _Phase.countIn => l10n.lessonCountIn,
+    _Phase.tapping => l10n.lessonTapWithMetronome,
     _Phase.result when !_passed => _toRedo(l10n),
     _ => asked.isEmpty ? l10n.lessonYourTurn : asked,
   };
 
   String _toRedo(AppLocalizations l10n) {
+    if (_taps.isEmpty) {
+      return _tooSoon ? l10n.lessonTapsTooSoon : l10n.lessonTapsNone;
+    }
     final missed = [
       for (final (i, hit) in _hit.indexed)
         if (!hit) i + 1,
@@ -315,20 +329,12 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     return switch (missed) {
       [] => l10n.lessonTapsExtra,
       [final only] => l10n.lessonTapMissed('$only'),
+      _ when _taps.length >= _hit.length => l10n.lessonTapsUneven,
       _ => l10n.lessonTapsMissed(missed.length),
     };
   }
 
   List<Answer> _answers(AppLocalizations l10n) => switch (_phase) {
-    _Phase.countIn => [
-      Answer(
-        key: const Key('rhythm-count-in'),
-        label: '$_left',
-        onPressed: _padTap,
-        onTouched: _padTap,
-        tone: AnswerTone.main,
-      ),
-    ],
     _Phase.tapping => [
       Answer(
         key: const Key('rhythm-pad'),
@@ -345,7 +351,7 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
         tone: AnswerTone.right,
       ),
     ],
-    _Phase.intro || _Phase.result => [
+    _ => [
       if (widget.onJudged == null)
         Answer(
           key: const Key('rhythm-listen'),
@@ -378,7 +384,7 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     final lang = Localizations.localeOf(context).languageCode;
     final compact = context.metrics.compact;
     final block = widget.block;
-    final large = _phase == _Phase.tapping || _phase == _Phase.countIn;
+    final large = _phase == _Phase.tapping;
     return LessonFrame(
       prompt: _prompt(l10n, resolveInline(block.prompt, lang)),
       bodyLeast: compact ? 140 : 250,
@@ -386,16 +392,24 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
         block: block,
         beat: _beat,
         verdict: _hit,
-        judged: _phase == _Phase.result && !_passed,
+        // With no tap at all, there is no note to blame.
+        judged: _phase == _Phase.result && !_passed && _taps.isNotEmpty,
       ),
       answerKind: LessonAnswerKind.keyboard,
-      answer: AnswerTiles(
-        size: large
-            ? (compact ? TitleSize.s28 : TitleSize.s46)
-            : (compact ? TitleSize.s22 : TitleSize.s34),
-        weight: large ? FontWeight.w800 : FontWeight.w700,
-        answers: _answers(l10n),
-      ),
+      answer: _phase == _Phase.countIn
+          ? CountIn(
+              key: const Key('rhythm-count-in'),
+              beats: block.beats,
+              left: _left,
+              onTouched: _padTap,
+            )
+          : AnswerTiles(
+              size: large
+                  ? (compact ? TitleSize.s28 : TitleSize.s46)
+                  : (compact ? TitleSize.s22 : TitleSize.s34),
+              weight: large ? FontWeight.w800 : FontWeight.w700,
+              answers: _answers(l10n),
+            ),
     );
   }
 }
