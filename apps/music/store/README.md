@@ -44,9 +44,9 @@ cd apps/music && tool/capture_store_screenshots.sh ios/iphone_6.9 fr
 Equivalently, from the repo root: `melos run screenshots -- ios/iphone_6.9`.
 
 The command drives the real app through the listing surfaces
-(`integration_test/capture_test.dart`) and writes the set for that target. Boot
-the matching simulator/emulator first; override the device with
-`CAPTURE_DEVICE="iPhone 17 Pro Max"` when yours is named differently.
+(`integration_test/capture_test.dart`) and writes the set for that target. Every
+target can be captured on a Mac, with no simulator: `CAPTURE_DEVICE=macos`. The run
+declares the platform of its target, so the phone and the tablet keep their own layout.
 
 What makes a run reproducible — and what the old, hand-made sets got wrong:
 
@@ -110,29 +110,30 @@ Then copy it to the site: `cd apps/site && yarn sync:music-media` (the site's
 
 ## Surfaces covered
 
-Each set shows the same seven surfaces, in this order:
+Each set shows the same eight surfaces, in this order:
 
 | # | Surface | What it shows |
 |---|---------|---------------|
-| 01 | `library` | The score library: interactive courses on top, favorites by level |
+| 01 | `library` | The home: the three pieces in progress, the day's session |
 | 02 | `synthesia` | The falling-notes player mid-performance, with the live accuracy gauge |
 | 03 | `staff` | The scrolling staff view of the same performance |
 | 04 | `courses` | The solfège learning path — units, lessons and progress |
 | 05 | `measures` | Measure-range selection, for drilling one passage |
 | 06 | `drums` | The animated kit, mid-groove |
-| 07 | `drums_staff` | The same drum part read on the staff |
+| 07 | `catalogue` | The online catalogue, with real pieces |
+| 08 | `drums_stage` | The kit seen from the player's seat |
 
 The drum pair only became publishable when `drums.enabled` went global: while
 it was scoped to `beta:midi-drums`, shipping those two would have advertised a
 feature an ordinary installer could not reach.
 
 Shipped features **not** in the current sets — the audit trail this table
-exists for: the score hub and its search, the seasonal leaderboard, badges and
+exists for: the seasonal leaderboard, badges and
 the rewards shop, piano-sound selection, and the note reading
 aid. Adding one is a `kCaptureSurfaces` entry in `tool/store_manifest.dart`,
 a step in `capture_test.dart`, and a re-run of every target.
 
-Keep that list short on purpose: 4 targets × 4 locales × 7 surfaces is ~22 MiB
+Keep that list short on purpose: 6 targets × 4 locales × 8 surfaces is ~50 MiB
 of PNG, replaced wholesale on every regeneration. JPEG is not the way out — on
 these images (dark, flat fields plus sharp text and glows) quality 92 comes out
 slightly *larger* than PNG and quality 85 saves 15% for visible artifacts. The

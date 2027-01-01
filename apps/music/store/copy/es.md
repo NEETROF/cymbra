@@ -12,54 +12,58 @@ Aprende piano y batería
 
 ## Descripción breve  (Play ≤80)
 
-Aprende piano y batería tocando partituras reales, con respuesta al instante.
+Aprende piano y batería tocando piezas de verdad, a tu ritmo.
 
 ## Texto promocional  (App Store ≤170)
 
-Carga partituras reales, conecta tu teclado MIDI o tu batería electrónica — o toca en pantalla — y deja que Cymbra te guíe nota a nota, a tu ritmo.
+Conecta tu teclado o tu batería electrónica, elige una pieza y toca. Cymbra te espera en cada nota, te dice qué está bien y te ayuda a repasar tus errores.
 
 ## Palabras clave  (App Store ≤100, separadas por comas, sin espacios)
 
-batería,percusión,partitura,MIDI,teclado,solfeo,synthesia,lecciones,canciones,música
+partitura,solfeo,teclado,MIDI,lecciones,principiante,canciones,ritmo,música,notas,percusión
 
 ## Descripción completa  (App Store ≤4000 · Play ≤4000)
 
-Cymbra Music convierte tu dispositivo en un profesor de piano interactivo. Carga partituras reales y toca — en un teclado MIDI conectado o siguiendo en pantalla — mientras Cymbra te escucha y te guía nota a nota.
+Aprende piano y batería tocando piezas de verdad. Conecta tu instrumento y elige una partitura: Cymbra te espera, te escucha y te muestra tus progresos.
 
-LA MÚSICA A TU MANERA
-• Notación clásica en pentagrama para practicar la lectura
-• Notas que caen al estilo Synthesia (cascada) para aprender rápido
-• Cambia de vista en cualquier momento
+TOCA A TU RITMO
+• «Espérame» detiene la música hasta que tocas la nota correcta
+• Ralentiza la pieza, o trabaja una mano cada vez
+• Elige unos compases y repítelos
+• Tres vistas para el piano: las notas que caen, el pentagrama que avanza o la partitura completa
 
-APRENDE A TU RITMO
-• El Modo Espera se detiene hasta que tocas la nota correcta — sin presión
-• Practica la mano izquierda y la derecha por separado, con colores por mano
-• Metrónomo integrado para afianzar tu tempo
+TRES PIEZAS A LA VEZ
+• Ten tres piezas en curso, para terminarlas de verdad
+• A partir del 60 %, el sitio queda libre para otra pieza
+• Las piezas que has tocado siguen ahí, para repetirlas cuando quieras
 
-SIGUE TU PROGRESO
-• Puntuación en tiempo real de tu precisión y tu ritmo
-• Retroalimentación lúdica y un resumen de la sesión tras cada intento
+ENTIENDE TUS ERRORES
+• Un resumen claro al final de cada pieza
+• Repasa nota por nota cómo has tocado, sobre la partitura
+• Trabaja enseguida los compases que hay que mejorar
+
+UN RECORRIDO PARA LEER MÚSICA
+• Lecciones cortas, desde las primeras notas hasta los acordes
+• Una sesión del día, con lecciones y una pieza
+• Una prueba de dos minutos para empezar en el lugar adecuado
 
 TAMBIÉN LA BATERÍA
-• Partes de batería reales, en el pentagrama o en un kit animado
-• Golpea el kit en pantalla, o toca tu batería electrónica
-• Asocia tus pads una vez — Cymbra se ajusta a la pieza que cargas
-• Aísla un elemento del kit para trabajar un groove, con puntuación como siempre
+• Una vista de escenario, como sentado detrás de la batería
+• ¿Te falta un plato o un tom? No cuenta
+• Toca tu batería electrónica, o en la pantalla
 
-UNA BIBLIOTECA QUE CRECE
-• Partituras de dominio público incluidas, de principiante a avanzado
-• Elige sonidos de piano de calidad, o importa tu propio SoundFont
+UN GRAN CATÁLOGO
+• Más de 1500 partituras de piano y ritmos de batería, con una cuenta
+• Filtros por nivel, ritmo, tempo o compositor
+• Añade tus propias partituras y ordénalas en colecciones
+• Piezas incluidas en la app, para tocar sin Internet
 
-Conecta cualquier teclado MIDI USB o batería electrónica, o toca en pantalla. Disponible en español, inglés, francés e italiano.
+Cymbra funciona con un teclado MIDI o una batería electrónica por USB. ¿No tienes un instrumento a mano? Toca en la pantalla.
 
-Empieza a tocar hoy — la mejor forma de aprender música es tocarla.
+En español, inglés, francés e italiano. Tema claro u oscuro.
 
-SUSCRIPCIÓN
-Cymbra Premium es una suscripción de renovación automática. El pago se carga a tu
-cuenta de la tienda y se renueva salvo que la canceles al menos 24 horas antes de
-que termine el periodo. Gestiónala o cancélala en los ajustes de tu cuenta.
-Términos de uso (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Política de privacidad: https://cymbra.app/en/privacy/
+Condiciones de uso (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Política de privacidad: https://cymbra.app/es/privacidad/
 
 ## Listing URLs
 

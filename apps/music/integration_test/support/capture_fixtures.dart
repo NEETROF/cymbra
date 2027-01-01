@@ -30,6 +30,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/services/account_service.dart';
 import 'package:music/services/audio_service.dart';
+import 'package:music/services/catalog_service.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/grpc_client.dart';
@@ -53,6 +54,7 @@ import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 
+import 'capture_catalogue.dart';
 import 'capture_courses.dart';
 
 /// The MIDI instrument the captures show as connected. A plausible product name
@@ -129,6 +131,9 @@ List<Override> captureOverrides({
   // so they resolve empty.
   myUploadsProvider.overrideWith(CaptureUploads.new),
   savedCatalogScoresProvider.overrideWith(CaptureSavedCatalogScores.new),
+  catalogServiceProvider.overrideWithValue(
+    CaptureCatalogue(captureCatalogue(locale)),
+  ),
   courseCatalogServiceProvider.overrideWithValue(const CaptureCourseCatalog()),
   courseProgressServiceProvider.overrideWithValue(
     const CaptureCourseProgress(),
