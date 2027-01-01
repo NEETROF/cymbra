@@ -16,6 +16,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -58,6 +59,9 @@ sealed class CourseCompletionState with _$CourseCompletionState {
     /// a lesson may play several pieces, and the server keeps one best for the
     /// whole lesson.
     @Default(<String, double>{}) Map<String, double> stepBest,
+
+    /// The lessons the server does not have as they are here.
+    @Default(<String>{}) Set<String> unsent,
   }) = _CourseCompletionState;
 
   /// Whether course [id] is marked completed.
@@ -88,6 +92,7 @@ class CourseCompletion extends _$CourseCompletion {
   static const String passedKey = 'courses.passed.v1';
   static const String bestKey = 'courses.best.v1';
   static const String stepBestKey = 'courses.stepbest.v1';
+  static const String unsentKey = 'courses.unsent.v1';
 
   /// The reconciliation waits for it: a result recorded on a previous launch is
   /// sent instead of being read as absent.
@@ -128,6 +133,15 @@ class CourseCompletion extends _$CourseCompletion {
     await _reconcile() ? retry.reset() : retry.failed();
   }
 
+  /// Sends now what the server does not have; ends once it answered, or did not.
+  Future<void> syncNow() => _retry.networkIsBack();
+
+  Future<void> _setUnsent(Set<String> ids) async {
+    if (setEquals(ids, state.unsent)) return;
+    state = state.copyWith(unsent: ids);
+    await _store(unsentKey, ids.toList());
+  }
+
   /// False when the server is to be asked again.
   Future<bool> _reconcile() async {
     // Nothing from before an erasure goes up (change: add-music-data-erasure).
@@ -148,7 +162,7 @@ class CourseCompletion extends _$CourseCompletion {
     }
     // Emptied meanwhile: this is built again, and reconciles again.
     if (!epochs.isNow(epoch)) return true;
-    var allSent = true;
+    final refused = <String>{};
     final server = {for (final r in records) r.courseId: r};
     state = state.copyWith(
       loaded: true,
@@ -172,7 +186,7 @@ class CourseCompletion extends _$CourseCompletion {
       try {
         await service.recordCompletion(id, knownErasedAt: knownErasedAt);
       } catch (_) {
-        allSent = false;
+        refused.add(id);
       }
     }
     for (final MapEntry(key: id, value: best) in local.bestPct.entries) {
@@ -190,10 +204,17 @@ class CourseCompletion extends _$CourseCompletion {
           knownErasedAt: knownErasedAt,
         );
       } catch (_) {
-        allSent = false;
+        refused.add(id);
       }
     }
-    return allSent;
+    if (!epochs.isNow(epoch)) return true;
+    await _setUnsent({
+      // Done meanwhile: each sends itself.
+      for (final id in state.unsent)
+        if (!local.isDone(id) && !local.bestPct.containsKey(id)) id,
+      ...refused,
+    });
+    return refused.isEmpty;
   }
 
   /// The higher of the two for each key.
@@ -214,6 +235,7 @@ class CourseCompletion extends _$CourseCompletion {
     final passed = await _ids(prefs, passedKey);
     final best = await _scores(prefs, bestKey);
     final stepBest = await _scores(prefs, stepBestKey);
+    final unsent = await _ids(prefs, unsentKey);
     if (!epochs.isNow(epoch)) return;
     // Union with anything already marked in memory: a completion recorded before
     // the restore finished (a race) must not be clobbered by the restored set.
@@ -223,6 +245,7 @@ class CourseCompletion extends _$CourseCompletion {
       passed: {...passed, ...state.passed},
       bestPct: _best(best, state.bestPct),
       stepBest: _best(stepBest, state.stepBest),
+      unsent: {...unsent, ...state.unsent},
     );
   }
 
@@ -265,15 +288,20 @@ class CourseCompletion extends _$CourseCompletion {
   /// Records on the server too, so it shows on the user's other devices. What it did
   /// not get goes with the next reconciliation.
   Future<void> _send(
+    String id,
     Future<void> Function(CourseProgressService service, int knownErasedAt)
     call,
   ) async {
+    if (ref.read(currentUserIdProvider) == null) return;
+    await _setUnsent({...state.unsent, id});
     if (!ref.read(canUseOnlineServicesProvider)) return;
     try {
       final service = ref.read(courseProgressServiceProvider);
       final erasure = ref.read(musicDataErasureProvider.notifier);
       await call(service, await erasure.knownErasedAt());
+      await _setUnsent({...state.unsent}..remove(id));
     } catch (_) {
+      await _setUnsent({...state.unsent, id});
       _retry.failed();
     }
   }
@@ -303,6 +331,7 @@ class CourseCompletion extends _$CourseCompletion {
       return;
     }
     await _send(
+      id,
       (service, knownErasedAt) => service.recordPieceResult(
         id,
         passed: passed,
@@ -320,6 +349,7 @@ class CourseCompletion extends _$CourseCompletion {
     state = state.copyWith(completed: next);
     await _store(prefsKey, next.toList());
     await _send(
+      id,
       (service, knownErasedAt) =>
           service.recordCompletion(id, knownErasedAt: knownErasedAt),
     );

@@ -33,6 +33,7 @@ import 'package:music/state/play_activity_notifier.dart';
 import 'package:music/state/play_sync_notifier.dart';
 import 'package:music/state/profile_notifier.dart';
 import 'package:music/state/session_notifier.dart';
+import 'package:music/state/sync_line.dart';
 
 import 'global_leaderboard_fakes.dart';
 import 'localized.dart';
@@ -123,6 +124,8 @@ List<Override> profileOverrides({
 }) => [
   appLocaleProvider.overrideWith(() => _FixedLocale(locale)),
   playSyncNotifierProvider.overrideWith(_IdlePlaySync.new),
+  // Its own tests count; here nothing waits.
+  unsentCountProvider.overrideWithValue(0),
   nowFnProvider.overrideWithValue(() => drawnNow),
   currentUserIdProvider.overrideWithValue('me'),
   canUseOnlineServicesProvider.overrideWithValue(online),

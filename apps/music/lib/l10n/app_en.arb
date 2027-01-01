@@ -9173,5 +9173,21 @@
         "type": "String"
       }
     }
-  }
+  },
+  "syncWaiting": "{count, plural, =1{1 item to sync} other{{count} items to sync}}",
+  "@syncWaiting": {"description": "Line of the profile: how many things done here are not on the account yet.", "placeholders": {"count": {"type": "int"}}},
+  "syncOffline": "{count, plural, =1{1 item to send once back online} other{{count} items to send once back online}}",
+  "@syncOffline": {"description": "The same line without network.", "placeholders": {"count": {"type": "int"}}},
+  "syncSend": "Send",
+  "@syncSend": {"description": "Button of that line: sends them now."},
+  "syncSending": "Syncing…",
+  "@syncSending": {"description": "The line while they are being sent."},
+  "syncDone": "Everything is up to date",
+  "@syncDone": {"description": "The line once all was sent."},
+  "syncFailed": "Not sent yet",
+  "@syncFailed": {"description": "The line when the server did not answer."},
+  "syncFailedNote": "We will try again on our own",
+  "@syncFailedNote": {"description": "Under it: the app will send by itself later."},
+  "syncRetry": "Try again",
+  "@syncRetry": {"description": "Button of that line after a failure."}
 }

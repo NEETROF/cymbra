@@ -31,6 +31,7 @@ import 'music_data_epoch.dart';
 import 'music_data_erasure.dart';
 import 'now_provider.dart';
 import 'practice_places.dart';
+import 'places_unsent.dart';
 import 'session_notifier.dart';
 import 'sync_retry.dart';
 import 'score_catalog.dart';
@@ -248,6 +249,9 @@ class RecentPieces extends _$RecentPieces {
   static const Duration firstAnswer = Duration(seconds: 2);
 
   Future<void> _writes = Future<void>.value();
+
+  /// The places being told to the server after its last answer.
+  Future<void> _told = Future<void>.value();
   late SyncRetry _retry;
 
   /// Not through [ref], which refuses between a change of account, or an erasure,
@@ -318,9 +322,12 @@ class RecentPieces extends _$RecentPieces {
         };
         bool isNews(PlayedPiece p, DateTime since) =>
             !p.ids.any((id) => told[id] != null && !since.isAfter(told[id]!));
-        unawaited(() async {
-          if (await _sendPlaces(userId, where: isNews)) retry.reset();
-        }());
+        final unsent = _read(placesUnsentProvider.notifier);
+        _told = () async {
+          if (!await _sendPlaces(userId, where: isNews)) return;
+          retry.reset();
+          await unsent.set(userId, unsent: false);
+        }();
       }
       return changed;
     } catch (e) {
@@ -331,6 +338,14 @@ class RecentPieces extends _$RecentPieces {
     }
   }
 
+  /// Sends now what the server does not have; ends once it answered, or did not.
+  Future<void> syncNow() async {
+    if (_read(currentUserIdProvider) == null) return;
+    await future;
+    await _retry.networkIsBack();
+    await _told;
+  }
+
   /// Tells the server which pieces took or left a place, for the other devices.
   /// Those it did not get are told again with the next answer, which is asked for.
   Future<bool> _sendPlaces(
@@ -338,6 +353,7 @@ class RecentPieces extends _$RecentPieces {
     required bool Function(PlayedPiece piece, DateTime since) where,
   }) async {
     final retry = _retry;
+    final unsent = _read(placesUnsentProvider.notifier);
     try {
       final erasure = _read(musicDataErasureProvider.notifier);
       final epochs = _read(musicDataEpochProvider.notifier);
@@ -365,6 +381,7 @@ class RecentPieces extends _$RecentPieces {
       return true;
     } catch (e) {
       debugPrint('places not sent ($e)');
+      unawaited(unsent.set(userId, unsent: true));
       retry.failed();
       return false;
     }

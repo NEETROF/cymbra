@@ -23,7 +23,7 @@
     "path": {
       "id": "aa8281e8-053d-4455-a0c5-bb6ebb05c2a9",
       "title": "Cymbra Music, refonte, parcours",
-      "version": "1798740013-fd73"
+      "version": "1798794537-1d5e"
     }
   },
   "approved_on": "2026-12-31",
@@ -22974,6 +22974,336 @@
       "w": 1440,
       "h": 900,
       "sha256": "0030ae904ce4eed1774e8ceca8838fc4ad89f738f79f1b4719a34921651bed3a",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-attente-ordinateur.dc.html",
+      "title": "512. Profil, des choses à synchroniser · Ordinateur",
+      "page": "synchro",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "81fc4893218fe43112da1b245e7be502cfa3902231ee8e9ebbadc2d58618150d",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-attente-tablette.dc.html",
+      "title": "512. Profil, des choses à synchroniser · Tablette",
+      "page": "synchro",
+      "x": 0,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "f4add4471fceb3c9fcc4dd8a27c3b3488684f558d31529b4c0964c3dbb0579c3",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-attente-mobile.dc.html",
+      "title": "512. Profil, des choses à synchroniser · Mobile",
+      "page": "synchro",
+      "x": 0,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "a97d74435374b740984dddbe5cfc34f79b367ad3035f40432ab041cb9ece5ad2",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-attente-clair-ordinateur.dc.html",
+      "title": "513. Profil, des choses à synchroniser, thème clair · Ordinateur",
+      "page": "synchro",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "1a03630ef50e639fee01b7f9ad11ca2c422f84a6d89950ba2dbc9d7c7bc3c9cd",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-attente-clair-tablette.dc.html",
+      "title": "513. Profil, des choses à synchroniser, thème clair · Tablette",
+      "page": "synchro",
+      "x": 1520,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "b4ec5013e655702d51da4f89b6b68e53c13373aa709876d75e799b02e427254d",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-attente-clair-mobile.dc.html",
+      "title": "513. Profil, des choses à synchroniser, thème clair · Mobile",
+      "page": "synchro",
+      "x": 1520,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "8966d842f883bdd063ed41a1db57a06134728410b352d0fdde594b25306260e2",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-envoi-ordinateur.dc.html",
+      "title": "514. Profil, synchronisation en cours · Ordinateur",
+      "page": "synchro",
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "effdb12d627e4601aa3e9e637b56e9445bf3713401bc6a1d5c4473765778c01b",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-envoi-tablette.dc.html",
+      "title": "514. Profil, synchronisation en cours · Tablette",
+      "page": "synchro",
+      "x": 3040,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "52d47922b83d494132bd457e4f9b9164e01aa555647d5c03859837209ce1ebd9",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-envoi-mobile.dc.html",
+      "title": "514. Profil, synchronisation en cours · Mobile",
+      "page": "synchro",
+      "x": 3040,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "111a059929150fecce04c1112b1195de97f488549feacc3e5dff962026ec6bd0",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-envoi-clair-ordinateur.dc.html",
+      "title": "515. Profil, synchronisation en cours, thème clair · Ordinateur",
+      "page": "synchro",
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "c18c0aa89966ccb1088872352e06716c1d26d361cd5e9a54b838819ddaefacec",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-envoi-clair-tablette.dc.html",
+      "title": "515. Profil, synchronisation en cours, thème clair · Tablette",
+      "page": "synchro",
+      "x": 4560,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "d12d68157d8bad671086cdfe8f9a10ba1ec1212035146b3bbd6f4535a08068ea",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-envoi-clair-mobile.dc.html",
+      "title": "515. Profil, synchronisation en cours, thème clair · Mobile",
+      "page": "synchro",
+      "x": 4560,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "0b412fc2b63c2aa16c7d99ec9d30c2c5618dfb7a2d8aa8ba30d87a203bf7d146",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-fait-ordinateur.dc.html",
+      "title": "516. Profil, tout est à jour · Ordinateur",
+      "page": "synchro",
+      "x": 6080,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "0b642419a6a00514c27d62218d182cd9178a49b9221765046fe379c0e2bf964f",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-fait-tablette.dc.html",
+      "title": "516. Profil, tout est à jour · Tablette",
+      "page": "synchro",
+      "x": 6080,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "52c8e322a00994ed52a45bfd0b8e4679a5a7c5e3392ecbf58c6455e95356d917",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-fait-mobile.dc.html",
+      "title": "516. Profil, tout est à jour · Mobile",
+      "page": "synchro",
+      "x": 6080,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "6574df24b14f0f43a229b25af004f804c23b7d16464ff865b794fad9596efd18",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-fait-clair-ordinateur.dc.html",
+      "title": "517. Profil, tout est à jour, thème clair · Ordinateur",
+      "page": "synchro",
+      "x": 7600,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "5caa34d9f561cc99b18dd10df1a55c0306fcc63ea67330ea86542c3785a802ce",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-fait-clair-tablette.dc.html",
+      "title": "517. Profil, tout est à jour, thème clair · Tablette",
+      "page": "synchro",
+      "x": 7600,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "7035bc519b134571219466b302adef11e1be8ef63e934a2bd9bf33109c9b641b",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-fait-clair-mobile.dc.html",
+      "title": "517. Profil, tout est à jour, thème clair · Mobile",
+      "page": "synchro",
+      "x": 7600,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "50010a2ab1883056b8df183c016a5d6546d5125eebfe84c1e3dd2fd3514bf043",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-hors-ordinateur.dc.html",
+      "title": "518. Profil, à envoyer au retour d’Internet · Ordinateur",
+      "page": "synchro",
+      "x": 9120,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "9075e654041775067a1a1f22d1fdee208d928cc9d62bf45d184cc10bae275eca",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-hors-tablette.dc.html",
+      "title": "518. Profil, à envoyer au retour d’Internet · Tablette",
+      "page": "synchro",
+      "x": 9120,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "8c9e6c6b12d5e22787bbad08358b8597ccfbffae961b99649e03f7c6b9696b1e",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-hors-mobile.dc.html",
+      "title": "518. Profil, à envoyer au retour d’Internet · Mobile",
+      "page": "synchro",
+      "x": 9120,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "402862018407bce11f858c5b0ca58a6a718ac51a92235e1ef8c92e448840e616",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-hors-clair-ordinateur.dc.html",
+      "title": "519. Profil, à envoyer au retour d’Internet, thème clair · Ordinateur",
+      "page": "synchro",
+      "x": 10640,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "245ee810369b610f8aadb925c30d35fc26bafe716a937dd309b10465ae0f479b",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-hors-clair-tablette.dc.html",
+      "title": "519. Profil, à envoyer au retour d’Internet, thème clair · Tablette",
+      "page": "synchro",
+      "x": 10640,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "e2a4240aecc6cd35caf7288c19236fc16d234fec322f3266a8faf9636f912258",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-hors-clair-mobile.dc.html",
+      "title": "519. Profil, à envoyer au retour d’Internet, thème clair · Mobile",
+      "page": "synchro",
+      "x": 10640,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "50a2977abe2c66dcf3ccfd7c1351c47e26bd87ba310e021d62275a07d4596e9c",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-echec-ordinateur.dc.html",
+      "title": "520. Profil, pas encore envoyé · Ordinateur",
+      "page": "synchro",
+      "x": 12160,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "7530de7c50d4ab399d6740fac758769cdde2bb41962a30c2215d86081a2ca84b",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-echec-tablette.dc.html",
+      "title": "520. Profil, pas encore envoyé · Tablette",
+      "page": "synchro",
+      "x": 12160,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "adeded4cbfd8066af7081f65e40f2f7c26a3f189d6ec4231373cc221d4330025",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-echec-mobile.dc.html",
+      "title": "520. Profil, pas encore envoyé · Mobile",
+      "page": "synchro",
+      "x": 12160,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "be1d2def2f018a1716119e4498b730c1e8e30a17fd79fcb62dfe18f471a1ea20",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-echec-clair-ordinateur.dc.html",
+      "title": "521. Profil, pas encore envoyé, thème clair · Ordinateur",
+      "page": "synchro",
+      "x": 13680,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "sha256": "7516a4280485cf7913d4fb88e4ffa00a1570472e5ec6de73d703e2db699d5936",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-echec-clair-tablette.dc.html",
+      "title": "521. Profil, pas encore envoyé, thème clair · Tablette",
+      "page": "synchro",
+      "x": 13680,
+      "y": 1020,
+      "w": 1376,
+      "h": 1032,
+      "sha256": "caacf14bf69d13629678bdfe6f37c1046f79fddbe2a0e0d1b7bb15fca9956c99",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-profil-synchro-echec-clair-mobile.dc.html",
+      "title": "521. Profil, pas encore envoyé, thème clair · Mobile",
+      "page": "synchro",
+      "x": 13680,
+      "y": 2172,
+      "w": 956,
+      "h": 440,
+      "sha256": "8a24edecc91549ae0c4718b4a5f646e481a2b3d1108cec7fd9c1caa5090fd068",
       "document": "path"
     }
   ]

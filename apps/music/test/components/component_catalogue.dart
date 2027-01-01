@@ -87,6 +87,7 @@ import 'catalogue/sound_card.dart';
 import 'catalogue/sound_hero.dart';
 import 'catalogue/sound_pictures.dart';
 import 'catalogue/state_panels.dart';
+import 'catalogue/status_line.dart';
 import 'catalogue/streak.dart';
 import 'catalogue/success_notice.dart';
 import 'catalogue/surfaces.dart';
@@ -179,6 +180,7 @@ final componentCatalogue = <CatalogueEntry>[
   soundHeroSamples,
   soundPicturesSamples,
   statePanelsSamples,
+  statusLineSamples,
   streakSamples,
   successNoticeSamples,
   surfacesSamples,

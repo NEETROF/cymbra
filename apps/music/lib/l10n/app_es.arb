@@ -1825,5 +1825,13 @@
   "pathAcquired": "Ya dominado",
   "pathAcquiredShort": "{count, plural, =1{1 lección ya dominada.} other{{count} lecciones ya dominadas.}}",
   "placementFoundTitle": "Empiezas {unit, select, u2{por el ritmo} u3{por las notas más agudas} u4{por la clave de fa} u5{por las corcheas} u6{por los sostenidos y bemoles} u7{por los intervalos y acordes} other{por «{title}»}}",
-  "pathAcquiredIntro": "{count, plural, =1{1 lección ya dominada, empiezas {unit, select, u2{por el ritmo} u3{por las notas más agudas} u4{por la clave de fa} u5{por las corcheas} u6{por los sostenidos y bemoles} u7{por los intervalos y acordes} other{por «{title}»}}.} other{{count} lecciones ya dominadas, empiezas {unit, select, u2{por el ritmo} u3{por las notas más agudas} u4{por la clave de fa} u5{por las corcheas} u6{por los sostenidos y bemoles} u7{por los intervalos y acordes} other{por «{title}»}}.}}"
+  "pathAcquiredIntro": "{count, plural, =1{1 lección ya dominada, empiezas {unit, select, u2{por el ritmo} u3{por las notas más agudas} u4{por la clave de fa} u5{por las corcheas} u6{por los sostenidos y bemoles} u7{por los intervalos y acordes} other{por «{title}»}}.} other{{count} lecciones ya dominadas, empiezas {unit, select, u2{por el ritmo} u3{por las notas más agudas} u4{por la clave de fa} u5{por las corcheas} u6{por los sostenidos y bemoles} u7{por los intervalos y acordes} other{por «{title}»}}.}}",
+  "syncWaiting": "{count, plural, =1{1 elemento por sincronizar} other{{count} elementos por sincronizar}}",
+  "syncOffline": "{count, plural, =1{1 elemento por enviar cuando vuelva Internet} other{{count} elementos por enviar cuando vuelva Internet}}",
+  "syncSend": "Enviar",
+  "syncSending": "Sincronizando…",
+  "syncDone": "Todo está al día",
+  "syncFailed": "Aún no enviado",
+  "syncFailedNote": "Lo reintentaremos solos",
+  "syncRetry": "Reintentar"
 }

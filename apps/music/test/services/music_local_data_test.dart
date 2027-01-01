@@ -72,6 +72,7 @@ const _erasedFiles = {
   'state/favorites_index_store.dart',
   'state/imported_soundfonts.dart',
   'state/owned_sounds_store.dart',
+  'state/places_unsent.dart',
   'state/play_outbox_store.dart',
   'state/post_play_rating_notifier.dart',
   'state/practice_settings_store.dart',
