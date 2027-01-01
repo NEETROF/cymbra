@@ -190,6 +190,24 @@ void main() {
     expect(completions, [true]);
   });
 
+  testWidgets('tapping on the numbered beats counts as on the pad', (
+    tester,
+  ) async {
+    final audio = RecordingAudioService();
+    final completions = <bool>[];
+    await pumpView(tester, audio: audio, completions: completions);
+    final bar = find.byKey(const Key('rhythm-bar'));
+    // Before the start, they do nothing.
+    await tester.tap(bar);
+    expect(audio.noteOns, isEmpty);
+    await startIntoTapping(tester);
+    await tester.tap(bar);
+    await advance(tester, 1000);
+    await tester.tap(bar);
+    await advance(tester, 2000);
+    expect(completions, [true]);
+  });
+
   testWidgets('tapping steadily after each click passes', (tester) async {
     final completions = <bool>[];
     await pumpView(

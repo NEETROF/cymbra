@@ -390,6 +390,7 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
       bodyLeast: compact ? 140 : 250,
       body: _RhythmBar(
         block: block,
+        onTouched: _padTap,
         beat: _beat,
         verdict: _hit,
         // With no tap at all, there is no note to blame.
@@ -418,12 +419,17 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
 class _RhythmBar extends StatelessWidget {
   const _RhythmBar({
     required this.block,
+    required this.onTouched,
     required this.beat,
     required this.verdict,
     required this.judged,
   });
 
   final RhythmTapBlock block;
+
+  /// Called as soon as a finger lands on it: the numbered beats look like keys,
+  /// so tapping the rhythm on them counts as on the pad.
+  final VoidCallback onTouched;
   final ValueListenable<int> beat;
   final List<bool> verdict;
   final bool judged;
@@ -446,18 +452,22 @@ class _RhythmBar extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: compact ? 560 : 920),
-          child: CustomPaint(
-            key: const Key('rhythm-bar'),
-            size: Size.infinite,
-            painter: RhythmBarPainter(
-              tokens: context.tokens,
-              compact: compact,
-              pattern: block.pattern,
-              beats: block.beats,
-              beatType: block.beatType,
-              beat: beat,
-              verdict: verdict,
-              judged: judged,
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (_) => onTouched(),
+            child: CustomPaint(
+              key: const Key('rhythm-bar'),
+              size: Size.infinite,
+              painter: RhythmBarPainter(
+                tokens: context.tokens,
+                compact: compact,
+                pattern: block.pattern,
+                beats: block.beats,
+                beatType: block.beatType,
+                beat: beat,
+                verdict: verdict,
+                judged: judged,
+              ),
             ),
           ),
         ),

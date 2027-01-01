@@ -56,3 +56,13 @@ rhythm starts with a note.
 
 - **WHEN** the rhythm to tap starts with a rest
 - **THEN** the sentence says only to listen to the count-in
+
+### Requirement: The written rhythm can be tapped
+
+A tap on the written rhythm or its numbered beats SHALL count as a tap on the pad, whichever beat is
+touched.
+
+#### Scenario: Tapping on the numbers
+
+- **WHEN** the player taps each note in time on the numbered beats
+- **THEN** the rhythm is passed

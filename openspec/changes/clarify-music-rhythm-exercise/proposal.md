@@ -11,6 +11,8 @@ count-in looked like a button although taps were ignored there.
 
 - **A steady delay is forgiven.** When the taps are all late by about the same, that delay is taken
   off before they are compared with the notes. Uneven taps and missing ones are still refused.
+- **The numbered beats can be tapped too.** They look like keys: a learner tapped the rhythm on them, and
+  nothing was heard.
 - **The exercise says what went wrong**: tapped only during the count-in, no tap heard, or taps not
   steady enough.
 - **The count-in no longer looks like a button**: 4 3 2 1 in a plain frame, the current one lit.
