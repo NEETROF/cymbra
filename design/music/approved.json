@@ -13,20 +13,20 @@
     "more": {
       "id": "0ad0ac34-467d-47c9-b92d-d10216e2f03b",
       "title": "Cymbra Music, refonte, suite des écrans",
-      "version": "1798740019-a634"
+      "version": "1798836315-a41e"
     },
     "light": {
       "id": "d577a42c-8222-49ae-b248-be4049bf9710",
       "title": "Cymbra Music, refonte, thème clair",
-      "version": "1798740024-c174"
+      "version": "1798836073-b8ba"
     },
     "path": {
       "id": "aa8281e8-053d-4455-a0c5-bb6ebb05c2a9",
       "title": "Cymbra Music, refonte, parcours",
-      "version": "1798829238-0b6c"
+      "version": "1798835885-0fc5"
     }
   },
-  "approved_on": "2026-12-31",
+  "approved_on": "2027-01-01",
   "drawings": [
     {
       "file": "project/Refonte-accueil-ordinateur.dc.html",
@@ -7903,7 +7903,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "fc079b202313479929779915ee4781248d7b64dcc9413bcbf33a0332d0b5f1b1",
+      "sha256": "b6ba531edb92be727f768fc8b62b35983722cbf893f9f1eba883deb6965fc47d",
       "document": "more"
     },
     {
@@ -7936,7 +7936,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "6ef017d6c1be97dc7b283b802f0432549f8bbe3bf1039a4a3bfae03daf9a255d",
+      "sha256": "2b29297dc07e075f18f2a5b53632512f0a470933060bf3105cc91c59faa4853d",
       "document": "more"
     },
     {
@@ -7969,7 +7969,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "c8a4b21bd60cc3459a06178e7652a8e1a932c3a5fb7bcc29a5b5718de51c8cae",
+      "sha256": "67369805f531e1c8f1f0a13571e3803478f9b205c66129867a204582656b7400",
       "document": "more"
     },
     {
@@ -11280,7 +11280,7 @@
       "y": 2172,
       "w": 956,
       "h": 440,
-      "sha256": "9464d3800601f18954aeb4bbd8e0cd3bf7d5fc8893cc5b1a310e0b15c3787d6c",
+      "sha256": "2adba1651852d4f193778d726ab73f41b9a20839979a87c122eaf940d321924b",
       "document": "light"
     },
     {
@@ -24162,6 +24162,28 @@
       "w": 1376,
       "h": 1032,
       "sha256": "7986c3fdb1b89c36964c58e6890cd0dd002568447ebc4276d99d8a303918bcc0",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-catalogue-sans-compte-petit-ordinateur.dc.html",
+      "title": "552. Catalogue sans compte, petits écrans · Ordinateur",
+      "page": "petits",
+      "x": 0,
+      "y": 0,
+      "w": 2180,
+      "h": 1420,
+      "sha256": "bc0d24f83d685f8f7ca94ff4d7d21c63710b3d1346304e02c01822f105acd041",
+      "document": "path"
+    },
+    {
+      "file": "project/Refonte-catalogue-sans-compte-petit-clair-ordinateur.dc.html",
+      "title": "553. Catalogue sans compte, petits écrans, thème clair · Ordinateur",
+      "page": "petits",
+      "x": 2300,
+      "y": 0,
+      "w": 2180,
+      "h": 1420,
+      "sha256": "56c412e330077bfcfe9977784efeb66b6c1010cba90c331695d92f2d4c7ba60b",
       "document": "path"
     }
   ]
