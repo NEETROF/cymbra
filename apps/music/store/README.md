@@ -11,7 +11,7 @@ store/
 ├── manifest.json                      # generated: the declared targets, locales and assets
 ├── play/
 │   ├── play_icon_512.png              # Google Play hi-res icon, 512×512, opaque
-│   └── play_feature_graphic_1024x500.png  # Google Play feature graphic
+│   └── <locale>/play_feature_graphic_1024x500.png  # Google Play feature graphic (tool/play_feature_graphic.py)
 ├── ios/
 │   ├── iphone_6.9/<locale>/NN_<surface>.png   # 2868×1320 landscape
 │   └── ipad_13/<locale>/NN_<surface>.png      # 2752×2064 landscape
