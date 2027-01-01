@@ -107,9 +107,9 @@ class CourseCompletion extends _$CourseCompletion {
     // Reconcile with the server as soon as the player is known (sign-in, or an
     // account resolved late), and once now if they already are.
     ref.listen(currentUserIdProvider, (_, userId) {
-      if (userId != null) _sync();
+      if (userId != null) unawaited(_retry.ask());
     });
-    if (ref.read(currentUserIdProvider) != null) _sync();
+    if (ref.read(currentUserIdProvider) != null) unawaited(_retry.ask());
     return const CourseCompletionState();
   }
 
@@ -120,10 +120,10 @@ class CourseCompletion extends _$CourseCompletion {
   /// the network.
   Future<void> _sync() async {
     if (ref.read(currentUserIdProvider) == null) return;
-    _online ??= ref.read(connectivityServiceProvider).onOnline.listen((_) {
-      _retry.reset();
-      unawaited(_sync());
-    });
+    _online ??= ref
+        .read(connectivityServiceProvider)
+        .onOnline
+        .listen((_) => unawaited(_retry.networkIsBack()));
     final retry = _retry;
     await _reconcile() ? retry.reset() : retry.failed();
   }

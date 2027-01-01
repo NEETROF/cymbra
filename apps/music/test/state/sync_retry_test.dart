@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/connectivity_service.dart';
@@ -76,6 +78,43 @@ void main() {
       ..failed();
     await timer.elapse();
     expect(asked, 1);
+  });
+
+  test('a network that comes and goes does not pile up the tries', () async {
+    final answers = <Completer<void>>[];
+    var underWay = 0, most = 0;
+    final shaky = container.read(
+      Provider(
+        (ref) => SyncRetry(ref, () async {
+          underWay++;
+          if (underWay > most) most = underWay;
+          final answer = Completer<void>();
+          answers.add(answer);
+          await answer.future;
+          underWay--;
+        }),
+      ),
+    );
+    Future<void> answer(int question) async {
+      answers[question].complete();
+      await pumpEventQueue();
+    }
+
+    for (var i = 0; i < 10; i++) {
+      unawaited(shaky.networkIsBack());
+      shaky.failed();
+    }
+    await pumpEventQueue();
+    expect(answers, hasLength(1), reason: 'one under way');
+    await answer(0);
+    expect(answers, hasLength(2), reason: 'one more for the nine others');
+    await timer.elapse();
+    await answer(1);
+    expect(answers, hasLength(3), reason: 'the only try that waited');
+    await answer(2);
+    expect(answers, hasLength(3));
+    expect(timer.pending, isNull);
+    expect(most, 1);
   });
 
   test('ends with its provider', () async {

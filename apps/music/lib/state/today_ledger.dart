@@ -129,12 +129,10 @@ class TodayLedger extends _$TodayLedger {
       unawaited(sync());
     });
     if (userId != null) {
-      final online = ref.watch(connectivityServiceProvider).onOnline.listen((
-        _,
-      ) {
-        _retry.reset();
-        unawaited(sync());
-      });
+      final online = ref
+          .watch(connectivityServiceProvider)
+          .onOnline
+          .listen((_) => unawaited(_retry.networkIsBack()));
       ref.onDispose(online.cancel);
     }
     _restoring = _restore(userId);

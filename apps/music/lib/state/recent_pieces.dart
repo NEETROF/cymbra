@@ -262,14 +262,14 @@ class RecentPieces extends _$RecentPieces {
     final connectivity = ref.watch(connectivityServiceProvider);
     Future<void> ask() => _show(userId, after: _addAccountPieces(userId));
     _retry = SyncRetry(ref, ask);
-    final online = connectivity.onOnline.listen((_) {
-      _retry.reset();
-      unawaited(ask());
-    });
+    final online = connectivity.onOnline.listen(
+      (_) => unawaited(_retry.networkIsBack()),
+    );
     ref.onDispose(online.cancel);
 
     final pieces = await _stored(userId);
     final added = _addAccountPieces(userId);
+    unawaited(_retry.during(added));
     if (pieces.isEmpty && !await connectivity.isDefinitelyOffline()) {
       final inTime = await added.timeout(firstAnswer, onTimeout: () => false);
       if (inTime) return _stored(userId);

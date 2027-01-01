@@ -121,6 +121,15 @@ void main() {
       expect(retry.pending, isNull);
     });
 
+    test('is sent once when the network comes and goes', () async {
+      progress.error = null;
+      for (var i = 0; i < 10; i++) {
+        back.add(null);
+      }
+      await _settle();
+      expect(progress.recorded, ['l1']);
+    });
+
     test('is sent later when it was announced too early', () async {
       back.add(null);
       await _settle();

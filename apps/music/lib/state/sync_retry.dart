@@ -29,7 +29,8 @@ PlayRetryScheduler Function() retrySchedulerFactory(Ref ref) =>
 
 /// Asks again for what the server did not get, as the finished plays do, with the same
 /// growing delays. The network is announced a little before it answers: one try at its
-/// return is not enough.
+/// return is not enough. However often the network comes and goes, one question is
+/// under way at most, and one try waits at most.
 class SyncRetry {
   /// Ends with the provider of [ref].
   SyncRetry(Ref ref, this._again)
@@ -45,8 +46,40 @@ class SyncRetry {
   final PlayRetryScheduler _scheduler;
   final ConnectivityService _connectivity;
   int _attempt = 0;
+  int _turn = 0;
   bool _waiting = false;
+  Future<void>? _running;
+  bool _askAgain = false;
   bool _ended = false;
+
+  /// The network is back: asks at once, with the delays from the start.
+  Future<void> networkIsBack() {
+    reset();
+    return ask();
+  }
+
+  /// Asks now. Asked for while a question is under way, one more follows it, however
+  /// many times.
+  Future<void> ask() {
+    if (_running case final running?) {
+      _askAgain = true;
+      return running;
+    }
+    return during(_again());
+  }
+
+  /// [question] is under way: what is asked for meanwhile follows it.
+  Future<void> during(Future<void> question) => _running = () async {
+    try {
+      await question;
+      while (_askAgain && !_ended) {
+        _askAgain = false;
+        await _again();
+      }
+    } finally {
+      _running = null;
+    }
+  }();
 
   /// Something was not sent, or not read. Without any network nothing is asked: its
   /// return does it.
@@ -54,11 +87,13 @@ class SyncRetry {
     if (_ended || _waiting) return;
     _waiting = true;
     _attempt++;
+    final turn = ++_turn;
     _scheduler.schedule(playOutboxBackoff(_attempt), () async {
       final offline = await _connectivity.isDefinitelyOffline();
-      if (_ended || !_waiting) return;
+      // Another try was put in its place meanwhile.
+      if (_ended || !_waiting || turn != _turn) return;
       _waiting = false;
-      if (!offline) await _again();
+      if (!offline) await ask();
     });
   }
 

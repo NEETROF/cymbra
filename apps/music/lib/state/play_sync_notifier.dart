@@ -95,6 +95,9 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
   // Serializes drains so concurrent triggers (launch, capture, connectivity)
   // never overlap and `await drain()` always includes the caller's own work.
   Future<void> _chain = Future<void>.value();
+  // The drain that waits its turn, if any: it will read whatever is added until then,
+  // so a network that comes and goes does not queue one each time.
+  Future<void>? _queued;
   // Set once the container is gone (app shutdown). Every entry point checks it,
   // so an in-flight or scheduled drain never reads a disposed container — the
   // pending entries are durable and flush on the next launch anyway.
@@ -204,7 +207,12 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
   /// a backoff retry is scheduled — nothing un-acked is ever dropped. Drains are
   /// serialized, so `await drain()` waits for any in-flight drain then its own.
   Future<void> drain() {
-    final next = _chain.then((_) => _drainOnce());
+    if (_queued case final queued?) return queued;
+    final next = _chain.then((_) {
+      _queued = null;
+      return _drainOnce();
+    });
+    _queued = next;
     // Keep the chain alive even if a drain throws unexpectedly.
     _chain = next.catchError((_) {});
     return next;
