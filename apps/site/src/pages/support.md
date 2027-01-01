@@ -24,22 +24,14 @@ Pour que nous puissions vous aider rapidement, précisez si possible :
 
 ## Questions fréquentes
 
-### Mon abonnement
+### Est-ce que c'est payant ?
 
-Cymbra Music est gratuit : aucun abonnement n'est en vente. Si vous en avez encore un
-en cours, il se gère depuis la boutique qui l'a encaissé :
-
-- **App Store** : Réglages → votre nom → *Abonnements* ;
-- **Google Play** : Play Store → votre profil → *Paiements et abonnements* ;
-- **achat sur le web** : [Mon compte](/account).
-
-Après un changement d'appareil, ouvrez *Abonnement* dans l'app et touchez
-*Restaurer les achats*.
+Non. Cymbra Music est gratuit : aucun abonnement ni contenu n'est en vente.
 
 ### Mon compte
 
 - **Mot de passe oublié** : sur l'écran de connexion, touchez *Mot de passe oublié ?*
-- **Supprimer mon compte** : dans l'app (menu du compte → *Supprimer le compte*), ou
+- **Supprimer mon compte** : dans l'app (Réglages → *Supprimer mon compte Cymbra*), ou
   [depuis le site](/suppression-compte).
 
 ### Mes données

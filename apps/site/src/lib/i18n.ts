@@ -78,8 +78,6 @@ const fr = {
   deleteWhat2: "Votre progression : cours, séries de pratique, scores, badges et classements.",
   deleteWhat3: "Vos partitions et sons importés, ainsi que vos contributions non publiées.",
   deleteKeepsTitle: "Ce que la suppression ne fait pas",
-  deleteKeepsSubscription:
-    "Elle n'annule pas un abonnement souscrit sur l'App Store ou Google Play : résiliez-le depuis le store concerné, sinon il continue d'être facturé.",
   deleteKeepsPublished:
     "Les partitions que vous avez proposées et qui ont été publiées au catalogue restent en ligne, sans lien avec votre identité.",
   deleteAccountLabel: "Compte concerné",
@@ -208,8 +206,6 @@ const en: typeof fr = {
   deleteWhat2: "Your progress: courses, practice streaks, scores, badges and leaderboard entries.",
   deleteWhat3: "The scores and sounds you imported, and your unpublished contributions.",
   deleteKeepsTitle: "What deletion does not do",
-  deleteKeepsSubscription:
-    "It does not cancel a subscription bought on the App Store or Google Play: cancel it from that store, or it keeps billing you.",
   deleteKeepsPublished:
     "Scores you proposed that were published to the catalogue stay online, unlinked from your identity.",
   deleteAccountLabel: "Account",
@@ -337,8 +333,6 @@ const es: typeof fr = {
   deleteWhat2: "Tu progreso: cursos, rachas de práctica, puntuaciones, insignias y clasificaciones.",
   deleteWhat3: "Tus partituras y sonidos importados, así como tus contribuciones no publicadas.",
   deleteKeepsTitle: "Qué no hace la eliminación",
-  deleteKeepsSubscription:
-    "No cancela una suscripción contratada en el App Store o en Google Play: cancélala desde la tienda correspondiente; si no, se seguirá cobrando.",
   deleteKeepsPublished:
     "Las partituras que propusiste y que se publicaron en el catálogo siguen en línea, sin vínculo con tu identidad.",
   deleteAccountLabel: "Cuenta afectada",
@@ -469,8 +463,6 @@ const it: typeof fr = {
   deleteWhat2: "I tuoi progressi: corsi, serie di pratica, punteggi, badge e classifiche.",
   deleteWhat3: "Gli spartiti e i suoni che hai importato, e i tuoi contributi non pubblicati.",
   deleteKeepsTitle: "Cosa non fa l'eliminazione",
-  deleteKeepsSubscription:
-    "Non annulla un abbonamento sottoscritto sull'App Store o su Google Play: disdicilo dallo store in questione, altrimenti continuerà a esserti addebitato.",
   deleteKeepsPublished:
     "Gli spartiti che hai proposto e che sono stati pubblicati nel catalogo restano online, senza alcun legame con la tua identità.",
   deleteAccountLabel: "Account interessato",

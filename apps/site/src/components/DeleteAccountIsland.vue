@@ -68,7 +68,6 @@ onMounted(boot);
 
       <h3>{{ t(lang, "deleteKeepsTitle") }}</h3>
       <ul class="plain">
-        <li>{{ t(lang, "deleteKeepsSubscription") }}</li>
         <li>{{ t(lang, "deleteKeepsPublished") }}</li>
       </ul>
 

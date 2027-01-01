@@ -87,8 +87,8 @@
       (the screens of `add-music-practice-places` are compared with that change)
 - [ ] 5.5 Format, analyze, custom_lint, tests with coverage at or above 80 %
 - [ ] 5.5a Usage actions listed in the design, without a title or a name
-- [ ] 5.6 Store screenshots and the site showcase
-- [ ] 5.7 The Music part of cymbra.app redone for the new app (text, pictures, colours, video, support and
+- [x] 5.6 Store screenshots and the site showcase
+- [x] 5.7 The Music part of cymbra.app redone for the new app (text, pictures, colours, video, support and
       legal pages that name the former subscription), in the four languages: a change of its own, drawn and
       approved first, online with the app and not before
 
