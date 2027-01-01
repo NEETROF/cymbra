@@ -29,9 +29,11 @@ import 'package:music/state/practice_places.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
+import 'package:music/state/sync_retry.dart';
 
 import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
+import '../support/retry_fakes.dart';
 import 'two_devices_test.mocks.dart';
 
 CatalogEntry _entry(String id) => CatalogEntry(
@@ -118,6 +120,7 @@ class _Device {
       overrides: [
         preferencesServiceProvider.overrideWithValue(FakePreferencesService()),
         currentUserIdProvider.overrideWithValue('u1'),
+        retrySchedulerFactoryProvider.overrideWithValue(HandRetryScheduler.new),
         nowFnProvider.overrideWithValue(() => _now),
         connectivityServiceProvider.overrideWithValue(connectivity),
         musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),

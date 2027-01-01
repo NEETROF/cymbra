@@ -418,6 +418,38 @@ void main() {
     expect(await c.read(playOutboxStoreProvider).all(), isEmpty);
   });
 
+  test('a network that comes and goes does not pile up deliveries', () async {
+    final service = MockPlaySyncService();
+    when(service.recordSession(any)).thenThrow(Exception('offline'));
+    final conn = FakeConnectivityService();
+    addTearDown(conn.dispose);
+    final c = _container(
+      service: service,
+      prefs: FakePreferencesService(),
+      connectivity: conn,
+    );
+    await c.read(playSyncNotifierProvider.notifier).captureSession(_result());
+    await pumpEventQueue();
+    clearInteractions(service);
+
+    final answers = <Completer<int>>[];
+    when(service.recordSession(any)).thenAnswer((_) {
+      answers.add(Completer<int>());
+      return answers.last.future;
+    });
+    for (var i = 0; i < 10; i++) {
+      conn.goOnline();
+      await pumpEventQueue();
+    }
+    expect(answers, hasLength(1), reason: 'one under way');
+    answers[0].completeError(Exception('offline'));
+    await pumpEventQueue();
+    expect(answers, hasLength(2), reason: 'one more for the nine others');
+    answers[1].completeError(Exception('offline'));
+    await pumpEventQueue();
+    expect(answers, hasLength(2));
+  });
+
   test(
     'playActivity provider reads the aggregate through the service',
     () async {

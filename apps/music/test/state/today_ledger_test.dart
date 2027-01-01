@@ -24,11 +24,13 @@ import 'package:music/services/preferences_service.dart';
 import 'package:music/state/daily_session_core.dart';
 import 'package:music/state/now_provider.dart';
 import 'package:music/state/session_notifier.dart';
+import 'package:music/state/sync_retry.dart';
 import 'package:music/state/today_ledger.dart';
 
 import '../support/daily_session_fakes.dart';
 import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
+import '../support/retry_fakes.dart';
 
 class _Network extends SteadyNetwork {
   _Network(this.back);
@@ -66,6 +68,7 @@ class _Device {
         ),
         musicLocalDataProvider.overrideWithValue(_ForgetsDays(this.prefs)),
         nowFnProvider.overrideWithValue(() => this.now),
+        retrySchedulerFactoryProvider.overrideWithValue(() => retry),
       ],
     );
     addTearDown(() async {
@@ -81,6 +84,7 @@ class _Device {
   final FakePreferencesService prefs;
   DateTime now;
   final back = StreamController<void>.broadcast();
+  final retry = HandRetryScheduler();
   late final ProviderContainer container;
 
   TodayLedger get ledger => container.read(todayLedgerProvider.notifier);
@@ -166,6 +170,31 @@ void main() {
     await pumpEventQueue();
     expect([for (final a in device.server.done) a.id], ['p1']);
     expect(device.today.unsent, isEmpty);
+  });
+
+  test('asks again when the network is announced before it answers', () async {
+    final device = _Device();
+    await pumpEventQueue();
+    expect(device.retry.pending, isNull);
+    device.server.error = Exception('offline');
+    await device.ledger.markPiece('p1');
+    device.back.add(null);
+    await pumpEventQueue();
+    expect(device.server.done, isEmpty);
+
+    await device.retry.elapse();
+    expect(device.server.done, isEmpty);
+    device.server.error = null;
+    await device.retry.elapse();
+    expect([for (final a in device.server.done) a.id], ['p1']);
+    expect(device.today.unsent, isEmpty);
+    expect(device.retry.pending, isNull);
+  });
+
+  test('a guest has nothing to ask again', () async {
+    final device = _Device(userId: null);
+    await device.ledger.markPiece('p1');
+    expect(device.retry.delays, isEmpty);
   });
 
   test('comes back after a restart, with what was not sent', () async {

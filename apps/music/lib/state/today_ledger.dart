@@ -27,6 +27,7 @@ import 'music_data_epoch.dart';
 import 'music_data_erasure.dart';
 import 'now_provider.dart';
 import 'session_notifier.dart';
+import 'sync_retry.dart';
 
 part 'today_ledger.freezed.dart';
 part 'today_ledger.g.dart';
@@ -110,6 +111,7 @@ List<DoneActivity> _join(List<DoneActivity> a, List<DoneActivity> b) {
 @Riverpod(keepAlive: true)
 class TodayLedger extends _$TodayLedger {
   late Future<void> _restoring;
+  late SyncRetry _retry;
   bool _syncing = false;
   bool _syncAgain = false;
 
@@ -120,6 +122,7 @@ class TodayLedger extends _$TodayLedger {
   TodayState build() {
     ref.watch(musicDataEpochProvider);
     ref.onDispose(() => _life++);
+    _retry = SyncRetry(ref, sync);
     final userId = ref.watch(currentUserIdProvider);
     ref.listen(localDayProvider, (_, day) {
       state = state.copyWith(day: day);
@@ -129,7 +132,7 @@ class TodayLedger extends _$TodayLedger {
       final online = ref
           .watch(connectivityServiceProvider)
           .onOnline
-          .listen((_) => unawaited(sync()));
+          .listen((_) => unawaited(_retry.networkIsBack()));
       ref.onDispose(online.cancel);
     }
     _restoring = _restore(userId);
@@ -216,7 +219,7 @@ class TodayLedger extends _$TodayLedger {
   }
 
   /// Sends what the server does not have, and adds what the other devices did.
-  /// Best-effort: without an answer the device goes on alone.
+  /// Without an answer the device goes on alone, and asks again later.
   Future<void> sync() async {
     if (_syncing) {
       _syncAgain = true;
@@ -227,7 +230,8 @@ class TodayLedger extends _$TodayLedger {
       do {
         _syncAgain = false;
         final life = _life;
-        await _syncOnce();
+        final answered = await _syncOnce();
+        if (life == _life) answered ? _retry.reset() : _retry.failed();
         if (life == _life && !state.settled) {
           state = state.copyWith(settled: true);
         }
@@ -237,9 +241,10 @@ class TodayLedger extends _$TodayLedger {
     }
   }
 
-  Future<void> _syncOnce() async {
+  /// False when the server is to be asked again.
+  Future<bool> _syncOnce() async {
     final userId = ref.read(currentUserIdProvider);
-    if (userId == null) return;
+    if (userId == null) return true;
     final epochs = ref.read(musicDataEpochProvider.notifier);
     final epoch = ref.read(musicDataEpochProvider);
     final erasure = ref.read(musicDataErasureProvider.notifier);
@@ -248,7 +253,8 @@ class TodayLedger extends _$TodayLedger {
         epochs.isNow(epoch) && ref.read(currentUserIdProvider) == userId;
     try {
       await _restoring;
-      if (!await erasure.ensureFresh() || !isCurrent()) return;
+      if (!await erasure.ensureFresh()) return !isCurrent();
+      if (!isCurrent()) return true;
       // The server ignores what is dated before an erasure.
       final erasedAt = await erasure.knownErasedAt();
       int stamp(int at) => at > erasedAt ? at : erasedAt + 1;
@@ -274,7 +280,7 @@ class TodayLedger extends _$TodayLedger {
                 placedAt: stamp(placement.placedAt),
               ),
       );
-      if (!isCurrent()) return;
+      if (!isCurrent()) return true;
       final chosenMeanwhile = state.goal != before.goal;
       final placedMeanwhile = state.placement != before.placement;
       state = state.copyWith(
@@ -292,8 +298,10 @@ class TodayLedger extends _$TodayLedger {
             placedMeanwhile || (placement != null && record.placement == null),
       );
       await _keep();
+      return true;
     } catch (e) {
       debugPrint('session of the day not synchronised ($e)');
+      return false;
     }
   }
 

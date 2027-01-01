@@ -34,8 +34,10 @@ import 'package:music/state/practice_places.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
+import 'package:music/state/sync_retry.dart';
 
 import '../support/prefs_fakes.dart';
+import '../support/retry_fakes.dart';
 import 'recent_pieces_test.mocks.dart';
 
 final _user = StateProvider<String?>((_) => 'u1');
@@ -87,6 +89,7 @@ void main() {
   late MockMusicDataService data;
   late MockMusicLocalData device;
   late StreamController<void> online;
+  late HandRetryScheduler retry;
   var offline = false;
   var now = DateTime(2026, 12, 27, 10);
 
@@ -104,6 +107,7 @@ void main() {
         musicDataServiceProvider.overrideWithValue(data),
         musicLocalDataProvider.overrideWithValue(device),
         playSyncServiceProvider.overrideWithValue(server),
+        retrySchedulerFactoryProvider.overrideWithValue(() => retry),
       ],
     );
     addTearDown(c.dispose);
@@ -113,6 +117,7 @@ void main() {
   setUp(() {
     prefs = FakePreferencesService();
     server = MockPlaySyncService();
+    retry = HandRetryScheduler();
     data = MockMusicDataService();
     device = MockMusicLocalData();
     online = StreamController<void>.broadcast();
@@ -528,6 +533,30 @@ void main() {
       await pumpEventQueue();
       expect(c.read(recentPiecesProvider), isA<AsyncData<List<PlayedPiece>>>());
       expect(titles(await pieces(c)), ['a']);
+    });
+
+    test('are asked again until they are read and the places sent', () async {
+      when(server.playedPieces()).thenThrow(Exception('offline'));
+      when(server.setPlaces(any)).thenThrow(Exception('offline'));
+      final c = container();
+      await c
+          .read(recentPiecesProvider.notifier)
+          .markPlayed(_piece('a'), isPercussion: false);
+      await pumpEventQueue();
+      expect(retry.pending, isNotNull);
+
+      when(
+        server.playedPieces(),
+      ).thenAnswer((_) async => [_known('z', at: DateTime(2026, 12, 2))]);
+      await retry.elapse();
+      expect([for (final p in await pieces(c)) p.entry.title], ['a', 'z']);
+      expect(retry.pending, isNotNull, reason: 'the places are not sent');
+
+      clearInteractions(server);
+      when(server.setPlaces(any)).thenAnswer((_) async {});
+      await retry.elapse();
+      verify(server.setPlaces(any)).called(1);
+      expect(retry.pending, isNull);
     });
 
     test('the return of the network asks again', () async {

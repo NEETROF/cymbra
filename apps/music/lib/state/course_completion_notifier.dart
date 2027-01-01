@@ -12,17 +12,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../services/connectivity_service.dart';
 import '../services/course_catalog_service.dart';
 import '../services/preferences_service.dart';
 import 'music_data_epoch.dart';
 import 'music_data_erasure.dart';
 import 'session_notifier.dart';
+import 'sync_retry.dart';
 
 part 'course_completion_notifier.freezed.dart';
 part 'course_completion_notifier.g.dart';
@@ -89,41 +92,63 @@ class CourseCompletion extends _$CourseCompletion {
   /// The reconciliation waits for it: a result recorded on a previous launch is
   /// sent instead of being read as absent.
   late Future<void> _restoring;
+  late SyncRetry _retry;
+  StreamSubscription<void>? _online;
 
   @override
   CourseCompletionState build() {
     ref.watch(musicDataEpochProvider);
     _restoring = _restore();
+    _retry = SyncRetry(ref, _sync);
+    ref.onDispose(() {
+      _online?.cancel();
+      _online = null;
+    });
     // Reconcile with the server as soon as the player is known (sign-in, or an
     // account resolved late), and once now if they already are.
     ref.listen(currentUserIdProvider, (_, userId) {
-      if (userId != null) _sync();
+      if (userId != null) unawaited(_retry.ask());
     });
-    if (ref.read(currentUserIdProvider) != null) _sync();
+    if (ref.read(currentUserIdProvider) != null) unawaited(_retry.ask());
     return const CourseCompletionState();
   }
 
   /// Reconciles with the cross-device server record: pulls the server's
   /// completed set into the local one, and pushes any local-only completions up
-  /// (so a guest's completions land on their account after sign-in). Best-effort:
-  /// any failure (offline, signed out) leaves the local set untouched.
+  /// (so a guest's completions land on their account after sign-in). Any failure
+  /// leaves the local set untouched, and is tried again: later, and at the return of
+  /// the network.
   Future<void> _sync() async {
+    if (ref.read(currentUserIdProvider) == null) return;
+    _online ??= ref
+        .read(connectivityServiceProvider)
+        .onOnline
+        .listen((_) => unawaited(_retry.networkIsBack()));
+    final retry = _retry;
+    await _reconcile() ? retry.reset() : retry.failed();
+  }
+
+  /// False when the server is to be asked again.
+  Future<bool> _reconcile() async {
     // Nothing from before an erasure goes up (change: add-music-data-erasure).
     final service = ref.read(courseProgressServiceProvider);
     final erasure = ref.read(musicDataErasureProvider.notifier);
     final epochs = ref.read(musicDataEpochProvider.notifier);
     final epoch = ref.read(musicDataEpochProvider);
     await _restoring;
-    if (!await erasure.ensureFresh()) return;
+    if (!await erasure.ensureFresh()) {
+      return ref.read(currentUserIdProvider) == null;
+    }
     final knownErasedAt = await erasure.knownErasedAt();
     final List<CourseProgressRecord> records;
     try {
       records = await service.progress();
     } catch (_) {
-      return; // offline / signed out → local only
+      return false; // offline: local only for now
     }
     // Emptied meanwhile: this is built again, and reconciles again.
-    if (!epochs.isNow(epoch)) return;
+    if (!epochs.isNow(epoch)) return true;
+    var allSent = true;
     final server = {for (final r in records) r.courseId: r};
     state = state.copyWith(
       loaded: true,
@@ -146,7 +171,9 @@ class CourseCompletion extends _$CourseCompletion {
       if (server[id]?.completed ?? false) continue;
       try {
         await service.recordCompletion(id, knownErasedAt: knownErasedAt);
-      } catch (_) {}
+      } catch (_) {
+        allSent = false;
+      }
     }
     for (final MapEntry(key: id, value: best) in local.bestPct.entries) {
       final known = server[id];
@@ -162,8 +189,11 @@ class CourseCompletion extends _$CourseCompletion {
           syncPct: best,
           knownErasedAt: knownErasedAt,
         );
-      } catch (_) {}
+      } catch (_) {
+        allSent = false;
+      }
     }
+    return allSent;
   }
 
   /// The higher of the two for each key.
@@ -232,7 +262,8 @@ class CourseCompletion extends _$CourseCompletion {
     } catch (_) {}
   }
 
-  /// Records on the server too, so it shows on the user's other devices.
+  /// Records on the server too, so it shows on the user's other devices. What it did
+  /// not get goes with the next reconciliation.
   Future<void> _send(
     Future<void> Function(CourseProgressService service, int knownErasedAt)
     call,
@@ -242,7 +273,9 @@ class CourseCompletion extends _$CourseCompletion {
       final service = ref.read(courseProgressServiceProvider);
       final erasure = ref.read(musicDataErasureProvider.notifier);
       await call(service, await erasure.knownErasedAt());
-    } catch (_) {}
+    } catch (_) {
+      _retry.failed();
+    }
   }
 
   /// Records one run of the piece step [stepIndex] of course [id] (change:

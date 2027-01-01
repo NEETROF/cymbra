@@ -32,6 +32,7 @@ import 'music_data_erasure.dart';
 import 'now_provider.dart';
 import 'practice_places.dart';
 import 'session_notifier.dart';
+import 'sync_retry.dart';
 import 'score_catalog.dart';
 
 part 'recent_pieces.freezed.dart';
@@ -247,6 +248,7 @@ class RecentPieces extends _$RecentPieces {
   static const Duration firstAnswer = Duration(seconds: 2);
 
   Future<void> _writes = Future<void>.value();
+  late SyncRetry _retry;
 
   /// Not through [ref], which refuses between a change of account, or an erasure,
   /// and the next [build]: work that waited would then be lost.
@@ -258,13 +260,16 @@ class RecentPieces extends _$RecentPieces {
     final userId = ref.watch(currentUserIdProvider);
     if (userId == null) return _stored(null);
     final connectivity = ref.watch(connectivityServiceProvider);
+    Future<void> ask() => _show(userId, after: _addAccountPieces(userId));
+    _retry = SyncRetry(ref, ask);
     final online = connectivity.onOnline.listen(
-      (_) => unawaited(_show(userId, after: _addAccountPieces(userId))),
+      (_) => unawaited(_retry.networkIsBack()),
     );
     ref.onDispose(online.cancel);
 
     final pieces = await _stored(userId);
     final added = _addAccountPieces(userId);
+    unawaited(_retry.during(added));
     if (pieces.isEmpty && !await connectivity.isDefinitelyOffline()) {
       final inTime = await added.timeout(firstAnswer, onTimeout: () => false);
       if (inTime) return _stored(userId);
@@ -279,11 +284,16 @@ class RecentPieces extends _$RecentPieces {
   Future<bool> _addAccountPieces(String userId) async {
     final epochs = _read(musicDataEpochProvider.notifier);
     final epoch = _read(musicDataEpochProvider);
+    final retry = _retry;
     bool isCurrent() =>
         epochs.isNow(epoch) && _read(currentUserIdProvider) == userId;
     try {
       final erasure = _read(musicDataErasureProvider.notifier);
-      if (!await erasure.ensureFresh() || !isCurrent()) return false;
+      if (!await erasure.ensureFresh()) {
+        retry.failed();
+        return false;
+      }
+      if (!isCurrent()) return false;
       final account = await _read(playSyncServiceProvider).playedPieces();
       final steps = _read(practiceStepsProvider);
       final changed = await _change(userId, (pieces) {
@@ -308,22 +318,26 @@ class RecentPieces extends _$RecentPieces {
         };
         bool isNews(PlayedPiece p, DateTime since) =>
             !p.ids.any((id) => told[id] != null && !since.isAfter(told[id]!));
-        unawaited(_sendPlaces(userId, where: isNews));
+        unawaited(() async {
+          if (await _sendPlaces(userId, where: isNews)) retry.reset();
+        }());
       }
       return changed;
     } catch (e) {
       // Offline, or a server that does not know the call: the device goes on alone.
       debugPrint('pieces of the account not read ($e)');
+      retry.failed();
       return false;
     }
   }
 
   /// Tells the server which pieces took or left a place, for the other devices.
-  /// Those it did not get are told again with the next answer.
-  Future<void> _sendPlaces(
+  /// Those it did not get are told again with the next answer, which is asked for.
+  Future<bool> _sendPlaces(
     String userId, {
     required bool Function(PlayedPiece piece, DateTime since) where,
   }) async {
+    final retry = _retry;
     try {
       final erasure = _read(musicDataErasureProvider.notifier);
       final epochs = _read(musicDataEpochProvider.notifier);
@@ -343,13 +357,16 @@ class RecentPieces extends _$RecentPieces {
       if (changes.isEmpty ||
           !epochs.isNow(epoch) ||
           _read(currentUserIdProvider) != userId) {
-        return;
+        return true;
       }
       await _read(
         playSyncServiceProvider,
       ).setPlaces(changes.take(PlaceChange.mostAtOnce).toList());
+      return true;
     } catch (e) {
       debugPrint('places not sent ($e)');
+      retry.failed();
+      return false;
     }
   }
 

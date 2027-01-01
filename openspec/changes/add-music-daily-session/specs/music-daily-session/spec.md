@@ -133,7 +133,10 @@ A day without any activity SHALL cost nothing.
 
 ### Requirement: The session is the same on every device of an account
 With an account, the goal and the activities done SHALL be kept on the server and joined
-between devices. Without the network they SHALL be kept and sent once it is back.
+between devices. Without the network they SHALL be kept and sent once it is back, asking
+again with growing delays while the server does not answer. So SHALL a finished lesson.
+However often the network comes and goes, one question at most SHALL be under way and one
+more at most SHALL follow it.
 Without an account they SHALL stay on the device. The latest goal chosen SHALL win.
 
 #### Scenario: Two devices
@@ -143,6 +146,14 @@ Without an account they SHALL stay on the device. The latest goal chosen SHALL w
 #### Scenario: Offline
 - **WHEN** an activity is done without the network
 - **THEN** it is ticked at once, and sent when the network is back
+
+#### Scenario: The network is announced too early
+- **WHEN** the device says the network is back and the first try fails
+- **THEN** the activity and the lesson are sent by a later try, without the player doing anything
+
+#### Scenario: The network comes and goes
+- **WHEN** the network is lost and found ten times while the server has not answered yet
+- **THEN** one question is under way and a single one follows it, not ten
 
 ### Requirement: An erasure of the Music data erases the session
 Erasing the Music data or the account SHALL erase the goal and the activities done, on the
