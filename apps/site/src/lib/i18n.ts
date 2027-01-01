@@ -89,7 +89,7 @@ const fr = {
   deletedTitle: "Compte supprimé",
   deletedBody:
     "Votre compte a été supprimé. L'effacement des données rattachées se termine dans les minutes qui suivent. Vous pouvez fermer cette page.",
-  deleteAppNote: "Vous pouvez aussi supprimer votre compte depuis l'application : Compte → Supprimer mon compte.",
+  deleteAppNote: "Vous pouvez aussi supprimer votre compte depuis l'app Cymbra Music : Réglages → Supprimer mon compte Cymbra.",
   deleteContact: "Un problème pour accéder à votre compte ? Écrivez à privacy@cymbra.app.",
   goToAccount: "Voir mon compte",
   // Lingua leaving page (change: add-lingua-usage-counts, D12): one question, six fixed
@@ -217,7 +217,7 @@ const en: typeof fr = {
   deletedTitle: "Account deleted",
   deletedBody:
     "Your account has been deleted. Erasing the attached data finishes within the next few minutes. You can close this page.",
-  deleteAppNote: "You can also delete your account from the app: Account → Delete my account.",
+  deleteAppNote: "You can also delete your account from the Cymbra Music app: Settings → Delete my Cymbra account.",
   deleteContact: "Cannot access your account? Write to privacy@cymbra.app.",
   goToAccount: "See my account",
   leaveQuestion: "Why are you leaving Cymbra Lingua?",
@@ -344,7 +344,7 @@ const es: typeof fr = {
   deletedTitle: "Cuenta eliminada",
   deletedBody:
     "Tu cuenta ha sido eliminada. El borrado de los datos vinculados termina en los próximos minutos. Puedes cerrar esta página.",
-  deleteAppNote: "También puedes eliminar tu cuenta desde la aplicación: Cuenta → Eliminar mi cuenta.",
+  deleteAppNote: "También puedes eliminar tu cuenta desde la app Cymbra Music: Ajustes → Eliminar mi cuenta de Cymbra.",
   deleteContact: "¿No puedes acceder a tu cuenta? Escribe a privacy@cymbra.app.",
   goToAccount: "Ver mi cuenta",
   leaveQuestion: "¿Por qué dejas Cymbra Lingua?",
@@ -474,7 +474,7 @@ const it: typeof fr = {
   deletedTitle: "Account eliminato",
   deletedBody:
     "Il tuo account è stato eliminato. La cancellazione dei dati collegati si completa nei prossimi minuti. Puoi chiudere questa pagina.",
-  deleteAppNote: "Puoi eliminare il tuo account anche dall'app: menu dell'account → Elimina account.",
+  deleteAppNote: "Puoi eliminare il tuo account anche dall'app Cymbra Music: Impostazioni → Elimina il mio account Cymbra.",
   deleteContact: "Non riesci ad accedere al tuo account? Scrivi a privacy@cymbra.app.",
   goToAccount: "Vai al mio account",
   leaveQuestion: "Perché lasci Cymbra Lingua?",
