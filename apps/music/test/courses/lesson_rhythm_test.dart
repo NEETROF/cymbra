@@ -100,4 +100,76 @@ void main() {
       expect(g.extras, 0);
     });
   });
+
+  group('gradeSteadyTaps', () {
+    // Four quarter notes at 70 bpm, the first rhythm of the path.
+    const beat = 60000 / 70;
+    const quarters = [0.0, beat, 2 * beat, 3 * beat];
+    ({List<bool> hit, int extras}) grade(
+      List<double> taps, {
+      List<double> onsets = quarters,
+      double beatMs = beat,
+    }) => gradeSteadyTaps(
+      onsetsMs: onsets,
+      tapsMs: taps,
+      windowMs: .25 * beatMs,
+      beatMs: beatMs,
+    );
+
+    test('a steady delay is taken off', () {
+      for (final delay in [0, 150, 230, 290]) {
+        final g = grade([for (final onset in quarters) onset + delay]);
+        expect(g.hit, everyElement(isTrue), reason: '$delay ms');
+        expect(g.extras, 0);
+      }
+    });
+
+    test('a delay that is a little uneven still passes', () {
+      final g = grade([240, beat + 300, 2 * beat + 220, 3 * beat + 310]);
+      expect(g.hit, everyElement(isTrue));
+    });
+
+    test('taps in time stay right when one of them is late', () {
+      final g = grade([10, beat - 20, 2 * beat + 380, 3 * beat]);
+      expect(g.hit, [true, true, false, true]);
+      expect(g.extras, 1);
+    });
+
+    test('uneven taps are still missed', () {
+      final g = grade([400, beat - 350, 2 * beat + 390, 3 * beat - 300]);
+      expect(g.hit.where((h) => h).length, lessThan(3));
+    });
+
+    test('a note left out is still missed', () {
+      final g = grade([250, beat + 250, 3 * beat + 250]);
+      expect(g.hit, [true, true, false, true]);
+    });
+
+    test('tapping on the clicks is not tapping between them', () {
+      final g = grade(
+        [0, 1000, 2000, 3000],
+        onsets: [500, 1500, 2500, 3500],
+        beatMs: 1000,
+      );
+      expect(g.hit, everyElement(isFalse));
+    });
+
+    test('tapping between the clicks is not tapping on them', () {
+      final g = grade(
+        [500, 1500, 2500, 3500],
+        onsets: [0, 1000, 2000, 3000],
+        beatMs: 1000,
+      );
+      expect(g.hit, everyElement(isFalse));
+    });
+
+    test('one late tap alone tells no delay', () {
+      expect(grade([300]).hit, everyElement(isFalse));
+      expect(grade([300], onsets: [0]).hit, [true]);
+    });
+
+    test('nothing tapped is nothing hit', () {
+      expect(grade([]).hit, everyElement(isFalse));
+    });
+  });
 }

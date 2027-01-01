@@ -21,6 +21,8 @@
 /// `metronomeBeatsCrossed` which drives the metronome the learner taps against.
 library;
 
+import 'dart:math' as math;
+
 import '../state/note_label.dart' show NoteFigure, dotMultiplier;
 
 /// Fraction of a whole note per figure — the subset a course rhythm may use.
@@ -131,4 +133,47 @@ class RhythmFigure {
     }
   }
   return (hit: hit, extras: used.where((u) => !u).length);
+}
+
+/// The widest steady delay forgiven, and how close to the delayed note a tap
+/// must then fall, both in beats. Together they stay under half a beat: a tap
+/// half a beat late is another rhythm, not a late one.
+const double _delayForgiven = .35;
+const double _delayedWindow = .125;
+
+/// Between two delays tried.
+const double _delayStepMs = 10;
+
+/// Grades a pass as [gradeRhythmTaps] does, then forgives one delay common to
+/// all the taps: wireless headphones play the metronome late, and a beginner
+/// answers each click instead of meeting it. Once a delay is taken off, the
+/// taps must be closer to the notes, so that only a steady pass gains by it. One
+/// late tap alone tells no delay, unless the rhythm has a single note.
+({List<bool> hit, int extras}) gradeSteadyTaps({
+  required List<double> onsetsMs,
+  required List<double> tapsMs,
+  required double windowMs,
+  required double beatMs,
+}) {
+  var best = gradeRhythmTaps(
+    onsetsMs: onsetsMs,
+    tapsMs: tapsMs,
+    windowMs: windowMs,
+  );
+  int hits(List<bool> hit) => hit.where((h) => h).length;
+  final told = math.min(2, onsetsMs.length);
+  for (
+    var delay = _delayStepMs;
+    delay <= _delayForgiven * beatMs;
+    delay += _delayStepMs
+  ) {
+    final grade = gradeRhythmTaps(
+      onsetsMs: onsetsMs,
+      tapsMs: [for (final tap in tapsMs) tap - delay],
+      windowMs: _delayedWindow * beatMs,
+    );
+    final found = hits(grade.hit);
+    if (found >= told && found > hits(best.hit)) best = grade;
+  }
+  return best;
 }

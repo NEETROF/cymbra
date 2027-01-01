@@ -50,7 +50,7 @@ const int _tapPitch = 76;
 /// The widget only schedules and displays; every timed truth is the pure core:
 /// [rhythmOnsets] says where the attacks fall, [metronomeBeatsCrossed] (steady
 /// grid, shifted so count-in and pattern share one grid) says which clicks a
-/// frame crosses, and [gradeRhythmTaps] says how the taps compare. A single
+/// frame crosses, and [gradeSteadyTaps] says how the taps compare. A single
 /// [Ticker] is the only clock — no periodic timers — so stopping it stops the
 /// cadence outright, and [dispose] silences everything.
 class RhythmTapView extends ConsumerStatefulWidget {
@@ -98,7 +98,8 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
   double get _beatMs => 60000.0 / widget.block.bpm;
   double get _barMs => widget.block.beats * _beatMs;
 
-  /// How far from its note a tap still counts, before or after.
+  /// How far from its note a tap still counts, before or after. A delay common
+  /// to all the taps is forgiven on top, see [gradeSteadyTaps].
   double get _windowMs => (0.25 * _beatMs).clamp(120.0, 260.0);
 
   _Phase _phase = _Phase.intro;
@@ -244,10 +245,11 @@ class _RhythmTapViewState extends ConsumerState<RhythmTapView>
     _ticker.start();
   }
 
-  ({List<bool> hit, int extras}) _grade() => gradeRhythmTaps(
+  ({List<bool> hit, int extras}) _grade() => gradeSteadyTaps(
     onsetsMs: _resolved.onsetsMs,
     tapsMs: _taps,
     windowMs: _windowMs,
+    beatMs: _beatMs,
   );
 
   void _finish() {

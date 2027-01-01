@@ -190,6 +190,22 @@ void main() {
     expect(completions, [true]);
   });
 
+  testWidgets('tapping steadily after each click passes', (tester) async {
+    final completions = <bool>[];
+    await pumpView(
+      tester,
+      audio: RecordingAudioService(),
+      completions: completions,
+    );
+    await startIntoTapping(tester);
+    await advance(tester, 300); // later than the 250 ms of a single tap
+    await tester.tap(find.byKey(const Key('rhythm-pad')));
+    await advance(tester, 1000);
+    await tester.tap(find.byKey(const Key('rhythm-pad')));
+    await advance(tester, 1700);
+    expect(completions, [true]);
+  });
+
   testWidgets('a pass out of time shows the missed taps, and retrying then '
       'tapping correctly completes with flawless: false', (tester) async {
     final audio = RecordingAudioService();
