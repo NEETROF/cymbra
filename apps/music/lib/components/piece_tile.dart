@@ -28,7 +28,7 @@ import 'text_height.dart';
 /// a line under it.
 ///
 /// Drawings: `Refonte-catalogue-sans-compte-*`, `Refonte-etat-hors-*`,
-/// `Refonte-etat-aucun-*`.
+/// `Refonte-etat-aucun-*`, `Refonte-catalogue-sans-compte-petit-*`.
 class PieceTile extends StatelessWidget {
   const PieceTile({
     super.key,
@@ -76,13 +76,16 @@ class PieceTile extends StatelessWidget {
         ? TitleSize.s18
         : TitleSize.s20;
     final longSize = compact ? TitleSize.s14 : TitleSize.s18;
-    // Beside the button that comes down over the title.
-    final beside = compact ? 0.0 : 74.0;
     return GestureDetector(
       onTap: onPlay,
       excludeFromSemantics: true,
       child: LayoutBuilder(
         builder: (context, box) {
+          // A narrow card keeps its whole width for the title: the button stays
+          // above it.
+          final narrow = !compact && !small && box.maxWidth < 210;
+          // Beside the button that comes down over the title.
+          final beside = compact || narrow ? 0.0 : 74.0;
           final long = PieceTitle.isLong(
             context,
             title,
@@ -120,12 +123,12 @@ class PieceTile extends StatelessWidget {
                       staff,
                       Positioned(
                         right: small ? 4 : 8,
-                        bottom: small ? -24 : -20,
+                        bottom: narrow ? -10 : (small ? -24 : -20),
                         child: DiscButton(
                           icon: Icons.play_arrow,
                           label: playLabel,
                           onPressed: onPlay,
-                          size: small ? 48 : 56,
+                          size: small || narrow ? 48 : 56,
                         ),
                       ),
                     ],
@@ -140,7 +143,7 @@ class PieceTile extends StatelessWidget {
                 child: Padding(
                   padding: EdgeInsets.only(
                     left: 2,
-                    top: compact ? 2 : (small ? 11 : 6),
+                    top: compact ? 2 : (small || narrow ? 11 : 6),
                     right: 2,
                   ),
                   child: Column(

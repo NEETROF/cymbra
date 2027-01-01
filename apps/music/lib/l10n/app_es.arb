@@ -1376,7 +1376,7 @@
   "catalogueOnDeviceCount": "{count, plural, =1{1 partitura, disponible sin red} other{{count} partituras, disponibles sin red}}",
   "catalogueLoading": "El catálogo está llegando",
   "catalogueIncluded": "{count, plural, =1{1 pieza incluida en la app} other{{count} piezas incluidas en la app}}",
-  "catalogueIncludedShort": "{count, plural, =1{1 pieza incluida} other{{count} piezas incluidas}}",
+  "catalogueIncludedShort": "{count, plural, =1{1 incluida} other{{count} incluidas}}",
   "catalogueGuestNumber": "+{count}",
   "catalogueGuestPiano": "partituras de piano con una cuenta gratuita",
   "catalogueGuestDrums": "Descubre todas las partituras de batería con una cuenta gratuita",

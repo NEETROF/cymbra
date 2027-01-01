@@ -28,6 +28,20 @@ an account.
 - **WHEN** a signed-in player opens the catalogue
 - **THEN** the whole catalogue is listed and searchable
 
+### Requirement: The account offer stays whole on a small screen
+The catalogue without an account SHALL show the words and both buttons of the account offer whole on
+every supported screen. With little room the drawing of the offer SHALL shrink, then leave; on a small
+tablet the offer SHALL also be narrower. The title SHALL stay on one line, with the count under it on a
+small tablet. On phones the count SHALL be short, as in "5 included".
+
+#### Scenario: Common phone
+- **WHEN** a guest opens the catalogue on a phone 844 points wide and 390 high
+- **THEN** the sentence of the offer and both buttons are whole, under smaller notes
+
+#### Scenario: Small tablet
+- **WHEN** a guest opens the catalogue on a tablet 960 points wide and 600 high
+- **THEN** the title is on one line, the count is under it, and the offer is whole
+
 ### Requirement: The filters set are visible on the player's shelf
 Under "Mes partitions", the filters set in the catalogue SHALL keep applying, and each one SHALL be shown
 and removable there. A filter the app cannot judge for the player's scores (chords, tuplets, dotted notes)
