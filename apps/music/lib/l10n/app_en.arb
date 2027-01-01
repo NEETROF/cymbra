@@ -4660,6 +4660,15 @@
       }
     }
   },
+  "profileStatDistinctShort": "{count, plural, =1{different} other{different}}",
+  "@profileStatDistinctShort": {
+    "description": "Follows the number, drawn larger, where there is no room for the word piece.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "profileStatRank": "#{rank}",
   "@profileStatRank": {
     "description": "A position in a ranking, short.",
@@ -6212,6 +6221,10 @@
         "type": "int"
       }
     }
+  },
+  "catalogueAllFilters": "All filters",
+  "@catalogueAllFilters": {
+    "description": "Button at the end of the row of filters: opens the panel with every filter"
   },
   "catalogueFilters": "Filters",
   "@catalogueFilters": {

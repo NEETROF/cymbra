@@ -14,6 +14,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../notation/music_signs.dart';
 import '../painters/sign_painter.dart';
 import '../theme/cymbra_metrics.dart';
@@ -54,8 +55,9 @@ class SignCard extends StatelessWidget {
   static double gapOf(BuildContext context) =>
       context.metrics.compact ? Gaps.sm : 14;
 
-  static double _paper(BuildContext context) =>
-      context.byFormat(phone: 58, tablet: 106, desktop: 100);
+  static double _paper(BuildContext context) => context.isUpright
+      ? 88
+      : context.byFormat(phone: 58, tablet: 106, desktop: 100);
 
   @override
   Widget build(BuildContext context) {

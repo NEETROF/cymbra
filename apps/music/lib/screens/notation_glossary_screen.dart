@@ -24,6 +24,7 @@ import '../components/search_field.dart';
 import '../components/sign_card.dart';
 import '../components/sign_detail.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../layout/device_class.dart';
 import '../notation/music_signs.dart';
 import '../notation/notation_help_content.dart';
 import '../state/instrument_context.dart';
@@ -33,6 +34,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_type.dart';
 import '../theme/redesign_theme.dart';
 import '../widgets/app_snackbar.dart';
+import '../components/text_height.dart';
 
 /// Opens the sign list: from the help, and from an explanation bubble.
 void openNotationGlossary(BuildContext context) => Navigator.of(
@@ -98,11 +100,15 @@ class _SignListPage extends ConsumerWidget {
           )
         : _Signs(groups: groups, selected: selected, percussion: percussion);
     final detail = _Detail(sign: selected, percussion: percussion);
+    final upright = context.isUpright;
+    final search = _Search(open: shown.searching, query: shown.query);
 
     return PageFrame(
       title: percussion ? l10n.signsTitleDrums : l10n.signsTitle,
-      contentTop: context.byFormat(phone: 62, tablet: 94, desktop: 102),
-      trailing: _Search(open: shown.searching, query: shown.query),
+      contentTop: upright
+          ? 88
+          : context.byFormat(phone: 62, tablet: 94, desktop: 102),
+      trailing: upright ? null : search,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final panel = math.min(
@@ -110,6 +116,29 @@ class _SignListPage extends ConsumerWidget {
             constraints.maxWidth * .45,
           );
           final themes = _Themes(group: shown.group, percussion: percussion);
+          if (upright) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                search,
+                const SizedBox(height: 14),
+                themes,
+                const SizedBox(height: Gaps.lg),
+                Expanded(child: list),
+                Padding(
+                  padding: EdgeInsets.only(bottom: PageFrame.bottomOf(context)),
+                  child: SizedBox(
+                    // Some of the list always stays above it.
+                    height: math.min(
+                      heightForText(context, 316),
+                      constraints.maxHeight * .5,
+                    ),
+                    child: detail,
+                  ),
+                ),
+              ],
+            );
+          }
           final panelBox = SizedBox(
             width: panel,
             child: Padding(
@@ -184,7 +213,7 @@ class _Search extends ConsumerWidget {
       );
     }
     return SizedBox(
-      width: compact ? 300 : 392,
+      width: compact ? 300 : (context.isUpright ? null : 392),
       child: SearchField(
         hint: l10n.signsSearchHint,
         clearLabel: l10n.helpSearchClear,

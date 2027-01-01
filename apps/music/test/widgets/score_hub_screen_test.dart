@@ -258,7 +258,7 @@ void main() {
         hubContainer(catalog: catalog, instrument: AppInstrument.keyboard),
         size: size,
       );
-      final opener = _key(phone ? 'hub-filters' : 'hub-pill-rhythm');
+      final opener = _key(phone ? 'hub-filters' : 'hub-all-filters');
       await _tap(tester, opener);
       await _tap(tester, find.text(l10n.catalogueUpToEighth));
       expect(catalog.searches.last.filters.maxNoteValue, 8);
@@ -266,11 +266,67 @@ void main() {
       expect(_key('hub-filters-apply'), findsNothing);
       // On a phone the button says how many are set, and the panel removes them.
       if (phone) expect(find.text(l10n.catalogueFiltersSet(1)), findsOneWidget);
-      await _tap(tester, opener);
-      if (phone) await _tap(tester, find.text(l10n.catalogueClearAll));
+      if (phone) {
+        await _tap(tester, opener);
+        await _tap(tester, find.text(l10n.catalogueClearAll));
+      } else {
+        await _tap(tester, _key('hub-pill-rhythm'));
+      }
       expect(catalog.searches.last.filters.maxNoteValue, isNull);
     });
   }
+
+  testWidgets('a filter opens its own answers under it', (tester) async {
+    final catalog = FakeHubCatalog([_hit('c1', 'Clair de Lune')]);
+    await pumpHub(
+      tester,
+      hubContainer(catalog: catalog, instrument: AppInstrument.keyboard),
+    );
+    final pill = _key('hub-pill-rhythm');
+    await _tap(tester, pill);
+    final answer = find.text(l10n.catalogueUpToEighth);
+    expect(answer, findsOneWidget);
+    expect(_key('hub-filters-apply'), findsNothing);
+    expect(
+      tester.getTopLeft(answer).dy,
+      greaterThan(tester.getBottomLeft(pill).dy),
+    );
+    expect(tester.widget<FilterPill>(pill).open, isTrue);
+
+    await _tap(tester, pill);
+    expect(answer, findsNothing);
+
+    await _tap(tester, pill);
+    await _tap(tester, answer);
+    expect(catalog.searches.last.filters.maxNoteValue, 8);
+    expect(find.byType(MenuItemButton), findsNothing);
+    expect(tester.widget<FilterPill>(pill).selected, isTrue);
+  });
+
+  testWidgets('the collections open under their own button', (tester) async {
+    final c = hubContainer(
+      uploads: FakeHubUploads(
+        collections: [
+          ScoreCollection(
+            id: 'k1',
+            name: 'Concert',
+            createdAt: DateTime.utc(2026),
+          ),
+        ],
+      ),
+    );
+    await pumpHub(tester, c);
+    await _tap(tester, _key('hub-pill-collection'));
+    await _tap(tester, _key('hub-menu-manage'));
+    expect(_key('collection-new'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await settleHub(tester);
+
+    await _tap(tester, _key('hub-pill-collection'));
+    await _tap(tester, _key('hub-menu-k1'));
+    expect(c.read(catalogSearchProvider).collectionId, 'k1');
+    expect(_key('hub-collection'), findsOneWidget);
+  });
 
   testWidgets('a filter set applies to the shelf, and is removed there', (
     tester,
@@ -373,6 +429,7 @@ void main() {
     expect(_key('hub-pill-span'), findsNothing);
     await _tap(tester, _key('hub-pill-kit'));
     await _tap(tester, find.text(l10n.catalogueKitMax(3)));
+    await _tap(tester, _key('hub-all-filters'));
     await _tap(tester, find.text(l10n.catalogueOpenHiHat));
     final sent = catalog.searches.last.filters;
     expect(sent.maxKitPieces, 3);
@@ -395,7 +452,7 @@ void main() {
             ComposerSuggestion(name: 'Franz Schubert', author: 'Schubert, F.'),
           ];
     await pumpHub(tester, hubContainer(catalog: catalog));
-    await _tap(tester, _key('hub-pill-level'));
+    await _tap(tester, _key('hub-all-filters'));
     await _tap(tester, _key('hub-filter-composer'));
     await tester.enterText(_key('hub-composer-field'), 'sch');
     await settleHub(tester);
@@ -682,10 +739,37 @@ void main() {
     });
   }
 
+  testWidgets('held upright, the sheet stands under the list and the filters '
+      'take their place', (tester) async {
+    final c = hubContainer(
+      catalog: FakeHubCatalog([
+        for (var i = 0; i < 9; i++) _hit('c$i', 'Piece $i', preview: true),
+      ]),
+    );
+    await pumpHub(tester, c, size: hubUpright);
+    expect(_key('hub-all-filters'), findsNothing);
+    final panel = find.byType(CataloguePiecePanel);
+    final list = find.byType(PieceCard).first;
+    expect(
+      tester.getTopLeft(panel).dy,
+      greaterThan(tester.getTopLeft(list).dy + 200),
+    );
+    expect(
+      tester.getSize(panel).width,
+      greaterThan(tester.getSize(list).width * 1.8),
+    );
+
+    await _tap(tester, _key('hub-filters'));
+    expect(panel, findsNothing);
+    expect(find.byType(PieceCard), findsNothing);
+    await _tap(tester, _key('hub-filters-apply'));
+    expect(panel, findsOneWidget);
+  });
+
   // A screen that overflows throws: each view, in every language, with large
   // text, on both sizes.
   for (final locale in AppLocalizations.supportedLocales) {
-    for (final size in [hubTablet, hubPhone]) {
+    for (final size in [hubTablet, hubPhone, hubUpright]) {
       testWidgets('nothing overflows: $locale, ${size.width}', (tester) async {
         tester.platformDispatcher.textScaleFactorTestValue = 1.3;
         addTearDown(tester.platformDispatcher.clearAllTestValues);
@@ -701,9 +785,13 @@ void main() {
         );
         await pumpHub(tester, c, size: size, locale: locale);
         final search = c.read(catalogSearchProvider.notifier);
+        if (size == hubTablet) {
+          await _tap(tester, _key('hub-pill-level'));
+          await _tap(tester, _key('hub-pill-level'));
+        }
         await _tap(
           tester,
-          _key(size == hubPhone ? 'hub-filters' : 'hub-pill-level'),
+          _key(size == hubTablet ? 'hub-all-filters' : 'hub-filters'),
         );
         await _tap(tester, _key('hub-filters-apply'));
         search.setMyScoresOnly(true);

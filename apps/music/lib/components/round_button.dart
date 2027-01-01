@@ -29,6 +29,7 @@ class RoundButton extends StatelessWidget {
     required this.onPressed,
     this.on,
     this.size,
+    this.quiet = false,
   });
 
   final IconData icon;
@@ -44,6 +45,9 @@ class RoundButton extends StatelessWidget {
   /// little more room around it than it shows.
   final double? size;
 
+  /// The colours of the pills it stands beside, instead of the accent.
+  final bool quiet;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
@@ -54,12 +58,16 @@ class RoundButton extends StatelessWidget {
       child: IconButton(
         onPressed: onPressed,
         tooltip: label,
-        iconSize: circle / 2,
+        iconSize: quiet ? 20 : circle / 2,
         style: IconButton.styleFrom(
           fixedSize: Size.square(circle),
           tapTargetSize: size == null ? null : MaterialTapTargetSize.shrinkWrap,
-          backgroundColor: active ? tokens.accent : tokens.accentSoft,
-          foregroundColor: active ? tokens.onAccent : tokens.accent,
+          backgroundColor: active
+              ? tokens.accent
+              : (quiet ? tokens.surface : tokens.accentSoft),
+          foregroundColor: active
+              ? tokens.onAccent
+              : (quiet ? tokens.text : tokens.accent),
         ),
         icon: Icon(icon),
       ),

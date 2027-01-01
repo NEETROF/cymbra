@@ -78,7 +78,7 @@ Future<void> _openFilters(WidgetTester tester) => _tap(
   find.byKey(
     Key(
       find.byKey(const Key('hub-filters')).evaluate().isEmpty
-          ? 'hub-pill-level'
+          ? 'hub-all-filters'
           : 'hub-filters',
     ),
   ),

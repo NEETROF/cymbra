@@ -70,4 +70,16 @@ extension DeviceClassContext on BuildContext {
 
   /// True on the smallest supported form factor (smartphone landscape).
   bool get isPhoneLayout => deviceClass == DeviceClass.phone;
+
+  /// True on a small tablet held upright: one column, and what is chosen in a
+  /// list stands under it instead of beside it. A narrow window counts as well
+  /// while it is higher than wide, as only the height makes room for that.
+  ///
+  /// Drawings: `Refonte-partitions-debout-*`, `Refonte-aide-profil-debout-*`.
+  bool get isUpright {
+    final size = MediaQuery.sizeOf(this);
+    return !isPhoneLayout &&
+        size.width < kNarrowWidth &&
+        size.height > size.width;
+  }
 }

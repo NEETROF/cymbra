@@ -27,6 +27,7 @@ import '../components/piece_heading.dart';
 import '../components/score_sheet.dart' show ListenButton;
 import '../components/segmented_tabs.dart';
 import '../components/text_height.dart';
+import '../layout/device_class.dart';
 import '../painters/excerpt_painter.dart';
 import '../services/audio_service.dart';
 import '../state/drum_kit.dart';
@@ -66,7 +67,8 @@ enum _Source { mine, score }
 
 /// One mistake at a time: where it is, what happened, and how it sounded.
 ///
-/// Drawings: `Refonte-revoir-*`, `Refonte-batterie-revoir-*`.
+/// Drawings: `Refonte-revoir-*`, `Refonte-batterie-revoir-*`,
+/// `Refonte-partitions-debout-*`.
 class MistakeReviewPage extends ConsumerStatefulWidget {
   const MistakeReviewPage({
     super.key,
@@ -268,6 +270,7 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
           builder: (context, box) {
             final side = compact ? 8.0 : (box.maxWidth >= 1400 ? 40.0 : 36.0);
             final roomy = box.maxHeight > 940;
+            if (context.isUpright) return _upright(context, box, side);
             return Padding(
               padding: EdgeInsets.fromLTRB(
                 side,
@@ -304,6 +307,38 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
       ),
     );
   }
+
+  /// The paper, the mistake and the piece one under the other. They scroll in a
+  /// window too low for the three.
+  Widget _upright(BuildContext context, BoxConstraints box, double side) =>
+      SingleChildScrollView(
+        child: SizedBox(
+          height: math.max(box.maxHeight, heightForText(context, 860)),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(side, 0, side, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(height: 76, child: _header(context, box.maxWidth)),
+                const SizedBox(height: 20),
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 336),
+                    child: _paper(),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  height: heightForText(context, 312),
+                  child: _panel(context),
+                ),
+                const SizedBox(height: 20),
+                _measures(context, true),
+              ],
+            ),
+          ),
+        ),
+      );
 
   Widget _header(BuildContext context, double width) {
     final texts = RunTexts(context);
@@ -346,7 +381,10 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
           child: Align(
             alignment: AlignmentDirectional.centerEnd,
             child: SizedBox(
-              width: heightForText(context, compact ? 234 : 290),
+              width: heightForText(
+                context,
+                compact ? 234 : (context.isUpright ? 270 : 290),
+              ),
               child: SegmentedTabs(
                 values: _Source.values,
                 selected: _source,
@@ -409,6 +447,65 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
     final passage = chosen != null && chosen.contains(mistake.measure)
         ? chosen
         : PracticePassage(mistake.measure, mistake.measure);
+    final steps = [
+      StepButton(
+        icon: Icons.arrow_back,
+        tooltip: l10n.reviewPrevious,
+        onPressed: _index == 0 ? null : () => _step(-1),
+      ),
+      SizedBox(width: compact ? 6 : 10),
+      StepButton(
+        icon: Icons.arrow_forward,
+        tooltip: l10n.reviewNext,
+        onPressed: _index + 1 == _mistakes.length ? null : () => _step(1),
+      ),
+    ];
+    final practise = ButtonScale(
+      size: compact ? ButtonSize.small : ButtonSize.large,
+      child: compact
+          ? WideButton(
+              width: 158,
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).pop(passage),
+                child: Text(texts.practise(passage)),
+              ),
+            )
+          : WideButton(
+              width: 230,
+              child: FilledButton.icon(
+                onPressed: () => Navigator.of(context).pop(passage),
+                icon: const Icon(Icons.repeat_rounded),
+                label: Text(texts.practise(passage)),
+              ),
+            ),
+    );
+    if (context.isUpright) {
+      return Panel(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 26),
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _words(context, texts, mistake)),
+                const SizedBox(width: Gaps.md),
+                ...steps,
+              ],
+            ),
+            const SizedBox(height: Gaps.lg),
+            Expanded(
+              child: Row(
+                spacing: 20,
+                children: [
+                  Expanded(child: _picture(texts, mistake)),
+                  if (widget.canPractise) practise,
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Panel(
       padding: EdgeInsets.only(
         left: compact ? 8 : 20,
@@ -417,17 +514,7 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
       child: LayoutBuilder(
         builder: (context, box) => Row(
           children: [
-            StepButton(
-              icon: Icons.arrow_back,
-              tooltip: l10n.reviewPrevious,
-              onPressed: _index == 0 ? null : () => _step(-1),
-            ),
-            SizedBox(width: compact ? 6 : 10),
-            StepButton(
-              icon: Icons.arrow_forward,
-              tooltip: l10n.reviewNext,
-              onPressed: _index + 1 == _mistakes.length ? null : () => _step(1),
-            ),
+            ...steps,
             SizedBox(width: compact ? 10 : 26),
             Expanded(flex: 12, child: _words(context, texts, mistake)),
             if (box.maxWidth > 620) ...[
@@ -436,26 +523,7 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
               SizedBox(width: compact ? 20 : 40),
             ] else
               const SizedBox(width: Gaps.sm),
-            if (widget.canPractise)
-              ButtonScale(
-                size: compact ? ButtonSize.small : ButtonSize.large,
-                child: compact
-                    ? WideButton(
-                        width: 158,
-                        child: FilledButton(
-                          onPressed: () => Navigator.of(context).pop(passage),
-                          child: Text(texts.practise(passage)),
-                        ),
-                      )
-                    : WideButton(
-                        width: 230,
-                        child: FilledButton.icon(
-                          onPressed: () => Navigator.of(context).pop(passage),
-                          icon: const Icon(Icons.repeat_rounded),
-                          label: Text(texts.practise(passage)),
-                        ),
-                      ),
-              ),
+            if (widget.canPractise) practise,
           ],
         ),
       ),
@@ -637,7 +705,11 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
             cells: cells,
             selected: (measure, measure),
             cursor: measure + within,
-            height: compact ? 28 : (roomy ? 70 : 62),
+            height: compact
+                ? 28
+                : context.isUpright
+                ? 110
+                : (roomy ? 70 : 62),
             onSelected: _toMeasure,
           ),
         ],

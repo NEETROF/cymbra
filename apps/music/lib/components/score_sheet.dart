@@ -14,6 +14,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../painters/notation_palette.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
@@ -44,7 +45,7 @@ NotationPalette notationOnPaper(BuildContext context) {
 /// A score to check before it is added: its title, its [music], and the [facts]
 /// read in it.
 ///
-/// Drawings: `Refonte-import-verifier-*`.
+/// Drawings: `Refonte-import-verifier-*`, `Refonte-partitions-debout-*`.
 class ScoreSheet extends StatelessWidget {
   const ScoreSheet({
     super.key,
@@ -67,6 +68,7 @@ class ScoreSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
+    final upright = context.isUpright;
     final subtitle = this.subtitle;
     // An error under a field must not move it away from its neighbours.
     final asks = compact && (title is SheetField || subtitle is SheetField);
@@ -77,7 +79,7 @@ class ScoreSheet extends StatelessWidget {
           Padding(
             padding: compact
                 ? EdgeInsets.fromLTRB(14, asks ? 8 : 2, 10, 4)
-                : const EdgeInsets.fromLTRB(28, 22, 28, 18),
+                : EdgeInsets.fromLTRB(28, 22, 28, upright ? 0 : 18),
             child: Row(
               crossAxisAlignment: asks
                   ? CrossAxisAlignment.start
@@ -108,12 +110,18 @@ class ScoreSheet extends StatelessWidget {
           Padding(
             padding: EdgeInsets.fromLTRB(
               compact ? 14 : 28,
-              compact ? 6 : 28,
+              compact ? 6 : (upright ? 12 : 28),
               compact ? 14 : 28,
-              compact ? 22 : 64,
+              compact ? 22 : (upright ? 24 : 64),
             ),
             // Its own context: the colours are those of the paper, not of the page.
-            child: Builder(builder: compact ? _line : _table),
+            child: Builder(
+              builder: compact
+                  ? _line
+                  : upright
+                  ? _spread
+                  : _table,
+            ),
           ),
         ],
       ),
@@ -124,26 +132,45 @@ class ScoreSheet extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 10,
     children: [
-      for (final (label, value) in facts)
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.type.muted(TextSize.s13),
-              ),
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.type.text(TextSize.s13, weight: FontWeight.w700),
-              ),
-            ],
-          ),
-        ),
+      for (final fact in facts)
+        Expanded(child: _stacked(context, fact, TextSize.s13, TextSize.s13)),
+    ],
+  );
+
+  /// Each as wide as its words, on the whole width.
+  Widget _spread(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: Gaps.md,
+      runSpacing: Gaps.sm,
+      children: [
+        for (final fact in facts)
+          _stacked(context, fact, TextSize.s15, TextSize.s18),
+      ],
+    ),
+  );
+
+  Widget _stacked(
+    BuildContext context,
+    (String, String) fact,
+    TextSize label,
+    TextSize value,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        fact.$1,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: context.type.muted(label),
+      ),
+      Text(
+        fact.$2,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: context.type.text(value, weight: FontWeight.w700),
+      ),
     ],
   );
 
@@ -191,7 +218,7 @@ class SheetTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    maxLines: 1,
+    maxLines: quiet || context.metrics.compact ? 1 : 2,
     overflow: TextOverflow.ellipsis,
     style: quiet
         ? context.type.muted(TextSize.s18, weight: FontWeight.w500)

@@ -109,7 +109,9 @@ class DiscordInvitation extends ConsumerWidget {
           logo: compact ? 34 : 44,
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 12 : 28,
-            vertical: context.byFormat(phone: 7, tablet: 22, desktop: 18),
+            vertical: context.isUpright
+                ? 16
+                : context.byFormat(phone: 7, tablet: 22, desktop: 18),
           ),
           title: Text(
             l10n.discordHelpTitle,

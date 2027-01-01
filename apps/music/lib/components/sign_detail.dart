@@ -14,6 +14,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../notation/music_signs.dart';
 import '../painters/sign_painter.dart';
 import '../theme/cymbra_metrics.dart';
@@ -33,7 +34,8 @@ typedef SignDetailWords = ({
 /// One sign explained: large on its staff, in words, where it is played, and
 /// the button that plays it.
 ///
-/// Drawings: `Refonte-lire-*`, `Refonte-batterie-lire-*`.
+/// Drawings: `Refonte-lire-*`, `Refonte-batterie-lire-*`,
+/// `Refonte-aide-profil-debout-*`.
 class SignDetail extends StatelessWidget {
   const SignDetail({
     super.key,
@@ -57,6 +59,7 @@ class SignDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
+    if (context.isUpright) return _upright(context);
     final margin = compact ? 14.0 : 26.0;
     return Card(
       child: Column(
@@ -104,24 +107,82 @@ class SignDetail extends StatelessWidget {
               margin,
               compact ? 12 : 26,
             ),
-            child: FilledButton.icon(
-              key: const Key('sign-listen'),
-              onPressed: onListen,
-              icon: loading
-                  ? SizedBox.square(
-                      dimension: compact ? 20 : 24,
-                      child: Builder(
-                        builder: (context) => CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: IconTheme.of(context).color,
-                        ),
-                      ),
-                    )
-                  : Icon(Icons.volume_up, size: compact ? 20 : 24),
-              label: Text(copy.listen),
-            ),
+            child: _listen(context),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _listen(BuildContext context) {
+    final size = context.metrics.compact ? 20.0 : 24.0;
+    final upright = context.isUpright;
+    return FilledButton.icon(
+      key: const Key('sign-listen'),
+      onPressed: onListen,
+      icon: loading
+          ? SizedBox.square(
+              dimension: size,
+              child: Builder(
+                builder: (context) => CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: IconTheme.of(context).color,
+                ),
+              ),
+            )
+          // The words need the whole button there.
+          : upright
+          ? null
+          : Icon(Icons.volume_up, size: size),
+      label: upright
+          ? FittedBox(fit: BoxFit.scaleDown, child: Text(copy.listen))
+          : Text(copy.listen),
+    );
+  }
+
+  /// The pictures on one side, the words and the button on the other.
+  Widget _upright(BuildContext context) {
+    final where = _where(context, height: 126);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 20,
+          children: [
+            SizedBox(
+              width: 216,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Gaps.lg,
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: _picture(context, 16),
+                    ),
+                  ),
+                  ?where,
+                ],
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(0, 4, 8, 34),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(child: _text(context)),
+                    ),
+                    const SizedBox(height: Gaps.sm),
+                    _listen(context),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -131,12 +192,16 @@ class SignDetail extends StatelessWidget {
   Widget _picture(BuildContext context, double margin) {
     final tokens = context.tokens.onPaper;
     final compact = context.metrics.compact;
+    final upright = context.isUpright;
     final pair = SignPairPainter.draws(sign);
-    final height = context.byFormat(
-      phone: _played ? 100.0 : 128.0,
-      tablet: _played ? 240.0 : 320.0,
-      desktop: _played ? 206.0 : 270.0,
-    );
+    // Held upright, it takes what the keyboard leaves.
+    final height = upright
+        ? null
+        : context.byFormat(
+            phone: _played ? 100.0 : 128.0,
+            tablet: _played ? 240.0 : 320.0,
+            desktop: _played ? 206.0 : 270.0,
+          );
     return ExcludeSemantics(
       child: SizedBox(
         height: height,
@@ -146,7 +211,7 @@ class SignDetail extends StatelessWidget {
             painter: pair
                 ? SignPairPainter(
                     sign: sign,
-                    space: compact ? 10 : 19,
+                    space: compact ? 10 : (upright ? 14 : 19),
                     margin: margin,
                     tokens: tokens,
                     captions: (words.hiHatClosed, words.hiHatOpen),
@@ -158,6 +223,7 @@ class SignDetail extends StatelessWidget {
                 : SignPainter(
                     sign: sign,
                     space: switch ((compact, _played)) {
+                      _ when upright => 14,
                       (true, true) => 10,
                       (true, false) => 13,
                       (false, true) => 21,
@@ -175,9 +241,11 @@ class SignDetail extends StatelessWidget {
 
   Widget _text(BuildContext context) {
     final compact = context.metrics.compact;
+    final upright = context.isUpright;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: switch ((compact, _played)) {
+        _ when upright => 2,
         (true, true) => 2,
         (true, false) => 7,
         (false, true) => 6,
@@ -188,12 +256,19 @@ class SignDetail extends StatelessWidget {
           header: true,
           child: Text(
             copy.name,
-            style: context.type.title(compact ? TitleSize.s25 : TitleSize.s38),
+            style: context.type.title(
+              compact
+                  ? TitleSize.s25
+                  : upright
+                  ? TitleSize.s32
+                  : TitleSize.s38,
+            ),
           ),
         ),
         Text(
           compact ? copy.shortText ?? copy.text : copy.text,
           style: context.type.text(switch ((compact, _played)) {
+            _ when upright => TextSize.s16,
             (true, true) => TextSize.s14,
             (true, false) => TextSize.s15,
             (false, true) => TextSize.s18,
@@ -205,19 +280,20 @@ class SignDetail extends StatelessWidget {
   }
 
   /// The key or the piece of the kit the sign asks for, or null.
-  Widget? _where(BuildContext context) {
+  Widget? _where(BuildContext context, {double? height}) {
     final compact = context.metrics.compact;
     if (sign.isAccidental) {
       final palette = PlayPalette.of(context);
       return ExcludeSemantics(
         child: SizedBox(
-          height: context.byFormat(phone: 108, tablet: 210, desktop: 176),
+          height:
+              height ?? context.byFormat(phone: 108, tablet: 210, desktop: 176),
           child: CustomPaint(
             painter: SignKeyboardPainter(
               sign: sign,
               names: (words.fa, words.sol),
               nameStyle: context.type.text(
-                compact ? TextSize.s14 : TextSize.s18,
+                compact || height != null ? TextSize.s14 : TextSize.s18,
                 weight: FontWeight.w700,
               ),
               compact: compact,
@@ -244,7 +320,8 @@ class SignDetail extends StatelessWidget {
     return Center(
       child: SizedBox(
         width: compact ? 178 : 340,
-        height: context.byFormat(phone: 108, tablet: 250, desktop: 210),
+        height:
+            height ?? context.byFormat(phone: 108, tablet: 250, desktop: 210),
         child: ExcludeSemantics(
           child: KitPicture(
             semanticLabel: copy.name,

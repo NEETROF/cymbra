@@ -18,6 +18,7 @@ import '../l10n/gen/app_localizations.dart';
 import '../services/score_upload_service.dart';
 import '../state/score_catalog.dart';
 import '../theme/cymbra_metrics.dart';
+import '../layout/device_class.dart';
 import 'score_card.dart';
 
 /// What the panel of the catalogue says about [entry]. Nothing is said of what
@@ -29,6 +30,8 @@ List<PieceFact> pieceFacts(
 }) {
   final l10n = AppLocalizations.of(context);
   final compact = context.metrics.compact;
+  // The line under the picture has room for short words only.
+  final short = compact || context.isUpright;
   final drums = entry.instrument == ScoreInstrument.percussion;
   final bpm = entry.tempoBpm;
   final note = _noteName(entry.minNoteValue);
@@ -40,7 +43,7 @@ List<PieceFact> pieceFacts(
       ? null
       : (
           label: l10n.scoreHubTempo,
-          value: compact
+          value: short
               ? '${tempoWord(l10n, bpm)}, $bpm'
               : l10n.catalogueTempoFact(tempoWord(l10n, bpm)!, bpm),
         );
@@ -48,7 +51,7 @@ List<PieceFact> pieceFacts(
       ? null
       : (
           label: l10n.catalogueRhythm,
-          value: compact
+          value: short
               ? l10n.catalogueRhythmShort(note)
               : l10n.catalogueRhythmFact(note),
         );
@@ -56,15 +59,31 @@ List<PieceFact> pieceFacts(
   final range = drums ? null : _range(l10n, entry);
   final source = scoreSource(entry, l10n);
   final inside = _collectionsOf(entry, collections);
+  final kit = drums ? entry.kitPieces : null;
+  final reach = switch ((range, kit)) {
+    (final range?, _) => (label: l10n.catalogueRange, value: range),
+    (_, final pieces?) => (
+      label: l10n.catalogueKit,
+      value: l10n.catalogueKitFact(pieces),
+    ),
+    _ => null,
+  };
+  final length = switch (entry.measureCount) {
+    final measures? => (
+      label: l10n.catalogueLength,
+      value: l10n.catalogueLengthFact(measures),
+    ),
+    null => null,
+  };
+  // Beside the picture, the one with the longest words.
+  final first = context.isUpright ? reach ?? length : null;
   return [
+    ?first,
     level,
     ?tempo,
     ?rhythm,
-    if (range != null) (label: l10n.catalogueRange, value: range),
-    if (entry.kitPieces case final pieces? when drums)
-      (label: l10n.catalogueKit, value: l10n.catalogueKitFact(pieces)),
-    if (entry.measureCount case final measures?)
-      (label: l10n.catalogueLength, value: l10n.catalogueLengthFact(measures)),
+    if (reach != first) ?reach,
+    if (length != first) ?length,
     if (inside.length == 1)
       (label: l10n.catalogueCollection, value: inside.single)
     else if (inside.isNotEmpty)

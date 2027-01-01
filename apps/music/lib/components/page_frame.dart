@@ -16,6 +16,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
@@ -53,6 +54,9 @@ class PageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = context.metrics.compact;
+    // Less above the content where the height is for its parts one under the
+    // other.
+    final contentTop = this.contentTop ?? (context.isUpright ? 92 : null);
     // Header height and side margins of the drawings, per format.
     final (double header, double left, double right) = context.byFormat(
       phone: (70, 16, 16),

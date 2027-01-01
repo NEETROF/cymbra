@@ -14,6 +14,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
@@ -31,6 +32,9 @@ class FilterPill extends StatelessWidget {
     this.leading,
     this.trailing,
     this.roomy = false,
+    this.tight = false,
+    this.open,
+    this.height,
   });
 
   final String label;
@@ -49,12 +53,28 @@ class FilterPill extends StatelessWidget {
   /// A little larger on a large screen, where the pills are alone on their row.
   final bool roomy;
 
+  /// With less room on its sides, on a large screen where the row is full.
+  final bool tight;
+
+  /// Whether the list under the pill is open: an arrow then says which way it
+  /// goes. Null for a pill that opens nothing.
+  final bool? open;
+
+  /// Where a drawing asks for another one, beside a field for instance.
+  final double? height;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final compact = context.metrics.compact;
     final large = roomy && !compact;
-    final side = compact ? 14.0 : (large ? 20.0 : 18.0);
+    final snug = tight && !compact;
+    final side = compact || snug ? 14.0 : (large ? 20.0 : 18.0);
+    final trailing = switch (open) {
+      null => this.trailing,
+      true => Icons.keyboard_arrow_up,
+      false => Icons.keyboard_arrow_down,
+    };
     final size = compact
         ? TextSize.s14
         : large
@@ -68,9 +88,10 @@ class FilterPill extends StatelessWidget {
       background: selected ? tokens.text : tokens.surface,
       padding: EdgeInsets.only(
         left: side,
-        right: trailing == null ? side : (compact ? 12 : 14),
+        right: trailing == null ? side : (snug ? 8 : (compact ? 12 : 14)),
       ),
-      height: large ? 46 : CymbraMetrics.touch,
+      height: height ?? (large ? 46 : CymbraMetrics.touch),
+      expanded: open,
       gap: leading != null ? 6 : (count == null ? Gaps.xs : Gaps.sm),
       children: [
         if (leading case final icon?) Icon(icon, size: 20, color: quiet),
@@ -91,7 +112,7 @@ class FilterPill extends StatelessWidget {
               color: quiet,
             ),
           ),
-        if (trailing case final icon?) Icon(icon, size: 18, color: quiet),
+        if (trailing != null) Icon(trailing, size: 18, color: quiet),
       ],
     );
   }
@@ -116,12 +137,13 @@ class OptionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final foreground = selected ? tokens.onAccent : tokens.text;
+    final upright = context.isUpright;
     return _ChipShell(
       selected: selected,
       onPressed: onPressed,
       background: selected ? tokens.accent : tokens.raised,
       padding: EdgeInsets.symmetric(
-        horizontal: context.metrics.compact ? 14 : 13,
+        horizontal: upright ? 18 : (context.metrics.compact ? 14 : 13),
       ),
       gap: Gaps.xs,
       children: [
@@ -129,7 +151,7 @@ class OptionChip extends StatelessWidget {
         Text(
           label,
           style: context.type.text(
-            TextSize.s14,
+            upright ? TextSize.s15 : TextSize.s14,
             weight: FontWeight.w600,
             color: foreground,
           ),
@@ -236,6 +258,7 @@ class _ChipShell extends StatelessWidget {
     required this.gap,
     required this.children,
     this.height = CymbraMetrics.touch,
+    this.expanded,
   });
 
   final bool selected;
@@ -244,6 +267,9 @@ class _ChipShell extends StatelessWidget {
   final EdgeInsets padding;
   final double gap;
   final double height;
+
+  /// Outlined while what it opens is on screen; null when it opens nothing.
+  final bool? expanded;
   final List<Widget> children;
 
   @override
@@ -251,9 +277,14 @@ class _ChipShell extends StatelessWidget {
     button: true,
     selected: selected,
     enabled: onPressed != null,
+    expanded: expanded,
     child: Material(
       color: background,
-      shape: const StadiumBorder(),
+      shape: StadiumBorder(
+        side: expanded ?? false
+            ? BorderSide(color: context.tokens.accent, width: 2)
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,

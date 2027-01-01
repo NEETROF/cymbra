@@ -14,6 +14,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
@@ -47,6 +48,7 @@ class QuestionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final compact = context.metrics.compact;
+    final upright = context.isUpright;
     final side = compact ? 16.0 : 28.0;
     final header = Padding(
       padding: EdgeInsets.only(left: side, right: compact ? 13 : 23),
@@ -57,7 +59,11 @@ class QuestionTile extends StatelessWidget {
             child: Text(
               question,
               style: context.type.text(
-                compact ? TextSize.s15 : TextSize.s20,
+                compact
+                    ? TextSize.s15
+                    : upright
+                    ? TextSize.s19
+                    : TextSize.s20,
                 weight: FontWeight.w600,
               ),
             ),
@@ -88,7 +94,9 @@ class QuestionTile extends StatelessWidget {
                 onTap: onPressed,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    minHeight: open ? (compact ? 48 : 84) : height,
+                    minHeight: open
+                        ? (compact ? 48 : (upright ? 68 : 84))
+                        : height,
                   ),
                   child: Align(heightFactor: 1, child: header),
                 ),
@@ -98,13 +106,17 @@ class QuestionTile extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.only(
                   left: side,
-                  right: compact ? side : side + 30,
+                  right: compact || upright ? side : side + 30,
                   bottom: compact ? 14 : 16,
                 ),
                 child: Text(
                   answer,
                   style: context.type.muted(
-                    compact ? TextSize.s14 : TextSize.s18,
+                    compact
+                        ? TextSize.s14
+                        : upright
+                        ? TextSize.s17
+                        : TextSize.s18,
                     height: compact ? 1.43 : 1.5,
                   ),
                 ),

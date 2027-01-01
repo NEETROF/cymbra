@@ -50,24 +50,25 @@ final badgesSamples = CatalogueEntry(
             onPressed: nothing,
           ),
         ),
+      const SizedBox(width: 260, child: StepLadder(steps: _steps)),
       const SizedBox(
-        width: 260,
-        child: StepLadder(
-          steps: [
-            LadderStep(
-              title: '10 jours',
-              state: LadderStepState.done,
-              detail: 'Obtenu le 28 octobre',
-            ),
-            LadderStep(
-              title: '50 jours',
-              state: LadderStepState.current,
-              detail: 'Encore 19 jours',
-            ),
-            LadderStep(title: '200 jours', state: LadderStepState.later),
-          ],
-        ),
+        width: 440,
+        child: StepLadder(axis: Axis.horizontal, steps: _steps),
       ),
     ]),
   ],
 );
+
+const _steps = [
+  LadderStep(
+    title: '10 jours',
+    state: LadderStepState.done,
+    detail: 'Obtenu le 28 octobre',
+  ),
+  LadderStep(
+    title: '50 jours',
+    state: LadderStepState.current,
+    detail: 'Encore 19 jours',
+  ),
+  LadderStep(title: '200 jours', state: LadderStepState.later),
+];

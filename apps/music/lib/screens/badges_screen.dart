@@ -21,6 +21,7 @@ import '../components/faded_bottom.dart';
 import '../components/page_frame.dart';
 import '../components/step_ladder.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../layout/device_class.dart';
 import '../services/achievements_service.dart';
 import '../state/achievements_notifier.dart';
 import '../state/badge_progress.dart';
@@ -34,7 +35,7 @@ import '../widgets/section_retry.dart';
 /// Every badge the server knows, by family, with the levels of the chosen one
 /// (changes: add-achievement-badges, restyle-music-app).
 ///
-/// Drawings: `Refonte-badges-*`.
+/// Drawings: `Refonte-badges-*`, `Refonte-aide-profil-debout-*`.
 class BadgesScreen extends StatelessWidget {
   const BadgesScreen({super.key});
 
@@ -55,7 +56,15 @@ class _Page extends ConsumerWidget {
       trailing: view == null || view.isEmpty
           ? null
           : Text(
-              l10n.badgesCount(earnedBadgeCount(view), badgeTiles(view).length),
+              context.isUpright
+                  ? l10n.badgeProgressOf(
+                      '${earnedBadgeCount(view)}',
+                      badgeTiles(view).length,
+                    )
+                  : l10n.badgesCount(
+                      earnedBadgeCount(view),
+                      badgeTiles(view).length,
+                    ),
               style: context.type.muted(
                 context.metrics.compact ? TextSize.s14 : TextSize.s18,
                 weight: FontWeight.w600,
@@ -124,6 +133,35 @@ class _BadgesState extends ConsumerState<_Badges> {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
+        if (context.isUpright) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: FadedBottom(
+                  height: 44,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(bottom: 44),
+                    child: grid,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.only(
+                  top: Gaps.lg,
+                  bottom: PageFrame.bottomOf(context),
+                ),
+                child: ConstrainedBox(
+                  // Some of the list always stays above it.
+                  constraints: BoxConstraints(
+                    maxHeight: constraints.maxHeight * .55,
+                  ),
+                  child: panel,
+                ),
+              ),
+            ],
+          );
+        }
         // A narrow window has no room for both side by side.
         if (constraints.maxWidth < panelWidth * 2) {
           return ListView(
@@ -162,31 +200,36 @@ class _Grid extends StatelessWidget {
     required this.onSelected,
   });
 
-  static const _columns = 4;
-
   final AchievementsView view;
   final String selected;
   final ValueChanged<String> onSelected;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: context.byFormat(phone: 2, desktop: 14, tablet: 28),
-    children: [
-      for (final row in packFamilies(view, columns: _columns))
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (final run in row)
-              Expanded(flex: run.tiles.length, child: _family(context, run)),
-            if (_columns -
-                    row.fold<int>(0, (sum, run) => sum + run.tiles.length)
-                case final free when free > 0)
-              Spacer(flex: free),
-          ],
-        ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    // Three on a line held upright, so that every name keeps its room.
+    final upright = context.isUpright;
+    final columns = upright ? 3 : 4;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: upright
+          ? 12
+          : context.byFormat(phone: 2, desktop: 14, tablet: 28),
+      children: [
+        for (final row in packFamilies(view, columns: columns, share: !upright))
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final run in row)
+                Expanded(flex: run.tiles.length, child: _family(context, run)),
+              if (columns -
+                      row.fold<int>(0, (sum, run) => sum + run.tiles.length)
+                  case final free when free > 0)
+                Spacer(flex: free),
+            ],
+          ),
+      ],
+    );
+  }
 
   Widget _family(BuildContext context, BadgeRun run) {
     final l10n = AppLocalizations.of(context);
@@ -234,7 +277,9 @@ class _Grid extends StatelessWidget {
       key: Key('badge-tile-${tile.id}'),
       seal: TileSeal(
         tile,
-        size: context.byFormat(phone: 54, desktop: 84, tablet: 94),
+        size: context.isUpright
+            ? 78
+            : context.byFormat(phone: 54, desktop: 84, tablet: 94),
       ),
       name: badge.labelIn(view.languageCode),
       status: tile.earned
@@ -260,22 +305,33 @@ class _Panel extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final tokens = context.tokens;
     final compact = context.metrics.compact;
+    final upright = context.isUpright;
+    // The words beside the seal, rather than under it.
+    final beside = compact || upright;
     final target = tile.target;
     final description = target.descriptionIn(languageCode);
     final seal = TileSeal(
       tile,
       towardsNext: true,
-      size: context.byFormat(phone: 70, desktop: 148, tablet: 176),
+      size: upright
+          ? 120
+          : context.byFormat(phone: 70, desktop: 148, tablet: 176),
     );
     final heading = Column(
-      crossAxisAlignment: compact
+      crossAxisAlignment: beside
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.center,
       children: [
         Text(
           target.labelIn(languageCode),
-          textAlign: compact ? TextAlign.start : TextAlign.center,
-          style: context.type.title(compact ? TitleSize.s21 : TitleSize.s36),
+          textAlign: beside ? TextAlign.start : TextAlign.center,
+          style: context.type.title(
+            compact
+                ? TitleSize.s21
+                : upright
+                ? TitleSize.s30
+                : TitleSize.s36,
+          ),
         ),
         Text(
           target.earned
@@ -287,13 +343,54 @@ class _Panel extends StatelessWidget {
                   target.threshold,
                 ),
           style: context.type.title(
-            compact ? TitleSize.s15 : TitleSize.s19,
+            compact
+                ? TitleSize.s15
+                : upright
+                ? TitleSize.s17
+                : TitleSize.s19,
             weight: FontWeight.w700,
             color: target.earned ? tokens.success : tokens.accent,
           ),
         ),
       ],
     );
+    final ladder = [for (final level in tile.ladder) _step(l10n, level)];
+    if (upright) {
+      return Card(
+        key: const Key('badge-panel'),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                spacing: 24,
+                children: [
+                  seal,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        heading,
+                        if (description.isNotEmpty) ...[
+                          const SizedBox(height: Gaps.xs),
+                          Text(
+                            description,
+                            style: context.type.muted(TextSize.s16),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 30),
+              StepLadder(steps: ladder, axis: Axis.horizontal),
+            ],
+          ),
+        ),
+      );
+    }
     return Card(
       key: const Key('badge-panel'),
       child: SingleChildScrollView(
@@ -330,9 +427,7 @@ class _Panel extends StatelessWidget {
             SizedBox(
               height: context.byFormat(phone: 24, desktop: 72, tablet: 96),
             ),
-            StepLadder(
-              steps: [for (final level in tile.ladder) _step(l10n, level)],
-            ),
+            StepLadder(steps: ladder),
           ],
         ),
       ),

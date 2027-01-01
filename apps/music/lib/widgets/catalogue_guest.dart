@@ -18,7 +18,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/account_offer.dart';
 import '../components/piece_tile.dart';
+import '../components/text_height.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../layout/device_class.dart';
 import '../screens/auth/email_sign_up_screen.dart';
 import '../screens/open_area.dart';
 import '../screens/onboarding/sign_in_invitation.dart';
@@ -56,9 +58,12 @@ class CatalogueGuest extends ConsumerWidget {
         if (isOfInstrument(e, instrument)) e,
     ];
     final drums = instrument == ScoreInstrument.percussion;
-    return Row(
+    final upright = context.isUpright;
+    return Flex(
+      // Held upright, the offer stands under the pieces, as their sheet does.
+      direction: upright ? Axis.vertical : Axis.horizontal,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: compact ? 12 : 24,
+      spacing: compact ? 12 : (upright ? 16 : 24),
       children: [
         Expanded(
           child: Column(
@@ -122,11 +127,12 @@ class CatalogueGuest extends ConsumerWidget {
         ),
         Padding(
           padding: EdgeInsets.only(
-            top: compact ? 50 : 89,
+            top: compact ? 50 : (upright ? 0 : 89),
             bottom: compact ? 14 : 32,
           ),
           child: SizedBox(
-            width: compact ? 270 : 400,
+            width: compact ? 270 : (upright ? null : 400),
+            height: upright ? heightForText(context, 416) : null,
             child: AccountOffer(
               drums: drums,
               number: drums

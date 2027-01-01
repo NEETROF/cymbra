@@ -13,6 +13,7 @@
 // limitations under the License.
 import 'package:flutter/material.dart';
 
+import '../layout/device_class.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
@@ -230,7 +231,23 @@ class PieceGhost extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsets.all(compact ? 8 : 12),
-        child: panel
+        child: panel && context.isUpright
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Gaps.lg,
+                    children: [
+                      block(width: 206, height: 136, radius: 16),
+                      Flexible(child: words),
+                    ],
+                  ),
+                  const Spacer(),
+                  block(height: 52, radius: 28),
+                ],
+              )
+            : panel
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

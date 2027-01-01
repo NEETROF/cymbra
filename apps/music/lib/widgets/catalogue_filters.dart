@@ -18,8 +18,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../components/chips.dart';
 import '../components/filter_panel.dart';
+import '../components/piece_card.dart';
+import '../components/pill_menu.dart';
+import '../components/round_button.dart';
 import '../components/search_field.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../layout/device_class.dart';
 import '../state/catalog_search_notifier.dart';
 import '../state/catalogue_panel.dart';
 import '../state/composer_suggestions.dart';
@@ -65,7 +69,80 @@ String _tempoLabel(AppLocalizations l10n, TempoBand band) => switch (band) {
   TempoBand.fast => l10n.scoreHubTempoFast,
 };
 
-/// The filters above the list: each opens the panel, or is removed once set.
+/// One answer of a filter, and what the catalogue is asked once it is pressed.
+typedef _Answer = ({
+  String label,
+  bool selected,
+  CatalogCriteria next,
+  Widget? picture,
+});
+
+/// The answers of [filter], the same in its menu and in the panel. One at most
+/// is chosen, and choosing it again gives it up.
+List<_Answer> _answersOf(
+  AppLocalizations l10n,
+  CatalogCriteria criteria,
+  CatalogFilter filter,
+) {
+  List<_Answer> oneOf<T>(
+    List<T> values,
+    T? current,
+    String Function(T) labelOf,
+    CatalogCriteria Function(T?) apply, {
+    Widget Function(T)? picture,
+  }) => [
+    for (final value in values)
+      (
+        label: labelOf(value),
+        selected: value == current,
+        next: apply(value == current ? null : value),
+        picture: picture?.call(value),
+      ),
+  ];
+  return switch (filter) {
+    CatalogFilter.level => oneOf(
+      PracticeLevel.values,
+      criteria.level,
+      (v) => v.localizedLabel(l10n),
+      (v) => criteria.copyWith(level: v),
+      picture: (v) => LevelBars(level: v.index + 1),
+    ),
+    CatalogFilter.rhythm => oneOf(
+      const [4, 8, 16],
+      criteria.maxNoteValue,
+      (v) => _noteLabel(l10n, v),
+      (v) => criteria.copyWith(maxNoteValue: v),
+    ),
+    CatalogFilter.kit => oneOf(
+      KitSize.values,
+      criteria.kit,
+      (v) => switch (v) {
+        KitSize(:final max?) => l10n.catalogueKitMax(max),
+        KitSize(:final min) => l10n.catalogueKitMin(min!),
+      },
+      (v) => criteria.copyWith(kit: v),
+    ),
+    CatalogFilter.span => oneOf(
+      const [12, 24],
+      criteria.maxAmbitusSemitones,
+      (v) => l10n.catalogueOctavesMax(v ~/ 12),
+      (v) => criteria.copyWith(maxAmbitusSemitones: v),
+    ),
+    CatalogFilter.tempo => oneOf(
+      TempoBand.values,
+      criteria.tempo,
+      (v) => _tempoLabel(l10n, v),
+      (v) => criteria.copyWith(tempo: v),
+    ),
+    // Only in the panel, each with its own way to answer.
+    _ => const [],
+  };
+}
+
+/// The filters above the list: each opens its answers under it, or is removed
+/// once set. The button at the end opens all of them.
+///
+/// Drawings: `Refonte-catalogue-menu-*`.
 class CatalogueFilterPills extends ConsumerWidget {
   const CatalogueFilterPills({super.key});
 
@@ -98,41 +175,91 @@ class CatalogueFilterPills extends ConsumerWidget {
       for (final filter in CatalogFilter.values)
         if (!names.containsKey(filter) && criteria.isSet(filter)) filter,
     ];
-    void open() => ref
-        .read(cataloguePanelProvider.notifier)
-        .show(CataloguePanelPage.filters);
-    return Row(
+    final search = ref.read(catalogSearchProvider.notifier);
+    final pills = Row(
       spacing: Gaps.sm,
       children: [
-        if (inCollection)
-          const CollectionPill()
-        else
-          FilterPill(
-            key: const Key('hub-pill-collection'),
-            label: l10n.catalogueCollection,
-            selected: false,
-            trailing: Icons.keyboard_arrow_down,
-            onPressed: open,
-          ),
+        if (inCollection) const CollectionPill() else const _CollectionMenu(),
         for (final filter in shown)
           if (criteria.isSet(filter))
             _SetPill(criteria, filter)
           else
-            FilterPill(
-              key: Key('hub-pill-${filter.name}'),
+            PillMenu(
+              pillKey: Key('hub-pill-${filter.name}'),
               label: names[filter]!,
-              selected: false,
-              trailing: Icons.keyboard_arrow_down,
-              onPressed: open,
+              lines: [
+                for (final answer in _answersOf(l10n, criteria, filter))
+                  (
+                    key: null,
+                    leading: answer.picture,
+                    label: answer.label,
+                    onTap: () => search.setCriteria(answer.next),
+                  ),
+              ],
             ),
       ],
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: Gaps.sm,
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: pills,
+          ),
+        ),
+        // Always in sight, however long the pills are.
+        RoundButton(
+          key: const Key('hub-all-filters'),
+          icon: Icons.tune,
+          label: l10n.catalogueAllFilters,
+          quiet: true,
+          onPressed: () => ref
+              .read(cataloguePanelProvider.notifier)
+              .show(CataloguePanelPage.filters),
+        ),
+      ],
+    );
+  }
+}
+
+/// The player's collections, and the way to manage them.
+class _CollectionMenu extends ConsumerWidget {
+  const _CollectionMenu();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final collections =
+        ref.watch(scoreCollectionsProvider).valueOrNull ?? const [];
+    return PillMenu(
+      pillKey: const Key('hub-pill-collection'),
+      label: l10n.catalogueCollection,
+      width: 272,
+      lines: [
+        for (final c in collections)
+          (
+            key: Key('hub-menu-${c.id}'),
+            leading: const Icon(Icons.folder_outlined),
+            label: c.name,
+            onTap: () =>
+                ref.read(catalogSearchProvider.notifier).showCollection(c.id),
+          ),
+      ],
+      action: (
+        key: const Key('hub-menu-manage'),
+        leading: const Icon(Icons.settings_outlined),
+        label: l10n.collectionsManageShort,
+        onTap: () => unawaited(showCollectionManager(context)),
+      ),
     );
   }
 }
 
 /// Opens every filter, and says how many are set.
 ///
-/// Drawings: `Refonte-rangee-*-mobile`.
+/// Drawings: `Refonte-rangee-*-mobile`, `Refonte-partitions-debout-*`.
 class CatalogueFiltersButton extends ConsumerWidget {
   const CatalogueFiltersButton({super.key});
 
@@ -147,6 +274,8 @@ class CatalogueFiltersButton extends ConsumerWidget {
           : l10n.catalogueFiltersSet(count),
       selected: count > 0,
       leading: Icons.tune,
+      // As high as the search beside it.
+      height: context.isUpright ? 52 : null,
       onPressed: () => ref
           .read(cataloguePanelProvider.notifier)
           .show(CataloguePanelPage.filters),
@@ -167,6 +296,7 @@ class CollectionPill extends ConsumerWidget {
       key: const Key('hub-collection'),
       label: chosen?.name ?? AppLocalizations.of(context).catalogueCollection,
       selected: true,
+      tight: true,
       trailing: Icons.close,
       onPressed: () =>
           ref.read(catalogSearchProvider.notifier).goTo(CatalogPlace.mine),
@@ -186,6 +316,7 @@ class _SetPill extends ConsumerWidget {
     key: Key('hub-pill-${filter.name}'),
     label: filterValue(AppLocalizations.of(context), criteria, filter),
     selected: true,
+    tight: true,
     trailing: Icons.close,
     onPressed: () =>
         ref.read(catalogSearchProvider.notifier).removeFilter(filter),
@@ -256,70 +387,14 @@ class CatalogueFilters extends ConsumerWidget {
           selected: selected,
           onPressed: () => search.setCriteria(next),
         );
-    // One answer at most; the one chosen is given up by choosing it again.
-    List<Widget> oneOf<T>(
-      List<T> values,
-      T? current,
-      String Function(T) labelOf,
-      CatalogCriteria Function(T?) apply,
-    ) => [
-      for (final value in values)
-        answer(
-          labelOf(value),
-          value == current,
-          apply(value == current ? null : value),
-        ),
-    ];
-
-    final level = (
-      label: l10n.catalogueLevel,
-      answers: oneOf(
-        PracticeLevel.values,
-        criteria.level,
-        (v) => v.localizedLabel(l10n),
-        (v) => criteria.copyWith(level: v),
-      ),
+    FilterGroup group(CatalogFilter filter, String label) => (
+      label: label,
+      answers: [
+        for (final a in _answersOf(l10n, criteria, filter))
+          answer(a.label, a.selected, a.next),
+      ],
     );
-    final rhythm = (
-      label: l10n.scoreHubFastestNote,
-      answers: oneOf(
-        const [4, 8, 16],
-        criteria.maxNoteValue,
-        (v) => _noteLabel(l10n, v),
-        (v) => criteria.copyWith(maxNoteValue: v),
-      ),
-    );
-    final size = drums
-        ? (
-            label: l10n.catalogueKitPieces,
-            answers: oneOf(
-              KitSize.values,
-              criteria.kit,
-              (v) => switch (v) {
-                KitSize(:final max?) => l10n.catalogueKitMax(max),
-                KitSize(:final min) => l10n.catalogueKitMin(min!),
-              },
-              (v) => criteria.copyWith(kit: v),
-            ),
-          )
-        : (
-            label: l10n.catalogueRange,
-            answers: oneOf(
-              const [12, 24],
-              criteria.maxAmbitusSemitones,
-              (v) => l10n.catalogueOctavesMax(v ~/ 12),
-              (v) => criteria.copyWith(maxAmbitusSemitones: v),
-            ),
-          );
-    final tempo = (
-      label: l10n.scoreHubTempo,
-      answers: oneOf(
-        TempoBand.values,
-        criteria.tempo,
-        (v) => _tempoLabel(l10n, v),
-        (v) => criteria.copyWith(tempo: v),
-      ),
-    );
+    final rhythm = group(CatalogFilter.rhythm, l10n.scoreHubFastestNote);
     final contains = _contains(l10n, state, answer);
     final composer = (
       label: l10n.scoreHubComposerFilter,
@@ -357,15 +432,24 @@ class CatalogueFilters extends ConsumerWidget {
         label: Text(l10n.collectionsManageShort),
       ),
       groups: [
-        level,
-        if (drums) ...[size, rhythm] else ...[rhythm, size],
-        tempo,
+        group(CatalogFilter.level, l10n.catalogueLevel),
+        if (drums) ...[
+          group(CatalogFilter.kit, l10n.catalogueKitPieces),
+          rhythm,
+        ] else ...[
+          rhythm,
+          group(CatalogFilter.span, l10n.catalogueRange),
+        ],
+        group(CatalogFilter.tempo, l10n.scoreHubTempo),
         if (contains.answers.isNotEmpty) contains,
         composer,
       ],
       clear: TextButton(
         onPressed: state.filterCount == 0 ? null : search.clearFilters,
-        child: Text(l10n.catalogueClearAll),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(l10n.catalogueClearAll, maxLines: 1),
+        ),
       ),
       apply: FilledButton(
         key: const Key('hub-filters-apply'),

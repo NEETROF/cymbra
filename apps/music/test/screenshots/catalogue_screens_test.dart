@@ -143,11 +143,11 @@ List<CatalogHit> _first(String id, List<CatalogHit> all) => [
 
 Finder _key(String key) => find.byKey(Key(key));
 
-/// Opens the filters: one button on a phone, one for each filter elsewhere.
+/// Opens all the filters.
 final _filters = find.byWidgetPredicate(
   (w) =>
       w.key == const Key('hub-filters') ||
-      w.key == const Key('hub-pill-collection'),
+      w.key == const Key('hub-all-filters'),
 );
 
 /// Presses each of [targets], a key or words on screen.
@@ -211,6 +211,13 @@ void main() {
       uploads: FakeHubUploads(collections: _two),
       go: _press([_filters]),
     ),
+    'catalogue-menu-niveau': () => _scene(go: _press([_key('hub-pill-level')])),
+    'catalogue-menu-collection': () => _scene(
+      uploads: FakeHubUploads(collections: _two),
+      go: _press([_key('hub-pill-collection')]),
+    ),
+    'batterie-catalogue-menu-pieces': () =>
+        _scene(drums: true, go: _press([_key('hub-pill-kit')])),
     'batterie-catalogue-filtres': () => _scene(
       drums: true,
       uploads: FakeHubUploads(collections: _two),
@@ -304,6 +311,8 @@ void main() {
       tablet: hubTablet,
       computer: drawnComputer,
     )) {
+      // A phone has one button for all the filters.
+      if (shot.format == 'mobile' && name.contains('-menu-')) continue;
       final file = 'Refonte-$name-${shot.suffix}';
       testWidgets(file, (tester) async {
         await shot.on(() async {
