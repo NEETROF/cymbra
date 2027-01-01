@@ -49,7 +49,7 @@ UN PARCOURS POUR LIRE LA MUSIQUE
 
 LA BATTERIE AUSSI
 • Une vue en scène, comme assis derrière le kit
-• Dis quels éléments tu as : le reste est joué pour toi
+• Il te manque une cymbale ou un tom ? Ce n'est pas compté
 • Joue sur ta batterie électronique ou sur l'écran
 
 UN GRAND CATALOGUE
