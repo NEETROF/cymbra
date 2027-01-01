@@ -31,6 +31,9 @@ import 'dart:io';
 const String _corpusDir = '../../backend/content/courses';
 const String _outputPath = 'integration_test/support/capture_courses.dart';
 
+/// Enough for the path to show progress rather than an untouched curriculum.
+const int _completed = 8;
+
 void main() {
   final corpus =
       Directory(_corpusDir)
@@ -58,7 +61,17 @@ void main() {
       ..writeln("    title: ${_inline(doc['title'])},")
       ..writeln('  ),');
   }
-  buffer.writeln('];');
+  buffer
+    ..writeln('];')
+    ..writeln()
+    ..writeln('/// How many lessons the captured account has finished.')
+    ..writeln('const int kCaptureCompletedLessons = $_completed;')
+    ..writeln()
+    ..writeln('/// The lesson that comes next: the path shows its first notes.')
+    ..writeln(
+      'const String kCaptureNextLesson = '
+      '${_dart(jsonEncode(corpus[_completed]['content']))};',
+    );
 
   File(_outputPath).writeAsStringSync(buffer.toString());
   stdout.writeln('wrote $_outputPath (${corpus.length} lessons)');

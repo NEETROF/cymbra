@@ -12,53 +12,56 @@ Apprends piano et batterie
 
 ## Description courte  (Play ≤80)
 
-Apprends piano et batterie en jouant de vraies partitions, retour immédiat.
+Apprends le piano et la batterie en jouant de vrais morceaux, à ton rythme.
 
 ## Texte promotionnel  (App Store ≤170)
 
-Chargez de vraies partitions, branchez votre clavier MIDI ou votre batterie électronique — ou jouez à l'écran — et laissez Cymbra vous guider note par note.
+Branche ton clavier ou ta batterie électronique, choisis un morceau et joue. Cymbra t'attend à chaque note, te dit ce qui est juste et t'aide à revoir tes erreurs.
 
 ## Mots-clés  (App Store ≤100, séparés par des virgules, sans espaces)
 
-batterie,percussion,partition,MIDI,clavier,solfège,synthesia,cours,morceaux,musique,tuto
+partition,solfège,clavier,MIDI,cours,leçon,débutant,morceau,rythme,musique,notes,portée,percussion
 
 ## Description complète  (App Store ≤4000 · Play ≤4000)
 
-Cymbra Music transforme votre appareil en professeur de piano interactif. Chargez de vraies partitions et jouez — sur un clavier MIDI connecté ou en suivant à l'écran — pendant que Cymbra vous écoute et vous guide note par note.
+Apprends le piano et la batterie en jouant de vrais morceaux. Branche ton instrument, choisis une partition : Cymbra t'attend, t'écoute et te montre tes progrès.
 
-LA MUSIQUE COMME VOUS L'AIMEZ
-• Partition classique (portée) pour travailler la lecture
-• Notes qui tombent façon Synthesia (cascade) pour apprendre vite
-• Changez de vue à tout moment
+JOUE À TON RYTHME
+• « M'attendre » met la musique en pause jusqu'à la bonne note
+• Ralentis le morceau, ou travaille une main à la fois
+• Choisis quelques mesures et répète-les
+• Trois vues pour le piano : les notes qui tombent, la portée qui défile ou la partition entière
 
-APPRENEZ À VOTRE RYTHME
-• Le Mode Attente se fige jusqu'à ce que vous jouiez la bonne note — sans stress
-• Travaillez la main gauche et la main droite séparément, avec un code couleur par main
-• Métronome intégré pour caler votre tempo
+TROIS MORCEAUX À LA FOIS
+• Garde trois morceaux en cours, pour les finir vraiment
+• Dès 60 %, la place se libère pour un nouveau morceau
+• Tes morceaux joués restent là, à rejouer quand tu veux
 
-SUIVEZ VOS PROGRÈS
-• Notation en temps réel de votre précision et de votre timing
-• Retour ludique et résumé de session après chaque passage
+COMPRENDS TES ERREURS
+• Un bilan clair à la fin de chaque morceau
+• Revois ton jeu note par note sur la partition
+• Travaille tout de suite les mesures à reprendre
+
+UN PARCOURS POUR LIRE LA MUSIQUE
+• Des leçons courtes, des premières notes jusqu'aux accords
+• Une séance du jour, avec des leçons et un morceau
+• Un test de deux minutes pour commencer au bon endroit
 
 LA BATTERIE AUSSI
-• De vraies parties de batterie, sur la portée ou sur un kit animé
-• Frappez le kit à l'écran, ou jouez sur votre batterie électronique
-• Associez vos pads une fois — Cymbra se cale sur le morceau chargé
-• Isolez un élément du kit pour travailler un groove, noté comme un passage normal
+• Une vue en scène, comme assis derrière le kit
+• Dis quels éléments tu as : le reste est joué pour toi
+• Joue sur ta batterie électronique ou sur l'écran
 
-UNE BIBLIOTHÈQUE QUI S'ÉTOFFE
-• Partitions du domaine public incluses, du débutant à l'avancé
-• Choisissez des sons de piano de qualité, ou importez votre propre SoundFont
+UN GRAND CATALOGUE
+• Plus de 1 500 partitions de piano et des rythmes de batterie, avec un compte
+• Des filtres par niveau, rythme, tempo ou compositeur
+• Ajoute tes propres partitions et range-les en collections
+• Des morceaux inclus dans l'app, pour jouer sans Internet
 
-Connectez n'importe quel clavier MIDI USB ou batterie électronique, ou jouez à l'écran. Disponible en français, anglais, italien et espagnol.
+Cymbra marche avec un clavier MIDI ou une batterie électronique en USB. Pas d'instrument sous la main ? Joue sur l'écran.
 
-Commencez à jouer dès aujourd'hui — la meilleure façon d'apprendre la musique, c'est de jouer.
+En français, anglais, espagnol et italien. Thème clair ou sombre.
 
-ABONNEMENT
-Cymbra Premium est un abonnement à renouvellement automatique. Le paiement est
-prélevé sur votre compte de la boutique et se renouvelle sauf résiliation au moins
-24 heures avant la fin de la période. Gérez-le ou résiliez-le dans les réglages de
-votre compte.
 Conditions d'utilisation (CLUF) : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Politique de confidentialité : https://cymbra.app/confidentialite/
 
