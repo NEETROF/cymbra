@@ -27,6 +27,7 @@ import 'package:music/screens/settings_screen.dart';
 import 'package:music/services/account_service.dart';
 import 'package:music/services/auth_service.dart';
 import 'package:music/services/achievements_service.dart';
+import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/services/global_leaderboard_service.dart';
 import 'package:music/services/preferences_service.dart';
@@ -39,6 +40,7 @@ import 'package:music/services/grpc_client.dart';
 import 'package:music/services/oidc_token_source.dart';
 import 'package:music/services/token_store.dart';
 import 'package:music/state/session_notifier.dart';
+import 'package:music/state/sync_line.dart';
 import 'package:music/state/session_state.dart';
 import 'package:music/widgets/global_standing_section.dart';
 import 'package:music/widgets/play_heatmap.dart';
@@ -47,6 +49,7 @@ import 'package:music/widgets/section_retry.dart';
 import '../support/auth_fakes.dart';
 import '../support/global_leaderboard_fakes.dart';
 import '../support/localized.dart';
+import '../support/music_data_fakes.dart';
 import '../support/prefs_fakes.dart';
 import '../support/profile_fixture.dart';
 import '../support/profile_scope.dart';
@@ -110,7 +113,13 @@ class _FakeProfile implements ProfileService {
 /// `scoped_providers_should_specify_dependencies` lint that a nested
 /// `ProviderScope(overrides:)` would trip.
 Widget _scope(List<Override> overrides, Widget child) {
-  final container = ProviderContainer(overrides: overrides);
+  final container = ProviderContainer(
+    overrides: [
+      ...overrides,
+      unsentCountProvider.overrideWithValue(0),
+      connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
+    ],
+  );
   addTearDown(container.dispose);
   return UncontrolledProviderScope(container: container, child: child);
 }
@@ -639,6 +648,8 @@ void main() {
     ProviderContainer degradedContainer(FakeAccountService acct) {
       final container = ProviderContainer(
         overrides: [
+          unsentCountProvider.overrideWithValue(0),
+          connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
           tokenStoreProvider.overrideWithValue(
             FakeTokenStore(
               tokens: const StoredTokens(accessToken: 'a', refreshToken: 'r'),
@@ -738,6 +749,8 @@ void main() {
     ) async {
       final container = ProviderContainer(
         overrides: [
+          unsentCountProvider.overrideWithValue(0),
+          connectivityServiceProvider.overrideWithValue(const SteadyNetwork()),
           currentUserIdProvider.overrideWithValue('me'),
           // Fail-closed on the server: a private/ineligible target reads as an
           // error, which is a genuinely unavailable profile.
@@ -773,6 +786,28 @@ void main() {
       expect(find.byKey(const Key('profile-retry')), findsNothing);
     });
   });
+
+  for (final size in const [drawnDesktop, Size(744, 1133), drawnPhone]) {
+    testWidgets('what is still to send, sent with a tap, at $size', (
+      tester,
+    ) async {
+      var sent = 0;
+      await pumpProfilePage(
+        tester,
+        const ProfileScreen(),
+        size: size,
+        overrides: [
+          ...profileOverrides(locale: const Locale('en')),
+          syncLineProvider.overrideWith(() => _WaitingLine(() => sent++)),
+        ],
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('3 items to sync'));
+      await tester.pump();
+      expect(sent, 1);
+      expect(find.text('Syncing…'), findsOneWidget);
+    });
+  }
 }
 
 /// Keeps what it is told, once it knows the age.
@@ -823,4 +858,18 @@ class _AreaRoute extends PageRouteBuilder<void> {
 
   @override
   bool get impliesAppBarDismissal => false;
+}
+
+class _WaitingLine extends SyncLine {
+  _WaitingLine(this._onSend);
+  final void Function() _onSend;
+
+  @override
+  SyncLineState build() => (phase: SyncPhase.waiting, count: 3);
+
+  @override
+  Future<void> sendNow() async {
+    _onSend();
+    state = (phase: SyncPhase.sending, count: 3);
+  }
 }

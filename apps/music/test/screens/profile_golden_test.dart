@@ -19,6 +19,7 @@ import 'package:music/screens/badges_screen.dart';
 import 'package:music/screens/points_screen.dart';
 import 'package:music/screens/profile_screen.dart';
 import 'package:music/state/app_theme_choice.dart';
+import 'package:music/state/sync_line.dart';
 import 'package:music/widgets/streak_sheet.dart';
 
 import '../support/localized.dart';
@@ -29,6 +30,14 @@ import '../support/profile_scope.dart';
 /// formats and both themes. The menu beside them is not drawn: its room is left
 /// out of the window. Refresh on macOS with
 /// `flutter test --tags golden --update-goldens test/screens`.
+class _DrawnLine extends SyncLine {
+  _DrawnLine(this._line);
+  final SyncLineState _line;
+
+  @override
+  SyncLineState build() => _line;
+}
+
 void main() {
   // The size of each drawing without the menu, and the edges of its screen.
   const formats = {
@@ -50,10 +59,21 @@ void main() {
     'points': PointsScreen(),
     'streak': StreakSheet(),
   };
+  // `Refonte-profil-synchro-*`: what is still to send.
+  const lines = <String, SyncLineState>{
+    'profile_sync_waiting': (phase: SyncPhase.waiting, count: 3),
+    'profile_sync_sending': (phase: SyncPhase.sending, count: 3),
+    'profile_sync_done': (phase: SyncPhase.done, count: 0),
+    'profile_sync_offline': (phase: SyncPhase.offline, count: 3),
+    'profile_sync_failed': (phase: SyncPhase.failed, count: 3),
+  };
   for (final MapEntry(key: format, value: (size, platform, padding))
       in formats.entries) {
     for (final theme in [AppThemeChoice.dark, AppThemeChoice.light]) {
-      for (final MapEntry(key: name, value: page) in pages.entries) {
+      for (final MapEntry(key: name, value: page) in {
+        ...pages,
+        for (final name in lines.keys) name: const ProfileScreen(),
+      }.entries) {
         testWidgets(
           '$name, ${theme.name}, $format',
           tags: 'golden',
@@ -65,13 +85,17 @@ void main() {
               ..padding = padding;
             addTearDown(tester.view.reset);
             final container = ProviderContainer(
-              overrides: profileOverrides(
-                theme: theme,
-                streak: name == 'streak'
-                    ? FakeStreakService(drawnStoppedStreak)
-                    : null,
-                activity: drawnActivity(today: name != 'streak'),
-              ),
+              overrides: [
+                ...profileOverrides(
+                  theme: theme,
+                  streak: name == 'streak'
+                      ? FakeStreakService(drawnStoppedStreak)
+                      : null,
+                  activity: drawnActivity(today: name != 'streak'),
+                ),
+                if (lines[name] case final line?)
+                  syncLineProvider.overrideWith(() => _DrawnLine(line)),
+              ],
             );
             addTearDown(container.dispose);
             await tester.pumpWidget(

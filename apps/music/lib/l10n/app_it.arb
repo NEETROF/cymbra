@@ -1825,5 +1825,13 @@
   "pathAcquired": "Già acquisito",
   "pathAcquiredShort": "{count, plural, =1{1 lezione già acquisita.} other{{count} lezioni già acquisite.}}",
   "placementFoundTitle": "Cominci {unit, select, u2{dal ritmo} u3{dalle note più acute} u4{dalla chiave di basso} u5{dalle crome} u6{dai diesis e dai bemolli} u7{dagli intervalli e dagli accordi} other{da «{title}»}}",
-  "pathAcquiredIntro": "{count, plural, =1{1 lezione già acquisita, cominci {unit, select, u2{dal ritmo} u3{dalle note più acute} u4{dalla chiave di basso} u5{dalle crome} u6{dai diesis e dai bemolli} u7{dagli intervalli e dagli accordi} other{da «{title}»}}.} other{{count} lezioni già acquisite, cominci {unit, select, u2{dal ritmo} u3{dalle note più acute} u4{dalla chiave di basso} u5{dalle crome} u6{dai diesis e dai bemolli} u7{dagli intervalli e dagli accordi} other{da «{title}»}}.}}"
+  "pathAcquiredIntro": "{count, plural, =1{1 lezione già acquisita, cominci {unit, select, u2{dal ritmo} u3{dalle note più acute} u4{dalla chiave di basso} u5{dalle crome} u6{dai diesis e dai bemolli} u7{dagli intervalli e dagli accordi} other{da «{title}»}}.} other{{count} lezioni già acquisite, cominci {unit, select, u2{dal ritmo} u3{dalle note più acute} u4{dalla chiave di basso} u5{dalle crome} u6{dai diesis e dai bemolli} u7{dagli intervalli e dagli accordi} other{da «{title}»}}.}}",
+  "syncWaiting": "{count, plural, =1{1 elemento da sincronizzare} other{{count} elementi da sincronizzare}}",
+  "syncOffline": "{count, plural, =1{1 elemento da inviare al ritorno di Internet} other{{count} elementi da inviare al ritorno di Internet}}",
+  "syncSend": "Invia",
+  "syncSending": "Sincronizzazione…",
+  "syncDone": "Tutto è aggiornato",
+  "syncFailed": "Non ancora inviato",
+  "syncFailedNote": "Riproveremo da soli",
+  "syncRetry": "Riprova"
 }

@@ -25,6 +25,7 @@ import 'package:music/services/preferences_service.dart';
 import 'package:music/state/account_pieces.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/now_provider.dart';
+import 'package:music/state/places_unsent.dart';
 import 'package:music/state/practice_places.dart';
 import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
@@ -304,6 +305,15 @@ void main() {
     final chosen = await phone.piece('d');
     expect(chosen.onlyChosen, isFalse);
     expect(chosen.best, 25);
+  });
+
+  test('a swap the server did not get is known, until it has it', () async {
+    await phone.play('a', 40);
+    phone.online = false;
+    await phone.swap('a', 'd');
+    expect(phone.container.read(placesUnsentProvider), isTrue);
+    await phone.connect();
+    expect(phone.container.read(placesUnsentProvider), isFalse);
   });
 
   test('a piece set aside does not come back on a new device', () async {

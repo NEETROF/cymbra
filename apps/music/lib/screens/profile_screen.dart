@@ -21,6 +21,7 @@ import '../analytics/usage_actions.dart';
 import '../components/buttons.dart';
 import '../components/round_button.dart';
 import '../components/see_all_link.dart';
+import '../components/status_line.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/curator_rewards_service.dart';
 import '../services/profile_service.dart';
@@ -38,6 +39,7 @@ import '../state/play_activity_notifier.dart';
 import '../state/profile_notifier.dart';
 import '../state/session_notifier.dart';
 import '../state/streak_notifier.dart';
+import '../state/sync_line.dart';
 import '../state/usage_tracking_notifier.dart';
 import '../theme/app_theme.dart';
 import '../theme/cymbra_metrics.dart';
@@ -328,8 +330,60 @@ class _OtherPlayer extends StatelessWidget {
   );
 }
 
+/// What is still to send, only while there is something to say (change:
+/// add-music-sync-line).
+///
+/// Drawings: `Refonte-profil-synchro-*`.
+class _SyncLine extends ConsumerWidget {
+  const _SyncLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = context.tokens;
+    final (:phase, :count) = ref.watch(syncLineProvider);
+    void send() => ref.read(syncLineProvider.notifier).sendNow();
+    return switch (phase) {
+      SyncPhase.hidden => const SizedBox.shrink(),
+      SyncPhase.waiting => StatusLine(
+        icon: Icons.cloud_upload_rounded,
+        iconColor: tokens.accent,
+        label: l10n.syncWaiting(count),
+        action: l10n.syncSend,
+        onPressed: send,
+      ),
+      SyncPhase.sending => StatusLine(
+        icon: Icons.sync_rounded,
+        iconColor: tokens.accent,
+        label: l10n.syncSending,
+      ),
+      SyncPhase.done => StatusLine(
+        icon: Icons.check_circle_rounded,
+        iconColor: tokens.success,
+        label: l10n.syncDone,
+      ),
+      SyncPhase.offline => StatusLine(
+        icon: Icons.cloud_off_rounded,
+        iconColor: tokens.mutedText,
+        label: l10n.syncOffline(count),
+      ),
+      SyncPhase.failed => StatusLine(
+        icon: Icons.cloud_upload_rounded,
+        iconColor: tokens.accent,
+        label: l10n.syncFailed,
+        note: l10n.syncFailedNote,
+        action: l10n.syncRetry,
+        onPressed: send,
+      ),
+    };
+  }
+}
+
+bool _hasSyncLine(WidgetRef ref) =>
+    ref.watch(syncLineProvider.select((s) => s.phase != SyncPhase.hidden));
+
 /// Two columns that fill the height of the phone.
-class _PhoneLayout extends StatelessWidget {
+class _PhoneLayout extends ConsumerWidget {
   const _PhoneLayout({required this.header, required this.activity});
 
   final Widget header;
@@ -339,8 +393,12 @@ class _PhoneLayout extends StatelessWidget {
   static const _headerHeight = 48.0;
   static const _levelHeight = 132.0;
 
+  /// The line of what is still to send, with the gaps around it.
+  static const _syncHeight = 64.0;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasSyncLine = _hasSyncLine(ref);
     final margin = _pageMargin(context);
     // Only the header, with its arrow, stands out of the margin.
     Widget inMargin(Widget child) => Padding(
@@ -357,13 +415,26 @@ class _PhoneLayout extends StatelessWidget {
           child: child,
         );
         final left = Column(
-          spacing: _gap,
           children: [
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: _headerHeight),
               child: header,
             ),
-            inMargin(fill(_headerHeight, activity)),
+            if (hasSyncLine)
+              inMargin(
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 10),
+                  child: _SyncLine(),
+                ),
+              )
+            else
+              const SizedBox(height: _gap),
+            inMargin(
+              fill(
+                _headerHeight + (hasSyncLine ? _syncHeight - _gap : 0),
+                activity,
+              ),
+            ),
           ],
         );
         final right = Column(
@@ -392,14 +463,18 @@ class _PhoneLayout extends StatelessWidget {
 }
 
 /// The streak and the points side by side, then the badges.
-class _LargeLayout extends StatelessWidget {
+class _LargeLayout extends ConsumerWidget {
   const _LargeLayout({required this.header, required this.activity});
 
   final Widget header;
   final Widget activity;
 
+  /// Under it the line goes below the name, which it would leave no room.
+  static const _besideName = 800.0;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasSyncLine = _hasSyncLine(ref);
     final tablet = context.byFormat(phone: false, tablet: true, desktop: false);
     final cardHeight = tablet ? 420.0 : 400.0;
     final levelHeight = tablet ? 246.0 : 214.0;
@@ -428,7 +503,16 @@ class _LargeLayout extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          header,
+          LayoutBuilder(
+            builder: (context, constraints) =>
+                hasSyncLine && constraints.maxWidth < _besideName
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Gaps.md,
+                    children: [header, const _SyncLine()],
+                  )
+                : _SyncBeside(shown: hasSyncLine, child: header),
+          ),
           const SizedBox(height: 26),
           LayoutBuilder(
             builder: (context, constraints) => constraints.maxWidth < 800
@@ -452,6 +536,19 @@ class _LargeLayout extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tells the [_Header] under it to hold the line of what is still to send.
+class _SyncBeside extends InheritedWidget {
+  const _SyncBeside({required this.shown, required super.child});
+
+  final bool shown;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_SyncBeside>()?.shown ?? false;
+
+  @override
+  bool updateShouldNotify(_SyncBeside old) => old.shown != shown;
 }
 
 class _Header extends StatelessWidget {
@@ -520,6 +617,10 @@ class _Header extends StatelessWidget {
         if (isSelf) ...[
           // The round button of a phone has 2 of its own around it.
           SizedBox(width: compact ? 6 : Gaps.sm),
+          if (_SyncBeside.of(context)) ...[
+            const _SyncLine(),
+            const SizedBox(width: Gaps.lg),
+          ],
           _VisibilityButton(current: profile.visibility),
           SizedBox(width: compact ? 4 : 12),
           const _SettingsButton(),

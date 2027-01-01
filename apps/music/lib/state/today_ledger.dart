@@ -90,6 +90,10 @@ abstract class TodayState with _$TodayState {
   ];
 
   int get activities => goal?.activities ?? usualGoal;
+
+  /// How many things the server does not have.
+  int get unsentCount =>
+      unsent.length + (goalUnsent ? 1 : 0) + (placementUnsent ? 1 : 0);
 }
 
 bool _isSame(DoneActivity a, DoneActivity b) =>
@@ -240,6 +244,9 @@ class TodayLedger extends _$TodayLedger {
       _syncing = false;
     }
   }
+
+  /// Sends now what the server does not have; ends once it answered, or did not.
+  Future<void> syncNow() => _retry.networkIsBack();
 
   /// False when the server is to be asked again.
   Future<bool> _syncOnce() async {

@@ -106,15 +106,28 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
   PlayOutboxStore get _store => ref.read(playOutboxStoreProvider);
   PlaySyncService get _service => ref.read(playSyncServiceProvider);
 
+  /// The plays of the player signed in that the server does not have.
+  Future<int> _pending() async {
+    final entries = await _store.all();
+    if (_disposed) return 0;
+    final userId = ref.read(currentUserIdProvider);
+    return entries.where((e) => e.userId == userId).length;
+  }
+
   @override
   int build() {
     // Resume on (re)authentication: when an online session appears, flush.
     ref.listen(canUseOnlineServicesProvider, (_, online) {
       if (online) unawaited(drain());
     });
+    // The plays of another player wait for them.
+    ref.listen(currentUserIdProvider, (_, _) async {
+      final pending = await _pending();
+      if (!_disposed) state = pending;
+    });
     // This device was emptied: so was the outbox (change: add-music-data-erasure).
     ref.listen(musicDataEpochProvider, (_, _) async {
-      final pending = (await _store.all()).length;
+      final pending = await _pending();
       if (!_disposed) state = pending;
     });
     // Resume on regained connectivity.
@@ -128,7 +141,7 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
     // Resume on app launch — after build returns (never touch state early).
     Future.microtask(() async {
       if (_disposed) return;
-      state = (await _store.all()).length;
+      state = await _pending();
       await drain();
     });
     return 0;
@@ -163,7 +176,7 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
     // number (change: add-play-rewards).
     ref.read(playRewardCueProvider.notifier).arm(envelope.sessionId);
     await _store.add(envelope);
-    state = (await _store.all()).length;
+    state = await _pending();
     await drain();
   }
 
@@ -198,7 +211,7 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
       run: run,
     );
     await _store.add(envelope);
-    state = (await _store.all()).length;
+    state = await _pending();
     await drain();
   }
 
@@ -264,7 +277,7 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
         ref.read(streakRevisionProvider.notifier).bump();
       }
     } finally {
-      if (!_disposed) state = (await _store.all()).length;
+      if (!_disposed) state = await _pending();
     }
   }
 

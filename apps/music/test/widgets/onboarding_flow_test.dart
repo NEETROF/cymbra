@@ -26,7 +26,9 @@ import 'package:music/screens/onboarding/sign_in_invitation.dart';
 import 'package:music/screens/player_screen.dart';
 import 'package:music/services/account_service.dart';
 import 'package:music/services/audio_service.dart';
+import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/curator_rewards_service.dart';
+import 'package:music/services/daily_session_service.dart';
 import 'package:music/services/grpc_client.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/notation_engine.dart';
@@ -48,6 +50,8 @@ import 'package:music/widgets/session_summary_modal.dart';
 import 'package:music/state/session_state.dart';
 
 import '../support/auth_fakes.dart';
+import '../support/course_progress_fake.dart';
+import '../support/daily_session_fakes.dart';
 import '../support/music_data_fakes.dart';
 import '../support/soundfont_fakes.dart';
 import '../support/auth_harness.dart';
@@ -91,6 +95,13 @@ ProviderContainer _container({
       midiServiceProvider.overrideWithValue(FakeMidiService()),
       scoreSourceProvider.overrideWithValue(FakeScoreSource()),
       audioServiceProvider.overrideWithValue(RecordingAudioService()),
+      // What the home asks once signed in.
+      dailySessionServiceProvider.overrideWithValue(FakeDailySessionServer()),
+      courseProgressServiceProvider.overrideWithValue(FakeCourseProgress()),
+      // Nothing reaches a real server: its connection would leave a timer.
+      cymbraChannelProvider.overrideWith(
+        (ref) => throw StateError('no server in this test'),
+      ),
     ],
   );
   addTearDown(container.dispose);

@@ -23,6 +23,7 @@ import '../state/favorites_index_store.dart';
 import '../state/imported_soundfonts.dart';
 import '../state/music_data_erasure.dart';
 import '../state/owned_sounds_store.dart';
+import '../state/places_unsent.dart' show placesUnsentKey;
 import '../state/play_outbox_store.dart';
 import '../state/post_play_rating_notifier.dart';
 import '../state/practice_settings_store.dart';
@@ -59,6 +60,7 @@ class DeviceMusicLocalData implements MusicLocalData {
     CourseCompletion.passedKey,
     CourseCompletion.bestKey,
     CourseCompletion.stepBestKey,
+    CourseCompletion.unsentKey,
     SessionSummaryStore.prefsKey,
     PracticeSettingsStore.prefsKey,
     StreakRecoveryCue.prefsKey,
@@ -87,6 +89,7 @@ class DeviceMusicLocalData implements MusicLocalData {
     await _try(() => prefs.remove(recentPiecesKey(userId)));
     await _try(() => prefs.remove(OwnedSoundsStore.keyOf(userId)));
     await _try(() => prefs.remove(todayLedgerKey(userId)));
+    await _try(() => prefs.remove(placesUnsentKey(userId)));
     // Written again by the erasure of the data, not by the deletion of the account.
     await _try(() => prefs.remove(MusicDataErasure.markKey(userId)));
     await _try(() => _ref.read(favoritesIndexStoreProvider).clear(userId));
