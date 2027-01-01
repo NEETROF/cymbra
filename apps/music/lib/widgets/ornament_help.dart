@@ -187,7 +187,12 @@ class _OrnamentHelpOverlay extends ConsumerWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
-            GestureDetector(behavior: HitTestBehavior.opaque, onTap: onClose),
+            // Read aloud, the bubble has its own button to close it.
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: onClose,
+            ),
             CustomSingleChildLayout(
               delegate: _BesideSign(
                 left: left,

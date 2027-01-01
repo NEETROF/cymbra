@@ -23,6 +23,7 @@ import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
 import 'text_height.dart';
+import 'whole_line.dart';
 
 /// How far one note is from its place, on a bar with the good part tinted.
 /// Positions go from 0 to 1.
@@ -208,10 +209,8 @@ class HeldLengths extends StatelessWidget {
                     flex: ((1 - part) * 1000).round().clamp(1, 1000),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 10),
-                      child: Text(
+                      child: WholeLine(
                         words ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: context.type.text(
                           compact ? TextSize.s13 : TextSize.s16,
                           weight: FontWeight.w700,

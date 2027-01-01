@@ -33,7 +33,7 @@
 - [x] 3.1 Rail for phone, tablet and desktop, with the instrument switch and the profile
 - [x] 3.1a Path hidden for an instrument without lessons, from the last list received; back to Play when switching from Path
 - [x] 3.1b Community area: Discord invitation and rankings, guest version, layout without the invitation
-- [ ] 3.2 Map every former entry point to its new place; test each one
+- [x] 3.2 Map every former entry point to its new place; test each one
 - [ ] 3.3 Guest states of the signed-in areas; the first lessons shipped in the app
 
 - [x] 3.4 Settings page: four groups, guest version, public profile switch with the date of birth, sign-out everywhere, deletion confirmed then re-authenticated
@@ -75,7 +75,7 @@
 - [x] 4.4k Catalogue scores filed on the server: additive migration and calls, used by the app
 - [x] 4.4m Deleting a collection says which catalogue scores leave "Mes partitions"
 - [x] 4.4n Titles of pieces on two lines at most: home, catalogue, My scores, swap window, bar of the playing screen
-- [ ] 4.4l Trial kept on the device removed, once the server with those calls is deployed
+- [x] 4.4l Trial kept on the device removed, once the server with those calls is deployed
 - [ ] 4.5 Remaining screens; no static colour left in `lib/` outside the theme (checked by a test)
 
 ## 5. Verification

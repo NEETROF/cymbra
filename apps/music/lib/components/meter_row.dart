@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'whole_line.dart';
 
 /// One part of a score: its name, its value and a thin bar.
 ///
@@ -104,10 +105,8 @@ class FigureLabel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(figure, maxLines: 1, style: context.type.title(TitleSize.s20)),
-        Text(
+        WholeLine(
           label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: context.type.muted(
             context.metrics.compact ? TextSize.s12 : TextSize.s14,
             weight: FontWeight.w500,
@@ -158,10 +157,8 @@ class PartialScoreTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
+            WholeLine(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: type.muted(
                 compact ? TextSize.s12 : TextSize.s14,
                 weight: FontWeight.w600,

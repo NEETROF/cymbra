@@ -127,6 +127,14 @@ class _LessonKeyboardState extends State<LessonKeyboard>
   Future<void> _runBurst() async {
     final gen = ++_burstGen;
     _pulse.value = 0;
+    // Shortened by the system, the breathing would be a flicker. Not read from
+    // the context: a burst starts as the keyboard is created.
+    final still = WidgetsBinding
+        .instance
+        .platformDispatcher
+        .accessibilityFeatures
+        .disableAnimations;
+    if (still) return;
     for (var i = 0; i < 3; i++) {
       if (!mounted || gen != _burstGen) return;
       await _pulse.animateTo(1, curve: Curves.easeInOut);

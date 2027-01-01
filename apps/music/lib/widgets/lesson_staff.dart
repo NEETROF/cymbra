@@ -229,6 +229,8 @@ class LessonStaff extends StatelessWidget {
           : GestureDetector(
               key: const Key('lesson-staff-tap'),
               behavior: HitTestBehavior.opaque,
+              // Where it is touched matters: nothing to read aloud.
+              excludeFromSemantics: true,
               onTapDown: (d) => onTapStep(geometry.stepAt(d.localPosition.dy)),
               child: paint,
             ),

@@ -28,10 +28,12 @@ import 'package:music/components/score_bar.dart';
 import 'package:music/components/segmented_tabs.dart';
 import 'package:music/components/setting_controls.dart';
 import 'package:music/components/state_panels.dart';
+import 'package:music/components/whole_line.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/painters/podium_painter.dart';
 import 'package:music/theme/cymbra_metrics.dart';
 import 'package:music/theme/cymbra_tokens.dart';
+import 'package:music/theme/cymbra_type.dart';
 import 'package:music/theme/redesign_theme.dart';
 
 import 'component_catalogue.dart';
@@ -403,4 +405,29 @@ void main() {
       }
     }
   }
+
+  testWidgets('a line without the room is smaller, never cut', (tester) async {
+    await show(
+      tester,
+      Builder(
+        builder: (context) => Center(
+          child: SizedBox(
+            width: 90,
+            child: WholeLine(
+              '48 ms d’avance',
+              style: context.type.text(TextSize.s16),
+            ),
+          ),
+        ),
+      ),
+      textScale: 1.3,
+    );
+    final line = find.text('48 ms d’avance');
+    expect(
+      tester.renderObject<RenderParagraph>(line).didExceedMaxLines,
+      isFalse,
+    );
+    expect(tester.getSize(line).width, greaterThan(90));
+    expect(tester.getRect(line).width, lessThanOrEqualTo(90.01));
+  });
 }

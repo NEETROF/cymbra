@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import '../theme/cymbra_metrics.dart';
 import '../theme/cymbra_tokens.dart';
 import '../theme/cymbra_type.dart';
+import 'text_height.dart';
 
 /// One line that says where something stands: as wide as its place on a phone, a pill
 /// elsewhere. With an [action] the whole of it is a button, in the soft accent.
@@ -55,7 +56,7 @@ class StatusLine extends StatelessWidget {
       children: [
         Text(
           label,
-          maxLines: 1,
+          maxLines: isTextEnlarged(context) ? 2 : 1,
           overflow: TextOverflow.ellipsis,
           style: context.type.text(size, weight: FontWeight.w600, height: 1.25),
         ),

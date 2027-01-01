@@ -25,7 +25,6 @@ import 'package:music/state/score_catalog.dart';
 import 'package:music/widgets/collection_bar.dart';
 
 import '../support/hub_harness.dart';
-import '../support/prefs_fakes.dart';
 
 ScoreCollection _c(String id, String name) =>
     ScoreCollection(id: id, name: name, createdAt: DateTime.utc(2026));
@@ -41,6 +40,32 @@ const _hit = CatalogHit(
   minNoteValue: 16,
   hasPreview: true,
 );
+
+/// A server that files what it is told, the last filed first.
+class _Filing implements CatalogueFilingService {
+  List<CatalogEntry> _all = const [];
+
+  @override
+  Future<List<CatalogEntry>> list() async => _all;
+
+  @override
+  Future<void> add(String collectionId, CatalogEntry piece) async =>
+      _change(piece, (ids) => {collectionId, ...ids});
+
+  @override
+  Future<void> remove(String collectionId, CatalogEntry piece) async =>
+      _change(piece, (ids) => ids.difference({collectionId}));
+
+  void _change(CatalogEntry piece, Set<String> Function(Set<String>) change) {
+    final before = _all.where((e) => e.id == piece.id).firstOrNull;
+    final ids = change({...?before?.collectionIds});
+    _all = [
+      if (ids.isNotEmpty) piece.filedIn([...ids]),
+      for (final e in _all)
+        if (e.id != piece.id) e,
+    ];
+  }
+}
 
 void main() {
   Future<void> tap(WidgetTester tester, Finder finder) async {
@@ -60,9 +85,7 @@ void main() {
           collections: [_c('c1', 'Chopin'), _c('c2', 'Etudes')],
         ),
         overrides: [
-          catalogueFilingServiceProvider.overrideWithValue(
-            OnDeviceFilingService(FakePreferencesService()),
-          ),
+          catalogueFilingServiceProvider.overrideWithValue(_Filing()),
         ],
       );
       await pumpHub(tester, c, size: size);
@@ -160,7 +183,7 @@ void main() {
     tester,
   ) async {
     final catalog = FakeHubCatalog([_hit])..saved.add('k1');
-    final service = OnDeviceFilingService(FakePreferencesService());
+    final service = _Filing();
     final c = hubContainer(
       catalog: catalog,
       uploads: FakeHubUploads(collections: [_c('c1', 'Chopin')]),

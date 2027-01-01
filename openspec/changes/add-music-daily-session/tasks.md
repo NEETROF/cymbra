@@ -26,4 +26,4 @@
 ## 4. Release
 
 - [ ] 4.1 Try the session on two real devices of one account, offline and across midnight.
-- [ ] 4.2 Deploy the server, with migration 0043, before the app.
+- [x] 4.2 Deploy the server, with migration 0043, before the app.

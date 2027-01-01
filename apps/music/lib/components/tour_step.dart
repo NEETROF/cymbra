@@ -70,6 +70,7 @@ class TourStep extends StatelessWidget {
               Positioned.fill(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
                   onTap: () {},
                   child: CustomPaint(
                     painter: _SpotPainter(

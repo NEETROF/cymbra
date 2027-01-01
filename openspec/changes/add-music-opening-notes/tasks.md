@@ -24,4 +24,4 @@
 
 - [ ] 4.1 Format, analyze, custom_lint, clippy, tests with coverage at or above 80 %
 - [ ] 4.2 Compare twenty cards with the first bars of their score
-- [ ] 4.3 Run the pass in production before the app release
+- [x] 4.3 Run the pass in production before the app release
