@@ -154,7 +154,10 @@ class ScoreSheet extends StatelessWidget {
       children: [
         for (final (label, value) in facts)
           Container(
-            width: (constraints.maxWidth - 32) / 2,
+            // One under the other on a small tablet held upright.
+            width: constraints.maxWidth < 360
+                ? constraints.maxWidth
+                : (constraints.maxWidth - 32) / 2,
             constraints: const BoxConstraints(minHeight: 37),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: context.tokens.line)),
@@ -191,7 +194,7 @@ class SheetTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    maxLines: 1,
+    maxLines: quiet || context.metrics.compact ? 1 : 2,
     overflow: TextOverflow.ellipsis,
     style: quiet
         ? context.type.muted(TextSize.s18, weight: FontWeight.w500)

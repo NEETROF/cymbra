@@ -430,7 +430,8 @@ class _MistakeReviewPageState extends ConsumerState<MistakeReviewPage>
             ),
             SizedBox(width: compact ? 10 : 26),
             Expanded(flex: 12, child: _words(context, texts, mistake)),
-            if (box.maxWidth > 620) ...[
+            // The words come first on a narrow screen.
+            if (box.maxWidth > (compact ? 620 : 760)) ...[
               const SizedBox(width: Gaps.md),
               Expanded(flex: 14, child: _picture(texts, mistake)),
               SizedBox(width: compact ? 20 : 40),
