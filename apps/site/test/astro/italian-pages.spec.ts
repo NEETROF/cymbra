@@ -47,7 +47,7 @@ function linguaCard(html: string): { body: string; href: string } {
 const brand = (html: string) => html.match(/<a class="brand" href="([^"]+)">Cymbra<\/a>/)?.[1];
 const linkOf = (html: string, where: "nav" | "footer", label: string) => {
   const block = where === "nav" ? html.match(/<nav class="nav-links">(.*?)<\/nav>/s)?.[1] : html.match(/<footer class="site-footer">(.*?)<\/footer>/s)?.[1];
-  return block?.match(new RegExp(`<a href="([^"]+)">${label}</a>`))?.[1];
+  return block?.match(new RegExp(`<a href="([^"]+)"(?: aria-current="page")?>${label}</a>`))?.[1];
 };
 const hreflangs = (html: string) => [...html.matchAll(/<link rel="alternate" hreflang="([a-z]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]]);
 const switchTo = (html: string) =>
@@ -114,11 +114,11 @@ describe("/it/ once en-it ships: Italian speakers study English", () => {
 });
 
 describe("/it/music/", () => {
-  it("is Italian, names its twins, and carries the store buttons and the eight cards", async () => {
+  it("is Italian, names its twins, and carries the store links and the six captures", async () => {
     shipToday();
     const html = await render(ItalianMusic);
     expect(html).toContain('<html lang="it">');
-    expect(html).toContain("<title>Cymbra Music — pratica e corsi di musica con lo strumento collegato</title>");
+    expect(html).toContain("<title>Cymbra Music — impara piano e batteria</title>");
     expect(hreflangs(html)).toEqual([
       ["fr", "https://cymbra.app/music/"],
       ["en", "https://cymbra.app/en/music/"],
@@ -130,23 +130,26 @@ describe("/it/music/", () => {
       ["EN", "/en/music"],
       ["ES", "/es/music"],
     ]);
-    expect(main(html)).toContain('<a class="btn btn-primary" href="https://apps.apple.com/app/id6789557194" rel="noopener">App Store (iOS, iPadOS, macOS)</a>');
+    expect(main(html)).toContain('<a class="btn btn-primary" href="https://apps.apple.com/app/id6789557194" rel="noopener">App Store</a>');
     expect(main(html)).toContain('href="/it/music#scarica"');
     // The download section, readable without scripts (change: add-music-download-page, D8).
     expect(main(html)).toContain('<section id="scarica"');
     expect(main(html)).toContain('href="https://github.com/NEETROF/cymbra/releases"');
-    expect([...main(html).matchAll(/<div class="card">/g)]).toHaveLength(8);
-    expect(main(html)).toContain("<h3>⏸️ Modalità attesa</h3>");
+    expect([...main(html).matchAll(/<picture /g)]).toHaveLength(6);
+    // Its own look, on this page alone, and its own entry marked in the menu (change: restyle-music-page).
+    expect(html).toContain('<body class="music">');
+    expect(html).toContain('<a href="/it/music" aria-current="page">Music</a>');
+    expect(await render(ItalianHome)).toMatch(/<body>/);
     // One island only: the desktop downloads (change: add-music-download-page).
     expect([...html.matchAll(/<astro-island\b[^>]*component-url="([^"]+)"/g)].map((m) => m[1])).toEqual([
-      expect.stringContaining("MusicDownloadsIsland"),
+      expect.stringContaining("MusicDesktopInstall"),
     ]);
   });
 
   it("leaves out the French page's closing about plans and codes, as in Spanish", async () => {
     shipToday();
     const content = main(await render(ItalianMusic));
-    expect(content).not.toContain('class="container closing"');
+    expect(content).not.toContain('class="closing container"');
     expect(content).not.toContain("/account");
     expect(content).not.toContain("/redeem");
   });

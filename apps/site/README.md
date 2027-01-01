@@ -27,7 +27,7 @@ The landing side is a **hub + one page per product**, fr (default), en, es and i
 | Page (fr / en / es / it) | What it holds |
 |---|---|
 | `/`, `/en/`, `/es/`, `/it/` | The Cymbra hub: positioning, one card per product, what both apps share (one account, EU hosting, offline, immediate feedback). The four homes' Lingua cards are built from the shipped pairs (see below) |
-| `/music`, `/en/music`, `/es/music`, `/it/music` | Cymbra Music — hero, store buttons, features. The copy mirrors `apps/music/store/copy/{fr,en,es,it}.md` (and, in Spanish and Italian, the app's own terms, `apps/music/lib/l10n/app_{es,it}.arb`), so the site, the app and the store listings never claim different things |
+| `/music`, `/en/music`, `/es/music`, `/it/music` | Cymbra Music — one component, `src/components/MusicPage.astro`, fed by one text table (`src/lib/music-text.ts`) and dressed as the app (see « The Music page's look »). The copy mirrors `apps/music/store/copy/{fr,en,es,it}.md` (and, in Spanish and Italian, the app's own terms, `apps/music/lib/l10n/app_{es,it}.arb`), so the site, the app and the store listings never claim different things |
 | `/lingua`, `/en/lingua`, (`/es/lingua`, `/it/lingua`) | Cymbra Lingua — one component, `src/components/LinguaPage.astro`, fed by the shipped pairs (`src/lib/lingua-pairs.ts`: `src/data/lingua-coverage.json` for the pairs and their figures, the extension's `model-manifest.json` for the translation routes) and by one text table per site language (`src/lib/lingua-text.ts`); store buttons (the visitor's browser's store marked primary, see below), the captures of the extension at work and its demo video (see below), the coverage table (one column per pair while every pair is glossed in one language, one row per pair once in two — see below), the community invite when `PUBLIC_DISCORD_URL` is set. Each page leads with the pairs glossed in its language. `/es/lingua` and `/it/lingua` (`src/pages/[locale]/lingua.astro`) are built only once a pair glossed in their language ships (change `add-site-lingua-matrix-pages`; `/it/lingua` with en-it, the Italian programme's change 45) |
 
 Distribution links live in **one** place, `src/lib/stores.ts`, read by the product
@@ -212,13 +212,13 @@ the source.
 
 ## The Music page's media (change: add-site-music-showcase)
 
-The Music page (fr/en/es/it) shows a video of the app being played and a gallery of five
-iPad captures, in the page's language, and declares a share preview so a link pasted in
+The Music page (fr/en/es/it) shows a video of the app being played and six captures —
+the iPad's, or the iPhone's on a window of 820 px or less — in the page's language, and declares a share preview so a link pasted in
 a chat shows a picture. None of it is made by hand:
 
 - **Captures and video** come from the Music capture harness (`apps/music/store/`, see
   its README). `yarn sync:music-media` copies them into `src/assets/music/<lang>/` (`yarn sync:music-media it`: one language alone, the others untouched); which
-  files, and their captions and alt texts, are declared once in `src/lib/music-media.ts`.
+  files, and their alt texts, are declared once in `src/lib/music-media.ts`.
   `test/music-media.spec.ts` fails when a copy differs from its source, when a video is
   over 4 MB or 30 s or has no sound, or when a text is missing in a language. CI's `site`
   filter watches `apps/music/store/**`, so a refreshed capture that was not synced fails
@@ -227,6 +227,16 @@ a chat shows a picture. None of it is made by hand:
   capture by `yarn gen:music-share` (`yarn gen:music-share it` for one language) and committed, and passed as `Base.astro`'s `image`
   prop; `test/post-build/share-preview.spec.ts` checks every Music page's is in the build,
   on an absolute URL, and `head.spec.ts` that it is its own language's, at 1200×630.
+
+## The Music page's look (change: restyle-music-page)
+
+The Music page alone wears the app's colours and fonts, light or dark as the device asks; the
+other pages keep the site's dark look. `Base.astro`'s `theme="music"` puts the class `music` on
+the `<body>`, and `src/styles/music.css`, imported by `MusicPage.astro`, writes everything under
+that class. The two fonts (`src/assets/fonts/`, SIL Open Font License, texts beside them) are the
+app's, cut to the four languages' characters with `pyftsubset --layout-features='*'`. Windows and
+Linux are the island `MusicDesktopInstall.vue`; `/account` keeps `MusicDownloadsIsland.vue`. The
+approved drawing is in `design/site/music/`.
 
 ## Routes shipped clients depend on
 

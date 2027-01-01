@@ -31,6 +31,11 @@ interface Props {
    * language: the Lingua pages their capture, the Music pages Music's; the brand image otherwise.
    */
   image?: { src: ImageMetadata; alt: string };
+  /**
+   * A product's own colours and fonts, scoped to its pages (change: restyle-music-page): the body's
+   * class, whose stylesheet the page imports. Without it, the site's dark look.
+   */
+  theme?: 'music';
 }
 
 const {
@@ -40,6 +45,7 @@ const {
   noindex = false,
   alternates,
   image,
+  theme,
 } = Astro.props;
 
 // A page that omits its own language from `alternates` would ship no `hreflang` for
@@ -215,7 +221,7 @@ const shareUrl = new URL(shareImage.src, SITE).href;
     <meta name="twitter:card" content="summary_large_image" />
     {hreflangs.map((a) => <link rel="alternate" hreflang={a.lang} href={servedUrl(a.href)} />)}
   </head>
-  <body>
+  <body class={theme}>
     <header class="site-header">
       <div class="container">
         <a class="brand" href={home}>Cymbra</a>
@@ -230,7 +236,7 @@ const shareUrl = new URL(shareImage.src, SITE).href;
           <span></span><span></span><span></span>
         </label>
         <nav class="nav-links">
-          {nav.map((l) => <a href={l.href}>{l.label}</a>)}
+          {nav.map((l) => <a href={l.href} aria-current={theme && l.href === alternates[lang] ? 'page' : undefined}>{l.label}</a>)}
           {discordUrl && <a class="nav-discord" href={discordUrl} rel="noopener">Discord</a>}
           {otherLocales.map((l) => <a href={l.href}>{l.label}</a>)}
         </nav>

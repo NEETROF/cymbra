@@ -4,14 +4,16 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LANGS } from "../src/lib/i18n";
 import {
-  CAPTURE_SOURCE,
-  GALLERY,
+  CAPTURE_SIZES,
+  CAPTURE_SOURCES,
+  captureCopy,
   MEDIA_DIR,
   POSTER_FILE,
   SHARE_COPY,
   SHARE_FILE,
   SHARE_HEIGHT,
   SHARE_WIDTH,
+  SHOTS,
   VIDEO_COPY,
   VIDEO_FILE,
   VIDEO_MAX_BYTES,
@@ -33,7 +35,9 @@ const sha = (path: string) => createHash("sha256").update(readFileSync(path)).di
 describe("the Music page's media", () => {
   for (const lang of LANGS) {
     const copies = [
-      ...GALLERY.map((s) => ({ name: s.file, source: resolve(store, CAPTURE_SOURCE, lang, s.file) })),
+      ...Object.values(SHOTS).flatMap(({ file }) =>
+        CAPTURE_SIZES.map((size) => ({ name: captureCopy(size, file), source: resolve(store, CAPTURE_SOURCES[size], lang, file) })),
+      ),
       ...[VIDEO_FILE, POSTER_FILE].map((f) => ({ name: f, source: resolve(store, VIDEO_SOURCE, lang, f) })),
     ];
     for (const { name, source } of copies) {
@@ -64,10 +68,7 @@ describe("the Music page's media", () => {
     });
 
     it(`${lang}: every image and the video say what they show`, () => {
-      for (const shot of GALLERY) {
-        expect(shot.alt[lang].trim(), `${shot.file} alt`).not.toBe("");
-        expect(shot.caption[lang].trim(), `${shot.file} caption`).not.toBe("");
-      }
+      for (const shot of Object.values(SHOTS)) expect(shot.alt[lang].trim(), `${shot.file} alt`).not.toBe("");
       for (const text of Object.values(VIDEO_COPY[lang])) expect(text.trim()).not.toBe("");
       expect(SHARE_COPY[lang].alt.trim()).not.toBe("");
     });

@@ -98,7 +98,7 @@ describe("a Spanish page's links (change: extend-site-spanish-locale, D4, D5)", 
     const html = builtPage(path);
     const block =
       where === "nav" ? html.match(/<nav class="nav-links">(.*?)<\/nav>/s)?.[1] : html.match(/<footer class="site-footer">(.*?)<\/footer>/s)?.[1];
-    return block?.match(new RegExp(`<a href="([^"]+)">${label}</a>`))?.[1];
+    return block?.match(new RegExp(`<a href="([^"]+)"(?: aria-current="page")?>${label}</a>`))?.[1];
   }
   const SPANISH = ["/es/", "/es/music", "/es/privacidad", "/es/terminos", "/es/soporte", "/es/eliminar-cuenta"];
 
@@ -127,7 +127,7 @@ describe("an Italian page's links (change: add-site-italian-locale, D1, D4)", ()
     const html = builtPage(path);
     const block =
       where === "nav" ? html.match(/<nav class="nav-links">(.*?)<\/nav>/s)?.[1] : html.match(/<footer class="site-footer">(.*?)<\/footer>/s)?.[1];
-    return block?.match(new RegExp(`<a href="([^"]+)">${label}</a>`))?.[1];
+    return block?.match(new RegExp(`<a href="([^"]+)"(?: aria-current="page")?>${label}</a>`))?.[1];
   }
   const ITALIAN = ["/it/", "/it/music", "/it/privacy", "/it/termini", "/it/assistenza", "/it/elimina-account", "/it/lingua/arrivederci"];
 
