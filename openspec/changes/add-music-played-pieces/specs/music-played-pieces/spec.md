@@ -62,11 +62,16 @@ both ids, the highest best and the latest date.
 At launch, at sign-in and when the network returns, the app SHALL merge the pieces of the server into those
 the device holds for that account: the highest best, the latest date, each piece once. No piece of the device
 SHALL be lost. When there is no answer, including from a server without this call, the list of the device
-SHALL stay as it is, without a message.
+SHALL stay as it is, without a message. A piece kept before its opening
+notes were known SHALL take those of the server.
 
 #### Scenario: Played on both
 - **WHEN** the device has a piece at 50 % played today and the server has it at 70 % played last week
 - **THEN** it shows 70 %, played today
+
+#### Scenario: Opening notes known since
+- **WHEN** the device kept a piece without opening notes and the server now gives them
+- **THEN** its card shows them, also offline at the next launch
 
 #### Scenario: Not sent yet
 - **WHEN** a piece was played offline and its run was not sent yet

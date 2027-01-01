@@ -85,7 +85,9 @@ abstract class PlaceChange with _$PlaceChange {
 
 /// The pieces of the [device] and those of the [account] together, latest first:
 /// the highest best, the latest date, each piece once, each run once. What the
-/// device calls a piece stays, and nothing of the device is lost. The latest word
+/// device calls a piece stays, and nothing of the device is lost. Its first notes
+/// are those of the account when it has them: the device may have kept the piece
+/// before they were known. The latest word
 /// on a place is kept: how many there are is not looked at here.
 List<PlayedPiece> mergePlayedPieces(
   List<PlayedPiece> device,
@@ -100,7 +102,7 @@ List<PlayedPiece> mergePlayedPieces(
     ];
     final joined = PlayedPiece.joining(
       same,
-      entry: same.firstOrNull?.entry ?? piece.entry,
+      entry: same.firstOrNull?.entry.withOpeningOf(piece.entry) ?? piece.entry,
       otherIds: piece.ids,
       instrument:
           same.firstOrNull?.instrument ??

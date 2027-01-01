@@ -412,6 +412,44 @@ void main() {
       expect(c.read(bestScoresProvider), {'catalog-a': 70, 'catalog-b': 30});
     });
 
+    test('bring the first notes a kept piece lacks, and keep them', () async {
+      const notes = '1 P 0 4/4 G5x/8 & F4/4';
+      CatalogEntry entry([String? opening]) => CatalogEntry(
+        id: 'catalog-a',
+        title: 'a',
+        composer: '',
+        level: PracticeLevel.beginner,
+        catalogId: 'a',
+        openingNotes: opening,
+        timeSig: opening == null ? null : '4/4',
+      );
+      Future<CatalogEntry> shown(ProviderContainer c) async {
+        await pieces(c);
+        await pumpEventQueue();
+        return (await pieces(c)).single.entry;
+      }
+
+      void known(String? opening) => when(server.playedPieces()).thenAnswer(
+        (_) async => [AccountPiece(entry: entry(opening), playedAt: now)],
+      );
+
+      known(null);
+      final before = container()..read(_user.notifier).state = 'u1';
+      await before
+          .read(recentPiecesProvider.notifier)
+          .markPlayed(entry(), isPercussion: true);
+      expect((await shown(before)).openingNotes, isNull);
+
+      known(notes);
+      final after = container()..read(_user.notifier).state = 'u1';
+      expect((await shown(after)).openingNotes, notes);
+      expect((await shown(after)).timeSig, '4/4');
+
+      known(null);
+      final later = container()..read(_user.notifier).state = 'u1';
+      expect((await shown(later)).openingNotes, notes);
+    });
+
     test('never lower a best, nor lose a piece not sent yet', () async {
       await playedHere();
       answer([_known('b', at: lastWeek)]);

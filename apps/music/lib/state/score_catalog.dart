@@ -234,7 +234,22 @@ class CatalogEntry {
   bool get isCatalog => catalogId != null;
 
   /// The same piece, in the collections [ids].
-  CatalogEntry filedIn(List<String> ids) => CatalogEntry(
+  CatalogEntry filedIn(List<String> ids) => _with(collectionIds: ids);
+
+  /// The same piece, with the first notes [other] knows of it, if any. They were
+  /// unknown, or read otherwise, when this one was kept on the device.
+  CatalogEntry withOpeningOf(CatalogEntry other) => other.openingNotes == null
+      ? this
+      : _with(
+          openingNotes: other.openingNotes,
+          timeSig: other.timeSig ?? timeSig,
+        );
+
+  CatalogEntry _with({
+    List<String>? collectionIds,
+    String? openingNotes,
+    String? timeSig,
+  }) => CatalogEntry(
     id: id,
     title: title,
     composer: composer,
@@ -250,7 +265,7 @@ class CatalogEntry {
     noteCount: noteCount,
     lowestMidi: lowestMidi,
     highestMidi: highestMidi,
-    timeSig: timeSig,
+    timeSig: timeSig ?? this.timeSig,
     keyFifths: keyFifths,
     instrument: instrument,
     favorite: favorite,
@@ -260,9 +275,9 @@ class CatalogEntry {
     proposalRejectionReason: proposalRejectionReason,
     contributorCredit: contributorCredit,
     hasPreview: hasPreview,
-    openingNotes: openingNotes,
+    openingNotes: openingNotes ?? this.openingNotes,
     measureCount: measureCount,
-    collectionIds: ids,
+    collectionIds: collectionIds ?? this.collectionIds,
     kitPieces: kitPieces,
     hasOpenHiHat: hasOpenHiHat,
   );

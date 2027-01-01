@@ -466,7 +466,7 @@ class RecentPieces extends _$RecentPieces {
       try {
         final pieces = await _stored(userId);
         final changed = next(pieces);
-        if (changed == null || listEquals(changed, pieces)) return false;
+        if (changed == null || _isSame(changed, pieces)) return false;
         await _read(preferencesServiceProvider).setString(
           recentPiecesKey(userId),
           jsonEncode([for (final p in changed) _toJson(p)]),
@@ -480,6 +480,14 @@ class RecentPieces extends _$RecentPieces {
     });
     _writes = change;
     return change;
+  }
+
+  /// Entries are equal by id alone: their first notes are compared apart.
+  static bool _isSame(List<PlayedPiece> a, List<PlayedPiece> b) {
+    List<(String?, String?)> openings(List<PlayedPiece> pieces) => [
+      for (final p in pieces) (p.entry.openingNotes, p.entry.timeSig),
+    ];
+    return listEquals(a, b) && listEquals(openings(a), openings(b));
   }
 
   /// Shows what is stored once [after] changed it, unless the account did too.
