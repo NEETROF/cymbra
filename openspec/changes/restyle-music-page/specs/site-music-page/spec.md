@@ -3,15 +3,15 @@
 ## ADDED Requirements
 
 ### Requirement: The Music page wears the app's look
-The Music page SHALL use the colours and typefaces of the Cymbra Music app, light or dark as the visitor's device asks, and SHALL match its approved drawing. No other page of the site SHALL change look because of it.
+The Music page SHALL use the colours and typefaces of the Cymbra Music app, in the site's current look, light or dark, and SHALL match its approved drawing. No other page of the site SHALL take these colours and typefaces.
 
-#### Scenario: Dark device
-- **WHEN** a visitor whose device asks for dark colours opens `/music`
+#### Scenario: Dark look
+- **WHEN** a visitor whose site is dark opens `/music`
 - **THEN** the page is dark, in the app's dark colours
 
 #### Scenario: Another page
 - **WHEN** a visitor goes from the Music page to the site's home
-- **THEN** the home keeps the site's own look
+- **THEN** the home keeps the site's own colours and typefaces
 
 ## MODIFIED Requirements
 
