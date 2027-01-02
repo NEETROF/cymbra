@@ -140,6 +140,8 @@ own content. For that purpose, in addition to §2, we process:
 | Uploaded files (scores, piano sounds / *soundfonts*) | you | provide playback and practice features |
 | Associated metadata (file name, origin attestation, timestamp) | you | management and traceability of your content |
 
+- **Microphone**: if you choose to play with the microphone, the sound is analysed on your device to
+  recognise the notes. It is neither recorded nor sent.
 - **Legal basis**: performance of a contract (providing the feature).
 - **Retention of your practice**: for as long as your account exists, or until you choose
   *Erase my Music data* in the app's settings. This also removes your uploaded files; what

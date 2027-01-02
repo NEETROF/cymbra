@@ -22,7 +22,8 @@ store/
 ├── video/<locale>/                    # the site's showcase video (see below)
 │   ├── showcase.mp4                   # ≤ 30 s, ≤ 4 MB, H.264 + AAC, the app's own sound
 │   └── poster.jpg                     # its still image, before it plays
-└── copy/                              # listing text (description, keywords, …)
+├── copy/                              # listing text (description, keywords, …)
+└── review-notes.md                    # notes for Apple's reviewers
 ```
 
 `<locale>` is one of `en`, `fr`, `it`, `es` — the four locales the listing copy
@@ -199,42 +200,14 @@ until now.
 
 ## Before a store submission
 
-Mark the review accounts as accepting **sandbox purchases** in the back office (Users → the account
-→ Subscription → the sandbox-account box), and check the directory's sandbox-account
-filter returns exactly them.
-
-This is not optional housekeeping. App Review buys in the **sandbox**, and the
-backend honours a sandbox transaction only for a marked account — everyone else's
-is dropped and counted (change: scope-sandbox-to-marked-accounts). An unmarked
-review account means the reviewer pays and unlocks nothing, which reads as a broken
-app rather than a configuration mistake. The rejection of 1.30.0 asked us to
-document the purchase flow, so a reviewer trying it is likely.
-
-> The versions published since make-music-free sell nothing: a reviewer meets no
-> purchase. What follows applies to a version published before.
-
-The mark grants nothing by itself. That is why the review accounts *also* carry an
-open-ended Premium grant: the grant is what lets a reviewer see the paid features
-without buying, and the mark is what lets the purchase itself work if they try it.
-Both, not either.
-
-The grant does **not** hide the offer, so a granted reviewer still reaches the
-purchase button. What hides it is an active *store or web* subscription:
-`can_purchase_here` is false only when `paid_source` is set, and `Source::Admin`
-and `Source::Code` are not paid channels (`is_paid_channel` in
-`backend/plans/src/model.rs`), so neither a grant nor a redeemed code suppresses
-the card.
-
-Two production accounts exist to verify the mark end to end, and they carry **no**
-grant — the point is to reach the paywall and buy:
-
-| Account | Mark | Expected on a sandbox purchase |
-|---|---|---|
-| `sandbox-1@cymbra.app` | sandbox | an entitlement row is written, the plan turns Premium |
-| `sandbox-2@cymbra.app` | none | nothing is written — the event is dropped as `SkipReason::Sandbox` |
-
-The unmarked one is the half that proves something: a marked account unlocking
-shows the door opens, not that it was ever shut. Run both against the same build.
+- Paste the texts of `copy/<locale>.md`, and the notes for Apple's reviewers of
+  `review-notes.md`. They describe the redesigned, free app: they go out with it, not before.
+- The app sells nothing (change: make-music-free). The two subscriptions were removed from
+  sale on both stores on 2027-01-02, with no subscriber; `SUBSCRIPTIONS.md` is the record of
+  how they were set up. They are not deleted: a deleted product id cannot be used again.
+- No listing, note or declaration may mention Premium or a subscription any more.
+- Once the free version is out on every platform, remove *Purchase history* from the two
+  declarations: App Store Connect → *App Privacy*, and Play Console → *Data safety*.
 
 ## Listing URLs (decided)
 
@@ -250,9 +223,10 @@ per-locale:
 Two rules that are easy to break by accident:
 
 - **The support URL is a support page.** macOS 1.32.0 was rejected under guideline 1.5
-  for declaring the home page as the support URL. It stays `/support/` (fr) and
-  `/en/support/`; never the hub, never the marketing page.
-- **The marketing URL is the product page**, `/music/` and `/en/music/`. The site root
+  for declaring the home page as the support URL. It is `/support/` (fr),
+  `/en/support/`, `/es/soporte/` and `/it/assistenza/`; never the hub, never the marketing page.
+- **The marketing URL is the product page**, `/music/` and
+  `/<locale>/music/`. The site root
   has been a two-product hub since 2026-09-18, so pointing there serves a chooser to
   someone who already picked the app.
 
@@ -270,15 +244,5 @@ is written up under "Routes shipped clients depend on" in
   `Info.plist`, and App Store Connect flags a mismatch between the two.
 - Google Play: **Education**.
 
-The feature graphic tagline now reads "Learn piano and drums", matching the
-subtitle. It is the one listing asset whose text lives in **pixels**, so it has
-to be re-rendered whenever the positioning changes — and it is easy to forget,
-which is exactly how it kept saying "Learn piano by playing" after drums went
-global. It is also **English-only**: Play serves the same graphic to every
-locale, so it is a marketing artefact, not a translated string.
-
-Re-rendered by rebuilding the tagline band from the clean rows above and below
-it (linear interpolation preserves the radial glow; a copied strip from
-elsewhere leaves a visible seam), then re-drawing the line in SF Pro 30px
-`#8FA3D6` at the original left edge — the tagline is left-aligned with the
-title, not centred under it.
+The feature graphic carries its tagline in **pixels**, in each of the four languages: when the
+positioning changes, render it again with `tool/play_feature_graphic.py`.
