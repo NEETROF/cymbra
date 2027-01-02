@@ -57,6 +57,10 @@ export const PINNED_ROUTES: PinnedRoute[] = [
   { path: "/en/delete-account/", pinnedBy: "Play data-deletion URL, and Apple's account-deletion requirement; and Lingua's deletion link for the English interface, and for a browser in a language the site has no deletion page in (French, Spanish and Italian each have theirs since enable-lingua-italian-speakers)", source: "Play Console — app content; apps/lingua-extension/src/account/locale.ts — `deleteAccountUrl` (re-exported by src/account/flow.ts)" },
   { path: "/music/", pinnedBy: "Marketing URL (ASC) / Website (Play), fr", source: "App Store Connect + Play Console" },
   { path: "/en/music/", pinnedBy: "Marketing URL (ASC) / Website (Play), en/it/es", source: "App Store Connect + Play Console" },
+  { path: "/es/soporte/", pinnedBy: "App Store Connect support URL, es, from the redesigned app on", source: "apps/music/store/copy/es.md" },
+  { path: "/it/assistenza/", pinnedBy: "App Store Connect support URL, it, from the redesigned app on", source: "apps/music/store/copy/it.md" },
+  { path: "/es/music/", pinnedBy: "Marketing URL (ASC) / Website (Play), es, from the redesigned app on", source: "apps/music/store/copy/es.md" },
+  { path: "/it/music/", pinnedBy: "Marketing URL (ASC) / Website (Play), it, from the redesigned app on", source: "apps/music/store/copy/it.md" },
 
   // Compiled into shipped Lingua builds and their listings' fields (change:
   // add-site-spanish-locale). The extension opens the deletion page of the reader's
