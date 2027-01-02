@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/NEETROF/cymbra/compare/site-v0.19.0...site-v0.20.0) (2027-01-02)
+
+
+### Features
+
+* **site:** light and dark on every page, with a switch in the header ([#1238](https://github.com/NEETROF/cymbra/issues/1238)) ([b854c29](https://github.com/NEETROF/cymbra/commit/b854c29559878c0b6fc06cc756fd3a74636e7686))
+
 ## [0.19.0](https://github.com/NEETROF/cymbra/compare/site-v0.18.0...site-v0.19.0) (2027-01-02)
 
 
