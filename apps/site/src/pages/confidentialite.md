@@ -7,7 +7,7 @@ alternates:
   en: /en/privacy
   es: /es/privacidad
   it: /it/privacy
-updated: 01/01/2027
+updated: 02/01/2027
 ---
 
 La présente politique explique quelles données personnelles les **services Cymbra**

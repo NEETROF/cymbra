@@ -3,7 +3,7 @@ layout: ../../layouts/Legal.astro
 title: Política de privacidad
 description: Qué datos personales tratan los servicios Cymbra, por qué, con quién se comparten y cuáles son tus derechos.
 lang: es
-updated: 01/01/2027
+updated: 02/01/2027
 alternates:
   fr: /confidentialite
   en: /en/privacy
