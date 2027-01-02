@@ -72,9 +72,9 @@ pinned: see `apps/site/src/lib/pinned-routes.ts`.
 
 | Field | Value |
 |---|---|
-| Marketing URL (ASC) / Website (Play) | `https://cymbra.app/en/music/` |
-| Support URL | `https://cymbra.app/en/support/` |
-| Privacy policy URL | `https://cymbra.app/en/privacy/` |
+| Marketing URL (ASC) / Website (Play) | `https://cymbra.app/it/music/` |
+| Support URL | `https://cymbra.app/it/assistenza/` |
+| Privacy policy URL | `https://cymbra.app/it/privacy/` |
 
 The marketing URL points at the **product page**, not at `https://cymbra.app` — the
 site root is a two-product hub since 2026-09-18, so the root would serve a chooser to

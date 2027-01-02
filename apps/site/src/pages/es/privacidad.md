@@ -144,6 +144,8 @@ contenidos. Por ello, además de lo indicado en el §2, tratamos:
 | Archivos subidos (partituras, sonidos de piano / *soundfonts*) | tú | ofrecer las funciones de lectura y de práctica |
 | Metadatos asociados (nombre del archivo, declaración de origen, marca de tiempo) | tú | gestión y trazabilidad de tus contenidos |
 
+- **Micrófono**: si eliges tocar con el micrófono, el sonido se analiza en tu dispositivo para
+  reconocer las notas. No se graba ni se envía.
 - **Base legal**: ejecución del contrato (prestación de la funcionalidad).
 - **Conservación de tu práctica**: mientras exista tu cuenta, o hasta que elijas *Borrar mis
   datos de Music* en los ajustes de la aplicación. Este borrado también retira tus archivos
