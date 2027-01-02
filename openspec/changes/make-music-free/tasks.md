@@ -2,11 +2,11 @@
 
 ## 1. Owner actions
 
-- [ ] 1.1 Withdraw the subscriptions from sale on the App Store, Google Play and the web
-- [ ] 1.2 Check whether a running subscription has to be handled by hand
-- [ ] 1.3 Decide for each Premium sound: free or points
-- [ ] 1.4 Confirm in production that the daily limit is off and that no override keeps the former free quotas
-- [ ] 1.5 Decide whether new Premium-trial codes stop being created
+- [x] 1.1 Withdraw the subscriptions from sale on the App Store, Google Play and the web
+- [x] 1.2 Check whether a running subscription has to be handled by hand
+- [x] 1.3 Decide for each Premium sound: free or points
+- [x] 1.4 Confirm in production that the daily limit is off and that no override keeps the former free quotas
+- [x] 1.5 Decide whether new Premium-trial codes stop being created
 
 ## 2. Server
 
