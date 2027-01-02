@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.30.0](https://github.com/NEETROF/cymbra/compare/back-office-v0.29.2...back-office-v0.30.0) (2027-01-02)
+
+
+### Features
+
+* **music:** protect the catalogue scores shipped in the app ([#1151](https://github.com/NEETROF/cymbra/issues/1151)) ([26422ae](https://github.com/NEETROF/cymbra/commit/26422aecd373191c35579e8707912a661590e67c))
+* **music:** the redesigned, free Cymbra Music ([#1237](https://github.com/NEETROF/cymbra/issues/1237)) ([7fbcabc](https://github.com/NEETROF/cymbra/commit/7fbcabc159ce64a9ec4ab46878daa96373c2b36f))
+
 ## [0.29.2](https://github.com/NEETROF/cymbra/compare/back-office-v0.29.1...back-office-v0.29.2) (2026-12-25)
 
 

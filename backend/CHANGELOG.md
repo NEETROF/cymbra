@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.44.0](https://github.com/NEETROF/cymbra/compare/backend-v0.43.0...backend-v0.44.0) (2027-01-02)
+
+
+### Features
+
+* **music:** filter drum pieces by kit and suggest composer names ([#1152](https://github.com/NEETROF/cymbra/issues/1152)) ([ae48df7](https://github.com/NEETROF/cymbra/commit/ae48df72d2d916ca6501bd5dc9187383faac53ec))
+* **music:** give every score its opening notes ([#1144](https://github.com/NEETROF/cymbra/issues/1144)) ([9fa40ac](https://github.com/NEETROF/cymbra/commit/9fa40ac42a00bce6a13de7e838c439c49021e83a))
+* **music:** name the piece, its collections and its measures in the lists ([#1150](https://github.com/NEETROF/cymbra/issues/1150)) ([3217ff0](https://github.com/NEETROF/cymbra/commit/3217ff09dba4b9b11af169c94ea785919fd02773))
+* **music:** protect the catalogue scores shipped in the app ([#1151](https://github.com/NEETROF/cymbra/issues/1151)) ([26422ae](https://github.com/NEETROF/cymbra/commit/26422aecd373191c35579e8707912a661590e67c))
+* **music:** rank each season per instrument on the server ([#1149](https://github.com/NEETROF/cymbra/issues/1149)) ([948afd0](https://github.com/NEETROF/cymbra/commit/948afd047a614accd977d41a6ed26d1ef8114e89))
+* **music:** serve what the redesigned app needs ([#1222](https://github.com/NEETROF/cymbra/issues/1222)) ([d56437d](https://github.com/NEETROF/cymbra/commit/d56437d3cbc378ffee6a1bbde4a4b25c4620ba40))
+* **music:** the redesigned, free Cymbra Music ([#1237](https://github.com/NEETROF/cymbra/issues/1237)) ([7fbcabc](https://github.com/NEETROF/cymbra/commit/7fbcabc159ce64a9ec4ab46878daa96373c2b36f))
+
 ## [0.43.0](https://github.com/NEETROF/cymbra/compare/backend-v0.42.0...backend-v0.43.0) (2026-12-26)
 
 
